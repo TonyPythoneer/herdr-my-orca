@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { APP_NAME } from "../../../config/definitions/app.js";
+import { APP_NAME } from "../../../config/definitions/app";
 import {
   buildAgentSessionContinuationPrompt,
   buildAgentSessionForkPrompt,
   buildBoundedSessionTranscript,
   cleanAgentSessionForkTranscript,
-} from "../../../apis/agents/transcript.ts";
+} from "../../../apis/agents/transcript";
 
 const ESC = "\x1b";
 

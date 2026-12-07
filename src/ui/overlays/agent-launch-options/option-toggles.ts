@@ -1,4 +1,4 @@
-import { PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG } from "../../../config/definitions/product-assets";
 import {
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX,
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX,
@@ -9,7 +9,7 @@ import {
   AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX,
   AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX,
   AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX,
-} from "../../../config/ui-settings/agent-launch-option-toggles.js";
+} from "../../../config/ui-settings/agent-launch-option-toggles";
 import { div, svg, type Color, type Context, type Element } from "gpui-kit";
 import { h_flex } from "gpui-base";
 

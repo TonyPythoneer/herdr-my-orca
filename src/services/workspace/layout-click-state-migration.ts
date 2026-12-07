@@ -1,7 +1,7 @@
-import { APP_NAME } from "../../config/definitions/app.js";
+import { APP_NAME } from "../../config/definitions/app";
 import { appHome, layout, readTextFile } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { run } from "../../apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
 
 const LEGACY_LAYOUT_ID = {
   header: "header-tab-bar",

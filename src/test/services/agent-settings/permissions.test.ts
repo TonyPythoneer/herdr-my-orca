@@ -1,4 +1,4 @@
-import { APP_NAME } from "../../../config/definitions/app.js";
+import { APP_NAME } from "../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
@@ -13,7 +13,7 @@ import {
   supportsPermissions,
   withPermission,
   type PermissionsResult,
-} from "../../../services/agent/permissions.ts";
+} from "../../../services/agent/permissions";
 
 function errorOf(result: PermissionsResult): string {
   assert.ok("error" in result);

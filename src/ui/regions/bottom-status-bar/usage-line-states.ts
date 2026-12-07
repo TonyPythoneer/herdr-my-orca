@@ -1,27 +1,23 @@
 import { div, svg, type NativeElement } from "gpui-kit";
 import { Button, HoverCard, h_flex, v_flex } from "gpui-base";
 import { appHome, setShared, shared, theme } from "herdr";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
-} from "../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+} from "../../../config/definitions/ui-ids/bottom-status-bar-ids";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG,
   PRODUCT_ASSET__TRIANGLE_ALERT_SVG,
-} from "../../../config/definitions/product-assets.js";
-import * as UI from "../../../config/ui-settings/bottom-status-bar-layout.js";
-import { openAgentSettings } from "./open-agent-settings.js";
-import { usageProviderLabel } from "../../../services/usage/usage-sources.js";
-import {
-  formatPoolWindowName,
-  shortenGroup,
-  type UsageReading,
-} from "../../../stores/usage/usage.js";
-import { readSettingsText, writeSettingsText } from "../../../stores/agent/settings.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { footerControlHover } from "./footer-segment-fit.js";
-import { providerLogoIcon } from "./usage-meter.js";
+} from "../../../config/definitions/product-assets";
+import * as UI from "../../../config/ui-settings/bottom-status-bar-layout";
+import { openAgentSettings } from "./open-agent-settings";
+import { usageProviderLabel } from "../../../services/usage/usage-sources";
+import { formatPoolWindowName, shortenGroup, type UsageReading } from "../../../stores/usage/usage";
+import { readSettingsText, writeSettingsText } from "../../../stores/agent/settings";
+import { themeColor } from "../../runtime/theme-color";
+import { footerControlHover } from "./footer-segment-fit";
+import { providerLogoIcon } from "./usage-meter";
 
 export const USAGE_LINE_COPY = {
   usage: "Usage",

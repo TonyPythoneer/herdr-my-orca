@@ -1,4 +1,4 @@
-import { MOD__BOTTOM_NAVIGATION_ID } from "./mod-ids.js";
+import { MOD__BOTTOM_NAVIGATION_ID } from "./mod-ids";
 
 export const USAGE_STATS__CACHE_FILE = "usage-stats.json";
 export const USAGE_STATS__CACHE_VERSION = 1;

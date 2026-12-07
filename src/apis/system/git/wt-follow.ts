@@ -1,9 +1,9 @@
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import { notify, panes, setShared, shared, spaces } from "herdr";
-import { run } from "../../native/herdr/core-routing.js";
+import { run } from "../../native/herdr/core-routing";
 
-export { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS } from "../../../config/system-settings/bottom-status-bar-policy.js";
+export { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS } from "../../../config/system-settings/bottom-status-bar-policy";
 export const FOLLOW_STATE_KEY = "wt-follow.moved";
 
 export type Checkout = { top: string; gitdir: string; common: string; branch: string | null };

@@ -3,7 +3,7 @@ import {
   beginOperation,
   endOperation,
   type OperationState,
-} from "../../../../ui/regions/source-control/operation-state.js";
+} from "../../../../ui/regions/source-control/operation-state";
 
 const idle = (): OperationState => ({ busy: false, busyReason: null, note: "old" });
 

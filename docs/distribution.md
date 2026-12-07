@@ -73,5 +73,5 @@ The result identifies the original TypeScript path, line and column. Open that
 file at the source SHA in the release manifest.
 
 If CI has expired the map, check out the recorded source SHA and rerun
-`vp run deploy` using the recorded toolchain versions. Compare the bundle bytes
+`vp run build` using the recorded toolchain versions. Compare the bundle bytes
 against the released file before using the regenerated map.

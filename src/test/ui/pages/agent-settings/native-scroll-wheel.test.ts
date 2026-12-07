@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import AgentManager from "../../../../ui/pages/agent-settings/native-agent-settings.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
+import AgentManager from "../../../../ui/pages/agent-settings/native-agent-settings";
+import { recordedElement } from "../../../stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
+} from "../../../support/agent-config-runtime";
 
 vi.mock("../../../stubs/gpui-kit.ts", () => ({
   View: class {},

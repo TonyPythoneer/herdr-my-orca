@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { loadRepositoryStatus } from "../../../stores/workspace/repository-status.js";
-import type { ExecResult } from "../../stubs/herdr.ts";
+import { loadRepositoryStatus } from "../../../stores/workspace/repository-status";
+import type { ExecResult } from "../../stubs/herdr";
 
 const result = (stdout = "", code = 0, stderr = ""): ExecResult => ({ stdout, code, stderr });
 

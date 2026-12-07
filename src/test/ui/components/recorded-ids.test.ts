@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "./recorded-ids.js";
+import { duplicateRecordedIds } from "./recorded-ids";
 
 const node = (...ids: string[]) => ({ n: "div", c: ids.map((id) => ["id", [id]]) });
 

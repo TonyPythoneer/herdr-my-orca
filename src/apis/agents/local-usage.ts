@@ -1,4 +1,4 @@
-import { CODEX_USAGE_REQUEST } from "./codex-usage.js";
+import { CODEX_USAGE_REQUEST } from "./codex-usage";
 import {
   USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES,
   USAGE__CLAUDE_OAUTH_BACKOFF_SECONDS,
@@ -8,7 +8,7 @@ import {
   USAGE__CHECK_SCRIPT_TIMEOUT_MS,
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__WEEKLY_WINDOW_MINUTES,
-} from "../../config/system-settings/usage-policy.js";
+} from "../../config/system-settings/usage-policy";
 import {
   clampUsedPercent,
   isRecord,
@@ -16,7 +16,7 @@ import {
   type UsageBucket,
   type UsageReading,
   usagePlanLabel,
-} from "../../models/usage.js";
+} from "../../models/usage";
 
 const EPOCH_MS_FLOOR = 1e10;
 

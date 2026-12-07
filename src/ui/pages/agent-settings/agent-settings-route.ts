@@ -1,14 +1,14 @@
-import type { Flag, LayoutNode } from "../../../models/layout.js";
+import type { Flag, LayoutNode } from "../../../models/layout";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__TERMINAL_PAGE_ID,
   LAYOUT__WELCOME_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
+} from "../../../config/definitions/layout-ids";
 import {
   TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
   TAB_BAR__SIDEBAR_MIN_OPEN_PX,
-} from "../../../config/ui-settings/header/tab-bar.js";
-import { SIDEBAR__WIDTH_PX } from "../../../config/ui-settings/agent-settings/sidebar.js";
+} from "../../../config/ui-settings/header/tab-bar";
+import { SIDEBAR__WIDTH_PX } from "../../../config/ui-settings/agent-settings/sidebar";
 
 export type SettingsSpace = { tabs?: unknown[] } | null | undefined;
 

@@ -1,30 +1,30 @@
 import { exec, setShared, shared } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
+import { run } from "../../../apis/native/herdr/core-routing";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "../../../config/definitions/bottom-status-bar-state.js";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/bottom-status-bar-state";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids";
 import {
   USAGE__CODEX_RESET_REFRESH_DELAY_MS,
   USAGE__CODEX_RESET_REFRESH_RETRIES,
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__WEEKLY_WINDOW_MINUTES,
-} from "../../../config/system-settings/usage-policy.js";
-import { isAgentEnabled } from "../../../stores/agent/switches.js";
+} from "../../../config/system-settings/usage-policy";
+import { isAgentEnabled } from "../../../stores/agent/switches";
 import {
   codexResetJournalKey,
   readCodexResetJournal,
   updateCodexResetJournal,
   type CodexResetJournalEntry,
-} from "../../../stores/usage/codex-reset-journal.js";
+} from "../../../stores/usage/codex-reset-journal";
 import {
   readCodexResetOffer,
   redeemCodexResetCredit,
   type CodexResetOffer,
-} from "../../../apis/agents/codex-usage.js";
-import { readCodexUsageForAccount } from "../../../apis/agents/local-usage.js";
-import type { UsageReading } from "../../../stores/usage/usage.js";
+} from "../../../apis/agents/codex-usage";
+import { readCodexUsageForAccount } from "../../../apis/agents/local-usage";
+import type { UsageReading } from "../../../stores/usage/usage";
 
 const resultMessage = "Reset credit redeemed. Waiting for Codex usage to sync.";
 const uncertainMessage =

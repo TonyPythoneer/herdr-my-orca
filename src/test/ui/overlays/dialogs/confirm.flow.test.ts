@@ -1,6 +1,6 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit.ts";
+import type { Context } from "../../../stubs/gpui-kit";
 
 type Call = [string, unknown[]];
 type Node = { name: string; calls: Call[] };
@@ -59,7 +59,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   },
 }));
 
-import Confirm from "../../../../ui/overlays/dialogs/native-confirm.ts";
+import Confirm from "../../../../ui/overlays/dialogs/native-confirm";
 
 function callback(node: Node, name: string): Handler {
   const call = node.calls.find(([method]) => method === name);

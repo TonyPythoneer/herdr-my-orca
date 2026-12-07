@@ -1,4 +1,4 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
 // Derived from Herdr App's defaults/mods/new-menu/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 // A hover label as T3's (its ui/tooltip.tsx): small and dark, the label with its key, and under it a dim hint if there is one.
@@ -6,8 +6,8 @@ import { shortcutMatchesAction } from "../../../config/definitions/core-mod-comm
 import { div, type Color, type Element, type NativeElement } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
 import { keys, window } from "herdr";
-import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "../../../config/definitions/ui-ids/sidebar-projects-ids.js";
-import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "../../../config/ui-settings/left-sidebar-tip.js";
+import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "../../../config/definitions/ui-ids/sidebar-projects-ids";
+import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "../../../config/ui-settings/left-sidebar-tip";
 
 // An action's key as the new menu writes it: ⇧⌘O. Read from the bindings, so a rebound key says so.
 function keyOf(action: string): string {

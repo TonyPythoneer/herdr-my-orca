@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Element } from "../../../stubs/gpui-kit.ts";
+import type { Element } from "../../../stubs/gpui-kit";
 import {
   agentGroupCard,
   agentGroupChip,
   type AgentGroupPalette,
   type AgentGroupTheme,
-} from "../../../../ui/regions/pane-header/agent-group-card.js";
-import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership.js";
+} from "../../../../ui/regions/pane-header/agent-group-card";
+import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership";
 import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
+} from "../../../support/agent-config-runtime";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const nodeOf = (value: Element): Rec => (value as unknown as { __node: Rec }).__node;

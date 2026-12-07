@@ -1,35 +1,35 @@
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
 import { closeOverlay, props, setShared, shared, theme } from "herdr";
-import { nextCommand } from "../../../apis/native/herdr/core-routing.js";
-import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/layout-ids.js";
-import { MOD__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/mod-ids.js";
-import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "../../../config/definitions/product-assets.js";
+import { nextCommand } from "../../../apis/native/herdr/core-routing";
+import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/layout-ids";
+import { MOD__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/mod-ids";
+import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "../../../config/definitions/product-assets";
 import {
   BOTTOM_KEEP_AWAKE__MENU_ID,
   BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX,
   BOTTOM_KEEP_AWAKE__SEGMENT_ID,
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
   BOTTOM_KEEP_AWAKE__TOGGLE_ID,
-} from "../../../config/definitions/ui-ids/bottom-keep-awake-ids.js";
-import * as UI from "../../../config/ui-settings/bottom-keep-awake-layout.js";
-import { KEEP_AWAKE__POLL_INTERVAL_MS } from "../../../config/system-settings/keep-awake-policy.js";
-import { showFooterSegment } from "../bottom-status-bar/footer-segment-slots.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state.js";
-import { activeIconButtonStyle } from "../../components/icon-button.js";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
-import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit.js";
-import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel.js";
-import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu.js";
+} from "../../../config/definitions/ui-ids/bottom-keep-awake-ids";
+import * as UI from "../../../config/ui-settings/bottom-keep-awake-layout";
+import { KEEP_AWAKE__POLL_INTERVAL_MS } from "../../../config/system-settings/keep-awake-policy";
+import { showFooterSegment } from "../bottom-status-bar/footer-segment-slots";
+import { themeColor } from "../../runtime/theme-color";
+import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state";
+import { activeIconButtonStyle } from "../../components/icon-button";
+import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
+import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit";
+import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel";
+import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu";
 import {
   keepAwake,
   KEEP_AWAKE__STATUS_KEY,
   KEEP_AWAKE__MODE_REQUEST_KEY,
   type KeepAwakeMode,
   type KeepAwakeStatus,
-} from "../../../services/workspace/keep-awake.js";
-import { KEEP_AWAKE_COPY as COPY, modeLabel, tooltipLabel } from "./keep-awake-copy.js";
+} from "../../../services/workspace/keep-awake";
+import { KEEP_AWAKE_COPY as COPY, modeLabel, tooltipLabel } from "./keep-awake-copy";
 
 export default class BottomKeepAwake {
   private menu: string | undefined;

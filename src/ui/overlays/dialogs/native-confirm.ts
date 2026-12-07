@@ -1,7 +1,7 @@
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard.js";
+} from "../../../config/system-settings/keyboard";
 import {
   div,
   type AsyncContext,
@@ -13,10 +13,10 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, theme, setShared } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
-import { DialogButton } from "../../components/dialog-button.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { CONFIRM_DIALOG__DESCRIPTION_ID } from "../../../config/definitions/ui-ids/confirm-dialog-ids.js";
+import { run } from "../../../apis/native/herdr/core-routing";
+import { DialogButton } from "../../components/dialog-button";
+import { themeColor } from "../../runtime/theme-color";
+import { CONFIRM_DIALOG__DESCRIPTION_ID } from "../../../config/definitions/ui-ids/confirm-dialog-ids";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
   CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX,
@@ -29,7 +29,7 @@ import {
   CONFIRM_DIALOG__ROOT_PADDING_PX,
   CONFIRM_DIALOG__ROOT_GAP_PX,
   CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/confirm-dialog-layout.js";
+} from "../../../config/ui-settings/confirm-dialog-layout";
 
 type ConfirmProps = {
   overlay: string;

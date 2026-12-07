@@ -1,6 +1,6 @@
 import { theme } from "herdr";
-import { themeColor } from "../../runtime/theme-color.js";
-import type { HeaderTheme } from "./types.js";
+import { themeColor } from "../../runtime/theme-color";
+import type { HeaderTheme } from "./types";
 
 export function headerTheme(): HeaderTheme {
   const raw = theme();

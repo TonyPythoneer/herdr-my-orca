@@ -1,12 +1,12 @@
 import { div, image, svg, type Color, type NativeElement } from "gpui-kit";
-import { BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS } from "../../../config/definitions/bottom-status-bar-assets.js";
+import { BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS } from "../../../config/definitions/bottom-status-bar-assets";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
-} from "../../../config/definitions/product-assets.js";
-import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "../../../config/definitions/status-bar-provider-logo-icons.js";
-import * as BottomStatusBarUI from "../../../config/ui-settings/bottom-status-bar-layout.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/definitions/product-assets";
+import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "../../../config/definitions/status-bar-provider-logo-icons";
+import * as BottomStatusBarUI from "../../../config/ui-settings/bottom-status-bar-layout";
+import { themeColor } from "../../runtime/theme-color";
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
 

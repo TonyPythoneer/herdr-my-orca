@@ -1,14 +1,14 @@
 import { agents, exec, panes, setShared, shared, spaces } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
+import { run } from "../../apis/native/herdr/core-routing";
 import {
   WORKSPACE_SPACE__DISK_TIMEOUT_MS,
   WORKSPACE_SPACE__SCAN_CONCURRENCY,
-} from "../../config/system-settings/workspace-space-policy.js";
+} from "../../config/system-settings/workspace-space-policy";
 import {
   WORKSPACE_CLEANUP__SCAN_READY_KEY,
   WORKSPACE_CLEANUP__SNAPSHOT_KEY,
   type WorkspaceCleanupSnapshot,
-} from "../../config/definitions/workspace-cleanup-state.js";
+} from "../../config/definitions/workspace-cleanup-state";
 import {
   checkouts,
   git,
@@ -16,18 +16,18 @@ import {
   spaceOf,
   type WorktreeCheckout,
   type WorktreeRepo,
-} from "../../services/worktrees/helpers.js";
-import { closeRows } from "../../services/tabs/close-space.js";
+} from "../../services/worktrees/helpers";
+import { closeRows } from "../../services/tabs/close-space";
 import {
   projectRuntimeSnapshot,
   readUserProjects,
   type ProjectRuntimeSnapshot,
-} from "./project-catalog.js";
+} from "./project-catalog";
 import {
   inspectRemoval,
   removeWorktree,
   type WorktreeRemoval,
-} from "../../services/worktrees/remove.js";
+} from "../../services/worktrees/remove";
 
 export type SpaceMeasurement = {
   path: string;

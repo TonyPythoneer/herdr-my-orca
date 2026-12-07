@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../definitions/app.js";
+import { APP_PREFIX } from "../definitions/app";
 
 export const THEMES = {
   "atom-one-dark": {

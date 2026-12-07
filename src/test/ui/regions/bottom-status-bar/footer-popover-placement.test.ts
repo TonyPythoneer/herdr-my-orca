@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { footerPopoverPosition } from "../../../../ui/regions/bottom-status-bar/footer-popover-placement.js";
+import { footerPopoverPosition } from "../../../../ui/regions/bottom-status-bar/footer-popover-placement";
 
 const viewport = { width: 1280, height: 800 };
 const collisionPadding = { top: 8, right: 8, bottom: 32, left: 8 };

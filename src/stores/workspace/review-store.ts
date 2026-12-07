@@ -4,7 +4,7 @@ import {
   PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT,
   PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT,
   PULL_REQUEST__MAX_CACHE_ENTRIES_COUNT,
-} from "../../config/system-settings/git-review-policy.js";
+} from "../../config/system-settings/git-review-policy";
 import { shared, setShared } from "herdr";
 
 export type ReviewData = Record<string, unknown> | null;

@@ -4,19 +4,19 @@ import {
   FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX,
   FILES__SEARCH_EXCLUDE_FIELD_ID,
   FILES__SEARCH_INCLUDE_FIELD_ID,
-} from "../../../../config/definitions/ui-ids/files-ids.js";
-import { KEYBOARD__ENTER_KEY } from "../../../../config/system-settings/keyboard.js";
+} from "../../../../config/definitions/ui-ids/files-ids";
+import { KEYBOARD__ENTER_KEY } from "../../../../config/system-settings/keyboard";
 import {
   PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
   PRODUCT_ASSET__LIST_FILTER_SVG,
   PRODUCT_ASSET__LOADER_CIRCLE_SVG,
   PRODUCT_ASSET__X_FILES_SVG,
-} from "../../../../config/definitions/product-assets.js";
-import { SPINNER__PERIOD_MS } from "../../../../config/ui-settings/primitives/ui-settings.js";
+} from "../../../../config/definitions/product-assets";
+import { SPINNER__PERIOD_MS } from "../../../../config/ui-settings/primitives/ui-settings";
 import { h_flex, Input, InputState, v_flex } from "gpui-base";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
-import { themeColor } from "../../../runtime/theme-color.js";
-import type { ContentSearch } from "../../../../apis/system/files/search.js";
+import { themeColor } from "../../../runtime/theme-color";
+import type { ContentSearch } from "../../../../apis/system/files/search";
 
 type FileTheme = Record<string, Color>;
 type SearchToggleOptions = {

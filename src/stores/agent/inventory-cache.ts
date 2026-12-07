@@ -1,4 +1,4 @@
-import type { KnownAgent } from "./inventory.js";
+import type { KnownAgent } from "./inventory";
 
 const CACHE_KEY = "agent-manager.inventory.v1";
 

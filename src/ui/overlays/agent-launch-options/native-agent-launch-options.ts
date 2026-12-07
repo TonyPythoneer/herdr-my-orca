@@ -1,3 +1,3 @@
-import { createAgentConfigClass } from "./agent-config-view.js";
+import { createAgentConfigClass } from "./agent-config-view";
 
 export default createAgentConfigClass();

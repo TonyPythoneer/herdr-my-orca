@@ -2,7 +2,7 @@ import { appHome, exec, writeTextFile } from "herdr";
 import {
   AGENT_SETTINGS__CURL_MAX_SECONDS,
   AGENT_SETTINGS__CURL_TIMEOUT_MS,
-} from "../../config/system-settings/agent-settings-timeouts.js";
+} from "../../config/system-settings/agent-settings-timeouts";
 import {
   judgeModels,
   parseProviderFile,
@@ -10,13 +10,13 @@ import {
   slugId,
   type ModelInfo,
   type ProviderConfigRecord,
-} from "../../apis/agents/codex-provider.js";
+} from "../../apis/agents/codex-provider";
 import {
   ownedProviderIcon,
   readProvidersText,
   removeSettingsFile,
   writeProvidersText,
-} from "../../storage/disk/agent-settings.js";
+} from "../../storage/disk/agent-settings";
 
 export type ProviderSaveInput = {
   name: string;

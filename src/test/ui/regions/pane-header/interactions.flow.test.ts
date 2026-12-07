@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext } from "../../../stubs/gpui-kit.ts";
-import Pane from "../../../../ui/regions/pane-header/native-pane-header.js";
-import { agentLogoIcon } from "../../../../ui/regions/pane-header/status.js";
-import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership.js";
+import type { AsyncContext } from "../../../stubs/gpui-kit";
+import Pane from "../../../../ui/regions/pane-header/native-pane-header";
+import { agentLogoIcon } from "../../../../ui/regions/pane-header/status";
+import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership";
 import {
   asyncContext,
   host,
@@ -12,11 +12,11 @@ import {
   setPointer,
   clearPointer,
   type TestPane,
-} from "../../../support/pane-header-test-host.js";
-import { nodeOf, type RecordedNode } from "./recording.js";
+} from "../../../support/pane-header-test-host";
+import { nodeOf, type RecordedNode } from "./recording";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { View, element } = await import("./recording.js");
+  const { View, element } = await import("./recording");
   return {
     View,
     div: element("div", true),
@@ -26,7 +26,7 @@ vi.mock("../../../stubs/gpui-kit.ts", async () => {
 });
 
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return {
     h_flex: element("h_flex", true),
     v_flex: element("v_flex", true),
@@ -35,7 +35,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
 });
 
 vi.mock("../../../stubs/herdr.ts", async () => {
-  const { herdrMock } = await import("../../../support/pane-header-test-host.js");
+  const { herdrMock } = await import("../../../support/pane-header-test-host");
   return herdrMock();
 });
 

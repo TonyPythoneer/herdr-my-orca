@@ -4,18 +4,14 @@ import {
   props as hostProps,
   run as hostRun,
 } from "herdr";
-import { coreCommand, roleCommand } from "../../../config/definitions/core-mod-command.js";
-import {
-  coreModRef,
-  isCoreRole,
-  readCoreRole,
-} from "../../../config/definitions/core-mod-roles.js";
+import { coreCommand, roleCommand } from "../../../config/definitions/core-mod-command";
+import { coreModRef, isCoreRole, readCoreRole } from "../../../config/definitions/core-mod-roles";
 import {
   MOD__CONTEXT_MENU_ID,
   MOD__NEW_TAB_MENU_ID,
   MOD__PANE_HEADER_ID,
   MOD__SPLIT_MENU_ID,
-} from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/mod-ids";
 
 let coreRouting = false;
 

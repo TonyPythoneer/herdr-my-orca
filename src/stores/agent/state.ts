@@ -2,8 +2,8 @@ import {
   normalizePermissions,
   type Permissions,
   type PermissionChoice,
-} from "../../services/agent/permissions.js";
-import { AGENT_DEFINITIONS, isAgentKey } from "../../config/definitions/agent-catalog.js";
+} from "../../services/agent/permissions";
+import { AGENT_DEFINITIONS, isAgentKey } from "../../config/definitions/agent-catalog";
 
 type JsonRecord = Record<string, unknown>;
 

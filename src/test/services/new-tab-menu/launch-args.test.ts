@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { buildLaunchArgv } from "../../../services/agent/launch-args.js";
+import { buildLaunchArgv } from "../../../services/agent/launch-args";
 
 test("buildLaunchArgv adds a selected model and manager environment", () => {
   assert.deepEqual(buildLaunchArgv({ key: "gemini", run: ["agy"] }, "gemini-2.5-pro", true), [

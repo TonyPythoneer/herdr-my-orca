@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MOD__CORE_ID } from "../../../config/definitions/mod-ids.js";
-import * as productAssets from "../../../config/definitions/product-assets.js";
+import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import * as productAssets from "@/config/definitions/product-assets";
 
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
@@ -35,7 +35,7 @@ export function staticAssetSources(root: string): Map<string, string> {
   const lucideIcons = new Set(readdirSync(lucideDirectory));
   for (const output of productAssetOutputs) {
     if (sources.has(output)) continue;
-    const icon = output.slice(output.lastIndexOf("/") + 1);
+    const icon = output.slice(output.lastIndexOf("/") + 1).replace(/--[^/]+(?=\.svg$)/, "");
     if (!lucideIcons.has(icon)) continue;
     const source = join(lucideDirectory, icon);
     assert.ok(statSync(source).isFile(), `Lucide icon source is not a file: ${source}`);
@@ -44,4 +44,12 @@ export function staticAssetSources(root: string): Map<string, string> {
   for (const output of productAssetOutputs)
     assert.ok(sources.has(output), `product asset is not delivered: ${output}`);
   return sources;
+}
+
+if (import.meta.main) {
+  const sources = staticAssetSources(process.cwd());
+  const libraryAssets = [...sources.values()].filter((path) =>
+    path.includes("/node_modules/lucide-static/"),
+  );
+  console.log(JSON.stringify({ productAssets: sources.size, libraryAssets: libraryAssets.length }));
 }

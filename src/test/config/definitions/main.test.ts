@@ -1,17 +1,17 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { Context } from "../../stubs/gpui-kit.ts";
-import { TextareaState } from "../../stubs/gpui-base.ts";
-import { AGENT } from "../../../config/definitions/agent-catalog.js";
+import type { Context } from "../../stubs/gpui-kit";
+import { TextareaState } from "../../stubs/gpui-base";
+import { AGENT } from "../../../config/definitions/agent-catalog";
 import Tasks, {
   describeTrigger,
   formatClock,
   formatCountdown,
   providerLabel,
   windowLabel,
-} from "../../../ui/pages/tasks/native-tasks.js";
-import { parseTasks, serializeTasks, type Task } from "../../../services/tasks/tasks.js";
+} from "../../../ui/pages/tasks/native-tasks";
+import { parseTasks, serializeTasks, type Task } from "../../../services/tasks/tasks";
 
 type Call = [string, unknown[]];
 const recorder = vi.hoisted(() => {

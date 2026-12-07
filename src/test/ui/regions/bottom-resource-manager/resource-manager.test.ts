@@ -4,26 +4,26 @@ import {
   RESOURCE_MANAGER_COPY,
   terminalCountLabel,
   triggerTooltip,
-} from "../../../../ui/regions/bottom-resource-manager/resource-manager-copy.js";
-import BottomResourceManager from "../../../../ui/regions/bottom-resource-manager/native-bottom-resource-manager.js";
+} from "../../../../ui/regions/bottom-resource-manager/resource-manager-copy";
+import BottomResourceManager from "../../../../ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import {
   endTerminalsConfirmation,
   resourceManagerPopover,
-} from "../../../../ui/regions/bottom-resource-manager/resource-manager-popover.js";
+} from "../../../../ui/regions/bottom-resource-manager/resource-manager-popover";
 import {
   actionsMenuPlacement,
   resourceManagerActionsMenu,
-} from "../../../../ui/regions/bottom-resource-manager/resource-manager-actions-menu.js";
+} from "../../../../ui/regions/bottom-resource-manager/resource-manager-actions-menu";
 import {
   resourceManager,
   type ResourceSnapshot,
-} from "../../../../services/workspace/resource-manager.js";
+} from "../../../../services/workspace/resource-manager";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG,
   PRODUCT_ASSET__TERMINAL_SVG,
-} from "../../../../config/definitions/product-assets.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
-import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "../../../../config/definitions/workspace-cleanup-state.js";
+} from "../../../../config/definitions/product-assets";
+import { recordedElement } from "../../../stubs/gpui-recording";
+import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "../../../../config/definitions/workspace-cleanup-state";
 import {
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
   RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
@@ -34,22 +34,22 @@ import {
   RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX,
   RESOURCE_MANAGER__TRIGGER_ID,
   RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID,
-} from "../../../../config/definitions/ui-ids/resource-manager-ids.js";
-import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host.js";
+} from "../../../../config/definitions/ui-ids/resource-manager-ids";
+import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const host = await import("../bottom-status-bar/host.js");
+  const host = await import("../bottom-status-bar/host");
   return host.gpuiKit({ PathBuilder: { fill: () => recordedElement("path-builder") } });
 });
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const host = await import("../bottom-status-bar/host.js");
+  const host = await import("../bottom-status-bar/host");
   return host.gpuiBase({
     Tabs: { new: (id: string) => host.gpuiKit().div().id(id) },
     Tab: { new: (id: string) => host.gpuiKit().div().id(id) },
   });
 });
 vi.mock("../../../stubs/herdr.ts", async () => {
-  const host = await import("../bottom-status-bar/host.js");
+  const host = await import("../bottom-status-bar/host");
   const api = host.herdr();
   return {
     ...api,

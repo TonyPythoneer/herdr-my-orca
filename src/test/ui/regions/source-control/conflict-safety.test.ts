@@ -1,9 +1,9 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import type { ExecResult } from "../../../stubs/herdr.ts";
-import Changes from "../../../../ui/regions/source-control/native-source-control.js";
-import type { Entry } from "../../../../models/source-control/change-status.js";
+import type { Context } from "../../../stubs/gpui-kit";
+import type { ExecResult } from "../../../stubs/herdr";
+import Changes from "../../../../ui/regions/source-control/native-source-control";
+import type { Entry } from "../../../../models/source-control/change-status";
 
 type Space = { id: string; folder: string; machine: string; active: boolean };
 type Exec = (command: string, args: string[], options?: unknown) => Promise<ExecResult>;

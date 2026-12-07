@@ -3,7 +3,7 @@ import {
   DIFF_VIEWER__MAX_LINE_COUNT,
   DIFF_VIEWER__TAB_WIDTH_CHARACTER_COUNT,
   DIFF_VIEWER__UNTRACKED_PREVIEW_MAX_LINE_COUNT,
-} from "../../config/system-settings/diff-viewer.js";
+} from "../../config/system-settings/diff-viewer";
 
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";

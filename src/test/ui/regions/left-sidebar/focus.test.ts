@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context, Element, FocusHandle, KeyEvent } from "../../../stubs/gpui-kit.ts";
-import { callsOf, div } from "../../../stubs/gpui-kit.js";
+import type { Context, Element, FocusHandle, KeyEvent } from "../../../stubs/gpui-kit";
+import { callsOf, div } from "../../../stubs/gpui-kit";
 import {
   enter,
   focusRoot,
@@ -12,7 +12,7 @@ import {
   within,
   type FocusHost,
   type Hosted,
-} from "../../../../ui/regions/left-sidebar/focus.js";
+} from "../../../../ui/regions/left-sidebar/focus";
 
 const MODE = "t3-focus";
 const POOL = 64;

@@ -1,5 +1,5 @@
 import type { AgentInfo, Status } from "herdr";
-import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status.js";
+import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status";
 
 type MachineId = string | null;
 type Tab = { id: string; changed_at?: number | null };

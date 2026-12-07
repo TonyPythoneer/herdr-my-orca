@@ -1,6 +1,6 @@
-import { OFFICIAL_AGENT_KEYS } from "../../../config/definitions/agent-catalog.js";
-import { FREEBUFF__APP_ID, FREEBUFF__RUN } from "../../../config/definitions/freebuff.js";
-import type { DiscoveredAgent } from "../../../models/agent.js";
+import { OFFICIAL_AGENT_KEYS } from "../../../config/definitions/agent-catalog";
+import { FREEBUFF__APP_ID, FREEBUFF__RUN } from "../../../config/definitions/freebuff";
+import type { DiscoveredAgent } from "../../../models/agent";
 
 export type AgentRow = DiscoveredAgent;
 

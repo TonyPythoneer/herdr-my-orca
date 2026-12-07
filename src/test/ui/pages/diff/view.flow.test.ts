@@ -1,28 +1,28 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit.ts";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import { diffBody, type DiffBodyTheme } from "../../../../ui/pages/diff/diff-body.js";
-import type { DiffRow } from "../../../../models/source-control/diff-rows.js";
-import type { DiffTarget } from "../../../../apis/system/git/diff-data.js";
-import Diff from "../../../../ui/pages/diff/native-diff.js";
+import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { diffBody, type DiffBodyTheme } from "../../../../ui/pages/diff/diff-body";
+import type { DiffRow } from "../../../../models/source-control/diff-rows";
+import type { DiffTarget } from "../../../../apis/system/git/diff-data";
+import Diff from "../../../../ui/pages/diff/native-diff";
 import {
   fake,
   handler,
   nodeOrValue,
   resetHost,
   world,
-} from "../../../support/agent-config-test-host.js";
+} from "../../../support/agent-config-test-host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../../../support/agent-config-test-host.js")).gpuiKit(),
+  (await import("../../../support/agent-config-test-host")).gpuiKit(),
 );
 vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../../../support/agent-config-test-host.js")).gpuiBase(),
+  (await import("../../../support/agent-config-test-host")).gpuiBase(),
 );
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/agent-config-test-host.js")).herdr(),
+  (await import("../../../support/agent-config-test-host")).herdr(),
 );
 
 beforeEach(() => {

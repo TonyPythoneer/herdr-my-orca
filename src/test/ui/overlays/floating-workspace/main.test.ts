@@ -1,9 +1,9 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import { FLOAT_WORKSPACE__START_AGENT_BUTTON_ID } from "../../../../config/definitions/ui-ids/float-workspace-ids.js";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import type { Context } from "../../../stubs/gpui-kit";
+import { FLOAT_WORKSPACE__START_AGENT_BUTTON_ID } from "../../../../config/definitions/ui-ids/float-workspace-ids";
 
 type Call = [string, unknown[]];
 type Node = { name: string; calls: Call[] };
@@ -97,7 +97,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
 }));
 vi.stubGlobal("window", { viewport_size: () => state.viewport });
 
-import Workspace from "../../../../ui/overlays/floating-workspace/native-floating-workspace.ts";
+import Workspace from "../../../../ui/overlays/floating-workspace/native-floating-workspace";
 
 function childrenOf([method, args]: Call): unknown[] {
   if (method === "child") return args;

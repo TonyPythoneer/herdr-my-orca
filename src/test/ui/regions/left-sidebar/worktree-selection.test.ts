@@ -8,8 +8,8 @@ import {
   rowKey,
   selectedIndex,
   steppedSelectionKey,
-} from "../../../../ui/regions/left-sidebar/worktree-selection.js";
-import type { BranchRow, WorktreeCheckout } from "../../../../services/worktrees/helpers.js";
+} from "../../../../ui/regions/left-sidebar/worktree-selection";
+import type { BranchRow, WorktreeCheckout } from "../../../../services/worktrees/helpers";
 
 const checkout = (path: string, branch: string | null): WorktreeCheckout =>
   ({ path, branch }) as WorktreeCheckout;

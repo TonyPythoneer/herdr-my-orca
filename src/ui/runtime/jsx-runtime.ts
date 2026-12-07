@@ -1,10 +1,11 @@
 import type { NativeElement } from "gpui-kit";
+import { renderNativeTag, type NativeIntrinsicElements, type NativeTag } from "./html-tags";
 
 export function jsx<Props>(
-  component: (props: Props) => NativeElement,
+  component: ((props: Props) => NativeElement) | NativeTag,
   props: Props,
 ): NativeElement {
-  return component(props);
+  return typeof component === "string" ? renderNativeTag(component, props) : component(props);
 }
 
 export const jsxs = jsx;
@@ -12,9 +13,16 @@ export const jsxs = jsx;
 export namespace JSX {
   export type Element = NativeElement;
 
+  type LayoutProps = { children?: unknown; floating?: unknown; [key: string]: unknown };
+
   export interface ElementChildrenAttribute {
     children: {};
   }
 
-  export interface IntrinsicElements {}
+  export interface IntrinsicElements extends NativeIntrinsicElements {
+    block: LayoutProps;
+    column: LayoutProps;
+    row: LayoutProps;
+    stack: LayoutProps;
+  }
 }

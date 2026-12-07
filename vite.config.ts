@@ -1,14 +1,27 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath } from "node:url";
-import { HOST_MODULES, loadBuildEntries } from "./src/vite-plus/tasks/deploy/build-manifests.ts";
+import { buildId as createBuildId } from "./src/vite-plus/config/build-id";
+import { parseBuildProfile } from "./src/vite-plus/config/build-profile";
+import { createDevtoolsInstrumentationPlugin } from "./src/vite-plus/config/instrumentation";
+import { HOST_MODULES, loadBuildEntries } from "./src/vite-plus/tasks/deploy/build-manifests";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const buildEntries = loadBuildEntries(root);
+const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
+
+const buildId = createBuildId(root, buildProfile);
+const profileBuildEntries =
+  buildProfile === "production"
+    ? buildEntries
+    : buildEntries.map((entry) =>
+        entry.source === "src/ui/runtime/native-orca.ts"
+          ? { ...entry, source: "src/ui/runtime/native-orca-observed.ts" }
+          : entry,
+      );
 const generatedOutputs = buildEntries.map(({ output }) => output);
-const bundleCacheOutputs = generatedOutputs.flatMap((output) => [
-  `.vite/typed/${output}`,
-  `.vite/typed/${output}.map`,
-]);
+const outputDirectory =
+  buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
+const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 
 export default defineConfig({
   oxc: {
@@ -19,7 +32,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "orca-native": `${root}/src/ui/runtime`,
+      "@": `${root}/src`,
+      "orca-native/jsx-runtime": `${root}/src/ui/runtime/jsx-runtime.ts`,
+      "orca-native/jsx-dev-runtime": `${root}/src/ui/runtime/jsx-dev-runtime.ts`,
     },
   },
   staged: {
@@ -32,15 +47,11 @@ export default defineConfig({
         cache: false,
       },
       "check:config": {
-        command: "vpx src/vite-plus/tasks/check/check-config.ts",
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/check/check-config.ts",
         cache: { input: ["src/**", "vite.config.ts", "package.json", "pnpm-lock.yaml"] },
       },
       discovery: {
-        command: "vpx src/vite-plus/tasks/discovery/ui.ts",
-        cache: false,
-      },
-      "ui-preview": {
-        command: "vpx src/vite-plus/tasks/preview/ui-preview.ts",
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts",
         cache: false,
       },
       "check:ui-ids": {
@@ -51,27 +62,35 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
         cache: false,
       },
-      "check:shared-assets": {
-        command: "vpx src/vite-plus/tasks/check/shared-assets.ts",
+      build: {
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile production",
         cache: false,
       },
-      "check:titlebar-height": {
-        command: "vpx src/vite-plus/tasks/diagnostics/titlebar-height.ts --check",
+      "build:profiling": {
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile profiling",
         cache: false,
       },
-      bundle: {
-        command: "pnpm exec vp pack",
-        cache: {
-          input: ["src/**", "vite.config.ts", "tsconfig.json", "package.json", "pnpm-lock.yaml"],
-          output: bundleCacheOutputs,
-        },
-      },
-      deploy: {
-        command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
+      "build:debug": {
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile debug",
         cache: false,
       },
-      "apply-live": {
-        command: "vpx src/vite-plus/tasks/deploy/apply-live.ts",
+      apply: {
+        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile production",
+        cache: false,
+      },
+      "apply:profiling": {
+        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile profiling",
+        cache: false,
+      },
+      "apply:debug": {
+        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile debug",
+        cache: false,
+      },
+      "remove-live": {
+        command: "vpx src/vite-plus/tasks/deploy/apply.ts --delete",
         cache: false,
       },
       "benchmark:git-status": {
@@ -122,17 +141,23 @@ export default defineConfig({
       ...generatedOutputs,
     ],
   },
-  pack: buildEntries.map(({ source, packName }) => ({
+  pack: profileBuildEntries.map(({ source, packName }) => ({
     entry: { [packName]: source },
+    tsconfig: buildProfile === "production" ? "tsconfig.json" : "tsconfig.devtools.json",
+    define: {
+      __ORCA_BUILD_PROFILE__: JSON.stringify(buildProfile),
+      __ORCA_BUILD_ID__: JSON.stringify(buildId),
+    },
     format: "esm",
     unbundle: false,
     deps: { neverBundle: HOST_MODULES },
     fixedExtension: false,
     dts: false,
-    minify: false,
+    minify: buildProfile === "production",
     sourcemap: "hidden",
-    outDir: ".vite/typed",
+    outDir: outputDirectory,
     clean: false,
+    plugins: instrumentationPlugins,
   })),
   test: {
     testTimeout: 30000,

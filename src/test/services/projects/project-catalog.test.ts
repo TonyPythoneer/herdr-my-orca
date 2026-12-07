@@ -7,12 +7,12 @@ import {
   readUserProjects,
   registerUserProjects,
   removeUserProject,
-} from "../../../stores/workspace/project-catalog.js";
+} from "../../../stores/workspace/project-catalog";
 
 import {
   PROJECTS__CATALOG_SHARED_KEY,
   PROJECTS__GIT_SCOPE_KEY,
-} from "../../../config/system-settings/projects-policy.js";
+} from "../../../config/system-settings/projects-policy";
 
 const host = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),

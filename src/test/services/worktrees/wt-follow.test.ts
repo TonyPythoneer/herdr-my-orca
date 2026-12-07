@@ -8,7 +8,7 @@ import {
   readCheckout,
   type Checkout,
   type SpaceRef,
-} from "../../../apis/system/git/wt-follow.js";
+} from "../../../apis/system/git/wt-follow";
 
 const main = ["/Users/t/repo", "/Users/t/repo/.git", "/Users/t/repo/.git", "main"].join("\n");
 const linked = [

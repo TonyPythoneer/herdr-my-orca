@@ -5,12 +5,12 @@ import {
   PANE_HEADER__DRAG_POLL_INTERVAL_MS,
   PANE_HEADER__DRAG_SHARED_KEY,
   PANE_HEADER__UNSPLIT_TO_TAB_ACTION_KIND,
-} from "../../../config/system-settings/pane-header-policy.js";
+} from "../../../config/system-settings/pane-header-policy";
 import {
   PANE_HEADER__DRAG_START_DISTANCE_PX,
   PANE_HEADER__DRAG_STILL_TICK_COUNT,
   PANE_HEADER__TAB_BAR_HEIGHT_PX,
-} from "../../../config/ui-settings/pane-header.js";
+} from "../../../config/ui-settings/pane-header";
 
 type DragStart = { x: number; y: number; pane: string; terminal: string | null; time: number };
 

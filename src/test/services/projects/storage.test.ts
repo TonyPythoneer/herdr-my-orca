@@ -1,6 +1,6 @@
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { stored, workspaceOptions } from "../../../stores/workspace/persistence.js";
+import { stored, workspaceOptions } from "../../../stores/workspace/persistence";
 
 afterEach(() => {
   vi.unstubAllGlobals();

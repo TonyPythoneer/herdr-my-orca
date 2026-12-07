@@ -8,8 +8,8 @@ import {
   checkReleaseManifest,
   checkRuntimePaths,
   unpackDelivery,
-} from "./ci-delivery.ts";
-import { MANIFEST_NAME } from "./write-manifest.ts";
+} from "./ci-delivery";
+import { MANIFEST_NAME } from "./write-manifest";
 
 type Release = { artifact: string; destination: string; source: string } | { rollback: string };
 

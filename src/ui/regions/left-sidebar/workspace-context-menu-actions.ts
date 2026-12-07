@@ -1,17 +1,17 @@
 import { home, setShared, spaces, type SpaceInfo } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
+import { run } from "../../../apis/native/herdr/core-routing";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__EXTERNAL_KEY,
   CONTEXT_MENU__TARGET_KIND,
-} from "../../../config/ui-settings/context-menu.js";
+} from "../../../config/ui-settings/context-menu";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
-import { MOD__SIDEBAR_PROJECTS_ID } from "../../../config/definitions/mod-ids.js";
-import { setDiscoveredVisibility } from "../../../stores/workspace/discovered-visibility.js";
-import type { MenuProps, RowArgs } from "../../../services/tabs/context-menu-types.js";
+} from "../../../config/definitions/layout-ids";
+import { MOD__SIDEBAR_PROJECTS_ID } from "../../../config/definitions/mod-ids";
+import { setDiscoveredVisibility } from "../../../stores/workspace/discovered-visibility";
+import type { MenuProps, RowArgs } from "../../../services/tabs/context-menu-types";
 
 const LAYOUT_CHILD = { stack: LAYOUT__MAIN_CONTENT_ID, child: LAYOUT__TERMINAL_PAGE_ID };
 const storedCache = new Map<string, { raw: string | null; value: unknown }>();

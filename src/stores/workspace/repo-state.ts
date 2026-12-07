@@ -3,8 +3,8 @@ import {
   repoOf,
   type WorktreeCheckout,
   type WorktreeRepo,
-} from "../../services/worktrees/helpers.js";
-import { inspectRemoval, type WorktreeRemoval } from "../../services/worktrees/remove.js";
+} from "../../services/worktrees/helpers";
+import { inspectRemoval, type WorktreeRemoval } from "../../services/worktrees/remove";
 
 export type WorktreeRepoState = {
   repo: WorktreeRepo | null;

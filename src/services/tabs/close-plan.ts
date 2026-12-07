@@ -1,5 +1,5 @@
-import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
 
 export type PlanSpace =
   | { id?: string; folder?: string | null; tabs?: { id: string; settled?: boolean }[] }

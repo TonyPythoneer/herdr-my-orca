@@ -24,7 +24,7 @@ type TestGlobal = typeof globalThis & {
   __herdrWindow?: () => { platform: "linux" | "macos" | "windows" } | null;
   __herdrNextCommand?: () => Promise<string>;
 };
-import { agentConfigRuntime } from "../support/agent-config-runtime.js";
+import { agentConfigRuntime } from "../support/agent-config-runtime";
 
 const runtime = () => agentConfigRuntime();
 const clean = (value: unknown): unknown =>

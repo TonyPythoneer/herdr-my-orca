@@ -14,21 +14,21 @@ import {
   PRODUCT_ASSET__GIT_PULL_REQUEST_CLOSED_SVG,
   PRODUCT_ASSET__GIT_PULL_REQUEST_DRAFT_SVG,
   PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import {
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_COPY_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/sidebar-projects-ids.js";
-import * as UI from "../../../config/ui-settings/left-sidebar-workspace-card.js";
+} from "../../../config/definitions/ui-ids/sidebar-projects-ids";
+import * as UI from "../../../config/ui-settings/left-sidebar-workspace-card";
 import {
   addressForPort,
   copyPortAddress,
   openPortInBrowser,
   type Port,
-} from "../../../services/workspace/ports.js";
-import type { Review, SidebarTheme } from "./sidebar-projects-types.js";
+} from "../../../services/workspace/ports";
+import type { Review, SidebarTheme } from "./sidebar-projects-types";
 
 type Details = {
   id: string;

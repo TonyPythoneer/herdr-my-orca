@@ -1,17 +1,17 @@
-import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports.js";
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import {
   BOTTOM_PORTS__PORTS_LIST_ID,
   BOTTOM_PORTS__PORTS_POPOVER_ID,
-} from "../../../../config/definitions/ui-ids/bottom-ports-ids.js";
+} from "../../../../config/definitions/ui-ids/bottom-ports-ids";
 import { afterEach, it, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit.ts";
-import type { OverlaySpec } from "../../../stubs/herdr.ts";
-import Ports from "../../../../ui/regions/bottom-ports/native-bottom-ports.js";
-import { canStopPort, type Port } from "../../../../services/workspace/ports.ts";
-import { fillPortsCopy, PORTS_COPY } from "../../../../ui/regions/bottom-ports/ports-copy.js";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
+import type { OverlaySpec } from "../../../stubs/herdr";
+import Ports from "../../../../ui/regions/bottom-ports/native-bottom-ports";
+import { canStopPort, type Port } from "../../../../services/workspace/ports";
+import { fillPortsCopy, PORTS_COPY } from "../../../../ui/regions/bottom-ports/ports-copy";
 
 const copyCases = [
   ["title", "Ports"],
@@ -164,7 +164,7 @@ vi.mock("../../../../apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
 vi.mock("../../../../ui/components/icon-button.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../ui/components/icon-button.js")>()),
+  ...(await importOriginal<typeof import("../../../../ui/components/icon-button")>()),
   IconButton: (
     id: string,
     label: string,

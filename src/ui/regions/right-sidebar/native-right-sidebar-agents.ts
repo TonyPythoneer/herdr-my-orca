@@ -5,7 +5,7 @@ import {
   PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
   PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG,
   PRODUCT_ASSET__X_FILES_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import {
   AGENT_SESSIONS__LIVE_AGENTS_LIST_ID,
   AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX,
@@ -13,32 +13,32 @@ import {
   AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX,
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-sessions-ids.js";
+} from "../../../config/definitions/ui-ids/agent-sessions-ids";
 import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import { theme, type AgentInfo, type Program, type Status } from "herdr";
-import { rightSidebarFrame } from "./right-sidebar-motion.js";
-import { themeColor } from "../../runtime/theme-color.js";
+import { rightSidebarFrame } from "./right-sidebar-motion";
+import { themeColor } from "../../runtime/theme-color";
 import {
   resumeOmpSession,
   type Preview,
   type Session,
-} from "../../../apis/agents/omp-session-history.js";
+} from "../../../apis/agents/omp-session-history";
 import {
   discoverLiveAgents,
   discoverSpaces,
   focusLiveAgent,
   liveAgents,
-} from "../../../services/agent/live-agent-discovery.js";
+} from "../../../services/agent/live-agent-discovery";
 import {
   SCOPE,
   effectiveScopeOf,
   resolveProjectScope,
   scopedHistory,
   searchedHistory,
-} from "../../../services/agent/session-scope.js";
-import * as layout from "../../../config/ui-settings/right-sidebar-agents-layout.js";
-import { AgentSessionCoordination } from "./agent-session-coordination.js";
+} from "../../../services/agent/session-scope";
+import * as layout from "../../../config/ui-settings/right-sidebar-agents-layout";
+import { AgentSessionCoordination } from "./agent-session-coordination";
 
 type AgentsTheme = {
   foreground: Color;

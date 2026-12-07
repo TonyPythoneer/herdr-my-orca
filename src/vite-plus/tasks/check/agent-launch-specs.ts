@@ -3,7 +3,7 @@ import {
   type AgentSpec,
   type OptionSpec,
   type TemplateValue,
-} from "../../../config/definitions/agent-launch-specs.js";
+} from "@/config/definitions/agent-launch-specs";
 
 function assertTemplate(template: TemplateValue, allowed: readonly string[], path: string): void {
   if (typeof template === "string") {

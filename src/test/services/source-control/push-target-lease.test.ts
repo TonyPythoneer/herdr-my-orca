@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
@@ -9,7 +9,7 @@ import {
   forcePushConfirmed,
   forcePushTarget,
   type PushGit,
-} from "../../../models/source-control/push-target.js";
+} from "../../../models/source-control/push-target";
 
 test("confirmed force push uses an exact lease and cannot overwrite an advanced remote", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-force-`));

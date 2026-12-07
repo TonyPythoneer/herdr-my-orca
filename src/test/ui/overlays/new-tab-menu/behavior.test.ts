@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import type MenuClass from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu.js";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows.js";
-import { AGENT_BAR_CACHE_KEY } from "../../../../stores/agent/agent-bar-cache.js";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import type MenuClass from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
+import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
+import { AGENT_BAR_CACHE_KEY } from "../../../../stores/agent/agent-bar-cache";
 
 type Fn = (...args: unknown[]) => unknown;
 type Rec = { n: string; a: unknown[]; c: unknown[] };
@@ -426,7 +426,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
   stubBrowserGlobals(world);
   vi.resetModules();
   const { default: NewTabMenu } =
-    await import("../../../../ui/overlays/new-tab-menu/native-new-tab-menu.js");
+    await import("../../../../ui/overlays/new-tab-menu/native-new-tab-menu");
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
   const cx: Cx = {

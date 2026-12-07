@@ -1,7 +1,7 @@
 import {
   USAGE_STATS__CACHE_VERSION,
   type UsageStatsRange,
-} from "../config/definitions/usage-stats-storage.js";
+} from "../config/definitions/usage-stats-storage";
 
 const HOUR_MS = 3_600_000;
 const RANGE_DAYS: Readonly<Record<UsageStatsRange, number>> = {

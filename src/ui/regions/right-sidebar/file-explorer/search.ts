@@ -1,12 +1,12 @@
-import { FILES__SEARCH_DEBOUNCE_MS } from "../../../../config/system-settings/files-policy.js";
+import { FILES__SEARCH_DEBOUNCE_MS } from "../../../../config/system-settings/files-policy";
 import { InputState } from "gpui-base";
 import type { Context as UiContext, Task } from "gpui-kit";
 import {
   searchResults,
   splitGlobs,
   type SearchResults,
-} from "../../../../apis/system/files/text-search.js";
-import { searchWorkspaceText } from "../../../../apis/system/files/workspace-files.js";
+} from "../../../../apis/system/files/text-search";
+import { searchWorkspaceText } from "../../../../apis/system/files/workspace-files";
 
 type SearchRuntime = {
   root: string | null;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   TASK__TIMEOUT_MS,
   TASK__WINDOW_MINUTES,
-} from "../../../config/system-settings/task-policy.ts";
+} from "../../../config/system-settings/task-policy";
 import {
   isDue,
   nextDaily,
@@ -16,7 +16,7 @@ import {
   serializeTasks,
   tail,
   windowMinutes,
-} from "../../../services/tasks/tasks.ts";
+} from "../../../services/tasks/tasks";
 
 const MIN = 60_000;
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();

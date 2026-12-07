@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { insertionSide, reorderedTabPosition } from "../../../../ui/regions/header/tab-reorder.js";
+import { insertionSide, reorderedTabPosition } from "../../../../ui/regions/header/tab-reorder";
 
 it("dropping on the left half of a later tab moves the tab just before it", () => {
   expect(reorderedTabPosition(0, 2, "left")).toBe(2);

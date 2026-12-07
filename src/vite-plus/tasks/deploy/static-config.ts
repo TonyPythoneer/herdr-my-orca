@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { APP_NAME, APP_PREFIX } from "../../../config/definitions/app.js";
-import * as layoutIds from "../../../config/definitions/layout-ids.js";
-import * as modIds from "../../../config/definitions/mod-ids.js";
-import { assertAgentLaunchSpecs } from "../check/agent-launch-specs.js";
-import { PROGRAMS } from "../../../config/programs.js";
-import { SETTINGS } from "../../../config/settings.js";
-import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";
-import { KEYS } from "../../../config/keys.js";
-import { THEMES } from "../../../config/themes/index.js";
-import { generateLayoutSvg, type LayoutTheme } from "./layout-svg.js";
+import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
+import * as layoutIds from "@/config/definitions/layout-ids";
+import * as modIds from "@/config/definitions/mod-ids";
+import { assertAgentLaunchSpecs } from "@/vite-plus/tasks/check/agent-launch-specs";
+import { PROGRAMS } from "@/config/programs";
+import { SETTINGS } from "@/config/settings";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
+import { KEYS } from "@/config/keys";
+import { THEMES } from "@/config/themes/index";
+import { generateLayoutSvg, type LayoutTheme } from "@/vite-plus/tasks/deploy/layout-svg";
 
 export type LayoutNode = {
   id?: string;
@@ -18,8 +18,8 @@ export type LayoutNode = {
   [key: string]: unknown;
 };
 
-import { isCoreCommand } from "../../../config/definitions/core-mod-command.js";
-import { isCoreRole, readCoreRole } from "../../../config/definitions/core-mod-roles.js";
+import { isCoreCommand } from "@/config/definitions/core-mod-command";
+import { isCoreRole, readCoreRole } from "@/config/definitions/core-mod-roles";
 
 const structuralLayoutIds = new Set([
   "root",

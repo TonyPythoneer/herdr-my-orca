@@ -1,6 +1,6 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
 import { focused, spaces } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
+import { run } from "../../apis/native/herdr/core-routing";
 
 type TabSpace = { id?: string; folder?: string };
 

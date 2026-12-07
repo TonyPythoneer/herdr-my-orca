@@ -1,19 +1,19 @@
 import { Link, h_flex, v_flex } from "gpui-base";
 import { div, type Context, type NativeElement } from "gpui-kit";
 import { settings } from "herdr";
-import { FREEBUFF__APP_ID } from "../../../config/definitions/freebuff.js";
+import { FREEBUFF__APP_ID } from "../../../config/definitions/freebuff";
 import {
   AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX,
   AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids.js";
-import { copyText } from "../../../apis/system/clipboard.js";
-import { formatArgv } from "../../../stores/agent/state.js";
-import { SPECS } from "../../../services/agent/agent-launch.js";
-import { empty, type PartsTheme } from "./parts.js";
-import { permissionRow } from "./permission-menu.js";
-import { logoIcon } from "../../components/logo-icon.js";
-import type { AgentSettingRow, AgentSettingsViewOwner } from "./agent-settings-types.js";
+} from "../../../config/definitions/ui-ids/agent-settings-ids";
+import { copyText } from "../../../apis/system/clipboard";
+import { formatArgv } from "../../../stores/agent/state";
+import { SPECS } from "../../../services/agent/agent-launch";
+import { empty, type PartsTheme } from "./parts";
+import { permissionRow } from "./permission-menu";
+import { logoIcon } from "../../components/logo-icon";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "./agent-settings-types";
 
 function installationStatus(row: AgentSettingRow): string {
   if (row.installed === undefined) return "Installation not yet verified";

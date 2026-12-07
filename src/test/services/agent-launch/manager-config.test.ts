@@ -5,7 +5,7 @@ import {
   readManagerSettings,
   withHerdrEnvArgv,
   withLocalProgramRuns,
-} from "../../../services/agent/manager-config.js";
+} from "../../../services/agent/manager-config";
 
 const env = vi.hoisted(() => ({ files: new Map<string, string>() }));
 

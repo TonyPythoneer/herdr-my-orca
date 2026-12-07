@@ -1,27 +1,27 @@
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
 import { theme } from "herdr";
-import { RESOURCE_MANAGER_COPY as COPY } from "./resource-manager-copy.js";
+import { RESOURCE_MANAGER_COPY as COPY } from "./resource-manager-copy";
 import {
   APP_RESOURCE_NAME,
   type ResourceSnapshot,
   type ResourceTerminal,
-} from "../../../services/workspace/resource-manager.js";
+} from "../../../services/workspace/resource-manager";
 import {
   RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX,
   RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX,
   RESOURCE_MANAGER__FOCUS_TERMINAL_BUTTON_ID_PREFIX,
   RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX,
   RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/resource-manager-ids.js";
+} from "../../../config/definitions/ui-ids/resource-manager-ids";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG,
   PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
   PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { fadeColor, themeColor } from "../../runtime/theme-color.js";
-import { hoverTooltip } from "../../components/hover-tooltip.js";
-import { tabAgentIcon } from "../header/tab-item.js";
+} from "../../../config/definitions/product-assets";
+import { fadeColor, themeColor } from "../../runtime/theme-color";
+import { hoverTooltip } from "../../components/hover-tooltip";
+import { tabAgentIcon } from "../header/tab-item";
 
 type PtyGroup = { id: string; name: string; terminals: ResourceTerminal[] };
 type TerminalRowProps = {

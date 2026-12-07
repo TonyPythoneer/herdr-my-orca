@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { setAgentSwitches } from "../../../stores/agent/switches.js";
-import { checkCliUpdate, updateCli, type CliAgent } from "../../../services/system/cli-updates.js";
-import { resetHost, world } from "../../ui/regions/bottom-status-bar/host.js";
+import { setAgentSwitches } from "../../../stores/agent/switches";
+import { checkCliUpdate, updateCli, type CliAgent } from "../../../services/system/cli-updates";
+import { resetHost, world } from "../../ui/regions/bottom-status-bar/host";
 
 let platform: "linux" | "macos" | "windows" = "macos";
 
 vi.mock("../../stubs/herdr.ts", async () =>
-  (await import("../../ui/regions/bottom-status-bar/host.js")).herdr({
+  (await import("../../ui/regions/bottom-status-bar/host")).herdr({
     window: () => ({ platform }),
   }),
 );

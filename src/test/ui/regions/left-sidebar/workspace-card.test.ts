@@ -1,26 +1,22 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import type { AgentInfo } from "../../../stubs/herdr.ts";
+import type { Context } from "../../../stubs/gpui-kit";
+import type { AgentInfo } from "../../../stubs/herdr";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import { stopsInit } from "../../../../ui/regions/left-sidebar/focus.js";
-import { workspaceCard } from "../../../../ui/regions/left-sidebar/workspace-card.js";
-import Spaces from "../../../../ui/regions/left-sidebar/native-sidebar-projects.js";
+} from "../../../support/agent-config-runtime";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { stopsInit } from "../../../../ui/regions/left-sidebar/focus";
+import { workspaceCard } from "../../../../ui/regions/left-sidebar/workspace-card";
+import Spaces from "../../../../ui/regions/left-sidebar/native-sidebar-projects";
 import type {
   SidebarCardOwner,
   SidebarTheme,
-} from "../../../../ui/regions/left-sidebar/sidebar-projects-types.js";
-import {
-  where,
-  type PlanRow,
-  type Workspace,
-} from "../../../../services/worktrees/worktree-plan.js";
-import type { Review } from "../../../../services/workspace/git-identity.js";
+} from "../../../../ui/regions/left-sidebar/sidebar-projects-types";
+import { where, type PlanRow, type Workspace } from "../../../../services/worktrees/worktree-plan";
+import type { Review } from "../../../../services/workspace/git-identity";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
@@ -30,11 +26,11 @@ import {
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/sidebar-projects-ids.js";
+} from "../../../../config/definitions/ui-ids/sidebar-projects-ids";
 
-import type { Port } from "../../../../services/workspace/ports.js";
-import { PROJECTS__CATALOG_SHARED_KEY } from "../../../../config/system-settings/projects-policy.js";
-import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports.js";
+import type { Port } from "../../../../services/workspace/ports";
+import { PROJECTS__CATALOG_SHARED_KEY } from "../../../../config/system-settings/projects-policy";
+import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports";
 
 const herdr = vi.hoisted(() => ({
   agents: [] as AgentInfo[],
@@ -45,7 +41,7 @@ const herdr = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
-  const host = await importOriginal<typeof import("../../../stubs/herdr.ts")>();
+  const host = await importOriginal<typeof import("../../../stubs/herdr")>();
   return {
     ...host,
     agents: () => herdr.agents,

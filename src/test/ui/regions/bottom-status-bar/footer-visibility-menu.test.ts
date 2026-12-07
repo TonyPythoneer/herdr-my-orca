@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { PROVIDER_ORDER } from "../../../../config/definitions/status-bar-provider-logo-icons.js";
+import { PROVIDER_ORDER } from "../../../../config/definitions/status-bar-provider-logo-icons";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state.js";
+} from "../../../../config/definitions/bottom-status-bar-state";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+} from "../../../../config/definitions/ui-ids/bottom-status-bar-ids";
 import {
   footerVisibilityMenu,
   openVisibilityMenu,
-} from "../../../../ui/regions/bottom-status-bar/footer-visibility-menu.js";
-import { fakeCx, handler, resetHost, treeOf, world } from "./host.js";
+} from "../../../../ui/regions/bottom-status-bar/footer-visibility-menu";
+import { fakeCx, handler, resetHost, treeOf, world } from "./host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host.js")).gpuiKit());
-vi.mock("../../../stubs/gpui-base.ts", async () => (await import("./host.js")).gpuiBase());
+vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host")).gpuiKit());
+vi.mock("../../../stubs/gpui-base.ts", async () => (await import("./host")).gpuiBase());
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("./host.js")).herdr({
+  (await import("./host")).herdr({
     closeOverlay: (id: string) => {
       world.runs.push(["closeOverlay", { id }]);
     },

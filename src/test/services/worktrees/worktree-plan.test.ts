@@ -15,7 +15,7 @@ import {
   where,
   groupSpaceIds,
   forgetProject,
-} from "../../../services/worktrees/worktree-plan.ts";
+} from "../../../services/worktrees/worktree-plan";
 
 it("project sort by name orders project groups by their display name", () => {
   const rows = [
@@ -85,7 +85,7 @@ it("duplicate worktree spaces stay attached to the first row in order", () => {
 });
 
 it("agents are grouped by card while preserving agent order and merged tabs", async () => {
-  const { agentsByRow } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { agentsByRow } = await import("../../../services/worktrees/worktree-plan");
   const rows = [
     { w: { tabs: [{ id: "a" }, { id: "a" }] }, also: [{ w: { tabs: [{ id: "b" }] } }] },
     { w: { tabs: [{ id: "c" }] } },
@@ -105,14 +105,14 @@ it("agents are grouped by card while preserving agent order and merged tabs", as
 });
 
 it("other tabs counts tabs without an agent once, across merged spaces", async () => {
-  const { otherTabCount } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { otherTabCount } = await import("../../../services/worktrees/worktree-plan");
   const row = {
     w: { tabs: [{ id: "a" }, { id: "b" }, { id: "b" }] },
     also: [{ w: { tabs: [{ id: "c" }, { id: "d" }] } }],
   };
   assert.equal(otherTabCount(row, [{ tab: "a" }, { tab: "a" }, { tab: "d" }]), 2);
   assert.equal(otherTabCount({ w: {} }, []), 0);
-  const { otherTabs } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { otherTabs } = await import("../../../services/worktrees/worktree-plan");
   assert.deepEqual(
     otherTabs(row, [{ tab: "a" }, { tab: "d" }]).map((t) => t.id),
     ["b", "c"],
@@ -120,7 +120,7 @@ it("other tabs counts tabs without an agent once, across merged spaces", async (
 });
 
 it("pruning git cache drops only inactive negative entries and preserves projects", async () => {
-  const { pruneGitCache } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { pruneGitCache } = await import("../../../services/worktrees/worktree-plan");
   const active = { id: "open", folder: "/open" };
   const cache = {
     [where(active)]: null,
@@ -132,7 +132,7 @@ it("pruning git cache drops only inactive negative entries and preserves project
 });
 
 it("render row planning preserves host, status, fold and repair order", async () => {
-  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan");
   const rows = [
     { w: { machine: null, status: "idle" } },
     { w: { machine: "remote", status: "working" } },
@@ -160,7 +160,7 @@ it("render row planning preserves host, status, fold and repair order", async ()
 });
 
 it("pull-request grouping orders rows by review state", async () => {
-  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan");
   const rows = [
     { w: {}, g: { pr: { state: "merged" } } },
     { w: {}, g: { pr: { state: "open" } } },
@@ -183,7 +183,7 @@ it("pull-request grouping orders rows by review state", async () => {
 });
 
 it("a listed repair entry without a usable repair state does not hide its rows", async () => {
-  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan");
   const rows = [{ w: { machine: "remote", status: "idle" } }];
   assert.deepEqual(planRenderRows(rows, "repo", new Set(["remote"]), new Set(), new Set()), [
     { kind: "host", machine: "remote", count: 1 },
@@ -192,7 +192,7 @@ it("a listed repair entry without a usable repair state does not hide its rows",
 });
 
 it("render descriptors use current row positions after a same-shape reorder", async () => {
-  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("../../../services/worktrees/worktree-plan");
   const first = [{ w: { id: "a", status: "idle" } }, { w: { id: "b", status: "idle" } }];
   const descriptors = planRenderRows(first, "repo", new Set(), new Set());
   const reordered = [first[1], first[0]];
@@ -203,7 +203,7 @@ it("render descriptors use current row positions after a same-shape reorder", as
 });
 
 it("active review keys cover each visible local branch once", async () => {
-  const { activeReviewKeys } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { activeReviewKeys } = await import("../../../services/worktrees/worktree-plan");
   const repo = JSON.stringify([null, "/repo/.git"]);
   const rows = [
     { w: {}, g: { repo, branch: "main" } },
@@ -216,7 +216,7 @@ it("active review keys cover each visible local branch once", async () => {
 });
 
 it("catalog pruning preserves unopened and disconnected projects across restart", async () => {
-  const { pruneGitCache } = await import("../../../services/worktrees/worktree-plan.ts");
+  const { pruneGitCache } = await import("../../../services/worktrees/worktree-plan");
   const local = { folder: "/local" };
   const remote = { machine: "offline", folder: "/remote/linked" };
   const git = Object.fromEntries(

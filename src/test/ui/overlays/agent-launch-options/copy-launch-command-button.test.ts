@@ -1,14 +1,14 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { handler } from "../../../support/agent-config-test-host.js";
+} from "../../../support/agent-config-runtime";
+import { handler } from "../../../support/agent-config-test-host";
 import {
   copyLaunchCommandButton,
   type LaunchCommandPreviewInput,
-} from "../../../../ui/overlays/agent-launch-options/command-preview.ts";
+} from "../../../../ui/overlays/agent-launch-options/command-preview";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 

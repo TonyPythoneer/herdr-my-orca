@@ -9,4 +9,4 @@ export {
   readSettingsText,
   readProgramsText,
   writeSettingsText,
-} from "../../storage/disk/agent-settings.js";
+} from "../../storage/disk/agent-settings";

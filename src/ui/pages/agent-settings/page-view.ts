@@ -1,21 +1,21 @@
-import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG } from "../../../config/definitions/product-assets";
 import { div, image, type Color, type Context, type NativeElement } from "gpui-kit";
-import { SettingsToggleSwitch } from "../../components/switch/settings-toggle-switch.js";
+import { SettingsToggleSwitch } from "../../components/switch/settings-toggle-switch";
 import { v_flex, h_flex, Input, type InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
-import { PERMISSION_LABELS, type Permissions } from "../../../services/agent/permissions.js";
-import { defaultPermissionItems, permissionSelect } from "./permission-menu.js";
-import type { LiteLLMStatus } from "../../../apis/providers/litellm.js";
-import { permissionSummary } from "../../../services/agent/permission-plan.js";
-import { timeLabel } from "../../../models/agent-settings.js";
-import { badge, banner, empty, group, type PartsTheme } from "./parts.js";
-import { agentListRows } from "./agent-settings-sidebar.js";
+import { PERMISSION_LABELS, type Permissions } from "../../../services/agent/permissions";
+import { defaultPermissionItems, permissionSelect } from "./permission-menu";
+import type { LiteLLMStatus } from "../../../apis/providers/litellm";
+import { permissionSummary } from "../../../services/agent/permission-plan";
+import { timeLabel } from "../../../models/agent-settings";
+import { badge, banner, empty, group, type PartsTheme } from "./parts";
+import { agentListRows } from "./agent-settings-sidebar";
 import {
   AgentSettingRow,
   AgentSettingsViewOwner,
   UnofficialAgentRow,
-} from "./agent-settings-types.js";
-import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../config/definitions/ui-ids/agent-settings-ids.js";
+} from "./agent-settings-types";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../config/definitions/ui-ids/agent-settings-ids";
 import {
   AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID,
@@ -36,16 +36,16 @@ import {
   AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID,
   AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID,
   AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID,
-} from "../../../config/definitions/ui-ids/agent-settings-page-ids.js";
+} from "../../../config/definitions/ui-ids/agent-settings-page-ids";
 import {
   AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT,
   AGENT_SETTINGS__NARROW_WIDTH_PX,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
 import {
   AGENT_SETTINGS__DISABLED_OPACITY,
   AGENT_SETTINGS__SPINNER_FRAME_MS,
   AGENT_SETTINGS__SPINNER_FRAMES,
-} from "../../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
+} from "../../../config/ui-settings/agent-settings/agent-settings-parts-layout";
 
 const spinner = (t: PartsTheme, size: number): NativeElement =>
   div()

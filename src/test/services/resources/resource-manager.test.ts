@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   ResourceManagerController,
   type ResourceTerminal,
-} from "../../../services/workspace/resource-manager.js";
-import type { PaneInfo } from "../../stubs/herdr.ts";
+} from "../../../services/workspace/resource-manager";
+import type { PaneInfo } from "../../stubs/herdr";
 
 const pane = (id: string, terminal: string, tab = "tab-a"): PaneInfo => ({
   pane: id,

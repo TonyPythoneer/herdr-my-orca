@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 
@@ -48,7 +48,7 @@ function builder(name: string, ...args: unknown[]): Node {
   return proxy;
 }
 
-import RightSidebarPlaceholders from "../../../../ui/regions/right-sidebar/native-right-sidebar-placeholders.js";
+import RightSidebarPlaceholders from "../../../../ui/regions/right-sidebar/native-right-sidebar-placeholders";
 
 const ASSET_PREFIX = `mods/${APP_PREFIX}/assets/`;
 const SUFFIX = "--right-sidebar-placeholders.svg";

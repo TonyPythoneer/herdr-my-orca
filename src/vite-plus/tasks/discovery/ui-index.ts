@@ -1,12 +1,16 @@
-import { readCoreRole } from "../../../config/definitions/core-mod-roles.js";
+import { readCoreRole } from "@/config/definitions/core-mod-roles";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
-import { APP_PREFIX } from "../../../config/definitions/app.js";
-import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";
-import { isGroupedEntry, loadSourceEntries, type BuildEntry } from "../deploy/build-manifests.js";
-import type { Component, Indexed, Mod, Page, SharedHelper } from "../../../types/herdr/ui-tooling";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
+import {
+  isGroupedEntry,
+  loadSourceEntries,
+  type BuildEntry,
+} from "@/vite-plus/tasks/deploy/build-manifests";
+import type { Component, Indexed, Mod, Page, SharedHelper } from "@/types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
 

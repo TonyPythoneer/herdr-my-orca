@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsxImportSource": "herdr-layout",
+    "paths": {
+      "@/*": ["./src/*"],
+      "herdr-layout/jsx-runtime": ["./src/config/layouts/jsx-runtime.ts"]
+    }
+  }
+}

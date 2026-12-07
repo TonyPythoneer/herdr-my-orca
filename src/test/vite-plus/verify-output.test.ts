@@ -1,14 +1,14 @@
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "../../config/definitions/app";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
-import type { BuildEntry } from "../../vite-plus/tasks/deploy/build-manifests.ts";
+import type { BuildEntry } from "../../vite-plus/tasks/deploy/build-manifests";
 import {
   assertModLocalImports,
   runPiProviderContract,
   verifyCandidate,
-} from "../../vite-plus/tasks/deploy/verify-output.ts";
+} from "../../vite-plus/tasks/deploy/verify-output";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {

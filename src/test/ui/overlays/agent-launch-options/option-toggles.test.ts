@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context, Element } from "../../../stubs/gpui-kit.ts";
+import type { Context, Element } from "../../../stubs/gpui-kit";
 import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
+} from "../../../support/agent-config-runtime";
 import {
   booleanOptionToggle,
   fastModeButton,
   type OptionToggleTheme,
-} from "../../../../ui/overlays/agent-launch-options/option-toggles.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+} from "../../../../ui/overlays/agent-launch-options/option-toggles";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const nodeOf = (value: Element): Rec => (value as unknown as { __node: Rec }).__node;

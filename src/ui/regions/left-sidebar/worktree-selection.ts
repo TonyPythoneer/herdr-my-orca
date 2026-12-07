@@ -1,4 +1,4 @@
-import type { BranchRow, WorktreeCheckout } from "../../../services/worktrees/helpers.js";
+import type { BranchRow, WorktreeCheckout } from "../../../services/worktrees/helpers";
 
 export type SelectableRow = WorktreeCheckout | BranchRow;
 

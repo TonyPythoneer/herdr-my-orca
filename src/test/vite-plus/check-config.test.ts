@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { assertAgentLaunchSpecs } from "../../vite-plus/tasks/check/agent-launch-specs.js";
+import { assertAgentLaunchSpecs } from "../../vite-plus/tasks/check/agent-launch-specs";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { assertAppNaming, validateConfig } from "../../vite-plus/tasks/check/check-config-core.ts";
+import { assertAppNaming, validateConfig } from "../../vite-plus/tasks/check/check-config-core";
 
 function fixture(mod: string): string {
   const root = mkdtempSync(join(tmpdir(), "source-config-validation-"));
@@ -42,7 +42,7 @@ it("reports build entries that name no defined mod", () => {
 
 it("runs the source CLI against the checkout and retains its reporting behavior", async () => {
   const { result, reportResult, updateExitCode } =
-    await import("../../vite-plus/tasks/check/check-config.ts");
+    await import("../../vite-plus/tasks/check/check-config");
   expect(result.errors).toEqual([]);
   const errors: string[] = [];
   reportResult(
@@ -67,7 +67,7 @@ async function assertNamingWith(name: string, prefix: string): Promise<void> {
     APP_PREFIX: prefix,
     APP_RESERVED_PREFIXES: ["herdr", "gpui", "app", "mod"],
   }));
-  const core = await import("../../vite-plus/tasks/check/check-config-core.ts");
+  const core = await import("../../vite-plus/tasks/check/check-config-core");
   core.assertAppNaming();
 }
 

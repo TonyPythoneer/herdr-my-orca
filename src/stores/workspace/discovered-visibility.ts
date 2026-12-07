@@ -1,4 +1,4 @@
-import { stored } from "../../stores/workspace/persistence.js";
+import { stored } from "../../stores/workspace/persistence";
 
 type Visibility = "shown" | "dismissed";
 

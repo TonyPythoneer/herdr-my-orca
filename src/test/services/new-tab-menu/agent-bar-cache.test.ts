@@ -21,7 +21,7 @@ import {
   cachedAgentBar,
   rememberAgentBar,
   type AgentBarCache,
-} from "../../../stores/agent/agent-bar-cache.js";
+} from "../../../stores/agent/agent-bar-cache";
 
 const LOCAL: AgentBarCache = {
   agents: [{ key: "codex", name: "Codex" }],

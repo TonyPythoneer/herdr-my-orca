@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ContentSearch } from "../../../../../../apis/system/files/search.js";
+import { ContentSearch } from "../../../../../../apis/system/files/search";
 
 type ExecResult = { code: number; stdout?: string; stderr?: string };
 type SearchState = ContentSearch & {

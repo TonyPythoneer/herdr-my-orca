@@ -6,7 +6,7 @@ import {
   WORKTREE_CARD__SURFACE_MARGIN_PX,
   LEGACY_STATUS_LANE__WIDTH_PX,
   WORKTREE_CARD__BORDER_WIDTH_PX,
-} from "../../../config/ui-settings/left-sidebar-indentation.js";
+} from "../../../config/ui-settings/left-sidebar-indentation";
 
 const PROJECT_WORKTREE_CARD_EXTRA_INDENT = 2;
 const HEADER_ICON_SLOT = 16;

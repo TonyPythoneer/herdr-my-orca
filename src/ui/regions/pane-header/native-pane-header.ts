@@ -1,4 +1,4 @@
-import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "../../../config/definitions/mod-ids";
 import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
   PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
@@ -10,7 +10,7 @@ import {
   PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/pane-header-ids.js";
+} from "../../../config/definitions/ui-ids/pane-header-ids";
 import {
   div,
   svg,
@@ -35,8 +35,8 @@ import {
   type OverlaySpec,
   type PaneInfo,
 } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { IconButton } from "../../components/icon-button.js";
+import { openOverlay } from "../../../apis/native/herdr/core-routing";
+import { IconButton } from "../../components/icon-button";
 import {
   agentGroupMembershipOf,
   agentGroupMembers,
@@ -45,13 +45,13 @@ import {
   paneIsGone,
   type AgentGroupMembership,
   type TerminalInfo,
-} from "../../../stores/agent/agent-group-membership.js";
-import { PaneDrag } from "./pane-drag.js";
-import { closePaneOrTab, focusPane, splitPane } from "../../../apis/native/herdr/pane-actions.js";
-import { focusLiveAgent } from "../../../services/agent/live-agent-discovery.js";
-import { agentGroupCard, agentGroupChip } from "./agent-group-card.js";
-import { ASSET_DIR, type StatusPalette } from "./status.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../stores/agent/agent-group-membership";
+import { PaneDrag } from "./pane-drag";
+import { closePaneOrTab, focusPane, splitPane } from "../../../apis/native/herdr/pane-actions";
+import { focusLiveAgent } from "../../../services/agent/live-agent-discovery";
+import { agentGroupCard, agentGroupChip } from "./agent-group-card";
+import { ASSET_DIR, type StatusPalette } from "./status";
+import { themeColor } from "../../runtime/theme-color";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
   PANE_HEADER__ACTION_BUTTON_RADIUS_PX,
@@ -92,9 +92,9 @@ import {
   PANE_HEADER__TITLE_MAX_WIDTH_PX,
   PANE_HEADER__TITLE_RADIUS_PX,
   PANE_HEADER__TITLE_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/pane-header.js";
-import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS } from "../../../config/system-settings/pane-header-policy.js";
-import { PRODUCT_ASSET_PREFIX__PANE_HEADER } from "../../../config/definitions/product-assets.js";
+} from "../../../config/ui-settings/pane-header";
+import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS } from "../../../config/system-settings/pane-header-policy";
+import { PRODUCT_ASSET_PREFIX__PANE_HEADER } from "../../../config/definitions/product-assets";
 
 const PANE_HEADER_DIR = PRODUCT_ASSET_PREFIX__PANE_HEADER;
 const POPUP = "popup";

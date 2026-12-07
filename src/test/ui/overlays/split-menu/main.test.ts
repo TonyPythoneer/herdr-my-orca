@@ -1,8 +1,8 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 import { createHash } from "node:crypto";
-import type { Context, KeyEvent } from "../../../stubs/gpui-kit.ts";
+import type { Context, KeyEvent } from "../../../stubs/gpui-kit";
 
 type Call = [string, unknown[]];
 type RecordNode = { n: string; a: unknown[]; c: Call[] };
@@ -102,7 +102,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   },
 }));
 
-import SplitMenu from "../../../../ui/overlays/split-menu/native-split-menu.ts";
+import SplitMenu from "../../../../ui/overlays/split-menu/native-split-menu";
 
 const pane = (id: string, tab: string, more: Record<string, unknown> = {}): Pane => ({
   pane: id,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse } from "@babel/parser";
-import { type BuildEntry, HOST_MODULES } from "./build-manifests.js";
+import { type BuildEntry, HOST_MODULES } from "@/vite-plus/tasks/deploy/build-manifests";
 
 type AstNode = {
   type?: string;

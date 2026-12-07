@@ -1,6 +1,6 @@
 import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AgentSpec } from "../../../services/agent/agent-launch.js";
+import type { AgentSpec } from "../../../services/agent/agent-launch";
 import {
   DEFAULT_AGENTS_TEXT,
   DEFAULT_PROMPT,
@@ -17,8 +17,8 @@ import {
   sectionsOf,
   agentDisabledMessage,
   openAgentTab,
-} from "../../../services/agent/agent-launch.js";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
+} from "../../../services/agent/agent-launch";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);

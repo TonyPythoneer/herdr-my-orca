@@ -4,18 +4,15 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID,
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID,
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/workspace-settings-ids.js";
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard.js";
+} from "../../../config/definitions/ui-ids/workspace-settings-ids";
+import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX,
   WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
-} from "../../../config/ui-settings/workspace-settings-layout.js";
+} from "../../../config/ui-settings/workspace-settings-layout";
 import { Button, v_flex } from "gpui-base";
 import { div, type Color, type Context, type FocusHandle, type NativeElement } from "gpui-kit";
-import type { ProjectFolderReview } from "../../../stores/workspace/options.js";
-import { Column } from "../../primitives/column.js";
-import { Row } from "../../primitives/row.js";
-import { Text } from "../../primitives/text.js";
+import type { ProjectFolderReview } from "../../../stores/workspace/options";
 
 type ProjectReviewTheme = {
   popover: Color;
@@ -86,7 +83,16 @@ function repositoryRow(
 
 function repositoryList({ review, selectedPaths, theme, onToggleRepository }: ReviewRowsProps) {
   return (
-    <Column gap={4} grow minHeight={0} scrollY>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 4,
+        flex: 1,
+        minHeight: 0,
+        overflowY: "auto",
+      }}
+    >
       {review.repositories.map((repository) =>
         repositoryRow(repository, selectedPaths.has(repository.path), {
           theme,
@@ -94,11 +100,11 @@ function repositoryList({ review, selectedPaths, theme, onToggleRepository }: Re
         }),
       )}
       {review.repositories.length === 0 ? (
-        <Text size={12} color={theme.muted} padding={8}>
+        <p style={{ fontSize: 12, color: theme.muted, padding: 8 }}>
           No Git repositories found. Open this folder as a folder project?
-        </Text>
+        </p>
       ) : null}
-    </Column>
+    </div>
   );
 }
 
@@ -176,11 +182,19 @@ function importButton({
 
 function reviewActions(props: ReviewActionsProps) {
   return (
-    <Row gap={8} justify="end" align="center">
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        gap: 8,
+        justifyContent: "flex-end",
+        alignItems: "center",
+      }}
+    >
       {cancelButton(props)}
       {openFolderButton(props)}
       {importButton(props)}
-    </Row>
+    </div>
   );
 }
 

@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "../../config/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
-import { checkArchitecture } from "../../vite-plus/tasks/check/architecture-contract.ts";
+import { checkArchitecture } from "../../vite-plus/tasks/check/architecture-contract";
 
 const errorsFor = (entries: [string, string][]): string[] =>
   checkArchitecture(new Map(entries)).errors;

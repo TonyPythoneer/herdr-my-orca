@@ -7,16 +7,16 @@ import {
   type PaneInfo,
   type SpaceInfo,
 } from "herdr";
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "../../config/definitions/app";
 import {
   MOD__SIDEBAR_PROJECTS_ID,
   MOD__WORKSPACE_SETTINGS_ID,
-} from "../../config/definitions/mod-ids.js";
+} from "../../config/definitions/mod-ids";
 import {
   PROJECTS__CATALOG_SHARED_KEY,
   PROJECTS__GIT_SCOPE_KEY,
-} from "../../config/system-settings/projects-policy.js";
-import { listDirectories } from "../../apis/system/files/directory-listing.js";
+} from "../../config/system-settings/projects-policy";
+import { listDirectories } from "../../apis/system/files/directory-listing";
 
 const PROJECTS__SAVED_STORAGE_KEY = "projects.saved.v1";
 const HERDR_LOCAL_STORAGE_FILE = /^store(?:-[a-f0-9]{16})?\.json$/;

@@ -1,4 +1,4 @@
-import { AGENT } from "./agent-catalog.js";
+import { AGENT } from "./agent-catalog";
 
 export const TASK_PROVIDERS = [AGENT.claude, AGENT.codex] as const;
 export const TASK_FIVE_HOUR_WINDOW = "h5";

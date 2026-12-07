@@ -14,8 +14,8 @@ vi.mock("../../stubs/herdr.ts", () => ({
   },
 }));
 
-import { paneProcessId } from "../../../apis/system/pane-process-id.js";
-import type { PaneInfo } from "../../stubs/herdr.ts";
+import { paneProcessId } from "../../../apis/system/pane-process-id";
+import type { PaneInfo } from "../../stubs/herdr";
 
 const pane = { terminal: "term-1", tab: "tab-1" } as PaneInfo;
 const runtimeRecord = (pid: number) => ({

@@ -8,7 +8,7 @@ vi.mock("../../stubs/herdr.ts", () => ({
 }));
 
 const { requestTabClose, PINNED_TAB_CLOSE_CONFIRMATION_KEY } =
-  await import("../../../services/tabs/close-request.js");
+  await import("../../../services/tabs/close-request");
 
 beforeEach(() => {
   host.runs.length = 0;

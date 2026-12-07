@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 
@@ -68,12 +68,12 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   shared: () => undefined,
 }));
 
-import WelcomePage from "../../../../ui/pages/welcome/native-welcome-page.ts";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import WelcomePage from "../../../../ui/pages/welcome/native-welcome-page";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/welcome-page-ids.js";
+} from "../../../../config/definitions/ui-ids/welcome-page-ids";
 
 function childValues([method, args]: Call): unknown[] {
   if (method === "child") return args;

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { handler } from "../../../support/agent-config-test-host.js";
-import { confirmButton } from "../../../../ui/overlays/dialogs/native-confirm.ts";
+} from "../../../support/agent-config-runtime";
+import { handler } from "../../../support/agent-config-test-host";
+import { confirmButton } from "../../../../ui/overlays/dialogs/native-confirm";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 

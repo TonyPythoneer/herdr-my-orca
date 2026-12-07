@@ -3,7 +3,7 @@ import { test } from "vite-plus/test";
 import {
   defaultVisibleTool,
   visibleTools,
-} from "../../../../ui/regions/right-sidebar/right-sidebar-tool-gating.ts";
+} from "../../../../ui/regions/right-sidebar/right-sidebar-tool-gating";
 
 const ITEMS = [
   { id: "files" },

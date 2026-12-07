@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { closeSideTabs } from "../../../services/tabs/close-sides.js";
+import { closeSideTabs } from "../../../services/tabs/close-sides";
 
 const owner = { tabs: [{ id: "a" }, { id: "b" }, { id: "c", settled: true }, { id: "d" }] };
 

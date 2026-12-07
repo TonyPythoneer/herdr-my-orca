@@ -1,16 +1,16 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import {
   agentPermissionItems,
   defaultPermissionItems,
   permissionSelect,
-} from "../../../../ui/pages/agent-settings/permission-menu.ts";
-import type { PartsTheme } from "../../../../ui/pages/agent-settings/parts.ts";
-import { callsOf } from "../../../stubs/gpui-kit.ts";
+} from "../../../../ui/pages/agent-settings/permission-menu";
+import type { PartsTheme } from "../../../../ui/pages/agent-settings/parts";
+import { callsOf } from "../../../stubs/gpui-kit";
 
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const kit = await import("../../../stubs/gpui-kit.ts");
+  const kit = await import("../../../stubs/gpui-kit");
   return {
     v_flex: () => kit.div(),
     h_flex: () => kit.div(),

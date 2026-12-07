@@ -1,15 +1,15 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard.js";
+} from "../../../config/system-settings/keyboard";
 import {
   WORKTREE__BRANCH_ID_PREFIX,
   WORKTREE__BRANCH_LIST_ID,
   WORKTREE__CHECKOUT_ID_PREFIX,
   WORKTREE__CHECKOUT_LIST_ID,
   WORKTREE__ROOT_ID,
-} from "../../../config/definitions/ui-ids/worktree-ids.js";
+} from "../../../config/definitions/ui-ids/worktree-ids";
 import {
   div,
   type AsyncContext,
@@ -20,8 +20,8 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
-import { themeColor } from "../../runtime/theme-color.js";
+import { run } from "../../../apis/native/herdr/core-routing";
+import { themeColor } from "../../runtime/theme-color";
 import {
   filterBranches,
   filterCheckouts,
@@ -30,13 +30,13 @@ import {
   selectedIndex as indexOfSelectedKey,
   steppedSelectionKey,
   type SelectableRow,
-} from "../../regions/left-sidebar/worktree-selection.js";
-import { loadWorktreeRepoState } from "../../../stores/workspace/repo-state.js";
+} from "../../regions/left-sidebar/worktree-selection";
+import { loadWorktreeRepoState } from "../../../stores/workspace/repo-state";
 import {
   removalBlocker,
   removeWorktree,
   type WorktreeRemoval,
-} from "../../../services/worktrees/remove.js";
+} from "../../../services/worktrees/remove";
 import {
   ROOT,
   tilde,
@@ -53,7 +53,7 @@ import {
   loadBranchState,
   switchBlockerFor,
   switchToBranch,
-} from "../../../services/worktrees/helpers.js";
+} from "../../../services/worktrees/helpers";
 import {
   WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX,
   WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX,
@@ -74,11 +74,11 @@ import {
   WORKTREE_DIALOG__SPINNER_FRAME_MS,
   WORKTREE_DIALOG__SPINNER_FRAMES,
   WORKTREE_DIALOG__TEXT_SIZE_PX,
-} from "../../../config/ui-settings/worktree-dialog.js";
+} from "../../../config/ui-settings/worktree-dialog";
 import {
   WORKTREE__INPUT_FOCUS_DELAY_MS,
   WORKTREE__REMOVAL_LISTED_FILE_LIMIT,
-} from "../../../config/system-settings/worktree-policy.js";
+} from "../../../config/system-settings/worktree-policy";
 
 const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
 type Action = (typeof ACTION)[keyof typeof ACTION];

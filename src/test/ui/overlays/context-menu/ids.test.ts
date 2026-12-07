@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
-import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../../config/definitions/ui-ids/context-menu-ids.js";
-import { CONTEXT_MENU__COMMAND_ID } from "../../../../config/ui-settings/context-menu.js";
-import { itemIdentity } from "../../../../ui/overlays/context-menu/context-menu.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
+import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../../config/definitions/ui-ids/context-menu-ids";
+import { CONTEXT_MENU__COMMAND_ID } from "../../../../config/ui-settings/context-menu";
+import { itemIdentity } from "../../../../ui/overlays/context-menu/context-menu";
 
 it("context menu command ID migration has a unique reverse mapping", () => {
   const identities = [

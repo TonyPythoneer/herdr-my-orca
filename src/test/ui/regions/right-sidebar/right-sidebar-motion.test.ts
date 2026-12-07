@@ -1,8 +1,8 @@
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { div } from "../../../stubs/gpui-kit.ts";
-import { rightSidebarFrame } from "../../../../ui/regions/right-sidebar/right-sidebar-motion.ts";
-import { callsOf } from "../../../stubs/gpui-kit.ts";
+import { div } from "../../../stubs/gpui-kit";
+import { rightSidebarFrame } from "../../../../ui/regions/right-sidebar/right-sidebar-motion";
+import { callsOf } from "../../../stubs/gpui-kit";
 
 type Call = ReturnType<typeof callsOf>[number];
 

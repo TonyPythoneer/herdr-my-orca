@@ -3,8 +3,8 @@ import {
   PRODUCT_ASSET__CLAUDE_SVG,
   PRODUCT_ASSET__CLOCK_SVG,
   PRODUCT_ASSET__CODEX_STATUS_BAR_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+} from "../../../config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import {
   TASKS__ADD_TASK_BUTTON_ID,
   TASKS__BACK_BUTTON_ID,
@@ -19,7 +19,7 @@ import {
   TASKS__TASK_ITEM_ID_PREFIX,
   TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID,
   TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/tasks-ids.js";
+} from "../../../config/definitions/ui-ids/tasks-ids";
 import {
   div,
   svg,
@@ -31,16 +31,16 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { layout, theme, settings } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
-import { AGENT } from "../../../config/definitions/agent-catalog.js";
+import { run } from "../../../apis/native/herdr/core-routing";
+import { AGENT } from "../../../config/definitions/agent-catalog";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TASKS_PAGE_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
-import { DialogButton } from "../../components/dialog-button.js";
-import { TASKS_VERSION } from "../../../config/definitions/tasks-storage.js";
-import { IconButton } from "../../components/icon-button.js";
+} from "../../../config/definitions/layout-ids";
+import { DialogButton } from "../../components/dialog-button";
+import { TASKS_VERSION } from "../../../config/definitions/tasks-storage";
+import { IconButton } from "../../components/icon-button";
 import {
   addDefaultTask,
   hasNoFiveHourLimit,
@@ -61,14 +61,14 @@ import {
   type TaskProvider,
   editorFeedback,
   type TaskWindow,
-} from "../../../services/tasks/tasks.js";
+} from "../../../services/tasks/tasks";
 import {
   TASK_FIVE_HOUR_WINDOW,
   TASK_PROVIDER_LABELS,
   TASK_PROVIDERS,
   TASK_WINDOW_LABELS,
-} from "../../../config/definitions/task-providers.js";
-import { TASK__REFRESH_INTERVAL_MS } from "../../../config/system-settings/task-policy.js";
+} from "../../../config/definitions/task-providers";
+import { TASK__REFRESH_INTERVAL_MS } from "../../../config/system-settings/task-policy";
 import {
   TASKS__BACK_BUTTON_BORDER_RADIUS_PX,
   TASKS__BACK_BUTTON_SIZE_PX,
@@ -139,8 +139,8 @@ import {
   TASKS__TOGGLE_HEIGHT_PX,
   TASKS__TOGGLE_PX_PX,
   TASKS__TOGGLE_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/task-layout.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/ui-settings/task-layout";
+import { themeColor } from "../../runtime/theme-color";
 
 type TasksTheme = {
   background: Color;

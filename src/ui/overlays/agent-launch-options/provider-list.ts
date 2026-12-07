@@ -3,16 +3,16 @@ import {
   PRODUCT_ASSET__HARD_DRIVE_SVG,
   PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
   PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import { div, image, svg, type Color, type Context, type Element } from "gpui-kit";
 import { appHome } from "herdr";
 import {
   AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID,
-} from "../../../config/definitions/ui-ids/agent-launch-options-ids.js";
-import { SelectionListItem, SelectionScrollArea } from "../../components/select.js";
-import { selectionMark } from "../../components/selection-ui.js";
+} from "../../../config/definitions/ui-ids/agent-launch-options-ids";
+import { SelectionListItem, SelectionScrollArea } from "../../components/select";
+import { selectionMark } from "../../components/selection-ui";
 
 type ProviderTheme = Record<string, Color> & {
   accent: Color;

@@ -6,12 +6,12 @@ import {
   fetchAgentCatalog,
   mergeInventory,
   refreshAgentCatalog,
-} from "../../../stores/agent/catalog.js";
-import { detectFreebuff, freebuffCheckArgs } from "../../../apis/agents/freebuff.js";
+} from "../../../stores/agent/catalog";
+import { detectFreebuff, freebuffCheckArgs } from "../../../apis/agents/freebuff";
 import {
   NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS,
   NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS,
-} from "../../../config/system-settings/new-tab-menu-policy.js";
+} from "../../../config/system-settings/new-tab-menu-policy";
 
 const host = vi.hoisted(() => ({
   agents: [] as { key: string; run?: string[] }[],

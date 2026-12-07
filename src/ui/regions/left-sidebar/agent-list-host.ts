@@ -5,15 +5,15 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID,
   LAYOUT__MAIN_CONTENT_ID,
-} from "../../../config/definitions/layout-ids.js";
-import { GLOBAL_SELECTION_KEY } from "../../../config/definitions/agent-settings-selection.js";
+} from "../../../config/definitions/layout-ids";
+import { GLOBAL_SELECTION_KEY } from "../../../config/definitions/agent-settings-selection";
 import {
   agentListView,
   type AgentListOwner,
   type AgentListTheme,
   type ProviderRow,
-} from "./agent-list-view.js";
-import type { AgentListRow } from "./agent-list.js";
+} from "./agent-list-view";
+import type { AgentListRow } from "./agent-list";
 
 type LayoutNode = { id?: string; active?: string; hidden?: boolean; children?: LayoutNode[] };
 

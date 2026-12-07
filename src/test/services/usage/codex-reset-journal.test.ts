@@ -18,7 +18,7 @@ import {
   CODEX_RESET_JOURNAL_PATH,
   readCodexResetJournal,
   updateCodexResetJournal,
-} from "../../../stores/usage/codex-reset-journal.js";
+} from "../../../stores/usage/codex-reset-journal";
 
 test("parallel journal updates preserve both durable attempts", async () => {
   state.files.clear();

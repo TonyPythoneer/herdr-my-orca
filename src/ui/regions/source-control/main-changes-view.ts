@@ -1,4 +1,4 @@
-import type { ChangesHost } from "./changes-host.js";
+import type { ChangesHost } from "./changes-host";
 
 type MainChangesView = Pick<
   ChangesHost,

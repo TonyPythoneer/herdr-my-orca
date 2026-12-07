@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { div } from "../../stubs/gpui-kit.ts";
-import { callsOf as callsOfBase } from "../../stubs/gpui-base.ts";
-import { callsOf as callsOfKit } from "../../stubs/gpui-kit.ts";
+import { div } from "../../stubs/gpui-kit";
+import { callsOf as callsOfBase } from "../../stubs/gpui-base";
+import { callsOf as callsOfKit } from "../../stubs/gpui-kit";
 import {
   SelectList,
   SelectTrigger,
   SelectionListItem,
   SelectionScrollArea,
-} from "../../../ui/components/select.ts";
+} from "../../../ui/components/select";
 
 type Call = ReturnType<typeof callsOfKit>[number];
 

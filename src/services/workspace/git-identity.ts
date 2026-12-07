@@ -1,6 +1,6 @@
 import { exec } from "herdr";
-import { avatarUrlFor, parseRemote, type RemoteRepo } from "../../models/project.js";
-import { base, parseWorktreeList, type GitInfo } from "../../services/worktrees/worktree-plan.js";
+import { avatarUrlFor, parseRemote, type RemoteRepo } from "../../models/project";
+import { base, parseWorktreeList, type GitInfo } from "../../services/worktrees/worktree-plan";
 
 export type ReviewChecksStatus =
   | "success"

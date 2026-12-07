@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   resolveTreeKey,
   parentIndex,
-} from "../../../ui/regions/right-sidebar/file-explorer/tree-nav.js";
+} from "../../../ui/regions/right-sidebar/file-explorer/tree-nav";
 
 // Visible projection: a folder (open) with one file, a closed folder, then a file.
 const rows = [

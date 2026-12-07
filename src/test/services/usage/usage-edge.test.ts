@@ -4,8 +4,8 @@ import {
   formatTokens,
   parseClaudeStatusLine,
   checkLocalUsage,
-} from "../../../apis/agents/local-usage.js";
-import { parseAntigravityOutput, parseOmpUsage, type ExecFn } from "../../../stores/usage/usage.js";
+} from "../../../apis/agents/local-usage";
+import { parseAntigravityOutput, parseOmpUsage, type ExecFn } from "../../../stores/usage/usage";
 
 test("local windows retain legacy labels, model names and custom Codex durations", async () => {
   const limits = [

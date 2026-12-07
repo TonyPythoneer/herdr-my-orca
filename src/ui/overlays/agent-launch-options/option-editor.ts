@@ -1,12 +1,12 @@
-import { PRODUCT_ASSET__SAVE_SVG } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__SAVE_SVG } from "../../../config/definitions/product-assets";
 import { div, svg, type Color, type Context, type Element } from "gpui-kit";
 import { h_flex, v_flex, Textarea, TextareaState } from "gpui-base";
 import { settings } from "herdr";
-import { IconButton, type IconButtonTheme } from "../../components/icon-button.js";
-import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/agent-launch-options-ids.js";
-import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/agent-settings-ids.js";
-import type { AgentSpec } from "../../../services/agent/agent-launch.js";
-import { dangerColor, type ThemeTokens } from "./theme-tokens.js";
+import { IconButton, type IconButtonTheme } from "../../components/icon-button";
+import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/agent-settings-ids";
+import type { AgentSpec } from "../../../services/agent/agent-launch";
+import { dangerColor, type ThemeTokens } from "./theme-tokens";
 
 export type EditorState = {
   input: TextareaState;

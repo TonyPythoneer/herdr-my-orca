@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import Tabs from "../../../../ui/regions/header/native-tab-bar.js";
-import { cxOf, hostState, resetHostState, type TaskFn } from "../../../support/header-test-host.js";
+import Tabs from "../../../../ui/regions/header/native-tab-bar";
+import { cxOf, hostState, resetHostState, type TaskFn } from "../../../support/header-test-host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../../../support/header-test-host.js")).gpuiKit(),
+  (await import("../../../support/header-test-host")).gpuiKit(),
 );
 vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../../../support/header-test-host.js")).gpuiBase(),
+  (await import("../../../support/header-test-host")).gpuiBase(),
 );
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host.js")).herdr(),
+  (await import("../../../support/header-test-host")).herdr(),
 );
 
 beforeEach(() => {

@@ -3,7 +3,7 @@ import { test, vi } from "vite-plus/test";
 import {
   providerModelItemId,
   providerModelNames,
-} from "../../../../ui/pages/agent-settings/provider-model-ids.ts";
+} from "../../../../ui/pages/agent-settings/provider-model-ids";
 
 vi.mock("../../../stubs/herdr.ts", () => ({ appHome: () => "", theme: () => ({}) }));
 
