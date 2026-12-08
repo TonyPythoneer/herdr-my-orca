@@ -26,19 +26,23 @@ type Notice = {
   show(cx: Context): void;
 };
 
-type NoticeSizes = { iconSizePx?: number; dismissButtonSizePx?: number };
+type NoticeSizes = { iconSizePx?: number; dismissButtonSizePx?: number; rowHeightPx?: number };
 
 export function discoveredWorktreesNotice(
   notice: Notice,
   t: SidebarTheme,
-  { iconSizePx = 12, dismissButtonSizePx = 24 }: NoticeSizes = {},
+  {
+    iconSizePx = 12,
+    dismissButtonSizePx = 24,
+    rowHeightPx = WORKSPACE_CARD__DISCOVERED_NOTICE_HEIGHT_PX,
+  }: NoticeSizes = {},
 ): NativeElement {
   const { rows, expanded } = notice;
   const key = encodeURIComponent(notice.repo);
   const label = `Hiding ${rows.length} discovered worktree${rows.length === 1 ? "" : "s"}`;
   return (
     <v_flex ml={WORKSPACE_CARD__DISCOVERED_NOTICE_OFFSET_PX} pr={12} text_color={t.muted}>
-      <h_flex h={WORKSPACE_CARD__DISCOVERED_NOTICE_HEIGHT_PX} items_center gap={4}>
+      <h_flex h={rowHeightPx} items_center gap={4}>
         <Button
           id={`${SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX}${key}`}
           flex_1
@@ -67,25 +71,39 @@ export function discoveredWorktreesNotice(
             {label}
           </div>
         </Button>
-        <Button
-          id={`${SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX}${key}`}
-          size={dismissButtonSizePx}
-          flex_none
-          flex
-          items_center
-          justify_center
-          rounded={6}
-          role="button"
-          accessibility_label="Keep discovered worktrees hidden"
-          tooltip="Keep hidden · recover from the project menu"
-          hover={(style) => style.bg(t.hover)}
-          on_click={(_e, cx) => notice.keepHidden(cx)}
-        >
-          <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={iconSizePx} />
-        </Button>
+        {noticeDismissButton(notice, key, t, { dismissButtonSizePx, iconSizePx })}
       </h_flex>
       {expanded && discoveredWorktreesPreview(notice, key, t)}
     </v_flex>
+  );
+}
+
+function noticeDismissButton(
+  notice: Notice,
+  key: string,
+  t: SidebarTheme,
+  {
+    dismissButtonSizePx,
+    iconSizePx,
+  }: Required<Pick<NoticeSizes, "dismissButtonSizePx" | "iconSizePx">>,
+): NativeElement {
+  return (
+    <Button
+      id={`${SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX}${key}`}
+      size={dismissButtonSizePx}
+      flex_none
+      flex
+      items_center
+      justify_center
+      rounded={6}
+      role="button"
+      accessibility_label="Keep discovered worktrees hidden"
+      tooltip="Keep hidden · recover from the project menu"
+      hover={(style) => style.bg(t.hover)}
+      on_click={(_e, cx) => notice.keepHidden(cx)}
+    >
+      <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={iconSizePx} />
+    </Button>
   );
 }
 

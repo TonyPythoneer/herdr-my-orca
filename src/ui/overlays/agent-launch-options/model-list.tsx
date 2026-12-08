@@ -112,7 +112,10 @@ function hiddenRows(hiddenModels: CatalogModel[], options: ModelListOptions): El
   ];
 }
 
-export function modelList(options: ModelListOptions): Element {
+export function modelList(
+  options: ModelListOptions,
+  { refreshRowHeightPx = LIST_ITEM.height }: { refreshRowHeightPx?: number } = {},
+): Element {
   const visible = options.models.filter((model) => !options.hidden.has(model.id));
   const hiddenModels = options.models.filter((model) => options.hidden.has(model.id));
   const rows = [
@@ -135,7 +138,7 @@ export function modelList(options: ModelListOptions): Element {
         id={refreshId}
         mx={6}
         px={4}
-        h={LIST_ITEM.height}
+        h={refreshRowHeightPx}
         flex
         items_center
         text_size={11}

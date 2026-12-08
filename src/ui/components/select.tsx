@@ -19,20 +19,27 @@ export type SelectTriggerOptions = {
   valueEl?: Element | null;
   borderColor?: Color | null;
   disabled?: boolean;
+  triggerHeightPx?: number;
 };
 
-type SelectionListItemProps = { id: string; t: ThemeTokens; horizontalMargin?: number };
+type SelectionListItemProps = {
+  id: string;
+  t: ThemeTokens;
+  horizontalMargin?: number;
+  itemHeightPx?: number;
+};
 type SelectionScrollAreaProps = { id: string; rows: Element[]; fixedHeight?: boolean };
 
 export function SelectionListItem({
   id,
   t,
   horizontalMargin = SelectUI.SELECTION_LIST_ITEM__OFFSET_PX,
+  itemHeightPx = LIST_ITEM.height,
 }: SelectionListItemProps): Element {
   return (
     <h_flex
       id={id}
-      h={LIST_ITEM.height}
+      h={itemHeightPx}
       mx={horizontalMargin}
       px={LIST_ITEM.padX}
       gap={LIST_ITEM.innerGap}
@@ -78,13 +85,14 @@ export function SelectTrigger({
   valueEl = null,
   borderColor = null,
   disabled = false,
+  triggerHeightPx = SelectUI.SELECT_TRIGGER__HEIGHT_PX,
 }: SelectTriggerOptions): Element {
   return (
     <h_flex
       id={id}
       flex_1
       min_w={0}
-      h={SelectUI.SELECT_TRIGGER__HEIGHT_PX}
+      h={triggerHeightPx}
       px={SelectUI.SELECT_TRIGGER__PADDING_X_PX}
       gap={SelectUI.SELECT_TRIGGER__GAP_PX}
       items_center

@@ -59,15 +59,15 @@ import {
 } from "@/config/ui-settings/source-control-status-colors";
 import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 
-function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
+function pathLabel(
+  name: string,
+  parts: string[],
+  t: Palette,
+  { maxWidthPx = SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX }: { maxWidthPx?: number } = {},
+): NativeElement {
   return (
     <h_flex flex_1 min_w={0} items_center>
-      <div
-        flex_none
-        max_w={SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX}
-        truncate
-        text_color={themeColor(t.foreground)}
-      >
+      <div flex_none max_w={maxWidthPx} truncate text_color={themeColor(t.foreground)}>
         {name}
       </div>
       {parts.length > 0 && (
@@ -150,13 +150,20 @@ function bannerButton(
   id: string,
   t: Palette,
   label: string,
-  handleClick: (_e: ClickEvent, eventCx: Context) => void,
-  enabled: boolean,
+  {
+    handleClick,
+    enabled,
+    buttonHeightPx = SOURCE_CONTROL__ROW_HEIGHT_PX,
+  }: {
+    handleClick: (_e: ClickEvent, eventCx: Context) => void;
+    enabled: boolean;
+    buttonHeightPx?: number;
+  },
 ): NativeElement {
   return (
     <div
       id={id}
-      h={SOURCE_CONTROL__ROW_HEIGHT_PX}
+      h={buttonHeightPx}
       px={8}
       flex
       items_center
@@ -179,15 +186,20 @@ export function actionButton(
   icon: string,
   t: Palette,
   onActivate: () => void,
-  { title, enabled = true }: { title?: string; enabled?: boolean } = {},
+  {
+    title,
+    enabled = true,
+    buttonSizePx = SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
+    iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX,
+  }: { title?: string; enabled?: boolean; buttonSizePx?: number; iconSizePx?: number } = {},
 ): NativeElement {
   const label = title ?? icon.replace(/\.svg$/, "");
   const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
   return (
     <div
       id={id}
-      w={SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX}
-      h={SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX}
+      w={buttonSizePx}
+      h={buttonSizePx}
       flex
       flex_none
       items_center
@@ -211,7 +223,7 @@ export function actionButton(
     >
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`)}
-        size={SOURCE_CONTROL__ICON_SIZE_PX}
+        size={iconSizePx}
         text_color={themeColor(t.muted)}
       />
     </div>
@@ -272,18 +284,42 @@ export function rowButtons(
   return buttons;
 }
 
-export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): NativeElement {
+function fileRowIcon(
+  f: Entry,
+  t: Palette,
+  { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg
+      path={CHANGES__FILE_ASSET_PATH}
+      size={iconSizePx}
+      flex_none
+      text_color={themeColor(changeStatusColor(f.status, t))}
+    />
+  );
+}
+
+const isSelectedEntry = (host: ChangesHost, f: Entry): boolean =>
+  host.openTarget?.path === f.path && host.openTarget?.section === f.section;
+
+export function fileRow(
+  host: ChangesHost,
+  f: Entry,
+  t: Palette,
+  cx: Context,
+  { rowHeightPx = SOURCE_CONTROL__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
+): NativeElement {
   const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
     parts = f.path.split("/"),
     name = parts.pop() as string;
   const isHovered = host.hoveredFilePath === id,
     buttons = rowButtons(host, f, name, t, cx);
-  const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
+  const selected = isSelectedEntry(host, f);
   return (
     <h_flex
       id={id}
       w_full
-      h={SOURCE_CONTROL__ROW_HEIGHT_PX}
+      h={rowHeightPx}
       flex_none
       pl={20}
       pr={SOURCE_CONTROL__ROW_PADDING_RIGHT_PX}
@@ -312,12 +348,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
         },
       ]}
     >
-      <svg
-        path={CHANGES__FILE_ASSET_PATH}
-        size={SOURCE_CONTROL__ICON_SIZE_PX}
-        flex_none
-        text_color={themeColor(changeStatusColor(f.status, t))}
-      />
+      {fileRowIcon(f, t)}
       {pathLabel(name, parts, t)}
       {(f.add > 0 || f.del > 0) && changeCounts(f, t)}
       {f.section === "conflicts" && unresolvedBadge(t)}
@@ -368,7 +399,7 @@ export function sourceControlChangeGroup(
         {sectionToggle(host, t, { sectionKey, label, collapsed, count: items.length })}
         <h_flex flex_none items_center gap={6}>
           {bulk}
-          {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, t, viewAll)}
+          {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, t, { viewAll })}
         </h_flex>
       </h_flex>
       {!collapsed && <v_flex>{items.map((f) => fileRow(host, f, t, cx))}</v_flex>}
@@ -441,6 +472,7 @@ export function sectionToggle(
   host: ChangesHost,
   t: Palette,
   { sectionKey, label, collapsed, count }: SectionToggleSpec,
+  { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <div
@@ -460,7 +492,7 @@ export function sectionToggle(
         path={sharedAsset(
           `${PRODUCT_ASSET_PREFIX__CHANGES}${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`,
         )}
-        size={SOURCE_CONTROL__ICON_SIZE_PX}
+        size={iconSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />
@@ -479,13 +511,16 @@ export function viewAllButton(
   sectionKey: Section,
   label: string,
   t: Palette,
-  viewAll: () => void,
+  {
+    viewAll,
+    rowHeightPx = SOURCE_CONTROL__ROW_HEIGHT_PX,
+  }: { viewAll: () => void; rowHeightPx?: number },
 ): NativeElement {
   const focused = host.sectionViewFocus[sectionKey].is_focused();
   return (
     <div
       id={`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`}
-      h={SOURCE_CONTROL__ROW_HEIGHT_PX}
+      h={rowHeightPx}
       px={6}
       flex
       items_center
@@ -570,20 +605,14 @@ export function tooManyBanner(
         </div>
       </h_flex>
       <h_flex justify_end gap={8}>
-        {bannerButton(
-          SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID,
-          t,
-          "Stage All",
-          (_e, eventCx) => host.apply(stageAllCommands(), eventCx),
-          !host.busy,
-        )}
-        {bannerButton(
-          SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID,
-          t,
-          "Retry",
-          (_e, eventCx) => host.refresh(eventCx),
-          !host.loading && !host.busy,
-        )}
+        {bannerButton(SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID, t, "Stage All", {
+          handleClick: (_e, eventCx) => host.apply(stageAllCommands(), eventCx),
+          enabled: !host.busy,
+        })}
+        {bannerButton(SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID, t, "Retry", {
+          handleClick: (_e, eventCx) => host.refresh(eventCx),
+          enabled: !host.loading && !host.busy,
+        })}
       </h_flex>
     </v_flex>
   );

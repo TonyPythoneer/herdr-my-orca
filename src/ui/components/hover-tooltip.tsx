@@ -228,13 +228,14 @@ function tooltipBox(
   caps: string[],
   options: HoverTooltipOptions,
   colors: ReturnType<typeof tooltipColors>,
+  { keySizePx = HOVER_TOOLTIP__KEY_SIZE_PX }: { keySizePx?: number } = {},
 ): NativeElement {
   const rows = lines.map((line) => <div font_semibold={Boolean(line.emphasis)}>{line.text}</div>);
   const keyCaps = (
     <h_flex flex_none gap={HOVER_TOOLTIP__KEY_GAP_PX}>
       {caps.map((key) => (
         <div
-          size={HOVER_TOOLTIP__KEY_SIZE_PX}
+          size={keySizePx}
           flex_none
           flex
           items_center

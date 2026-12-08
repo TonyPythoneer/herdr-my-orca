@@ -35,6 +35,7 @@ import type { WindowState } from "@/models/layout";
 export function newSplitOverlay(
   half: { left: number; top: number; width: number; height: number },
   t: HeaderTheme,
+  { labelOffsetPx = TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX }: { labelOffsetPx?: number } = {},
 ): NativeElement {
   return (
     <div
@@ -50,8 +51,8 @@ export function newSplitOverlay(
     >
       <div
         absolute
-        bottom={TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX}
-        left={TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX}
+        bottom={labelOffsetPx}
+        left={labelOffsetPx}
         px={TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX}
         py={TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX}
         rounded={TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX}
@@ -66,12 +67,22 @@ export function newSplitOverlay(
   );
 }
 
-export function settingsBackButton(t: HeaderTheme, onBack: (cx: Context) => void): NativeElement {
+type BackButtonSizes = { buttonHeightPx?: number; buttonWidthPx?: number; iconSizePx?: number };
+
+export function settingsBackButton(
+  t: HeaderTheme,
+  onBack: (cx: Context) => void,
+  {
+    buttonHeightPx = TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
+    buttonWidthPx = TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
+    iconSizePx = TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX,
+  }: BackButtonSizes = {},
+): NativeElement {
   return (
     <h_flex
       id={AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID}
-      h={TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX}
-      w={TAB_BAR__SETTINGS_BUTTON_WIDTH_PX}
+      h={buttonHeightPx}
+      w={buttonWidthPx}
       flex_none
       items_center
       justify_center
@@ -88,16 +99,22 @@ export function settingsBackButton(t: HeaderTheme, onBack: (cx: Context) => void
       on_mouse_down={["left", (_e, eventCx) => eventCx.stop_propagation()]}
       on_click={(_e, eventCx) => onBack(eventCx)}
     >
-      <svg
-        path={PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG}
-        size={TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX}
-      />
+      <svg path={PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG} size={iconSizePx} />
       <div text_size={TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX}>Back to app</div>
     </h_flex>
   );
 }
 
-export function settingsWindowControls(w: WindowState, t: HeaderTheme): NativeElement {
+type WindowControlSizes = { controlWidthPx?: number; controlIconSizePx?: number };
+
+export function settingsWindowControls(
+  w: WindowState,
+  t: HeaderTheme,
+  {
+    controlWidthPx = TAB_BAR__WINDOW_CONTROL_WIDTH_PX,
+    controlIconSizePx = TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX,
+  }: WindowControlSizes = {},
+): NativeElement {
   const winControl = (
     id: string,
     label: string,
@@ -106,7 +123,7 @@ export function settingsWindowControls(w: WindowState, t: HeaderTheme): NativeEl
   ): NativeElement => (
     <div
       id={id}
-      w={TAB_BAR__WINDOW_CONTROL_WIDTH_PX}
+      w={controlWidthPx}
       h_full
       flex_none
       flex
@@ -122,7 +139,7 @@ export function settingsWindowControls(w: WindowState, t: HeaderTheme): NativeEl
         action();
       }}
     >
-      <svg path={icon} size={TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX} />
+      <svg path={icon} size={controlIconSizePx} />
     </div>
   );
   return (

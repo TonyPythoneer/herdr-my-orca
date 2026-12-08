@@ -32,7 +32,13 @@ export function hoverHighlight(
   );
 }
 
-export function selectedCheck(selected: boolean, t: SelectionColors): NativeElement {
+type SelectedCheckSizes = { checkIconSizePx?: number };
+
+export function selectedCheck(
+  selected: boolean,
+  t: SelectionColors,
+  { checkIconSizePx = SELECTION__CHECK_ICON_SIZE_PX }: SelectedCheckSizes = {},
+): NativeElement {
   return (
     <div
       absolute={selected}
@@ -46,21 +52,21 @@ export function selectedCheck(selected: boolean, t: SelectionColors): NativeElem
       justify_center={selected}
     >
       {selected && (
-        <svg
-          path={CHECK_ICON}
-          size={SELECTION__CHECK_ICON_SIZE_PX}
-          text_color={themeColor(t.surface)}
-        />
+        <svg path={CHECK_ICON} size={checkIconSizePx} text_color={themeColor(t.surface)} />
       )}
     </div>
   );
 }
 
-export function selectionMark(selected: boolean, t: SelectionColors): NativeElement {
+export function selectionMark(
+  selected: boolean,
+  t: SelectionColors,
+  { markWidthPx = SELECTION__MARK_WIDTH_PX }: { markWidthPx?: number } = {},
+): NativeElement {
   return (
     <div
       flex_none
-      w={SELECTION__MARK_WIDTH_PX}
+      w={markWidthPx}
       flex
       items_center
       justify_center

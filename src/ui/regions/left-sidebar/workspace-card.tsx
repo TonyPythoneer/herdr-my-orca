@@ -430,13 +430,20 @@ type StatusMarkOptions = {
   t: SidebarTheme;
   unreadIconSizePx?: number;
   hotIconSizePx?: number;
+  identityIconSizePx?: number;
 };
 
 function statusMark(
   unread: boolean,
   hot: boolean,
   dot: Status | null,
-  { fallbackIcon, t, unreadIconSizePx = 13, hotIconSizePx = 12 }: StatusMarkOptions,
+  {
+    fallbackIcon,
+    t,
+    unreadIconSizePx = 13,
+    hotIconSizePx = 12,
+    identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
+  }: StatusMarkOptions,
 ): NativeElement {
   if (unread)
     return (
@@ -456,28 +463,32 @@ function statusMark(
         text_color={t.muted}
       />
     );
-  if (dot) return statusIcon(dot, WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX);
-  return (
-    <svg path={fallbackIcon} size={WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX} text_color={t.muted} />
-  );
+  if (dot) return statusIcon(dot, identityIconSizePx);
+  return <svg path={fallbackIcon} size={identityIconSizePx} text_color={t.muted} />;
 }
 
 type StatusColumnOptions = {
   dot: Status | null;
   fallbackIcon: string;
   toggleSizePx?: number;
+  laneWidthPx?: number;
 };
 
 function workspaceStatusIndicatorColumn(
   owner: SidebarCardOwner,
   w: Workspace,
   t: SidebarTheme,
-  { dot, fallbackIcon, toggleSizePx = 16 }: StatusColumnOptions,
+  {
+    dot,
+    fallbackIcon,
+    toggleSizePx = 16,
+    laneWidthPx = LEGACY_STATUS_LANE__WIDTH_PX,
+  }: StatusColumnOptions,
 ): NativeElement {
   const unread = owner.unread.has(w.id);
   const hot = owner.statusIndicatorColumnHot === w.id;
   return (
-    <div flex_none w={LEGACY_STATUS_LANE__WIDTH_PX} flex items_start justify_center pt={2}>
+    <div flex_none w={laneWidthPx} flex items_start justify_center pt={2}>
       <div
         id={`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`}
         size={toggleSizePx}
@@ -521,6 +532,25 @@ type CardTextData = {
   ports: ReturnType<typeof lastScannedPorts>;
 };
 
+function primaryWorktreeIcon(
+  t: SidebarTheme,
+  {
+    identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
+  }: { identityIconSizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg
+      path={PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG}
+      size={identityIconSizePx}
+      flex_none
+      text_color={t.muted}
+      role="image"
+      accessibility_label="Primary worktree"
+      tooltip="Primary worktree"
+    />
+  );
+}
+
 function cardTitleRow(
   { w, g }: PlanRow,
   { title, age, ports, sleeping }: CardTextData,
@@ -541,17 +571,7 @@ function cardTitleRow(
       >
         {title ?? ""}
       </div>
-      {isPrimary && (
-        <svg
-          path={PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG}
-          size={WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX}
-          flex_none
-          text_color={t.muted}
-          role="image"
-          accessibility_label="Primary worktree"
-          tooltip="Primary worktree"
-        />
-      )}
+      {isPrimary && primaryWorktreeIcon(t)}
       <div flex_1 />
       {ports.length > 0 && workspacePorts(w.id, ports, t)}
       {age !== "" && (
@@ -755,22 +775,19 @@ function workspaceCardDetails(
   );
 }
 
-export function workspaceCard(
-  owner: SidebarCardOwner,
-  row: PlanRow & { pos: number; activity?: boolean },
-  t: SidebarTheme,
-  ps: PaneInfo[],
-  mine: AgentInfo[],
+function workspaceCardSurface(
+  data: WorkspaceCardData,
+  content: NativeElement,
+  { quietRowHeightPx = WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX }: { quietRowHeightPx?: number } = {},
 ): NativeElement {
-  const data = workspaceCardData(owner, row, t, ps, mine);
-  const trigger = (
+  return (
     <v_flex
       relative
       id={SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id}
       ml={WORKTREE_CARD__SURFACE_MARGIN_PX + data.surfaceOffset}
       mr={WORKTREE_CARD__SURFACE_MARGIN_PX}
       pr={WORKSPACE_CARD__TRAILING_PADDING_PX}
-      min_h={WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX}
+      min_h={quietRowHeightPx}
       py={5}
       mb={WORKSPACE_CARD__ROW_GAP_PX}
       justify_center
@@ -781,9 +798,20 @@ export function workspaceCard(
       role="button"
       accessibility_label={data.w.name ?? "Workspace"}
     >
-      {workspaceCardContent(owner, row, t, data)}
+      {content}
     </v_flex>
   );
+}
+
+export function workspaceCard(
+  owner: SidebarCardOwner,
+  row: PlanRow & { pos: number; activity?: boolean },
+  t: SidebarTheme,
+  ps: PaneInfo[],
+  mine: AgentInfo[],
+): NativeElement {
+  const data = workspaceCardData(owner, row, t, ps, mine);
+  const trigger = workspaceCardSurface(data, workspaceCardContent(owner, row, t, data));
   const interactive = workspaceCardInteractions(owner, row, t, data, trigger);
   const stopped = stop(owner, t, SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id, interactive, {
     radius: WORKSPACE_CARD__CORNER_RADIUS_PX,

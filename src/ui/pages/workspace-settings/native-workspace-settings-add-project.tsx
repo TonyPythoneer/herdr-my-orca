@@ -109,12 +109,19 @@ function renderAddProjectMenuHeader(
   );
 }
 
-export function renderAddProjectMenuChoices(nav: Nav, t: NavTheme): NativeElement[] {
+export function renderAddProjectMenuChoices(
+  nav: Nav,
+  t: NavTheme,
+  {
+    itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
+    iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX,
+  }: { itemHeightPx?: number; iconSizePx?: number } = {},
+): NativeElement[] {
   return ADD_PROJECT_ACTIONS.map(({ action, id, icon, label }, i) => (
     <Button
       id={id}
       flex
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       px={8}
       gap={8}
       items_center
@@ -132,12 +139,7 @@ export function renderAddProjectMenuChoices(nav: Nav, t: NavTheme): NativeElemen
       }}
       on_click={() => nav.openAddProjectWindow(action)}
     >
-      <svg
-        path={icon}
-        size={WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX}
-        flex_none
-        text_color={t.muted}
-      />
+      <svg path={icon} size={iconSizePx} flex_none text_color={t.muted} />
       <div flex_1 min_w={0} truncate>
         {label}
       </div>
@@ -155,13 +157,17 @@ function renderAddProjectHostRow(
   host: HostChoice,
   i: number,
   t: NavTheme,
+  {
+    itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
+    markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  }: { itemHeightPx?: number; markWidthPx?: number } = {},
 ): NativeElement {
   const checked = host.id === nav.addHost;
   return (
     <Button
       id={`${WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX}${encodeURIComponent(JSON.stringify(host.id))}`}
       flex
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       px={8}
       gap={8}
       items_center
@@ -177,7 +183,7 @@ function renderAddProjectHostRow(
         cx.notify();
       }}
     >
-      <div w={WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX} flex_none>
+      <div w={markWidthPx} flex_none>
         {checked ? RADIO_MARK : ""}
       </div>
       <div flex_1 truncate>
@@ -310,7 +316,10 @@ function renderAddProjectBrowse(
   nav: Nav,
   clone: boolean,
   t: NavTheme,
-  { folderIconSizePx = 14 }: { folderIconSizePx?: number } = {},
+  {
+    folderIconSizePx = 14,
+    fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  }: { folderIconSizePx?: number; fieldHeightPx?: number } = {},
 ): NativeElement {
   return (
     <Button
@@ -319,7 +328,7 @@ function renderAddProjectBrowse(
       }
       role="button"
       accessibility_label="Choose folder"
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+      h={fieldHeightPx}
       px={10}
       gap={6}
       flex
@@ -405,6 +414,9 @@ function renderAddProjectField(
   label: string,
   input: InputState,
   t: NavTheme,
+  {
+    fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  }: { fieldHeightPx?: number } = {},
 ): NativeElement {
   return (
     <v_flex gap={6}>
@@ -415,7 +427,7 @@ function renderAddProjectField(
         state={input}
         id={id}
         accessibility_label={label}
-        h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+        h={fieldHeightPx}
         px={8}
         rounded={6}
         border_1

@@ -91,13 +91,21 @@ import type { OpenTarget, EntryLike } from "@/ui/regions/source-control/changes-
 import type { Palette } from "@/ui/regions/source-control/palette";
 import { hostProps, key, location } from "@/ui/regions/source-control/workspace-location";
 
-function DiscardCancelButton({ t, labelSizePx = 11 }: { t: Palette; labelSizePx?: number }) {
+function DiscardCancelButton({
+  t,
+  labelSizePx = 11,
+  buttonHeightPx = SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
+}: {
+  t: Palette;
+  labelSizePx?: number;
+  buttonHeightPx?: number;
+}) {
   return (
     <DialogButton
       id={SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID}
       label="Cancel"
       t={{ foreground: themeColor(t.foreground) }}
-      h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+      h={buttonHeightPx}
       size={labelSizePx}
       color={themeColor(t.muted)}
       border={themeColor(t.border)}

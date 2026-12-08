@@ -175,6 +175,9 @@ export function permissionRow(
   owner: PermissionRowOwner,
   row: PermissionRowRow,
   t: PartsTheme,
+  {
+    noteMinWidthPx = AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX,
+  }: { noteMinWidthPx?: number } = {},
 ): NativeElement {
   const inherited = owner.default ?? "ask";
   const inheritedLabel =
@@ -193,12 +196,7 @@ export function permissionRow(
         PERMISSION
       </div>
       <h_flex w_full gap={10} items_center flex_wrap>
-        <div
-          flex_1
-          min_w={AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX}
-          text_size={11}
-          text_color={t.muted}
-        >
+        <div flex_1 min_w={noteMinWidthPx} text_size={11} text_color={t.muted}>
           {noteText}
         </div>
       </h_flex>
@@ -340,13 +338,19 @@ function permissionChevron(
   );
 }
 
-export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {
+function permissionTrigger(
+  spec: PermissionSelectSpec,
+  t: PartsTheme,
+  {
+    actionHeightPx = AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX,
+  }: { actionHeightPx?: number } = {},
+): NativeElement {
   const textColor = spec.warn ? t.blocked : t.foreground;
   const prefix = spec.prefix ?? "";
-  const trigger = (
+  return (
     <h_flex
       id={`${AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX}${spec.id}`}
-      h={AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX}
+      h={actionHeightPx}
       px={10}
       gap={6}
       flex_none
@@ -372,6 +376,10 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
       {permissionChevron(t)}
     </h_flex>
   );
+}
+
+export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {
+  const trigger = permissionTrigger(spec, t);
   return (
     <Popover
       id={`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${spec.id}`}

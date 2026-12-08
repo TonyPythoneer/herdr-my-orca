@@ -22,7 +22,10 @@ type SettingsToggleSwitchOptions = {
   onActivate: (event: ClickEvent, cx: Context) => void;
 };
 
-type SettingsToggleSwitchProps = SettingsToggleSwitchOptions & { id: string; label: string };
+type SettingsToggleSwitchSizes = { widthPx?: number; heightPx?: number; thumbSizePx?: number };
+
+type SettingsToggleSwitchProps = SettingsToggleSwitchOptions &
+  SettingsToggleSwitchSizes & { id: string; label: string };
 
 export function SettingsToggleSwitch({
   id,
@@ -32,12 +35,15 @@ export function SettingsToggleSwitch({
   disabled = false,
   tooltip,
   onActivate,
+  widthPx = SETTINGS_TOGGLE_SWITCH__WIDTH_PX,
+  heightPx = SETTINGS_TOGGLE_SWITCH__HEIGHT_PX,
+  thumbSizePx = SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX,
 }: SettingsToggleSwitchProps): NativeElement {
   return (
     <div
       id={id}
-      w={SETTINGS_TOGGLE_SWITCH__WIDTH_PX}
-      h={SETTINGS_TOGGLE_SWITCH__HEIGHT_PX}
+      w={widthPx}
+      h={heightPx}
       flex_none
       flex
       items_center
@@ -53,11 +59,7 @@ export function SettingsToggleSwitch({
       tooltip={tooltip}
       on_click={disabled ? undefined : onActivate}
     >
-      <div
-        size={SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX}
-        rounded_full
-        bg={checked ? t.background : t.muted}
-      />
+      <div size={thumbSizePx} rounded_full bg={checked ? t.background : t.muted} />
     </div>
   );
 }

@@ -109,12 +109,21 @@ function title(a: Pick<AgentInfo, "title" | "app" | "program">): string {
   return a.title?.trim() || a.app || a.program?.name || AGENT_LABEL;
 }
 
-function stateIndicator(status: Status, t: AgentsTheme): NativeElement {
+type StateSizes = { statusIconSizePx?: number; idleDotSizePx?: number };
+
+function stateIndicator(
+  status: Status,
+  t: AgentsTheme,
+  {
+    statusIconSizePx = layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX,
+    idleDotSizePx = layout.RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX,
+  }: StateSizes = {},
+): NativeElement {
   if (status === "working") {
     return (
       <svg
         path={ICON.spinner}
-        size={layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX}
+        size={statusIconSizePx}
         flex_none
         text_color={t.working}
         spin={layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS}
@@ -122,44 +131,23 @@ function stateIndicator(status: Status, t: AgentsTheme): NativeElement {
     );
   }
   if (status === "blocked") {
-    return (
-      <svg
-        path={ICON.blocked}
-        size={layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX}
-        flex_none
-        text_color={t.blocked}
-      />
-    );
+    return <svg path={ICON.blocked} size={statusIconSizePx} flex_none text_color={t.blocked} />;
   }
   if (status === "done") {
-    return (
-      <svg
-        path={ICON.done}
-        size={layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX}
-        flex_none
-        text_color={t.done}
-      />
-    );
+    return <svg path={ICON.done} size={statusIconSizePx} flex_none text_color={t.done} />;
   }
-  return (
-    <div
-      size={layout.RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX}
-      rounded_full
-      flex_none
-      bg={themeColor(`${t.idle}66`)}
-    />
-  );
+  return <div size={idleDotSizePx} rounded_full flex_none bg={themeColor(`${t.idle}66`)} />;
 }
 
-function stateDot(status: Status, t: AgentsTheme): NativeElement {
+function stateDot(
+  status: Status,
+  t: AgentsTheme,
+  {
+    statusIconSizePx = layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX,
+  }: { statusIconSizePx?: number } = {},
+): NativeElement {
   return (
-    <div
-      size={layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX}
-      flex_none
-      flex
-      items_center
-      justify_center
-    >
+    <div size={statusIconSizePx} flex_none flex items_center justify_center>
       {stateIndicator(status, t)}
     </div>
   );
@@ -188,7 +176,13 @@ function rowTitle(text: string, t: AgentsTheme): NativeElement {
   );
 }
 
-function agentMeta(a: AgentInfo, t: AgentsTheme): NativeElement {
+function agentMeta(
+  a: AgentInfo,
+  t: AgentsTheme,
+  {
+    programIconFrameSizePx = layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX,
+  }: { programIconFrameSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       mt={layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX}
@@ -198,12 +192,7 @@ function agentMeta(a: AgentInfo, t: AgentsTheme): NativeElement {
       line_height={`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`}
       text_color={t.muted}
     >
-      <h_flex
-        size={layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX}
-        flex_none
-        items_center
-        justify_center
-      >
+      <h_flex size={programIconFrameSizePx} flex_none items_center justify_center>
         {
           icon(
             a.program,
@@ -307,10 +296,15 @@ function countLabel(shown: number, loaded: number): string {
   return `${shown} session${shown === 1 ? "" : "s"}`;
 }
 
-function countBar(shown: number, loaded: number, t: AgentsTheme): NativeElement {
+function countBar(
+  shown: number,
+  loaded: number,
+  t: AgentsTheme,
+  { barHeightPx = layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX }: { barHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX}
+      h={barHeightPx}
       flex_none
       items_center
       pl={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX}
@@ -358,7 +352,10 @@ function errorLine(message: string, t: AgentsTheme): NativeElement {
   );
 }
 
-function loadingLine(t: AgentsTheme): NativeElement {
+function loadingLine(
+  t: AgentsTheme,
+  { iconSizePx = layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       px={layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX}
@@ -370,7 +367,7 @@ function loadingLine(t: AgentsTheme): NativeElement {
     >
       <svg
         path={ICON.spinner}
-        size={layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX}
+        size={iconSizePx}
         flex_none
         text_color={t.working}
         spin={layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS}

@@ -352,7 +352,10 @@ function titleRow(label: string, settled: boolean | undefined, t: MenuTheme): Na
   );
 }
 
-function pinBadge(t: MenuTheme): NativeElement {
+function pinBadge(
+  t: MenuTheme,
+  { iconSizePx = CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       flex_none
@@ -363,11 +366,7 @@ function pinBadge(t: MenuTheme): NativeElement {
       border_1
       border_color={t.border}
     >
-      <svg
-        path={PRODUCT_ASSET__PIN_SVG}
-        size={CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX}
-        text_color={t.muted}
-      />
+      <svg path={PRODUCT_ASSET__PIN_SVG} size={iconSizePx} text_color={t.muted} />
     </h_flex>
   );
 }
@@ -648,11 +647,12 @@ function trailing(
   it: Row,
   submenu: string | undefined,
   muted: Color,
+  { chevronSizePx = CONTEXT_MENU__ICON_SIZE_PX }: { chevronSizePx?: number } = {},
 ): NativeElement {
   return submenu ? (
     <svg
       path={PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG}
-      size={CONTEXT_MENU__ICON_SIZE_PX}
+      size={chevronSizePx}
       flex_none
       text_color={muted}
     />

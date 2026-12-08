@@ -112,16 +112,18 @@ function seriesPaths(series: ChartSeries, max: number, hostWindow: GpuiWindow): 
   ];
 }
 
+type GridLineSizes = { lineHeightPx?: number; axisWidthPx?: number };
+
 function gridLine(
   top: Percent,
   label: string,
   t: ChartTheme,
-  { lineHeightPx = 1 }: { lineHeightPx?: number } = {},
+  { lineHeightPx = 1, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: GridLineSizes = {},
 ): NativeElement {
   return (
     <h_flex absolute left={0} right={0} top={top} items_center>
       <div
-        w={USAGE_STATS__CHART_AXIS_WIDTH_PX}
+        w={axisWidthPx}
         pr={10}
         flex
         justify_end
@@ -135,11 +137,13 @@ function gridLine(
   );
 }
 
+type TooltipSizes = { dividerHeightPx?: number; widthPx?: number };
+
 function tooltip(
   title: string,
   rows: readonly ChartTooltipRow[],
   t: ChartTheme,
-  { dividerHeightPx = 1 }: { dividerHeightPx?: number } = {},
+  { dividerHeightPx = 1, widthPx = USAGE_STATS__TOOLTIP_WIDTH_PX }: TooltipSizes = {},
 ): NativeElement {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const line = (icon: NativeElement | null, label: string, value: number, strong = false) => (
@@ -153,7 +157,7 @@ function tooltip(
   );
   return (
     <v_flex
-      w={USAGE_STATS__TOOLTIP_WIDTH_PX}
+      w={widthPx}
       p={12}
       gap={6}
       rounded={USAGE_STATS__RADIUS_PX + 4}
@@ -206,7 +210,11 @@ function hoverLayer(
           );
 }
 
-function plotArea(input: ChartInput, max: number): NativeElement {
+function plotArea(
+  input: ChartInput,
+  max: number,
+  { plotHeightPx = PLOT_HEIGHT }: { plotHeightPx?: number } = {},
+): NativeElement {
   const { buckets, series, hover } = input;
   const hostWindow = globalThis.window as unknown as GpuiWindow;
   const last = buckets.length - 1;
@@ -215,7 +223,7 @@ function plotArea(input: ChartInput, max: number): NativeElement {
       id={USAGE_STATS__CHART_ID}
       relative
       flex_1
-      h={PLOT_HEIGHT}
+      h={plotHeightPx}
       on_mouse_move={(event: MouseMoveEvent, cx: Context) => {
         const width = event.bounds.width;
         if (!(width > 0) || last < 0) return;
@@ -237,15 +245,24 @@ function plotArea(input: ChartInput, max: number): NativeElement {
   return hoverLayer(input, last)(plot);
 }
 
-function xLabels(buckets: readonly UsageBucket[], t: ChartTheme): NativeElement {
+type XLabelSizes = { axisHeightPx?: number; axisWidthPx?: number };
+
+function xLabels(
+  buckets: readonly UsageBucket[],
+  t: ChartTheme,
+  {
+    axisHeightPx = USAGE_STATS__CHART_AXIS_HEIGHT_PX,
+    axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX,
+  }: XLabelSizes = {},
+): NativeElement {
   const last = buckets.length - 1;
   const labels = [0, Math.floor(last / 2), last].filter(
     (i, at, all) => i >= 0 && all.indexOf(i) === at,
   );
   return (
     <h_flex
-      h={USAGE_STATS__CHART_AXIS_HEIGHT_PX}
-      pl={USAGE_STATS__CHART_AXIS_WIDTH_PX}
+      h={axisHeightPx}
+      pl={axisWidthPx}
       items_end
       justify_between
       text_size={USAGE_STATS__SMALL_TEXT_PX}
@@ -258,17 +275,22 @@ function xLabels(buckets: readonly UsageBucket[], t: ChartTheme): NativeElement 
   );
 }
 
-export function usageChart(input: ChartInput): NativeElement {
+type ChartSizes = { plotHeightPx?: number; axisWidthPx?: number };
+
+export function usageChart(
+  input: ChartInput,
+  { plotHeightPx = PLOT_HEIGHT, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: ChartSizes = {},
+): NativeElement {
   const steps = USAGE_STATS__CHART_GRID_LINES;
   const max = niceAxisMax(Math.max(0, ...input.series.flatMap((s) => s.values)), steps);
   return (
     <v_flex w_full>
-      <div relative w_full h={PLOT_HEIGHT}>
+      <div relative w_full h={plotHeightPx}>
         {Array.from({ length: steps + 1 }, (_, i) =>
           gridLine(pct(100 - (i / steps) * 100), formatCompactTokens((max / steps) * i), input.t),
         )}
         <h_flex absolute inset_0>
-          <div w={USAGE_STATS__CHART_AXIS_WIDTH_PX} flex_none />
+          <div w={axisWidthPx} flex_none />
           {plotArea(input, max)}
         </h_flex>
       </div>

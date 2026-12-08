@@ -79,6 +79,7 @@ type CompileContext = {
   sources: NativeJsxSource[];
   starts: number[];
   methodDepth: number;
+  moduleNames: Set<string>;
   builderWrappers?: ReturnType<typeof planNativeBuilderInstrumentation>["wrappers"];
 };
 
@@ -509,19 +510,35 @@ function isNonZeroNumber(node: AstNode): boolean {
   return node.type === "Literal" && typeof node.value === "number" && node.value !== 0;
 }
 
+function rootIdentifier(node: AstNode): string | undefined {
+  let current = node;
+  while (current.type === "MemberExpression" && isNode(current.object))
+    current = current.object as AstNode;
+  return current.type === "Identifier" ? (current.name as string) : undefined;
+}
+
+function isFixedLayoutValue(ctx: CompileContext, node: AstNode): boolean {
+  if (isNonZeroNumber(node)) return true;
+  const root = rootIdentifier(node);
+  return root !== undefined && ctx.moduleNames.has(root);
+}
+
 function reportLayoutLiterals(ctx: CompileContext, attributes: AstNode[]): void {
-  if (ctx.methodDepth > 0) return;
+  if (ctx.methodDepth > 0 || !ctx.file.includes("src/ui/")) return;
   for (const attribute of attributes) {
     const prop = attribute.type === "JSXAttribute" ? nameOf(attribute.name) : undefined;
     const value = attribute.value;
     if (!prop || !LAYOUT_SIZE_PROPS.has(prop) || !isNode(value)) continue;
-    if (value.type !== "JSXExpressionContainer" || !isNonZeroNumber(value.expression as AstNode))
+    if (
+      value.type !== "JSXExpressionContainer" ||
+      !isFixedLayoutValue(ctx, value.expression as AstNode)
+    )
       continue;
     report(
       ctx,
       "R4",
       attribute.start,
-      `${prop} has a numeric literal; take it from a parameter default`,
+      `${prop} is a fixed value; take it from a parameter default`,
     );
   }
 }
@@ -739,6 +756,7 @@ export function compileNativeJsx(
     sources: [],
     starts,
     methodDepth: 0,
+    moduleNames: boundNames(program),
     builderWrappers: builderPlan?.wrappers,
   };
   for (const [helper, alias] of builderPlan?.bindings ?? [])

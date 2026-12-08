@@ -43,31 +43,46 @@ export function createPrDialog(
         {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
       </div>,
     )
-    .child(
-      <Input
-        state={title}
-        h={SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX}
-        px={8}
-        border_1
-        border_color={themeColor(t.input)}
-        text_color={themeColor(t.foreground)}
-      />,
-    )
-    .child(
-      <Input
-        state={body}
-        h={SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX}
-        px={8}
-        border_1
-        border_color={themeColor(t.input)}
-        text_color={themeColor(t.foreground)}
-      />,
-    )
+    .child(prTitleInput(t, title))
+    .child(prBodyInput(t, body))
     .child(draftToggle(t, draft))
     .child(createPrButtons(view, t, target, snapshot, fields));
 }
 
-function draftToggle(t: Palette, draft: { value: boolean }): NativeElement {
+function prInput(state: InputState, t: Palette, heightPx: number): NativeElement {
+  return (
+    <Input
+      state={state}
+      h={heightPx}
+      px={8}
+      border_1
+      border_color={themeColor(t.input)}
+      text_color={themeColor(t.foreground)}
+    />
+  );
+}
+
+function prTitleInput(
+  t: Palette,
+  state: InputState,
+  { heightPx = SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  return prInput(state, t, heightPx);
+}
+
+function prBodyInput(
+  t: Palette,
+  state: InputState,
+  { heightPx = SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  return prInput(state, t, heightPx);
+}
+
+function draftToggle(
+  t: Palette,
+  draft: { value: boolean },
+  { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       id={SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID}
@@ -81,7 +96,7 @@ function draftToggle(t: Palette, draft: { value: boolean }): NativeElement {
       }}
     >
       <div
-        size={SOURCE_CONTROL__ICON_SIZE_PX}
+        size={iconSizePx}
         border_1
         border_color={themeColor(t.border)}
         bg={themeColor(draft.value ? t.accent : t.popover)}

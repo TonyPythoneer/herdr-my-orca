@@ -415,14 +415,19 @@ async function redeem(cx: Cx, offer: CodexResetOffer, previous: UsageReading): P
   }
 }
 
-function confirmation(reading: UsageReading): NativeElement {
+function confirmation(
+  reading: UsageReading,
+  {
+    dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
+  }: { dialogWidthPx?: number } = {},
+): NativeElement {
   const t = theme();
   const foreground = themeColor(t.foreground);
   const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
   return (
     <v_flex
       id={PROVIDER_USAGE_DETAIL__PANEL_ID}
-      w={UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX}
+      w={dialogWidthPx}
       p={16}
       gap={12}
       bg={themeColor(t.popover)}
@@ -663,19 +668,20 @@ function usageSections(
   );
 }
 
-function accountLine(provider: string, remaining: boolean): NativeElement {
+function accountLine(
+  provider: string,
+  remaining: boolean,
+  {
+    minHeightPx = UI.PROVIDER_USAGE_DETAIL__ACCOUNT_LINE_MIN_HEIGHT_PX,
+  }: { minHeightPx?: number } = {},
+): NativeElement {
   const display = usageDisplay(remaining);
   const activate = (cx: Cx) => {
     setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
     cx.notify();
   };
   return (
-    <h_flex
-      min_h={UI.PROVIDER_USAGE_DETAIL__ACCOUNT_LINE_MIN_HEIGHT_PX}
-      items_center
-      justify_between
-      gap={8}
-    >
+    <h_flex min_h={minHeightPx} items_center justify_between gap={8}>
       <div min_w={0} font_medium text_size={14} truncate>
         {PROVIDER_USAGE_DETAIL_COPY.systemDefault}
       </div>

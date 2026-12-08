@@ -138,11 +138,16 @@ export function agentSettingsListItem(
   );
 }
 
-function AgentLogoButton(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
+function AgentLogoButton(
+  row: ViewRow,
+  t: PartsTheme,
+  quiet: boolean,
+  { sizePx = AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      w={AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX}
-      h={AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX}
+      w={sizePx}
+      h={sizePx}
       flex_none
       items_center
       justify_center
@@ -196,7 +201,11 @@ function agentCommandTitle(
   );
 }
 
-function installLink(row: ViewRow, t: PartsTheme): NativeElement {
+function installLink(
+  row: ViewRow,
+  t: PartsTheme,
+  { heightPx = AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
   return (
     <Link
       id={`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`}
@@ -204,7 +213,7 @@ function installLink(row: ViewRow, t: PartsTheme): NativeElement {
       tooltip={`Open ${row.name} installation guide`}
     >
       <h_flex
-        h={AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX}
+        h={heightPx}
         px={8}
         flex_none
         items_center

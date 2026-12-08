@@ -62,16 +62,22 @@ export function projectsHeaderModel(): ProjectsHeaderModel {
   };
 }
 
+type ProjectsHeaderSizes = { headerHeightPx?: number; optionsIconSizePx?: number };
+
 export function projectsHeaderView(
   model: ProjectsHeaderModel,
   t: NavTheme,
   handlers: ProjectsHeaderHandlers,
+  {
+    headerHeightPx = WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
+    optionsIconSizePx = WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
+  }: ProjectsHeaderSizes = {},
 ): NativeElement {
   const { activity } = model;
   return (
     <h_flex
       w_full
-      h={WORKSPACE_SETTINGS__HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       mt={WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX}
       gap={WORKSPACE_SETTINGS__HEADER_GAP_PX}
       items_center
@@ -83,12 +89,7 @@ export function projectsHeaderView(
         <IconButton
           id={WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID}
           label={activity ? "Turn off activity view" : "View activity"}
-          icon={
-            <svg
-              path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG}
-              size={WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX}
-            />
-          }
+          icon={<svg path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG} size={optionsIconSizePx} />}
           t={t}
           active={activity}
           onActivate={(_e, cx) => {
@@ -107,6 +108,9 @@ function projectsTitleView(
   { activity, allCollapsed, collapsed, label, projectCount }: ProjectsHeaderModel,
   t: NavTheme,
   hovered: boolean | undefined,
+  {
+    collapseIconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
+  }: { collapseIconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex min_w={0} items_center>
@@ -132,7 +136,7 @@ function projectsTitleView(
         >
           <svg
             path={collapsed ? ICON.chevronRight : PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG}
-            size={WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX}
+            size={collapseIconSizePx}
           />
           {label}
         </Button>

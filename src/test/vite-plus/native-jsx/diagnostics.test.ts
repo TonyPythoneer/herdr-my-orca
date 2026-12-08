@@ -23,6 +23,14 @@ const SOURCES = {
   unrelatedProp: "const view = () => <div px={12} />;",
   classMethod: "class View { render() { return <div w={12} />; } }",
   objectMethod: "const view = { render() { return <div w={12} />; } };",
+  importedConstant: 'import { H_PX } from "@/c"; const view = () => <div h={H_PX} />;',
+  namespaceMember: 'import * as L from "@/c"; const view = () => <div h={L.H_PX} />;',
+  moduleConstant: "const H_PX = 4; const view = () => <div h={H_PX} />;",
+  constantAsDefault: 'import { H_PX } from "@/c"; const view = ({ h = H_PX }) => <div h={h} />;',
+  localMember: "const view = (o) => <div h={o.height} />;",
+  constantInClass:
+    'import { H_PX } from "@/c"; class View { render() { return <div h={H_PX} />; } }',
+  constantOnSpacing: 'import { P_PX } from "@/c"; const view = () => <div px={P_PX} />;',
 };
 
 const roots: string[] = [];
@@ -66,6 +74,13 @@ describe("native-jsx diagnostics channel", () => {
     [SOURCES.unrelatedProp, []],
     [SOURCES.classMethod, []],
     [SOURCES.objectMethod, []],
+    [SOURCES.importedConstant, ["R4"]],
+    [SOURCES.namespaceMember, ["R4"]],
+    [SOURCES.moduleConstant, ["R4"]],
+    [SOURCES.constantAsDefault, []],
+    [SOURCES.localMember, []],
+    [SOURCES.constantInClass, []],
+    [SOURCES.constantOnSpacing, []],
   ] as const)("records the diagnostics of a compiled view", ([source, rules]) => {
     const harnessed = harness("production");
     harnessed.buildStart();
@@ -74,6 +89,14 @@ describe("native-jsx diagnostics channel", () => {
     const diagnostics = read(harnessed.root, "production");
     expect(diagnostics.map((diagnostic) => diagnostic.rule).sort()).toEqual([...rules].sort());
     for (const diagnostic of diagnostics) expect(diagnostic.file).toBe("src/ui/view.tsx");
+  });
+
+  test("reports layout values only for files under src/ui", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    harnessed.transform(SOURCES.layoutLiteral, "src/vite-plus/inject/view.tsx");
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
   });
 
   test.for([
