@@ -203,6 +203,7 @@ export default class NewTabMenu {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;
+  cursorVisible = false;
   selectedItemId: string | null = null;
   hoveredItemId: string | null = null;
   focusedTarget: "menu" | "filter" | null = null;
@@ -232,6 +233,7 @@ export default class NewTabMenu {
   init(_props: unknown, cx: AsyncContext): void {
     this.closed = false;
     this.at = 0;
+    this.cursorVisible = false;
     this.selectedItemId = null;
     this.hoveredItemId = null;
     this.agentAt = 0;
@@ -245,6 +247,7 @@ export default class NewTabMenu {
     this.input.on("change", (_e, eventCx) => {
       this.modelSelection.state.filter = this.input.value();
       this.at = 0;
+      this.cursorVisible = true;
       eventCx.notify();
     });
     this.input.on("submit", (_e, eventCx) => this.choose(this.at, eventCx));
@@ -457,6 +460,7 @@ export default class NewTabMenu {
   }
 
   move(dir: number): void {
+    this.cursorVisible = true;
     const list = this.list();
     for (let n = 0, i = this.at; n < list.length; n++) {
       i = (i + dir + list.length) % list.length;
@@ -468,6 +472,7 @@ export default class NewTabMenu {
   }
 
   edge(toEnd: boolean): void {
+    this.cursorVisible = true;
     const list = this.list();
     const i = toEnd
       ? list.map((r) => !r.disabled).lastIndexOf(true)
@@ -478,6 +483,7 @@ export default class NewTabMenu {
   pickModel(agent: AgentRow, cx: Context): void {
     const request = this.modelSelection.select(agent, this.at);
     this.at = 0;
+    this.cursorVisible = false;
     this.input.set_value("");
     this.focusedTarget = "filter";
     this.input.focus();
@@ -491,6 +497,7 @@ export default class NewTabMenu {
 
   back(): void {
     this.at = this.modelSelection.state.backAt;
+    this.cursorVisible = false;
     this.modelSelection.back();
     this.focusedTarget = "menu";
     this.handle.focus();
@@ -649,7 +656,7 @@ export default class NewTabMenu {
         justify_center
         rounded={NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX}
         cursor_pointer
-        bg={i === this.at ? t.selected : undefined}
+        bg={this.cursorVisible && i === this.at ? t.selected : undefined}
         hover={(s) => s.bg(t.hover)}
         role="button"
         accessibility_label={row.label}
@@ -664,8 +671,9 @@ export default class NewTabMenu {
             this.openHover();
           }
           this.hoveredItemId = row.id;
-          if (this.at !== i) {
+          if (this.at !== i || !this.cursorVisible) {
             this.at = i;
+            this.cursorVisible = true;
             cx.notify();
           }
         }}
@@ -774,6 +782,11 @@ export default class NewTabMenu {
     );
   }
 
+  handleMouseDownOut(cx: Context): void {
+    if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) return this.closeMenu();
+    cx.stop_propagation();
+  }
+
   handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
     if (e.key === "down" || e.key === "right") this.move(1);
     else if (e.key === "up" || e.key === "left") this.move(-1);
@@ -809,9 +822,7 @@ export default class NewTabMenu {
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
-        on_mouse_down_out={() => {
-          if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
-        }}
+        on_mouse_down_out={(_e, cx) => this.handleMouseDownOut(cx)}
         text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
         on_key_down={(e, cx) => this.handleKeyDown(e, cx, null)}
         on_scroll_wheel={(e, cx) => {
@@ -844,9 +855,7 @@ export default class NewTabMenu {
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
-        on_mouse_down_out={() => {
-          if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
-        }}
+        on_mouse_down_out={(_e, cx) => this.handleMouseDownOut(cx)}
         text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
         on_key_down={(e, cx) => this.handleKeyDown(e, cx, picking)}
         on_scroll_wheel={(e, cx) => {

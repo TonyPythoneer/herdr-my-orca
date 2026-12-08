@@ -319,8 +319,9 @@ function hoverMenuItem(menu: NewTabMenu, row: MenuRow, index: number) {
   return (hovered: boolean, cx: Context) => {
     if (hovered) menu.hoveredItemId = row.id;
     else if (menu.hoveredItemId === row.id) menu.hoveredItemId = null;
-    if (!hovered || index < 0 || menu.at === index) return;
+    if (!hovered || index < 0 || (menu.at === index && menu.cursorVisible)) return;
     menu.at = index;
+    menu.cursorVisible = true;
     cx.notify();
   };
 }
@@ -353,7 +354,7 @@ function MenuItemLine({
       whitespace_nowrap
       font_medium
       text_color={row.disabled ? t.dim : t.foreground}
-      bg={index === menu.at && !row.disabled ? t.selected : undefined}
+      bg={menu.cursorVisible && index === menu.at && !row.disabled ? t.selected : undefined}
       on_hover={row.disabled ? undefined : hoverMenuItem(menu, row, index)}
       on_click={
         row.disabled
