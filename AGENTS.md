@@ -20,6 +20,7 @@
 
 - Logic code MUST be straightforward, self-explanatory, and have a clearly traceable flow. Code comments MUST NOT be added.
 - UI components MUST have a clear visual hierarchy and flow; reusable components MUST be self-contained and easy to compose.
+- The next five rules apply to new and migrated surfaces. Migrated so far: welcome page.
 - Each UI surface gathers its host reads (`shared`, `theme`, `spaces`, `settings`, `props`, `keys`) in one `<surface>Model` function and hands plain data to exported view functions. View functions and components import no host read API.
 - `render` returns elements only. `setShared`, `run`, `openOverlay` and `closeOverlay` belong in event handlers or named effect functions.
 - Class views keep interaction state only (drag, hover, focus, selection) and delegate layout to an exported view function.
