@@ -9,6 +9,7 @@ import {
 } from "gpui-kit";
 import { expect, test, vi } from "vite-plus/test";
 import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
 import {
@@ -187,6 +188,66 @@ test("records finite move bounds without consuming input and ignores old events 
     const closed = debugComponentTree.snapshot();
     moveHandlers[0]?.({ bounds: { ...bounds, width: 5 } }, cx);
     expect(debugComponentTree.snapshot()).toBe(closed);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("devtools bounds tracking keeps the product move and hover handlers when the host keeps one handler per event", () => {
+  const view = { roleId, runtimeInstanceId: 34 };
+  const slots: Record<string, (...args: never[]) => void> = {};
+  const builder = {
+    on_mouse_move(handler: (...args: never[]) => void) {
+      slots.on_mouse_move = handler;
+      return this;
+    },
+    on_hover(handler: (...args: never[]) => void) {
+      slots.on_hover = handler;
+      return this;
+    },
+  };
+  const product = { move: vi.fn(), hover: vi.fn() };
+  const bounds = { x: 1, y: 2, width: 3, height: 4 };
+  const cx = { notify: vi.fn(), stop_propagation: vi.fn() };
+
+  try {
+    debugComponentTree.setPicking(true);
+    debugComponentTree.captureView(view, () =>
+      observeNativeBuilder(
+        applyNativeProps(
+          builder,
+          overrideJsxProps(sourceId, { on_mouse_move: product.move, on_hover: product.hover }),
+        ),
+        "div",
+        sourceId,
+      ),
+    );
+    (slots.on_mouse_move as (event: unknown, cx: unknown) => void)({ bounds }, cx);
+    (slots.on_hover as (hovered: boolean, cx: unknown) => void)(true, cx);
+    expect(product.move).toHaveBeenCalledWith({ bounds }, cx);
+    expect(product.hover).toHaveBeenCalledWith(true, cx);
+    expect(debugComponentTree.snapshot().views[0]?.nodes[0]?.bounds).toEqual(bounds);
+  } finally {
+    debugComponentTree.setPicking(false);
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("a binding left by a failed element is not used by an unrelated builder", () => {
+  const view = { roleId, runtimeInstanceId: 35 };
+  const registered: string[] = [];
+  const unrelated = {
+    on_mouse_move() {
+      registered.push("on_mouse_move");
+      return this;
+    },
+  };
+  try {
+    debugComponentTree.captureView(view, () => {
+      overrideJsxProps("src/ui/failed.tsx#L1:C1", { on_mouse_move: () => undefined });
+      return observeNativeBuilder(unrelated, "div", sourceId);
+    });
+    expect(registered).toEqual(["on_mouse_move"]);
   } finally {
     debugComponentTree.closeView(view.runtimeInstanceId);
   }
