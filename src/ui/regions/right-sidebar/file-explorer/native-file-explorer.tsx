@@ -1907,8 +1907,7 @@ export default class Files {
           this.contentSearch,
           t,
           (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
-          search,
-          "contents",
+          { active: search, clearButtonIdentity: "contents" },
         )}
         {contentSearchFiltersRow(this.contentSearch, t, search)}
       </v_flex>

@@ -98,6 +98,7 @@ function groupToggle(
   collapsed: boolean,
   props: ResourcePtyPanelProps,
   t: ReturnType<typeof theme>,
+  { chevronSizePx = 12 }: { chevronSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
@@ -120,7 +121,7 @@ function groupToggle(
             ? PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG
             : PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG
         }
-        size={12}
+        size={chevronSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />
@@ -132,13 +133,14 @@ function endGroupButton(
   group: PtyGroup,
   props: ResourcePtyPanelProps,
   t: ReturnType<typeof theme>,
+  { buttonHeightPx = 20 }: { buttonHeightPx?: number } = {},
 ): NativeElement {
   return (
     <Button
       id={RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX + group.id}
       role="button"
       accessibility_label={COPY.endAllGroup.replace("{{group}}", group.name)}
-      h={20}
+      h={buttonHeightPx}
       px={6}
       rounded={4}
       text_size={10}
@@ -159,6 +161,7 @@ function ptyGroupHeader(
   group: PtyGroup,
   props: ResourcePtyPanelProps,
   t: ReturnType<typeof theme>,
+  { rowHeightPx = 28 }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const collapsed = props.collapsed.has(group.id);
   const actionsVisible = props.hoveredGroupId === group.id || props.focusedGroupRowId === group.id;
@@ -168,7 +171,7 @@ function ptyGroupHeader(
       role="group"
       accessibility_label={group.name + ", " + groupCountLabel(group)}
       tab_index={0}
-      h={28}
+      h={rowHeightPx}
       px={8}
       gap={6}
       items_center
@@ -243,11 +246,12 @@ function terminalIdentity(
   name: string,
   icon: NativeElement | null,
   t: ReturnType<typeof theme>,
+  { iconSizePx = 13 }: { iconSizePx?: number } = {},
 ): NativeElement {
   const leadingIcon = icon ?? (
     <svg
       path={PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG}
-      size={13}
+      size={iconSizePx}
       flex_none
       text_color={themeColor(t.muted)}
     />
@@ -262,11 +266,14 @@ function terminalIdentity(
   );
 }
 
+type TerminalActionSizes = { buttonHeightPx?: number; focusButtonMinWidthPx?: number };
+
 function terminalActions(
   props: TerminalRowProps,
   name: string,
   pending: boolean,
   t: ReturnType<typeof theme>,
+  { buttonHeightPx = 20, focusButtonMinWidthPx = 20 }: TerminalActionSizes = {},
 ): NativeElement {
   const { terminal, focus, end } = props;
   return (
@@ -275,8 +282,8 @@ function terminalActions(
         id={RESOURCE_MANAGER__FOCUS_TERMINAL_BUTTON_ID_PREFIX + terminal.id}
         role="button"
         accessibility_label={COPY.openTerminal.replace("{{terminal}}", name)}
-        h={20}
-        min_w={20}
+        h={buttonHeightPx}
+        min_w={focusButtonMinWidthPx}
         rounded={4}
         text_size={11}
         text_color={themeColor(t.muted)}
@@ -293,7 +300,7 @@ function terminalActions(
         id={RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX + terminal.id}
         role="button"
         accessibility_label={COPY.endTerminal.replace("{{terminal}}", name)}
-        h={20}
+        h={buttonHeightPx}
         px={6}
         rounded={4}
         text_size={10}
@@ -311,7 +318,10 @@ function terminalActions(
   );
 }
 
-function terminalRow(props: TerminalRowProps): NativeElement {
+function terminalRow(
+  props: TerminalRowProps,
+  { rowHeightPx = 28 }: { rowHeightPx?: number } = {},
+): NativeElement {
   const {
     terminal,
     ending,
@@ -334,7 +344,7 @@ function terminalRow(props: TerminalRowProps): NativeElement {
       role="group"
       accessibility_label={name}
       tab_index={0}
-      h={28}
+      h={rowHeightPx}
       px={8}
       gap={6}
       items_center

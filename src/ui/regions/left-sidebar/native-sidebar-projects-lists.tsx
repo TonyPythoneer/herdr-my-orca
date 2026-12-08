@@ -139,10 +139,14 @@ function workspaceListContent(
     .when(savedRows.length > 0, (el) => el.child(savedProjectsSection(savedRows)));
 }
 
-function workspaceLoadingRow(owner: Spaces, t: SidebarTheme): NativeElement {
+function workspaceLoadingRow(
+  owner: Spaces,
+  t: SidebarTheme,
+  { spinnerSizePx = 16 }: { spinnerSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex flex_none mx={12} mb={8} gap={8} items_center text_size={12} text_color={t.muted}>
-      <svg path={PRODUCT_ASSET__LOADER_CIRCLE_SVG} size={16} flex_none spin={1000} />
+      <svg path={PRODUCT_ASSET__LOADER_CIRCLE_SVG} size={spinnerSizePx} flex_none spin={1000} />
       <div>{owner.loaded ? "Refreshing workspaces…" : "Loading workspaces…"}</div>
     </h_flex>
   );
@@ -181,10 +185,13 @@ function savedProjectsSection(rows: NativeElement[]): NativeElement {
     .children(rows);
 }
 
+type SavedRowSizes = { rowHeightPx?: number; iconSizePx?: number };
+
 export function savedProjectRow(
   owner: Spaces,
   { folder, machine }: UserProject,
   t: SidebarTheme,
+  { rowHeightPx = 24, iconSizePx = 14 }: SavedRowSizes = {},
 ): NativeElement {
   const basename = folder.split(/[\\/]/).filter(Boolean).at(-1) || folder;
   const label = machine ? `${basename} (${machine})` : basename;
@@ -194,7 +201,7 @@ export function savedProjectRow(
   return (
     <div
       id={`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${id}`}
-      h={24}
+      h={rowHeightPx}
       w_full
       flex
       items_center
@@ -218,7 +225,7 @@ export function savedProjectRow(
         });
       }}
     >
-      <svg path={PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG} size={14} flex_none />
+      <svg path={PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG} size={iconSizePx} flex_none />
       <div flex_1 truncate text_size={13}>
         {label}
       </div>
@@ -227,7 +234,7 @@ export function savedProjectRow(
           missing
         </div>
       )}
-      {savedProjectRemoveControl(owner, { folder, machine }, label, id, t)}
+      {savedProjectRemoveControl(owner, { folder, machine }, { label, id, t })}
     </div>
   );
 }
@@ -235,14 +242,18 @@ export function savedProjectRow(
 function savedProjectRemoveControl(
   owner: Spaces,
   { folder, machine }: UserProject,
-  label: string,
-  id: string,
-  t: SidebarTheme,
+  {
+    label,
+    id,
+    t,
+    buttonSizePx = 20,
+    iconSizePx = 10,
+  }: { label: string; id: string; t: SidebarTheme; buttonSizePx?: number; iconSizePx?: number },
 ): NativeElement {
   return (
     <div
       id={`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${id}`}
-      size={20}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -261,7 +272,7 @@ function savedProjectRemoveControl(
         owner.notify(clickCx);
       }}
     >
-      <svg path={PRODUCT_ASSET__TRASH_SVG} size={10} />
+      <svg path={PRODUCT_ASSET__TRASH_SVG} size={iconSizePx} />
     </div>
   );
 }

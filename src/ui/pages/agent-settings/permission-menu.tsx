@@ -251,6 +251,20 @@ function suffixChildren(suffix: NonNullable<MenuItem["suffix"]>, t: PartsTheme):
   ];
 }
 
+function menuSeparator(t: PartsTheme, { heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
+  return <div w_full h={heightPx} my={4} bg={t.border} />;
+}
+
+function menuBullet(
+  selected: boolean | undefined,
+  t: PartsTheme,
+  { sizePx = 5 }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <div size={sizePx} mt={6} flex_none rounded_full bg={selected ? t.foreground : "#00000000"} />
+  );
+}
+
 function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme): NativeElement {
   const textColor = item.warn ? t.blocked : t.foreground;
   const choice = item.choice ?? "";
@@ -258,7 +272,7 @@ function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme
   const detail = item.detail ?? "";
   return (
     <v_flex w_full>
-      {item.separator ? <div w_full h={1} my={4} bg={t.border} /> : null}
+      {item.separator ? menuSeparator(t) : null}
       <h_flex
         id={`${AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX}${menuId}-${item.id}`}
         w_full
@@ -274,13 +288,7 @@ function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme
         accessibility_label={item.label}
         on_click={(_event, cx) => item.onPick(cx)}
       >
-        <div
-          size={5}
-          mt={6}
-          flex_none
-          rounded_full
-          bg={item.selected ? t.foreground : "#00000000"}
-        />
+        {menuBullet(item.selected, t)}
         <v_flex flex_1 min_w={0} gap={2}>
           <h_flex gap={6} items_center>
             {choice ? permissionIcon(choice, textColor) : null}
@@ -318,6 +326,20 @@ type PermissionSelectSpec = {
   onOpenChange: (open: boolean, cx: Context) => void;
 };
 
+function permissionChevron(
+  t: PartsTheme,
+  { sizePx = 12 }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg
+      path={PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG}
+      size={sizePx}
+      flex_none
+      text_color={t.muted}
+    />
+  );
+}
+
 export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {
   const textColor = spec.warn ? t.blocked : t.foreground;
   const prefix = spec.prefix ?? "";
@@ -347,12 +369,7 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
       <div text_size={12} font_medium text_color={textColor}>
         {spec.label}
       </div>
-      <svg
-        path={PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG}
-        size={12}
-        flex_none
-        text_color={t.muted}
-      />
+      {permissionChevron(t)}
     </h_flex>
   );
   return (

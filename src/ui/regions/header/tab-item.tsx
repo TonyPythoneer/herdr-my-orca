@@ -152,17 +152,27 @@ export function tabAgentIcon(
   );
 }
 
+type BottomCurveSizes = { curveSizePx?: number; circleTopPx?: number; circleSizePx?: number };
+
 function ActiveTabBottomCurve(
   side: "left" | "right",
   t: HeaderTheme,
   flare: number,
+  { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
 ): NativeElement {
   const circle = (
-    <div absolute top={-28} size={56} rounded_full border={14} border_color={t.background} />
+    <div
+      absolute
+      top={circleTopPx}
+      size={circleSizePx}
+      rounded_full
+      border={14}
+      border_color={t.background}
+    />
   )
     .when(side === "left", (el) => el.left(-28))
     .when(side === "right", (el) => el.left(-14));
-  return (<div absolute bottom={0} size={14} overflow_hidden />)
+  return (<div absolute bottom={0} size={curveSizePx} overflow_hidden />)
     .when(side === "left", (el) => el.left(-14).opacity(flare))
     .when(side === "right", (el) => el.right(-14))
     .child(circle);

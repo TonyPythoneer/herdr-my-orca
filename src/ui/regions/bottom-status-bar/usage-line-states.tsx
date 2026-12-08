@@ -173,10 +173,17 @@ export function usageOverflowChip(hidden: UsageReading[]): NativeElement {
   );
 }
 
+type GroupedPoolSizes = {
+  dividerWidthPx?: number;
+  dividerHeightPx?: number;
+  groupLabelMaxWidthPx?: number;
+};
+
 export function usageGroupedPools(
   reading: UsageReading,
   remaining: boolean,
   tightestOnly = false,
+  { dividerWidthPx = 1, dividerHeightPx = 12, groupLabelMaxWidthPx = 120 }: GroupedPoolSizes = {},
 ): NativeElement {
   const groups = new Map<string, typeof reading.buckets>();
   const selectedBuckets = tightestOnly
@@ -189,8 +196,10 @@ export function usageGroupedPools(
   return (
     <h_flex items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
       {[...groups].flatMap(([group, groupBuckets], groupIndex) => [
-        ...(groupIndex ? [<div w={1} h={12} bg={themeColor(theme().border)} />] : []),
-        <div max_w={120} truncate text_color={themeColor(theme().muted)}>
+        ...(groupIndex
+          ? [<div w={dividerWidthPx} h={dividerHeightPx} bg={themeColor(theme().border)} />]
+          : []),
+        <div max_w={groupLabelMaxWidthPx} truncate text_color={themeColor(theme().muted)}>
           {shortenGroup(group)}
         </div>,
         ...groupBuckets.flatMap((bucket, index) => [
@@ -244,9 +253,14 @@ function usageEmptySupportMarks(muted: ReturnType<typeof themeColor>): NativeEle
   );
 }
 
-function usageEmptyContent(t: ReturnType<typeof theme>): NativeElement {
+type EmptyContentSizes = { widthPx?: number; connectButtonHeightPx?: number };
+
+function usageEmptyContent(
+  t: ReturnType<typeof theme>,
+  { widthPx = 260, connectButtonHeightPx = 28 }: EmptyContentSizes = {},
+): NativeElement {
   return (
-    <v_flex w={260} p={10} text_size={12}>
+    <v_flex w={widthPx} p={10} text_size={12}>
       <h_flex mb={8} justify_between>
         <div font_semibold>{USAGE_LINE_COPY.title}</div>
         {usageEmptyHideButton()}
@@ -257,7 +271,7 @@ function usageEmptyContent(t: ReturnType<typeof theme>): NativeElement {
       {usageEmptySupportMarks(themeColor(t.muted)).mb(2)}
       <Button
         id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`}
-        h={28}
+        h={connectButtonHeightPx}
         w_full
         role="button"
         accessibility_label={USAGE_LINE_COPY.connect}
@@ -269,11 +283,16 @@ function usageEmptyContent(t: ReturnType<typeof theme>): NativeElement {
   );
 }
 
-function usageEmptyTrigger(t: ReturnType<typeof theme>): NativeElement {
+type EmptyTriggerSizes = { buttonHeightPx?: number; iconSizePx?: number };
+
+function usageEmptyTrigger(
+  t: ReturnType<typeof theme>,
+  { buttonHeightPx = 20, iconSizePx = 14 }: EmptyTriggerSizes = {},
+): NativeElement {
   return (
     <Button
       id={BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID}
-      h={20}
+      h={buttonHeightPx}
       px={6}
       gap={6}
       rounded={4}
@@ -285,7 +304,7 @@ function usageEmptyTrigger(t: ReturnType<typeof theme>): NativeElement {
       hover={footerControlHover}
       on_click={() => openAgentSettings()}
     >
-      <svg path={PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG} size={14} flex_none />
+      <svg path={PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG} size={iconSizePx} flex_none />
       {USAGE_LINE_COPY.configure}
     </Button>
   );

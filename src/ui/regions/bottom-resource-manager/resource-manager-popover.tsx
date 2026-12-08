@@ -196,7 +196,10 @@ function resourceTabs(
   );
 }
 
-function resourceStaleIndicator(t: ResourceTheme): NativeElement {
+function resourceStaleIndicator(
+  t: ResourceTheme,
+  { dotSizePx = 6 }: { dotSizePx?: number } = {},
+): NativeElement {
   return hoverTooltip(
     <h_flex
       flex_none
@@ -205,14 +208,18 @@ function resourceStaleIndicator(t: ResourceTheme): NativeElement {
       text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX}
       text_color={themeColor(t.muted)}
     >
-      <div size={6} rounded_full bg={themeColor(t.blocked)} flex_none />
+      <div size={dotSizePx} rounded_full bg={themeColor(t.blocked)} flex_none />
       {COPY.stale}
     </h_flex>,
     COPY.sessionsUnavailable,
   );
 }
 
-function resourceRefreshButton(actions: ResourcePopoverActions, t: ResourceTheme): NativeElement {
+function resourceRefreshButton(
+  actions: ResourcePopoverActions,
+  t: ResourceTheme,
+  { iconSizePx = 12 }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <Button
       id={RESOURCE_MANAGER__REFRESH_BUTTON_ID}
@@ -233,12 +240,15 @@ function resourceRefreshButton(actions: ResourcePopoverActions, t: ResourceTheme
         cx.notify();
       }}
     >
-      <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={12} />
+      <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
     </Button>
   );
 }
 
-function resourceActionsButton(t: ResourceTheme): NativeElement {
+function resourceActionsButton(
+  t: ResourceTheme,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <Button
       id={MORE_ACTIONS_ID}
@@ -260,7 +270,7 @@ function resourceActionsButton(t: ResourceTheme): NativeElement {
         cx.notify();
       }}
     >
-      <svg path={PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG} size={14} />
+      <svg path={PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG} size={iconSizePx} />
     </Button>
   );
 }
@@ -536,7 +546,11 @@ export function resourceManagerPopover(
 
 function tab(
   id: string,
-  { label, count = null }: { label: string; count?: number | null },
+  {
+    label,
+    count = null,
+    iconSizePx = 12,
+  }: { label: string; count?: number | null; iconSizePx?: number },
   icon: string,
   selected: boolean,
   onClick: () => void,
@@ -559,7 +573,7 @@ function tab(
       }}
     >
       <h_flex gap={5} items_center>
-        <svg path={icon} size={12} />
+        <svg path={icon} size={iconSizePx} />
         {label}
         {count !== null && <div text_color={themeColor(t.muted)}>{String(count)}</div>}
       </h_flex>
@@ -658,7 +672,12 @@ function resourceRowAccessibleLabel(row: ResourceRow, collapsed: ReadonlySet<str
   return isCollapsed ? COPY.collapseWorkspace : COPY.expandWorkspace;
 }
 
-function resourceRowLead(row: ResourceRow, expanded: boolean, t: ResourceTheme): NativeElement {
+function resourceRowLead(
+  row: ResourceRow,
+  expanded: boolean,
+  t: ResourceTheme,
+  { dotSizePx = 6 }: { dotSizePx?: number } = {},
+): NativeElement {
   if (row.children.length)
     return (
       <svg
@@ -674,7 +693,7 @@ function resourceRowLead(row: ResourceRow, expanded: boolean, t: ResourceTheme):
     );
   return (
     <div
-      size={6}
+      size={dotSizePx}
       rounded_full
       bg={themeColor(row.metric.cpu === null ? t.muted : t.done)}
       flex_none

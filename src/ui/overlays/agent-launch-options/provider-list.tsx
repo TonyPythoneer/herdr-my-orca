@@ -23,29 +23,55 @@ type ProviderTheme = Record<string, Color> & {
 type ProviderIconRecord = { iconPath?: string } | null | undefined;
 type ProviderListRecord = { name?: string; iconPath?: string };
 
-function providerLogoIcon(record: ProviderIconRecord, t: ProviderTheme): Element {
-  if (!record) return <svg path={PRODUCT_ASSET__CIRCLE_SVG} size={13} text_color={t.muted} />;
+type LogoSizes = { emptyIconSizePx?: number; logoSizePx?: number; fallbackIconSizePx?: number };
+
+function providerLogoIcon(
+  record: ProviderIconRecord,
+  t: ProviderTheme,
+  { emptyIconSizePx = 13, logoSizePx = 20, fallbackIconSizePx = 14 }: LogoSizes = {},
+): Element {
+  if (!record)
+    return <svg path={PRODUCT_ASSET__CIRCLE_SVG} size={emptyIconSizePx} text_color={t.muted} />;
   const appDir = `${appHome()}/`;
   const path = String(record.iconPath ?? "");
   if (path.startsWith(appDir))
-    return <img path={path.slice(appDir.length)} w={20} h={20} rounded={4} />;
-  return <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={14} text_color={t.muted} />;
+    return <img path={path.slice(appDir.length)} w={logoSizePx} h={logoSizePx} rounded={4} />;
+  return (
+    <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={fallbackIconSizePx} text_color={t.muted} />
+  );
 }
+
+type IconSizes = {
+  boxSizePx?: number;
+  badgeSizePx?: number;
+  badgeIconSizePx?: number;
+  badgeOffsetPx?: number;
+};
 
 export function providerIcon(
   record: ProviderIconRecord,
   t: ProviderTheme,
   litellmEnabled: boolean,
+  { boxSizePx = 24, badgeSizePx = 13, badgeIconSizePx = 9, badgeOffsetPx = -3 }: IconSizes = {},
 ): Element {
   return (
-    <div relative size={24} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
+    <div
+      relative
+      size={boxSizePx}
+      flex_none
+      flex
+      items_center
+      justify_center
+      rounded={6}
+      bg={t.raised}
+    >
       {providerLogoIcon(record, t)}
       {Boolean(record) && litellmEnabled && (
         <div
           absolute
-          right={-3}
-          bottom={-3}
-          size={13}
+          right={badgeOffsetPx}
+          bottom={badgeOffsetPx}
+          size={badgeSizePx}
           rounded_full
           bg={t.surface}
           border_2
@@ -55,19 +81,31 @@ export function providerIcon(
           justify_center
           tooltip="LiteLLM enabled"
         >
-          <img path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG} w={9} h={9} rounded_full />
+          <img
+            path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG}
+            w={badgeIconSizePx}
+            h={badgeIconSizePx}
+            rounded_full
+          />
         </div>
       )}
     </div>
   );
 }
 
+type ListCallbacks = {
+  setProvider: (id: string, cx: Context) => void;
+  openProviders: () => void;
+  boxPx?: number;
+  iconPx?: number;
+};
+
 export function providerList(
   providers: Record<string, ProviderListRecord> | null | undefined,
   providerId: string,
   t: ProviderTheme,
   litellmEnabled: boolean,
-  callbacks: { setProvider: (id: string, cx: Context) => void; openProviders: () => void },
+  { setProvider, openProviders, boxPx = 24, iconPx = 13 }: ListCallbacks,
 ): Element {
   const options = [
     { id: "none", label: "None" },
@@ -81,7 +119,7 @@ export function providerList(
     rows: options
       .map((option) =>
         SelectionListItem({ id: `${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`, t })
-          .on_click((_e, cx) => callbacks.setProvider(option.id, cx))
+          .on_click((_e, cx) => setProvider(option.id, cx))
           .child(
             providerIcon(
               option.id === "none" ? null : (providers ?? {})[option.id],
@@ -98,10 +136,10 @@ export function providerList(
       )
       .concat(
         SelectionListItem({ id: AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID, t })
-          .on_click(() => callbacks.openProviders())
+          .on_click(() => openProviders())
           .child(
-            <div size={24} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
-              <svg path={PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG} size={13} text_color={t.muted} />
+            <div size={boxPx} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
+              <svg path={PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG} size={iconPx} text_color={t.muted} />
             </div>,
           )
           .child(

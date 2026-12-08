@@ -91,7 +91,11 @@ export function agentCatalog({ id, t, viewport, scroll, rows }: AgentCatalogProp
   );
 }
 
-export function unofficialAgentRow(t: PartsTheme, toggle: NativeElement): NativeElement {
+export function unofficialAgentRow(
+  t: PartsTheme,
+  toggle: NativeElement,
+  { logoBoxSizePx = 32 }: { logoBoxSizePx?: number } = {},
+): NativeElement {
   const mono = monoFont();
   return (
     <div w_full flex_none rounded={10} border_1 border_color={t.border} bg={t.surface}>
@@ -104,8 +108,8 @@ export function unofficialAgentRow(t: PartsTheme, toggle: NativeElement): Native
         items_center
       >
         <h_flex
-          w={32}
-          h={32}
+          w={logoBoxSizePx}
+          h={logoBoxSizePx}
           flex_none
           items_center
           justify_center

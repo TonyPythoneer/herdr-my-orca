@@ -124,7 +124,7 @@ export function agentSettingsListItem(
         overflow_hidden
       >
         {AgentLogoButton(row, t, quiet)}
-        {agentCommandTitle(owner, row, t, open, quiet)}
+        {agentCommandTitle(owner, row, t, open, { quiet })}
         {agentSettingsItemActions(owner, row, t, open)}
       </h_flex>
       {open && editor !== undefined
@@ -162,10 +162,10 @@ function agentCommandTitle(
   row: ViewRow,
   t: PartsTheme,
   open: boolean,
-  quiet: boolean,
+  { quiet, titleMinWidthPx = 100 }: { quiet: boolean; titleMinWidthPx?: number },
 ): NativeElement {
   return (
-    <v_flex flex_1 min_w={100} gap={3}>
+    <v_flex flex_1 min_w={titleMinWidthPx} gap={3}>
       <h_flex gap={6} items_center flex_wrap>
         <div
           id={`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`}
@@ -229,6 +229,7 @@ function agentCommandEditorTrigger(
   row: ViewRow,
   t: PartsTheme,
   open: boolean,
+  { chevronSizePx = 14 }: { chevronSizePx?: number } = {},
 ): NativeElement {
   const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
   return IconButton({
@@ -241,7 +242,7 @@ function agentCommandEditorTrigger(
             `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${open ? "chevron-down" : "chevron-right"}.svg`,
           ) as `#${string}`
         }
-        size={14}
+        size={chevronSizePx}
       />
     ),
     ...{
@@ -492,9 +493,18 @@ function executableField(
   editor: { command: InputState },
   mono: string,
   t: PartsTheme,
+  { inputHeightPx = 30 }: { inputHeightPx?: number } = {},
 ): NativeElement {
   return (
-    <h_flex w_full h={30} px={8} rounded={6} border_1 border_color={t.input} bg={t.background}>
+    <h_flex
+      w_full
+      h={inputHeightPx}
+      px={8}
+      rounded={6}
+      border_1
+      border_color={t.input}
+      bg={t.background}
+    >
       <Input
         state={editor.command}
         w_full
@@ -525,11 +535,16 @@ function unsafeArgsBox(
   );
 }
 
-function argsField(editor: { args: TextareaState }, mono: string, t: PartsTheme): NativeElement {
+function argsField(
+  editor: { args: TextareaState },
+  mono: string,
+  t: PartsTheme,
+  { textareaHeightPx = 76 }: { textareaHeightPx?: number } = {},
+): NativeElement {
   return (
     <v_flex
       w_full
-      h={76}
+      h={textareaHeightPx}
       px={8}
       py={6}
       rounded={6}

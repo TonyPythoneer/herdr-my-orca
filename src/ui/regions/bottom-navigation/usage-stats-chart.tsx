@@ -112,7 +112,12 @@ function seriesPaths(series: ChartSeries, max: number, hostWindow: GpuiWindow): 
   ];
 }
 
-function gridLine(top: Percent, label: string, t: ChartTheme): NativeElement {
+function gridLine(
+  top: Percent,
+  label: string,
+  t: ChartTheme,
+  { lineHeightPx = 1 }: { lineHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex absolute left={0} right={0} top={top} items_center>
       <div
@@ -125,12 +130,17 @@ function gridLine(top: Percent, label: string, t: ChartTheme): NativeElement {
       >
         {label}
       </div>
-      <div flex_1 h={1} bg={fadeColor(t.border, 0.9)} />
+      <div flex_1 h={lineHeightPx} bg={fadeColor(t.border, 0.9)} />
     </h_flex>
   );
 }
 
-function tooltip(title: string, rows: readonly ChartTooltipRow[], t: ChartTheme): NativeElement {
+function tooltip(
+  title: string,
+  rows: readonly ChartTooltipRow[],
+  t: ChartTheme,
+  { dividerHeightPx = 1 }: { dividerHeightPx?: number } = {},
+): NativeElement {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const line = (icon: NativeElement | null, label: string, value: number, strong = false) => (
     <h_flex gap={8} items_center>
@@ -154,7 +164,7 @@ function tooltip(title: string, rows: readonly ChartTooltipRow[], t: ChartTheme)
     >
       <div text_color={t.muted}>{title}</div>
       {rows.map((row) => line(row.icon, row.label, row.value))}
-      <div h={1} bg={t.border} />
+      <div h={dividerHeightPx} bg={t.border} />
       {line(null, "Total", total, true)}
     </v_flex>
   );
@@ -170,24 +180,30 @@ type ChartInput = {
 
 const PLOT_HEIGHT = USAGE_STATS__CHART_HEIGHT_PX - USAGE_STATS__CHART_AXIS_HEIGHT_PX;
 
-function hoverLayer(input: ChartInput, last: number): (el: NativeElement) => NativeElement {
+function hoverLayer(
+  input: ChartInput,
+  last: number,
+  { hoverLineWidthPx = 1 }: { hoverLineWidthPx?: number } = {},
+): (el: NativeElement) => NativeElement {
   const { buckets, hover, tooltipRows, t } = input;
   const hovered = hover.index !== null ? buckets[hover.index] : undefined;
   const x = last > 0 ? ((hover.index ?? 0) / last) * 100 : 0;
   return (el) =>
     !hovered
       ? el
-      : el.child(<div absolute top={0} bottom={0} left={pct(x)} w={1} bg={t.dim} />).child(
-          <div
-            absolute
-            top={0}
-            left={x <= 50 ? pct(x) : undefined}
-            right={x > 50 ? pct(100 - x) : undefined}
-            mx={10}
-          >
-            {tooltip(hovered.label, tooltipRows(hovered), t)}
-          </div>,
-        );
+      : el
+          .child(<div absolute top={0} bottom={0} left={pct(x)} w={hoverLineWidthPx} bg={t.dim} />)
+          .child(
+            <div
+              absolute
+              top={0}
+              left={x <= 50 ? pct(x) : undefined}
+              right={x > 50 ? pct(100 - x) : undefined}
+              mx={10}
+            >
+              {tooltip(hovered.label, tooltipRows(hovered), t)}
+            </div>,
+          );
 }
 
 function plotArea(input: ChartInput, max: number): NativeElement {

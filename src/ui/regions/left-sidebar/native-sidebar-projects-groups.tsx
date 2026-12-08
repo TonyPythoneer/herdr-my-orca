@@ -64,6 +64,7 @@ export function workspaceHostGroupHeader(
   owner: Spaces,
   item: Extract<RowDescriptor, { kind: "host" }>,
   t: SidebarTheme,
+  { headerHeightPx = 30 }: { headerHeightPx?: number } = {},
 ): NativeElement {
   const m = item.machine;
   const slug = m ?? "local";
@@ -75,7 +76,7 @@ export function workspaceHostGroupHeader(
     <h_flex
       id={machineId}
       pt={8}
-      h={30}
+      h={headerHeightPx}
       flex_none
       pl={8}
       pr={2}
@@ -98,12 +99,12 @@ export function workspaceHostGroupHeader(
       }}
     >
       {workspaceHostIcon(m)}
-      {workspaceHostDetails(owner, m, status, t, slug)}
+      {workspaceHostDetails(owner, m, status, t, { slug })}
       {workspaceHostCount(item.count, t)}
       {!status.connected && !status.rebuilt && (
         <div flex_none>{owner.workspaceHostState(status.machine)}</div>
       )}
-      {status.rebuilt && connectWorkspaceHostButton(owner, m, status.machine, status.repair, t)}
+      {status.rebuilt && connectWorkspaceHostButton(owner, m, status.machine, status.repair, { t })}
       {workspaceHostActions(owner, item, status, t)}
     </h_flex>
   );
@@ -111,11 +112,14 @@ export function workspaceHostGroupHeader(
   return stop(owner, t, machineId, head, { radius: 8 });
 }
 
-function workspaceHostIcon(m: string | null): NativeElement {
+function workspaceHostIcon(
+  m: string | null,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <svg
       path={sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${m ? "server" : "monitor"}.svg`)}
-      size={14}
+      size={iconSizePx}
       ml={-1}
       flex_none
     />
@@ -127,7 +131,7 @@ function workspaceHostDetails(
   m: string | null,
   status: MachineStatus,
   t: SidebarTheme,
-  slug: string,
+  { slug, statusDotSizePx = 6 }: { slug: string; statusDotSizePx?: number },
 ): NativeElement {
   const { machine, connected } = status;
   return (
@@ -141,17 +145,23 @@ function workspaceHostDetails(
         label: connected
           ? "Connected"
           : owner.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
-        statusIcon: <div size={6} rounded_full flex_none bg={connected ? t.ansi2 : t.dim} />,
+        statusIcon: (
+          <div size={statusDotSizePx} rounded_full flex_none bg={connected ? t.ansi2 : t.dim} />
+        ),
       })}
     </h_flex>
   );
 }
 
-function workspaceHostCount(count: number, t: SidebarTheme): NativeElement {
+function workspaceHostCount(
+  count: number,
+  t: SidebarTheme,
+  { heightPx = 16 }: { heightPx?: number } = {},
+): NativeElement {
   return (
     <div
       flex_none
-      h={16}
+      h={heightPx}
       px={6}
       flex
       items_center
@@ -169,11 +179,14 @@ function workspaceHostCount(count: number, t: SidebarTheme): NativeElement {
   );
 }
 
+type HostActionSizes = { foldButtonWidthPx?: number; chevronSizePx?: number };
+
 function workspaceHostActions(
   owner: Spaces,
   item: Extract<RowDescriptor, { kind: "host" }>,
   status: MachineStatus,
   t: SidebarTheme,
+  { foldButtonWidthPx = 26, chevronSizePx = 12 }: HostActionSizes = {},
 ): NativeElement {
   const slug = item.machine ?? "local";
   const folded = owner.folded.has(item.machine);
@@ -184,7 +197,7 @@ function workspaceHostActions(
       {item.count > 0 && (
         <div
           id={`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`}
-          w={26}
+          w={foldButtonWidthPx}
           flex_none
           flex
           items_center
@@ -195,7 +208,7 @@ function workspaceHostActions(
             path={sharedAsset(
               `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`,
             )}
-            size={12}
+            size={chevronSizePx}
             flex_none
           />
         </div>
@@ -209,13 +222,13 @@ function connectWorkspaceHostButton(
   m: string | null,
   machine: MachineStatus["machine"],
   repair: MachineStatus["repair"],
-  t: SidebarTheme,
+  { t, errorMaxWidthPx = 140 }: { t: SidebarTheme; errorMaxWidthPx?: number },
 ): NativeElement {
   const id = `machine-connect-${m}`;
   const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${m}`;
   return (
     <h_flex flex_none gap={3} items_center>
-      <div max_w={140} truncate>
+      <div max_w={errorMaxWidthPx} truncate>
         {repair?.error || "rebuilt ·"}
       </div>
       {tip({
@@ -248,7 +261,14 @@ function connectWorkspaceHostButton(
   );
 }
 
-function newWorkspaceOnHostButton(owner: Spaces, m: string | null, t: SidebarTheme): NativeElement {
+type NewHostButtonSizes = { buttonWidthPx?: number; buttonHeightPx?: number; iconSizePx?: number };
+
+function newWorkspaceOnHostButton(
+  owner: Spaces,
+  m: string | null,
+  t: SidebarTheme,
+  { buttonWidthPx = 26, buttonHeightPx = 20, iconSizePx = 12 }: NewHostButtonSizes = {},
+): NativeElement {
   const id = `machine-add-${m ?? "local"}`;
   const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
   return tip({
@@ -262,8 +282,8 @@ function newWorkspaceOnHostButton(owner: Spaces, m: string | null, t: SidebarThe
       triggerId,
       <div
         id={triggerId}
-        w={26}
-        h={20}
+        w={buttonWidthPx}
+        h={buttonHeightPx}
         flex_none
         flex
         items_center
@@ -282,7 +302,7 @@ function newWorkspaceOnHostButton(owner: Spaces, m: string | null, t: SidebarThe
           });
         }}
       >
-        <svg path={PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG} size={12} />
+        <svg path={PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG} size={iconSizePx} />
       </div>,
       { radius: 4 },
     ),
@@ -291,14 +311,17 @@ function newWorkspaceOnHostButton(owner: Spaces, m: string | null, t: SidebarThe
   });
 }
 
+type StatusHeaderSizes = { headerHeightPx?: number; countBadgeHeightPx?: number };
+
 export function workspaceStatusGroupHeader(
   label: string,
   count: number,
   t: SidebarTheme,
+  { headerHeightPx = 28, countBadgeHeightPx = 16 }: StatusHeaderSizes = {},
 ): NativeElement {
   return (
     <h_flex
-      h={28}
+      h={headerHeightPx}
       pl={8}
       pr={2}
       gap={6}
@@ -309,7 +332,7 @@ export function workspaceStatusGroupHeader(
     >
       <div>{label}</div>
       <div
-        h={16}
+        h={countBadgeHeightPx}
         px={6}
         flex
         items_center
@@ -393,7 +416,15 @@ function headerActions(
     folded,
     count = 0,
     groupSpaces,
-  }: { id: string; key: string; folded: boolean; count?: number; groupSpaces: string[] },
+    edgeOffsetPx = 4,
+  }: {
+    id: string;
+    key: string;
+    folded: boolean;
+    count?: number;
+    groupSpaces: string[];
+    edgeOffsetPx?: number;
+  },
   t: SidebarTheme,
 ): NativeElement {
   const visible =
@@ -409,8 +440,8 @@ function headerActions(
   return (
     <h_flex
       absolute
-      right={4}
-      top={4}
+      right={edgeOffsetPx}
+      top={edgeOffsetPx}
       flex_none
       items_center
       gap={2}
@@ -419,26 +450,28 @@ function headerActions(
       pl={4}
       opacity={visible ? 1 : 0}
     >
-      {count > 0 && workspaceGroupCollapseAction(owner, w, key, folded, t)}
+      {count > 0 && workspaceGroupCollapseAction(owner, w, key, folded, { t })}
       {workspaceGroupMenuAction(owner, w, g, { key, groupSpaces }, t)}
       {newWorkspaceAction(owner, w, g, t)}
     </h_flex>
   );
 }
 
+type ActionSizes = { buttonSizePx?: number; iconSizePx?: number };
+
 function workspaceGroupCollapseAction(
   owner: Spaces,
   w: Workspace,
   key: string,
   folded: boolean,
-  t: SidebarTheme,
+  { t, buttonSizePx = 20, iconSizePx = 14 }: ActionSizes & { t: SidebarTheme },
 ): NativeElement {
   return stop(
     owner,
     t,
     `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
     <div
-      size={20}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -459,7 +492,7 @@ function workspaceGroupCollapseAction(
         path={sharedAsset(
           `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`,
         )}
-        size={14}
+        size={iconSizePx}
         flex_none
       />
     </div>,
@@ -471,7 +504,12 @@ function workspaceGroupMenuAction(
   owner: Spaces,
   w: Workspace,
   g: GitInfo | null | undefined,
-  { key, groupSpaces }: { key: string; groupSpaces: string[] },
+  {
+    key,
+    groupSpaces,
+    buttonSizePx = 20,
+    iconSizePx = 14,
+  }: { key: string; groupSpaces: string[] } & ActionSizes,
   t: SidebarTheme,
 ): NativeElement {
   return stop(
@@ -479,7 +517,7 @@ function workspaceGroupMenuAction(
     t,
     `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
     <div
-      size={20}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -498,7 +536,7 @@ function workspaceGroupMenuAction(
         owner.notify(cx);
       }}
     >
-      <svg path={PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG} size={14} flex_none />
+      <svg path={PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG} size={iconSizePx} flex_none />
     </div>,
     {
       radius: 6,
@@ -515,13 +553,14 @@ function newWorkspaceAction(
   w: Workspace,
   g: GitInfo | null | undefined,
   t: SidebarTheme,
+  { buttonSizePx = 20, iconSizePx = 12 }: ActionSizes = {},
 ): NativeElement {
   return stop(
     owner,
     t,
     `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
     <div
-      size={20}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -538,7 +577,7 @@ function newWorkspaceAction(
         newSpaceIn(w, g);
       }}
     >
-      <svg path={PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG} size={12} flex_none />
+      <svg path={PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG} size={iconSizePx} flex_none />
     </div>,
     {
       radius: 6,

@@ -332,7 +332,12 @@ function resetAction(provider: string, reading: UsageReading, colors: DetailColo
   );
 }
 
-function resetButton(provider: string, reading: UsageReading, colors: DetailColors): NativeElement {
+function resetButton(
+  provider: string,
+  reading: UsageReading,
+  colors: DetailColors,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   return DialogButton({
     id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
     label: liveReset.busy
@@ -346,7 +351,7 @@ function resetButton(provider: string, reading: UsageReading, colors: DetailColo
       rounded: 6,
       border: themeColor(theme().border),
       icon: liveReset.busy ? (
-        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} spin={1000} />
+        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
       ) : null,
       disabled: liveReset.busy,
       onActivate: (_event, cx) => {
@@ -457,6 +462,7 @@ function confirmationActions(
   reading: UsageReading,
   foreground: Color,
   accent: string,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex justify_end gap={8}>
@@ -475,9 +481,9 @@ function confirmationActions(
           medium: true,
           bg: themeColor(accent),
           icon: liveReset.busy ? (
-            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} spin={1000} />
+            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
-            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} />
+            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
           ),
           disabled: liveReset.busy,
           onActivate: (_event, cx) => {
