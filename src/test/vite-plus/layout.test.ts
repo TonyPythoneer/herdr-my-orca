@@ -62,7 +62,14 @@ it(`${APP_PREFIX} is the single unified-header layout`, () => {
   assert.equal(productLayout.cloned_from?.name, "main");
   const found = ids(productLayout);
   assert.ok(!found.includes("brand"), "no brand row");
-  assert.ok(found.includes("under"), "the sidebars and work body sit in under");
+  for (const wrapper of ["left-area", "under", "work-body"])
+    assert.ok(!found.includes(wrapper), `no ${wrapper} wrapper`);
+  const body = productLayout.children?.find((node) => node.id === "body");
+  assert.deepEqual(
+    body?.children?.map((node) => node.id),
+    ["left-sidebar", "main-content", "right-sidebar"],
+    "the sidebars and main content sit directly in body",
+  );
 
   const sidebars: Array<{ id?: string; min?: number; background?: string }> = [];
   const tabs: Array<Record<string, unknown>> = [];

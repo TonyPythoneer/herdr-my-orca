@@ -58,15 +58,6 @@ test(`layout definitions match the complete canonical ${APP_NAME} layout invento
 test("structural and Herdr workspace panel identities remain unchanged", () => {
   const layout = MAIN_LAYOUT;
   const ids = collectIds(layout);
-  for (const id of [
-    "root",
-    "body",
-    "left-area",
-    "under",
-    "left-sidebar",
-    "nav",
-    "work-body",
-    "bottom-bar",
-  ])
+  for (const id of ["root", "body", "left-sidebar", "nav", "bottom-bar"])
     assert.ok(ids.includes(id), id);
 });

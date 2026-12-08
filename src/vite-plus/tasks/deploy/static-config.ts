@@ -21,16 +21,7 @@ export type LayoutNode = {
 import { isCoreCommand } from "@/config/definitions/core-mod-command";
 import { isCoreRole, readCoreRole } from "@/config/definitions/core-mod-roles";
 
-const structuralLayoutIds = new Set([
-  "root",
-  "body",
-  "left-area",
-  "under",
-  "left-sidebar",
-  "nav",
-  "work-body",
-  "bottom-bar",
-]);
+const structuralLayoutIds = new Set(["root", "body", "left-sidebar", "nav", "bottom-bar"]);
 
 function collectLayoutMods(value: unknown, mods: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => collectLayoutMods(item, mods));

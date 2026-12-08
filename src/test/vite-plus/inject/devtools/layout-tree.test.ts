@@ -192,11 +192,8 @@ test("the shipped layout puts its native terminal under Body before any mod view
   expect(rows.map(({ label, depth }) => [label, depth])).toEqual([
     ["App", 0],
     ["Body", 1],
-    ["LeftArea", 2],
-    ["Under", 3],
-    ["WorkBody", 4],
-    ["MainContent", 5],
-    ["TerminalPage", 6],
+    ["MainContent", 2],
+    ["TerminalPage", 3],
   ]);
 });
 
