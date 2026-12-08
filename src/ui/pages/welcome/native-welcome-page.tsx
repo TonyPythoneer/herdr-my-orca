@@ -7,7 +7,7 @@ import {
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/config/definitions/mod-ids";
-import { type Color } from "gpui-kit";
+import { type Color, type NativeElement } from "gpui-kit";
 import { theme, keys } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { DialogButton } from "@/ui/components/dialog-button";
@@ -284,21 +284,24 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
   );
 }
 
+type WelcomePageModel = { t: WelcomePageTheme; hasProjects: boolean };
+
+export function welcomePageModel(): WelcomePageModel {
+  return { t: welcomePageTheme(theme()), hasProjects: readUserProjects().length > 0 };
+}
+
+export function welcomePageView({ t, hasProjects }: WelcomePageModel): NativeElement {
+  return (
+    <v_flex size_full min_h={0} items_center justify_center bg={t.appBackground}>
+      <v_flex w={WELCOME_PAGE__COLUMN_WIDTH_PX} px={WELCOME_PAGE__COLUMN_PADDING_X_PX} items_center>
+        {column(t, hasProjects)}
+      </v_flex>
+    </v_flex>
+  );
+}
+
 export default class WelcomePage {
   render() {
-    const t = welcomePageTheme(theme());
-    const hasProjects = readUserProjects().length > 0;
-
-    return (
-      <v_flex size_full min_h={0} items_center justify_center bg={t.appBackground}>
-        <v_flex
-          w={WELCOME_PAGE__COLUMN_WIDTH_PX}
-          px={WELCOME_PAGE__COLUMN_PADDING_X_PX}
-          items_center
-        >
-          {column(t, hasProjects)}
-        </v_flex>
-      </v_flex>
-    );
+    return welcomePageView(welcomePageModel());
   }
 }
