@@ -16,6 +16,7 @@ import {
   DEVTOOLS__SEARCH_INPUT_ID,
 } from "@/config/definitions/ui-ids/devtools-ids";
 import {
+  type ConsoleEntry,
   getConsoleEntries,
   subscribeConsoleEntries,
 } from "@/vite-plus/inject/observability/console-capture";
@@ -28,6 +29,7 @@ import {
   getObservationRecording,
   subscribeObservationRecording,
   withoutObservation,
+  type ObservationRecordingSnapshot,
 } from "@/vite-plus/inject/observability/recorder";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { parseLayoutConfig } from "@/config/layouts/layout-schema";
@@ -58,7 +60,20 @@ import {
 
 export { createDevtoolsModel, parseEdit } from "@/vite-plus/inject/devtools/devtools-model";
 
-type ComponentTreeCollector = ReturnType<typeof createComponentTreeCollector>;
+export type DevtoolsCollector = Pick<
+  ReturnType<typeof createComponentTreeCollector>,
+  "snapshot" | "subscribe" | "setPicking" | "setRecording"
+>;
+
+export type DevtoolsSource = Readonly<{
+  consoleEntries(): readonly ConsoleEntry[];
+  subscribeConsole(listener: () => void): () => void;
+  recording(): ObservationRecordingSnapshot;
+  subscribeRecording(listener: () => void): () => void;
+  layout(): unknown;
+  layoutOutlines: boolean;
+  close(overlay: string | undefined): void;
+}>;
 
 export type DevtoolsActions = Readonly<{
   setOverride(target: DevtoolsEditTarget, key: string, value: unknown): void;
@@ -68,6 +83,7 @@ export type DevtoolsActions = Readonly<{
   refreshTargets(): number | void;
   rescueStuckViews?(): number;
   clearPickHighlight?(): void;
+  outlineLayout?(layoutId: string): void;
   warmupMs?(): number;
 }>;
 
@@ -91,9 +107,24 @@ function liveLayout(): unknown {
   }
 }
 
-type LayoutOutline = Readonly<{ rect: LayoutRect; origin: Readonly<{ x: number; y: number }> }>;
+export type LayoutOutline = Readonly<{
+  rect: LayoutRect;
+  origin: Readonly<{ x: number; y: number }>;
+}>;
 
-function layoutOutline(layoutId: string): LayoutOutline | undefined {
+const LOCAL_SOURCE: DevtoolsSource = Object.freeze({
+  consoleEntries: getConsoleEntries,
+  subscribeConsole: subscribeConsoleEntries,
+  recording: getObservationRecording,
+  subscribeRecording: subscribeObservationRecording,
+  layout: liveLayout,
+  layoutOutlines: true,
+  close: (overlay) => {
+    if (overlay) closeOverlay(overlay);
+  },
+});
+
+export function layoutOutline(layoutId: string): LayoutOutline | undefined {
   const live = liveLayout();
   const state = appWindow();
   if (live === undefined || live === null || !state) return;
@@ -156,8 +187,9 @@ function sameReference(
 }
 
 export default class NativeDevtools {
-  private readonly collector: ComponentTreeCollector;
+  private readonly collector: DevtoolsCollector;
   private readonly actions: DevtoolsActions;
+  private readonly source: DevtoolsSource;
   private search?: InputState;
   private edit?: InputState;
   private stopConsoleSubscription?: () => void;
@@ -176,9 +208,14 @@ export default class NativeDevtools {
   private closed = false;
   private treeCache?: { snapshot: ComponentTreeSnapshot; layoutKey: string; rows: DevtoolsRows };
 
-  constructor(collector: ComponentTreeCollector, actions: DevtoolsActions = NO_ACTIONS) {
+  constructor(
+    collector: DevtoolsCollector,
+    actions: DevtoolsActions = NO_ACTIONS,
+    source: DevtoolsSource = LOCAL_SOURCE,
+  ) {
     this.collector = collector;
     this.actions = actions;
+    this.source = source;
   }
 
   init(_input: unknown, cx: AsyncContext): void {
@@ -205,10 +242,10 @@ export default class NativeDevtools {
       if (pinned) this.confirmPick(pinned.reference, cx);
       else this.scheduleRefresh(cx);
     });
-    this.stopConsoleSubscription = subscribeConsoleEntries(() => {
+    this.stopConsoleSubscription = this.source.subscribeConsole(() => {
       if (this.mode === "console") this.scheduleRefresh(cx);
     });
-    this.stopRecordingSubscription = subscribeObservationRecording(() => {
+    this.stopRecordingSubscription = this.source.subscribeRecording(() => {
       if (this.mode === "events") this.scheduleRefresh(cx);
     });
   }
@@ -274,7 +311,7 @@ export default class NativeDevtools {
   }
 
   private rowsFor(snapshot: ComponentTreeSnapshot): DevtoolsRows {
-    const layout = currentLayoutTree(liveLayout());
+    const layout = currentLayoutTree(this.source.layout());
     const layoutKey = JSON.stringify(layout);
     const cached = this.treeCache;
     if (cached?.snapshot === snapshot && cached.layoutKey === layoutKey) return cached.rows;
@@ -288,11 +325,11 @@ export default class NativeDevtools {
     return buildDevtoolsModel(
       {
         snapshot,
-        recording: getObservationRecording(),
+        recording: this.source.recording(),
         mode: this.mode,
         query: this.search?.value() ?? "",
         ...(this.selection ? { selection: this.selection } : {}),
-        console: getConsoleEntries(),
+        console: this.source.consoleEntries(),
         expanded: this.expanded,
         collecting: Date.now() < this.collectingUntil,
       },
@@ -312,7 +349,9 @@ export default class NativeDevtools {
   private highlightSelection(row: DevtoolsRow): void {
     const selection = row.selection;
     if (selection.kind === "layout") {
-      this.actions.clearHighlights();
+      if (!this.source.layoutOutlines && this.actions.outlineLayout)
+        this.actions.outlineLayout(selection.layoutId);
+      else this.actions.clearHighlights();
       return;
     }
     const { runtimeInstanceId, renderId, nodeId } = selection;
@@ -423,7 +462,7 @@ export default class NativeDevtools {
 
   private closeWindow(cx: Context): void {
     this.stopPicking();
-    if (this.currentOverlay) closeOverlay(this.currentOverlay);
+    this.source.close(this.currentOverlay);
     notifyInspector(cx);
   }
 
@@ -441,6 +480,7 @@ export default class NativeDevtools {
   private selectedOutline(): LayoutOutline | undefined {
     const selection = this.selection;
     if (selection?.kind !== "layout" || this.mode !== "components") return;
+    if (!this.source.layoutOutlines) return;
     if (this.collector.snapshot().picker.enabled) return;
     return layoutOutline(selection.layoutId);
   }

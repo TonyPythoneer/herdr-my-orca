@@ -1,5 +1,5 @@
-import type { AsyncContext, Context, MouseButtonEvent, MouseMoveEvent, View } from "gpui-kit";
-import { props as hostProps } from "herdr";
+import type { AsyncContext, Context, MouseButtonEvent, MouseMoveEvent, Task, View } from "gpui-kit";
+import { appHome, props as hostProps } from "herdr";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
 import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
 import {
@@ -13,11 +13,21 @@ import {
   recordConsoleError,
 } from "@/vite-plus/inject/observability/console-capture";
 import { withoutObservation } from "@/vite-plus/inject/observability/recorder";
-import { pickHighlight, selectionOutline } from "@/vite-plus/inject/devtools/pick-highlight";
-import { openOverlay } from "@/apis/native/herdr/core-routing";
+import {
+  pickHighlight,
+  selectionOutline,
+  windowOutline,
+} from "@/vite-plus/inject/devtools/pick-highlight";
+import { DEVTOOLS__LAYOUT_OUTLINE_ID } from "@/config/definitions/ui-ids/devtools-ids";
 import type { CoreRoleView } from "@/ui/runtime/native-orca";
 import { registerHeaderCommand } from "@/ui/regions/header/header-commands";
-import NativeDevtools from "@/vite-plus/inject/devtools/native-devtools";
+import NativeDevtools, { layoutOutline } from "@/vite-plus/inject/devtools/native-devtools";
+import { openDevtoolsWindow } from "@/vite-plus/inject/devtools/devtools-window";
+import { addBridgeContext, removeBridgeContext } from "@/vite-plus/inject/devtools/devtools-bridge";
+import {
+  connectRemoteDevtools,
+  isRemoteDevtools,
+} from "@/vite-plus/inject/devtools/devtools-remote";
 import ObservedOrca from "@/vite-plus/inject/entries/observed";
 
 declare const __ORCA_COMPONENT_TREE_OPTIONS__: Parameters<typeof createComponentTreeCollector>[0];
@@ -431,9 +441,59 @@ export function highlightDevtoolsSelection(reference: ComponentTreeNodeReference
   for (const id of affected) renderInstance(id, true);
 }
 
+const LAYOUT_OUTLINE_REFRESH_MS = 250;
+let outlinedLayout: string | undefined;
+let layoutOutlineHost: number | undefined;
+let layoutOutlineKey = "";
+let layoutOutlineTask: Task | undefined;
+
+function watchLayoutOutline(): void {
+  const cx = layoutOutlineHost === undefined ? undefined : instanceContexts.get(layoutOutlineHost);
+  if (!cx || (layoutOutlineTask && !layoutOutlineTask.is_done())) return;
+  layoutOutlineTask = cx.timer.every(
+    LAYOUT_OUTLINE_REFRESH_MS,
+    () => {
+      if (outlinedLayout === undefined) {
+        layoutOutlineTask?.cancel();
+        layoutOutlineTask = undefined;
+        return;
+      }
+      if (JSON.stringify(layoutOutline(outlinedLayout)) !== layoutOutlineKey)
+        renderInstance(layoutOutlineHost, true);
+    },
+    { owner: null },
+  );
+}
+
+export function outlineDevtoolsLayout(layoutId: string): void {
+  const affected = clearSelectionHighlights();
+  outlinedLayout = layoutId;
+  layoutOutlineHost = instanceContexts.keys().next().value;
+  layoutOutlineKey = "";
+  for (const id of affected) renderInstance(id, true);
+  renderInstance(layoutOutlineHost, true);
+  watchLayoutOutline();
+}
+
+function withLayoutOutline<T>(runtimeInstanceId: number, root: T): T {
+  if (runtimeInstanceId !== layoutOutlineHost || outlinedLayout === undefined) return root;
+  const outline = layoutOutline(outlinedLayout);
+  layoutOutlineKey = JSON.stringify(outline);
+  if (!outline || typeof root !== "object" || root === null) return root;
+  const attach: unknown = Reflect.get(root, "child");
+  return typeof attach === "function"
+    ? (Reflect.apply(attach, root, [
+        windowOutline(DEVTOOLS__LAYOUT_OUTLINE_ID, outline.rect, outline.origin),
+      ]) as T)
+    : root;
+}
+
 function clearSelectionHighlights(): Set<number> {
   pickPointer = undefined;
   const affected = new Set<number>();
+  if (outlinedLayout !== undefined && layoutOutlineHost !== undefined)
+    affected.add(layoutOutlineHost);
+  outlinedLayout = undefined;
   if (trackedSelection) affected.add(trackedSelection.runtimeInstanceId);
   trackedSelection = undefined;
   if (highlightedView !== undefined) {
@@ -474,6 +534,7 @@ export const devtoolsActions = Object.freeze({
   clearOverrides: clearDevtoolsOverrides,
   highlight: highlightDevtoolsSelection,
   clearHighlights: clearDevtoolsHighlights,
+  outlineLayout: outlineDevtoolsLayout,
 });
 
 export function observeComponent<T>(name: string, sourceId: string, value: T): T {
@@ -645,25 +706,19 @@ installConsoleCapture();
 debugComponentTree.setRecording(false);
 
 export function openNativeDevtools(): void {
-  openOverlay({
-    mod: MOD__DEVTOOLS_ID,
-    kind: "window",
-    modal: false,
-    key: "orca-devtools",
-    width: 1024,
-    height: 680,
-  });
+  void openDevtoolsWindow(debugComponentTree, devtoolsActions);
 }
 
 registerHeaderCommand("devtools", openNativeDevtools);
 
 function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
+  const outlined = withLayoutOutline(runtimeInstanceId, root);
   const highlight = debugComponentTree.highlightFor(runtimeInstanceId);
-  if (!highlight || typeof root !== "object" || root === null) return root;
-  const attach: unknown = Reflect.get(root, "child");
+  if (!highlight || typeof outlined !== "object" || outlined === null) return outlined;
+  const attach: unknown = Reflect.get(outlined, "child");
   return typeof attach === "function"
-    ? (Reflect.apply(attach, root, [pickHighlight(highlight)]) as T)
-    : root;
+    ? (Reflect.apply(attach, outlined, [pickHighlight(highlight)]) as T)
+    : outlined;
 }
 
 export default class DebugOrca extends ObservedOrca {
@@ -671,12 +726,14 @@ export default class DebugOrca extends ObservedOrca {
     super.init(input, cx);
     cx.spawn((owner) => {
       liveViewContexts.set(this, owner);
+      addBridgeContext(this, owner);
     });
   }
 
   close(cx: AsyncContext): void | Promise<void> {
     const viewContext = liveViewContexts.get(this);
     liveViewContexts.delete(this);
+    removeBridgeContext(this);
     for (const [instanceId, context] of instanceContexts) {
       if (context !== viewContext) continue;
       instanceContexts.delete(instanceId);
@@ -686,8 +743,11 @@ export default class DebugOrca extends ObservedOrca {
   }
 
   protected createRole(role: CoreRole): CoreRoleView | undefined {
-    if (role === MOD__DEVTOOLS_ID) return new NativeDevtools(debugComponentTree, devtoolsActions);
-    return super.createRole(role);
+    if (role !== MOD__DEVTOOLS_ID) return super.createRole(role);
+    if (!isRemoteDevtools(hostProps()))
+      return new NativeDevtools(debugComponentTree, devtoolsActions);
+    const remote = connectRemoteDevtools(appHome());
+    return new NativeDevtools(remote.collector, remote.actions, remote.source);
   }
 
   protected shouldRecordRender(roleId: CoreRole): boolean {
