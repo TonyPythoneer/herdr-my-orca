@@ -782,9 +782,8 @@ export default class NewTabMenu {
     );
   }
 
-  handleMouseDownOut(cx: Context): void {
-    if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) return this.closeMenu();
-    cx.stop_propagation();
+  handleMouseDownOut(): void {
+    if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
   }
 
   handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
@@ -822,7 +821,7 @@ export default class NewTabMenu {
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
-        on_mouse_down_out={(_e, cx) => this.handleMouseDownOut(cx)}
+        on_mouse_down_out={() => this.handleMouseDownOut()}
         text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
         on_key_down={(e, cx) => this.handleKeyDown(e, cx, null)}
         on_scroll_wheel={(e, cx) => {
@@ -855,7 +854,7 @@ export default class NewTabMenu {
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
-        on_mouse_down_out={(_e, cx) => this.handleMouseDownOut(cx)}
+        on_mouse_down_out={() => this.handleMouseDownOut()}
         text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
         on_key_down={(e, cx) => this.handleKeyDown(e, cx, picking)}
         on_scroll_wheel={(e, cx) => {

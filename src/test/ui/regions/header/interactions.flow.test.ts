@@ -1261,7 +1261,7 @@ test("the header's buttons act on the sidebar, the right sidebar, the new-tab me
       "openOverlay",
       {
         mod: `${APP_PREFIX}-new-tab-menu`,
-        kind: "popup",
+        kind: "window",
         frame: "none",
         width: 288,
         at: "pointer",

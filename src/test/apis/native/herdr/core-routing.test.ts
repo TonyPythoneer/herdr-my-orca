@@ -56,12 +56,32 @@ test("with core routing, mod.open opens the matching core overlay", async () => 
   assert.equal(routing.run("mod.open", { name: MOD__NEW_TAB_MENU_ID }), null);
   assert.deepEqual(host.overlays, [
     {
-      kind: "popup",
+      kind: "window",
       width: 288,
       mod: MOD__CORE_ID,
       props: { role: MOD__NEW_TAB_MENU_ID },
     },
   ]);
+});
+
+test("with core routing, the new tab menu opens at the pointer", async () => {
+  vi.stubGlobal("window", { mouse_position: () => ({ x: 24, y: 40 }) });
+  try {
+    const routing = await load();
+    routing.enableCoreRouting();
+    routing.openOverlay({ mod: MOD__NEW_TAB_MENU_ID });
+    assert.deepEqual(host.overlays, [
+      {
+        kind: "window",
+        width: 288,
+        at: { x: 24, y: 40 },
+        mod: MOD__CORE_ID,
+        props: { role: MOD__NEW_TAB_MENU_ID },
+      },
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("with core routing, a target mod is rewritten to the core mod", async () => {

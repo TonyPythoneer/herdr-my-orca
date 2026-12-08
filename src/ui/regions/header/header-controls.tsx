@@ -319,7 +319,7 @@ export function addEndControls(
       tabNew(() =>
         openOverlay({
           mod: MOD__NEW_TAB_MENU_ID,
-          kind: "popup",
+          kind: "window",
           frame: "none",
           width: 288,
           at: view.newTabMenuAt(),

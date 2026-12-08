@@ -242,7 +242,7 @@ function actionRow(t: WelcomePageTheme) {
           onActivate: () =>
             openOverlay({
               mod: MOD__NEW_TAB_MENU_ID,
-              kind: "popup",
+              kind: "window",
               frame: "none",
               width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
             }),
