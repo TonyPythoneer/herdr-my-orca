@@ -591,7 +591,7 @@ describe("native-jsx profile instrumentation", () => {
       profile: "debug",
       source: 'import { h_flex } from "gpui-base";\nconst el = <h_flex>{h_flex().gap(2)}</h_flex>;',
       statement:
-        'const el = observeComponentRender("src/ui/example.tsx#L2:C12", () => appendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/ui/example.tsx#L2:C12", {})), "h_flex", "src/ui/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C21", ".gap(2)").gap(2)));',
+        'const el = observeComponentRender("src/ui/example.tsx#L2:C12", () => observeAppendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/ui/example.tsx#L2:C12", {})), "h_flex", "src/ui/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C21", ".gap(2)").gap(2)));',
       observations: 2,
     },
     {
@@ -742,10 +742,46 @@ describe("native-jsx profile instrumentation", () => {
     expect(calls).toEqual([["px", false]]);
   });
 
-  test("keeps debug builders attaching children through observed methods", () => {
-    const code = compile("const el = <div px={2}><v_flex /></div>;", "debug").code;
-    expect(code).toContain(
-      'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2").child(observeComponentRender("src/ui/example.tsx#L1:C24", () => observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/ui/example.tsx#L1:C24", {})), "v_flex", "src/ui/example.tsx#L1:C24", "")))',
-    );
+  test.for([
+    {
+      name: "an element child",
+      source: "const el = <div px={2}><v_flex /></div>;",
+      contains:
+        'observeNativeBuilderMethod(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2"), "child").child(observeComponentRender("src/ui/example.tsx#L1:C24", () => observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/ui/example.tsx#L1:C24", {})), "v_flex", "src/ui/example.tsx#L1:C24", "")))',
+    },
+    {
+      name: "an array literal child",
+      source: "const el = <div>{[a, b]}</div>;",
+      contains: '"div", "src/ui/example.tsx#L1:C12", ""), "children").children([a, b])',
+    },
+    {
+      name: "an array producing child",
+      source: "const el = <div>{rows.map((row) => row)}</div>;",
+      contains:
+        '"div", "src/ui/example.tsx#L1:C12", ""), "children").children(rows.map((row) => row))',
+    },
+    {
+      name: "a dynamic child",
+      source: "const el = <div>{label}</div>;",
+      contains:
+        'observeAppendChild(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", {})), "div", "src/ui/example.tsx#L1:C12", ""), label)',
+    },
+    {
+      name: "a text child stays a direct child",
+      source: "const el = <div>Label</div>;",
+      contains: '"div", "src/ui/example.tsx#L1:C12", "").child("Label")',
+    },
+  ])("debug builders attach $name through the DevTools observer", ({ source, contains }) => {
+    expect(compile(source, "debug").code).toContain(contains);
+  });
+
+  test.for([
+    { source: "const el = <div px={2}><v_flex /></div>;", contains: ".child(v_flex())" },
+    { source: "const el = <div>{label}</div>;", contains: "appendChild(div(), label)" },
+  ])("production builders attach children directly: $source", ({ source, contains }) => {
+    const code = compile(source, "production").code;
+    expect(code).toContain(contains);
+    expect(code).not.toContain("observeNativeBuilderMethod");
+    expect(code).not.toContain("observeAppendChild");
   });
 });

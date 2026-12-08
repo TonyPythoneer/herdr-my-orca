@@ -5,12 +5,11 @@ import {
   type Context,
   type MouseButtonEvent,
   type MouseMoveEvent,
+  type NativeElement,
 } from "gpui-kit";
 import { expect, test, vi } from "vite-plus/test";
 import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import { APP_PREFIX } from "@/config/definitions/app";
-import { enableCoreRouting } from "@/apis/native/herdr/core-routing";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
 import {
   getObservationRecording,
@@ -23,10 +22,12 @@ import {
 } from "@/config/definitions/ui-ids/header-ids";
 import DebugOrca, {
   debugComponentTree,
-  openNativeDevtools,
+  devtoolsActions,
+  observeAppendChild,
   observeNativeBuilder,
   observeNativeBuilderId,
   observeNativeBuilderMethod,
+  overrideJsxProps,
   refreshDevtoolsTargets,
 } from "@/vite-plus/inject/entries/debug";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
@@ -216,60 +217,120 @@ test("builders rendered outside pick mode skip the pick handlers", () => {
   }
 });
 
-test("pick mode pins a hovered builder on Shift-click without consuming product callbacks", () => {
+test("pick mode picks the clicked builder in one click, ends picking and mutes product pointer actions", () => {
   const view = { roleId, runtimeInstanceId: 31 };
-  const hoverHandlers: Array<(hovered: boolean, cx: Context) => void> = [];
   const mouseDownHandlers: Array<(event: MouseButtonEvent, cx: Context) => void> = [];
-  const order: string[] = [];
+  const registered: string[] = [];
   const builder = {
     on_mouse_move() {
       return this;
     },
-    on_hover(handler: (hovered: boolean, cx: Context) => void) {
-      hoverHandlers.push(handler);
+    on_hover() {
       return this;
     },
-    on_mouse_down(button: string, handler: (event: MouseButtonEvent, cx: Context) => void) {
-      expect(button).toBe("left");
+    on_mouse_down(_button: string, handler: (event: MouseButtonEvent, cx: Context) => void) {
       mouseDownHandlers.push(handler);
+      return this;
+    },
+    on_click() {
+      registered.push("on_click");
+      return this;
+    },
+    on_mouse_up() {
+      registered.push("on_mouse_up");
       return this;
     },
   };
   const cx = { stop_propagation: vi.fn() } as unknown as Context;
+  const click: MouseButtonEvent = {
+    button: "left",
+    click_count: 1,
+    position: { x: 1, y: 2 },
+    modifiers: { shift: false, control: false, alt: false, platform: false, function: false },
+  };
+  const before = devtoolsActions.lastPick()?.seq ?? 0;
 
   try {
     debugComponentTree.setPicking(true);
     debugComponentTree.captureView(view, () => observeNativeBuilder(builder, "div", sourceId));
-    builder.on_hover(() => order.push("product"));
+    builder.on_click();
+    builder.on_mouse_up();
+    builder.on_mouse_down("left", () => undefined);
+    expect(registered).toEqual([]);
+    expect(mouseDownHandlers).toHaveLength(1);
+    const renderId = debugComponentTree
+      .snapshot()
+      .views.find((item) => item.runtimeInstanceId === view.runtimeInstanceId)?.renderId;
 
-    const observeHover = hoverHandlers[0];
-    expect(typeof observeHover).toBe("function");
-    if (!observeHover) return;
-    for (const handler of [...hoverHandlers]) handler(true, cx);
-
-    expect(debugComponentTree.snapshot().picker).toMatchObject({
-      enabled: true,
-      candidates: [{ reference: { runtimeInstanceId: 31, nodeId: 1 }, pinned: false }],
+    mouseDownHandlers[0]?.(click, cx);
+    expect(cx.stop_propagation).toHaveBeenCalledTimes(1);
+    expect(debugComponentTree.isPicking()).toBe(false);
+    expect(devtoolsActions.lastPick()).toEqual({
+      seq: before + 1,
+      reference: { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 },
     });
-    expect(order).toEqual(["product"]);
-    expect(cx.stop_propagation).not.toHaveBeenCalled();
-    const shiftClick: MouseButtonEvent = {
-      button: "left",
-      click_count: 1,
-      position: { x: 1, y: 2 },
-      modifiers: { shift: true, control: false, alt: false, platform: false, function: false },
-    };
-    builder.on_mouse_down("left", () => order.push("product click"));
-    for (const handler of [...mouseDownHandlers]) handler(shiftClick, cx);
-    for (const handler of [...hoverHandlers]) handler(false, cx);
-    expect(order).toEqual(["product", "product click", "product"]);
-    expect(debugComponentTree.snapshot().picker.candidates).toMatchObject([
-      { reference: { runtimeInstanceId: 31, nodeId: 1 }, pinned: true },
-    ]);
+
+    mouseDownHandlers[0]?.(click, cx);
+    expect(devtoolsActions.lastPick()?.seq).toBe(before + 1);
   } finally {
     debugComponentTree.setPicking(false);
     debugComponentTree.closeView(view.runtimeInstanceId);
   }
+});
+
+test.for([
+  {
+    picking: true,
+    expected: { px: 2, on_hover: "hover" },
+  },
+  {
+    picking: false,
+    expected: {
+      px: 2,
+      on_hover: "hover",
+      on_click: "click",
+      on_mouse_down: ["left", "down"],
+      on_mouse_up: ["left", "up"],
+    },
+  },
+])(
+  "JSX pointer actions are muted only while picking: picking $picking",
+  ({ picking, expected }) => {
+    const props = {
+      px: 2,
+      on_hover: "hover",
+      on_click: "click",
+      on_mouse_down: ["left", "down"],
+      on_mouse_up: ["left", "up"],
+    };
+    try {
+      debugComponentTree.setPicking(picking);
+      expect(overrideJsxProps(sourceId, props)).toEqual(expected);
+    } finally {
+      debugComponentTree.setPicking(false);
+    }
+  },
+);
+
+test.for([
+  { name: "null", value: null, method: undefined },
+  { name: "false", value: false, method: undefined },
+  { name: "an element", value: "child", method: "child" },
+  { name: "an array", value: ["a", "b"], method: "children" },
+])("observeAppendChild attaches $name with $method", ({ value, method }) => {
+  const calls: Array<[string, unknown]> = [];
+  const el = {
+    child(argument: unknown) {
+      calls.push(["child", argument]);
+      return this;
+    },
+    children(argument: unknown) {
+      calls.push(["children", argument]);
+      return this;
+    },
+  };
+  expect(observeAppendChild(el as unknown as NativeElement, value)).toBe(el);
+  expect(calls).toEqual(method ? [[method, value]] : []);
 });
 
 test("distinct JSX component instances can share a callsite and keep proven links", () => {
@@ -535,43 +596,31 @@ test("the DevTools view captures its own tree once per refresh and not on its ow
   }
 });
 
-test("creates the debug DevTools role and opens it as a non-modal core window", () => {
+test.for([
+  { name: "inside the main app", props: { role: MOD__DEVTOOLS_ID }, outlines: true },
+  {
+    name: "in the separate DevTools window",
+    props: { role: MOD__DEVTOOLS_ID, remote: true },
+    outlines: false,
+  },
+])("creates the debug DevTools role $name", ({ props, outlines }) => {
   class RoleFactory extends DebugOrca {
     create(role: CoreRole): CoreRoleView | undefined {
       return this.createRole(role);
     }
   }
-
-  expect(new RoleFactory().create(MOD__DEVTOOLS_ID)).toBeInstanceOf(NativeDevtools);
-  expect(new RoleFactory().create(MOD__DEVTOOLS_ID)).not.toBeInstanceOf(View);
-
-  const host = globalThis as typeof globalThis & {
-    __herdrOpenOverlay?: (spec: unknown) => string;
-  };
-  const previous = Object.getOwnPropertyDescriptor(host, "__herdrOpenOverlay");
-  let opened: unknown;
-  Object.defineProperty(host, "__herdrOpenOverlay", {
-    configurable: true,
-    value: (spec: unknown) => {
-      opened = spec;
-      return "devtools-window";
-    },
-  });
+  const host = globalThis as typeof globalThis & { __herdrProps?: () => unknown };
+  const previous = host.__herdrProps;
+  host.__herdrProps = () => props;
   try {
-    enableCoreRouting();
-    openNativeDevtools();
-    expect(opened).toEqual({
-      mod: APP_PREFIX,
-      props: { role: MOD__DEVTOOLS_ID },
-      kind: "window",
-      modal: false,
-      key: "orca-devtools",
-      width: 1024,
-      height: 680,
-    });
+    const created = new RoleFactory().create(MOD__DEVTOOLS_ID);
+    expect(created).toBeInstanceOf(NativeDevtools);
+    expect(created).not.toBeInstanceOf(View);
+    expect(Reflect.get(Reflect.get(created ?? {}, "source") ?? {}, "layoutOutlines")).toBe(
+      outlines,
+    );
   } finally {
-    if (previous) Object.defineProperty(host, "__herdrOpenOverlay", previous);
-    else delete host.__herdrOpenOverlay;
+    host.__herdrProps = previous;
   }
 });
 

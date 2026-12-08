@@ -180,3 +180,15 @@ export function windowLayoutBounds(
     height: metrics.viewport.height / zoom - top,
   });
 }
+
+export function unionRect(rects: readonly (LayoutRect | undefined)[]): LayoutRect | undefined {
+  const shown = rects.filter(
+    (rect): rect is LayoutRect => rect !== undefined && rect.width > 0 && rect.height > 0,
+  );
+  if (shown.length === 0) return;
+  const left = Math.min(...shown.map((rect) => rect.x));
+  const top = Math.min(...shown.map((rect) => rect.y));
+  const right = Math.max(...shown.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...shown.map((rect) => rect.y + rect.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}

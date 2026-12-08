@@ -35,6 +35,7 @@ import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { parseLayoutConfig } from "@/config/layouts/layout-schema";
 import {
   type LayoutRect,
+  unionRect,
   windowLayoutBounds,
   windowZoom,
 } from "@/vite-plus/inject/devtools/layout-bounds";
@@ -127,18 +128,6 @@ const LOCAL_SOURCE: DevtoolsSource = Object.freeze({
     if (overlay) closeOverlay(overlay);
   },
 });
-
-function unionRect(rects: readonly (LayoutRect | undefined)[]): LayoutRect | undefined {
-  const shown = rects.filter(
-    (rect): rect is LayoutRect => rect !== undefined && rect.width > 0 && rect.height > 0,
-  );
-  if (shown.length === 0) return;
-  const left = Math.min(...shown.map((rect) => rect.x));
-  const top = Math.min(...shown.map((rect) => rect.y));
-  const right = Math.max(...shown.map((rect) => rect.x + rect.width));
-  const bottom = Math.max(...shown.map((rect) => rect.y + rect.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
 
 export function layoutOutline(layoutId: string): LayoutOutline | undefined {
   const live = liveLayout();

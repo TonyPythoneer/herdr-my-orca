@@ -1,8 +1,13 @@
 import { expect, test } from "vitest";
+import {
+  BOTTOM_BAR__LEFT_REGION,
+  BOTTOM_BAR__RIGHT_REGION,
+} from "@/config/layouts/bottom-bar-regions";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
 import {
   currentLayoutTree,
   layoutComponentRows,
+  layoutRegionMembers,
   layoutSkeletonRows,
   layoutTree,
   pascalName,
@@ -282,4 +287,13 @@ test("the skeleton lists the visible layout before any view is captured", () => 
     "Header",
     "PaneHeader",
   ]);
+});
+
+test.for([
+  { layoutId: "LeftRegion", expected: BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id) },
+  { layoutId: "RightRegion", expected: BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id) },
+  { layoutId: "bottom-bar", expected: undefined },
+  { layoutId: "body", expected: undefined },
+])("layoutRegionMembers($layoutId)", ({ layoutId, expected }) => {
+  expect(layoutRegionMembers(layoutId)).toEqual(expected);
 });

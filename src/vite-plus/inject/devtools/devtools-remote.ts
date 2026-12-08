@@ -30,7 +30,7 @@ import {
 
 type BridgeTree = Readonly<{ tree: ComponentTreeSnapshot; pick?: DevtoolsPick }>;
 
-function pickTracker() {
+export function pickTracker() {
   let seen: number | undefined;
   let pending: DevtoolsPick | undefined;
   return {

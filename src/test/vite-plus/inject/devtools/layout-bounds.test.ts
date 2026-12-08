@@ -1,7 +1,11 @@
 import { expect, test } from "vite-plus/test";
 import { MAIN_LAYOUT } from "@/app";
 import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
-import { windowLayoutBounds, type WindowMetrics } from "@/vite-plus/inject/devtools/layout-bounds";
+import {
+  unionRect,
+  windowLayoutBounds,
+  type WindowMetrics,
+} from "@/vite-plus/inject/devtools/layout-bounds";
 
 const MAC: WindowMetrics = {
   viewport: { width: 1440, height: 900 },
@@ -145,3 +149,32 @@ test.each([
     expect(windowLayoutBounds(spacedLayout, target, MAC)).toEqual(expected);
   },
 );
+
+test.for([
+  { name: "no rects", rects: [], expected: undefined },
+  { name: "only missing rects", rects: [undefined, undefined], expected: undefined },
+  {
+    name: "a single rect",
+    rects: [{ x: 4, y: 5, width: 6, height: 7 }],
+    expected: { x: 4, y: 5, width: 6, height: 7 },
+  },
+  {
+    name: "side by side bottom bar slots",
+    rects: [
+      { x: 1254, y: 876, width: 36, height: 24 },
+      undefined,
+      { x: 1408, y: 876, width: 32, height: 24 },
+    ],
+    expected: { x: 1254, y: 876, width: 186, height: 24 },
+  },
+  {
+    name: "collapsed slots are left out",
+    rects: [
+      { x: 0, y: 876, width: 121, height: 24 },
+      { x: 500, y: 876, width: 0, height: 24 },
+    ],
+    expected: { x: 0, y: 876, width: 121, height: 24 },
+  },
+])("unionRect of $name", ({ rects, expected }) => {
+  expect(unionRect(rects)).toEqual(expected);
+});
