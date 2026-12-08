@@ -220,12 +220,26 @@ function chordOf(action: string): string {
   return (keys() ?? []).find((k) => shortcutMatchesAction(k.action, action))?.keys ?? "";
 }
 
-function stateDotGlyph(status: Status, t: FloatTheme): NativeElement {
+type StateDotGlyphSizes = {
+  spinnerSizePx?: number;
+  statusIconSizePx?: number;
+  idleDotSizePx?: number;
+};
+
+function stateDotGlyph(
+  status: Status,
+  t: FloatTheme,
+  {
+    spinnerSizePx = FLOATING_WORKSPACE__SPINNER_SIZE_PX,
+    statusIconSizePx = FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX,
+    idleDotSizePx = FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX,
+  }: StateDotGlyphSizes = {},
+): NativeElement {
   if (status === "working")
     return (
       <svg
         path={PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG}
-        size={FLOATING_WORKSPACE__SPINNER_SIZE_PX}
+        size={spinnerSizePx}
         flex_none
         text_color={t.working}
         spin={FLOATING_WORKSPACE__SPIN_INTERVAL_MS}
@@ -235,7 +249,7 @@ function stateDotGlyph(status: Status, t: FloatTheme): NativeElement {
     return (
       <svg
         path={PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG}
-        size={FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX}
+        size={statusIconSizePx}
         flex_none
         text_color={t.blocked}
       />
@@ -244,74 +258,58 @@ function stateDotGlyph(status: Status, t: FloatTheme): NativeElement {
     return (
       <svg
         path={PRODUCT_ASSET__CIRCLE_CHECK_SVG}
-        size={FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX}
+        size={statusIconSizePx}
         flex_none
         text_color={t.done}
       />
     );
-  return (
-    <div
-      size={FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX}
-      rounded_full
-      flex_none
-      bg={withAlpha(t.idle, IDLE_ALPHA)}
-    />
-  );
+  return <div size={idleDotSizePx} rounded_full flex_none bg={withAlpha(t.idle, IDLE_ALPHA)} />;
 }
 
-function stateDot(status: Status, t: FloatTheme): NativeElement {
+function stateDot(
+  status: Status,
+  t: FloatTheme,
+  { dotSizePx = FLOATING_WORKSPACE__STATE_DOT_SIZE_PX }: { dotSizePx?: number } = {},
+): NativeElement {
   return (
-    <div size={FLOATING_WORKSPACE__STATE_DOT_SIZE_PX} flex_none flex items_center justify_center>
+    <div size={dotSizePx} flex_none flex items_center justify_center>
       {stateDotGlyph(status, t)}
     </div>
   );
 }
 
-function agentLogoIcon(a: AgentInfo, t: FloatTheme): NativeElement | null {
+function programLogoIcon(
+  program: AgentInfo["program"],
+  t: FloatTheme,
+  iconSizePx: number,
+): NativeElement | null {
+  if (!program?.icon) return null;
+  return program.tint ? (
+    <svg path={program.icon} size={iconSizePx} flex_none text_color={t.muted} />
+  ) : (
+    <img path={program.icon} w={iconSizePx} h={iconSizePx} flex_none />
+  );
+}
+
+function agentLogoIcon(
+  a: AgentInfo,
+  t: FloatTheme,
+  { iconSizePx = FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement | null {
   const program = a.program;
   const app = a.app ?? "";
   const override = FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS[app];
   if (override === THEME_TINTED_PROGRAM_LOGO)
     return program?.icon ? (
-      <svg
-        path={program.icon}
-        size={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-        flex_none
-        text_color={t.muted}
-      />
+      <svg path={program.icon} size={iconSizePx} flex_none text_color={t.muted} />
     ) : null;
   if (override)
     return OWN_FILL_APPS.has(app) || !override.endsWith(SVG_EXTENSION) ? (
-      <img
-        path={override}
-        w={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-        h={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-        flex_none
-      />
+      <img path={override} w={iconSizePx} h={iconSizePx} flex_none />
     ) : (
-      <svg
-        path={override}
-        size={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-        flex_none
-        text_color={t.muted}
-      />
+      <svg path={override} size={iconSizePx} flex_none text_color={t.muted} />
     );
-  if (!program?.icon) return null;
-  return program.tint ? (
-    <svg
-      path={program.icon}
-      size={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-      flex_none
-      text_color={t.muted}
-    />
-  ) : (
-    <img
-      path={program.icon}
-      w={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-      h={FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX}
-      flex_none
-    />
-  );
+  return programLogoIcon(program, t, iconSizePx);
 }
 
 const title = (a: AgentInfo): string => a.title?.trim() || a.app || a.program?.name || "Agent";
@@ -332,11 +330,15 @@ type EmptyRowOptions = {
 function emptyStateAction(
   t: FloatTheme,
   { id, icon, label, a11y, chord, onActivate }: EmptyRowOptions,
+  {
+    rowHeightPx = FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX,
+    iconSizePx = FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX,
+  }: { rowHeightPx?: number; iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
       id={id}
-      h={FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX}
+      h={rowHeightPx}
       w_full
       px={FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX}
       gap={FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX}
@@ -349,7 +351,7 @@ function emptyStateAction(
       on_click={onActivate}
     >
       <div flex_none opacity={FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY} text_color={t.foreground}>
-        <svg path={icon} size={FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX} />
+        <svg path={icon} size={iconSizePx} />
       </div>
       <div
         flex_1
@@ -385,10 +387,16 @@ function openNewTerminal(hide: Hide, cx: Context): void {
   hide(cx);
 }
 
-function emptyHeading(t: FloatTheme): NativeElement {
+function emptyHeading(
+  t: FloatTheme,
+  {
+    headingHeightPx = FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX,
+    iconSizePx = FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX,
+  }: { headingHeightPx?: number; iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX}
+      h={headingHeightPx}
       w_full
       px={FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX}
       gap={FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX}
@@ -396,7 +404,7 @@ function emptyHeading(t: FloatTheme): NativeElement {
       items_center
     >
       <div flex_none opacity={0.9} text_color={t.foreground}>
-        <svg path={TERMINAL_ICON} size={FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX} />
+        <svg path={TERMINAL_ICON} size={iconSizePx} />
       </div>
       <div
         min_w={0}
@@ -411,14 +419,15 @@ function emptyHeading(t: FloatTheme): NativeElement {
   );
 }
 
-function emptyState(t: FloatTheme, chords: Chords, hide: Hide): NativeElement {
+function emptyState(
+  t: FloatTheme,
+  chords: Chords,
+  hide: Hide,
+  { contentWidthPx = FLOATING_WORKSPACE__EMPTY_WIDTH_PX }: { contentWidthPx?: number } = {},
+): NativeElement {
   return (
     <v_flex size_full items_center justify_center>
-      <v_flex
-        w={FLOATING_WORKSPACE__EMPTY_WIDTH_PX}
-        items_center
-        gap={FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX}
-      >
+      <v_flex w={contentWidthPx} items_center gap={FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX}>
         {emptyHeading(t)}
         {emptyStateAction(t, {
           id: "orca-float-new",
@@ -452,10 +461,17 @@ function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
   };
 }
 
-function header(t: FloatTheme, hide: Hide): NativeElement {
+function header(
+  t: FloatTheme,
+  hide: Hide,
+  {
+    headerHeightPx = FLOATING_WORKSPACE__HEADER_HEIGHT_PX,
+    iconSizePx = FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX,
+  }: { headerHeightPx?: number; iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={FLOATING_WORKSPACE__HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       flex_none
       px={FLOATING_WORKSPACE__HEADER_PADDING_X_PX}
       gap={FLOATING_WORKSPACE__HEADER_GAP_PX}
@@ -478,7 +494,7 @@ function header(t: FloatTheme, hide: Hide): NativeElement {
       <IconButton
         id={FLOAT_WORKSPACE__START_AGENT_BUTTON_ID}
         label="Start an agent"
-        icon={<svg path={PLUS_ICON} size={FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX} flex_none />}
+        icon={<svg path={PLUS_ICON} size={iconSizePx} flex_none />}
         {...headerButton(t)}
         onActivate={() =>
           openOverlay({
@@ -501,10 +517,14 @@ function header(t: FloatTheme, hide: Hide): NativeElement {
   );
 }
 
-function agentListHeader(count: number, t: FloatTheme): NativeElement {
+function agentListHeader(
+  count: number,
+  t: FloatTheme,
+  { headerHeightPx = FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       flex_none
       items_center
       pl={FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX}

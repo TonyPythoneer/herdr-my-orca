@@ -355,10 +355,12 @@ export function header(
   { w, g, count }: PlanRow,
   t: SidebarTheme,
   ps: PaneInfo[],
+  { headerHeightPx = WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
 ): NativeElement {
   const key = foldKey({ w, g });
   const folded = owner.foldedRepos.has(key);
   const id = `${SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX}${w.id}`;
+  const name = g?.name ?? w.name;
 
   const groupSpaces = groupSpaceIds(
     (owner.plan?.groups ?? []).find((x) => x.key === key),
@@ -370,7 +372,7 @@ export function header(
     id,
     <h_flex
       id={id}
-      h={WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       flex_none
       w_full
       pl={getProjectGroupHeaderPaddingLeft(0)}
@@ -379,7 +381,7 @@ export function header(
       items_center
       mt={4}
       role="button"
-      accessibility_label={g?.name ?? w.name ?? "Workspace"}
+      accessibility_label={name ?? "Workspace"}
       on_mouse_down={["right", () => owner.openGroupMenu(w, g, groupSpaces)]}
       on_click={(_e, cx) => owner.toggleRepo(key, cx)}
       on_hover={(on, cx) => {
@@ -398,7 +400,7 @@ export function header(
         line_height="16px"
         text_color={t.foreground}
       >
-        {g?.name ?? w.name ?? ""}
+        {name ?? ""}
       </div>
       {headerActions(owner, w, g, { id, key, folded, count, groupSpaces }, t)}
     </h_flex>,

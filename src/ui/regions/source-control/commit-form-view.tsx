@@ -66,11 +66,17 @@ export function commitForm(
   );
 }
 
-export function commitBox(host: ChangesHost, t: Palette): NativeElement {
+export function commitBox(
+  host: ChangesHost,
+  t: Palette,
+  {
+    messageMinHeightPx = SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX,
+  }: { messageMinHeightPx?: number } = {},
+): NativeElement {
   return (
     <div
       id={SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID}
-      min_h={SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX}
+      min_h={messageMinHeightPx}
       rounded={SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX}
       border_1
       border_color={themeColor(host.isCommitMessageFocused ? t.accent : t.input)}
@@ -123,11 +129,12 @@ export function commitPrimaryActionButton(
   host: ChangesHost,
   t: Palette,
   action: CommitAction,
+  { buttonHeightPx = SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX }: { buttonHeightPx?: number } = {},
 ): NativeElement {
   return (
     <div
       id={SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID}
-      h={SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX}
+      h={buttonHeightPx}
       px={SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX}
       flex
       flex_none
@@ -146,12 +153,22 @@ export function commitPrimaryActionButton(
   );
 }
 
-export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeElement {
+type MenuTriggerSizes = { buttonHeightPx?: number; triggerWidthPx?: number; iconSizePx?: number };
+
+export function commitActionsMenuTrigger(
+  host: ChangesHost,
+  t: Palette,
+  {
+    buttonHeightPx = SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX,
+    triggerWidthPx = SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX,
+    iconSizePx = SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+  }: MenuTriggerSizes = {},
+): NativeElement {
   return (
     <div
       id={SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID}
-      h={SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX}
-      w={SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX}
+      h={buttonHeightPx}
+      w={triggerWidthPx}
       flex
       flex_none
       items_center
@@ -168,7 +185,7 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
     >
       <svg
         path={CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH}
-        size={SOURCE_CONTROL__COMMIT_ICON_SIZE_PX}
+        size={iconSizePx}
         text_color={themeColor(t.muted)}
       />
     </div>
@@ -217,6 +234,9 @@ export function commitActionMenuList(
   host: ChangesHost,
   t: Palette,
   action: CommitAction,
+  {
+    separatorHeightPx = SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_HEIGHT_PX,
+  }: { separatorHeightPx?: number } = {},
 ): NativeElement {
   const canCommit = !action.disabled && action.kind === "commit";
   return (
@@ -233,7 +253,7 @@ export function commitActionMenuList(
       {commitMenuSpecs(host, canCommit).map((spec) =>
         spec === "separator" ? (
           <div
-            h={SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_HEIGHT_PX}
+            h={separatorHeightPx}
             my={SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX}
             bg={themeColor(t.border)}
           />
@@ -257,11 +277,15 @@ export function actionMenuItem(
   host: ChangesHost,
   t: Palette,
   { id, label, enabled, onActivate, icon }: ActionMenuItemSpec,
+  {
+    itemHeightPx = SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX,
+    iconSizePx = SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+  }: { itemHeightPx?: number; iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <div
       id={`${SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX}${id}`}
-      h={SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       px={SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX}
       flex
       items_center
@@ -280,7 +304,7 @@ export function actionMenuItem(
       {Boolean(icon) && (
         <svg
           path={icon as string}
-          size={SOURCE_CONTROL__COMMIT_ICON_SIZE_PX}
+          size={iconSizePx}
           text_color={themeColor(enabled ? t.muted : t.dim)}
         />
       )}

@@ -107,12 +107,17 @@ export function sidebarFrame(inner: NativeElement): NativeElement {
   );
 }
 
-export function SearchWorktreesTrigger(): NativeElement {
+type SearchTriggerSizes = { heightPx?: number; iconSizePx?: number };
+
+export function SearchWorktreesTrigger({
+  heightPx = WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX,
+  iconSizePx = WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX,
+}: SearchTriggerSizes = {}): NativeElement {
   return (
     <h_flex
       id={LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID}
       w_full
-      h={WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX}
+      h={heightPx}
       px={WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX}
       gap={WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX}
       items_center
@@ -127,27 +132,23 @@ export function SearchWorktreesTrigger(): NativeElement {
       hover={(s) => s.bg(COLOR.searchHoverBg)}
       on_click={() => run("mod.open", { name: PICKER_MOD })}
     >
-      <svg
-        path={ICON.search}
-        size={WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX}
-        flex_none
-        text_color={COLOR.searchIcon}
-      />
+      <svg path={ICON.search} size={iconSizePx} flex_none text_color={COLOR.searchIcon} />
       <div flex_1>Search</div>
     </h_flex>
   );
 }
 
-export function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeElement {
+export function collapseAllButton(
+  t: NavTheme,
+  allCollapsed: boolean,
+  { iconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <IconButton
       id={WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID}
       label={allCollapsed ? "Expand all projects" : "Collapse all projects"}
       icon={
-        <svg
-          path={allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp}
-          size={WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX}
-        />
+        <svg path={allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp} size={iconSizePx} />
       }
       t={t}
       onActivate={() =>
@@ -161,14 +162,24 @@ export function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeEle
   );
 }
 
-function badge(t: NavTheme, filters: number): NativeElement {
+type BadgeSizes = { topPx?: number; rightPx?: number; sizePx?: number };
+
+function badge(
+  t: NavTheme,
+  filters: number,
+  {
+    topPx = WORKSPACE_SETTINGS__BADGE_TOP_PX,
+    rightPx = WORKSPACE_SETTINGS__BADGE_RIGHT_PX,
+    sizePx = WORKSPACE_SETTINGS__BADGE_SIZE_PX,
+  }: BadgeSizes = {},
+): NativeElement {
   return (
     <div
       absolute
-      top={WORKSPACE_SETTINGS__BADGE_TOP_PX}
-      right={WORKSPACE_SETTINGS__BADGE_RIGHT_PX}
-      h={WORKSPACE_SETTINGS__BADGE_SIZE_PX}
-      min_w={WORKSPACE_SETTINGS__BADGE_SIZE_PX}
+      top={topPx}
+      right={rightPx}
+      h={sizePx}
+      min_w={sizePx}
       px={WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX}
       rounded_full
       bg={t.accent}
@@ -266,13 +277,19 @@ export function groupToggleItem(
     .child(label);
 }
 
-export function staticRow(row: Row, t: NavTheme): NativeElement | null {
+export function staticRow(
+  row: Row,
+  t: NavTheme,
+  {
+    separatorHeightPx = WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX,
+  }: { separatorHeightPx?: number } = {},
+): NativeElement | null {
   if (row.kind === SETTINGS_ROW_KIND.separator)
     return (
       <div
         mx={WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX}
         my={WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX}
-        h={WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX}
+        h={separatorHeightPx}
         bg={t.border}
       />
     );

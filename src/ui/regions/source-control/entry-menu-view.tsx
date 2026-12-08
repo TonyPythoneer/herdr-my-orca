@@ -74,13 +74,21 @@ function menuSeparator(t: Palette, { heightPx = 1 }: { heightPx?: number } = {})
   return <div h={heightPx} my={3} mx={4} bg={themeColor(t.border)} />;
 }
 
-function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeElement {
+function entryMenuItem(
+  t: Palette,
+  close: () => void,
+  item: EntryItem,
+  {
+    itemHeightPx = SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
+    iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX,
+  }: { itemHeightPx?: number; iconSizePx?: number } = {},
+): NativeElement {
   const enabled = item.enabled ?? true;
   const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
   return (
     <h_flex
       id={`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`}
-      h={SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       flex_none
       px={8}
       gap={8}
@@ -100,7 +108,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
     >
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`)}
-        size={SOURCE_CONTROL__ICON_SIZE_PX}
+        size={iconSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />

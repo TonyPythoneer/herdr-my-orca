@@ -65,7 +65,14 @@ const iconSrc = (path: string): string => {
 const providerIcon = (path: string | null | undefined): { icon: string; tint?: boolean } =>
   path ? { icon: iconSrc(path) } : { icon: HARD_DRIVE, tint: true };
 
-export function providersPageView(owner: ProviderOwner): NativeElement {
+type ProvidersPageSizes = { contentMaxWidthPx?: number };
+
+export function providersPageView(
+  owner: ProviderOwner,
+  {
+    contentMaxWidthPx = AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX,
+  }: ProvidersPageSizes = {},
+): NativeElement {
   const t: PartsTheme = theme() as PartsTheme;
   return (
     <v_flex
@@ -78,7 +85,7 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
     >
       <h_flex
         w_full
-        max_w={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX}
+        max_w={contentMaxWidthPx}
         mx_auto
         px={AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX}
         pt={AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX}
@@ -94,7 +101,7 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
       <v_flex id={AGENT_SETTINGS__MODEL_PROVIDERS_ID} w_full min_h={0} flex_1 overflow_y_scrollbar>
         <v_flex
           w_full
-          max_w={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX}
+          max_w={contentMaxWidthPx}
           mx_auto
           px={AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX}
           pb={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX}
@@ -112,7 +119,16 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
   );
 }
 
-export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeElement {
+type EmptyStateSizes = { emptyMaxWidthPx?: number; emptyMinHeightPx?: number };
+
+export function modelProvidersView(
+  owner: ProviderOwner,
+  t: PartsTheme,
+  {
+    emptyMaxWidthPx = AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
+    emptyMinHeightPx = AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX,
+  }: EmptyStateSizes = {},
+): NativeElement {
   if (owner.adding) return addModelProviderForm(owner, t);
   if (owner.selectedProviderId && owner.providers[owner.selectedProviderId]) {
     return modelProviderDetail(owner, owner.selectedProviderId, t);
@@ -120,10 +136,10 @@ export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeE
   return (
     <v_flex
       w_full
-      max_w={AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX}
+      max_w={emptyMaxWidthPx}
       items_center
       justify_center
-      min_h={AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX}
+      min_h={emptyMinHeightPx}
       rounded={12}
       border_1
       border_color={t.border}
@@ -376,8 +392,13 @@ const fieldColumn = (
   label: string,
   t: PartsTheme,
   input: NativeElement,
+  {
+    inputMinWidthPx = AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
+  }: {
+    inputMinWidthPx?: number;
+  } = {},
 ): NativeElement => (
-  <v_flex id={id} flex_1 min_w={AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX} gap={4}>
+  <v_flex id={id} flex_1 min_w={inputMinWidthPx} gap={4}>
     <div text_size={10} font_semibold text_color={t.dim}>
       {label}
     </div>

@@ -15,13 +15,21 @@ export const FLOATING_WORKSPACE_TOGGLE_COPY = {
   newActivity: ", new activity",
 } as const;
 
-function attentionBadge(t: ReturnType<typeof theme>): NativeElement {
+type AttentionBadgeSizes = { insetPx?: number; badgeSizePx?: number };
+
+function attentionBadge(
+  t: ReturnType<typeof theme>,
+  {
+    insetPx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX,
+    badgeSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX,
+  }: AttentionBadgeSizes = {},
+): NativeElement {
   return (
     <div
       absolute
-      top={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX}
-      right={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX}
-      size={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX}
+      top={insetPx}
+      right={insetPx}
+      size={badgeSizePx}
       rounded_full
       flex_none
       bg={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_COLOR}
@@ -31,11 +39,17 @@ function attentionBadge(t: ReturnType<typeof theme>): NativeElement {
   );
 }
 
+type ButtonSizes = { triggerSizePx?: number; iconSizePx?: number };
+
 function floatingWorkspaceButton(
   open: boolean,
   attention: boolean,
   onClick: () => void,
   onContextMenu: (event: MouseButtonEvent) => void,
+  {
+    triggerSizePx = UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_SIZE_PX,
+    iconSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ICON_SIZE_PX,
+  }: ButtonSizes = {},
 ): NativeElement {
   const t = theme();
   const label = open
@@ -45,7 +59,7 @@ function floatingWorkspaceButton(
     <Button
       id={FLOATING_WORKSPACE_TOGGLE__BUTTON_ID}
       relative
-      size={UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_SIZE_PX}
+      size={triggerSizePx}
       flex_none
       flex
       items_center
@@ -71,11 +85,7 @@ function floatingWorkspaceButton(
       ]}
       on_click={onClick}
     >
-      <svg
-        path={PRODUCT_ASSET__PANELS_TOP_LEFT_SVG}
-        size={UI.FLOATING_WORKSPACE_TOGGLE__ICON_SIZE_PX}
-        flex_none
-      />
+      <svg path={PRODUCT_ASSET__PANELS_TOP_LEFT_SVG} size={iconSizePx} flex_none />
       {attention && attentionBadge(t)}
     </Button>
   );

@@ -29,6 +29,8 @@ import {
 } from "@/services/workspace/ports";
 import type { Review, SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 
+type DetailsSizes = { widthPx?: number; maxHeightPx?: number };
+
 type Details = {
   id: string;
   title: string;
@@ -43,6 +45,10 @@ export function workspaceDetailsHoverCard(
   trigger: NativeElement,
   details: Details,
   t: SidebarTheme,
+  {
+    widthPx = UI.WORKSPACE_CARD__DETAILS_WIDTH_PX,
+    maxHeightPx = UI.WORKSPACE_CARD__DETAILS_MAX_HEIGHT_PX,
+  }: DetailsSizes = {},
 ): NativeElement {
   const { id, title, branch, review, ports } = details;
   if (!review && !ports.length && (!branch || branch === title)) return trigger;
@@ -50,8 +56,8 @@ export function workspaceDetailsHoverCard(
     <v_flex
       id={`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${id}`}
       ml={UI.WORKSPACE_CARD__DETAILS_OFFSET_PX}
-      w={UI.WORKSPACE_CARD__DETAILS_WIDTH_PX}
-      max_h={UI.WORKSPACE_CARD__DETAILS_MAX_HEIGHT_PX}
+      w={widthPx}
+      max_h={maxHeightPx}
       overflow_y_scroll
       p={UI.WORKSPACE_CARD__DETAILS_PADDING_PX}
       gap={14}
@@ -66,16 +72,7 @@ export function workspaceDetailsHoverCard(
       on_mouse_up={["left", (_e, cx) => cx.stop_propagation()]}
       on_click={(_e, cx) => cx.stop_propagation()}
     >
-      <v_flex gap={4}>
-        <div font_semibold text_size={13} truncate>
-          {title}
-        </div>
-        {Boolean(branch && branch !== title) && (
-          <div font_family="JetBrains Mono" text_color={t.muted} truncate>
-            {branch ?? ""}
-          </div>
-        )}
-      </v_flex>
+      {detailsHeading(title, branch, t)}
       {Boolean(review) && reviewSection(details, t)}
       {ports.length > 0 && portsSection(id, ports, t)}
     </v_flex>
@@ -89,6 +86,21 @@ export function workspaceDetailsHoverCard(
       trigger={trigger}
       content={content}
     />
+  );
+}
+
+function detailsHeading(title: string, branch: string | null, t: SidebarTheme): NativeElement {
+  return (
+    <v_flex gap={4}>
+      <div font_semibold text_size={13} truncate>
+        {title}
+      </div>
+      {Boolean(branch && branch !== title) && (
+        <div font_family="JetBrains Mono" text_color={t.muted} truncate>
+          {branch ?? ""}
+        </div>
+      )}
+    </v_flex>
   );
 }
 

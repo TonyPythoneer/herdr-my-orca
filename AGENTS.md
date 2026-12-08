@@ -25,7 +25,7 @@
 - `render` returns elements only. `setShared`, `run`, `openOverlay` and `closeOverlay` belong in event handlers or named effect functions.
 - Class views keep interaction state only (drag, hover, focus, selection) and delegate layout to an exported view function.
 - Express conditional layout with JSX conditionals, not builder `.when` chains.
-- Function components take layout sizes and offsets (`w`, `h`, `size`, `min_*`, `max_*`, `left`, `top`, `right`, `bottom`) as destructured `Px`-suffixed parameter defaults. Non-class functions MUST NOT put a non-zero numeric literal on those props (compiler rule R4).
+- Function components take layout sizes and offsets (`w`, `h`, `size`, `min_*`, `max_*`, `left`, `top`, `right`, `bottom`) as destructured `Px`-suffixed parameter defaults. Non-class functions MUST NOT put a non-zero numeric literal or a module-level constant on those props; the parameter default carries the number or the `ui-settings` constant (compiler rule R4).
 
 ## Test architecture and performance
 

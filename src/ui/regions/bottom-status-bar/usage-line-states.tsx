@@ -140,11 +140,14 @@ export function chooseUsageRowLayout(
   return { level: 2, collapsed };
 }
 
-export function usageErrorAlert(reading: UsageReading): NativeElement {
+export function usageErrorAlert(
+  reading: UsageReading,
+  { iconSizePx = UI.USAGE_ERROR_ALERT__ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <svg
       path={PRODUCT_ASSET__TRIANGLE_ALERT_SVG}
-      size={UI.USAGE_ERROR_ALERT__ICON_SIZE_PX}
+      size={iconSizePx}
       flex_none
       text_color={themeColor(theme().muted)}
       role="image"
@@ -153,11 +156,19 @@ export function usageErrorAlert(reading: UsageReading): NativeElement {
   );
 }
 
-export function usageOverflowChip(hidden: UsageReading[]): NativeElement {
+type OverflowChipSizes = { heightPx?: number; widthPx?: number };
+
+export function usageOverflowChip(
+  hidden: UsageReading[],
+  {
+    heightPx = UI.USAGE_OVERFLOW__HEIGHT_PX,
+    widthPx = UI.USAGE_OVERFLOW__WIDTH_PX,
+  }: OverflowChipSizes = {},
+): NativeElement {
   return (
     <h_flex
-      h={UI.USAGE_OVERFLOW__HEIGHT_PX}
-      w={UI.USAGE_OVERFLOW__WIDTH_PX}
+      h={heightPx}
+      w={widthPx}
       items_center
       justify_center
       px={UI.USAGE_OVERFLOW__PADDING_X_PX}
