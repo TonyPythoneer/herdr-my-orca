@@ -155,11 +155,8 @@ test("the Components tab nests named components by builder containment", () => {
   const list = `${tabs}/repositoryList@0`;
   const terminalRows = [
     ["Body", 1, true],
-    ["LeftArea", 2, true],
-    ["Under", 3, true],
-    ["WorkBody", 4, true],
-    ["MainContent", 5, true],
-    ["TerminalPage", 6, undefined],
+    ["MainContent", 2, true],
+    ["TerminalPage", 3, undefined],
   ];
   expect(rowsOf(modelWith(new Set()))).toEqual([
     ["App", 0, true],
@@ -263,10 +260,7 @@ test("the tree waits for the opening render round before listing components", ()
     "App",
     "Header",
     "Body",
-    "LeftArea",
-    "Under",
     "LeftSidebar",
-    "WorkBody",
     "MainContent",
     "TerminalPage",
     "PaneHeader",
@@ -362,9 +356,6 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     "App",
     "Header",
     "Body",
-    "LeftArea",
-    "Under",
-    "WorkBody",
     "MainContent",
     "TerminalPage",
   ]);

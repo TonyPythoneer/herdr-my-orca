@@ -49,63 +49,54 @@ export const app = parseLayoutConfig(
         />,
       ]}
     >
-      <column id="left-area" resizable={false}>
-        <row id="under">
-          <column
-            id="left-sidebar"
-            size={{ px: LEFT_SIDEBAR__DEFAULT_WIDTH_PX }}
-            min={SIDEBAR__WIDTH_PX}
-            max={LEFT_SIDEBAR__MAX_WIDTH_PX}
-            background="surface"
-            resizable={false}
-          >
-            <column id="nav" resizable={false}>
-              <block
-                id="left-sidebar-navigation"
-                content={coreModRef(MOD_IDS.MOD__WORKSPACE_SETTINGS_ID)}
-                size={{ px: 86 }}
-              />
-              <block
-                id="left-sidebar-projects"
-                size={{ weight: 1 }}
-                content={coreModRef(MOD_IDS.MOD__SIDEBAR_PROJECTS_ID)}
-              />
-            </column>
-          </column>
-          <row id="work-body">
-            <stack id="main-content" active="terminal-page">
-              <block
-                id="terminal-page"
-                movable={false}
-                content={{
-                  tab: "active",
-                  pane: {
-                    gap: 0,
-                    radius: 0,
-                    background: "background",
-                    lone: false,
-                    header: {
-                      content: coreModRef(MOD_IDS.MOD__PANE_HEADER_ID),
-                      height: 32,
-                      position: "top",
-                    },
-                  },
-                }}
-              />
-              <block id="welcome-page" content={coreModRef(MOD_IDS.MOD__WELCOME_PAGE_ID)} />
-              <block
-                id="agent-settings-page"
-                content={coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID)}
-              />
-              <block
-                id="model-providers-page"
-                content={coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID, { page: "providers" })}
-              />
-              <block id="tasks-page" content={coreModRef(MOD_IDS.MOD__TASKS_ID)} />
-            </stack>
-          </row>
-        </row>
+      <column
+        id="left-sidebar"
+        size={{ px: LEFT_SIDEBAR__DEFAULT_WIDTH_PX }}
+        min={SIDEBAR__WIDTH_PX}
+        max={LEFT_SIDEBAR__MAX_WIDTH_PX}
+        background="surface"
+        resizable={false}
+      >
+        <column id="nav" resizable={false}>
+          <block
+            id="left-sidebar-navigation"
+            content={coreModRef(MOD_IDS.MOD__WORKSPACE_SETTINGS_ID)}
+            size={{ px: 86 }}
+          />
+          <block
+            id="left-sidebar-projects"
+            size={{ weight: 1 }}
+            content={coreModRef(MOD_IDS.MOD__SIDEBAR_PROJECTS_ID)}
+          />
+        </column>
       </column>
+      <stack id="main-content" active="terminal-page">
+        <block
+          id="terminal-page"
+          movable={false}
+          content={{
+            tab: "active",
+            pane: {
+              gap: 0,
+              radius: 0,
+              background: "background",
+              lone: false,
+              header: {
+                content: coreModRef(MOD_IDS.MOD__PANE_HEADER_ID),
+                height: 32,
+                position: "top",
+              },
+            },
+          }}
+        />
+        <block id="welcome-page" content={coreModRef(MOD_IDS.MOD__WELCOME_PAGE_ID)} />
+        <block id="agent-settings-page" content={coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID)} />
+        <block
+          id="model-providers-page"
+          content={coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID, { page: "providers" })}
+        />
+        <block id="tasks-page" content={coreModRef(MOD_IDS.MOD__TASKS_ID)} />
+      </stack>
       <column id="right-sidebar" size={{ px: 350 }} min={0} max={900} background="surface">
         <block
           id="right-sidebar-header"

@@ -148,11 +148,8 @@ test("the Components tab reveals the active terminal under Body by default", () 
   expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
     ["App", 0],
     ["Body", 1],
-    ["LeftArea", 2],
-    ["Under", 3],
-    ["WorkBody", 4],
-    ["MainContent", 5],
-    ["TerminalPage", 6],
+    ["MainContent", 2],
+    ["TerminalPage", 3],
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
