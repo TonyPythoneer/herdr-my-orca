@@ -229,3 +229,29 @@ test("reconciliation pins what the commands say and skips custom ones", () => {
     { gemini: "full-access" },
   );
 });
+
+test("custom and unknown agents never get a recipe", () => {
+  assert.equal(permissionArgs("claude", "custom"), null);
+  assert.equal(permissionArgs("nonexistent-agent", "ask"), null);
+  assert.equal(permissionArgs("nonexistent-agent", "own"), null);
+});
+
+test("stripping keeps unsupported agents and empty runs untouched", () => {
+  assert.deepEqual(stripPermission("pi", ["pi", "--flag"]), ["pi", "--flag"]);
+  assert.deepEqual(stripPermission("claude", []), []);
+  assert.deepEqual(stripPermission("claude", undefined), []);
+  assert.equal(withPermission("claude", undefined, "ask"), null);
+  assert.equal(readPermission("claude", undefined), "own");
+});
+
+test("a config carrier only counts for Codex and only with a rooted key/value", () => {
+  assert.equal(readPermission("grok", ["grok", "-c", "model=x"]), "own");
+  assert.equal(readPermission("codex", ["codex", "-c", "plain"]), "own");
+  assert.equal(readPermission("codex", ["codex", "-c=approval_policy=never"]), "custom");
+  assert.equal(readPermission("codex", ["codex", "-c", "unknown_root=1"]), "own");
+});
+
+test("reconciliation without rows or permissions is empty", () => {
+  assert.deepEqual(reconcilePermissions(undefined, undefined), {});
+  assert.deepEqual(reconcilePermissions([], { default: "own", overrides: {} }), {});
+});

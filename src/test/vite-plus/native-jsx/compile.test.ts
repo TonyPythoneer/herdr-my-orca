@@ -338,6 +338,64 @@ const ROWS: CompileRow[] = [
     output: 'import { div } from "gpui-kit"; const el = div().key_context("editor");',
     rules: [],
   },
+  {
+    name: "drops void, null and boolean children",
+    source: "const el = <div>{void 0}{null}{true}</div>;",
+    output: 'import { div } from "gpui-kit"; const el = div();',
+    rules: [],
+  },
+  {
+    name: "attaches a single element child through child()",
+    source: "const el = <div><span /></div>;",
+    output: 'import { div } from "gpui-kit"; const el = div().child(<span />);',
+    rules: ["R2", "unregistered"],
+  },
+  {
+    name: "flattens an empty fragment child into children()",
+    source: "const el = <v_flex><></></v_flex>;",
+    output: 'import { v_flex } from "gpui-base"; const el = v_flex().children([]);',
+    rules: [],
+  },
+  {
+    name: "appends a spread child",
+    source: "const el = <div>{...items}</div>;",
+    output:
+      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
+    rules: [],
+  },
+  {
+    name: "leaves a namespaced tag untouched",
+    source: "const el = <ns:tag />;",
+    output: "const el = <ns:tag />;",
+    rules: [],
+  },
+  {
+    name: "calls a component held in a member expression",
+    source: "const el = <Ns.Button />;",
+    output: "const el = Ns.Button({});",
+    rules: [],
+  },
+  {
+    name: "renders a fragment whose only child is an array producer",
+    source: "const el = <>{items.map((i) => <span key={i} />)}</>;",
+    output: "const el = [items.map((i) => <span key={i} />)];",
+    rules: ["unregistered"],
+  },
+  {
+    name: "appends a conditional element and an empty fragment child",
+    source: "const el = <div>{cond ? <span /> : <></>}</div>;",
+    output:
+      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
+    rules: ["unregistered"],
+  },
+  {
+    name: "appends destructured bindings without importing them",
+    source:
+      "const { a, b: c = 1, ...rest } = x;\nconst [d, ...tail] = y;\nconst el = <div>{a}{c}{rest}{d}{tail}</div>;",
+    output:
+      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
+    rules: [],
+  },
 ];
 
 describe("native-jsx compile rules", () => {
@@ -357,6 +415,27 @@ describe("native-jsx compile rules", () => {
     const result = compile("const el = <div>{cond && <div />}</div>;");
     expect(result.code).toContain("appendChild(div(), cond && div())");
     expect(result.code).not.toContain(".child(");
+  });
+
+  test("an element expression child is attached as a rendered element", () => {
+    const result = compile("const el = <div>{<div />}</div>;");
+    expect(result.code).toContain("div().child(div())");
+  });
+
+  test("a fragment expression child expands to an array", () => {
+    const result = compile("const el = <div>{<></>}</div>;");
+    expect(result.code).toContain("div().children([])");
+  });
+
+  test("a spread child forwards its expression unchanged", () => {
+    const result = compile("const el = <div>{...items}</div>;");
+    expect(result.code).toContain("appendChild(div(), items)");
+  });
+
+  test("boolean and null children contribute nothing", () => {
+    const result = compile("const el = <div>{true}{null}{undefined}</div>;");
+    expect(result.code).toContain("div()");
+    expect(result.code).not.toContain("appendChild(div(), true)");
   });
 
   test("leaves files without JSX untouched", () => {

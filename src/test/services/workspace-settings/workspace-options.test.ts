@@ -326,3 +326,94 @@ test("selecting a host narrows to it and adding the last other host restores All
   assert.deepEqual(toggledVisibleHosts("m1", all, [null]), { visibleWorkspaceHostIds: null });
   assert.equal(toggledVisibleHosts(null, all, [null]), null);
 });
+
+test("machine entries without a name fold into this computer", () => {
+  assert.deepEqual(hostChoicesOf([], [{}, { name: null }]), [{ id: null, label: "This computer" }]);
+});
+
+test("a null git cache payload leaves no project choices", () => {
+  store.set("git.cache.v2", "null");
+  assert.deepEqual(readProjectChoices(), []);
+  assert.deepEqual(readSavedProjectFolders(), []);
+});
+
+test.each([[null], [5], ["review"], [[]]])(
+  "a project folder review that is not an object is rejected: %s",
+  (value) => {
+    assert.equal(parseProjectFolderReview(value), null);
+  },
+);
+
+test("scanning rejects a relative or empty folder", async () => {
+  await assert.rejects(scanProjectFolder("", null), /absolute folder path/);
+  await assert.rejects(scanProjectFolder("relative/dir", null), /absolute folder path/);
+});
+
+test("adding a project validates the parent, the URL and the folder name", async () => {
+  const request = (patch: Record<string, string>) =>
+    ({ action: "create", parent: "/projects", name: "new", url: "", ...patch }) as never;
+  assert.equal(
+    await addProjectOnHost(request({ parent: "" }), null),
+    "Enter an absolute folder path on the selected host.",
+  );
+  assert.equal(
+    await addProjectOnHost(
+      request({ action: "clone", parent: "relative", url: "https://x/y" }),
+      "m1",
+    ),
+    "Enter an absolute folder path on the selected host.",
+  );
+  assert.equal(
+    await addProjectOnHost(request({ action: "clone", url: "https://" }), null),
+    "Enter a Git URL with a repository name.",
+  );
+  assert.equal(
+    await addProjectOnHost(request({ name: "../escape" }), null),
+    "Enter a single folder name.",
+  );
+  assert.equal(
+    await addProjectOnHost(request({ name: ".." }), null),
+    "Enter a single folder name.",
+  );
+});
+
+test("a failed project command reports its stderr or the command name", async () => {
+  inventory.exec = () => ({ code: 1, stdout: "", stderr: "permission denied\n" });
+  assert.equal(
+    await addProjectOnHost({ action: "create", parent: "/p", name: "n", url: "" } as never, null),
+    "permission denied",
+  );
+  inventory.exec = () => ({ code: 1, stdout: "", stderr: "" });
+  assert.equal(
+    await addProjectOnHost(
+      { action: "clone", parent: "/p", name: "", url: "https://x/y" } as never,
+      null,
+    ),
+    "git failed.",
+  );
+});
+
+test("a windowed parent path joins with one separator", async () => {
+  const commands: string[][] = [];
+  inventory.exec = (command, args) => {
+    commands.push([command, ...args]);
+    return { code: 0 };
+  };
+  assert.equal(
+    await addProjectOnHost(
+      { action: "create", parent: "C:\\projects\\", name: "new", url: "" } as never,
+      "m1",
+    ),
+    "",
+  );
+  assert.ok(commands.some((args) => args.includes("C:\\projects\\new")));
+});
+
+test("an unreadable selected folder is reported", async () => {
+  inventory.exec = (command, args) => {
+    if (command === "git") return { code: 128, stdout: "", stderr: "not a repo" };
+    if (command === "sh") return { code: 1, stdout: "", stderr: "denied" };
+    return { code: 1, stdout: "", stderr: "" };
+  };
+  await assert.rejects(scanProjectFolder("/denied", null));
+});

@@ -168,3 +168,12 @@ test("tracks only added projects, including worktrees linked outside their folde
   );
   assert.deepEqual([...snapshot.repoIds], [repoId]);
 });
+
+test("folder containment is separator- and platform-aware", () => {
+  assert.equal(projectContainsFolder("/repo", "/repo/src"), true);
+  assert.equal(projectContainsFolder("/repo/", "/repo/src/"), true);
+  assert.equal(projectContainsFolder("/", "/anything"), true);
+  assert.equal(projectContainsFolder("/repo", "/elsewhere"), false);
+  assert.equal(projectContainsFolder("/repo", "C:\\repo"), false);
+  assert.equal(projectContainsFolder("C:\\Repo", "c:/repo/src"), true);
+});

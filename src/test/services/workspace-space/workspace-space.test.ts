@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { resetHost, world } from "@/test/ui/regions/bottom-status-bar/host";
 import {
   removeSelectedWorktrees,
+  scanWorkspaceSpace,
   WorkspaceSpaceScan,
   workspaceIdentity,
   workspaceReviewGroup,
   type SpaceMeasurement,
 } from "@/stores/workspace/workspace-space";
 import { WORKSPACE_CLEANUP__SNAPSHOT_KEY } from "@/config/definitions/workspace-cleanup-state";
+import { PROJECTS__CATALOG_SHARED_KEY } from "@/config/system-settings/projects-policy";
 
 vi.mock("@/test/stubs/herdr.ts", async () =>
   (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
@@ -152,4 +154,51 @@ test("refuses deletion if a new local file appears after approval", async () => 
     changed: ["notes.txt", "new.txt"],
     ignored: [],
   });
+});
+
+test("a scan measures checkouts, disk usage and workspace activity", async () => {
+  resetHost({
+    spaces: [{ id: "space-a", folder: "/repo/main", name: "", active: true, tabs: [{ id: "t1" }] }],
+    panes: [
+      { terminal: "term", tab: "t1" },
+      { terminal: null, tab: "t1" },
+    ],
+  });
+  world.shared[PROJECTS__CATALOG_SHARED_KEY] = [{ folder: "/repo/main", machine: null }];
+  world.exec = async (command, args, options) => {
+    if (command === "du") return { code: 0, stdout: "12\t/repo\n", stderr: "" };
+    if (command !== "git") return { code: 1, stdout: "", stderr: "" };
+    const cwd = String((options as { cwd?: string } | undefined)?.cwd ?? "");
+    if (args[0] === "rev-parse" && args.includes("--show-toplevel"))
+      return { code: 0, stdout: cwd || "/repo/main", stderr: "" };
+    if (args[0] === "rev-parse" && args.includes("--git-common-dir"))
+      return { code: 0, stdout: "/repo/main/.git", stderr: "" };
+    if (args[0] === "worktree")
+      return {
+        code: 0,
+        stdout:
+          "worktree /repo/main\nbranch refs/heads/main\n\nworktree /repo/wt\nbranch refs/heads/feature\n",
+        stderr: "",
+      };
+    if (args[0] === "for-each-ref")
+      return { code: 0, stdout: "main\t1000\nfeature\t2000\n", stderr: "" };
+    if (args[0] === "status") return { code: 0, stdout: "", stderr: "" };
+    if (args[0] === "rev-parse" && args.includes("--verify"))
+      return { code: 0, stdout: "not-a-sha", stderr: "" };
+    if (args[0] === "rev-list") return { code: 0, stdout: "3\n", stderr: "" };
+    return { code: 1, stdout: "", stderr: "" };
+  };
+  const rows = await scanWorkspaceSpace();
+  assert.deepEqual(
+    rows.map((row) => [row.path, row.main, row.name]),
+    [
+      ["/repo/main", true, "main"],
+      ["/repo/wt", false, "wt"],
+    ],
+  );
+  assert.equal(rows[0].terminalCount, 1);
+  assert.equal(rows[0].active, true);
+  assert.equal(rows[0].sizeBytes, 12 * 1024);
+  assert.equal(rows[1].unpublishedCommits, null);
+  assert.deepEqual(rows[1].changedFiles, []);
 });
