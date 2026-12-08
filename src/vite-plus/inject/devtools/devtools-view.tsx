@@ -149,7 +149,7 @@ const MONO_FONT = "JetBrains Mono";
 const TREE_INDENT_PX = 12;
 const ROW_HEIGHT_PX = 22;
 const TOOLBAR_HEIGHT_PX = 32;
-const TREE_ROWS_PER_PAGE = 100;
+export const TREE_ROWS_PER_PAGE = 100;
 
 function palette(): Palette {
   const tokens = theme();

@@ -41,6 +41,7 @@ import {
 import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
 import { currentLayoutTree, layoutRegionMembers } from "@/vite-plus/inject/devtools/layout-tree";
 import {
+  TREE_ROWS_PER_PAGE,
   devtoolsView,
   type DevtoolsEditTarget,
   type DevtoolsMode,
@@ -75,6 +76,8 @@ export type DevtoolsSource = Readonly<{
   close(overlay: string | undefined): void;
 }>;
 
+export type DevtoolsPick = Readonly<{ seq: number; reference: ComponentTreeNodeReference }>;
+
 export type DevtoolsActions = Readonly<{
   setOverride(target: DevtoolsEditTarget, key: string, value: unknown): void;
   clearOverrides(): void;
@@ -84,6 +87,7 @@ export type DevtoolsActions = Readonly<{
   rescueStuckViews?(): number;
   clearPickHighlight?(): void;
   outlineLayout?(layoutId: string): void;
+  lastPick?(): DevtoolsPick | undefined;
   warmupMs?(): number;
 }>;
 
@@ -182,6 +186,37 @@ function overlayId(): string | undefined {
   const input: unknown = props();
   if (typeof input !== "object" || input === null || !("overlay" in input)) return;
   return typeof input.overlay === "string" ? input.overlay : undefined;
+}
+
+function pickedRow(
+  rows: readonly DevtoolsRow[],
+  reference: ComponentTreeNodeReference,
+): DevtoolsRow | undefined {
+  return rows.find(
+    ({ selection }) =>
+      selection.kind !== "layout" &&
+      selection.runtimeInstanceId === reference.runtimeInstanceId &&
+      selection.nodeId === reference.nodeId,
+  );
+}
+
+function owningComponentRow(
+  rows: readonly DevtoolsRow[],
+  snapshot: ComponentTreeSnapshot,
+  reference: ComponentTreeNodeReference,
+): DevtoolsRow | undefined {
+  const view = snapshot.views.find(
+    (candidate) => candidate.runtimeInstanceId === reference.runtimeInstanceId,
+  );
+  const parents = new Map<number, number>();
+  for (const node of view?.nodes ?? [])
+    for (const childId of node.childIds) parents.set(childId, node.nodeId);
+  for (let nodeId: number | undefined = reference.nodeId; nodeId !== undefined;) {
+    const row = pickedRow(rows, { ...reference, nodeId });
+    if (row) return row;
+    nodeId = parents.get(nodeId);
+  }
+  return undefined;
 }
 
 function notifyInspector(cx: Context): void {
@@ -443,21 +478,39 @@ export default class NativeDevtools {
 
   private confirmPick(reference: ComponentTreeNodeReference, cx: Context): void {
     const current = this.collector.snapshot();
-    const candidate = current.picker.candidates.find(
+    const pinned = current.picker.candidates.some(
       (item) => item.pinned && sameReference(item.reference, reference),
     );
-    if (!candidate) return;
-    const row = this.rowsFor(current)
-      .builderRows()
-      .find(({ selection }) => sameReference(selection, reference));
+    if (!pinned) return;
+    const tree = this.rowsFor(current);
+    const components = tree.componentRows(Date.now() < this.collectingUntil);
+    const componentRow = owningComponentRow(components, current, reference);
+    const rows = componentRow ? components : tree.builderRows();
+    const row = componentRow ?? pickedRow(rows, reference);
     if (!row) return;
-    this.mode = "builders";
-    this.treePage = 0;
-    this.selection = row.selection;
     this.collector.setPicking(false);
-    this.keepSelectionVisible();
-    if (this.selection) this.actions.highlight(reference);
+    const query = this.search?.value();
+    if (query && !matchesQuery(row, query)) this.search?.set_value("");
+    this.expandAncestors(row, rows);
+    this.mode = componentRow ? "components" : "builders";
+    this.selection = row.selection;
+    this.treePage = this.selectedPage();
+    this.actions.highlight(reference);
     notifyInspector(cx);
+  }
+
+  private selectionViewShown(): boolean {
+    const selection = this.selection;
+    if (!selection || selection.kind === "layout") return true;
+    return this.collector
+      .snapshot()
+      .views.some((view) => view.runtimeInstanceId === selection.runtimeInstanceId);
+  }
+
+  private selectedPage(): number {
+    const model = this.model();
+    const index = model.rows.findIndex((row) => row.id === model.selectedRow?.id);
+    return index < 0 ? 0 : Math.floor(index / TREE_ROWS_PER_PAGE);
   }
 
   private stopPicking(): void {
@@ -522,7 +575,8 @@ export default class NativeDevtools {
     const focusHandle = this.focusHandle;
     const model = this.model();
     const treeMode = this.mode === "components" || this.mode === "builders";
-    if (treeMode && this.selection && !model.selectedRow) this.clearSelection();
+    if (treeMode && this.selection && !model.selectedRow && this.selectionViewShown())
+      this.clearSelection();
     const outline = this.selectedOutline();
     this.watchOutline(outline, renderCx);
     const searchInput = (

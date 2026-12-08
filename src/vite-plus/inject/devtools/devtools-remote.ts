@@ -8,13 +8,13 @@ import {
 import type {
   DevtoolsActions,
   DevtoolsCollector,
+  DevtoolsPick,
   DevtoolsSource,
 } from "@/vite-plus/inject/devtools/native-devtools";
 import {
   ACTION_HISTORY,
   actionsOf,
   BRIDGE_FOLDER,
-  BRIDGE_STALE_MS,
   BRIDGE_TICK_MS,
   bridgeEvery,
   DEVTOOLS_HOME_SUFFIX,
@@ -28,7 +28,32 @@ import {
   type BridgeAction,
 } from "@/vite-plus/inject/devtools/devtools-bridge";
 
-type BridgeTree = Readonly<{ tree: ComponentTreeSnapshot }>;
+type BridgeTree = Readonly<{ tree: ComponentTreeSnapshot; pick?: DevtoolsPick }>;
+
+function pickTracker() {
+  let seen: number | undefined;
+  let pending: DevtoolsPick | undefined;
+  return {
+    update(pick: DevtoolsPick | undefined): void {
+      const seq = pick?.seq ?? 0;
+      if (seen === undefined) seen = seq;
+      else if (pick && seq > seen) {
+        seen = seq;
+        pending = pick;
+      }
+    },
+    apply(tree: ComponentTreeSnapshot): ComponentTreeSnapshot {
+      if (!pending) return tree;
+      return {
+        ...tree,
+        picker: { ...tree.picker, candidates: [{ reference: pending.reference, pinned: true }] },
+      };
+    },
+    consume(): void {
+      pending = undefined;
+    },
+  };
+}
 
 type BridgeExtras = Readonly<{
   console: readonly ConsoleEntry[];
@@ -101,39 +126,67 @@ function remoteActions(
 
 function startBridgeLoops(bridge: string, readSnapshot: () => Promise<void>): void {
   const writeStatus = jsonWriter(`${bridge}/devtools.json`);
-  const startedAt = Date.now();
   bridgeEvery(BRIDGE_TICK_MS, () => {
     writeStatus(() => ({ at: Date.now() })).catch(reportError("Orca DevTools status"));
     readJson(`${bridge}/main.json`)
       .then((value) => {
-        const lastSeen = Math.max(timestampOf(value), startedAt);
-        if (fieldOf(value, "open") === false || Date.now() - lastSeen > BRIDGE_STALE_MS)
-          run("app.quit");
+        if (fieldOf(value, "open") === false) run("app.quit");
       })
       .catch(reportError("Orca DevTools main check"));
   });
   watchFolderLoop(bridge, readSnapshot);
 }
 
-function startRemoteDevtools(home: string): RemoteDevtools {
-  const main = home.endsWith(DEVTOOLS_HOME_SUFFIX)
-    ? home.slice(0, -DEVTOOLS_HOME_SUFFIX.length)
-    : home;
-  const bridge = `${main}/${BRIDGE_FOLDER}`;
-  const send = createActionSender(`${bridge}/actions.json`);
+function mainHome(home: string): string {
+  return home.endsWith(DEVTOOLS_HOME_SUFFIX) ? home.slice(0, -DEVTOOLS_HOME_SUFFIX.length) : home;
+}
+
+function listenerSet() {
   const listeners = new Set<() => void>();
+  return {
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    notify(): void {
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+function remoteSource(
+  send: (name: string, args: readonly unknown[]) => Promise<void>,
+  subscribe: (listener: () => void) => () => void,
+  read: Readonly<{
+    consoleEntries(): readonly ConsoleEntry[];
+    recording(): ObservationRecordingSnapshot | undefined;
+    layout(): unknown;
+  }>,
+): DevtoolsSource {
+  return {
+    consoleEntries: read.consoleEntries,
+    subscribeConsole: subscribe,
+    recording: () => read.recording() ?? getObservationRecording(),
+    subscribeRecording: subscribe,
+    layout: read.layout,
+    layoutOutlines: false,
+    close: () => void send("closed", []).then(() => run("app.quit")),
+  };
+}
+
+function startRemoteDevtools(home: string): RemoteDevtools {
+  const bridge = `${mainHome(home)}/${BRIDGE_FOLDER}`;
+  const send = createActionSender(`${bridge}/actions.json`);
+  const { subscribe, notify } = listenerSet();
   let tree = EMPTY_TREE;
+  let shown = EMPTY_TREE;
+  const picks = pickTracker();
   let consoleEntries: readonly ConsoleEntry[] = [];
   let recording: ObservationRecordingSnapshot | undefined;
   let layoutValue: unknown;
   let lastStamp = "";
-
-  const subscribe = (listener: () => void): (() => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
 
   async function readSnapshot(): Promise<void> {
     const [treeValue, extrasValue] = await Promise.all([
@@ -143,35 +196,40 @@ function startRemoteDevtools(home: string): RemoteDevtools {
     const stamp = `${timestampOf(treeValue)}:${timestampOf(extrasValue)}`;
     if (stamp === lastStamp) return;
     lastStamp = stamp;
-    if (typeof treeValue === "object" && treeValue !== null)
+    if (typeof treeValue === "object" && treeValue !== null) {
       tree = (treeValue as BridgeTree).tree ?? tree;
+      picks.update((treeValue as BridgeTree).pick);
+    }
+    shown = picks.apply(tree);
     if (typeof extrasValue === "object" && extrasValue !== null) {
       const extras = extrasValue as BridgeExtras;
       consoleEntries = extras.console ?? consoleEntries;
       recording = extras.recording ?? recording;
       layoutValue = extras.layout ?? layoutValue;
     }
-    for (const listener of [...listeners]) listener();
+    notify();
   }
 
   const collector: DevtoolsCollector = {
-    snapshot: () => tree,
+    snapshot: () => shown,
     subscribe,
-    setPicking: (enabled) => void send("setPicking", [enabled]),
+    setPicking: (enabled) => {
+      if (!enabled) {
+        picks.consume();
+        shown = tree;
+      }
+      void send("setPicking", [enabled]);
+    },
     setRecording: (enabled) => void send("setRecording", [enabled]),
   };
 
   const actions = remoteActions(send);
 
-  const source: DevtoolsSource = {
+  const source = remoteSource(send, subscribe, {
     consoleEntries: () => consoleEntries,
-    subscribeConsole: subscribe,
-    recording: () => recording ?? getObservationRecording(),
-    subscribeRecording: subscribe,
+    recording: () => recording,
     layout: () => layoutValue,
-    layoutOutlines: false,
-    close: () => void send("closed", []).then(() => run("app.quit")),
-  };
+  });
 
   startBridgeLoops(bridge, readSnapshot);
   void readSnapshot();

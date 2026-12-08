@@ -137,6 +137,10 @@ function addImport(ctx: CompileContext, source: string, name: string): void {
 }
 
 function appendChildCall(ctx: CompileContext, el: string, value: string): string {
+  if (ctx.profile === "debug") {
+    addImport(ctx, DEBUG_RUNTIME, "observeAppendChild");
+    return `observeAppendChild(${el}, ${value})`;
+  }
   addImport(ctx, RUNTIME_MODULE, "appendChild");
   return `appendChild(${el}, ${value})`;
 }
@@ -252,11 +256,22 @@ function applyProp(ctx: CompileContext, expression: string, attribute: AstNode):
   return `${expression}.${method}(${renderRaw(ctx, value)})`;
 }
 
+function attachCall(
+  ctx: CompileContext,
+  expression: string,
+  method: "child" | "children",
+  value: string,
+): string {
+  if (ctx.profile !== "debug") return `${expression}.${method}(${value})`;
+  addImport(ctx, DEBUG_RUNTIME, "observeNativeBuilderMethod");
+  return `observeNativeBuilderMethod(${expression}, "${method}").${method}(${value})`;
+}
+
 function applyFragmentChild(ctx: CompileContext, expression: string, fragment: AstNode): string {
   const fragmentValue = fragmentArray(ctx, fragment);
   return fragmentValue.dynamic
     ? appendChildCall(ctx, expression, fragmentValue.value)
-    : `${expression}.children(${fragmentValue.value})`;
+    : attachCall(ctx, expression, "children", fragmentValue.value);
 }
 
 function applyChildren(ctx: CompileContext, expression: string, children: AstNode[]): string {
@@ -270,7 +285,8 @@ function applyChild(ctx: CompileContext, expression: string, child: AstNode): st
     const text = jsxText(child.value as string);
     return text ? `${expression}.child(${JSON.stringify(text)})` : expression;
   }
-  if (child.type === "JSXElement") return `${expression}.child(${renderElement(ctx, child)})`;
+  if (child.type === "JSXElement")
+    return attachCall(ctx, expression, "child", renderElement(ctx, child));
   if (child.type === "JSXFragment") return applyFragmentChild(ctx, expression, child);
   if (child.type === "JSXSpreadChild")
     return appendChildCall(ctx, expression, renderRaw(ctx, child.expression as AstNode));
@@ -284,7 +300,8 @@ function applyExpressionChild(
   inner: AstNode,
   start: number,
 ): string {
-  if (inner.type === "JSXElement") return `${expression}.child(${renderElement(ctx, inner)})`;
+  if (inner.type === "JSXElement")
+    return attachCall(ctx, expression, "child", renderElement(ctx, inner));
   if (inner.type === "JSXFragment") return applyFragmentChild(ctx, expression, inner);
   if (isUndefined(inner) || isNull(inner)) return expression;
   if (inner.type === "Literal") {
@@ -294,9 +311,9 @@ function applyExpressionChild(
   if (inner.type === "ArrayExpression") {
     if (childNodes(inner.elements).length === 1)
       report(ctx, "R3", start, "single-element array child; pass the element directly instead");
-    return `${expression}.children(${renderArray(ctx, inner)})`;
+    return attachCall(ctx, expression, "children", renderArray(ctx, inner));
   }
-  if (isArrayProducer(inner)) return `${expression}.children(${renderRaw(ctx, inner)})`;
+  if (isArrayProducer(inner)) return attachCall(ctx, expression, "children", renderRaw(ctx, inner));
   return appendChildCall(ctx, expression, renderRaw(ctx, inner));
 }
 

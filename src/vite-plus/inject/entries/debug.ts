@@ -1,4 +1,13 @@
-import type { AsyncContext, Context, MouseButtonEvent, MouseMoveEvent, Task, View } from "gpui-kit";
+import type {
+  AsyncContext,
+  Context,
+  MouseButtonEvent,
+  MouseMoveEvent,
+  NativeElement,
+  Task,
+  View,
+} from "gpui-kit";
+import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime";
 import { appHome, props as hostProps } from "herdr";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
 import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
@@ -21,8 +30,14 @@ import {
 import { DEVTOOLS__LAYOUT_OUTLINE_ID } from "@/config/definitions/ui-ids/devtools-ids";
 import type { CoreRoleView } from "@/ui/runtime/native-orca";
 import { registerHeaderCommand } from "@/ui/regions/header/header-commands";
-import NativeDevtools, { layoutOutline } from "@/vite-plus/inject/devtools/native-devtools";
-import { openDevtoolsWindow } from "@/vite-plus/inject/devtools/devtools-window";
+import NativeDevtools, {
+  layoutOutline,
+  type DevtoolsPick,
+} from "@/vite-plus/inject/devtools/native-devtools";
+import {
+  openDevtoolsWindow,
+  resumeDevtoolsWindow,
+} from "@/vite-plus/inject/devtools/devtools-window";
 import { addBridgeContext, removeBridgeContext } from "@/vite-plus/inject/devtools/devtools-bridge";
 import {
   connectRemoteDevtools,
@@ -535,6 +550,7 @@ export const devtoolsActions = Object.freeze({
   highlight: highlightDevtoolsSelection,
   clearHighlights: clearDevtoolsHighlights,
   outlineLayout: outlineDevtoolsLayout,
+  lastPick: () => lastPick,
 });
 
 export function observeComponent<T>(name: string, sourceId: string, value: T): T {
@@ -578,10 +594,16 @@ function observePicking(builder: object, reference: ComponentTreeNodeReference):
     Reflect.apply(listenMouseDown, builder, ["left", pinOnClick(reference)]);
 }
 
+let lastPick: DevtoolsPick | undefined;
+
 function pinOnClick(reference: ComponentTreeNodeReference) {
   return (_event: MouseButtonEvent, cx: Context): void => {
-    debugComponentTree.pinHover(reference);
     cx.stop_propagation();
+    if (!debugComponentTree.isPicking()) return;
+    lastPick = { seq: (lastPick?.seq ?? 0) + 1, reference };
+    debugComponentTree.setPicking(false);
+    highlightDevtoolsSelection(reference);
+    refreshDevtoolsTargets();
   };
 }
 
@@ -710,6 +732,12 @@ export function observeNativeBuilderMethod(builder: unknown, method: AttachmentM
   return new ObservedAttachment(builder, method);
 }
 
+export function observeAppendChild(el: NativeElement, value: unknown): NativeElement {
+  if (value === null || value === undefined || typeof value === "boolean") return el;
+  const method = Array.isArray(value) ? "children" : "child";
+  return appendChild(observeNativeBuilderMethod(el, method) as NativeElement, value);
+}
+
 export function observeNativeBuilderId<T extends object>(
   builder: T,
 ): { id(semanticId: unknown): T };
@@ -744,6 +772,7 @@ export function openNativeDevtools(): void {
 }
 
 registerHeaderCommand("devtools", openNativeDevtools);
+void resumeDevtoolsWindow(debugComponentTree, devtoolsActions);
 
 function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
   const outlined = withLayoutOutline(runtimeInstanceId, root);
