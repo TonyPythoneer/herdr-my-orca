@@ -303,6 +303,235 @@ function monoFamily(): string {
   return (settings()?.font_family ?? DEFAULT_MONO_FONT) as string;
 }
 
+function taskEnabledSwitch(
+  id: string,
+  enabled: boolean,
+  t: TasksTheme,
+  action: Action,
+  { heightPx = TASKS__TOGGLE_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  const label = enabled ? TURN_OFF : TURN_ON;
+  return (
+    <div
+      id={id}
+      h={heightPx}
+      px={TASKS__TOGGLE_PX_PX}
+      flex_none
+      flex
+      items_center
+      rounded={TASKS__TOGGLE_BORDER_RADIUS_PX}
+      cursor_pointer
+      bg={enabled ? t.accent : t.raised}
+      text_color={enabled ? t.accent_foreground : t.muted}
+      text_size={TASKS__TOGGLE_TEXT_SIZE_PX}
+      font_medium
+      role="switch"
+      checked={enabled}
+      accessibility_label={label}
+      tooltip={label}
+      on_click={action}
+    >
+      {enabled ? "On" : "Off"}
+    </div>
+  );
+}
+
+function taskNoFiveHourLimitBadge(
+  t: TasksTheme,
+  { heightPx = TASKS__BADGE_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <div
+      h={heightPx}
+      px={TASKS__BADGE_PX_PX}
+      flex_none
+      flex
+      items_center
+      rounded={TASKS__BADGE_BORDER_RADIUS_PX}
+      border_1
+      border_color={t.border}
+      text_size={TASKS__BADGE_TEXT_SIZE_PX}
+      text_color={t.dim}
+    >
+      {NO_FIVE_HOUR_LIMIT_BADGE}
+    </div>
+  );
+}
+
+function taskAgentLogoIcon(
+  agent: keyof typeof TASK_AGENT_LOGO_ICON_PATHS,
+  t: TasksTheme,
+  { sizePx = TASKS__ICON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg path={TASK_AGENT_LOGO_ICON_PATHS[agent]} size={sizePx} flex_none text_color={t.muted} />
+  );
+}
+
+function taskScheduleIcon(
+  t: TasksTheme,
+  { sizePx = TASKS__ICON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return <svg path={CLOCK_ICON_PATH} size={sizePx} flex_none text_color={t.muted} />;
+}
+
+function sectionHead(
+  title: string,
+  t: TasksTheme,
+  note: string | null,
+  extra: NativeElement | null,
+): NativeElement {
+  return (
+    <h_flex w_full items_center gap={TASKS__SECTION_GAP_PX}>
+      <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} font_semibold text_color={t.dim}>
+        {title}
+      </div>
+      {note ? (
+        <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} text_color={t.dim}>
+          {note}
+        </div>
+      ) : null}
+      <div flex_1 />
+      {extra}
+    </h_flex>
+  );
+}
+
+type PageHeaderSizes = { maxWidthPx?: number; backIconSizePx?: number; backButtonSizePx?: number };
+
+function pageHeader(
+  t: TasksTheme,
+  addButton: NativeElement,
+  {
+    maxWidthPx = TASKS__HEADER_MAX_WIDTH_PX,
+    backIconSizePx = TASKS__BACK_ICON_SIZE_PX,
+    backButtonSizePx = TASKS__BACK_BUTTON_SIZE_PX,
+  }: PageHeaderSizes = {},
+): NativeElement {
+  return (
+    <h_flex
+      w_full
+      max_w={maxWidthPx}
+      mx_auto
+      px={TASKS__HEADER_PX_PX}
+      pt={TASKS__HEADER_PT_PX}
+      pb={TASKS__HEADER_PB_PX}
+      items_center
+      gap={TASKS__HEADER_GAP_PX}
+    >
+      <IconButton
+        id={TASKS__BACK_BUTTON_ID}
+        label="Back to terminals"
+        icon={<svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={backIconSizePx} />}
+        t={t}
+        size={backButtonSizePx}
+        radius={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
+        tooltip="Back to terminals"
+        onActivate={() =>
+          run(HERDR__COMMAND_ID.layoutSelect, {
+            stack: LAYOUT__MAIN_CONTENT_ID,
+            child: LAYOUT__TERMINAL_PAGE_ID,
+          })
+        }
+      />
+      <div text_size={TASKS__HEADER_TITLE_TEXT_SIZE_PX} font_semibold text_color={t.foreground}>
+        Task management
+      </div>
+      <div flex_1 />
+      {addButton}
+    </h_flex>
+  );
+}
+
+type ResetCardSizes = { providerColWidthPx?: number; windowColWidthPx?: number };
+
+function resetRow(
+  provider: TaskProvider,
+  now: number,
+  t: TasksTheme,
+  {
+    providerColWidthPx = TASKS__RESET_PROVIDER_COL_W_PX,
+    windowColWidthPx = TASKS__RESET_WINDOW_COL_W_PX,
+  }: ResetCardSizes = {},
+): NativeElement {
+  const entry: Partial<ProviderResets> = sharedResets()[provider] ?? {};
+  const noFiveHourLimit = entry.metered5h === false;
+  const at = typeof entry.h5 === "number" && entry.h5 > now ? entry.h5 : null;
+  return (
+    <h_flex
+      id={`${TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX}${provider}`}
+      w_full
+      items_center
+      gap={TASKS__RESET_ROW_GAP_PX}
+    >
+      <div
+        w={providerColWidthPx}
+        flex_none
+        text_size={TASKS__RESET_TEXT_SIZE_PX}
+        text_color={t.muted}
+      >
+        {providerLabel(provider)}
+      </div>
+      <div w={windowColWidthPx} flex_none text_size={TASKS__RESET_TEXT_SIZE_PX} text_color={t.dim}>
+        {windowLabel(FIVE_HOUR)}
+      </div>
+      <div
+        flex_1
+        min_w={0}
+        text_size={TASKS__RESET_TIME_TEXT_SIZE_PX}
+        text_color={at ? t.foreground : t.dim}
+      >
+        {resetText(noFiveHourLimit, at, now)}
+      </div>
+    </h_flex>
+  );
+}
+
+function resetCard(t: TasksTheme): NativeElement {
+  const now = Date.now();
+  return (
+    <v_flex w_full gap={TASKS__RESET_GAP_PX}>
+      {sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null)}
+      <v_flex
+        w_full
+        p={TASKS__RESET_ROWS_PADDING_PX}
+        gap={TASKS__RESET_ROWS_GAP_PX}
+        rounded={TASKS__RESET_ROWS_BORDER_RADIUS_PX}
+        border_1
+        border_color={t.border}
+        bg={t.surface}
+      >
+        {PROVIDERS.map((provider) => resetRow(provider, now, t))}
+      </v_flex>
+    </v_flex>
+  );
+}
+
+function pageCard(
+  t: TasksTheme,
+  resets: NativeElement | false,
+  tasks: NativeElement,
+  { maxWidthPx = TASKS__CARD_MAX_WIDTH_PX }: { maxWidthPx?: number } = {},
+): NativeElement {
+  return (
+    <v_flex
+      w_full
+      max_w={maxWidthPx}
+      mx_auto
+      px={TASKS__CARD_PX_PX}
+      pb={TASKS__CARD_PB_PX}
+      gap={TASKS__CARD_GAP_PX}
+    >
+      <div text_size={TASKS__INTRO_TEXT_SIZE_PX} text_color={t.dim}>
+        Schedules run while Herdr is open. Times are local; the last run of each task is kept by
+        Herdr.
+      </div>
+      {resets}
+      {tasks}
+    </v_flex>
+  );
+}
+
 export default class Tasks {
   timers: HostTask[] = [];
   editing = false;
@@ -418,89 +647,6 @@ export default class Tasks {
     );
   }
 
-  taskEnabledSwitch(id: string, enabled: boolean, t: TasksTheme, action: Action): NativeElement {
-    const label = enabled ? TURN_OFF : TURN_ON;
-    return (
-      <div
-        id={id}
-        h={TASKS__TOGGLE_HEIGHT_PX}
-        px={TASKS__TOGGLE_PX_PX}
-        flex_none
-        flex
-        items_center
-        rounded={TASKS__TOGGLE_BORDER_RADIUS_PX}
-        cursor_pointer
-        bg={enabled ? t.accent : t.raised}
-        text_color={enabled ? t.accent_foreground : t.muted}
-        text_size={TASKS__TOGGLE_TEXT_SIZE_PX}
-        font_medium
-        role="switch"
-        checked={enabled}
-        accessibility_label={label}
-        tooltip={label}
-        on_click={action}
-      >
-        {enabled ? "On" : "Off"}
-      </div>
-    );
-  }
-
-  taskNoFiveHourLimitBadge(t: TasksTheme): NativeElement {
-    return (
-      <div
-        h={TASKS__BADGE_HEIGHT_PX}
-        px={TASKS__BADGE_PX_PX}
-        flex_none
-        flex
-        items_center
-        rounded={TASKS__BADGE_BORDER_RADIUS_PX}
-        border_1
-        border_color={t.border}
-        text_size={TASKS__BADGE_TEXT_SIZE_PX}
-        text_color={t.dim}
-      >
-        {NO_FIVE_HOUR_LIMIT_BADGE}
-      </div>
-    );
-  }
-
-  taskAgentLogoIcon(agent: keyof typeof TASK_AGENT_LOGO_ICON_PATHS, t: TasksTheme): NativeElement {
-    return (
-      <svg
-        path={TASK_AGENT_LOGO_ICON_PATHS[agent]}
-        size={TASKS__ICON_SIZE_PX}
-        flex_none
-        text_color={t.muted}
-      />
-    );
-  }
-
-  taskScheduleIcon(t: TasksTheme): NativeElement {
-    return <svg path={CLOCK_ICON_PATH} size={TASKS__ICON_SIZE_PX} flex_none text_color={t.muted} />;
-  }
-
-  sectionHead(
-    title: string,
-    t: TasksTheme,
-    note: string | null,
-    extra: NativeElement | null,
-  ): NativeElement {
-    return (
-      <h_flex w_full items_center gap={TASKS__SECTION_GAP_PX}>
-        <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} font_semibold text_color={t.dim}>
-          {title}
-        </div>
-        {note ? (
-          <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} text_color={t.dim}>
-            {note}
-          </div>
-        ) : null}
-        <div flex_1 />
-        {extra}
-      </h_flex>
-    );
-  }
-
   render() {
     const t = tasksTheme();
     return (
@@ -512,73 +658,21 @@ export default class Tasks {
         bg={t.background}
         text_size={TASKS__PAGE_TEXT_SIZE_PX}
       >
-        {this.pageHeader(t)}
+        {pageHeader(
+          t,
+          this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) =>
+            eventCx.spawn((taskCx) => this.add(taskCx)),
+          ),
+        )}
         <v_flex id={TASKS__PAGE_CONTENT_ID} w_full min_h={0} flex_1 overflow_y_scrollbar>
-          <v_flex
-            w_full
-            max_w={TASKS__CARD_MAX_WIDTH_PX}
-            mx_auto
-            px={TASKS__CARD_PX_PX}
-            pb={TASKS__CARD_PB_PX}
-            gap={TASKS__CARD_GAP_PX}
-          >
-            <div text_size={TASKS__INTRO_TEXT_SIZE_PX} text_color={t.dim}>
-              Schedules run while Herdr is open. Times are local; the last run of each task is kept
-              by Herdr.
-            </div>
-            {!this.editing && this.resetCard(t)}
-            {this.taskSection(t)}
-          </v_flex>
+          {pageCard(t, !this.editing && resetCard(t), this.taskSection(t))}
         </v_flex>
       </v_flex>
     );
   }
 
-  pageHeader(t: TasksTheme): NativeElement {
-    return (
-      <h_flex
-        w_full
-        max_w={TASKS__HEADER_MAX_WIDTH_PX}
-        mx_auto
-        px={TASKS__HEADER_PX_PX}
-        pt={TASKS__HEADER_PT_PX}
-        pb={TASKS__HEADER_PB_PX}
-        items_center
-        gap={TASKS__HEADER_GAP_PX}
-      >
-        <IconButton
-          id={TASKS__BACK_BUTTON_ID}
-          label="Back to terminals"
-          icon={
-            <svg
-              path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG}
-              size={TASKS__BACK_ICON_SIZE_PX}
-            />
-          }
-          t={t}
-          size={TASKS__BACK_BUTTON_SIZE_PX}
-          radius={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
-          tooltip="Back to terminals"
-          onActivate={() =>
-            run(HERDR__COMMAND_ID.layoutSelect, {
-              stack: LAYOUT__MAIN_CONTENT_ID,
-              child: LAYOUT__TERMINAL_PAGE_ID,
-            })
-          }
-        />
-        <div text_size={TASKS__HEADER_TITLE_TEXT_SIZE_PX} font_semibold text_color={t.foreground}>
-          Task management
-        </div>
-        <div flex_1 />
-        {this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) =>
-          eventCx.spawn((taskCx) => this.add(taskCx)),
-        )}
-      </h_flex>
-    );
-  }
-
   tasksHead(t: TasksTheme, count: string): NativeElement {
-    return this.sectionHead(
+    return sectionHead(
       "TASKS",
       t,
       count,
@@ -655,71 +749,11 @@ export default class Tasks {
     );
   }
 
-  resetCard(t: TasksTheme): NativeElement {
-    const now = Date.now();
-    const row = (provider: TaskProvider): NativeElement => {
-      const entry: Partial<ProviderResets> = sharedResets()[provider] ?? {};
-      const noFiveHourLimit = entry.metered5h === false;
-      const at = typeof entry.h5 === "number" && entry.h5 > now ? entry.h5 : null;
-      return (
-        <h_flex
-          id={`${TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX}${provider}`}
-          w_full
-          items_center
-          gap={TASKS__RESET_ROW_GAP_PX}
-        >
-          <div
-            w={TASKS__RESET_PROVIDER_COL_W_PX}
-            flex_none
-            text_size={TASKS__RESET_TEXT_SIZE_PX}
-            text_color={t.muted}
-          >
-            {providerLabel(provider)}
-          </div>
-          <div
-            w={TASKS__RESET_WINDOW_COL_W_PX}
-            flex_none
-            text_size={TASKS__RESET_TEXT_SIZE_PX}
-            text_color={t.dim}
-          >
-            {windowLabel(FIVE_HOUR)}
-          </div>
-          <div
-            flex_1
-            min_w={0}
-            text_size={TASKS__RESET_TIME_TEXT_SIZE_PX}
-            text_color={at ? t.foreground : t.dim}
-          >
-            {resetText(noFiveHourLimit, at, now)}
-          </div>
-        </h_flex>
-      );
-    };
-    return (
-      <v_flex w_full gap={TASKS__RESET_GAP_PX}>
-        {this.sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null)}
-        <v_flex
-          w_full
-          p={TASKS__RESET_ROWS_PADDING_PX}
-          gap={TASKS__RESET_ROWS_GAP_PX}
-          rounded={TASKS__RESET_ROWS_BORDER_RADIUS_PX}
-          border_1
-          border_color={t.border}
-          bg={t.surface}
-        >
-          {PROVIDERS.map((provider) => row(provider))}
-        </v_flex>
-      </v_flex>
-    );
-  }
-
   taskCard(task: Task, t: TasksTheme): NativeElement {
     const live = sharedTaskState()[task.id] ?? {};
     const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
     const agent = String(task.agent);
-    const icon = hasTaskAgentLogoIcon(agent)
-      ? this.taskAgentLogoIcon(agent, t)
-      : this.taskScheduleIcon(t);
+    const icon = hasTaskAgentLogoIcon(agent) ? taskAgentLogoIcon(agent, t) : taskScheduleIcon(t);
     const opacity = noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1;
     return (
       <v_flex
@@ -783,8 +817,8 @@ export default class Tasks {
             {task.name}
           </div>
           {noFiveHourLimit
-            ? this.taskNoFiveHourLimitBadge(t)
-            : this.taskEnabledSwitch(
+            ? taskNoFiveHourLimitBadge(t)
+            : taskEnabledSwitch(
                 `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`,
                 task.enabled,
                 t,

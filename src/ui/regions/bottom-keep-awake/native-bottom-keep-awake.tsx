@@ -41,6 +41,112 @@ import {
   tooltipLabel,
 } from "@/ui/regions/bottom-keep-awake/keep-awake-copy";
 
+function triggerIcon({
+  iconSizePx = UI.KEEP_AWAKE__ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}): NativeElement {
+  return <svg path={PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG} size={iconSizePx} flex_none />;
+}
+
+type KeepAwakeMenuSizes = { menuWidthPx?: number; dividerHeightPx?: number };
+
+function keepAwakeMenu(
+  t: ReturnType<typeof theme>,
+  details: string,
+  rows: NativeElement[],
+  { menuWidthPx = UI.KEEP_AWAKE__MENU_WIDTH_PX, dividerHeightPx = 1 }: KeepAwakeMenuSizes = {},
+): NativeElement {
+  const muted = themeColor(t.muted);
+  return (
+    <v_flex
+      id={BOTTOM_KEEP_AWAKE__MENU_ID}
+      w={menuWidthPx}
+      p={UI.KEEP_AWAKE__MENU_PADDING_PX}
+      bg={themeColor(t.popover)}
+      text_color={themeColor(t.foreground)}
+      border_1
+      border_color={themeColor(t.border)}
+      rounded={UI.KEEP_AWAKE__MENU_RADIUS_PX}
+      shadow_lg
+    >
+      <h_flex
+        items_center
+        justify_between
+        gap={UI.KEEP_AWAKE__LABEL_GAP_PX}
+        px={UI.KEEP_AWAKE__ROW_PADDING_X_PX}
+        pt={UI.KEEP_AWAKE__LABEL_PADDING_TOP_PX}
+        pb={UI.KEEP_AWAKE__LABEL_PADDING_BOTTOM_PX}
+        text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX}
+        text_color={muted}
+      >
+        <div font_semibold>{COPY.title}</div>
+        <div>{details}</div>
+      </h_flex>
+      <div
+        h={dividerHeightPx}
+        mx={-UI.KEEP_AWAKE__MENU_PADDING_PX}
+        my={UI.KEEP_AWAKE__MENU_PADDING_PX}
+        bg={themeColor(t.border)}
+      />
+      <v_flex id={BOTTOM_KEEP_AWAKE__TOGGLE_ID} role="radio_group" accessibility_label={COPY.title}>
+        {rows}
+      </v_flex>
+    </v_flex>
+  );
+}
+
+type ModeRowSizes = { indicatorLeftPx?: number; indicatorBoxPx?: number; dotSizePx?: number };
+
+type ModeOption = { mode: KeepAwakeMode; label: string; description: string; checked: boolean };
+
+function modeRow(
+  { mode, label, description, checked }: ModeOption,
+  onChoose: (mode: KeepAwakeMode) => void,
+  {
+    indicatorLeftPx = UI.KEEP_AWAKE__RADIO_INDICATOR_LEFT_PX,
+    indicatorBoxPx = UI.KEEP_AWAKE__RADIO_INDICATOR_BOX_PX,
+    dotSizePx = UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX,
+  }: ModeRowSizes = {},
+): NativeElement {
+  const t = theme();
+  return (
+    <h_flex
+      id={`${BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX}${mode}`}
+      relative
+      items_center
+      pl={UI.KEEP_AWAKE__RADIO_INSET_PX}
+      pr={UI.KEEP_AWAKE__ROW_PADDING_X_PX}
+      py={UI.KEEP_AWAKE__RADIO_PADDING_Y_PX}
+      rounded_md
+      text_size={UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX}
+      role="radio_button"
+      checked={checked}
+      accessibility_label={`${label}, ${description}`}
+      tab_index={0}
+      cursor_pointer
+      hover={(style) => style.bg(themeColor(t.hover))}
+      focus={(style) => style.bg(themeColor(t.hover))}
+      on_click={() => onChoose(mode)}
+      on_key_down={(event, cx) => {
+        if (event.key !== "enter" && event.key !== "space") return;
+        cx.stop_propagation();
+        onChoose(mode);
+      }}
+    >
+      {checked && (
+        <h_flex absolute left={indicatorLeftPx} size={indicatorBoxPx} items_center justify_center>
+          <div size={dotSizePx} rounded_full bg={themeColor(t.foreground)} />
+        </h_flex>
+      )}
+      <v_flex>
+        <div>{label}</div>
+        <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={themeColor(t.muted)}>
+          {description}
+        </div>
+      </v_flex>
+    </h_flex>
+  );
+}
+
 export default class BottomKeepAwake {
   private menu: string | undefined;
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;
@@ -130,13 +236,7 @@ export default class BottomKeepAwake {
       })
       .on_click(() => this.openMenu(this.pointer?.bounds))
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
-      .child(
-        <svg
-          path={PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG}
-          size={UI.KEEP_AWAKE__ICON_SIZE_PX}
-          flex_none
-        />,
-      );
+      .child(triggerIcon());
     return this.fit.render(
       <h_flex items_center on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}>
         {hoverTooltip(trigger, tooltipLabel(status), {
@@ -169,49 +269,15 @@ export default class BottomKeepAwake {
       ["agent", COPY.agent, COPY.agentDescription],
       ["off", COPY.off, COPY.offDescription],
     ];
-    const muted = themeColor(t.muted);
     return footerPanelFrame(
       this.menu!,
-      <v_flex
-        id={BOTTOM_KEEP_AWAKE__MENU_ID}
-        w={UI.KEEP_AWAKE__MENU_WIDTH_PX}
-        p={UI.KEEP_AWAKE__MENU_PADDING_PX}
-        bg={themeColor(t.popover)}
-        text_color={themeColor(t.foreground)}
-        border_1
-        border_color={themeColor(t.border)}
-        rounded={UI.KEEP_AWAKE__MENU_RADIUS_PX}
-        shadow_lg
-      >
-        <h_flex
-          items_center
-          justify_between
-          gap={UI.KEEP_AWAKE__LABEL_GAP_PX}
-          px={UI.KEEP_AWAKE__ROW_PADDING_X_PX}
-          pt={UI.KEEP_AWAKE__LABEL_PADDING_TOP_PX}
-          pb={UI.KEEP_AWAKE__LABEL_PADDING_BOTTOM_PX}
-          text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX}
-          text_color={muted}
-        >
-          <div font_semibold>{COPY.title}</div>
-          <div>{details}</div>
-        </h_flex>
-        <div
-          h={1}
-          mx={-UI.KEEP_AWAKE__MENU_PADDING_PX}
-          my={UI.KEEP_AWAKE__MENU_PADDING_PX}
-          bg={themeColor(t.border)}
-        />
-        <v_flex
-          id={BOTTOM_KEEP_AWAKE__TOGGLE_ID}
-          role="radio_group"
-          accessibility_label={COPY.title}
-        >
-          {options.map(([mode, label, description]) =>
-            this.modeRow(mode, label, description, status.mode === mode),
-          )}
-        </v_flex>
-      </v_flex>,
+      keepAwakeMenu(
+        t,
+        details,
+        options.map(([mode, label, description]) =>
+          this.modeRow(mode, label, description, status.mode === mode),
+        ),
+      ),
     );
   }
 
@@ -221,54 +287,7 @@ export default class BottomKeepAwake {
     description: string,
     checked: boolean,
   ): NativeElement {
-    const t = theme();
-    return (
-      <h_flex
-        id={`${BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX}${mode}`}
-        relative
-        items_center
-        pl={UI.KEEP_AWAKE__RADIO_INSET_PX}
-        pr={UI.KEEP_AWAKE__ROW_PADDING_X_PX}
-        py={UI.KEEP_AWAKE__RADIO_PADDING_Y_PX}
-        rounded_md
-        text_size={UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX}
-        role="radio_button"
-        checked={checked}
-        accessibility_label={`${label}, ${description}`}
-        tab_index={0}
-        cursor_pointer
-        hover={(style) => style.bg(themeColor(t.hover))}
-        focus={(style) => style.bg(themeColor(t.hover))}
-        on_click={() => this.choose(mode)}
-        on_key_down={(event, cx) => {
-          if (event.key !== "enter" && event.key !== "space") return;
-          cx.stop_propagation();
-          this.choose(mode);
-        }}
-      >
-        {checked && (
-          <h_flex
-            absolute
-            left={UI.KEEP_AWAKE__RADIO_INDICATOR_LEFT_PX}
-            size={UI.KEEP_AWAKE__RADIO_INDICATOR_BOX_PX}
-            items_center
-            justify_center
-          >
-            <div
-              size={UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX}
-              rounded_full
-              bg={themeColor(t.foreground)}
-            />
-          </h_flex>
-        )}
-        <v_flex>
-          <div>{label}</div>
-          <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={themeColor(t.muted)}>
-            {description}
-          </div>
-        </v_flex>
-      </h_flex>
-    );
+    return modeRow({ mode, label, description, checked }, (chosen) => this.choose(chosen));
   }
 
   private choose(mode: KeepAwakeMode): void {

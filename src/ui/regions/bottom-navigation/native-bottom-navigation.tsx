@@ -225,6 +225,15 @@ function navButton(
   );
 }
 
+type DividerSizes = { widthPx?: number; heightPx?: number };
+
+function divider(
+  t: BottomNavigationTheme,
+  { widthPx = 1, heightPx = BOTTOM_NAVIGATION__DIVIDER_PX }: DividerSizes = {},
+): NativeElement {
+  return <div w={widthPx} h={heightPx} flex_none bg={tint(themeColor(t.muted), 0.5)} />;
+}
+
 export default class BottomNavigation {
   private stopTaskRunner: (() => void) | undefined;
 
@@ -252,19 +261,13 @@ export default class BottomNavigation {
     this.stopTaskRunner = undefined;
   }
 
-  private divider(t: BottomNavigationTheme): NativeElement {
-    return (
-      <div w={1} h={BOTTOM_NAVIGATION__DIVIDER_PX} flex_none bg={tint(themeColor(t.muted), 0.5)} />
-    );
-  }
-
   private navigationButtons(t: BottomNavigationTheme, page: string | null): NativeElement {
     return (
       <h_flex flex_1 items_center justify_end gap={BOTTOM_NAVIGATION__SPACE_PX}>
         {NAV_BUTTONS.map((button) =>
           navButton(t, button, this.arrows.get(button.id) ?? new HoverTooltipArrow(), page),
         )}
-        {this.divider(t)}
+        {divider(t)}
       </h_flex>
     );
   }

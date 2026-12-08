@@ -172,6 +172,149 @@ function detailX({
   return Math.max(margin, Math.min(left, viewportWidth - margin - width));
 }
 
+function segmentedControl(
+  selected: string,
+  options: Array<[id: string, label: string, tooltip: string, value: string]>,
+  stateKey: string,
+  { heightPx = RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  const t = theme();
+  const choose = (value: string, cx: Cx) => {
+    if (value === selected) return;
+    setShared(stateKey, value);
+    cx.notify();
+  };
+  return (
+    <h_flex w_full>
+      {options.map(([id, label, tooltip, value]) => (
+        <Button
+          id={id}
+          w="50%"
+          min_w={0}
+          h={heightPx}
+          rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
+          role="radio_button"
+          checked={selected === value}
+          accessibility_label={label}
+          tooltip={tooltip}
+          flex
+          items_center
+          justify_center
+          font_medium
+          text_size={12}
+          text_color={themeColor(selected === value ? t.foreground : t.muted)}
+          bg={selected === value ? themeColor(t.selected ?? t.hover) : undefined}
+          hover={(style) => style.text_color(themeColor(t.foreground))}
+          cursor_pointer
+          on_click={(_event, cx) => choose(value, cx)}
+          on_key_down={(event, cx) => {
+            const values = options.map((option) => option[3]);
+            switch (event.key) {
+              case "home":
+                choose(values[0], cx);
+                break;
+              case "end":
+                choose(values[values.length - 1], cx);
+                break;
+              case "arrowleft":
+              case "arrowright":
+              case "arrowup":
+              case "arrowdown":
+                choose(values.find((candidate) => candidate !== selected) ?? selected, cx);
+                break;
+            }
+          }}
+        >
+          {label}
+        </Button>
+      ))}
+    </h_flex>
+  );
+}
+
+function compactValue(
+  text: string,
+  { widthPx = RosterUI.USAGE_ROSTER__COMPACT_VALUE_WIDTH_PX }: { widthPx?: number } = {},
+): NativeElement {
+  return (
+    <div w={widthPx} text_right font_medium text_size={12}>
+      {text}
+    </div>
+  );
+}
+
+function providerFrame(
+  model: UsageRowModel,
+  raw: ReturnType<typeof theme>,
+  { sizePx = RosterUI.USAGE_ROSTER__PROVIDER_ICON_FRAME_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <div
+      size={sizePx}
+      flex_none
+      flex
+      items_center
+      justify_center
+      rounded={RosterUI.USAGE_ROSTER__PROVIDER_FRAME_RADIUS_PX}
+      bg={themeColor(raw.raised)}
+      border_1
+      border_color={themeColor(raw.border)}
+    >
+      {providerLogoIcon(
+        { muted: themeColor(raw.muted) },
+        model.reading.provider,
+        PROVIDER_LOGO_ICON__SIZE_PX,
+      )}
+    </div>
+  );
+}
+
+function detailChevron(
+  raw: ReturnType<typeof theme>,
+  { sizePx = 14 }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg
+      path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG}
+      size={sizePx}
+      text_color={themeColor(raw.muted)}
+    />
+  );
+}
+
+type RefreshButtonSizes = { buttonSizePx?: number; iconSizePx?: number };
+
+function refreshButtonView(
+  t: ReturnType<typeof theme>,
+  refresh?: RefreshAction,
+  { buttonSizePx = 20, iconSizePx = 12 }: RefreshButtonSizes = {},
+): NativeElement {
+  return (
+    <Button
+      id={USAGE_ROSTER__REFRESH_BUTTON_ID}
+      tooltip={copy.refreshTooltip}
+      role="menu_item"
+      accessibility_label={copy.refresh}
+      size={buttonSizePx}
+      flex_none
+      flex
+      items_center
+      justify_center
+      cursor_pointer
+      on_click={(_event, cx) => {
+        if (refresh && !refresh.active) refresh.request(cx);
+      }}
+    >
+      <svg
+        path={PRODUCT_ASSET__REFRESH_CW_SVG}
+        size={iconSizePx}
+        text_color={themeColor(t.muted)}
+        spin={refresh?.active === true ? 1000 : undefined}
+      />
+    </Button>
+  );
+}
+
 export class UsagePopover {
   private active = true;
   private rosterBounds: RosterBounds | null = null;
@@ -220,65 +363,6 @@ export class UsagePopover {
         }
       }
     });
-  }
-
-  private segments(
-    selected: string,
-    options: Array<[id: string, label: string, tooltip: string, value: string]>,
-    stateKey: string,
-  ): NativeElement {
-    const t = theme();
-    const choose = (value: string, cx: Cx) => {
-      if (value === selected) return;
-      setShared(stateKey, value);
-      cx.notify();
-    };
-    return (
-      <h_flex w_full>
-        {options.map(([id, label, tooltip, value]) => (
-          <Button
-            id={id}
-            w="50%"
-            min_w={0}
-            h={RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX}
-            rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
-            role="radio_button"
-            checked={selected === value}
-            accessibility_label={label}
-            tooltip={tooltip}
-            flex
-            items_center
-            justify_center
-            font_medium
-            text_size={12}
-            text_color={themeColor(selected === value ? t.foreground : t.muted)}
-            bg={selected === value ? themeColor(t.selected ?? t.hover) : undefined}
-            hover={(style) => style.text_color(themeColor(t.foreground))}
-            cursor_pointer
-            on_click={(_event, cx) => choose(value, cx)}
-            on_key_down={(event, cx) => {
-              const values = options.map((option) => option[3]);
-              switch (event.key) {
-                case "home":
-                  choose(values[0], cx);
-                  break;
-                case "end":
-                  choose(values[values.length - 1], cx);
-                  break;
-                case "arrowleft":
-                case "arrowright":
-                case "arrowup":
-                case "arrowdown":
-                  choose(values.find((candidate) => candidate !== selected) ?? selected, cx);
-                  break;
-              }
-            }}
-          >
-            {label}
-          </Button>
-        ))}
-      </h_flex>
-    );
   }
 
   private primary(bucket: UsageBucket): boolean {
@@ -418,14 +502,7 @@ export class UsagePopover {
           RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX,
           RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
         ),
-        <div
-          w={RosterUI.USAGE_ROSTER__COMPACT_VALUE_WIDTH_PX}
-          text_right
-          font_medium
-          text_size={12}
-        >
-          {shown(model.headline.usedPercent) + "%"}
-        </div>,
+        compactValue(shown(model.headline.usedPercent) + "%"),
       );
       return content;
     }
@@ -506,32 +583,10 @@ export class UsagePopover {
     );
   }
 
-  private rowProviderFrame(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
-    return (
-      <div
-        size={RosterUI.USAGE_ROSTER__PROVIDER_ICON_FRAME_PX}
-        flex_none
-        flex
-        items_center
-        justify_center
-        rounded={RosterUI.USAGE_ROSTER__PROVIDER_FRAME_RADIUS_PX}
-        bg={themeColor(raw.raised)}
-        border_1
-        border_color={themeColor(raw.border)}
-      >
-        {providerLogoIcon(
-          { muted: themeColor(raw.muted) },
-          model.reading.provider,
-          PROVIDER_LOGO_ICON__SIZE_PX,
-        )}
-      </div>
-    );
-  }
-
   private rowHeading(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
     return (
       <h_flex items_center gap={RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX}>
-        {this.rowProviderFrame(model, raw)}
+        {providerFrame(model, raw)}
         {this.rowTitle(model, raw)}
         {model.state?.signIn === true && (
           <div
@@ -568,11 +623,7 @@ export class UsagePopover {
             this.pendingDetail = null;
         }}
       >
-        <svg
-          path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG}
-          size={14}
-          text_color={themeColor(raw.muted)}
-        />
+        {detailChevron(raw)}
       </div>
     );
   }
@@ -834,37 +885,10 @@ export class UsagePopover {
         >
           {copy.allAgents}
         </div>
-        {refresh !== undefined && this.refreshButton(t, refresh)}
+        {refresh !== undefined && refreshButtonView(t, refresh)}
         <div flex_1 />
         {this.displayToggle()}
       </h_flex>
-    );
-  }
-
-  private refreshButton(t: ReturnType<typeof theme>, refresh?: RefreshAction): NativeElement {
-    return (
-      <Button
-        id={USAGE_ROSTER__REFRESH_BUTTON_ID}
-        tooltip={copy.refreshTooltip}
-        role="menu_item"
-        accessibility_label={copy.refresh}
-        size={20}
-        flex_none
-        flex
-        items_center
-        justify_center
-        cursor_pointer
-        on_click={(_event, cx) => {
-          if (refresh && !refresh.active) refresh.request(cx);
-        }}
-      >
-        <svg
-          path={PRODUCT_ASSET__REFRESH_CW_SVG}
-          size={12}
-          text_color={themeColor(t.muted)}
-          spin={refresh?.active === true ? 1000 : undefined}
-        />
-      </Button>
     );
   }
 
@@ -888,7 +912,7 @@ export class UsagePopover {
           border_color={themeColor(t.border)}
           bg={themeColor(t.canvas ?? t.popover)}
         >
-          {this.segments(
+          {segmentedControl(
             selected,
             [
               [USAGE_ROSTER__DENSITY_DETAILED_ID, copy.detailed, copy.detailedTooltip, "detailed"],

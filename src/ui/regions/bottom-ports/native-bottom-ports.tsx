@@ -184,6 +184,299 @@ function buttonTooltip(view: PortSections): string {
   });
 }
 
+function buttonIcon(
+  scanning: boolean,
+  { iconSizePx = BOTTOM_PORTS__BUTTON_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
+  return scanning ? (
+    <svg
+      path={`${ICON}loader-circle.svg`}
+      size={iconSizePx}
+      spin={BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS}
+    />
+  ) : (
+    <svg path={PLUG_ICON} size={iconSizePx} />
+  );
+}
+
+type PortIconButtonSizes = { iconSizePx?: number; buttonSizePx?: number };
+
+type PortIconButtonOptions = {
+  id: string;
+  icon: string;
+  label: string;
+  onActivate: (event: ClickEvent, cx: Context) => void;
+};
+
+function portIconButton(
+  t: PortTheme,
+  { id, icon, label, onActivate }: PortIconButtonOptions,
+  {
+    iconSizePx = BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
+    buttonSizePx = BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+  }: PortIconButtonSizes = {},
+) {
+  return hoverTooltip(
+    <IconButton
+      id={id}
+      label={label}
+      icon={<svg path={`${ICON}${icon}.svg`} size={iconSizePx} flex_none />}
+      t={t}
+      size={buttonSizePx}
+      radius={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
+      onActivate={onActivate}
+    />,
+    label,
+    { offset: 4 },
+  );
+}
+
+type PanelHeaderSizes = { heightPx?: number; titleIconSizePx?: number };
+
+function panelHeader(
+  t: PortTheme,
+  actions: NativeElement,
+  {
+    heightPx = BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
+    titleIconSizePx = BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX,
+  }: PanelHeaderSizes = {},
+) {
+  return (
+    <h_flex
+      w_full
+      h={heightPx}
+      flex_none
+      items_center
+      justify_between
+      gap={BOTTOM_PORTS__PANEL_HEADER_GAP_PX}
+      px={BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX}
+      border_b={1}
+      border_color={t.border}
+    >
+      <h_flex items_center gap={BOTTOM_PORTS__PANEL_TITLE_GAP_PX} min_w={0}>
+        <svg path={PLUG_ICON} size={titleIconSizePx} flex_none text_color={t.muted} />
+        <div
+          min_w={0}
+          truncate
+          text_size={BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX}
+          font_medium
+          text_color={t.foreground}
+        >
+          {COPY.title}
+        </div>
+      </h_flex>
+      {actions}
+    </h_flex>
+  );
+}
+
+function panelHeaderActions(
+  t: PortTheme,
+  view: PortSections,
+  onClose: () => void,
+  {
+    closeButtonSizePx = BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX,
+  }: { closeButtonSizePx?: number } = {},
+) {
+  return (
+    <h_flex flex_none items_center gap={BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX}>
+      <div text_size={BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX} text_color={t.muted}>
+        {fillPortsCopy(COPY.panelCount, {
+          value0: view.workspaceCount,
+          value1: view.externalCount,
+        })}
+      </div>
+      {hoverTooltip(
+        <IconButton
+          id={BOTTOM_PORTS__CLOSE_BUTTON_ID}
+          label={COPY.close}
+          icon="×"
+          t={t}
+          size={closeButtonSizePx}
+          radius={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
+          border={t.border}
+          bg={t.raised}
+          color={t.foreground}
+          textSize={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX}
+          onActivate={onClose}
+        />,
+        COPY.close,
+        { offset: 4 },
+      )}
+    </h_flex>
+  );
+}
+
+type GroupHeaderOptions = { first: boolean; goToWorktreeButton: NativeElement; monoFont: string };
+
+function groupHeader(
+  t: PortTheme,
+  group: PortSections["groups"][number],
+  { first, goToWorktreeButton, monoFont }: GroupHeaderOptions,
+  { heightPx = BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX }: { heightPx?: number } = {},
+) {
+  return (
+    <h_flex
+      w_full
+      h={heightPx}
+      flex_none
+      items_center
+      justify_between
+      gap={BOTTOM_PORTS__PANEL_GROUP_GAP_PX}
+      px={BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX}
+      border_b={1}
+      border_color={fade(t.border, 0.4)}
+      border_t={first ? undefined : 1}
+    >
+      <div
+        min_w={0}
+        truncate
+        text_size={BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX}
+        font_medium
+        text_color={t.foreground}
+      >
+        {group.displayName || COPY.unnamedWorkspace}
+      </div>
+      <h_flex flex_none items_center gap={BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX}>
+        {goToWorktreeButton}
+        <div
+          font_family={monoFont}
+          text_size={BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX}
+          text_color={t.dim}
+        >
+          {String(group.ports.length)}
+        </div>
+      </h_flex>
+    </h_flex>
+  );
+}
+
+type ExternalTriggerSizes = { heightPx?: number; iconSizePx?: number };
+
+type ExternalTriggerOptions = {
+  externalOpen: boolean;
+  monoFont: string;
+  onToggle: (cx: Context) => void;
+};
+
+function externalPortsTrigger(
+  t: PortTheme,
+  view: PortSections,
+  { externalOpen, monoFont, onToggle }: ExternalTriggerOptions,
+  {
+    heightPx = BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+    iconSizePx = BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX,
+  }: ExternalTriggerSizes = {},
+) {
+  const chevron = externalOpen
+    ? `${ICON}chevron-down--files.svg`
+    : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG;
+  return (
+    <h_flex
+      id={PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID}
+      w_full
+      h={heightPx}
+      flex_none
+      items_center
+      gap={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX}
+      px={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX}
+      border_t={1}
+      border_color={fade(t.border, 0.4)}
+      role="button"
+      accessibility_label={COPY.externalPorts}
+      tab_index={0}
+      cursor_pointer
+      hover={(style) => style.bg(t.hover)}
+      on_click={(_event, cx) => onToggle(cx)}
+      on_key_down={(event, cx) => {
+        if (event.key !== "enter" && event.key !== "space") return;
+        onToggle(cx);
+        cx.stop_propagation();
+      }}
+    >
+      <svg path={chevron} size={iconSizePx} flex_none text_color={t.muted} />
+      <div
+        text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX}
+        font_medium
+        text_color={t.muted}
+      >
+        {COPY.externalPorts}
+      </div>
+      <div flex_1 />
+      <div
+        flex_none
+        font_family={monoFont}
+        text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX}
+        text_color={t.dim}
+      >
+        {String(view.externalCount)}
+      </div>
+    </h_flex>
+  );
+}
+
+function portNumberCell(
+  t: PortTheme,
+  port: Port,
+  monoFont: string,
+  { widthPx = BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX }: { widthPx?: number } = {},
+) {
+  return (
+    <div
+      w={widthPx}
+      flex_none
+      pt={BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX}
+      font_family={monoFont}
+      text_size={BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX}
+      font_semibold
+      text_color={t.foreground}
+    >
+      {String(port.port)}
+    </div>
+  );
+}
+
+type PortDetailsOptions = {
+  external: boolean;
+  actions: NativeElement | false;
+  focus?: FocusHandle;
+};
+
+function portDetails(
+  t: PortTheme,
+  port: Port,
+  { external, actions, focus }: PortDetailsOptions,
+  { nameHeightPx = BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX }: { nameHeightPx?: number } = {},
+) {
+  const name = port.processName ?? (port.pid ? `PID ${port.pid}` : COPY.unknownProcess);
+  return (
+    <v_flex flex_1 min_w={0} gap={BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX}>
+      <h_flex relative w_full h={nameHeightPx} items_center>
+        {hoverTooltip(
+          div()
+            .min_w(0)
+            .truncate()
+            .text_size(BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX)
+            .text_color(t.muted)
+            .when(Boolean(focus), (element) => element.track_focus(focus!).tab_index(0))
+            .child(name),
+          name,
+          { offset: 4 },
+        )}
+        {actions}
+      </h_flex>
+      <div
+        min_w={0}
+        truncate
+        text_size={BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX}
+        text_color={t.dim}
+      >
+        {external ? port.kind : addressForPort(port)}
+      </div>
+    </v_flex>
+  );
+}
+
 export default class Ports {
   stopRefresh: (() => void) | undefined;
   private readonly arrow = new HoverTooltipArrow();
@@ -301,19 +594,7 @@ export default class Ports {
         this.pointer = undefined;
         this.openPanel(pointer);
       })
-      .child(
-        this.arrow.anchorTarget(
-          this.scanning ? (
-            <svg
-              path={`${ICON}loader-circle.svg`}
-              size={BOTTOM_PORTS__BUTTON_ICON_SIZE_PX}
-              spin={BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS}
-            />
-          ) : (
-            <svg path={PLUG_ICON} size={BOTTOM_PORTS__BUTTON_ICON_SIZE_PX} />
-          ),
-        ),
-      )
+      .child(this.arrow.anchorTarget(buttonIcon(this.scanning)))
       .child(
         <div
           text_size={BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX}
@@ -371,181 +652,36 @@ export default class Ports {
     label: string,
     onActivate: (event: ClickEvent, cx: Context) => void,
   ) {
-    return hoverTooltip(
-      <IconButton
-        id={id}
-        label={label}
-        icon={
-          <svg path={`${ICON}${icon}.svg`} size={BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX} flex_none />
-        }
-        t={portTheme()}
-        size={BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX}
-        radius={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
-        onActivate={onActivate}
-      />,
-      label,
-      { offset: 4 },
-    );
+    return portIconButton(portTheme(), { id, icon, label, onActivate });
   }
 
   header(t: PortTheme, view: PortSections) {
-    return (
-      <h_flex
-        w_full
-        h={BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX}
-        flex_none
-        items_center
-        justify_between
-        gap={BOTTOM_PORTS__PANEL_HEADER_GAP_PX}
-        px={BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX}
-        border_b={1}
-        border_color={t.border}
-      >
-        <h_flex items_center gap={BOTTOM_PORTS__PANEL_TITLE_GAP_PX} min_w={0}>
-          <svg
-            path={PLUG_ICON}
-            size={BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX}
-            flex_none
-            text_color={t.muted}
-          />
-          <div
-            min_w={0}
-            truncate
-            text_size={BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX}
-            font_medium
-            text_color={t.foreground}
-          >
-            {COPY.title}
-          </div>
-        </h_flex>
-        {this.headerActions(t, view)}
-      </h_flex>
-    );
+    return panelHeader(t, this.headerActions(t, view));
   }
 
   private headerActions(t: PortTheme, view: PortSections) {
-    return (
-      <h_flex flex_none items_center gap={BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX}>
-        <div text_size={BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX} text_color={t.muted}>
-          {fillPortsCopy(COPY.panelCount, {
-            value0: view.workspaceCount,
-            value1: view.externalCount,
-          })}
-        </div>
-        {hoverTooltip(
-          <IconButton
-            id={BOTTOM_PORTS__CLOSE_BUTTON_ID}
-            label={COPY.close}
-            icon="×"
-            t={t}
-            size={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX}
-            radius={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
-            border={t.border}
-            bg={t.raised}
-            color={t.foreground}
-            textSize={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX}
-            onActivate={() => this.closePanel()}
-          />,
-          COPY.close,
-          { offset: 4 },
-        )}
-      </h_flex>
-    );
+    return panelHeaderActions(t, view, () => this.closePanel());
   }
 
   groupHeader(t: PortTheme, group: PortSections["groups"][number], first: boolean) {
-    return (
-      <h_flex
-        w_full
-        h={BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX}
-        flex_none
-        items_center
-        justify_between
-        gap={BOTTOM_PORTS__PANEL_GROUP_GAP_PX}
-        px={BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX}
-        border_b={1}
-        border_color={fade(t.border, 0.4)}
-        border_t={first ? undefined : 1}
-      >
-        <div
-          min_w={0}
-          truncate
-          text_size={BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX}
-          font_medium
-          text_color={t.foreground}
-        >
-          {group.displayName || COPY.unnamedWorkspace}
-        </div>
-        <h_flex flex_none items_center gap={BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX}>
-          {this.iconButton(
-            `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
-            "folder-open",
-            COPY.goToWorktree,
-            () => this.goToSpace(group.spaceId),
-          )}
-          <div
-            font_family={this.mono()}
-            text_size={BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX}
-            text_color={t.dim}
-          >
-            {String(group.ports.length)}
-          </div>
-        </h_flex>
-      </h_flex>
-    );
+    return groupHeader(t, group, {
+      first,
+      goToWorktreeButton: this.iconButton(
+        `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
+        "folder-open",
+        COPY.goToWorktree,
+        () => this.goToSpace(group.spaceId),
+      ),
+      monoFont: this.mono(),
+    });
   }
 
   ExternalPortsCollapsibleTrigger(t: PortTheme, view: PortSections) {
-    const chevron = this.externalOpen
-      ? `${ICON}chevron-down--files.svg`
-      : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG;
-    return (
-      <h_flex
-        id={PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID}
-        w_full
-        h={BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX}
-        flex_none
-        items_center
-        gap={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX}
-        px={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX}
-        border_t={1}
-        border_color={fade(t.border, 0.4)}
-        role="button"
-        accessibility_label={COPY.externalPorts}
-        tab_index={0}
-        cursor_pointer
-        hover={(style) => style.bg(t.hover)}
-        on_click={(_event, cx) => this.toggleExternal(cx)}
-        on_key_down={(event, cx) => {
-          if (event.key !== "enter" && event.key !== "space") return;
-          this.toggleExternal(cx);
-          cx.stop_propagation();
-        }}
-      >
-        <svg
-          path={chevron}
-          size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX}
-          flex_none
-          text_color={t.muted}
-        />
-        <div
-          text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX}
-          font_medium
-          text_color={t.muted}
-        >
-          {COPY.externalPorts}
-        </div>
-        <div flex_1 />
-        <div
-          flex_none
-          font_family={this.mono()}
-          text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX}
-          text_color={t.dim}
-        >
-          {String(view.externalCount)}
-        </div>
-      </h_flex>
-    );
+    return externalPortsTrigger(t, view, {
+      externalOpen: this.externalOpen,
+      monoFont: this.mono(),
+      onToggle: (cx) => this.toggleExternal(cx),
+    });
   }
 
   portListItem(t: PortTheme, port: Port, external: boolean) {
@@ -573,56 +709,14 @@ export default class Ports {
           cx.notify();
         }
       })
+      .child(portNumberCell(t, port, this.mono()))
       .child(
-        <div
-          w={BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX}
-          flex_none
-          pt={BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX}
-          font_family={this.mono()}
-          text_size={BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX}
-          font_semibold
-          text_color={t.foreground}
-        >
-          {String(port.port)}
-        </div>,
-      )
-      .child(this.portDetails(t, port, external, actionsVisible, focus));
-  }
-
-  portDetails(
-    t: PortTheme,
-    port: Port,
-    external: boolean,
-    actionsVisible: boolean,
-    focus?: FocusHandle,
-  ) {
-    const name = port.processName ?? (port.pid ? `PID ${port.pid}` : COPY.unknownProcess);
-    return (
-      <v_flex flex_1 min_w={0} gap={BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX}>
-        <h_flex relative w_full h={BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX} items_center>
-          {hoverTooltip(
-            div()
-              .min_w(0)
-              .truncate()
-              .text_size(BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX)
-              .text_color(t.muted)
-              .when(Boolean(focus), (element) => element.track_focus(focus!).tab_index(0))
-              .child(name),
-            name,
-            { offset: 4 },
-          )}
-          {actionsVisible && this.rowActions(t, port)}
-        </h_flex>
-        <div
-          min_w={0}
-          truncate
-          text_size={BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX}
-          text_color={t.dim}
-        >
-          {external ? port.kind : addressForPort(port)}
-        </div>
-      </v_flex>
-    );
+        portDetails(t, port, {
+          external,
+          actions: actionsVisible && this.rowActions(t, port),
+          focus,
+        }),
+      );
   }
 
   rowActions(t: PortTheme, port: Port) {
