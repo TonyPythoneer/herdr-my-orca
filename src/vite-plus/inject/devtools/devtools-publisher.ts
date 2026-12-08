@@ -81,15 +81,15 @@ function isReference(value: unknown): value is ComponentTreeNodeReference {
   );
 }
 
-function applyAction(
+export function applyAction(
   collector: DevtoolsCollector,
   actions: DevtoolsActions,
   { name, args }: BridgeAction,
 ): boolean {
   if (name === "closed") return false;
-  if (name === "highlight" && isReference(args[0]))
-    actions.highlight(published.resolve(args[0], collector.snapshot()));
-  else if (name === "setPicking") {
+  if (name === "highlight") {
+    if (isReference(args[0])) actions.highlight(published.resolve(args[0], collector.snapshot()));
+  } else if (name === "setPicking") {
     const enabled = args[0] === true;
     if (collector.snapshot().picker.enabled === enabled) return true;
     collector.setPicking(enabled);

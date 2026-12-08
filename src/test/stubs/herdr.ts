@@ -23,6 +23,7 @@ type TestGlobal = typeof globalThis & {
   __herdrRun?: (...args: unknown[]) => void;
   __herdrWindow?: () => { platform: "linux" | "macos" | "windows" } | null;
   __herdrNextCommand?: () => Promise<string>;
+  __herdrWatchFolder?: (path: string) => Promise<string[]>;
 };
 import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
 
@@ -146,6 +147,12 @@ export function panes(): Array<{ tab?: string | null; cwd?: string | null }> {
 
 export function window(): { platform: "linux" | "macos" | "windows" } | null {
   return (globalThis as TestGlobal).__herdrWindow?.() ?? { platform: "linux" };
+}
+
+export function watchFolder(path: string): Promise<string[]> & { cancel(): void } {
+  const changes =
+    (globalThis as TestGlobal).__herdrWatchFolder?.(path) ?? new Promise<string[]>(() => {});
+  return Object.assign(changes, { cancel: () => undefined });
 }
 
 export function nextCommand(): Promise<string> {

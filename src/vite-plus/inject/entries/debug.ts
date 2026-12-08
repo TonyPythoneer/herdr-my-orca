@@ -397,6 +397,10 @@ function refreshAllViews(): number {
   inspectorSnapshotDue = true;
   for (const view of debugComponentTree.snapshot().views)
     viewsToRefresh.add(view.runtimeInstanceId);
+  return renderAllViews();
+}
+
+function renderAllViews(): number {
   let delayMs = RENDER_REQUEST_DELAY_MS;
   for (const cx of liveViewContexts.values()) {
     requestRender(cx, delayMs);
@@ -603,7 +607,7 @@ function pinOnClick(reference: ComponentTreeNodeReference) {
     lastPick = { seq: (lastPick?.seq ?? 0) + 1, reference };
     debugComponentTree.setPicking(false);
     highlightDevtoolsSelection(reference);
-    refreshDevtoolsTargets();
+    renderAllViews();
   };
 }
 

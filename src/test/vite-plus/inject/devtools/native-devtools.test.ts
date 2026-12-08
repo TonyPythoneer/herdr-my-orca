@@ -344,86 +344,90 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
   expect(ambiguous.picker.candidates).toHaveLength(2);
 });
 
-test("Pick confirms only a Shift-click pinned candidate", () => {
+function pickFixture(runtimeInstanceId: number, query = "") {
   const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
   const builder = {
     child() {
       return this;
     },
   };
-  const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 111 };
+  const view = { roleId: MOD__HEADER_ID, runtimeInstanceId };
   collector.captureView(view, () =>
     collector.markBuilder(builder, { kind: "div", sourceId: source, opaque: true }),
   );
-  const renderId = collector.snapshot().views[0]?.renderId;
-  expect(renderId).toBeDefined();
-  if (renderId === undefined) return;
-  const reference = { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 };
-  const inspector = new NativeDevtools(collector);
-  const confirm = Reflect.get(inspector, "confirmPick");
-  expect(typeof confirm).toBe("function");
-  if (typeof confirm !== "function") return;
-  const cx = { notify: vi.fn() };
-
-  collector.setPicking(true);
-  collector.recordHover(reference, true);
-  Reflect.apply(confirm, inspector, [reference, cx]);
-  expect(Reflect.get(inspector, "selection")).toBeUndefined();
-
-  collector.pinHover(reference);
-  Reflect.apply(confirm, inspector, [reference, cx]);
-  expect(Reflect.get(inspector, "selection")).toEqual({
-    builderSourceId: source,
-    kind: "builder",
-    runtimeInstanceId: view.runtimeInstanceId,
-    renderId,
-    nodeId: 1,
+  const renderId = collector.snapshot().views[0]?.renderId ?? 0;
+  const reference = { runtimeInstanceId, renderId, nodeId: 1 };
+  const highlight = vi.fn();
+  const inspector = new NativeDevtools(collector, {
+    setOverride: vi.fn(),
+    clearOverrides: vi.fn(),
+    highlight,
+    clearHighlights: vi.fn(),
+    refreshTargets: vi.fn(),
   });
-  expect(collector.snapshot().picker.enabled).toBe(false);
-  expect(cx.notify).toHaveBeenCalledTimes(1);
-  collector.closeView(view.runtimeInstanceId);
+  let currentQuery = query;
+  const search = {
+    value: () => currentQuery,
+    set_value: vi.fn((value: string) => (currentQuery = value)),
+  };
+  Reflect.set(inspector, "search", search);
+  const confirm = (cx: { notify(): void }) =>
+    Reflect.apply(Reflect.get(inspector, "confirmPick") as () => void, inspector, [reference, cx]);
+  return { collector, inspector, reference, renderId, highlight, search, confirm };
+}
+
+test.for([
+  { name: "an unpinned candidate", pinned: false, query: "", selects: false, clearsSearch: false },
+  { name: "a pinned candidate", pinned: true, query: "", selects: true, clearsSearch: false },
+  {
+    name: "a pinned candidate hidden by the search",
+    pinned: true,
+    query: "no-such-component",
+    selects: true,
+    clearsSearch: true,
+  },
+])("Pick confirms $name", ({ pinned, query, selects, clearsSearch }) => {
+  const fixture = pickFixture(111, query);
+  const cx = { notify: vi.fn() };
+  try {
+    fixture.collector.setPicking(true);
+    fixture.collector.recordHover(fixture.reference, true);
+    if (pinned) fixture.collector.pinHover(fixture.reference);
+    fixture.confirm(cx);
+
+    expect(Reflect.get(fixture.inspector, "selection")).toEqual(
+      selects
+        ? {
+            kind: "jsx",
+            runtimeInstanceId: 111,
+            renderId: fixture.renderId,
+            instanceId: 0,
+            nodeId: 1,
+            builderSourceId: source,
+          }
+        : undefined,
+    );
+    expect(Reflect.get(fixture.inspector, "mode")).toBe("components");
+    expect(fixture.collector.snapshot().picker.enabled).toBe(!selects);
+    expect(fixture.highlight.mock.calls).toEqual(selects ? [[fixture.reference]] : []);
+    expect(cx.notify).toHaveBeenCalledTimes(selects ? 1 : 0);
+    expect(fixture.search.set_value.mock.calls).toEqual(clearsSearch ? [[""]] : []);
+  } finally {
+    fixture.collector.closeView(111);
+  }
 });
 
-test("Pick confirmation keeps the pinned builder visible when the search does not match it", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
-  const builder = {
-    child() {
-      return this;
-    },
-  };
-  const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 112 };
-  collector.captureView(view, () =>
-    collector.markBuilder(builder, { kind: "div", sourceId: source, opaque: true }),
-  );
-  const renderId = collector.snapshot().views[0]?.renderId;
-  expect(renderId).toBeDefined();
-  if (renderId === undefined) return;
-  const reference = { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 };
-  const inspector = new NativeDevtools(collector);
-  let query = "no-such-builder";
-  const search = { value: () => query, set_value: vi.fn((value: string) => (query = value)) };
-  Reflect.set(inspector, "search", search);
-  const confirm = Reflect.get(inspector, "confirmPick");
-  const model = Reflect.get(inspector, "model");
-  expect(typeof confirm).toBe("function");
-  expect(typeof model).toBe("function");
-  if (typeof confirm !== "function" || typeof model !== "function") return;
-
-  collector.setPicking(true);
-  collector.recordHover(reference, true);
-  collector.pinHover(reference);
-  Reflect.apply(confirm, inspector, [reference, { notify: vi.fn() }]);
-
-  expect(search.set_value).toHaveBeenCalledWith("");
-  expect(Reflect.get(inspector, "selection")).toEqual({
-    builderSourceId: source,
-    kind: "builder",
-    runtimeInstanceId: view.runtimeInstanceId,
-    renderId,
-    nodeId: 1,
-  });
-  expect(Reflect.get(Reflect.apply(model, inspector, []), "selectedRow")).toBeDefined();
-  collector.closeView(view.runtimeInstanceId);
+test("a selection survives a snapshot that briefly misses its view", () => {
+  const fixture = pickFixture(113);
+  const shown = Reflect.get(fixture.inspector, "selectionViewShown") as () => boolean;
+  fixture.collector.setPicking(true);
+  fixture.collector.recordHover(fixture.reference, true);
+  fixture.collector.pinHover(fixture.reference);
+  fixture.confirm({ notify: vi.fn() });
+  expect(Reflect.apply(shown, fixture.inspector, [])).toBe(true);
+  fixture.collector.closeView(113);
+  expect(Reflect.apply(shown, fixture.inspector, [])).toBe(false);
+  expect(Reflect.get(fixture.inspector, "selection")).toBeDefined();
 });
 
 test("cross-view navigation clears a search only when it hides the explicit target", () => {
