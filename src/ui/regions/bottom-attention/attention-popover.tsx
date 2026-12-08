@@ -110,6 +110,132 @@ export function attentionLabel(count: number, attention: number): string {
     .replace("{{attention}}", suffix);
 }
 
+type OfferRowParts = {
+  icon: NativeElement;
+  name: string;
+  versions: NativeElement;
+  failedControl: NativeElement | false;
+  queued: NativeElement | false;
+  trailing: NativeElement | false;
+};
+
+function offerQueued(t: ReturnType<typeof theme>): NativeElement {
+  return (
+    <div text_size={11} text_color={themeColor(t.muted)}>
+      {COPY.queued}
+    </div>
+  );
+}
+
+function offerRow(
+  id: string | undefined,
+  { icon, name, versions, failedControl, queued, trailing }: OfferRowParts,
+  { rowHeightPx = AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      id={id}
+      h={rowHeightPx}
+      pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
+      pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
+      items_center
+      gap={8}
+    >
+      {icon}
+      <div flex_1 min_w={0} truncate text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX}>
+        {name}
+      </div>
+      {versions}
+      {failedControl}
+      {queued}
+      {trailing}
+    </h_flex>
+  );
+}
+
+function offerVersions(
+  offer: CliUpdate,
+  t: ReturnType<typeof theme>,
+  {
+    maxWidth = AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH,
+  }: { maxWidth?: typeof AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH } = {},
+): NativeElement {
+  return (
+    <div
+      ml_auto
+      flex_none
+      max_w={maxWidth}
+      truncate
+      text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
+      text_color={themeColor(t.muted)}
+    >
+      {COPY.versions.replace("{{installed}}", offer.installed).replace("{{latest}}", offer.latest)}
+    </div>
+  );
+}
+
+function sectionHeading(
+  label: string,
+  t: ReturnType<typeof theme>,
+  { heightPx = AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      items_center
+      justify_between
+      gap={8}
+      pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
+      pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
+    >
+      <div
+        font_medium
+        text_color={themeColor(t.muted)}
+        text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
+      >
+        {label}
+      </div>
+    </h_flex>
+  );
+}
+
+type AppUpdateSizes = { rowHeightPx?: number; iconSizePx?: number };
+
+function appUpdateSection(
+  detail: string,
+  t: ReturnType<typeof theme>,
+  openButton: NativeElement,
+  {
+    rowHeightPx = AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX,
+    iconSizePx = AttentionUI.CLI_UPDATES_POPOVER__ICON_SIZE_PX,
+  }: AppUpdateSizes = {},
+): NativeElement {
+  return (
+    <v_flex p={AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX}>
+      {sectionHeading(COPY.updates, t)}
+      <h_flex
+        h={rowHeightPx}
+        items_center
+        pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
+        pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
+        gap={8}
+      >
+        <svg
+          path={PRODUCT_ASSET__CIRCLE_CHECK_SVG}
+          size={iconSizePx}
+          flex_none
+          text_color={themeColor(t.done)}
+        />
+        <div flex_1 tooltip={detail}>
+          {COPY.app}
+        </div>
+        <div text_color={themeColor(t.muted)}>{COPY.appReady}</div>
+        {openButton}
+      </h_flex>
+    </v_flex>
+  );
+}
+
 export class CliUpdatesPopover {
   private active = true;
   private errors = new Map<CliUpdate["agent"], string>();
@@ -253,32 +379,21 @@ export class CliUpdatesPopover {
     action,
     theme: t,
   }: CliUpdateRowOptions): NativeElement {
-    const row = (
-      <h_flex
-        id={state !== "failed" ? ATTENTION__UPDATE_ROW_ID_PREFIX + offer.agent : undefined}
-        h={AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX}
-        pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
-        pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
-        items_center
-        gap={8}
-      >
-        {providerLogoIcon(
+    const row = offerRow(
+      state !== "failed" ? ATTENTION__UPDATE_ROW_ID_PREFIX + offer.agent : undefined,
+      {
+        icon: providerLogoIcon(
           { muted: themeColor(t.muted) },
           offer.agent,
           AttentionUI.CLI_UPDATES_POPOVER__ICON_SIZE_PX,
-        )}
-        <div flex_1 min_w={0} truncate text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX}>
-          {name}
-        </div>
-        {this.offerVersions(offer, t)}
-        {state === "failed" && this.failedOfferControl(offer)}
-        {state === "queued" && (
-          <div text_size={11} text_color={themeColor(t.muted)}>
-            {COPY.queued}
-          </div>
-        )}
-        {!command && (state === "failed" ? hoverTooltip(action, COPY.failedTooltip) : action)}
-      </h_flex>
+        ),
+        name,
+        versions: offerVersions(offer, t),
+        failedControl: state === "failed" && this.failedOfferControl(offer),
+        queued: state === "queued" ? offerQueued(t) : false,
+        trailing:
+          !command && (state === "failed" ? hoverTooltip(action, COPY.failedTooltip) : action),
+      },
     );
     if (!command) return row;
     return (
@@ -286,23 +401,6 @@ export class CliUpdatesPopover {
         {row}
         {this.manualCommand(offer, command, t)}
       </v_flex>
-    );
-  }
-
-  private offerVersions(offer: CliUpdate, t: ReturnType<typeof theme>): NativeElement {
-    return (
-      <div
-        ml_auto
-        flex_none
-        max_w={AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH}
-        truncate
-        text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-        text_color={themeColor(t.muted)}
-      >
-        {COPY.versions
-          .replace("{{installed}}", offer.installed)
-          .replace("{{latest}}", offer.latest)}
-      </div>
     );
   }
 
@@ -374,64 +472,24 @@ export class CliUpdatesPopover {
     return this.updateOfferRow({ offer, state, name, command, action, theme: t });
   }
 
-  private sectionHeading(label: string, t: ReturnType<typeof theme>): NativeElement {
-    return (
-      <h_flex
-        h={AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX}
-        items_center
-        justify_between
-        gap={8}
-        pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
-        pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
-      >
-        <div
-          font_medium
-          text_color={themeColor(t.muted)}
-          text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-        >
-          {label}
-        </div>
-      </h_flex>
-    );
-  }
-
   private renderAppUpdate(version: string, t: ReturnType<typeof theme>): NativeElement {
     const detail = COPY.appReadyVersion.replace("{{value0}}", version);
-    return (
-      <v_flex p={AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX}>
-        {this.sectionHeading(COPY.updates, t)}
-        <h_flex
-          h={AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX}
-          items_center
-          pl={AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX}
-          pr={AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX}
-          gap={8}
-        >
-          <svg
-            path={PRODUCT_ASSET__CIRCLE_CHECK_SVG}
-            size={AttentionUI.CLI_UPDATES_POPOVER__ICON_SIZE_PX}
-            flex_none
-            text_color={themeColor(t.done)}
-          />
-          <div flex_1 tooltip={detail}>
-            {COPY.app}
-          </div>
-          <div text_color={themeColor(t.muted)}>{COPY.appReady}</div>
-          {DialogButton({
-            id: ATTENTION__APP_UPDATE_ID,
-            label: COPY.open,
-            ...{
-              ...outlineButton(t),
-              name: `${COPY.open}, ${COPY.app}`,
-              tooltip: detail,
-              onActivate: () => {
-                closeOverlay(this.overlay);
-                run("app.settings", { section: "updates" });
-              },
-            },
-          })}
-        </h_flex>
-      </v_flex>
+    return appUpdateSection(
+      detail,
+      t,
+      DialogButton({
+        id: ATTENTION__APP_UPDATE_ID,
+        label: COPY.open,
+        ...{
+          ...outlineButton(t),
+          name: `${COPY.open}, ${COPY.app}`,
+          tooltip: detail,
+          onActivate: () => {
+            closeOverlay(this.overlay);
+            run("app.settings", { section: "updates" });
+          },
+        },
+      }),
     );
   }
 
@@ -457,7 +515,7 @@ export class CliUpdatesPopover {
         border_t={hasDivider ? 1 : undefined}
         border_color={hasDivider ? themeColor(t.border) : undefined}
       >
-        {this.sectionHeading(COPY.clis, t).when(startable.length > 1, (heading) =>
+        {sectionHeading(COPY.clis, t).when(startable.length > 1, (heading) =>
           heading.child(
             DialogButton({
               id: ATTENTION__UPDATE_ALL_BUTTON_ID,
@@ -506,7 +564,7 @@ export class CliUpdatesPopover {
           if (event.key === "escape") closeOverlay(this.overlay);
         }}
       >
-        {empty && this.sectionHeading(COPY.updating, t)}
+        {empty && sectionHeading(COPY.updating, t)}
         {Boolean(appReady) && this.renderAppUpdate(appReady, t)}
         {offers.length > 0 && this.offerSection(offers, appReady, startable, t)}
       </v_flex>

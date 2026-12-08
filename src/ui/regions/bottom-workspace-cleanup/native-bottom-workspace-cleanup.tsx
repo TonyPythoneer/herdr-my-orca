@@ -163,6 +163,30 @@ function cleanupChipButton(
     .child(chipRing(isMinimized));
 }
 
+function cleanupCard(
+  t: ReturnType<typeof theme>,
+  title: string,
+  progress: string,
+  minimizeButton: NativeElement,
+  { widthPx = UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX }: { widthPx?: number } = {},
+): NativeElement {
+  return (
+    <v_flex
+      w={widthPx}
+      p={12}
+      gap={8}
+      rounded_md
+      bg={themeColor(t.popover)}
+      border_1
+      border_color={themeColor(t.border)}
+    >
+      <div font_medium>{title}</div>
+      {progress}
+      {minimizeButton}
+    </v_flex>
+  );
+}
+
 export default class BottomWorkspaceCleanup {
   private overlay = false;
   private fading = false;
@@ -246,17 +270,10 @@ export default class BottomWorkspaceCleanup {
     const t = theme();
     return footerPanelFrame(
       String((props() as { overlay?: string } | null)?.overlay ?? ""),
-      <v_flex
-        w={UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX}
-        p={12}
-        gap={8}
-        rounded_md
-        bg={themeColor(t.popover)}
-        border_1
-        border_color={themeColor(t.border)}
-      >
-        <div font_medium>{title}</div>
-        {progressText(snapshot)}
+      cleanupCard(
+        t,
+        title,
+        progressText(snapshot),
         <Button
           id={WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID}
           role="button"
@@ -273,8 +290,8 @@ export default class BottomWorkspaceCleanup {
           }}
         >
           {COPY.minimize}
-        </Button>
-      </v_flex>,
+        </Button>,
+      ),
     );
   }
 

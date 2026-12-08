@@ -82,6 +82,82 @@ function title(target: DiffTarget): string {
   return target.section === SECTION.staged ? "Staged Changes" : "Changes";
 }
 
+function diffCloseButton(
+  t: DiffTheme,
+  onClose: () => void,
+  { sizePx = DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <IconButton
+      id={DIFF__CLOSE_BUTTON_ID}
+      label={CLOSE_LABEL}
+      icon="×"
+      t={t}
+      size={sizePx}
+      tooltip={CLOSE_LABEL}
+      hoverFg={t.muted}
+      onActivate={onClose}
+    />
+  );
+}
+
+type DiffHeaderSizes = { heightPx?: number; nameMaxWidthPx?: number };
+
+function diffHeader(
+  t: DiffTheme,
+  target: DiffTarget,
+  rows: DiffRow[],
+  closeButton: NativeElement,
+  { heightPx = 36, nameMaxWidthPx = 320 }: DiffHeaderSizes = {},
+): NativeElement {
+  const parts = title(target).split("/"),
+    name = parts.pop()!;
+  const add = rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length,
+    del = rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
+  return (
+    <h_flex
+      h={heightPx}
+      flex_none
+      px={12}
+      gap={8}
+      items_center
+      border_b={1}
+      border_color={t.border}
+    >
+      <h_flex flex_1 min_w={0} items_center>
+        <div flex_none max_w={nameMaxWidthPx} truncate font_semibold>
+          {name}
+        </div>
+        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={t.muted}>
+          {parts.join("/")}
+        </div>
+      </h_flex>
+      {add > 0 ? (
+        <div text_size={11} text_color={t.ansi2}>
+          {`+${add}`}
+        </div>
+      ) : null}
+      {del > 0 ? (
+        <div text_size={11} text_color={t.ansi1}>
+          {`−${del}`}
+        </div>
+      ) : null}
+      <div
+        px={6}
+        py={1}
+        rounded={4}
+        border_1
+        border_color={t.border}
+        text_size={10}
+        text_color={t.muted}
+      >
+        {label(target)}
+      </div>
+      {closeButton}
+    </h_flex>
+  );
+}
+
 export default class Diff {
   timers: Task[] = [];
   closed = false;
@@ -147,59 +223,11 @@ export default class Diff {
   }
 
   closeButton(t: DiffTheme): NativeElement {
-    return (
-      <IconButton
-        id={DIFF__CLOSE_BUTTON_ID}
-        label={CLOSE_LABEL}
-        icon="×"
-        t={t}
-        size={DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX}
-        tooltip={CLOSE_LABEL}
-        hoverFg={t.muted}
-        onActivate={() => this.dismiss()}
-      />
-    );
+    return diffCloseButton(t, () => this.dismiss());
   }
 
   header(t: DiffTheme, target: DiffTarget): NativeElement {
-    const parts = title(target).split("/"),
-      name = parts.pop()!;
-    const add = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length,
-      del = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
-    return (
-      <h_flex h={36} flex_none px={12} gap={8} items_center border_b={1} border_color={t.border}>
-        <h_flex flex_1 min_w={0} items_center>
-          <div flex_none max_w={320} truncate font_semibold>
-            {name}
-          </div>
-          <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={t.muted}>
-            {parts.join("/")}
-          </div>
-        </h_flex>
-        {add > 0 ? (
-          <div text_size={11} text_color={t.ansi2}>
-            {`+${add}`}
-          </div>
-        ) : null}
-        {del > 0 ? (
-          <div text_size={11} text_color={t.ansi1}>
-            {`−${del}`}
-          </div>
-        ) : null}
-        <div
-          px={6}
-          py={1}
-          rounded={4}
-          border_1
-          border_color={t.border}
-          text_size={10}
-          text_color={t.muted}
-        >
-          {label(target)}
-        </div>
-        {this.closeButton(t)}
-      </h_flex>
-    );
+    return diffHeader(t, target, this.rows, this.closeButton(t));
   }
 
   close(): void {

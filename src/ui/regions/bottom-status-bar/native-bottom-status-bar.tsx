@@ -432,6 +432,100 @@ function usefulBucketLabel(label: string | undefined): string {
   return label;
 }
 
+type StatusBarSizes = { heightPx?: number; minHeightPx?: number };
+
+function statusBarFrame(
+  t: StatusTheme,
+  usage: NativeElement,
+  measurement: NativeElement,
+  maintenance: NativeElement,
+  {
+    heightPx = BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX,
+    minHeightPx = BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX,
+  }: StatusBarSizes = {},
+): NativeElement {
+  return (
+    <h_flex
+      w_full
+      font_normal
+      h={heightPx}
+      min_h={minHeightPx}
+      flex_none
+      pl={BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_LEFT_PX}
+      pr={BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_RIGHT_PX}
+      gap={BottomStatusBarUI.BOTTOM_STATUS_BAR__GAP_PX}
+      items_center
+      bg={t.surface}
+      border_t={BottomStatusBarUI.BOTTOM_STATUS_BAR__TOP_BORDER_PX}
+      border_color={t.border}
+      text_size={BottomStatusBarUI.BOTTOM_STATUS_BAR__TEXT_SIZE_PX}
+      text_color={t.foreground}
+      overflow_hidden
+      on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}
+    >
+      {usage}
+      {measurement}
+      {maintenance}
+    </h_flex>
+  );
+}
+
+function measurementFrame(
+  unit: NativeElement,
+  chips: NativeElement[],
+  overflow: NativeElement,
+  { leftPx = -10_000 }: { leftPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex absolute top={0} left={leftPx} opacity={0} flex_none>
+      {unit}
+      {chips}
+      {overflow}
+    </h_flex>
+  );
+}
+
+type OverflowChipSizes = { heightPx?: number; widthPx?: number };
+
+function overflowChip(
+  count: number,
+  onSizeChange: (size: { width: number }, cx: Cx) => void,
+  {
+    heightPx = BottomStatusBarUI.USAGE_OVERFLOW__HEIGHT_PX,
+    widthPx = BottomStatusBarUI.USAGE_OVERFLOW__WIDTH_PX,
+  }: OverflowChipSizes = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      w={widthPx}
+      px={BottomStatusBarUI.USAGE_OVERFLOW__PADDING_X_PX}
+      rounded_full
+      border_1
+      text_size={BottomStatusBarUI.USAGE_OVERFLOW__TEXT_SIZE_PX}
+      on_size_change={onSizeChange}
+    >
+      {`+${Math.max(1, count)}`}
+    </h_flex>
+  );
+}
+
+function refreshIcon(
+  t: StatusTheme,
+  pending: boolean,
+  { sizePx = BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <svg
+      path={PRODUCT_ASSET__REFRESH_CW_SVG}
+      size={sizePx}
+      flex_none
+      text_color={pending ? t.foreground : t.muted}
+      spin={pending ? SPINNER__PERIOD_MS : undefined}
+    />
+  );
+}
+
 export default class BottomStatusBar {
   private readonly refreshTooltipArrow = new HoverTooltipArrow();
   usage = new StatusUsageCoordinator();
@@ -487,29 +581,11 @@ export default class BottomStatusBar {
     const drawn = shownUsageReadings(readings);
     this.updateResetClock(drawn);
 
-    return (
-      <h_flex
-        w_full
-        font_normal
-        h={BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX}
-        min_h={BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX}
-        flex_none
-        pl={BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_LEFT_PX}
-        pr={BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_RIGHT_PX}
-        gap={BottomStatusBarUI.BOTTOM_STATUS_BAR__GAP_PX}
-        items_center
-        bg={t.surface}
-        border_t={BottomStatusBarUI.BOTTOM_STATUS_BAR__TOP_BORDER_PX}
-        border_color={t.border}
-        text_size={BottomStatusBarUI.BOTTOM_STATUS_BAR__TEXT_SIZE_PX}
-        text_color={t.foreground}
-        overflow_hidden
-        on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}
-      >
-        {this.usageCluster(t, readings, drawn)}
-        {this.measurementRow(t, drawn)}
-        {this.maintenanceGroup(t)}
-      </h_flex>
+    return statusBarFrame(
+      t,
+      this.usageCluster(t, readings, drawn),
+      this.measurementRow(t, drawn),
+      this.maintenanceGroup(t),
     );
   }
 
@@ -572,40 +648,28 @@ export default class BottomStatusBar {
     const unit = usageUnitLabel(t, remaining, compact).on_size_change(({ width }, cx) =>
       this.measureUsagePart("unit", width, cx),
     );
-    return (
-      <h_flex absolute top={0} left={-10_000} opacity={0} flex_none>
-        {unit}
-        {drawn.flatMap((reading) =>
-          ([0, 1, 2] as const).map((level) => (
-            <h_flex
-              flex_none
-              on_size_change={({ width }, cx) =>
-                this.measureUsagePart(`${reading.provider}:${level}`, width, cx)
-              }
-            >
-              {usageChipContent({
-                t,
-                reading,
-                compactForm: level > 0,
-                compactDensity: compact,
-                remaining,
-                tightestOnly: level === 2,
-              })}
-            </h_flex>
-          )),
-        )}
-        <h_flex
-          h={BottomStatusBarUI.USAGE_OVERFLOW__HEIGHT_PX}
-          w={BottomStatusBarUI.USAGE_OVERFLOW__WIDTH_PX}
-          px={BottomStatusBarUI.USAGE_OVERFLOW__PADDING_X_PX}
-          rounded_full
-          border_1
-          text_size={BottomStatusBarUI.USAGE_OVERFLOW__TEXT_SIZE_PX}
-          on_size_change={({ width }, cx) => this.measureUsagePart("more", width, cx)}
-        >
-          {`+${Math.max(1, drawn.length)}`}
-        </h_flex>
-      </h_flex>
+    return measurementFrame(
+      unit,
+      drawn.flatMap((reading) =>
+        ([0, 1, 2] as const).map((level) => (
+          <h_flex
+            flex_none
+            on_size_change={({ width }, cx) =>
+              this.measureUsagePart(`${reading.provider}:${level}`, width, cx)
+            }
+          >
+            {usageChipContent({
+              t,
+              reading,
+              compactForm: level > 0,
+              compactDensity: compact,
+              remaining,
+              tightestOnly: level === 2,
+            })}
+          </h_flex>
+        )),
+      ),
+      overflowChip(drawn.length, ({ width }, cx) => this.measureUsagePart("more", width, cx)),
     );
   }
 
@@ -786,13 +850,7 @@ export default class BottomStatusBar {
           this.usage.consumeRefreshRequest(clickCx);
         }}
       >
-        <svg
-          path={PRODUCT_ASSET__REFRESH_CW_SVG}
-          size={BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX}
-          flex_none
-          text_color={this.usage.isUsageRefreshPending ? t.foreground : t.muted}
-          spin={this.usage.isUsageRefreshPending ? SPINNER__PERIOD_MS : undefined}
-        />
+        {refreshIcon(t, this.usage.isUsageRefreshPending)}
       </Button>
     );
     return hoverTooltip(button, USAGE_ROSTER_COPY.refreshTooltip, {

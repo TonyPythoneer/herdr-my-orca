@@ -88,6 +88,57 @@ function usageStatsOptionId(menu: Menu, value: string): string {
 
 const overlayId = (): string => String((props() as { overlay?: string } | null)?.overlay ?? "");
 
+function statsHeader(
+  t: StatsTheme,
+  providerDropdown: NativeElement,
+  rangeDropdown: NativeElement,
+  refreshButton: NativeElement,
+  { heightPx = USAGE_STATS__HEADER_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      flex_none
+      px={USAGE_STATS__PADDING_X_PX}
+      items_center
+      gap={12}
+      text_size={USAGE_STATS__TITLE_PX}
+    >
+      <div text_color={t.muted}>Usage</div>
+      <div text_color={t.dim}>/</div>
+      {providerDropdown}
+      <div flex_1 />
+      {rangeDropdown}
+      {refreshButton}
+    </h_flex>
+  );
+}
+
+function refreshIcon({ sizePx = USAGE_STATS__ICON_PX }: { sizePx?: number } = {}): NativeElement {
+  return <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={sizePx} />;
+}
+
+function dropdownMenu(
+  t: StatsTheme,
+  rows: NativeElement[],
+  { widthPx = USAGE_STATS__MENU_WIDTH_PX }: { widthPx?: number } = {},
+): NativeElement {
+  return (
+    <v_flex
+      w={widthPx}
+      p={4}
+      gap={1}
+      rounded={USAGE_STATS__RADIUS_PX + 4}
+      border_1
+      border_color={t.border}
+      bg={t.popover}
+      text_size={USAGE_STATS__TEXT_PX + 1}
+    >
+      {rows}
+    </v_flex>
+  );
+}
+
 export class UsageStatsDialog {
   private stored: StoredUsage = { cache: emptyUsageCache(), text: null };
   private agents: UsageAgent[] = [];
@@ -205,40 +256,29 @@ export class UsageStatsDialog {
   private header(t: StatsTheme): NativeElement {
     const providerLabel =
       this.enabled().find((agent) => agent.key === this.provider)?.name ?? "All providers";
-    return (
-      <h_flex
-        h={USAGE_STATS__HEADER_HEIGHT_PX}
-        flex_none
-        px={USAGE_STATS__PADDING_X_PX}
-        items_center
-        gap={12}
-        text_size={USAGE_STATS__TITLE_PX}
-      >
-        <div text_color={t.muted}>Usage</div>
-        <div text_color={t.dim}>/</div>
-        {this.dropdown(
-          "provider",
-          [USAGE_STATS__PROVIDER_MENU_ID, USAGE_STATS__PROVIDER_TRIGGER_ID],
-          providerLabel,
-          [
-            [ALL_PROVIDERS, "All providers"],
-            ...this.enabled().map((a): [string, string] => [a.key, a.name]),
-          ],
-          t,
-        )}
-        <div flex_1 />
-        {this.dropdown(
-          "range",
-          [USAGE_STATS__RANGE_MENU_ID, USAGE_STATS__RANGE_TRIGGER_ID],
-          USAGE_STATS__RANGE_LABELS[this.range],
-          USAGE_STATS__RANGES.map((range): [string, string] => [
-            range,
-            USAGE_STATS__RANGE_LABELS[range],
-          ]),
-          t,
-        )}
-        {this.refreshButton(t)}
-      </h_flex>
+    return statsHeader(
+      t,
+      this.dropdown(
+        "provider",
+        [USAGE_STATS__PROVIDER_MENU_ID, USAGE_STATS__PROVIDER_TRIGGER_ID],
+        providerLabel,
+        [
+          [ALL_PROVIDERS, "All providers"],
+          ...this.enabled().map((a): [string, string] => [a.key, a.name]),
+        ],
+        t,
+      ),
+      this.dropdown(
+        "range",
+        [USAGE_STATS__RANGE_MENU_ID, USAGE_STATS__RANGE_TRIGGER_ID],
+        USAGE_STATS__RANGE_LABELS[this.range],
+        USAGE_STATS__RANGES.map((range): [string, string] => [
+          range,
+          USAGE_STATS__RANGE_LABELS[range],
+        ]),
+        t,
+      ),
+      this.refreshButton(t),
     );
   }
 
@@ -246,7 +286,7 @@ export class UsageStatsDialog {
     return IconButton({
       id: USAGE_STATS__REFRESH_BUTTON_ID,
       label: "Check for new usage",
-      icon: <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={USAGE_STATS__ICON_PX} />,
+      icon: refreshIcon(),
       ...{
         t,
         size: 28,
@@ -289,17 +329,9 @@ export class UsageStatsDialog {
       })
       .trigger(dropdownTrigger(triggerId, label, open, t))
       .content(
-        <v_flex
-          w={USAGE_STATS__MENU_WIDTH_PX}
-          p={4}
-          gap={1}
-          rounded={USAGE_STATS__RADIUS_PX + 4}
-          border_1
-          border_color={t.border}
-          bg={t.popover}
-          text_size={USAGE_STATS__TEXT_PX + 1}
-        >
-          {options.map(([value, text]) => (
+        dropdownMenu(
+          t,
+          options.map(([value, text]) => (
             <div
               id={usageStatsOptionId(menu, value)}
               accessibility_label={text}
@@ -313,8 +345,8 @@ export class UsageStatsDialog {
             >
               {text}
             </div>
-          ))}
-        </v_flex>,
+          )),
+        ),
       );
   }
 

@@ -41,6 +41,147 @@ type Step =
   | { kind: "confirm"; rows: SpaceMeasurement[] }
   | { kind: "run"; result: string | null };
 
+function dialogHeader(
+  t: ReturnType<typeof theme>,
+  title: string,
+  refreshButton: NativeElement | false,
+  closeButton: NativeElement,
+  { heightPx = 56 }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      px={16}
+      gap={6}
+      items_center
+      flex_none
+      border_b={1}
+      border_color={themeColor(t.border)}
+    >
+      <div flex_1 font_semibold>
+        {title}
+      </div>
+      {refreshButton}
+      {closeButton}
+    </h_flex>
+  );
+}
+
+function emptyList(
+  t: ReturnType<typeof theme>,
+  message: string,
+  { heightPx = 192 }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <div
+      h={heightPx}
+      flex
+      items_center
+      justify_center
+      rounded={10}
+      border_1
+      border_color={themeColor(t.border)}
+    >
+      {message}
+    </div>
+  );
+}
+
+function footerBar(
+  t: ReturnType<typeof theme>,
+  selectedCount: number,
+  deleteButton: NativeElement,
+  { heightPx = 60 }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      px={16}
+      gap={8}
+      items_center
+      justify_between
+      flex_none
+      border_t={1}
+      border_color={themeColor(t.border)}
+    >
+      <div text_color={themeColor(t.muted)}>{`${selectedCount} selected`}</div>
+      {deleteButton}
+    </h_flex>
+  );
+}
+
+type SearchRowSizes = { maxWidthPx?: number; heightPx?: number; iconSizePx?: number };
+
+function searchRow(
+  t: ReturnType<typeof theme>,
+  searchInput: NativeElement,
+  filtersButton: NativeElement,
+  { maxWidthPx = 448, heightPx = 32, iconSizePx = 14 }: SearchRowSizes = {},
+): NativeElement {
+  return (
+    <h_flex
+      w_full
+      max_w={maxWidthPx}
+      h={heightPx}
+      px={10}
+      gap={10}
+      items_center
+      rounded={8}
+      border_1
+      border_color={themeColor(t.border)}
+      bg={themeColor(t.background)}
+    >
+      <svg
+        path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG}
+        size={iconSizePx}
+        text_color={themeColor(t.muted)}
+      />
+      {searchInput}
+      {filtersButton}
+    </h_flex>
+  );
+}
+
+function selectAllBar(
+  label: string,
+  borderColor: ReturnType<typeof themeColor>,
+  checkbox: NativeElement,
+  { heightPx = 40 }: { heightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex
+      h={heightPx}
+      flex_none
+      px={16}
+      gap={10}
+      items_center
+      text_size={12}
+      border_b={1}
+      border_color={borderColor}
+    >
+      {checkbox}
+      <div>{label}</div>
+    </h_flex>
+  );
+}
+
+function rowHeaderBar(
+  selection: NativeElement | false,
+  name: NativeElement,
+  size: NativeElement | false,
+  deleteButton: NativeElement | false,
+  { minHeightPx = 52 }: { minHeightPx?: number } = {},
+): NativeElement {
+  return (
+    <h_flex min_h={minHeightPx} px={16} gap={10} items_center>
+      {selection}
+      {name}
+      {size}
+      {deleteButton}
+    </h_flex>
+  );
+}
+
 export class WorkspaceCleanupDialog {
   private search?: InputState;
   private overlay = "";
@@ -165,19 +306,10 @@ export class WorkspaceCleanupDialog {
           this.close();
         }}
       >
-        <h_flex
-          h={56}
-          px={16}
-          gap={6}
-          items_center
-          flex_none
-          border_b={1}
-          border_color={themeColor(t.border)}
-        >
-          <div flex_1 font_semibold>
-            {this.title()}
-          </div>
-          {reviewing &&
+        {dialogHeader(
+          t,
+          this.title(),
+          reviewing &&
             this.iconButton(
               ids.WORKSPACE_SPACE__REVIEW_REFRESH_ID,
               "Refresh",
@@ -185,14 +317,14 @@ export class WorkspaceCleanupDialog {
               (cx) => {
                 cx.spawn((jobCx) => this.refresh(jobCx), { owner: null });
               },
-            ).disabled(snapshot.state === "scanning")}
-          {this.iconButton(
+            ).disabled(snapshot.state === "scanning"),
+          this.iconButton(
             ids.WORKSPACE_SPACE__REVIEW_CLOSE_ID,
             "Close",
             PRODUCT_ASSET__CLOSE_HEADER_SVG,
             () => this.close(),
-          )}
-        </h_flex>
+          ),
+        )}
         {this.step.kind === "review" ? this.review() : this.removal(this.step)}
       </v_flex>
     );
@@ -265,19 +397,7 @@ export class WorkspaceCleanupDialog {
         min_h={0}
         overflow_y_scrollbar
       >
-        {rows.length === 0 && (
-          <div
-            h={192}
-            flex
-            items_center
-            justify_center
-            rounded={10}
-            border_1
-            border_color={themeColor(t.border)}
-          >
-            {this.emptyMessage(state === "scanning")}
-          </div>
-        )}
+        {rows.length === 0 && emptyList(t, this.emptyMessage(state === "scanning"))}
         {rows.map((row) => this.row(row))}
       </v_flex>
     );
@@ -288,26 +408,16 @@ export class WorkspaceCleanupDialog {
     state: WorkspaceSpaceSnapshot["state"],
   ): NativeElement {
     const t = theme();
-    return (
-      <h_flex
-        h={60}
-        px={16}
-        gap={8}
-        items_center
-        justify_between
-        flex_none
-        border_t={1}
-        border_color={themeColor(t.border)}
-      >
-        <div text_color={themeColor(t.muted)}>{`${selected.length} selected`}</div>
-        {this.deleteButton(
-          ids.WORKSPACE_SPACE__REVIEW_DELETE_SELECTED_ID,
-          `Delete ${workspaceCount(selected.length)}`,
-          () => {
-            this.step = { kind: "confirm", rows: selected };
-          },
-        ).disabled(!selected.length || state === "scanning" || workspaceRemovalInProgress())}
-      </h_flex>
+    return footerBar(
+      t,
+      selected.length,
+      this.deleteButton(
+        ids.WORKSPACE_SPACE__REVIEW_DELETE_SELECTED_ID,
+        `Delete ${workspaceCount(selected.length)}`,
+        () => {
+          this.step = { kind: "confirm", rows: selected };
+        },
+      ).disabled(!selected.length || state === "scanning" || workspaceRemovalInProgress()),
     );
   }
 
@@ -409,24 +519,9 @@ export class WorkspaceCleanupDialog {
     const order = { activity: "name", name: "size", size: "activity" } as const;
     return (
       <v_flex border_b={1} border_color={themeColor(t.border)} px={16} py={10} gap={6}>
-        <h_flex
-          w_full
-          max_w={448}
-          h={32}
-          px={10}
-          gap={10}
-          items_center
-          rounded={8}
-          border_1
-          border_color={themeColor(t.border)}
-          bg={themeColor(t.background)}
-        >
-          <svg
-            path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG}
-            size={14}
-            text_color={themeColor(t.muted)}
-          />
-          {this.search ? (
+        {searchRow(
+          t,
+          this.search ? (
             <Input
               state={this.search}
               id={ids.WORKSPACE_SPACE__REVIEW_SEARCH_ID}
@@ -437,16 +532,16 @@ export class WorkspaceCleanupDialog {
             />
           ) : (
             <div flex_1 />
-          )}
-          {this.iconButton(
+          ),
+          this.iconButton(
             ids.WORKSPACE_SPACE__REVIEW_FILTERS_ID,
             "Filters and sorting",
             PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
             () => {
               this.filtersOpen = !this.filtersOpen;
             },
-          )}
-        </h_flex>
+          ),
+        )}
         {this.filtersOpen && this.filters(order[this.sort])}
       </v_flex>
     );
@@ -494,36 +589,26 @@ export class WorkspaceCleanupDialog {
     const selected = rows.filter((row) => this.selected.has(workspaceIdentity(row))).length;
     const allSelected = rows.length > 0 && selected === rows.length;
     const label = selected ? `${selected} of ${rows.length} selected` : `Select all ${rows.length}`;
-    return (
-      <h_flex
-        h={40}
-        flex_none
-        px={16}
-        gap={10}
-        items_center
-        text_size={12}
-        border_b={1}
-        border_color={themeColor(theme().border)}
-      >
-        <Checkbox
-          id={ids.WORKSPACE_SPACE__REVIEW_SELECT_ALL_ID}
-          role="check_box"
-          tab_index={0}
-          accessibility_label={label}
-          checked={allSelected}
-          indeterminate={selected > 0 && !allSelected}
-          disabled={rows.length === 0}
-          on_click={(_event, cx) => {
-            for (const row of rows) {
-              const id = workspaceIdentity(row);
-              if (selected) this.selected.delete(id);
-              else this.selected.add(id);
-            }
-            cx.notify();
-          }}
-        />
-        <div>{label}</div>
-      </h_flex>
+    return selectAllBar(
+      label,
+      themeColor(theme().border),
+      <Checkbox
+        id={ids.WORKSPACE_SPACE__REVIEW_SELECT_ALL_ID}
+        role="check_box"
+        tab_index={0}
+        accessibility_label={label}
+        checked={allSelected}
+        indeterminate={selected > 0 && !allSelected}
+        disabled={rows.length === 0}
+        on_click={(_event, cx) => {
+          for (const row of rows) {
+            const id = workspaceIdentity(row);
+            if (selected) this.selected.delete(id);
+            else this.selected.add(id);
+          }
+          cx.notify();
+        }}
+      />,
     );
   }
 
@@ -550,15 +635,13 @@ export class WorkspaceCleanupDialog {
     open: boolean,
     t: ReturnType<typeof theme>,
   ): NativeElement {
-    return (
-      <h_flex min_h={52} px={16} gap={10} items_center>
-        {group !== "cannot-delete" && this.rowSelection(row, id)}
-        {this.rowName(row, id, open, t.muted)}
-        {row.sizeBytes !== null && (
-          <div text_color={themeColor(t.muted)}>{formatSpaceSize(row.sizeBytes ?? 0)}</div>
-        )}
-        {group !== "cannot-delete" && this.rowDelete(row, id)}
-      </h_flex>
+    return rowHeaderBar(
+      group !== "cannot-delete" && this.rowSelection(row, id),
+      this.rowName(row, id, open, t.muted),
+      row.sizeBytes !== null && (
+        <div text_color={themeColor(t.muted)}>{formatSpaceSize(row.sizeBytes ?? 0)}</div>
+      ),
+      group !== "cannot-delete" && this.rowDelete(row, id),
     );
   }
 

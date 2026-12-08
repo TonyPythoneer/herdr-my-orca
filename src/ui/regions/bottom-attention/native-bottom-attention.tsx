@@ -1,5 +1,5 @@
 import { Button } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import type { Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
 import { props, setShared, shared, theme, updates } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
@@ -28,6 +28,30 @@ import {
   FAILED_KEY,
 } from "@/ui/regions/bottom-attention/attention-popover";
 import type { CliUpdate } from "@/services/system/cli-updates";
+
+type PillIconSizes = { iconSizePx?: number; badgeSizePx?: number; badgeOffsetPx?: number };
+
+function pillIcon(
+  failed: boolean,
+  badgeColor: Color,
+  { iconSizePx = 12, badgeSizePx = 6, badgeOffsetPx = -2 }: PillIconSizes = {},
+): NativeElement {
+  return (
+    <div relative>
+      <svg path={PRODUCT_ASSET__DOWNLOAD_SVG} size={iconSizePx} flex_none />
+      {failed && (
+        <div
+          absolute
+          right={badgeOffsetPx}
+          top={badgeOffsetPx}
+          size={badgeSizePx}
+          rounded_full
+          bg={badgeColor}
+        />
+      )}
+    </div>
+  );
+}
 
 export default class BottomAttention {
   private popover: CliUpdatesPopover | null = null;
@@ -123,14 +147,7 @@ export default class BottomAttention {
       })
       .on_click(() => this.openList(this.lastPointer?.bounds))
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
-      .child(
-        <div relative>
-          <svg path={PRODUCT_ASSET__DOWNLOAD_SVG} size={12} flex_none />
-          {failures > 0 && (
-            <div absolute right={-2} top={-2} size={6} rounded_full bg={themeColor(t.blocked)} />
-          )}
-        </div>,
-      )
+      .child(pillIcon(failures > 0, themeColor(t.blocked)))
       .child(
         <div text_size={11} text_color={expanded ? undefined : foreground}>
           {String(count)}
