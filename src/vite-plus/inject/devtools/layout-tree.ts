@@ -73,9 +73,18 @@ function region(name: string, ids: ReadonlySet<string>, children: LayoutTreeNode
   ];
 }
 
+const BOTTOM_REGION_SLOTS = new Map([
+  ["LeftRegion", BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id)],
+  ["RightRegion", BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id)],
+]);
+
+export function layoutRegionMembers(layoutId: string): readonly string[] | undefined {
+  return BOTTOM_REGION_SLOTS.get(layoutId);
+}
+
 function bottomRegions(children: LayoutTreeNode[]): LayoutTreeNode[] {
-  const left = new Set(BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id));
-  const right = new Set(BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id));
+  const left = new Set(layoutRegionMembers("LeftRegion"));
+  const right = new Set(layoutRegionMembers("RightRegion"));
   const middle = children.filter(
     (child) => !left.has(child.description) && !right.has(child.description),
   );

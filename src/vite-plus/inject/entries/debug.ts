@@ -566,19 +566,41 @@ function observeHover(reference: ComponentTreeNodeReference) {
   };
 }
 
+const PICK_MUTED_METHODS = ["on_click", "on_mouse_down", "on_mouse_up"] as const;
+const PICK_MUTED_PROPS = new Set<string>(PICK_MUTED_METHODS);
+
 function observePicking(builder: object, reference: ComponentTreeNodeReference): void {
   const listenHover = Reflect.get(builder, "on_hover");
   if (typeof listenHover === "function")
     Reflect.apply(listenHover, builder, [observeHover(reference)]);
   const listenMouseDown = Reflect.get(builder, "on_mouse_down");
   if (typeof listenMouseDown === "function")
-    Reflect.apply(listenMouseDown, builder, ["left", pinOnShiftClick(reference)]);
+    Reflect.apply(listenMouseDown, builder, ["left", pinOnClick(reference)]);
 }
 
-function pinOnShiftClick(reference: ComponentTreeNodeReference) {
-  return (event: MouseButtonEvent): void => {
-    if (event.modifiers?.shift) debugComponentTree.pinHover(reference);
+function pinOnClick(reference: ComponentTreeNodeReference) {
+  return (_event: MouseButtonEvent, cx: Context): void => {
+    debugComponentTree.pinHover(reference);
+    cx.stop_propagation();
   };
+}
+
+function mutePointerActions(builder: unknown): void {
+  if (typeof builder !== "object" || builder === null) return;
+  for (const method of PICK_MUTED_METHODS) {
+    try {
+      Reflect.set(builder, method, function keepChain(this: unknown) {
+        return this;
+      });
+    } catch {}
+  }
+}
+
+function withoutPointerActions<Props>(props: Props): Props {
+  if (typeof props !== "object" || props === null) return props;
+  return Object.fromEntries(
+    Object.entries(props).filter(([key]) => !PICK_MUTED_PROPS.has(key)),
+  ) as Props;
 }
 
 export function observeNativeBuilder<T>(
@@ -590,6 +612,18 @@ export function observeNativeBuilder<T>(
   if (!recording()) return builder;
   const occurrence = trackSelectedBuilder(builder, kind, sourceId);
   if (!capturing()) return builder;
+  observeBuilderNode(builder, kind, sourceId, style, occurrence);
+  if (debugComponentTree.isPicking()) mutePointerActions(builder);
+  return builder;
+}
+
+function observeBuilderNode(
+  builder: unknown,
+  kind: string,
+  sourceId: string,
+  style: string | undefined,
+  occurrence: number | undefined,
+): void {
   try {
     const known = debugComponentTree.hasNativeNode(builder);
     debugComponentTree.markBuilder(builder, { kind, sourceId, style, opaque: true });
@@ -602,7 +636,6 @@ export function observeNativeBuilder<T>(
       }
     }
   } catch {}
-  return builder;
 }
 
 type AttachmentMethod = "child" | "children" | "trigger";
@@ -696,7 +729,8 @@ export function observeNativeBuilderId(builder: unknown): unknown {
   };
 }
 
-export function overrideJsxProps<Props>(sourceId: string, props: Props): Props {
+export function overrideJsxProps<Props>(sourceId: string, input: Props): Props {
+  const props = debugComponentTree.isPicking() ? withoutPointerActions(input) : input;
   const overrides = propOverrides.get(sourceId);
   if (!overrides || typeof props !== "object" || props === null) return props;
   return { ...props, ...Object.fromEntries(overrides) };

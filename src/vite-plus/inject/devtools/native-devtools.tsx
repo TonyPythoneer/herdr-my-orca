@@ -39,7 +39,7 @@ import {
   windowZoom,
 } from "@/vite-plus/inject/devtools/layout-bounds";
 import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
-import { currentLayoutTree } from "@/vite-plus/inject/devtools/layout-tree";
+import { currentLayoutTree, layoutRegionMembers } from "@/vite-plus/inject/devtools/layout-tree";
 import {
   devtoolsView,
   type DevtoolsEditTarget,
@@ -124,6 +124,18 @@ const LOCAL_SOURCE: DevtoolsSource = Object.freeze({
   },
 });
 
+function unionRect(rects: readonly (LayoutRect | undefined)[]): LayoutRect | undefined {
+  const shown = rects.filter(
+    (rect): rect is LayoutRect => rect !== undefined && rect.width > 0 && rect.height > 0,
+  );
+  if (shown.length === 0) return;
+  const left = Math.min(...shown.map((rect) => rect.x));
+  const top = Math.min(...shown.map((rect) => rect.y));
+  const right = Math.max(...shown.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...shown.map((rect) => rect.y + rect.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 export function layoutOutline(layoutId: string): LayoutOutline | undefined {
   const live = liveLayout();
   const state = appWindow();
@@ -131,12 +143,13 @@ export function layoutOutline(layoutId: string): LayoutOutline | undefined {
   const zoom = windowZoom(settings().zoom);
   const viewport = (globalThis.window as unknown as GpuiWindow).viewport_size();
   try {
-    const rect = windowLayoutBounds(parseLayoutConfig(live), layoutId, {
-      viewport,
-      zoom,
-      platform: state.platform,
-      titlebar: state.titlebar,
-    });
+    const config = parseLayoutConfig(live);
+    const metrics = { viewport, zoom, platform: state.platform, titlebar: state.titlebar };
+    const rect = unionRect(
+      (layoutRegionMembers(layoutId) ?? [layoutId]).map((id) =>
+        windowLayoutBounds(config, id, metrics),
+      ),
+    );
     const origin = {
       x: (viewport.width - POPUP_WINDOW_MARGIN_PX) / zoom,
       y: (viewport.height - POPUP_WINDOW_MARGIN_PX) / zoom,

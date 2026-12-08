@@ -89,8 +89,10 @@ function applyAction(
   if (name === "closed") return false;
   if (name === "highlight" && isReference(args[0]))
     actions.highlight(published.resolve(args[0], collector.snapshot()));
-  else if (name === "setPicking") collector.setPicking(args[0] === true);
-  else if (name === "setRecording") collector.setRecording(args[0] === true);
+  else if (name === "setPicking") {
+    collector.setPicking(args[0] === true);
+    actions.refreshTargets();
+  } else if (name === "setRecording") collector.setRecording(args[0] === true);
   else if (ACTION_NAMES.includes(name)) {
     const handler: unknown = Reflect.get(actions, name);
     if (typeof handler === "function") Reflect.apply(handler, actions, args);
