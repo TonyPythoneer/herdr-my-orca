@@ -41,6 +41,7 @@ export function SettingsToggleSwitch({
       flex_none
       flex
       items_center
+      justify_end={checked}
       p={SETTINGS_TOGGLE_SWITCH__PADDING_PX}
       rounded_full
       bg={checked ? t.foreground : t.input}
@@ -52,13 +53,11 @@ export function SettingsToggleSwitch({
       tooltip={tooltip}
       on_click={disabled ? undefined : onActivate}
     >
-      <h_flex w_full items_center justify_end={checked} justify_start={!checked}>
-        <div
-          size={SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX}
-          rounded_full
-          bg={checked ? t.background : t.muted}
-        />
-      </h_flex>
+      <div
+        size={SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX}
+        rounded_full
+        bg={checked ? t.background : t.muted}
+      />
     </div>
   );
 }

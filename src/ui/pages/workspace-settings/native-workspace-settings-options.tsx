@@ -226,11 +226,7 @@ function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
         .hover((s) => s.bg(t.hover))
         .on_click((_e, clickCx) => nav.act(row, clickCx)),
     )
-    .child(
-      <div size={14} flex_none text_color={t.muted}>
-        <svg path={row.icon as string} size={14} />
-      </div>,
-    )
+    .child(<svg path={row.icon as string} size={14} flex_none text_color={t.muted} />)
     .child(
       <div
         flex_1
