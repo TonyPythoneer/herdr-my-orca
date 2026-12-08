@@ -1,48 +1,20 @@
-import {
-  PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG,
-  PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
-} from "@/config/definitions/product-assets";
+import {} from "@/config/definitions/product-assets";
 import { MOD__SIDEBAR_PROJECTS_ID } from "@/config/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
-import {
-  WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID,
-  WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID,
-} from "@/config/definitions/ui-ids/workspace-settings-ids";
+import {} from "@/config/definitions/ui-ids/workspace-settings-ids";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_FORM_WIDTH_PX,
-  WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
-  WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX,
-  WORKSPACE_SETTINGS__HEADER_GAP_PX,
-  WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
-  WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX,
-  WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
   WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX,
   WORKSPACE_SETTINGS__ROOT_GAP_PX,
   WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
   WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
-  WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX,
-  WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX,
-  WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import { InputState } from "gpui-base";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
-import {
-  closeOverlay,
-  home,
-  pickFolder,
-  props,
-  setShared,
-  shared,
-  window as appWindow,
-} from "herdr";
+import { closeOverlay, home, pickFolder, props, window as appWindow } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
-import { IconButton } from "@/ui/components/icon-button";
 import { projectFolderReviewView } from "@/ui/pages/workspace-settings/project-folder-review-view";
 import {
-  SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
-  SIDEBAR_PROJECTS_ACTIVITY_KEY,
-  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
-  SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   addProjectOnHost,
   migrateLegacyProjectsShared,
   readOptions,
@@ -57,15 +29,11 @@ import { initializeSharedProjectCatalog } from "@/stores/workspace/project-catal
 import {
   ADD_PROJECT_ACTIONS,
   ADD_PROJECT_FORMS,
-  COLOR,
-  ICON,
   OPTION_PATCH,
   PAGE,
-  PROJECTS_LABEL,
   BACK_LABEL,
   SELF_MOD,
   SETTINGS_ROW_KIND,
-  WORKSPACE_OPTIONS_MENU,
   addProjectReviewProps,
   choicePageRows,
   filterRows,
@@ -77,17 +45,20 @@ import {
   projectsPageRows,
   readTheme,
   registerProjectsAndOpenWorkspaces,
+  workspaceSettingsRoute,
   separator,
   showRows,
   sortRows,
   type NavTheme,
   type Row,
+  type WorkspaceSettingsRoute,
 } from "@/ui/pages/workspace-settings/workspace-settings-model";
 import {
+  projectsHeaderModel,
+  projectsHeaderView,
+} from "@/ui/pages/workspace-settings/workspace-settings-projects-header";
+import {
   SearchWorktreesTrigger,
-  addProjectButton,
-  collapseAllButton,
-  optionsButton,
   sidebarFrame,
 } from "@/ui/pages/workspace-settings/native-workspace-settings-chrome";
 import {
@@ -178,20 +149,20 @@ export default class Nav {
   }
 
   render(cx: Context): NativeElement {
-    return props()?.navMenu ||
-      props()?.addProjectMenu ||
-      props()?.addProjectForm ||
-      addProjectReviewProps()
-      ? this.renderBody(cx)
-      : sidebarFrame(this.renderBody(cx));
+    const route = workspaceSettingsRoute();
+    const body = this.renderRoute(route, cx);
+    return route.framed ? sidebarFrame(body) : body;
   }
 
-  renderBody(cx: Context): NativeElement {
-    const review = addProjectReviewProps();
-    if (review) return this.addProjectReviewView(review);
-    if (props()?.addProjectForm) return this.addProjectFormView(cx);
-    if (props()?.addProjectMenu) return this.addProjectMenuView(cx);
-    if (props()?.navMenu === WORKSPACE_OPTIONS_MENU) return this.optionsView(cx);
+  renderRoute({ body, review }: WorkspaceSettingsRoute, cx: Context): NativeElement {
+    if (body === "review" && review) return this.addProjectReviewView(review);
+    if (body === "form") return this.addProjectFormView(cx);
+    if (body === "menu") return this.addProjectMenuView(cx);
+    if (body === "options") return this.optionsView(cx);
+    return this.listView();
+  }
+
+  listView(): NativeElement {
     const t = readTheme();
     return (
       <v_flex
@@ -209,92 +180,22 @@ export default class Nav {
     );
   }
 
-  projectsHeader(t: NavTheme): NativeElement {
-    const activity = Boolean(shared(SIDEBAR_PROJECTS_ACTIVITY_KEY));
-    return (
-      <h_flex
-        w_full
-        h={WORKSPACE_SETTINGS__HEADER_HEIGHT_PX}
-        mt={WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX}
-        gap={WORKSPACE_SETTINGS__HEADER_GAP_PX}
-        items_center
-        justify_between
-        on_hover={(isHovered, eventCx) => {
-          const live = isHovered && Boolean(appWindow()?.active);
-          if (live !== this.headerHover) {
-            this.headerHover = live;
-            eventCx.notify();
-          }
-        }}
-      >
-        {this.projectsTitle(t)}
-        <h_flex flex_none items_center gap={WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX}>
-          <IconButton
-            id={WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID}
-            label={activity ? "Turn off activity view" : "View activity"}
-            icon={
-              <svg
-                path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG}
-                size={WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX}
-              />
-            }
-            t={t}
-            active={activity}
-            onActivate={(_e, cx) => {
-              setShared(SIDEBAR_PROJECTS_ACTIVITY_KEY, !activity);
-              cx.notify();
-            }}
-          />
-          {!activity && optionsButton(t)}
-          {addProjectButton(t)}
-        </h_flex>
-      </h_flex>
-    );
+  renderBody(cx: Context): NativeElement {
+    return this.renderRoute(workspaceSettingsRoute(), cx);
   }
 
-  projectsTitle(t: NavTheme): NativeElement {
-    const allCollapsed = Boolean(shared(PROJECTS_ALL_COLLAPSED_KEY));
-    const projectCount = Number(shared(PROJECTS_COUNT_KEY) ?? 0);
-    const activity = Boolean(shared(SIDEBAR_PROJECTS_ACTIVITY_KEY));
-    const collapsed = Boolean(shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY));
-    const label = readOptions().groupBy === "repo" ? PROJECTS_LABEL : "Workspaces";
-    return (
-      <h_flex min_w={0} items_center>
-        {activity ? (
-          <div text_size={WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX}>Activity</div>
-        ) : (
-          <Button
-            id={WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID}
-            flex
-            items_center
-            gap={8}
-            pl={WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX}
-            pr={WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX}
-            text_size={WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX}
-            font_semibold
-            text_color={COLOR.projectsTitle}
-            role="button"
-            accessibility_label={`${collapsed ? "Expand" : "Collapse"} ${label}`}
-            on_click={(_e, cx) => {
-              setShared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY, !collapsed);
-              cx.notify();
-            }}
-          >
-            <svg
-              path={collapsed ? ICON.chevronRight : PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG}
-              size={WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX}
-            />
-            {label}
-          </Button>
-        )}
-        {!activity &&
-          !collapsed &&
-          projectCount > 0 &&
-          this.headerHover &&
-          label === PROJECTS_LABEL &&
-          collapseAllButton(t, allCollapsed)}
-      </h_flex>
-    );
+  projectsHeader(t: NavTheme): NativeElement {
+    return projectsHeaderView(projectsHeaderModel(), t, {
+      hovered: this.headerHover,
+      onHover: (isHovered, cx) => this.trackHeaderHover(isHovered, cx),
+    });
+  }
+
+  trackHeaderHover(isHovered: boolean, cx: Context): void {
+    const live = isHovered && Boolean(appWindow()?.active);
+    if (live === this.headerHover) return;
+    this.headerHover = live;
+    cx.notify();
   }
 
   addProjectMenuView(_cx: Context): NativeElement {
