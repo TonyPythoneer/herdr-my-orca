@@ -48,7 +48,10 @@ export const WORKSPACE_SPACE_COPY = {
   noRows: "No workspace rows were available from the scan.",
 } as const;
 
-export function buildWorkspaceSpaceRow(snapshot = workspaceSpaceScan.snapshot): NativeElement {
+export function buildWorkspaceSpaceRow(
+  snapshot = workspaceSpaceScan.snapshot,
+  { iconSizePx = WORKSPACE_SPACE__ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   const label = spaceRowLabel(snapshot);
   const action = spaceRowAction(snapshot);
   const lines = spaceTooltipLines(snapshot, label);
@@ -60,7 +63,7 @@ export function buildWorkspaceSpaceRow(snapshot = workspaceSpaceScan.snapshot): 
       px={WORKSPACE_SPACE__ROW_PADDING_X_PX}
       py={WORKSPACE_SPACE__ROW_PADDING_Y_PX}
     >
-      <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={WORKSPACE_SPACE__ICON_SIZE_PX} flex_none />
+      <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={iconSizePx} flex_none />
       <div flex_none>{WORKSPACE_SPACE_COPY.label}</div>
       {hoverTooltip(
         <div flex_1 min_w={0} truncate text_color={themeColor(t.muted)}>

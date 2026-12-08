@@ -16,6 +16,7 @@ type ModelSelectionItemProps = {
   onToggleVisibility: (cx: Context) => void;
   itemIdPrefix: string;
   visibilityIdPrefix: string;
+  visibilityIconSizePx?: number;
 };
 
 export function ModelSelectionItem({
@@ -27,6 +28,7 @@ export function ModelSelectionItem({
   onToggleVisibility,
   itemIdPrefix,
   visibilityIdPrefix,
+  visibilityIconSizePx = 14,
 }: ModelSelectionItemProps): Element {
   return SelectionListItem({ id: `${itemIdPrefix}${model.id}`, t: theme, horizontalMargin: 2 })
     .px(6)
@@ -52,7 +54,7 @@ export function ModelSelectionItem({
       >
         <svg
           path={isHidden ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG}
-          size={14}
+          size={visibilityIconSizePx}
           text_color={theme.muted}
         />
       </div>,

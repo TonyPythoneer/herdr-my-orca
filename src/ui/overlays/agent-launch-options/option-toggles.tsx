@@ -35,14 +35,23 @@ const withToggleActivation = (
     .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx)))
     .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY));
 
-export function fastModeButton(input: OptionToggleInput): Element {
+type FastModeSizes = { widthPx?: number; heightPx?: number; iconSizePx?: number };
+
+export function fastModeButton(
+  input: OptionToggleInput,
+  {
+    widthPx = AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX,
+    heightPx = AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX,
+    iconSizePx = AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX,
+  }: FastModeSizes = {},
+): Element {
   const { id, on, enabled, t } = input;
   const fg = on && enabled ? t.accent_foreground : t.foreground;
   return withToggleActivation(
     <h_flex
       id={id}
-      w={AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX}
-      h={AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX}
+      w={widthPx}
+      h={heightPx}
       justify_center
       rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
       border_1
@@ -51,17 +60,17 @@ export function fastModeButton(input: OptionToggleInput): Element {
       role="button"
       accessibility_label={`Fast: ${on ? "on" : "off"}`}
     >
-      <svg
-        path={PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG}
-        size={AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX}
-        text_color={fg}
-      />
+      <svg path={PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG} size={iconSizePx} text_color={fg} />
     </h_flex>,
     input,
   );
 }
 
-export function booleanOptionToggle(label: string, input: OptionToggleInput): Element {
+export function booleanOptionToggle(
+  label: string,
+  input: OptionToggleInput,
+  { heightPx = AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX }: { heightPx?: number } = {},
+): Element {
   const { id, on, enabled, t } = input;
   return (
     <h_flex items_center gap={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX}>
@@ -73,7 +82,7 @@ export function booleanOptionToggle(label: string, input: OptionToggleInput): El
           id={id}
           role="switch"
           accessibility_label={label}
-          h={AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX}
+          h={heightPx}
           px={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX}
           rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
           border_1

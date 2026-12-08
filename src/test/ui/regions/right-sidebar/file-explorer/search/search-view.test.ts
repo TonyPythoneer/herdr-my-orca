@@ -92,7 +92,10 @@ test.each([
 test("content Search exposes an accessible input and keyboard-operable controls", () => {
   const runtime = setAgentConfigRuntime({ key: "search-input", argv: [] });
   const search = searchState("needle");
-  const row = contentSearchInputRow(search, theme, (icon) => icon, true, "contents");
+  const row = contentSearchInputRow(search, theme, (icon) => icon, {
+    active: true,
+    clearButtonIdentity: "contents",
+  });
   const context = { notify() {}, stop_propagation() {} };
   const clearId = "files--search-clear-button-contents";
   const clear = runtime.handlers.find(

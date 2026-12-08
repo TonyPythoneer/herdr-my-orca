@@ -116,6 +116,7 @@ function cleanupChipButton(
   isMinimized: boolean,
   onPointer: (event: PopupEvent) => void,
   pointer: () => PopupEvent | undefined,
+  { iconSizePx = UI.WORKSPACE_CLEANUP__CHIP_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   const running = !snapshot.finished;
   const amount = progressText(snapshot);
@@ -149,13 +150,7 @@ function cleanupChipButton(
         hover={(style) => style.opacity(isMinimized ? 0.1 : 0.16)}
       />,
     )
-    .child(
-      <svg
-        path={chipIconPath(snapshot)}
-        size={UI.WORKSPACE_CLEANUP__CHIP_ICON_SIZE_PX}
-        flex_none
-      />,
-    )
+    .child(<svg path={chipIconPath(snapshot)} size={iconSizePx} flex_none />)
     .child(
       <div
         id={WORKSPACE_CLEANUP_CHIP__PROGRESS_ID}

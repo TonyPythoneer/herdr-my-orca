@@ -115,6 +115,8 @@ const memoryCell = (value: number | null): string => (value === null ? COPY.dash
 
 type ResourceTheme = ReturnType<typeof theme>;
 type ResourcePopoverSize = { width?: number; height?: number };
+type RowSizes = { rowHeightPx?: number; rowIconSizePx?: number };
+type ActionButtonSizes = { iconSizePx?: number; actionSizePx?: number };
 type MemoryLegendItem = readonly [name: string, value: number | null, color: string];
 type ResourceRowLineOptions = {
   row: ResourceRow;
@@ -123,6 +125,7 @@ type ResourceRowLineOptions = {
   collapsed: ReadonlySet<string>;
   onToggle(id: string): void;
   theme: ResourceTheme;
+  rowHeightPx?: number;
 };
 
 function resourceLegend(snapshot: ResourceSnapshot | null): MemoryLegendItem[] {
@@ -152,10 +155,11 @@ function resourceManagerHeader(
   snapshot: ResourceSnapshot | null,
   actions: ResourcePopoverActions,
   t: ResourceTheme,
+  { headerHeightPx = RESOURCE_MANAGER__HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
-      h={RESOURCE_MANAGER__HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       px={RESOURCE_MANAGER__HEADER_PADDING_X_PX}
       flex_none
       items_center
@@ -196,7 +200,10 @@ function resourceTabs(
   );
 }
 
-function resourceStaleIndicator(t: ResourceTheme): NativeElement {
+function resourceStaleIndicator(
+  t: ResourceTheme,
+  { dotSizePx = 6 }: { dotSizePx?: number } = {},
+): NativeElement {
   return hoverTooltip(
     <h_flex
       flex_none
@@ -205,19 +212,23 @@ function resourceStaleIndicator(t: ResourceTheme): NativeElement {
       text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX}
       text_color={themeColor(t.muted)}
     >
-      <div size={6} rounded_full bg={themeColor(t.blocked)} flex_none />
+      <div size={dotSizePx} rounded_full bg={themeColor(t.blocked)} flex_none />
       {COPY.stale}
     </h_flex>,
     COPY.sessionsUnavailable,
   );
 }
 
-function resourceRefreshButton(actions: ResourcePopoverActions, t: ResourceTheme): NativeElement {
+function resourceRefreshButton(
+  actions: ResourcePopoverActions,
+  t: ResourceTheme,
+  { iconSizePx = 12, actionSizePx = RESOURCE_MANAGER__ACTION_SIZE_PX }: ActionButtonSizes = {},
+): NativeElement {
   return (
     <Button
       id={RESOURCE_MANAGER__REFRESH_BUTTON_ID}
-      h={RESOURCE_MANAGER__ACTION_SIZE_PX}
-      w={RESOURCE_MANAGER__ACTION_SIZE_PX}
+      h={actionSizePx}
+      w={actionSizePx}
       flex
       items_center
       justify_center
@@ -233,17 +244,20 @@ function resourceRefreshButton(actions: ResourcePopoverActions, t: ResourceTheme
         cx.notify();
       }}
     >
-      <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={12} />
+      <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
     </Button>
   );
 }
 
-function resourceActionsButton(t: ResourceTheme): NativeElement {
+function resourceActionsButton(
+  t: ResourceTheme,
+  { iconSizePx = 14, actionSizePx = RESOURCE_MANAGER__ACTION_SIZE_PX }: ActionButtonSizes = {},
+): NativeElement {
   return (
     <Button
       id={MORE_ACTIONS_ID}
-      h={RESOURCE_MANAGER__ACTION_SIZE_PX}
-      w={RESOURCE_MANAGER__ACTION_SIZE_PX}
+      h={actionSizePx}
+      w={actionSizePx}
       flex
       items_center
       justify_center
@@ -260,7 +274,7 @@ function resourceActionsButton(t: ResourceTheme): NativeElement {
         cx.notify();
       }}
     >
-      <svg path={PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG} size={14} />
+      <svg path={PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG} size={iconSizePx} />
     </Button>
   );
 }
@@ -303,7 +317,9 @@ function memorySummaryTotals(tracked: string, capacity: string, t: ResourceTheme
 function memoryLegendRows(legend: MemoryLegendItem[], t: ResourceTheme): NativeElement {
   return (
     <h_flex items_start justify_between gap={12}>
-      {legend.map(([name, value, color], index) => memoryLegendRow(name, value, color, index, t))}
+      {legend.map(([name, value, color], index) =>
+        memoryLegendRow(name, value, color, index, { t }),
+      )}
     </h_flex>
   );
 }
@@ -313,12 +329,15 @@ function memoryLegendRow(
   value: number | null,
   color: string,
   index: number,
-  t: ResourceTheme,
+  {
+    t,
+    swatchSizePx = RESOURCE_MANAGER__SWATCH_SIZE_PX,
+  }: { t: ResourceTheme; swatchSizePx?: number },
 ): NativeElement {
   return (
     <v_flex min_w={0} gap={2} items_center={index === 1} items_end={index > 1}>
       <h_flex min_w={0} items_center gap={4}>
-        <div size={RESOURCE_MANAGER__SWATCH_SIZE_PX} rounded={2} bg={themeColor(color)} flex_none />
+        <div size={swatchSizePx} rounded={2} bg={themeColor(color)} flex_none />
         <div
           min_w={0}
           truncate
@@ -339,10 +358,11 @@ function memoryLegendBar(
   legend: MemoryLegendItem[],
   scale: number,
   t: ResourceTheme,
+  { barHeightPx = RESOURCE_MANAGER__BAR_HEIGHT_PX }: { barHeightPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
-      h={RESOURCE_MANAGER__BAR_HEIGHT_PX}
+      h={barHeightPx}
       w_full
       rounded={2}
       overflow_hidden
@@ -359,10 +379,14 @@ function memoryLegendBar(
   );
 }
 
-function resourceSortRow(actions: ResourcePopoverActions, t: ResourceTheme): NativeElement {
+function resourceSortRow(
+  actions: ResourcePopoverActions,
+  t: ResourceTheme,
+  { rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={RESOURCE_MANAGER__ROW_HEIGHT_PX}
+      h={rowHeightPx}
       flex_none
       items_center
       gap={8}
@@ -429,11 +453,17 @@ function resourceFooter(t: ResourceTheme): NativeElement {
   );
 }
 
-function workspaceCleanupButton(t: ResourceTheme): NativeElement {
+function workspaceCleanupButton(
+  t: ResourceTheme,
+  {
+    rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX,
+    rowIconSizePx = RESOURCE_MANAGER__ROW_ICON_SIZE_PX,
+  }: RowSizes = {},
+): NativeElement {
   return (
     <Button
       id={RESOURCE_MANAGER__SPACE_ROW_ID}
-      h={RESOURCE_MANAGER__ROW_HEIGHT_PX}
+      h={rowHeightPx}
       w_full
       flex
       items_center
@@ -453,7 +483,7 @@ function workspaceCleanupButton(t: ResourceTheme): NativeElement {
     >
       <svg
         path={PRODUCT_ASSET__FOLDER_OPEN_SVG}
-        size={RESOURCE_MANAGER__ROW_ICON_SIZE_PX}
+        size={rowIconSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />
@@ -462,7 +492,7 @@ function workspaceCleanupButton(t: ResourceTheme): NativeElement {
       </div>
       <svg
         path={PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG}
-        size={RESOURCE_MANAGER__ROW_ICON_SIZE_PX}
+        size={rowIconSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />
@@ -536,7 +566,11 @@ export function resourceManagerPopover(
 
 function tab(
   id: string,
-  { label, count = null }: { label: string; count?: number | null },
+  {
+    label,
+    count = null,
+    iconSizePx = 12,
+  }: { label: string; count?: number | null; iconSizePx?: number },
   icon: string,
   selected: boolean,
   onClick: () => void,
@@ -559,7 +593,7 @@ function tab(
       }}
     >
       <h_flex gap={5} items_center>
-        <svg path={icon} size={12} />
+        <svg path={icon} size={iconSizePx} />
         {label}
         {count !== null && <div text_color={themeColor(t.muted)}>{String(count)}</div>}
       </h_flex>
@@ -658,7 +692,14 @@ function resourceRowAccessibleLabel(row: ResourceRow, collapsed: ReadonlySet<str
   return isCollapsed ? COPY.collapseWorkspace : COPY.expandWorkspace;
 }
 
-function resourceRowLead(row: ResourceRow, expanded: boolean, t: ResourceTheme): NativeElement {
+type LeadSizes = { dotSizePx?: number; rowIconSizePx?: number };
+
+function resourceRowLead(
+  row: ResourceRow,
+  expanded: boolean,
+  t: ResourceTheme,
+  { dotSizePx = 6, rowIconSizePx = RESOURCE_MANAGER__ROW_ICON_SIZE_PX }: LeadSizes = {},
+): NativeElement {
   if (row.children.length)
     return (
       <svg
@@ -667,14 +708,14 @@ function resourceRowLead(row: ResourceRow, expanded: boolean, t: ResourceTheme):
             ? PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG
             : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG
         }
-        size={RESOURCE_MANAGER__ROW_ICON_SIZE_PX}
+        size={rowIconSizePx}
         flex_none
         text_color={themeColor(t.muted)}
       />
     );
   return (
     <div
-      size={6}
+      size={dotSizePx}
       rounded_full
       bg={themeColor(row.metric.cpu === null ? t.muted : t.done)}
       flex_none
@@ -723,6 +764,7 @@ function resourceRowLine({
   collapsed,
   onToggle,
   theme: t,
+  rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX,
 }: ResourceRowLineOptions): NativeElement {
   const hasChildren = row.children.length > 0;
   const expanded = !collapsed.has(row.id);
@@ -735,7 +777,7 @@ function resourceRowLine({
     <h_flex
       id={`${RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX}${row.id}`}
       role={hasChildren ? "tree_item" : "row"}
-      h={RESOURCE_MANAGER__ROW_HEIGHT_PX}
+      h={rowHeightPx}
       px={RESOURCE_MANAGER__ROW_PADDING_X_PX}
       gap={8}
       items_center

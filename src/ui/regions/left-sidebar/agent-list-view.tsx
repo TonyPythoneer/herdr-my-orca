@@ -121,6 +121,12 @@ type ProviderState = {
   hovered: boolean;
 };
 
+type RowSizes = { rowWidthPx?: number; rowHeightPx?: number };
+
+type SidebarWidthSizes = { sidebarWidthPx?: number };
+
+type IndicatorSizes = { indicatorWidthPx?: number };
+
 const MOTION = { duration: 200, easing: "ease-out" } as const;
 const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG;
 const LOGO_BUTTON_RIGHT =
@@ -132,12 +138,16 @@ const HEALTH_LABEL: Record<string, string | undefined> = {
   unknown: "Not checked",
 };
 
-function litellmBadge(t: AgentListTheme, size = 14): NativeElement {
+function litellmBadge(
+  t: AgentListTheme,
+  size = 14,
+  { insetPx = 1 }: { insetPx?: number } = {},
+): NativeElement {
   return (
     <div
       absolute
-      right={1}
-      bottom={1}
+      right={insetPx}
+      bottom={insetPx}
       size={size}
       rounded_full
       bg={t.surface}
@@ -177,22 +187,19 @@ function getAgentSelectionState(owner: AgentListOwner, row: AgentListRow): Agent
   };
 }
 
-function indicator(id: string, g: AgentListGeometry, t: AgentListTheme): NativeElement {
+function indicator(
+  id: string,
+  g: AgentListGeometry,
+  t: AgentListTheme,
+  { indicatorWidthPx = SidebarUI.SELECTION_INDICATOR__WIDTH_PX }: IndicatorSizes = {},
+): NativeElement {
   return (
-    <div
-      absolute
-      left={g.indicatorLeft}
-      top={0}
-      bottom={0}
-      w={SidebarUI.SELECTION_INDICATOR__WIDTH_PX}
-      flex
-      items_center
-    >
+    <div absolute left={g.indicatorLeft} top={0} bottom={0} w={indicatorWidthPx} flex items_center>
       <div
         id={id}
         w_full
         h={g.indicatorHeight}
-        rounded_r={SidebarUI.SELECTION_INDICATOR__WIDTH_PX}
+        rounded_r={indicatorWidthPx}
         bg={t.foreground}
         transition={["height", MOTION]}
       />
@@ -241,7 +248,6 @@ function agentLogoButton(
   const highlightId = s.global
     ? AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID
     : `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`;
-  const logoOpacity = row.installed ? undefined : SidebarUI.AGENT_LOGO__MISSING_OPACITY;
   return selectableAvatar({
     id: selectId,
     geometry: s.geometry,
@@ -261,20 +267,27 @@ function agentLogoButton(
         transition={["opacity", MOTION]}
       />,
     )
-    .child(
-      <div size_full relative flex items_center justify_center>
-        {s.global ? (
-          <svg
-            path={PRODUCT_ASSET__BOT_SVG}
-            size={SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX}
-            text_color={t.foreground}
-          />
-        ) : (
-          <div opacity={logoOpacity}>{logoIcon(row, SidebarUI.AGENT_LOGO__SIZE_PX, t)}</div>
-        )}
-        {!s.global && owner.litellmEnabled && litellmBadge(t)}
-      </div>,
-    );
+    .child(agentLogoGlyph(owner, row, t, s));
+}
+
+function agentLogoGlyph(
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
+  s: AgentListState,
+  { globalIconSizePx = SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX }: { globalIconSizePx?: number } = {},
+): NativeElement {
+  const logoOpacity = row.installed ? undefined : SidebarUI.AGENT_LOGO__MISSING_OPACITY;
+  return (
+    <div size_full relative flex items_center justify_center>
+      {s.global ? (
+        <svg path={PRODUCT_ASSET__BOT_SVG} size={globalIconSizePx} text_color={t.foreground} />
+      ) : (
+        <div opacity={logoOpacity}>{logoIcon(row, SidebarUI.AGENT_LOGO__SIZE_PX, t)}</div>
+      )}
+      {!s.global && owner.litellmEnabled && litellmBadge(t)}
+    </div>
+  );
 }
 
 export function agentListItem(
@@ -282,6 +295,10 @@ export function agentListItem(
   row: AgentListRow,
   t: AgentListTheme,
   logoButtonFill: Color = t.raised,
+  {
+    rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    rowHeightPx = SidebarUI.ROW__HEIGHT_PX,
+  }: RowSizes = {},
 ): NativeElement {
   const s = getAgentSelectionState(owner, row);
   const control = s.global || row.installed === undefined ? null : agentListControl(row);
@@ -293,8 +310,8 @@ export function agentListItem(
           : `${AGENT_SETTINGS__AGENT_ROW_ID_PREFIX}${row.key}`
       }
       relative
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
-      h={SidebarUI.ROW__HEIGHT_PX}
+      w={rowWidthPx}
+      h={rowHeightPx}
       flex_none
       on_hover={hoverTracker(owner, row.key)}
     >
@@ -344,7 +361,18 @@ function providerState(
   };
 }
 
-function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
+type ProviderLogoSizes = {
+  avatarImageSizePx?: number;
+  healthDotSizePx?: number;
+  healthDotInsetPx?: number;
+};
+
+function providerLogo(
+  owner: AgentListOwner,
+  s: ProviderState,
+  t: AgentListTheme,
+  { avatarImageSizePx = 28, healthDotSizePx = 11, healthDotInsetPx = 2 }: ProviderLogoSizes = {},
+): NativeElement {
   return selectableAvatar({
     id: `${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`,
     geometry: s.geometry,
@@ -360,15 +388,15 @@ function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme
         SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
       )}
       {s.src ? (
-        <img path={s.src} w={28} h={28} rounded={6} />
+        <img path={s.src} w={avatarImageSizePx} h={avatarImageSizePx} rounded={6} />
       ) : (
-        <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={28} text_color={t.muted} />
+        <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={avatarImageSizePx} text_color={t.muted} />
       )}
       <div
         absolute
-        right={2}
-        bottom={2}
-        size={11}
+        right={healthDotInsetPx}
+        bottom={healthDotInsetPx}
+        size={healthDotSizePx}
         rounded_full
         bg={s.healthColor}
         border_2
@@ -383,14 +411,18 @@ function providerItem(
   owner: AgentListOwner,
   provider: ProviderRow,
   t: AgentListTheme,
+  {
+    rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    rowHeightPx = SidebarUI.ROW__HEIGHT_PX,
+  }: RowSizes = {},
 ): NativeElement {
   const s = providerState(owner, provider, t);
   return (
     <div
       id={`${AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX}${provider.id}`}
       relative
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
-      h={SidebarUI.ROW__HEIGHT_PX}
+      w={rowWidthPx}
+      h={rowHeightPx}
       flex_none
       on_hover={hoverTracker(owner, s.key)}
     >
@@ -404,7 +436,15 @@ function providerItem(
   );
 }
 
-function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {
+function providerAddItem(
+  owner: AgentListOwner,
+  t: AgentListTheme,
+  {
+    rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    rowHeightPx = SidebarUI.ROW__HEIGHT_PX,
+    indicatorWidthPx = SidebarUI.SELECTION_INDICATOR__WIDTH_PX,
+  }: RowSizes & IndicatorSizes = {},
+): NativeElement {
   const key = ADD_PROVIDER_SELECTION_KEY;
   const selected = owner.agentListSelection === key;
   const hovered = owner.hoveredAgentId === key;
@@ -413,8 +453,8 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
     <div
       id={AGENT_SETTINGS__ADD_PROVIDER_ROW_ID}
       relative
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
-      h={SidebarUI.ROW__HEIGHT_PX}
+      w={rowWidthPx}
+      h={rowHeightPx}
       flex_none
       on_hover={hoverTracker(owner, key)}
     >
@@ -423,14 +463,14 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
         left={g.indicatorLeft}
         top={0}
         bottom={0}
-        w={SidebarUI.SELECTION_INDICATOR__WIDTH_PX}
+        w={indicatorWidthPx}
         flex
         items_center
       >
         <div
           w_full
           h={g.indicatorHeight}
-          rounded_r={SidebarUI.SELECTION_INDICATOR__WIDTH_PX}
+          rounded_r={indicatorWidthPx}
           bg={t.foreground}
           transition={["height", MOTION]}
         />
@@ -463,7 +503,14 @@ function controlHover(owner: AgentListOwner, key: string, hovered: boolean, cx: 
   cx.notify();
 }
 
-function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): NativeElement {
+type GlobalActionSizes = { topPx?: number; buttonSizePx?: number; iconSizePx?: number };
+
+function globalAction(
+  owner: AgentListOwner,
+  t: AgentListTheme,
+  label: string,
+  { topPx = 39, buttonSizePx = 20, iconSizePx = 12 }: GlobalActionSizes = {},
+): NativeElement {
   return (
     <div
       id={AGENT_SETTINGS__OPEN_GLOBAL_SETTINGS_BUTTON_ID}
@@ -471,8 +518,8 @@ function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): 
       accessibility_label={label}
       absolute
       left={LOGO_BUTTON_RIGHT - 20}
-      top={39}
-      size={20}
+      top={topPx}
+      size={buttonSizePx}
       rounded_full
       bg={t.raised}
       border_1
@@ -484,7 +531,7 @@ function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): 
       tooltip={label}
       on_click={(_e, cx) => owner.selectAgentList("global", cx)}
     >
-      <svg path={PRODUCT_ASSET__SETTINGS_SVG} size={12} text_color={t.muted} />
+      <svg path={PRODUCT_ASSET__SETTINGS_SVG} size={iconSizePx} text_color={t.muted} />
     </div>
   );
 }
@@ -513,11 +560,26 @@ function AgentAvailabilitySwitch(
     .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX);
 }
 
-function installHit(t: AgentListTheme): NativeElement {
+type InstallSlotSizes = {
+  slotWidthPx?: number;
+  slotHeightPx?: number;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+};
+
+function installHit(
+  t: AgentListTheme,
+  {
+    slotWidthPx = 30,
+    slotHeightPx = 27,
+    buttonSizePx = 22,
+    iconSizePx = 14,
+  }: InstallSlotSizes = {},
+): NativeElement {
   return (
-    <h_flex w={30} h={27} items_center justify_center>
+    <h_flex w={slotWidthPx} h={slotHeightPx} items_center justify_center>
       <div
-        size={22}
+        size={buttonSizePx}
         rounded_full
         bg={t.raised}
         border_1
@@ -528,13 +590,20 @@ function installHit(t: AgentListTheme): NativeElement {
         justify_center
         text_color={t.accent}
       >
-        <svg path={PRODUCT_ASSET__DOWNLOAD_SVG} size={14} />
+        <svg path={PRODUCT_ASSET__DOWNLOAD_SVG} size={iconSizePx} />
       </div>
     </h_flex>
   );
 }
 
-function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListTheme): NativeElement {
+type InstallActionSizes = { topPx?: number; widthPx?: number; heightPx?: number };
+
+function installAction(
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
+  { topPx = 33, widthPx = 30, heightPx = 27 }: InstallActionSizes = {},
+): NativeElement {
   const hit = installHit(t);
   const action = row.homepage ? (
     <Link
@@ -563,9 +632,9 @@ function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListThe
     <div
       absolute
       left={LOGO_BUTTON_RIGHT - 26}
-      top={33}
-      w={30}
-      h={27}
+      top={topPx}
+      w={widthPx}
+      h={heightPx}
       flex
       items_center
       justify_center
@@ -589,19 +658,33 @@ function agentAvailabilityAction(
   return <div size={0} />;
 }
 
+type CollapsibleTriggerOptions = {
+  t: AgentListTheme;
+  folderBoxSizePx?: number;
+  folderIconSizePx?: number;
+  rowWidthPx?: number;
+  rowHeightPx?: number;
+};
+
 function agentGroupCollapsibleTrigger(
   id: string,
   action: string,
   toggle: (cx: Context) => void,
   badge: NativeElement,
-  t: AgentListTheme,
+  {
+    t,
+    folderBoxSizePx = 32,
+    folderIconSizePx = 25,
+    rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    rowHeightPx = SidebarUI.ROW__HEIGHT_PX,
+  }: CollapsibleTriggerOptions,
 ): NativeElement {
   return (
     <div
       id={id}
       relative
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
-      h={SidebarUI.ROW__HEIGHT_PX}
+      w={rowWidthPx}
+      h={rowHeightPx}
       flex_none
       flex
       items_center
@@ -612,8 +695,12 @@ function agentGroupCollapsibleTrigger(
       tooltip={action}
       on_click={(_e, cx) => toggle(cx)}
     >
-      <div relative size={32} flex items_center justify_center>
-        <svg path={PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG} size={25} text_color={t.accent} />
+      <div relative size={folderBoxSizePx} flex items_center justify_center>
+        <svg
+          path={PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG}
+          size={folderIconSizePx}
+          text_color={t.accent}
+        />
         {badge}
       </div>
     </div>
@@ -624,41 +711,56 @@ function agentGroupCollapsiblePanel(
   list: NativeElement,
   open: boolean,
   height: number,
+  { sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX }: SidebarWidthSizes = {},
 ): NativeElement {
   return div()
     .relative()
-    .w(SidebarUI.SIDEBAR__WIDTH_PX)
+    .w(sidebarWidthPx)
     .h(open ? height : 0)
     .overflow_hidden()
     .transition("height", MOTION)
     .opacity(open ? 1 : 0)
     .transition("opacity", MOTION)
     .child(
-      <div relative w={SidebarUI.SIDEBAR__WIDTH_PX} h={height} overflow_hidden>
+      <div relative w={sidebarWidthPx} h={height} overflow_hidden>
         {list}
       </div>,
     );
 }
 
+type CollapsibleGroupOptions = {
+  open: boolean;
+  height: number;
+  t: AgentListTheme;
+  sidebarWidthPx?: number;
+  groupLeftOffsetPx?: number;
+  groupWidthPx?: number;
+};
+
 function agentGroupCollapsible(
   folder: NativeElement,
   list: NativeElement,
-  open: boolean,
-  height: number,
-  t: AgentListTheme,
+  {
+    open,
+    height,
+    t,
+    sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    groupLeftOffsetPx = SidebarUI.GROUP__LEFT_OFFSET_PX,
+    groupWidthPx = SidebarUI.GROUP__WIDTH_PX,
+  }: CollapsibleGroupOptions,
 ): NativeElement {
   return (
-    <div relative w={SidebarUI.SIDEBAR__WIDTH_PX} flex_none mb={SidebarUI.GROUP__GAP_PX}>
+    <div relative w={sidebarWidthPx} flex_none mb={SidebarUI.GROUP__GAP_PX}>
       <div
         absolute
-        left={SidebarUI.GROUP__LEFT_OFFSET_PX}
-        w={SidebarUI.GROUP__WIDTH_PX}
+        left={groupLeftOffsetPx}
+        w={groupWidthPx}
         top={0}
         bottom={0}
         rounded={SidebarUI.GROUP__RADIUS_PX}
         bg={t.raised}
       />
-      <v_flex w={SidebarUI.SIDEBAR__WIDTH_PX}>
+      <v_flex w={sidebarWidthPx}>
         {folder}
         {agentGroupCollapsiblePanel(list, open, height)}
       </v_flex>
@@ -722,6 +824,21 @@ function handleSidebarDragEnd(owner: AgentListOwner, cx: Context): void {
 
 // The rows of a draggable group. Each row sits in its slot; the dragged row sits under the pointer
 // and is lifted with a shadow, while the others move to the slots the drag order gives them.
+function draggableRowsFrame(
+  rowCount: number,
+  rows: NativeElement[],
+  {
+    sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+    rowHeightPx = SidebarUI.ROW__HEIGHT_PX,
+  }: RowSizes & SidebarWidthSizes = {},
+): NativeElement {
+  return (
+    <div relative w={sidebarWidthPx} h={rowCount * rowHeightPx}>
+      {rows}
+    </div>
+  );
+}
+
 function DraggableAgentGroupRows<T>(
   owner: AgentListOwner,
   group: AgentListSwapGroup,
@@ -739,27 +856,26 @@ function DraggableAgentGroupRows<T>(
         dragSlot(drag.pointerY, drag.pressOffset, SidebarUI.ROW__HEIGHT_PX, drag.base.length),
       )
     : items.map(keyOf);
-  return (
-    <div relative w={SidebarUI.SIDEBAR__WIDTH_PX} h={keys.length * SidebarUI.ROW__HEIGHT_PX}>
-      {keys.map((key, slot) => {
-        const dragged = drag?.key === key;
-        const top =
-          drag && dragged ? drag.pointerY - drag.pressOffset : slot * SidebarUI.ROW__HEIGHT_PX;
-        const item = byKey.get(key);
-        return div()
-          .absolute()
-          .left(0)
-          .top(top)
-          .w(SidebarUI.SIDEBAR__WIDTH_PX)
-          .h(SidebarUI.ROW__HEIGHT_PX)
-          .when(!dragged, (el) => el.transition("top", MOTION))
-          .when(dragged, (el) => el.shadow_lg())
-          .on_mouse_down("left", (e, cx) =>
-            handleSidebarDragStart(owner, group, key, e.local_position?.y ?? 0, cx),
-          )
-          .when(item !== undefined, (el) => el.child(render(item!)));
-      })}
-    </div>
+  return draggableRowsFrame(
+    keys.length,
+    keys.map((key, slot) => {
+      const dragged = drag?.key === key;
+      const top =
+        drag && dragged ? drag.pointerY - drag.pressOffset : slot * SidebarUI.ROW__HEIGHT_PX;
+      const item = byKey.get(key);
+      return div()
+        .absolute()
+        .left(0)
+        .top(top)
+        .w(SidebarUI.SIDEBAR__WIDTH_PX)
+        .h(SidebarUI.ROW__HEIGHT_PX)
+        .when(!dragged, (el) => el.transition("top", MOTION))
+        .when(dragged, (el) => el.shadow_lg())
+        .on_mouse_down("left", (e, cx) =>
+          handleSidebarDragStart(owner, group, key, e.local_position?.y ?? 0, cx),
+        )
+        .when(item !== undefined, (el) => el.child(render(item!)));
+    }),
   );
 }
 
@@ -793,10 +909,8 @@ function agentCategoryGroup(
       owner[key] = !open;
       cx.notify();
     },
-    <div absolute right={-7} bottom={-6} text_size={20}>
-      {medal}
-    </div>,
-    t,
+    categoryMedalBadge(medal),
+    { t },
   );
   const list = v_flex()
     .id(`${AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX}${category}`)
@@ -821,16 +935,37 @@ function agentCategoryGroup(
           ]
         : displayed.map((row) => agentListItem(owner, row, t, t.surface)),
     );
-  return agentGroupCollapsible(folder, list, open, height, t);
+  return agentGroupCollapsible(folder, list, { open, height, t });
 }
 
-function providersBadge(t: AgentListTheme): NativeElement {
+function categoryMedalBadge(
+  medal: string,
+  { rightPx = -7, bottomPx = -6 }: { rightPx?: number; bottomPx?: number } = {},
+): NativeElement {
+  return (
+    <div absolute right={rightPx} bottom={bottomPx} text_size={20}>
+      {medal}
+    </div>
+  );
+}
+
+type ProvidersBadgeSizes = {
+  rightPx?: number;
+  bottomPx?: number;
+  badgeSizePx?: number;
+  iconSizePx?: number;
+};
+
+function providersBadge(
+  t: AgentListTheme,
+  { rightPx = -7, bottomPx = -6, badgeSizePx = 20, iconSizePx = 12 }: ProvidersBadgeSizes = {},
+): NativeElement {
   return (
     <div
       absolute
-      right={-7}
-      bottom={-6}
-      size={20}
+      right={rightPx}
+      bottom={bottomPx}
+      size={badgeSizePx}
       rounded_full
       bg={t.raised}
       border_1
@@ -839,7 +974,7 @@ function providersBadge(t: AgentListTheme): NativeElement {
       items_center
       justify_center
     >
-      <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={12} text_color={t.muted} />
+      <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={iconSizePx} text_color={t.muted} />
     </div>
   );
 }
@@ -848,6 +983,7 @@ function modelProviderGroup(
   owner: AgentListOwner,
   providers: ProviderRow[],
   t: AgentListTheme,
+  { sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX }: SidebarWidthSizes = {},
 ): NativeElement {
   const open = owner.providerAgentListOpen !== false;
   const action = `${open ? "Collapse" : "Expand"} Model providers`;
@@ -869,14 +1005,14 @@ function modelProviderGroup(
       cx.notify();
     },
     providersBadge(t),
-    t,
+    { t },
   );
   const list = (
     <v_flex
       id={AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID}
       on_mouse_move={(e, cx) => handleSidebarDragMove(owner, "providers", e, cx)}
       on_mouse_up={["left", (_e, cx) => handleSidebarDragEnd(owner, cx)]}
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
+      w={sidebarWidthPx}
       track_scroll={owner.providerAgentListScroll}
       absolute={overflow}
       inset_0={overflow}
@@ -892,7 +1028,33 @@ function modelProviderGroup(
       {providerAddItem(owner, t)}
     </v_flex>
   );
-  return agentGroupCollapsible(folder, list, open, height, t);
+  return agentGroupCollapsible(folder, list, { open, height, t });
+}
+
+function agentListDivider(
+  t: AgentListTheme,
+  { widthPx = 32, thicknessPx = 2 }: { widthPx?: number; thicknessPx?: number } = {},
+): NativeElement {
+  return <div w={widthPx} h={thicknessPx} my={5} mx_auto rounded_full bg={t.border} />;
+}
+
+function agentListFrame(
+  t: AgentListTheme,
+  children: NativeElement[],
+  { sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX }: SidebarWidthSizes = {},
+): NativeElement {
+  return (
+    <v_flex
+      id={AGENT_SETTINGS__SIDEBAR_ID}
+      w={sidebarWidthPx}
+      flex_none
+      min_h={0}
+      bg={t.surface}
+      overflow_y_scrollbar
+    >
+      {children}
+    </v_flex>
+  );
 }
 
 export function agentListView(
@@ -917,25 +1079,12 @@ export function agentListView(
     providerIds.add(provider.id);
     return true;
   });
-  return (
-    <v_flex
-      id={AGENT_SETTINGS__SIDEBAR_ID}
-      w={SidebarUI.SIDEBAR__WIDTH_PX}
-      flex_none
-      min_h={0}
-      bg={t.surface}
-      overflow_y_scrollbar
-    >
-      {agentListItem(owner, { key: "global" }, t)}
-      <div w_full h={12} flex items_center justify_center>
-        <div w={32} h={2} rounded_full bg={t.border} />
-      </div>
-      {agentCategoryGroup(owner, "official", officialRows, owner.officialAgentListScroll, t)}
-      {agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t)}
-      <div w_full h={12} flex items_center justify_center>
-        <div w={32} h={2} rounded_full bg={t.border} />
-      </div>
-      {modelProviderGroup(owner, providerRows, t)}
-    </v_flex>
-  );
+  return agentListFrame(t, [
+    agentListItem(owner, { key: "global" }, t),
+    agentListDivider(t),
+    agentCategoryGroup(owner, "official", officialRows, owner.officialAgentListScroll, t),
+    agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t),
+    agentListDivider(t),
+    modelProviderGroup(owner, providerRows, t),
+  ]);
 }

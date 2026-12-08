@@ -126,6 +126,7 @@ export function sharedAsset(path: string): string {
 export function fileActionRow(
   t: FileTheme,
   { id, label, icon, height, onActivate }: FileActionRow,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
@@ -142,7 +143,7 @@ export function fileActionRow(
     >
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)}
-        size={14}
+        size={iconSizePx}
         flex_none
         text_color={t.muted}
       />
@@ -153,10 +154,25 @@ export function fileActionRow(
   );
 }
 
+function menuItemMouseMove(
+  owner: Files,
+  track: FileContextMenuItem["track"],
+): (e: MouseMoveEvent) => void {
+  return (e) => {
+    if (track) {
+      track(e);
+      if (!shared(`${MOD__FILES_ID}.openIn`)) owner.openIn();
+    } else owner.closeOpenIn();
+  };
+}
+
+type MenuItemSizes = { rowHeightPx?: number; iconSizePx?: number };
+
 export function renderMenuItem(
   owner: Files,
   t: FileTheme,
   item: FileContextMenuItem,
+  { rowHeightPx = 26, iconSizePx = 14 }: MenuItemSizes = {},
 ): NativeElement {
   const {
     identity,
@@ -172,7 +188,7 @@ export function renderMenuItem(
   return (
     <h_flex
       id={`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`}
-      h={26}
+      h={rowHeightPx}
       flex_none
       px={8}
       gap={8}
@@ -181,16 +197,11 @@ export function renderMenuItem(
       cursor_pointer
       hover={(s) => s.bg(t.hover)}
       on_click={(_e, cx) => (onActivate ? onActivate() : owner.act(name, cx))}
-      on_mouse_move={(e: MouseMoveEvent) => {
-        if (track) {
-          track(e);
-          if (!shared(`${MOD__FILES_ID}.openIn`)) owner.openIn();
-        } else owner.closeOpenIn();
-      }}
+      on_mouse_move={menuItemMouseMove(owner, track)}
     >
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)}
-        size={14}
+        size={iconSizePx}
         flex_none
         text_color={destructive ? "#ff6568" : t.muted}
       />
@@ -205,7 +216,7 @@ export function renderMenuItem(
       {chevron && (
         <svg
           path={PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG}
-          size={14}
+          size={iconSizePx}
           flex_none
           text_color={t.muted}
         />
@@ -214,7 +225,24 @@ export function renderMenuItem(
   );
 }
 
-export function renderMenuView(owner: Files, t: FileTheme): NativeElement {
+function trackRowEdge(owner: Files): (e: MouseMoveEvent) => void {
+  return (e) => {
+    if (e.local_position && e.bounds) {
+      const left = e.position.x - e.local_position.x;
+      owner.rowEdge = {
+        left,
+        right: left + e.bounds.width,
+        y: e.position.y - e.local_position.y,
+      };
+    }
+  };
+}
+
+export function renderMenuView(
+  owner: Files,
+  t: FileTheme,
+  { separatorHeightPx = 1 }: { separatorHeightPx?: number } = {},
+): NativeElement {
   const value: unknown = props()?.target;
   const dir = isRecord(value) && value.dir === true;
   const revealLabel = byPlatform(
@@ -228,7 +256,7 @@ export function renderMenuView(owner: Files, t: FileTheme): NativeElement {
     name: string,
     options?: Omit<FileContextMenuItem, "identity" | "label" | "icon" | "name">,
   ) => renderMenuItem(owner, t, { identity, label, icon, name, ...options });
-  const sep = (): NativeElement => <div h={1} my={3} mx={4} bg={t.border} />;
+  const sep = (): NativeElement => <div h={separatorHeightPx} my={3} mx={4} bg={t.border} />;
 
   return (
     <v_flex
@@ -251,16 +279,7 @@ export function renderMenuView(owner: Files, t: FileTheme): NativeElement {
       {!dir && item("view-file", "View File", "file", "view-file")}
       {item("open-in", "Open in", "folder-open", "open-in", {
         chevron: true,
-        track: (e: MouseMoveEvent) => {
-          if (e.local_position && e.bounds) {
-            const left = e.position.x - e.local_position.x;
-            owner.rowEdge = {
-              left,
-              right: left + e.bounds.width,
-              y: e.position.y - e.local_position.y,
-            };
-          }
-        },
+        track: trackRowEdge(owner),
         onActivate: () => {
           if (!shared(`${MOD__FILES_ID}.openIn`)) owner.openIn();
         },
@@ -273,7 +292,14 @@ export function renderMenuView(owner: Files, t: FileTheme): NativeElement {
   );
 }
 
-export function renderOpenInView(owner: Files, t: FileTheme, cx: UiContext): NativeElement {
+type OpenInSizes = { rowHeightPx?: number; separatorHeightPx?: number };
+
+export function renderOpenInView(
+  owner: Files,
+  t: FileTheme,
+  cx: UiContext,
+  { rowHeightPx = 26, separatorHeightPx = 1 }: OpenInSizes = {},
+): NativeElement {
   const { target, menu, root: propRoot } = filePopupProps(props());
   const root = propRoot ?? owner.root;
   const full = root ? `${root}/${target?.path ?? ""}` : (target?.path ?? "");
@@ -302,19 +328,19 @@ export function renderOpenInView(owner: Files, t: FileTheme, cx: UiContext): Nat
           id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${a.app}`,
           label: a.label,
           icon: "folder-open",
-          height: 26,
+          height: rowHeightPx,
           onActivate: () => {
             void openWithApp(a.app, full);
             close();
           },
         }),
       )}
-      <div h={1} my={3} mx={4} bg={t.border} />
+      <div h={separatorHeightPx} my={3} mx={4} bg={t.border} />
       {fileActionRow(t, {
         id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`,
         label: "Customize apps…",
         icon: "square-pen",
-        height: 26,
+        height: rowHeightPx,
         onActivate: () => {
           void customizeApps(owner.openApps ?? []).then(close);
         },

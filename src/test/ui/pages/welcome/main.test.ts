@@ -53,7 +53,10 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   shared: () => undefined,
 }));
 
-import WelcomePage from "@/ui/pages/welcome/native-welcome-page";
+import WelcomePage, {
+  welcomePageModel,
+  welcomePageView,
+} from "@/ui/pages/welcome/native-welcome-page";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
@@ -176,3 +179,14 @@ it("button hover paints the legacy hover background", () => {
   assert.ok(style);
   assert.equal(argOf(style, "bg"), "#f0f0f01f");
 });
+
+it.each([
+  { hasProjects: true, text: "Select a project from the sidebar to begin." },
+  { hasProjects: false, text: "Add a project to get started." },
+])(
+  "the welcome view renders from an injected model: hasProjects $hasProjects",
+  ({ hasProjects, text }) => {
+    const view = welcomePageView({ ...welcomePageModel(), hasProjects });
+    assert.ok(nodes(view).some((n) => calls(n, "child").some(([value]) => value === text)));
+  },
+);

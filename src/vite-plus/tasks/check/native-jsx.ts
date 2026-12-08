@@ -6,7 +6,10 @@ import type { NativeJsxDiagnostic } from "@/vite-plus/compiler/native-jsx/compil
 export function checkNativeJsx(diagnostics: NativeJsxDiagnostic[]): { errors: string[] } {
   return {
     errors: diagnostics
-      .filter((diagnostic) => diagnostic.rule === "R2" || diagnostic.rule === "R3")
+      .filter(
+        (diagnostic) =>
+          diagnostic.rule === "R2" || diagnostic.rule === "R3" || diagnostic.rule === "R4",
+      )
       .map(
         ({ file, line, column, rule, message }) => `${file}:${line}:${column} ${rule} ${message}`,
       ),

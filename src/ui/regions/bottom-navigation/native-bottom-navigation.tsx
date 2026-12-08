@@ -202,6 +202,7 @@ function navButton(
   { id, tooltipId, icon, label, onActivate, active: isActive }: NavButton,
   arrow: HoverTooltipArrow,
   page: string | null,
+  { iconSizePx = BOTTOM_NAVIGATION__ICON_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   const active = isActive?.(page) ?? false;
   return hoverTooltip(
@@ -209,10 +210,7 @@ function navButton(
       id: id,
       label: label,
       icon: (
-        <svg
-          path={sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)}
-          size={BOTTOM_NAVIGATION__ICON_PX}
-        />
+        <svg path={sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)} size={iconSizePx} />
       ),
       ...{
         t,

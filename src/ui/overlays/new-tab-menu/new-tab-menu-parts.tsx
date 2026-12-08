@@ -147,12 +147,25 @@ export function MenuHeading({ label, t }: { label: string; t: MenuTheme }): Nati
   );
 }
 
-export function MenuTipCard({ row }: { row: MenuRow }): NativeElement {
+type TipCardSizes = {
+  tipHeightPx?: number;
+  keySizePx?: number;
+  arrowWidthPx?: number;
+  arrowHeightPx?: number;
+};
+
+export function MenuTipCard({
+  row,
+  tipHeightPx = NEW_TAB_MENU__TIP_HEIGHT_PX,
+  keySizePx = NEW_TAB_MENU__TIP_KEY_SIZE_PX,
+  arrowWidthPx = NEW_TAB_MENU__TIP_ARROW_WIDTH_PX,
+  arrowHeightPx = NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX,
+}: { row: MenuRow } & TipCardSizes): NativeElement {
   const caps = shortcutCaps(row.hint);
   return (
     <div relative mt={NEW_TAB_MENU__TIP_MARGIN_TOP_PX} pt={NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX}>
       <h_flex
-        h={NEW_TAB_MENU__TIP_HEIGHT_PX}
+        h={tipHeightPx}
         px={NEW_TAB_MENU__TIP_PADDING_X_PX}
         gap={NEW_TAB_MENU__TIP_GAP_PX}
         items_center
@@ -169,7 +182,7 @@ export function MenuTipCard({ row }: { row: MenuRow }): NativeElement {
           <h_flex gap={NEW_TAB_MENU__TIP_KEY_GAP_PX}>
             {caps.map((key) => (
               <div
-                size={NEW_TAB_MENU__TIP_KEY_SIZE_PX}
+                size={keySizePx}
                 rounded={NEW_TAB_MENU__TIP_KEY_RADIUS_PX}
                 bg="#a1a1aa"
                 flex
@@ -187,8 +200,8 @@ export function MenuTipCard({ row }: { row: MenuRow }): NativeElement {
       <div absolute top={0} left={0} right={0} flex justify_center>
         <svg
           path={PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG}
-          w={NEW_TAB_MENU__TIP_ARROW_WIDTH_PX}
-          h={NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX}
+          w={arrowWidthPx}
+          h={arrowHeightPx}
           flex_none
         />
       </div>
@@ -196,11 +209,18 @@ export function MenuTipCard({ row }: { row: MenuRow }): NativeElement {
   );
 }
 
-export function MenuFilterRow({ menu, t }: { menu: NewTabMenu; t: MenuTheme }): NativeElement {
+type FilterRowSizes = { rowHeightPx?: number; searchIconSizePx?: number };
+
+export function MenuFilterRow({
+  menu,
+  t,
+  rowHeightPx = NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX,
+  searchIconSizePx = NEW_TAB_MENU__SEARCH_ICON_SIZE_PX,
+}: { menu: NewTabMenu; t: MenuTheme } & FilterRowSizes): NativeElement {
   return (
     <h_flex
       w_full
-      h={NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX}
+      h={rowHeightPx}
       min_h={0}
       px={NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX}
       gap={NEW_TAB_MENU__FILTER_ROW_GAP_PX}
@@ -213,7 +233,7 @@ export function MenuFilterRow({ menu, t }: { menu: NewTabMenu; t: MenuTheme }): 
     >
       <svg
         path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG}
-        size={NEW_TAB_MENU__SEARCH_ICON_SIZE_PX}
+        size={searchIconSizePx}
         flex_none
         text_color={t.muted}
       />
@@ -229,21 +249,30 @@ export function MenuFilterRow({ menu, t }: { menu: NewTabMenu; t: MenuTheme }): 
   );
 }
 
+function scrollAgents(menu: NewTabMenu, dir: number): void {
+  const last = Math.max(0, menu.agentRows().length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
+  menu.agentAt = Math.max(0, Math.min(menu.agentAt + dir, last));
+}
+
 export function MenuAgentArrow({
   menu,
   dir,
   enabled,
   t,
+  arrowSizePx = NEW_TAB_MENU__AGENT_ARROW_PX,
+  arrowIconSizePx = NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
 }: {
   menu: NewTabMenu;
   dir: number;
   enabled: boolean;
   t: MenuTheme;
+  arrowSizePx?: number;
+  arrowIconSizePx?: number;
 }): NativeElement {
   return (
     <div
       id={dir < 0 ? NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID : NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID}
-      size={NEW_TAB_MENU__AGENT_ARROW_PX}
+      size={arrowSizePx}
       flex_none
       flex
       items_center
@@ -261,14 +290,7 @@ export function MenuAgentArrow({
       on_click={
         enabled
           ? (_e, cx) => {
-              menu.agentAt += dir;
-              menu.agentAt = Math.max(
-                0,
-                Math.min(
-                  menu.agentAt,
-                  Math.max(0, menu.agentRows().length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT),
-                ),
-              );
+              scrollAgents(menu, dir);
               cx.notify();
             }
           : undefined
@@ -279,7 +301,7 @@ export function MenuAgentArrow({
         path={
           dir < 0 ? PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG
         }
-        size={NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX}
+        size={arrowIconSizePx}
         flex_none
         text_color={t.muted}
       />
@@ -293,12 +315,14 @@ export function MenuItemRow({
   index,
   t,
   onActivate,
+  separatorHeightPx = NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX,
 }: {
   menu: NewTabMenu;
   row: MenuRow;
   index: number;
   t: MenuTheme;
   onActivate?: (cx: Context) => void;
+  separatorHeightPx?: number;
 }): NativeElement {
   return (
     <v_flex>
@@ -306,7 +330,7 @@ export function MenuItemRow({
         <div
           mx={NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX}
           my={NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX}
-          h={NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX}
+          h={separatorHeightPx}
           bg={t.border}
         />
       ) : null}
@@ -332,12 +356,18 @@ function MenuItemLine({
   index,
   t,
   onActivate,
+  rowHeightPx = NEW_TAB_MENU__MENU_ROW_HEIGHT_PX,
+  iconSizePx = NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX,
+  hintMaxWidthPx = NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX,
 }: {
   menu: NewTabMenu;
   row: MenuRow;
   index: number;
   t: MenuTheme;
   onActivate?: (cx: Context) => void;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+  hintMaxWidthPx?: number;
 }): NativeElement {
   const id =
     row.id === "back"
@@ -346,7 +376,7 @@ function MenuItemLine({
   return (
     <h_flex
       id={id}
-      h={NEW_TAB_MENU__MENU_ROW_HEIGHT_PX}
+      h={rowHeightPx}
       px={NEW_TAB_MENU__MENU_ROW_PADDING_X_PX}
       gap={NEW_TAB_MENU__MENU_ROW_GAP_PX}
       rounded={NEW_TAB_MENU__MENU_ROW_RADIUS_PX}
@@ -362,14 +392,14 @@ function MenuItemLine({
           : (_e, cx) => (onActivate ? onActivate(cx) : menu.choose(index, cx))
       }
     >
-      <MenuIcon row={row} size={NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX} t={t} />
+      <MenuIcon row={row} size={iconSizePx} t={t} />
       <div flex_1 min_w={0} truncate>
         {row.label}
       </div>
       <div
         flex_none
         pl={NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX}
-        max_w={NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX}
+        max_w={hintMaxWidthPx}
         truncate
         text_color={t.muted}
       >

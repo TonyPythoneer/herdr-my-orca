@@ -52,12 +52,13 @@ export function badge(
   text: string,
   t: PartsTheme,
   options: { color?: Color; bg?: string | null; border?: boolean },
+  { heightPx = AGENT_SETTINGS__BADGE_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
   const color = options!.color ?? themeColor(t.muted);
   const bg = options.bg ?? null;
   return (
     <div
-      h={AGENT_SETTINGS__BADGE_HEIGHT_PX}
+      h={heightPx}
       px={AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX}
       flex_none
       flex
@@ -87,13 +88,16 @@ export function section(
   count: number | string,
   t: PartsTheme,
   note?: string | null,
-  muted = false,
+  {
+    muted = false,
+    headerHeightPx = AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX,
+  }: { muted?: boolean; headerHeightPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
       w_full
       items_center
-      h={AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       gap={AGENT_SETTINGS__SECTION_GAP_PX}
       pt={0}
       pb={0}
@@ -196,16 +200,15 @@ export function group(title: string, note: string, t: PartsTheme): NativeElement
   );
 }
 
-export function backButton(t: PartsTheme, onActivate: unknown): NativeElement {
+export function backButton(
+  t: PartsTheme,
+  onActivate: unknown,
+  { iconSizePx = AGENT_SETTINGS__BACK_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   return IconButton({
     id: AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID,
     label: "Back to terminals",
-    icon: (
-      <svg
-        path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG}
-        size={AGENT_SETTINGS__BACK_ICON_SIZE_PX}
-      />
-    ),
+    icon: <svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={iconSizePx} />,
     ...({
       t,
       size: AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,

@@ -32,19 +32,20 @@ const providerName = (provider: string): string => {
   return usageProviderLabel(provider);
 };
 
+type OptionParts = { icon: NativeElement; toggle: () => void; rowHeightPx?: number };
+
 function option(
   id: string,
   label: string,
   checked: boolean,
-  icon: NativeElement,
-  toggle: () => void,
+  { icon, toggle, rowHeightPx = 28 }: OptionParts,
 ): NativeElement {
   const t = theme();
   return (
     <h_flex
       id={id}
       w_full
-      h={28}
+      h={rowHeightPx}
       px={8}
       gap={8}
       items_center
@@ -66,7 +67,10 @@ function option(
   );
 }
 
-export function footerVisibilityMenu(overlay: string): NativeElement {
+export function footerVisibilityMenu(
+  overlay: string,
+  { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
+): NativeElement {
   const t = theme();
   const usage = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ??
     {}) as BottomStatusBarUsageVisibility;
@@ -79,20 +83,22 @@ export function footerVisibilityMenu(overlay: string): NativeElement {
       `${BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX}${provider}`,
       label,
       usage[provider] !== false,
-      providerLogoIcon(icon, provider, UI.PROVIDER_LOGO_ICON__SIZE_PX + 2),
-      () => {
-        setShared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY, {
-          ...usage,
-          [provider]: usage[provider] === false,
-        });
-        closeOverlay(overlay);
+      {
+        icon: providerLogoIcon(icon, provider, UI.PROVIDER_LOGO_ICON__SIZE_PX + 2),
+        toggle: () => {
+          setShared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY, {
+            ...usage,
+            [provider]: usage[provider] === false,
+          });
+          closeOverlay(overlay);
+        },
       },
     );
   });
   return (
     <v_flex
       id={BOTTOM_STATUS_BAR__VISIBILITY_MENU_ID}
-      w={224}
+      w={menuWidthPx}
       p={4}
       gap={2}
       bg={themeColor(t.popover)}
@@ -123,13 +129,22 @@ function segmentOptions(
       `${BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX}${key}`,
       label,
       segments[key as keyof BottomStatusBarSegmentVisibility] !== false,
-      <svg path={asset} size={UI.PROVIDER_LOGO_ICON__SIZE_PX + 2} flex_none text_color={muted} />,
-      () => {
-        setShared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY, {
-          ...segments,
-          [key]: segments[key as keyof BottomStatusBarSegmentVisibility] === false,
-        });
-        closeOverlay(overlay);
+      {
+        icon: (
+          <svg
+            path={asset}
+            size={UI.PROVIDER_LOGO_ICON__SIZE_PX + 2}
+            flex_none
+            text_color={muted}
+          />
+        ),
+        toggle: () => {
+          setShared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY, {
+            ...segments,
+            [key]: segments[key as keyof BottomStatusBarSegmentVisibility] === false,
+          });
+          closeOverlay(overlay);
+        },
       },
     ),
   );

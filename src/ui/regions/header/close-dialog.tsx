@@ -81,7 +81,14 @@ function closeTabs(view: DialogView, p: HeaderProps, cfg: ConfirmClose, kind: st
   }
 }
 
-function confirmCheckbox(view: DialogView, t: HeaderTheme, isPinned: boolean) {
+type CheckboxSizes = { boxSizePx?: number; checkSizePx?: number };
+
+function confirmCheckbox(
+  view: DialogView,
+  t: HeaderTheme,
+  isPinned: boolean,
+  { boxSizePx = 16, checkSizePx = 12 }: CheckboxSizes = {},
+) {
   const checkboxLabel = isPinned
     ? "Don't ask again for pinned tabs"
     : "Don't ask again for running terminals";
@@ -100,7 +107,7 @@ function confirmCheckbox(view: DialogView, t: HeaderTheme, isPinned: boolean) {
       }}
     >
       <div
-        size={16}
+        size={boxSizePx}
         flex_none
         rounded={4}
         border_1
@@ -111,7 +118,7 @@ function confirmCheckbox(view: DialogView, t: HeaderTheme, isPinned: boolean) {
         justify_center
       >
         {checked ? (
-          <svg path={PRODUCT_ASSET__CHECK_SVG} size={12} text_color={t.solid_foreground} />
+          <svg path={PRODUCT_ASSET__CHECK_SVG} size={checkSizePx} text_color={t.solid_foreground} />
         ) : null}
       </div>
       <div text_size={12} text_color={t.muted}>

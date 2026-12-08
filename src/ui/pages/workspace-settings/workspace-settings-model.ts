@@ -219,6 +219,32 @@ export function addProjectReviewProps(): ProjectFolderReview | null {
   return parseProjectFolderReview(props()?.addProjectReview);
 }
 
+export type WorkspaceSettingsRoute = {
+  body: "review" | "form" | "menu" | "options" | "list";
+  review: ProjectFolderReview | null;
+  framed: boolean;
+};
+
+function routeBody(
+  current: ReturnType<typeof props>,
+  review: ProjectFolderReview | null,
+): WorkspaceSettingsRoute["body"] {
+  if (review) return "review";
+  if (current?.addProjectForm) return "form";
+  if (current?.addProjectMenu) return "menu";
+  if (current?.navMenu === WORKSPACE_OPTIONS_MENU) return "options";
+  return "list";
+}
+
+export function workspaceSettingsRoute(): WorkspaceSettingsRoute {
+  const current = props();
+  const review = addProjectReviewProps();
+  const overlay = Boolean(
+    current?.navMenu || current?.addProjectMenu || current?.addProjectForm || review,
+  );
+  return { body: routeBody(current, review), review, framed: !overlay };
+}
+
 export function registerProjectsAndOpenWorkspaces(folders: string[], host: string | null): void {
   if (!folders.length) return;
   registerUserProjects(folders, host);

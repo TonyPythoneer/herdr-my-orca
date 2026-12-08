@@ -112,19 +112,27 @@ export function destructiveColor(): Color {
   return CONTEXT_MENU__DESTRUCTIVE_COLOR[appearance === "light" ? "light" : "dark"];
 }
 
+function destructiveHoverColor(red: Color): Color {
+  return themeColor(`${red}${red === CONTEXT_MENU__DESTRUCTIVE_COLOR.light ? "1a" : "33"}`);
+}
+
+type ActionsMenuSizes = { itemIconSizePx?: number; menuWidthPx?: number; rowHeightPx?: number };
+
 export function resourceManagerActionsMenu(
   onSelect: (action: ResourceManagerAction) => void,
+  {
+    itemIconSizePx = 14,
+    menuWidthPx = ACTIONS_MENU_WIDTH_PX,
+    rowHeightPx = MENU_ROW_HEIGHT_PX,
+  }: ActionsMenuSizes = {},
 ): NativeElement {
   const t = theme();
   const red = destructiveColor();
-
-  const redHover = themeColor(
-    `${red}${red === CONTEXT_MENU__DESTRUCTIVE_COLOR.light ? "1a" : "33"}`,
-  );
+  const redHover = destructiveHoverColor(red);
   return (
     <v_flex
       id={RESOURCE_MANAGER__ACTIONS_MENU_ID}
-      w={ACTIONS_MENU_WIDTH_PX}
+      w={menuWidthPx}
       p={MENU_PADDING_PX}
       gap={0}
       bg={themeColor(t.popover)}
@@ -139,7 +147,7 @@ export function resourceManagerActionsMenu(
           id={item.id}
           role="menu_item"
           accessibility_label={item.label}
-          h={MENU_ROW_HEIGHT_PX}
+          h={rowHeightPx}
           w_full
           flex
           items_center
@@ -157,7 +165,7 @@ export function resourceManagerActionsMenu(
         >
           <svg
             path={item.icon}
-            size={14}
+            size={itemIconSizePx}
             flex_none
             text_color={item.destructive ? red : themeColor(t.muted)}
           />
@@ -177,6 +185,7 @@ export function resourceManagerConfirmation({
   onConfirm,
   onCancel,
   destructive = false,
+  widthPx = 420,
 }: {
   title: string;
   body: string;
@@ -184,6 +193,7 @@ export function resourceManagerConfirmation({
   onConfirm: () => void;
   onCancel: () => void;
   destructive?: boolean;
+  widthPx?: number;
 }): NativeElement {
   const t = theme();
   return (
@@ -191,7 +201,7 @@ export function resourceManagerConfirmation({
       role="alert_dialog"
       p={16}
       gap={12}
-      w={420}
+      w={widthPx}
       bg={themeColor(t.popover)}
       border_1
       border_color={themeColor(t.border)}

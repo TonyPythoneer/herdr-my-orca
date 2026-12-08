@@ -124,7 +124,7 @@ export function agentSettingsListItem(
         overflow_hidden
       >
         {AgentLogoButton(row, t, quiet)}
-        {agentCommandTitle(owner, row, t, open, quiet)}
+        {agentCommandTitle(owner, row, t, open, { quiet })}
         {agentSettingsItemActions(owner, row, t, open)}
       </h_flex>
       {open && editor !== undefined
@@ -138,11 +138,16 @@ export function agentSettingsListItem(
   );
 }
 
-function AgentLogoButton(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
+function AgentLogoButton(
+  row: ViewRow,
+  t: PartsTheme,
+  quiet: boolean,
+  { sizePx = AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      w={AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX}
-      h={AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX}
+      w={sizePx}
+      h={sizePx}
       flex_none
       items_center
       justify_center
@@ -162,10 +167,10 @@ function agentCommandTitle(
   row: ViewRow,
   t: PartsTheme,
   open: boolean,
-  quiet: boolean,
+  { quiet, titleMinWidthPx = 100 }: { quiet: boolean; titleMinWidthPx?: number },
 ): NativeElement {
   return (
-    <v_flex flex_1 min_w={100} gap={3}>
+    <v_flex flex_1 min_w={titleMinWidthPx} gap={3}>
       <h_flex gap={6} items_center flex_wrap>
         <div
           id={`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`}
@@ -196,7 +201,11 @@ function agentCommandTitle(
   );
 }
 
-function installLink(row: ViewRow, t: PartsTheme): NativeElement {
+function installLink(
+  row: ViewRow,
+  t: PartsTheme,
+  { heightPx = AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
   return (
     <Link
       id={`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`}
@@ -204,7 +213,7 @@ function installLink(row: ViewRow, t: PartsTheme): NativeElement {
       tooltip={`Open ${row.name} installation guide`}
     >
       <h_flex
-        h={AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX}
+        h={heightPx}
         px={8}
         flex_none
         items_center
@@ -229,6 +238,7 @@ function agentCommandEditorTrigger(
   row: ViewRow,
   t: PartsTheme,
   open: boolean,
+  { chevronSizePx = 14 }: { chevronSizePx?: number } = {},
 ): NativeElement {
   const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
   return IconButton({
@@ -241,7 +251,7 @@ function agentCommandEditorTrigger(
             `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${open ? "chevron-down" : "chevron-right"}.svg`,
           ) as `#${string}`
         }
-        size={14}
+        size={chevronSizePx}
       />
     ),
     ...{
@@ -492,9 +502,18 @@ function executableField(
   editor: { command: InputState },
   mono: string,
   t: PartsTheme,
+  { inputHeightPx = 30 }: { inputHeightPx?: number } = {},
 ): NativeElement {
   return (
-    <h_flex w_full h={30} px={8} rounded={6} border_1 border_color={t.input} bg={t.background}>
+    <h_flex
+      w_full
+      h={inputHeightPx}
+      px={8}
+      rounded={6}
+      border_1
+      border_color={t.input}
+      bg={t.background}
+    >
       <Input
         state={editor.command}
         w_full
@@ -525,11 +544,16 @@ function unsafeArgsBox(
   );
 }
 
-function argsField(editor: { args: TextareaState }, mono: string, t: PartsTheme): NativeElement {
+function argsField(
+  editor: { args: TextareaState },
+  mono: string,
+  t: PartsTheme,
+  { textareaHeightPx = 76 }: { textareaHeightPx?: number } = {},
+): NativeElement {
   return (
     <v_flex
       w_full
-      h={76}
+      h={textareaHeightPx}
       px={8}
       py={6}
       rounded={6}

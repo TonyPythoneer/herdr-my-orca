@@ -415,17 +415,20 @@ function agentIcon(agent: UsageAgent | undefined, key: string, t: StatsTheme): N
   );
 }
 
+type DropdownTriggerSizes = { heightPx?: number; chevronSizePx?: number };
+
 function dropdownTrigger(
   triggerId: string,
   label: string,
   open: boolean,
   t: StatsTheme,
+  { heightPx = 32, chevronSizePx = 12 }: DropdownTriggerSizes = {},
 ): NativeElement {
   return (
     <h_flex
       id={triggerId}
       accessibility_label={label}
-      h={32}
+      h={heightPx}
       px={10}
       gap={6}
       items_center
@@ -435,14 +438,19 @@ function dropdownTrigger(
       hover={(s) => s.bg(t.hover)}
     >
       {label}
-      <svg path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG} size={12} text_color={t.muted} />
+      <svg
+        path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG}
+        size={chevronSizePx}
+        text_color={t.muted}
+      />
     </h_flex>
   );
 }
 
-const dot = (color: Color): NativeElement => (
-  <div size={USAGE_STATS__DOT_PX} flex_none rounded_full bg={color} />
-);
+const dot = (
+  color: Color,
+  { dotSizePx = USAGE_STATS__DOT_PX }: { dotSizePx?: number } = {},
+): NativeElement => <div size={dotSizePx} flex_none rounded_full bg={color} />;
 
 function providerRow(
   provider: UsageSummary["providers"][number],
@@ -468,9 +476,10 @@ function summaryColumn(
   summary: UsageSummary,
   agents: ReadonlyMap<string, UsageAgent>,
   t: StatsTheme,
+  { summaryWidthPx = USAGE_STATS__SUMMARY_WIDTH_PX }: { summaryWidthPx?: number } = {},
 ): NativeElement {
   return (
-    <v_flex w={USAGE_STATS__SUMMARY_WIDTH_PX} flex_none gap={22}>
+    <v_flex w={summaryWidthPx} flex_none gap={22}>
       <v_flex gap={4}>
         <div text_size={USAGE_STATS__HERO_PX} font_semibold>
           {formatCompactTokens(summary.total)}
@@ -512,12 +521,17 @@ function totalsSection(summary: UsageSummary, t: StatsTheme): NativeElement {
 
 type TypePart = { label: string; value: number; color: Color };
 
-function typeSegment(part: TypePart, first: boolean, last: boolean): NativeElement {
+function typeSegment(
+  part: TypePart,
+  first: boolean,
+  last: boolean,
+  { minSegmentPx = USAGE_STATS__TYPE_BAR_MIN_SEGMENT_PX }: { minSegmentPx?: number } = {},
+): NativeElement {
   const cap = USAGE_STATS__TYPE_BAR_HEIGHT_PX / 2;
   return (
     <div
       h_full
-      min_w={USAGE_STATS__TYPE_BAR_MIN_SEGMENT_PX}
+      min_w={minSegmentPx}
       flex_basis={0}
       flex_grow={part.value}
       bg={part.color}
@@ -527,7 +541,16 @@ function typeSegment(part: TypePart, first: boolean, last: boolean): NativeEleme
   );
 }
 
-function typesSection(summary: UsageSummary, t: StatsTheme): NativeElement {
+type TypesSectionSizes = { barHeightPx?: number; legendSwatchPx?: number };
+
+function typesSection(
+  summary: UsageSummary,
+  t: StatsTheme,
+  {
+    barHeightPx = USAGE_STATS__TYPE_BAR_HEIGHT_PX,
+    legendSwatchPx = USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
+  }: TypesSectionSizes = {},
+): NativeElement {
   const { input, cacheRead, cacheWrite, output } = summary.totals;
   const parts: TypePart[] = (
     [
@@ -547,13 +570,13 @@ function typesSection(summary: UsageSummary, t: StatsTheme): NativeElement {
     <v_flex gap={16} items_start>
       {sectionTitle("Tokens by type")}
       <v_flex gap={14}>
-        <h_flex w_full h={USAGE_STATS__TYPE_BAR_HEIGHT_PX} gap={USAGE_STATS__TYPE_BAR_GAP_PX}>
+        <h_flex w_full h={barHeightPx} gap={USAGE_STATS__TYPE_BAR_GAP_PX}>
           {shown.map((part, i) => typeSegment(part, i === 0, i === shown.length - 1))}
         </h_flex>
         <h_flex gap={USAGE_STATS__TYPE_LEGEND_GAP_PX} flex_wrap>
           {parts.map((part) => (
             <h_flex gap={8} items_center>
-              <div size={USAGE_STATS__TYPE_LEGEND_SWATCH_PX} rounded={2} bg={part.color} />
+              <div size={legendSwatchPx} rounded={2} bg={part.color} />
               <div text_color={t.muted}>{part.label}</div>
               <div>{formatCompactTokens(part.value)}</div>
             </h_flex>
@@ -567,18 +590,27 @@ function typesSection(summary: UsageSummary, t: StatsTheme): NativeElement {
 const tableRow = (t: StatsTheme): NativeElement =>
   h_flex().h(USAGE_STATS__ROW_HEIGHT_PX).items_center().border_b_1().border_color(t.border);
 
-function modelHeader(t: StatsTheme): NativeElement {
+type ModelTableSizes = {
+  rankColumnWidthPx?: number;
+  valueColumnWidthPx?: number;
+  shareBarHeightPx?: number;
+};
+
+function modelHeader(
+  t: StatsTheme,
+  { rankColumnWidthPx = 40, valueColumnWidthPx = 90 }: ModelTableSizes = {},
+): NativeElement {
   return tableRow(t)
     .text_color(t.muted)
-    .child(<div w={40}>#</div>)
+    .child(<div w={rankColumnWidthPx}>#</div>)
     .child(<div flex_1>Model</div>)
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         Share
       </div>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         Tokens
       </div>,
     );
@@ -589,13 +621,18 @@ function modelRow(
   rank: number,
   top: number,
   agents: ReadonlyMap<string, UsageAgent>,
-  t: StatsTheme,
+  {
+    t,
+    rankColumnWidthPx = 40,
+    valueColumnWidthPx = 90,
+    shareBarHeightPx = USAGE_STATS__SHARE_BAR_HEIGHT_PX,
+  }: ModelTableSizes & { t: StatsTheme },
 ): NativeElement {
   const barWidth = top > 0 ? (model.share / top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0;
   return tableRow(t)
     .h(USAGE_STATS__ROW_HEIGHT_PX + 8)
     .child(
-      <div w={40} text_color={t.muted}>
+      <div w={rankColumnWidthPx} text_color={t.muted}>
         {String(rank)}
       </div>,
     )
@@ -606,7 +643,7 @@ function modelRow(
           <div truncate>{model.model}</div>
         </h_flex>
         <div
-          h={USAGE_STATS__SHARE_BAR_HEIGHT_PX}
+          h={shareBarHeightPx}
           w={Math.max(4, barWidth)}
           rounded_full
           bg={providerColor(model.agent, t)}
@@ -614,12 +651,12 @@ function modelRow(
       </v_flex>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         {formatShare(model.share)}
       </div>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         {formatCompactTokens(model.tokens)}
       </div>,
     );
@@ -644,7 +681,7 @@ function modelTable(
   return (
     <v_flex>
       {header}
-      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, t))}
+      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, { t }))}
     </v_flex>
   );
 }
@@ -655,8 +692,8 @@ function dayTable(
   unit: string,
   t: StatsTheme,
 ): NativeElement {
-  const column = (child: string): NativeElement => (
-    <div w={120} flex justify_end>
+  const column = (child: string, columnWidthPx = 120): NativeElement => (
+    <div w={columnWidthPx} flex justify_end>
       {child}
     </div>
   );

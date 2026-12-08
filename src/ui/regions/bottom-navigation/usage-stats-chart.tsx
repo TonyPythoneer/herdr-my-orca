@@ -112,11 +112,18 @@ function seriesPaths(series: ChartSeries, max: number, hostWindow: GpuiWindow): 
   ];
 }
 
-function gridLine(top: Percent, label: string, t: ChartTheme): NativeElement {
+type GridLineSizes = { lineHeightPx?: number; axisWidthPx?: number };
+
+function gridLine(
+  top: Percent,
+  label: string,
+  t: ChartTheme,
+  { lineHeightPx = 1, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: GridLineSizes = {},
+): NativeElement {
   return (
     <h_flex absolute left={0} right={0} top={top} items_center>
       <div
-        w={USAGE_STATS__CHART_AXIS_WIDTH_PX}
+        w={axisWidthPx}
         pr={10}
         flex
         justify_end
@@ -125,12 +132,19 @@ function gridLine(top: Percent, label: string, t: ChartTheme): NativeElement {
       >
         {label}
       </div>
-      <div flex_1 h={1} bg={fadeColor(t.border, 0.9)} />
+      <div flex_1 h={lineHeightPx} bg={fadeColor(t.border, 0.9)} />
     </h_flex>
   );
 }
 
-function tooltip(title: string, rows: readonly ChartTooltipRow[], t: ChartTheme): NativeElement {
+type TooltipSizes = { dividerHeightPx?: number; widthPx?: number };
+
+function tooltip(
+  title: string,
+  rows: readonly ChartTooltipRow[],
+  t: ChartTheme,
+  { dividerHeightPx = 1, widthPx = USAGE_STATS__TOOLTIP_WIDTH_PX }: TooltipSizes = {},
+): NativeElement {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const line = (icon: NativeElement | null, label: string, value: number, strong = false) => (
     <h_flex gap={8} items_center>
@@ -143,7 +157,7 @@ function tooltip(title: string, rows: readonly ChartTooltipRow[], t: ChartTheme)
   );
   return (
     <v_flex
-      w={USAGE_STATS__TOOLTIP_WIDTH_PX}
+      w={widthPx}
       p={12}
       gap={6}
       rounded={USAGE_STATS__RADIUS_PX + 4}
@@ -154,7 +168,7 @@ function tooltip(title: string, rows: readonly ChartTooltipRow[], t: ChartTheme)
     >
       <div text_color={t.muted}>{title}</div>
       {rows.map((row) => line(row.icon, row.label, row.value))}
-      <div h={1} bg={t.border} />
+      <div h={dividerHeightPx} bg={t.border} />
       {line(null, "Total", total, true)}
     </v_flex>
   );
@@ -170,27 +184,37 @@ type ChartInput = {
 
 const PLOT_HEIGHT = USAGE_STATS__CHART_HEIGHT_PX - USAGE_STATS__CHART_AXIS_HEIGHT_PX;
 
-function hoverLayer(input: ChartInput, last: number): (el: NativeElement) => NativeElement {
+function hoverLayer(
+  input: ChartInput,
+  last: number,
+  { hoverLineWidthPx = 1 }: { hoverLineWidthPx?: number } = {},
+): (el: NativeElement) => NativeElement {
   const { buckets, hover, tooltipRows, t } = input;
   const hovered = hover.index !== null ? buckets[hover.index] : undefined;
   const x = last > 0 ? ((hover.index ?? 0) / last) * 100 : 0;
   return (el) =>
     !hovered
       ? el
-      : el.child(<div absolute top={0} bottom={0} left={pct(x)} w={1} bg={t.dim} />).child(
-          <div
-            absolute
-            top={0}
-            left={x <= 50 ? pct(x) : undefined}
-            right={x > 50 ? pct(100 - x) : undefined}
-            mx={10}
-          >
-            {tooltip(hovered.label, tooltipRows(hovered), t)}
-          </div>,
-        );
+      : el
+          .child(<div absolute top={0} bottom={0} left={pct(x)} w={hoverLineWidthPx} bg={t.dim} />)
+          .child(
+            <div
+              absolute
+              top={0}
+              left={x <= 50 ? pct(x) : undefined}
+              right={x > 50 ? pct(100 - x) : undefined}
+              mx={10}
+            >
+              {tooltip(hovered.label, tooltipRows(hovered), t)}
+            </div>,
+          );
 }
 
-function plotArea(input: ChartInput, max: number): NativeElement {
+function plotArea(
+  input: ChartInput,
+  max: number,
+  { plotHeightPx = PLOT_HEIGHT }: { plotHeightPx?: number } = {},
+): NativeElement {
   const { buckets, series, hover } = input;
   const hostWindow = globalThis.window as unknown as GpuiWindow;
   const last = buckets.length - 1;
@@ -199,7 +223,7 @@ function plotArea(input: ChartInput, max: number): NativeElement {
       id={USAGE_STATS__CHART_ID}
       relative
       flex_1
-      h={PLOT_HEIGHT}
+      h={plotHeightPx}
       on_mouse_move={(event: MouseMoveEvent, cx: Context) => {
         const width = event.bounds.width;
         if (!(width > 0) || last < 0) return;
@@ -221,15 +245,24 @@ function plotArea(input: ChartInput, max: number): NativeElement {
   return hoverLayer(input, last)(plot);
 }
 
-function xLabels(buckets: readonly UsageBucket[], t: ChartTheme): NativeElement {
+type XLabelSizes = { axisHeightPx?: number; axisWidthPx?: number };
+
+function xLabels(
+  buckets: readonly UsageBucket[],
+  t: ChartTheme,
+  {
+    axisHeightPx = USAGE_STATS__CHART_AXIS_HEIGHT_PX,
+    axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX,
+  }: XLabelSizes = {},
+): NativeElement {
   const last = buckets.length - 1;
   const labels = [0, Math.floor(last / 2), last].filter(
     (i, at, all) => i >= 0 && all.indexOf(i) === at,
   );
   return (
     <h_flex
-      h={USAGE_STATS__CHART_AXIS_HEIGHT_PX}
-      pl={USAGE_STATS__CHART_AXIS_WIDTH_PX}
+      h={axisHeightPx}
+      pl={axisWidthPx}
       items_end
       justify_between
       text_size={USAGE_STATS__SMALL_TEXT_PX}
@@ -242,17 +275,22 @@ function xLabels(buckets: readonly UsageBucket[], t: ChartTheme): NativeElement 
   );
 }
 
-export function usageChart(input: ChartInput): NativeElement {
+type ChartSizes = { plotHeightPx?: number; axisWidthPx?: number };
+
+export function usageChart(
+  input: ChartInput,
+  { plotHeightPx = PLOT_HEIGHT, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: ChartSizes = {},
+): NativeElement {
   const steps = USAGE_STATS__CHART_GRID_LINES;
   const max = niceAxisMax(Math.max(0, ...input.series.flatMap((s) => s.values)), steps);
   return (
     <v_flex w_full>
-      <div relative w_full h={PLOT_HEIGHT}>
+      <div relative w_full h={plotHeightPx}>
         {Array.from({ length: steps + 1 }, (_, i) =>
           gridLine(pct(100 - (i / steps) * 100), formatCompactTokens((max / steps) * i), input.t),
         )}
         <h_flex absolute inset_0>
-          <div w={USAGE_STATS__CHART_AXIS_WIDTH_PX} flex_none />
+          <div w={axisWidthPx} flex_none />
           {plotArea(input, max)}
         </h_flex>
       </div>

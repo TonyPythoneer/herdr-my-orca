@@ -38,6 +38,7 @@ export function statusIcon(
   status: string | null | undefined,
   size: Length = PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX,
   colors: StatusPalette | null = AGENT_STATUS__COLORS,
+  { iconSizePx = PANE_HEADER__STATUS_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   const c = colors ?? AGENT_STATUS__COLORS;
   if (status === AGENT_STATUS.blocked) {
@@ -48,18 +49,14 @@ export function statusIcon(
       size,
       <svg
         path={WORKING_ICON}
-        size={PANE_HEADER__STATUS_ICON_SIZE_PX}
+        size={iconSizePx}
         flex_none
         text_color={c.working}
         spin={PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS}
       />,
     );
   }
-  return dot(
-    size,
-    PANE_HEADER__STATUS_ICON_SIZE_PX,
-    status === AGENT_STATUS.done ? c.done : c.idle,
-  );
+  return dot(size, iconSizePx, status === AGENT_STATUS.done ? c.done : c.idle);
 }
 
 const THEME_TINTED_PROGRAM_LOGO = "mono";

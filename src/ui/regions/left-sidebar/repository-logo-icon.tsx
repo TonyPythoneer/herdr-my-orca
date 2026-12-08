@@ -13,6 +13,9 @@ function logoElement(
   file: ReturnType<typeof avatarFile>,
   repositoryName: string | undefined,
   initials: string | undefined,
+  {
+    folderIconSizePx = REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX,
+  }: { folderIconSizePx?: number } = {},
 ): NativeElement {
   if (file) return <img path={file} size={size} />;
   if (repositoryName && initials)
@@ -33,7 +36,7 @@ function logoElement(
   return (
     <svg
       path={REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH}
-      size={REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX}
+      size={folderIconSizePx}
       text_color={REPOSITORY_LOGO_ICON__BADGE_COLOR}
     />
   );

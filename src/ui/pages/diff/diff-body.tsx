@@ -30,13 +30,40 @@ function rowTint(kind: DiffRow["kind"], t: DiffBodyTheme): Color | undefined {
   return undefined;
 }
 
-function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeElement {
+type NumberedRowSizes = { rowHeightPx?: number; gutterWidthPx?: number };
+
+function numberedRow(
+  { kind, number, text }: DiffRow,
+  t: DiffBodyTheme,
+  {
+    rowHeightPx = DIFF_VIEWER__ROW_HEIGHT_PX,
+    gutterWidthPx = DIFF_VIEWER__ROW_GUTTER_WIDTH_PX,
+  }: NumberedRowSizes = {},
+): NativeElement {
+  return (
+    <h_flex w_full h={rowHeightPx} flex_none gap={DIFF_VIEWER__ROW_GAP_PX} bg={rowTint(kind, t)}>
+      <div w={gutterWidthPx} flex_none text_right text_color={t.dim}>
+        {String(number)}
+      </div>
+      <div flex_1 min_w={0} truncate>
+        {text}
+      </div>
+    </h_flex>
+  );
+}
+
+function diffRow(
+  row: DiffRow,
+  t: DiffBodyTheme,
+  { rowHeightPx = DIFF_VIEWER__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
+): NativeElement {
+  const { kind, text } = row;
   if (kind === DIFF_ROW_KIND.hunk)
     return (
       <div
         w_full
         px={DIFF_VIEWER__ROW_PADDING_PX}
-        h={DIFF_VIEWER__ROW_HEIGHT_PX}
+        h={rowHeightPx}
         flex_none
         truncate
         bg={t.raised}
@@ -50,7 +77,7 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
       <div
         w_full
         px={DIFF_VIEWER__ROW_PADDING_PX}
-        h={DIFF_VIEWER__ROW_HEIGHT_PX}
+        h={rowHeightPx}
         flex_none
         truncate
         font_semibold
@@ -65,7 +92,7 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
       <div
         w_full
         px={DIFF_VIEWER__ROW_PADDING_PX}
-        h={DIFF_VIEWER__ROW_HEIGHT_PX}
+        h={rowHeightPx}
         flex_none
         truncate
         text_color={t.dim}
@@ -73,17 +100,7 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
         {text}
       </div>
     );
-  const tint = rowTint(kind, t);
-  return (
-    <h_flex w_full h={DIFF_VIEWER__ROW_HEIGHT_PX} flex_none gap={DIFF_VIEWER__ROW_GAP_PX} bg={tint}>
-      <div w={DIFF_VIEWER__ROW_GUTTER_WIDTH_PX} flex_none text_right text_color={t.dim}>
-        {String(number)}
-      </div>
-      <div flex_1 min_w={0} truncate>
-        {text}
-      </div>
-    </h_flex>
-  );
+  return numberedRow(row, t);
 }
 
 export function diffBody(

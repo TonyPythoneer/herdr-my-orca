@@ -62,6 +62,8 @@ export type AgentGroupChipInput = {
   t: AgentGroupTheme;
   palette: AgentGroupPalette;
   onOpen: () => void;
+  chipHeightPx?: number;
+  iconSizePx?: number;
 };
 
 export type AgentGroupCardInput = {
@@ -90,13 +92,15 @@ export function agentGroupChip({
   t,
   palette,
   onOpen,
+  chipHeightPx = PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX,
+  iconSizePx = PANE_HEADER__ICON_SIZE_PX,
 }: AgentGroupChipInput): NativeElement {
   const groups = agentGroupSections(agentGroup);
   const label = groups.map((g) => `${g.members.length} ${GROUP_WORD[g.status]}`).join(", ");
   return (
     <h_flex
       id={`${PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX}${pane}`}
-      h={PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX}
+      h={chipHeightPx}
       px={PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX}
       gap={PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX}
       items_center
@@ -116,7 +120,7 @@ export function agentGroupChip({
         onOpen();
       }}
     >
-      <svg path={WORKFLOW_ICON} size={PANE_HEADER__ICON_SIZE_PX} flex_none />
+      <svg path={WORKFLOW_ICON} size={iconSizePx} flex_none />
       {agentGroup.managing.length > 0 && (
         <div text_size={PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX}>
           {String(agentGroup.managing.length)}
@@ -124,7 +128,7 @@ export function agentGroupChip({
       )}
       {groups.map((g) => (
         <h_flex gap={PANE_HEADER__AGENT_GROUP_STACK_GAP_PX} items_center flex_none>
-          {statusIcon(g.status, PANE_HEADER__ICON_SIZE_PX, t)}
+          {statusIcon(g.status, iconSizePx, t)}
           {agentStack(g.members, t)}
         </h_flex>
       ))}
@@ -132,13 +136,17 @@ export function agentGroupChip({
   );
 }
 
-export function agentStack(members: TerminalInfo[], t: AgentGroupTheme): NativeElement {
+export function agentStack(
+  members: TerminalInfo[],
+  t: AgentGroupTheme,
+  { slotSizePx = PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX }: { slotSizePx?: number } = {},
+): NativeElement {
   const shown = members.slice(0, PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT);
   return (
     <h_flex items_center flex_none>
       {shown.map((m, i) => (
         <div
-          size={PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX}
+          size={slotSizePx}
           rounded_full
           flex
           items_center
@@ -162,19 +170,24 @@ export function agentStack(members: TerminalInfo[], t: AgentGroupTheme): NativeE
   );
 }
 
-function agentGroupCardHeading(t: AgentGroupTheme): NativeElement {
+function agentGroupCardHeading(
+  t: AgentGroupTheme,
+  {
+    headerHeightPx = PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
+  }: { headerHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
-      h={PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX}
+      h={headerHeightPx}
       flex_none
       px={PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX}
       items_center
       border_b={PANE_HEADER__BORDER_WIDTH_PX}
       border_color={t.border}
+      text_size={PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX}
+      font_medium
     >
-      <div text_size={PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX} font_medium>
-        Orchestration
-      </div>
+      Orchestration
     </h_flex>
   );
 }
@@ -232,11 +245,12 @@ function agentGroupRow(
   t: AgentGroupTheme,
   palette: AgentGroupPalette,
   onSelectMember: (address: string) => void,
+  { rowHeightPx = PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
       id={`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`}
-      h={PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX}
+      h={rowHeightPx}
       w_full
       pl={PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX}
       pr={PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX}

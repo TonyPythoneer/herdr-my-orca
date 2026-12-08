@@ -89,7 +89,13 @@ type UsageChipOptions = {
 };
 type UsageChipRowOptions = Omit<UsageChipOptions, "reading">;
 
-type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
+type SegmentOptions = {
+  muted?: boolean;
+  on?: () => void;
+  iconColor?: Color;
+  spin?: boolean;
+  iconSizePx?: number;
+};
 
 function statusTheme(): StatusTheme {
   const t = theme();
@@ -110,7 +116,13 @@ function maintenanceSegment(
   id: string,
   iconName: string,
   label: string,
-  opts: SegmentOptions = {},
+  {
+    muted,
+    on,
+    iconColor,
+    spin,
+    iconSizePx = BottomStatusBarUI.MAINTENANCE_SEGMENT__ICON_SIZE_PX,
+  }: SegmentOptions = {},
 ): NativeElement {
   const segment = (
     <h_flex
@@ -121,12 +133,12 @@ function maintenanceSegment(
       rounded={BottomStatusBarUI.MAINTENANCE_SEGMENT__RADIUS_PX}
       items_center
       text_size={BottomStatusBarUI.MAINTENANCE_SEGMENT__TEXT_SIZE_PX}
-      text_color={opts.muted ? t.muted : t.foreground}
-      role={opts.on ? "button" : undefined}
-      accessibility_label={opts.on ? label : undefined}
-      cursor_pointer={Boolean(opts.on)}
-      hover={opts.on ? footerControlHover : undefined}
-      on_click={opts.on}
+      text_color={muted ? t.muted : t.foreground}
+      role={on ? "button" : undefined}
+      accessibility_label={on ? label : undefined}
+      cursor_pointer={Boolean(on)}
+      hover={on ? footerControlHover : undefined}
+      on_click={on}
     >
       <svg
         path={
@@ -134,15 +146,15 @@ function maintenanceSegment(
             ? PRODUCT_ASSET__REFRESH_CW_SVG
             : sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${iconName}.svg`)
         }
-        size={BottomStatusBarUI.MAINTENANCE_SEGMENT__ICON_SIZE_PX}
+        size={iconSizePx}
         flex_none
-        text_color={opts.iconColor ?? t.muted}
-        spin={opts.spin ? SPINNER__PERIOD_MS : undefined}
+        text_color={iconColor ?? t.muted}
+        spin={spin ? SPINNER__PERIOD_MS : undefined}
       />
       {label}
     </h_flex>
   );
-  return opts.on ? hoverTooltip(segment, label) : segment;
+  return on ? hoverTooltip(segment, label) : segment;
 }
 
 const openSettings = (section: string) => () => run("app.settings", { section });
@@ -230,7 +242,14 @@ function pendingUsageChips(t: StatusTheme): NativeElement[] {
   ));
 }
 
-function usageUnitLabel(t: StatusTheme, remaining: boolean, compact: boolean): NativeElement {
+type UnitDividerSizes = { dividerWidthPx?: number; dividerHeightPx?: number };
+
+function usageUnitLabel(
+  t: StatusTheme,
+  remaining: boolean,
+  compact: boolean,
+  { dividerWidthPx = 1, dividerHeightPx = 12 }: UnitDividerSizes = {},
+): NativeElement {
   const label = remaining ? USAGE_LINE_COPY.remaining : USAGE_LINE_COPY.used;
   return (
     <h_flex
@@ -240,7 +259,7 @@ function usageUnitLabel(t: StatusTheme, remaining: boolean, compact: boolean): N
       gap={compact ? 14 : undefined}
     >
       {label}
-      {compact && <div w={1} h={12} bg={t.muted} opacity={0.6} />}
+      {compact && <div w={dividerWidthPx} h={dividerHeightPx} bg={t.muted} opacity={0.6} />}
     </h_flex>
   );
 }
@@ -250,6 +269,9 @@ function withStaleMarker(
   content: NativeElement,
   t: StatusTheme,
   compact: boolean,
+  {
+    warningIconSizePx = BottomStatusBarUI.USAGE_STALE_WARNING__ICON_SIZE_PX,
+  }: { warningIconSizePx?: number } = {},
 ): NativeElement {
   if (!reading.stale) return content;
 
@@ -265,7 +287,7 @@ function withStaleMarker(
       {content}
       <svg
         path={PRODUCT_ASSET__TRIANGLE_ALERT_SVG}
-        size={BottomStatusBarUI.USAGE_STALE_WARNING__ICON_SIZE_PX}
+        size={warningIconSizePx}
         flex_none
         text_color={t.muted}
         opacity={0.8}

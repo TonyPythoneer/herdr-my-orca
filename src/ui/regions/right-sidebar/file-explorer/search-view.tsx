@@ -27,17 +27,23 @@ type SearchToggleOptions = {
   flip: () => void;
 };
 
+type InputRowOptions = {
+  active: boolean;
+  clearButtonIdentity: string;
+  rowHeightPx?: number;
+  filterIconSizePx?: number;
+};
+
 export function contentSearchInputRow(
   search: ContentSearch,
   theme: FileTheme,
   assetPath: (icon: string) => string,
-  active: boolean,
-  clearButtonIdentity: string,
+  { active, clearButtonIdentity, rowHeightPx = 32, filterIconSizePx = 14 }: InputRowOptions,
 ): NativeElement {
   return (
     <h_flex
       w_full
-      h={32}
+      h={rowHeightPx}
       min_h={0}
       px={8}
       gap={4}
@@ -49,7 +55,12 @@ export function contentSearchInputRow(
       bg={themeColor("#00000000")}
       hidden={!active}
     >
-      <svg path={PRODUCT_ASSET__LIST_FILTER_SVG} size={14} flex_none text_color={theme.muted} />
+      <svg
+        path={PRODUCT_ASSET__LIST_FILTER_SVG}
+        size={filterIconSizePx}
+        flex_none
+        text_color={theme.muted}
+      />
       {searchInputParts(search, theme, clearButtonIdentity)}
       {searchToggles(search, theme, assetPath)}
     </h_flex>
@@ -60,6 +71,7 @@ function searchInputParts(
   search: ContentSearch,
   theme: FileTheme,
   clearButtonIdentity: string,
+  { spinnerSizePx = 12 }: { spinnerSizePx?: number } = {},
 ): NativeElement[] {
   return [
     <Input
@@ -75,7 +87,7 @@ function searchInputParts(
       ? [
           <svg
             path={PRODUCT_ASSET__LOADER_CIRCLE_SVG}
-            size={12}
+            size={spinnerSizePx}
             flex_none
             text_color={theme.muted}
             spin={SPINNER__PERIOD_MS}
@@ -159,6 +171,7 @@ function contentSearchClearButton(
   search: ContentSearch,
   theme: FileTheme,
   identity: string,
+  { iconSizePx = 12 }: { iconSizePx?: number } = {},
 ): NativeElement {
   const clear = (cx: Parameters<ContentSearch["clear"]>[0]): void => search.clear(cx);
   return (
@@ -180,7 +193,7 @@ function contentSearchClearButton(
         clear(cx);
       }}
     >
-      <svg path={PRODUCT_ASSET__X_FILES_SVG} size={12} />
+      <svg path={PRODUCT_ASSET__X_FILES_SVG} size={iconSizePx} />
     </div>
   );
 }
@@ -202,17 +215,20 @@ export function contentSearchFiltersRow(
   );
 }
 
+type FilterControlSizes = { rowHeightPx?: number; iconSizePx?: number };
+
 function filterControls(
   search: ContentSearch,
   theme: FileTheme,
   activeCount: number,
+  { rowHeightPx = 24, iconSizePx = 14 }: FilterControlSizes = {},
 ): NativeElement {
   const toggle = (cx: Parameters<ContentSearch["requestRerun"]>[0]): void => {
     search.filtersOpen = !search.filtersOpen;
     cx.notify();
   };
   return (
-    <h_flex w_full h={24} items_center justify_end gap={6}>
+    <h_flex w_full h={rowHeightPx} items_center justify_end gap={6}>
       {activeCount > 0 && (
         <div text_size={10} text_color={theme.muted}>
           {`${activeCount} active`}
@@ -240,7 +256,7 @@ function filterControls(
           toggle(cx);
         }}
       >
-        <svg path={PRODUCT_ASSET__ELLIPSIS_FILES_SVG} size={14} />
+        <svg path={PRODUCT_ASSET__ELLIPSIS_FILES_SVG} size={iconSizePx} />
       </div>
     </h_flex>
   );
@@ -260,6 +276,7 @@ function searchFilterField(
   label: string,
   state: ReturnType<typeof InputState.new>,
   theme: FileTheme,
+  { inputHeightPx = 26 }: { inputHeightPx?: number } = {},
 ): NativeElement {
   return (
     <v_flex id={id} gap={2} accessibility_label={label} tooltip={label}>
@@ -268,7 +285,7 @@ function searchFilterField(
       </div>
       <Input
         state={state}
-        h={26}
+        h={inputHeightPx}
         px={6}
         rounded={6}
         border_1

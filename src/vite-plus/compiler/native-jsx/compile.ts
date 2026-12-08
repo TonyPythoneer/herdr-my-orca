@@ -9,7 +9,7 @@ import {
 import { NATIVE_TAGS, type NativeTagSpec } from "@/vite-plus/config/native-tags";
 
 export type NativeJsxDiagnostic = {
-  rule: "R2" | "R3" | "spread" | "unregistered";
+  rule: "R2" | "R3" | "R4" | "spread" | "unregistered";
   file: string;
   line: number;
   column: number;
@@ -50,6 +50,20 @@ const DYNAMIC_TYPES = new Set([
 
 const READ_TYPES = new Set(["Identifier", "MemberExpression"]);
 
+const LAYOUT_SIZE_PROPS = new Set([
+  "w",
+  "h",
+  "size",
+  "min_w",
+  "min_h",
+  "max_w",
+  "max_h",
+  "left",
+  "top",
+  "right",
+  "bottom",
+]);
+
 type AstNode = { type: string; start: number; end: number } & Record<string, any>;
 
 type PendingDiagnostic = { rule: NativeJsxDiagnostic["rule"]; offset: number; message: string };
@@ -64,6 +78,8 @@ type CompileContext = {
   imports: Map<string, Set<string>>;
   sources: NativeJsxSource[];
   starts: number[];
+  methodDepth: number;
+  moduleNames: Set<string>;
   builderWrappers?: ReturnType<typeof planNativeBuilderInstrumentation>["wrappers"];
 };
 
@@ -488,6 +504,45 @@ function instrumentRender(ctx: CompileContext, node: AstNode, expression: string
   return `observeComponentRender("${id}", () => ${expression})`;
 }
 
+function isNonZeroNumber(node: AstNode): boolean {
+  if (node.type === "UnaryExpression" && node.operator === "-" && isNode(node.argument))
+    return isNonZeroNumber(node.argument as AstNode);
+  return node.type === "Literal" && typeof node.value === "number" && node.value !== 0;
+}
+
+function rootIdentifier(node: AstNode): string | undefined {
+  let current = node;
+  while (current.type === "MemberExpression" && isNode(current.object))
+    current = current.object as AstNode;
+  return current.type === "Identifier" ? (current.name as string) : undefined;
+}
+
+function isFixedLayoutValue(ctx: CompileContext, node: AstNode): boolean {
+  if (isNonZeroNumber(node)) return true;
+  const root = rootIdentifier(node);
+  return root !== undefined && ctx.moduleNames.has(root);
+}
+
+function reportLayoutLiterals(ctx: CompileContext, attributes: AstNode[]): void {
+  if (ctx.methodDepth > 0 || !ctx.file.includes("src/ui/")) return;
+  for (const attribute of attributes) {
+    const prop = attribute.type === "JSXAttribute" ? nameOf(attribute.name) : undefined;
+    const value = attribute.value;
+    if (!prop || !LAYOUT_SIZE_PROPS.has(prop) || !isNode(value)) continue;
+    if (
+      value.type !== "JSXExpressionContainer" ||
+      !isFixedLayoutValue(ctx, value.expression as AstNode)
+    )
+      continue;
+    report(
+      ctx,
+      "R4",
+      attribute.start,
+      `${prop} is a fixed value; take it from a parameter default`,
+    );
+  }
+}
+
 function renderTag(
   ctx: CompileContext,
   node: AstNode,
@@ -496,6 +551,7 @@ function renderTag(
   children: AstNode[],
 ): string {
   const name = nameOf((node.openingElement as AstNode).name) ?? spec.factory;
+  reportLayoutLiterals(ctx, attributes);
   if (attributes.some((attribute) => attribute.type === "JSXSpreadAttribute")) {
     report(
       ctx,
@@ -573,6 +629,10 @@ function componentProps(
   return entries.join(", ");
 }
 
+function methodScopeDepth(node: AstNode): number {
+  return node.type === "ClassBody" || (node.type === "Property" && node.method === true) ? 1 : 0;
+}
+
 function collectEdits(value: unknown, ctx: CompileContext, edits: SourceEdit[]): void {
   if (Array.isArray(value)) {
     for (const item of value) collectEdits(item, ctx, edits);
@@ -581,6 +641,8 @@ function collectEdits(value: unknown, ctx: CompileContext, edits: SourceEdit[]):
   if (!isNode(value)) return;
   const { start, end } = value;
   const wrapper = ctx.builderWrappers?.get(value);
+  const scope = methodScopeDepth(value);
+  ctx.methodDepth += scope;
   if (wrapper) edits.push({ start, end: start, text: wrapper.prefix });
   if (value.type === "JSXElement") {
     edits.push({ start, end, text: renderElement(ctx, value) });
@@ -591,6 +653,7 @@ function collectEdits(value: unknown, ctx: CompileContext, edits: SourceEdit[]):
       if (key !== "parent") collectEdits(child, ctx, edits);
   }
   if (wrapper) edits.push({ start: end, end, text: wrapper.suffix });
+  ctx.methodDepth -= scope;
 }
 
 function collectBindings(node: unknown, names: Set<string>): void {
@@ -692,6 +755,8 @@ export function compileNativeJsx(
     imports: new Map(),
     sources: [],
     starts,
+    methodDepth: 0,
+    moduleNames: boundNames(program),
     builderWrappers: builderPlan?.wrappers,
   };
   for (const [helper, alias] of builderPlan?.bindings ?? [])

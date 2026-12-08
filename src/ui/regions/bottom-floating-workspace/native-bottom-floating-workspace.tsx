@@ -33,12 +33,17 @@ export const FLOATING_WORKSPACE_MENU_COPY = {
   hide: "Hide Floating Workspace",
 } as const;
 
-function menuItem(id: string, label: string, onClick: () => void): NativeElement {
+function menuItem(
+  id: string,
+  label: string,
+  onClick: () => void,
+  { heightPx = UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX }: { heightPx?: number } = {},
+): NativeElement {
   const t = theme();
   return (
     <Button
       id={id}
-      h={UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX}
+      h={heightPx}
       px={12}
       flex
       items_center
@@ -63,7 +68,10 @@ function moveToggle(): void {
   setShared(LOCATION_CHANGED_KEY, Number(shared(LOCATION_CHANGED_KEY) ?? 0) + 1);
 }
 
-function menuView(overlay: string): NativeElement {
+function menuView(
+  overlay: string,
+  { widthPx = UI.FLOATING_WORKSPACE_TOGGLE__MENU_WIDTH_PX }: { widthPx?: number } = {},
+): NativeElement {
   const closeMenu = () => closeOverlay(overlay);
   const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
   const locationLabel = slot?.hidden
@@ -73,7 +81,7 @@ function menuView(overlay: string): NativeElement {
   return (
     <v_flex
       id={FLOATING_WORKSPACE_TOGGLE__MENU_ID}
-      w={UI.FLOATING_WORKSPACE_TOGGLE__MENU_WIDTH_PX}
+      w={widthPx}
       p={6}
       gap={2}
       rounded={6}

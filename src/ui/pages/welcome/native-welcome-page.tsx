@@ -7,7 +7,7 @@ import {
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/config/definitions/mod-ids";
-import { type Color } from "gpui-kit";
+import { type Color, type NativeElement } from "gpui-kit";
 import { theme, keys } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { DialogButton } from "@/ui/components/dialog-button";
@@ -87,12 +87,21 @@ function welcomePageTheme(raw: Record<string, string>): WelcomePageTheme {
   };
 }
 
-function keyboardShortcutKey(label: string, t: WelcomePageTheme) {
+type KeycapSizes = { heightPx?: number; minWidthPx?: number };
+
+function keyboardShortcutKey(
+  label: string,
+  t: WelcomePageTheme,
+  {
+    heightPx = WELCOME_PAGE__KEYCAP_HEIGHT_PX,
+    minWidthPx = WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX,
+  }: KeycapSizes = {},
+) {
   return (
     <div
       flex_none
-      h={WELCOME_PAGE__KEYCAP_HEIGHT_PX}
-      min_w={WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX}
+      h={heightPx}
+      min_w={minWidthPx}
       px={WELCOME_PAGE__KEYCAP_PADDING_X_PX}
       py={WELCOME_PAGE__KEYCAP_PADDING_Y_PX}
       flex
@@ -137,10 +146,12 @@ function keysFor(action: string): string[] {
     : [];
 }
 
-function welcomePageLogoIcon() {
+function welcomePageLogoIcon({
+  iconSizePx = WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}) {
   return (
     <div
-      size={WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX}
+      size={iconSizePx}
       flex_none
       flex
       items_center
@@ -149,14 +160,11 @@ function welcomePageLogoIcon() {
       border_1
       border_color={BRAND_BORDER}
       bg={BRAND_BACKGROUND}
+      text_size={WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX}
+      font_bold
+      text_color={BRAND_FOREGROUND}
     >
-      <div
-        text_size={WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX}
-        font_bold
-        text_color={BRAND_FOREGROUND}
-      >
-        HERDR
-      </div>
+      HERDR
     </div>
   );
 }
@@ -168,20 +176,27 @@ type WelcomeActionButton = {
   onActivate: () => void;
 };
 
+type ActionButtonSizes = { heightPx?: number; textBodyPx?: number; iconSizePx?: number };
+
 export function actionButton(
   { id, icon, label, onActivate }: WelcomeActionButton,
   t: WelcomePageTheme,
+  {
+    heightPx = WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
+    textBodyPx = WELCOME_PAGE__TEXT_BODY_PX,
+    iconSizePx = WELCOME_PAGE__ICON_SIZE_PX,
+  }: ActionButtonSizes = {},
 ) {
   return (
     <DialogButton
       id={id}
       label={label}
       t={t}
-      h={WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX}
+      h={heightPx}
       px={WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX}
       gap={WELCOME_PAGE__ACTION_BUTTON_GAP_PX}
       rounded={WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX}
-      size={WELCOME_PAGE__TEXT_BODY_PX}
+      size={textBodyPx}
       medium
       border={t.border}
       bg={BUTTON_BACKGROUND}
@@ -190,7 +205,7 @@ export function actionButton(
       icon={
         <svg
           path={sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`)}
-          size={WELCOME_PAGE__ICON_SIZE_PX}
+          size={iconSizePx}
           flex_none
         />
       }
@@ -238,15 +253,15 @@ function actionRow(t: WelcomePageTheme) {
   );
 }
 
-function shortcutRow(label: string, action: string, t: WelcomePageTheme) {
+function shortcutRow(
+  label: string,
+  action: string,
+  t: WelcomePageTheme,
+  { widthPx = WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX }: { widthPx?: number } = {},
+) {
   const ks = keysFor(action);
   return (
-    <h_flex
-      w={WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX}
-      items_center
-      justify_between
-      gap={WELCOME_PAGE__SHORTCUT_ROW_GAP_PX}
-    >
+    <h_flex w={widthPx} items_center justify_between gap={WELCOME_PAGE__SHORTCUT_ROW_GAP_PX}>
       <div text_size={WELCOME_PAGE__TEXT_BODY_PX} text_color={t.muted}>
         {label}
       </div>
@@ -287,21 +302,27 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
   );
 }
 
+type WelcomePageModel = { t: WelcomePageTheme; hasProjects: boolean };
+
+export function welcomePageModel(): WelcomePageModel {
+  return { t: welcomePageTheme(theme()), hasProjects: readUserProjects().length > 0 };
+}
+
+export function welcomePageView(
+  { t, hasProjects }: WelcomePageModel,
+  { columnWidthPx = WELCOME_PAGE__COLUMN_WIDTH_PX }: { columnWidthPx?: number } = {},
+): NativeElement {
+  return (
+    <v_flex size_full min_h={0} items_center justify_center bg={t.appBackground}>
+      <v_flex w={columnWidthPx} px={WELCOME_PAGE__COLUMN_PADDING_X_PX} items_center>
+        {column(t, hasProjects)}
+      </v_flex>
+    </v_flex>
+  );
+}
+
 export default class WelcomePage {
   render() {
-    const t = welcomePageTheme(theme());
-    const hasProjects = readUserProjects().length > 0;
-
-    return (
-      <v_flex size_full min_h={0} items_center justify_center bg={t.appBackground}>
-        <v_flex
-          w={WELCOME_PAGE__COLUMN_WIDTH_PX}
-          px={WELCOME_PAGE__COLUMN_PADDING_X_PX}
-          items_center
-        >
-          {column(t, hasProjects)}
-        </v_flex>
-      </v_flex>
-    );
+    return welcomePageView(welcomePageModel());
   }
 }

@@ -75,13 +75,17 @@ function renderAddProjectMenuHeader(
   hosts: ReturnType<typeof hostChoices>,
   host: HostChoice,
   t: NavTheme,
+  {
+    headerHeightPx = 26,
+    chevronSizePx = 12,
+  }: { headerHeightPx?: number; chevronSizePx?: number } = {},
 ): NativeElement {
   const toggleHostPage = (_e: ClickEvent, cx: Context): void => {
     nav.setAddHostPage(!nav.addHostPage, hosts);
     cx.notify();
   };
   return (
-    <h_flex h={26} px={8} gap={8} items_center justify_between rounded={5}>
+    <h_flex h={headerHeightPx} px={8} gap={8} items_center justify_between rounded={5}>
       <div text_size={11} font_semibold text_color={t.muted}>
         {nav.addHostPage ? "Project host" : "Add project"}
       </div>
@@ -99,18 +103,25 @@ function renderAddProjectMenuHeader(
         on_click={hosts.length > 1 ? toggleHostPage : undefined}
       >
         {host.label}
-        {hosts.length > 1 && <svg path={ICON.chevronRight} size={12} flex_none />}
+        {hosts.length > 1 && <svg path={ICON.chevronRight} size={chevronSizePx} flex_none />}
       </Button>
     </h_flex>
   );
 }
 
-export function renderAddProjectMenuChoices(nav: Nav, t: NavTheme): NativeElement[] {
+export function renderAddProjectMenuChoices(
+  nav: Nav,
+  t: NavTheme,
+  {
+    itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
+    iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX,
+  }: { itemHeightPx?: number; iconSizePx?: number } = {},
+): NativeElement[] {
   return ADD_PROJECT_ACTIONS.map(({ action, id, icon, label }, i) => (
     <Button
       id={id}
       flex
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       px={8}
       gap={8}
       items_center
@@ -128,12 +139,7 @@ export function renderAddProjectMenuChoices(nav: Nav, t: NavTheme): NativeElemen
       }}
       on_click={() => nav.openAddProjectWindow(action)}
     >
-      <svg
-        path={icon}
-        size={WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX}
-        flex_none
-        text_color={t.muted}
-      />
+      <svg path={icon} size={iconSizePx} flex_none text_color={t.muted} />
       <div flex_1 min_w={0} truncate>
         {label}
       </div>
@@ -151,13 +157,17 @@ function renderAddProjectHostRow(
   host: HostChoice,
   i: number,
   t: NavTheme,
+  {
+    itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
+    markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  }: { itemHeightPx?: number; markWidthPx?: number } = {},
 ): NativeElement {
   const checked = host.id === nav.addHost;
   return (
     <Button
       id={`${WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX}${encodeURIComponent(JSON.stringify(host.id))}`}
       flex
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX}
+      h={itemHeightPx}
       px={8}
       gap={8}
       items_center
@@ -173,7 +183,7 @@ function renderAddProjectHostRow(
         cx.notify();
       }}
     >
-      <div w={WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX} flex_none>
+      <div w={markWidthPx} flex_none>
         {checked ? RADIO_MARK : ""}
       </div>
       <div flex_1 truncate>
@@ -302,7 +312,15 @@ function renderAddProjectFormActions(nav: Nav, clone: boolean, t: NavTheme): Nat
   );
 }
 
-function renderAddProjectBrowse(nav: Nav, clone: boolean, t: NavTheme): NativeElement {
+function renderAddProjectBrowse(
+  nav: Nav,
+  clone: boolean,
+  t: NavTheme,
+  {
+    folderIconSizePx = 14,
+    fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  }: { folderIconSizePx?: number; fieldHeightPx?: number } = {},
+): NativeElement {
   return (
     <Button
       id={
@@ -310,7 +328,7 @@ function renderAddProjectBrowse(nav: Nav, clone: boolean, t: NavTheme): NativeEl
       }
       role="button"
       accessibility_label="Choose folder"
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+      h={fieldHeightPx}
       px={10}
       gap={6}
       flex
@@ -328,7 +346,7 @@ function renderAddProjectBrowse(nav: Nav, clone: boolean, t: NavTheme): NativeEl
           : (_e: ClickEvent, clickCx: Context) => nav.pickFolderForForm(clickCx)
       }
     >
-      <svg path={ICON.folderOpen} size={14} flex_none text_color={t.muted} />
+      <svg path={ICON.folderOpen} size={folderIconSizePx} flex_none text_color={t.muted} />
       Choose folder
     </Button>
   );
@@ -338,6 +356,7 @@ function renderAddProjectFormFooter(
   nav: Nav,
   form: "browse" | "clone" | "create",
   t: NavTheme,
+  { buttonHeightPx = 32 }: { buttonHeightPx?: number } = {},
 ): NativeElement {
   const ids = ADD_PROJECT_FORMS[form];
   const label = form === "browse" ? "Open folder" : nav.submitLabel(form === "clone");
@@ -347,7 +366,7 @@ function renderAddProjectFormFooter(
         id={ids.cancel}
         role="button"
         accessibility_label="Cancel"
-        h={32}
+        h={buttonHeightPx}
         px={12}
         flex
         items_center
@@ -366,7 +385,7 @@ function renderAddProjectFormFooter(
         role="button"
         accessibility_label={label}
         disabled={nav.formBusy}
-        h={32}
+        h={buttonHeightPx}
         px={12}
         flex
         items_center
@@ -395,6 +414,9 @@ function renderAddProjectField(
   label: string,
   input: InputState,
   t: NavTheme,
+  {
+    fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  }: { fieldHeightPx?: number } = {},
 ): NativeElement {
   return (
     <v_flex gap={6}>
@@ -405,7 +427,7 @@ function renderAddProjectField(
         state={input}
         id={id}
         accessibility_label={label}
-        h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+        h={fieldHeightPx}
         px={8}
         rounded={6}
         border_1

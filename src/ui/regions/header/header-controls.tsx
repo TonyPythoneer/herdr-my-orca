@@ -58,10 +58,23 @@ export type SidebarFrame = {
   leftPad: number;
 };
 
+type SidebarToggleSizes = {
+  iconSizePx?: number;
+  buttonWidthPx?: number;
+  buttonHeightPx?: number;
+  gapHeightPx?: number;
+};
+
 export function addSidebarToggle(
   row: NativeElement,
   view: Tabs,
   { t, sidebar, w, leftPad }: SidebarFrame,
+  {
+    iconSizePx = 16,
+    buttonWidthPx = 32,
+    buttonHeightPx = 24,
+    gapHeightPx = 1,
+  }: SidebarToggleSizes = {},
 ): NativeElement {
   const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
   const icon = (
@@ -69,7 +82,7 @@ export function addSidebarToggle(
       path={sharedAsset(
         `${PRODUCT_ASSET_PREFIX__HEADER}panel-left-${sidebar?.hidden ? "open" : "close"}.svg`,
       )}
-      size={16}
+      size={iconSizePx}
     />
   );
   const toggle = (
@@ -78,8 +91,8 @@ export function addSidebarToggle(
       label={label}
       icon={icon}
       t={t}
-      w={32}
-      h={24}
+      w={buttonWidthPx}
+      h={buttonHeightPx}
       radius={8}
       tooltip={label}
       hoverBg={tint(t.foreground, 0.1)}
@@ -96,15 +109,18 @@ export function addSidebarToggle(
     const zoom = zoomOf();
     const toggleRight = toggleLeft(w) + 36;
     const gapWidth = Math.max(0, (sidebar?.size?.px ?? 0) / zoom - toggleRight);
-    return el.child(<div id={HEADER__UNIFIED_GAP_ID} w={gapWidth} h={1} flex_none />);
+    return el.child(<div id={HEADER__UNIFIED_GAP_ID} w={gapWidth} h={gapHeightPx} flex_none />);
   });
 }
+
+type ScrollButtonSizes = { iconSizePx?: number; widthPx?: number; heightPx?: number };
 
 function tabScrollButton(
   view: Tabs,
   t: HeaderTheme,
   direction: "start" | "end",
   disabled: boolean,
+  { iconSizePx = 14, widthPx = 20, heightPx = 24 }: ScrollButtonSizes = {},
 ): NativeElement {
   const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
   const icon = sharedAsset(
@@ -118,10 +134,10 @@ function tabScrollButton(
           : HEADER__TAB_SCROLL_END_BUTTON_ID
       }
       label={label}
-      icon={<svg path={icon} size={14} flex_none />}
+      icon={<svg path={icon} size={iconSizePx} flex_none />}
       t={t}
-      w={20}
-      h={24}
+      w={widthPx}
+      h={heightPx}
       radius={8}
       tooltip={label}
       disabled={disabled}
@@ -192,16 +208,30 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
   );
 }
 
-function activeTabBottomCurve(side: "left" | "right", tab: TabInfo, t: HeaderTheme): NativeElement {
+type BottomCurveSizes = { curveSizePx?: number; circleTopPx?: number; circleSizePx?: number };
+
+function activeTabBottomCurve(
+  side: "left" | "right",
+  tab: TabInfo,
+  t: HeaderTheme,
+  { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
+): NativeElement {
   const circle = (
-    <div absolute top={-28} size={56} rounded_full border={14} border_color={t.background} />
+    <div
+      absolute
+      top={circleTopPx}
+      size={circleSizePx}
+      rounded_full
+      border={14}
+      border_color={t.background}
+    />
   )
     .when(side === "left", (el) => el.left(-28))
     .when(side === "right", (el) => el.left(-14));
   return (
     <div
       id={`${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${side}-${tab.id}`}
-      w={14}
+      w={curveSizePx}
       h_full
       flex_none
       relative
@@ -210,7 +240,7 @@ function activeTabBottomCurve(side: "left" | "right", tab: TabInfo, t: HeaderThe
     .when(side === "left", (el) => el.ml(-14))
     .when(side === "right", (el) => el.mr(-14))
     .child(
-      <div absolute bottom={0} size={14} overflow_hidden>
+      <div absolute bottom={0} size={curveSizePx} overflow_hidden>
         {circle}
       </div>,
     );
@@ -256,19 +286,22 @@ export type EndFrame = {
   w: WindowState;
 };
 
+type EndControlSizes = { newTabIconSizePx?: number; newTabButtonSizePx?: number };
+
 export function addEndControls(
   row: NativeElement,
   view: Tabs,
   { t, paneDrag, shown, w }: EndFrame,
+  { newTabIconSizePx = 14, newTabButtonSizePx = 28 }: EndControlSizes = {},
 ): NativeElement {
   const tabNew = (action: () => void) =>
     (
       <IconButton
         id={HEADER__NEW_TAB_MENU_TRIGGER_ID}
         label="New tab"
-        icon={<svg path={PRODUCT_ASSET__PLUS_HEADER_SVG} size={14} flex_none />}
+        icon={<svg path={PRODUCT_ASSET__PLUS_HEADER_SVG} size={newTabIconSizePx} flex_none />}
         t={t}
-        size={28}
+        size={newTabButtonSizePx}
         radius="full"
         tooltip="New tab"
         hoverBg={tint(t.foreground, 0.1)}
@@ -299,11 +332,14 @@ export function addEndControls(
     .when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
 }
 
-function dropIndicator(t: HeaderTheme): NativeElement {
+function dropIndicator(
+  t: HeaderTheme,
+  { heightPx = 28 }: { heightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       id={HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID}
-      h={28}
+      h={heightPx}
       px={8}
       ml={4}
       items_center
@@ -320,14 +356,20 @@ function dropIndicator(t: HeaderTheme): NativeElement {
   );
 }
 
-function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
+type CollapseButtonSizes = { iconSizePx?: number; buttonSizePx?: number };
+
+function collapseButton(
+  t: HeaderTheme,
+  tab: TabInfo,
+  { iconSizePx = 14, buttonSizePx = 22 }: CollapseButtonSizes = {},
+): NativeElement {
   return (
     <IconButton
       id={`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`}
       label="Collapse pane"
-      icon={<svg path={PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG} size={14} />}
+      icon={<svg path={PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG} size={iconSizePx} />}
       t={t}
-      size={22}
+      size={buttonSizePx}
       radius="full"
       tooltip="Collapse pane"
       hoverBg={tint(t.foreground, 0.1)}
@@ -341,7 +383,13 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
     .on_mouse_down("left", handleMouseDown);
 }
 
-function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
+type RightSidebarToggleSizes = { iconSizePx?: number; widthPx?: number; heightPx?: number };
+
+function rightSidebarToggle(
+  view: Tabs,
+  t: HeaderTheme,
+  { iconSizePx = 16, widthPx = 32, heightPx = 24 }: RightSidebarToggleSizes = {},
+): NativeElement {
   const rightSidebarHidden = Boolean(find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID)?.hidden);
   const rightSidebarLabel = rightSidebarHidden ? "Expand right sidebar" : "Collapse right sidebar";
   return (
@@ -355,12 +403,12 @@ function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
               ? PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG
               : PRODUCT_ASSET__PANEL_RIGHT_CLOSE_RIGHT_SIDEBAR_HEADER_SVG
           }
-          size={16}
+          size={iconSizePx}
         />
       }
       t={t}
-      w={32}
-      h={24}
+      w={widthPx}
+      h={heightPx}
       radius={8}
       tooltip={rightSidebarLabel}
       hoverBg={tint(t.foreground, 0.1)}
@@ -382,12 +430,18 @@ type WindowControl = {
   close: boolean;
 };
 
-function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
+type WindowControlSizes = { iconSizePx?: number; buttonWidthPx?: number };
+
+function windowControls(
+  t: HeaderTheme,
+  w: WindowState,
+  { iconSizePx = 10, buttonWidthPx = 46 }: WindowControlSizes = {},
+): NativeElement {
   const controls: WindowControl[] = [
     {
       id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
       label: "Minimize",
-      icon: <svg path={PRODUCT_ASSET__WIN_MIN_SVG} size={10} />,
+      icon: <svg path={PRODUCT_ASSET__WIN_MIN_SVG} size={iconSizePx} />,
       action: () => run(HERDR__COMMAND_ID.windowMinimize),
       close: false,
     },
@@ -399,7 +453,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
           path={sharedAsset(
             `${PRODUCT_ASSET_PREFIX__HEADER}${w.maximized ? "win-restore" : "win-max"}.svg`,
           )}
-          size={10}
+          size={iconSizePx}
         />
       ),
       action: () => run(HERDR__COMMAND_ID.windowMaximize),
@@ -408,7 +462,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
     {
       id: HEADER__CLOSE_WINDOW_BUTTON_ID,
       label: "Close window",
-      icon: <svg path={PRODUCT_ASSET__WIN_CLOSE_SVG} size={10} />,
+      icon: <svg path={PRODUCT_ASSET__WIN_CLOSE_SVG} size={iconSizePx} />,
       action: () => run(HERDR__COMMAND_ID.windowClose),
       close: true,
     },
@@ -422,7 +476,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
             label={label}
             icon={icon}
             t={t}
-            w={46}
+            w={buttonWidthPx}
             h="full"
             radius={null}
             tooltip={label}

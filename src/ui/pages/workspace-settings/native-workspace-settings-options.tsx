@@ -30,7 +30,7 @@ import {
   WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import { h_flex } from "gpui-base";
-import type { NativeElement } from "gpui-kit";
+import type { Color, NativeElement } from "gpui-kit";
 import { IconButton } from "@/ui/components/icon-button";
 import { readOptions, readProjectChoices, type Options } from "@/stores/workspace/options";
 import type Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
@@ -96,7 +96,13 @@ export function renderMenuRow(nav: Nav, row: Row, i: number, t: NavTheme): Nativ
   return staticRow(row, t) ?? renderOptionRow(nav, row, i, t);
 }
 
-export function renderProjectFilterView(nav: Nav, t: NavTheme): NativeElement {
+export function renderProjectFilterView(
+  nav: Nav,
+  t: NavTheme,
+  {
+    resultsMaxHeightPx = WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX,
+  }: { resultsMaxHeightPx?: number } = {},
+): NativeElement {
   const projects = readProjectChoices();
   const selected = projects.filter((project) => readOptions().filterRepoIds.includes(project.id));
   const rows = nav.availableProjects();
@@ -105,7 +111,7 @@ export function renderProjectFilterView(nav: Nav, t: NavTheme): NativeElement {
       {renderProjectFilterHeading(nav, selected.length, t)}
       {selected.length > 0 && renderSelectedProjectFilters(nav, selected, t)}
       {renderProjectFilterInput(nav, t)}
-      <v_flex max_h={WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX} overflow_y_scroll>
+      <v_flex max_h={resultsMaxHeightPx} overflow_y_scroll>
         {rows.length === 0 && (
           <div p={8} text_size={11} text_color={t.muted}>
             {selected.length ? "No unselected projects match" : "No projects match"}
@@ -123,6 +129,10 @@ function renderSelectedProjectFilters(
   nav: Nav,
   selected: ReturnType<typeof readProjectChoices>,
   t: NavTheme,
+  {
+    removeIconSizePx = 10,
+    selectionMaxHeightPx = WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
+  }: { removeIconSizePx?: number; selectionMaxHeightPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
@@ -132,7 +142,7 @@ function renderSelectedProjectFilters(
       rounded={7}
       border_1
       border_color={t.border}
-      max_h={WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX}
+      max_h={selectionMaxHeightPx}
       overflow_y_scroll
     >
       {selected.map(({ id, label }) =>
@@ -142,7 +152,7 @@ function renderSelectedProjectFilters(
           icon: (
             <h_flex items_center gap={4}>
               <div truncate>{label}</div>
-              <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={10} flex_none />
+              <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={removeIconSizePx} flex_none />
             </h_flex>
           ),
           ...{
@@ -176,14 +186,20 @@ function renderProjectFilterHeading(nav: Nav, count: number, t: NavTheme): Nativ
   );
 }
 
-function renderProjectFilterInput(nav: Nav, t: NavTheme): NativeElement {
+function renderProjectFilterInput(
+  nav: Nav,
+  t: NavTheme,
+  {
+    fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  }: { fieldHeightPx?: number } = {},
+): NativeElement {
   if (!nav.projectQuery) return <div />;
   return (
     <Input
       state={nav.projectQuery}
       id={WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID}
       accessibility_label="Filter projects"
-      h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+      h={fieldHeightPx}
       px={8}
       rounded={7}
       border_1
@@ -202,7 +218,37 @@ function renderProjectFilterInput(nav: Nav, t: NavTheme): NativeElement {
   );
 }
 
-function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
+type FilterSwitchSizes = { widthPx?: number; heightPx?: number; knobSizePx?: number };
+
+function filterSwitch(
+  checked: boolean,
+  track: Color,
+  knob: Color,
+  { widthPx = 28, heightPx = 16, knobSizePx = 12 }: FilterSwitchSizes = {},
+): NativeElement {
+  return (
+    <div
+      w={widthPx}
+      h={heightPx}
+      p={2}
+      flex_none
+      rounded_full
+      bg={track}
+      flex
+      items_center
+      justify_end={checked}
+    >
+      <div size={knobSizePx} rounded_full bg={knob} />
+    </div>
+  );
+}
+
+function renderFilterRow(
+  nav: Nav,
+  row: Row,
+  t: NavTheme,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   const checked = Boolean(!row.disabled && row.key && readOptions()[row.key]);
   const disabled = Boolean(row.disabled);
   const track = checked ? t.foreground : t.border;
@@ -226,11 +272,7 @@ function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
         .hover((s) => s.bg(t.hover))
         .on_click((_e, clickCx) => nav.act(row, clickCx)),
     )
-    .child(
-      <div size={14} flex_none text_color={t.muted}>
-        <svg path={row.icon as string} size={14} />
-      </div>,
-    )
+    .child(<svg path={row.icon as string} size={iconSizePx} flex_none text_color={t.muted} />)
     .child(
       <div
         flex_1
@@ -242,24 +284,16 @@ function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
         {row.label as string}
       </div>,
     )
-    .child(
-      <div
-        w={28}
-        h={16}
-        p={2}
-        flex_none
-        rounded_full
-        bg={track}
-        flex
-        items_center
-        justify_end={checked}
-      >
-        <div size={12} rounded_full bg={knob} />
-      </div>,
-    );
+    .child(filterSwitch(checked, track, knob));
 }
 
-function renderOptionRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElement {
+function renderOptionRow(
+  nav: Nav,
+  row: Row,
+  i: number,
+  t: NavTheme,
+  { markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX }: { markWidthPx?: number } = {},
+): NativeElement {
   const disabled = row.kind === SETTINGS_ROW_KIND.gap || Boolean(row.disabled);
   return h_flex()
     .when(row.kind !== SETTINGS_ROW_KIND.gap, (el) =>
@@ -294,11 +328,7 @@ function renderOptionRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElem
     )
     .when(CHECK_KINDS.has(row.kind), (el) =>
       el.child(
-        <div
-          w={WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX}
-          flex_none
-          text_size={WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX}
-        >
+        <div w={markWidthPx} flex_none text_size={WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX}>
           {checkMark(row)}
         </div>,
       ),
@@ -311,11 +341,17 @@ function renderOptionRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElem
     .child(renderOptionValue(row, t));
 }
 
-function renderOptionValue(row: Row, t: NavTheme): NativeElement {
+function renderOptionValue(
+  row: Row,
+  t: NavTheme,
+  {
+    valueMaxWidthPx = WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX,
+  }: { valueMaxWidthPx?: number } = {},
+): NativeElement {
   return (
     <div
       flex_none
-      max_w={WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX}
+      max_w={valueMaxWidthPx}
       truncate
       text_size={WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX}
       font_medium
@@ -326,13 +362,17 @@ function renderOptionValue(row: Row, t: NavTheme): NativeElement {
   );
 }
 
-function renderGroupToggle(o: Options, t: NavTheme): NativeElement {
+function renderGroupToggle(
+  o: Options,
+  t: NavTheme,
+  { toggleHeightPx = WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX }: { toggleHeightPx?: number } = {},
+): NativeElement {
   return (
     <h_flex
       mx={WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX}
       mt={WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX}
       mb={WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX}
-      h={WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX}
+      h={toggleHeightPx}
       rounded={WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX}
       border_1
       border_color={t.border}

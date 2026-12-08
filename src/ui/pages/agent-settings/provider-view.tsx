@@ -65,7 +65,14 @@ const iconSrc = (path: string): string => {
 const providerIcon = (path: string | null | undefined): { icon: string; tint?: boolean } =>
   path ? { icon: iconSrc(path) } : { icon: HARD_DRIVE, tint: true };
 
-export function providersPageView(owner: ProviderOwner): NativeElement {
+type ProvidersPageSizes = { contentMaxWidthPx?: number };
+
+export function providersPageView(
+  owner: ProviderOwner,
+  {
+    contentMaxWidthPx = AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX,
+  }: ProvidersPageSizes = {},
+): NativeElement {
   const t: PartsTheme = theme() as PartsTheme;
   return (
     <v_flex
@@ -78,7 +85,7 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
     >
       <h_flex
         w_full
-        max_w={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX}
+        max_w={contentMaxWidthPx}
         mx_auto
         px={AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX}
         pt={AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX}
@@ -94,7 +101,7 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
       <v_flex id={AGENT_SETTINGS__MODEL_PROVIDERS_ID} w_full min_h={0} flex_1 overflow_y_scrollbar>
         <v_flex
           w_full
-          max_w={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX}
+          max_w={contentMaxWidthPx}
           mx_auto
           px={AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX}
           pb={AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX}
@@ -112,7 +119,16 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
   );
 }
 
-export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeElement {
+type EmptyStateSizes = { emptyMaxWidthPx?: number; emptyMinHeightPx?: number };
+
+export function modelProvidersView(
+  owner: ProviderOwner,
+  t: PartsTheme,
+  {
+    emptyMaxWidthPx = AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
+    emptyMinHeightPx = AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX,
+  }: EmptyStateSizes = {},
+): NativeElement {
   if (owner.adding) return addModelProviderForm(owner, t);
   if (owner.selectedProviderId && owner.providers[owner.selectedProviderId]) {
     return modelProviderDetail(owner, owner.selectedProviderId, t);
@@ -120,18 +136,18 @@ export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeE
   return (
     <v_flex
       w_full
-      max_w={AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX}
+      max_w={emptyMaxWidthPx}
       items_center
       justify_center
-      min_h={AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX}
+      min_h={emptyMinHeightPx}
       rounded={12}
       border_1
       border_color={t.border}
       bg={t.surface}
+      text_size={13}
+      text_color={t.muted}
     >
-      <div text_size={13} text_color={t.muted}>
-        {owner.providersError ?? "Choose a provider from the left sidebar, or add one with +."}
-      </div>
+      {owner.providersError ?? "Choose a provider from the left sidebar, or add one with +."}
     </v_flex>
   );
 }
@@ -175,6 +191,7 @@ function providerSummaryRow(
   healthColor: Color,
   healthLabel: string,
   t: PartsTheme,
+  { healthDotSizePx = 9 }: { healthDotSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
@@ -196,7 +213,7 @@ function providerSummaryRow(
           {record?.host ?? ""}
         </div>
       </v_flex>
-      <div size={9} flex_none rounded_full bg={healthColor} tooltip={healthLabel} />
+      <div size={healthDotSizePx} flex_none rounded_full bg={healthColor} tooltip={healthLabel} />
       <div flex_none text_size={11} text_color={healthColor}>
         {healthLabel}
       </div>
@@ -375,8 +392,13 @@ const fieldColumn = (
   label: string,
   t: PartsTheme,
   input: NativeElement,
+  {
+    inputMinWidthPx = AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
+  }: {
+    inputMinWidthPx?: number;
+  } = {},
 ): NativeElement => (
-  <v_flex id={id} flex_1 min_w={AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX} gap={4}>
+  <v_flex id={id} flex_1 min_w={inputMinWidthPx} gap={4}>
     <div text_size={10} font_semibold text_color={t.dim}>
       {label}
     </div>
@@ -384,22 +406,22 @@ const fieldColumn = (
   </v_flex>
 );
 
+type InputFieldExtras = { before?: unknown; after?: unknown; inputHeightPx?: number };
+
 function inputField(
   id: string,
   label: string,
   state: unknown,
-  extra: { before?: unknown; after?: unknown } | undefined,
+  { before, after, inputHeightPx = 32 }: InputFieldExtras = {},
   t: PartsTheme,
 ): NativeElement {
-  const before = extra?.before;
-  const after = extra?.after;
   return fieldColumn(
     id,
     label,
     t,
     <h_flex
       w_full
-      h={32}
+      h={inputHeightPx}
       px={8}
       gap={6}
       items_center
@@ -427,6 +449,7 @@ function providerApiKeyField(
   card: ProviderEditorState,
   record: ProviderRecord | null,
   t: PartsTheme,
+  { keyRowHeightPx = 32 }: { keyRowHeightPx?: number } = {},
 ): NativeElement {
   if (record && !card.replacing) {
     return fieldColumn(
@@ -435,7 +458,7 @@ function providerApiKeyField(
       t,
       <h_flex
         w_full
-        h={32}
+        h={keyRowHeightPx}
         px={8}
         gap={6}
         items_center
@@ -469,13 +492,19 @@ function providerApiKeyField(
   );
 }
 
-function toggleApiKeyVisibilityButton(card: ProviderEditorState, t: PartsTheme): NativeElement {
+type VisibilityButtonSizes = { buttonSizePx?: number; iconSizePx?: number };
+
+function toggleApiKeyVisibilityButton(
+  card: ProviderEditorState,
+  t: PartsTheme,
+  { buttonSizePx = 22, iconSizePx = 14 }: VisibilityButtonSizes = {},
+): NativeElement {
   const label = card.reveal ? "Hide key" : "Show key";
   return (
     <Button
       id={`${AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX}${card.id ?? "new"}`}
       disabled={false}
-      size={22}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -494,7 +523,7 @@ function toggleApiKeyVisibilityButton(card: ProviderEditorState, t: PartsTheme):
     >
       <svg
         path={card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG}
-        size={14}
+        size={iconSizePx}
         text_color={t.muted}
       />
     </Button>
@@ -595,14 +624,26 @@ function cancelNewProviderButton(
   );
 }
 
+function providerStatusText(
+  card: ProviderEditorState,
+  t: PartsTheme,
+  { statusMinWidthPx = 120 }: { statusMinWidthPx?: number } = {},
+): NativeElement | null {
+  let statusColor = t.muted;
+  if (card.status?.tone === "blocked") statusColor = t.blocked;
+  else if (card.status?.tone === "done") statusColor = t.done;
+  return card.status !== undefined ? (
+    <div flex_1 min_w={statusMinWidthPx} text_size={11} text_color={statusColor}>
+      {card.status!.text ?? ""}
+    </div>
+  ) : null;
+}
+
 function providerFormActions(
   owner: ProviderOwner,
   card: ProviderEditorState,
   t: PartsTheme,
 ): NativeElement {
-  let statusColor = t.muted;
-  if (card.status?.tone === "blocked") statusColor = t.blocked;
-  else if (card.status?.tone === "done") statusColor = t.done;
   return (
     <h_flex w_full gap={10} items_center flex_wrap>
       {owner.button(
@@ -618,11 +659,7 @@ function providerFormActions(
         },
       )}
       {!card.id ? cancelNewProviderButton(owner, card, t) : null}
-      {card.status !== undefined ? (
-        <div flex_1 min_w={120} text_size={11} text_color={statusColor}>
-          {card.status!.text ?? ""}
-        </div>
-      ) : null}
+      {providerStatusText(card, t)}
       {card.status === undefined ? <div flex_1 /> : null}
       {card.id !== undefined
         ? owner.button(

@@ -332,7 +332,12 @@ function resetAction(provider: string, reading: UsageReading, colors: DetailColo
   );
 }
 
-function resetButton(provider: string, reading: UsageReading, colors: DetailColors): NativeElement {
+function resetButton(
+  provider: string,
+  reading: UsageReading,
+  colors: DetailColors,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   return DialogButton({
     id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
     label: liveReset.busy
@@ -346,7 +351,7 @@ function resetButton(provider: string, reading: UsageReading, colors: DetailColo
       rounded: 6,
       border: themeColor(theme().border),
       icon: liveReset.busy ? (
-        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} spin={1000} />
+        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
       ) : null,
       disabled: liveReset.busy,
       onActivate: (_event, cx) => {
@@ -410,14 +415,19 @@ async function redeem(cx: Cx, offer: CodexResetOffer, previous: UsageReading): P
   }
 }
 
-function confirmation(reading: UsageReading): NativeElement {
+function confirmation(
+  reading: UsageReading,
+  {
+    dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
+  }: { dialogWidthPx?: number } = {},
+): NativeElement {
   const t = theme();
   const foreground = themeColor(t.foreground);
   const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
   return (
     <v_flex
       id={PROVIDER_USAGE_DETAIL__PANEL_ID}
-      w={UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX}
+      w={dialogWidthPx}
       p={16}
       gap={12}
       bg={themeColor(t.popover)}
@@ -457,6 +467,7 @@ function confirmationActions(
   reading: UsageReading,
   foreground: Color,
   accent: string,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex justify_end gap={8}>
@@ -475,9 +486,9 @@ function confirmationActions(
           medium: true,
           bg: themeColor(accent),
           icon: liveReset.busy ? (
-            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} spin={1000} />
+            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
-            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={14} />
+            <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
           ),
           disabled: liveReset.busy,
           onActivate: (_event, cx) => {
@@ -657,19 +668,20 @@ function usageSections(
   );
 }
 
-function accountLine(provider: string, remaining: boolean): NativeElement {
+function accountLine(
+  provider: string,
+  remaining: boolean,
+  {
+    minHeightPx = UI.PROVIDER_USAGE_DETAIL__ACCOUNT_LINE_MIN_HEIGHT_PX,
+  }: { minHeightPx?: number } = {},
+): NativeElement {
   const display = usageDisplay(remaining);
   const activate = (cx: Cx) => {
     setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
     cx.notify();
   };
   return (
-    <h_flex
-      min_h={UI.PROVIDER_USAGE_DETAIL__ACCOUNT_LINE_MIN_HEIGHT_PX}
-      items_center
-      justify_between
-      gap={8}
-    >
+    <h_flex min_h={minHeightPx} items_center justify_between gap={8}>
       <div min_w={0} font_medium text_size={14} truncate>
         {PROVIDER_USAGE_DETAIL_COPY.systemDefault}
       </div>
