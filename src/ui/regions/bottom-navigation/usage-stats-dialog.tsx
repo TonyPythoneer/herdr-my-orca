@@ -415,17 +415,20 @@ function agentIcon(agent: UsageAgent | undefined, key: string, t: StatsTheme): N
   );
 }
 
+type DropdownTriggerSizes = { heightPx?: number; chevronSizePx?: number };
+
 function dropdownTrigger(
   triggerId: string,
   label: string,
   open: boolean,
   t: StatsTheme,
+  { heightPx = 32, chevronSizePx = 12 }: DropdownTriggerSizes = {},
 ): NativeElement {
   return (
     <h_flex
       id={triggerId}
       accessibility_label={label}
-      h={32}
+      h={heightPx}
       px={10}
       gap={6}
       items_center
@@ -435,7 +438,11 @@ function dropdownTrigger(
       hover={(s) => s.bg(t.hover)}
     >
       {label}
-      <svg path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG} size={12} text_color={t.muted} />
+      <svg
+        path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG}
+        size={chevronSizePx}
+        text_color={t.muted}
+      />
     </h_flex>
   );
 }
@@ -567,18 +574,23 @@ function typesSection(summary: UsageSummary, t: StatsTheme): NativeElement {
 const tableRow = (t: StatsTheme): NativeElement =>
   h_flex().h(USAGE_STATS__ROW_HEIGHT_PX).items_center().border_b_1().border_color(t.border);
 
-function modelHeader(t: StatsTheme): NativeElement {
+type ModelTableSizes = { rankColumnWidthPx?: number; valueColumnWidthPx?: number };
+
+function modelHeader(
+  t: StatsTheme,
+  { rankColumnWidthPx = 40, valueColumnWidthPx = 90 }: ModelTableSizes = {},
+): NativeElement {
   return tableRow(t)
     .text_color(t.muted)
-    .child(<div w={40}>#</div>)
+    .child(<div w={rankColumnWidthPx}>#</div>)
     .child(<div flex_1>Model</div>)
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         Share
       </div>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         Tokens
       </div>,
     );
@@ -589,13 +601,13 @@ function modelRow(
   rank: number,
   top: number,
   agents: ReadonlyMap<string, UsageAgent>,
-  t: StatsTheme,
+  { t, rankColumnWidthPx = 40, valueColumnWidthPx = 90 }: ModelTableSizes & { t: StatsTheme },
 ): NativeElement {
   const barWidth = top > 0 ? (model.share / top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0;
   return tableRow(t)
     .h(USAGE_STATS__ROW_HEIGHT_PX + 8)
     .child(
-      <div w={40} text_color={t.muted}>
+      <div w={rankColumnWidthPx} text_color={t.muted}>
         {String(rank)}
       </div>,
     )
@@ -614,12 +626,12 @@ function modelRow(
       </v_flex>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         {formatShare(model.share)}
       </div>,
     )
     .child(
-      <div w={90} flex justify_end>
+      <div w={valueColumnWidthPx} flex justify_end>
         {formatCompactTokens(model.tokens)}
       </div>,
     );
@@ -644,7 +656,7 @@ function modelTable(
   return (
     <v_flex>
       {header}
-      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, t))}
+      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, { t }))}
     </v_flex>
   );
 }
@@ -655,8 +667,8 @@ function dayTable(
   unit: string,
   t: StatsTheme,
 ): NativeElement {
-  const column = (child: string): NativeElement => (
-    <div w={120} flex justify_end>
+  const column = (child: string, columnWidthPx = 120): NativeElement => (
+    <div w={columnWidthPx} flex justify_end>
       {child}
     </div>
   );

@@ -114,6 +114,7 @@ export function destructiveColor(): Color {
 
 export function resourceManagerActionsMenu(
   onSelect: (action: ResourceManagerAction) => void,
+  { itemIconSizePx = 14 }: { itemIconSizePx?: number } = {},
 ): NativeElement {
   const t = theme();
   const red = destructiveColor();
@@ -157,7 +158,7 @@ export function resourceManagerActionsMenu(
         >
           <svg
             path={item.icon}
-            size={14}
+            size={itemIconSizePx}
             flex_none
             text_color={item.destructive ? red : themeColor(t.muted)}
           />
@@ -177,6 +178,7 @@ export function resourceManagerConfirmation({
   onConfirm,
   onCancel,
   destructive = false,
+  widthPx = 420,
 }: {
   title: string;
   body: string;
@@ -184,6 +186,7 @@ export function resourceManagerConfirmation({
   onConfirm: () => void;
   onCancel: () => void;
   destructive?: boolean;
+  widthPx?: number;
 }): NativeElement {
   const t = theme();
   return (
@@ -191,7 +194,7 @@ export function resourceManagerConfirmation({
       role="alert_dialog"
       p={16}
       gap={12}
-      w={420}
+      w={widthPx}
       bg={themeColor(t.popover)}
       border_1
       border_color={themeColor(t.border)}

@@ -36,6 +36,19 @@ const cases: {
     expectedErrors: ["src/ui/example.tsx:8:3 R3 nested flex"],
   },
   {
+    name: "reports R4 location",
+    diagnostics: [
+      {
+        rule: "R4",
+        file: "src/ui/example.tsx",
+        line: 6,
+        column: 9,
+        message: "w has a numeric literal",
+      },
+    ],
+    expectedErrors: ["src/ui/example.tsx:6:9 R4 w has a numeric literal"],
+  },
+  {
     name: "does not report compiler build failures",
     diagnostics: [
       {

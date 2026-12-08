@@ -148,12 +148,13 @@ function sidebarViewTrigger(
   t: Record<string, string>,
   { id, icon, title }: Tool,
   isActive: boolean,
+  { heightPx = 24, iconSizePx = 16 }: { heightPx?: number; iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <Button
       id={`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`}
       selected={isActive}
-      h={24}
+      h={heightPx}
       flex_1
       min_w={0}
       flex
@@ -183,7 +184,7 @@ function sidebarViewTrigger(
     >
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${icon}.svg`)}
-        size={16}
+        size={iconSizePx}
       />
     </Button>
   );

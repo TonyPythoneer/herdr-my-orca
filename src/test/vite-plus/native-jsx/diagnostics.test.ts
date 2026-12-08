@@ -16,6 +16,13 @@ const SOURCES = {
   unregistered: "const el = <div><span /></div>;",
   clean: "const el = <div px={2} />;",
   spread: "const el = <div {...p} />;",
+  layoutLiteral: "const view = () => <div w={12} />;",
+  negativeLiteral: "const view = () => <div left={-4} />;",
+  zeroLiteral: "const view = () => <div min_w={0} />;",
+  parameterDefault: "const view = ({ w = 12 }) => <div w={w} />;",
+  unrelatedProp: "const view = () => <div px={12} />;",
+  classMethod: "class View { render() { return <div w={12} />; } }",
+  objectMethod: "const view = { render() { return <div w={12} />; } };",
 };
 
 const roots: string[] = [];
@@ -52,6 +59,13 @@ describe("native-jsx diagnostics channel", () => {
     [SOURCES.redundant, ["R2"]],
     [SOURCES.unregistered, ["R2", "unregistered"]],
     [SOURCES.clean, []],
+    [SOURCES.layoutLiteral, ["R4"]],
+    [SOURCES.negativeLiteral, ["R4"]],
+    [SOURCES.zeroLiteral, []],
+    [SOURCES.parameterDefault, []],
+    [SOURCES.unrelatedProp, []],
+    [SOURCES.classMethod, []],
+    [SOURCES.objectMethod, []],
   ] as const)("records the diagnostics of a compiled view", ([source, rules]) => {
     const harnessed = harness("production");
     harnessed.buildStart();

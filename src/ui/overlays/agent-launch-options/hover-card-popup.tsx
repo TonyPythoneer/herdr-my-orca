@@ -43,11 +43,21 @@ export function hoverCardIds(
   }
 }
 
-export function hoverCardPopup(label: string): Element {
+type PopupSizes = {
+  minHeightPx?: number;
+  maxWidthPx?: number;
+  arrowWidthPx?: number;
+  arrowHeightPx?: number;
+};
+
+export function hoverCardPopup(
+  label: string,
+  { minHeightPx = 30, maxWidthPx = 260, arrowWidthPx = 14, arrowHeightPx = 8 }: PopupSizes = {},
+): Element {
   return (
     <div relative mt={4} pt={7}>
       <h_flex
-        min_h={30}
+        min_h={minHeightPx}
         px={10}
         py={4}
         items_center
@@ -57,12 +67,17 @@ export function hoverCardPopup(label: string): Element {
         bg="#f4f4f5"
         shadow_md
       >
-        <div max_w={260} text_size={12} font_medium text_color="#18181b">
+        <div max_w={maxWidthPx} text_size={12} font_medium text_color="#18181b">
           {label}
         </div>
       </h_flex>
       <div absolute top={0} left={0} right={0} flex justify_center>
-        <svg path={PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG} w={14} h={8} flex_none />
+        <svg
+          path={PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG}
+          w={arrowWidthPx}
+          h={arrowHeightPx}
+          flex_none
+        />
       </div>
     </div>
   );

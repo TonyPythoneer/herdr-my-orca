@@ -108,10 +108,14 @@ function unresolvedBadge(t: Palette): NativeElement {
   );
 }
 
-function statusLetter(f: Entry, t: Palette): NativeElement {
+function statusLetter(
+  f: Entry,
+  t: Palette,
+  { widthPx = 16 }: { widthPx?: number } = {},
+): NativeElement {
   return (
     <div
-      w={16}
+      w={widthPx}
       flex_none
       text_center
       text_size={10}
@@ -532,7 +536,12 @@ export function sectionNodes(host: ChangesHost, t: Palette, cx: Context): Native
     .filter((el): el is NativeElement => Boolean(el));
 }
 
-export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): NativeElement {
+export function tooManyBanner(
+  host: ChangesHost,
+  t: Palette,
+  cx: Context,
+  { alertIconSizePx = 16 }: { alertIconSizePx?: number } = {},
+): NativeElement {
   const accent = t.is_dark
     ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR
     : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
@@ -550,7 +559,12 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
       py={8}
     >
       <h_flex items_start gap={8}>
-        <svg path={CHANGES__TRIANGLE_ALERT_ASSET_PATH} size={16} flex_none text_color={accent} />
+        <svg
+          path={CHANGES__TRIANGLE_ALERT_ASSET_PATH}
+          size={alertIconSizePx}
+          flex_none
+          text_color={accent}
+        />
         <div flex_1 min_w={0} text_size={12} text_color={themeColor(t.foreground)}>
           {`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`}
         </div>

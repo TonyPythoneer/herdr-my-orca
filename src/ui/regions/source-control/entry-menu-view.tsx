@@ -70,8 +70,8 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
   run(HERDR__COMMAND_ID.tabNew, { mod: MOD__FILES_ID, props: { file } });
 }
 
-function menuSeparator(t: Palette): NativeElement {
-  return <div h={1} my={3} mx={4} bg={themeColor(t.border)} />;
+function menuSeparator(t: Palette, { heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
+  return <div h={heightPx} my={3} mx={4} bg={themeColor(t.border)} />;
 }
 
 function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeElement {

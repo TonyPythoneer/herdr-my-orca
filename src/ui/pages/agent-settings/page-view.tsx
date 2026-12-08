@@ -136,13 +136,27 @@ export function environmentCardView(owner: AgentSettingsViewOwner, t: PartsTheme
   );
 }
 
-function gatewayField(t: PartsTheme, id: string, label: string, state: InputState): NativeElement {
+function gatewayField(
+  t: PartsTheme,
+  id: string,
+  label: string,
+  state: InputState,
+  { inputHeightPx = 32 }: { inputHeightPx?: number } = {},
+): NativeElement {
   return (
     <v_flex w_full gap={4}>
       <div text_size={10} font_semibold text_color={t.dim}>
         {label}
       </div>
-      <h_flex w_full h={32} px={8} rounded={6} border_1 border_color={t.input} bg={t.background}>
+      <h_flex
+        w_full
+        h={inputHeightPx}
+        px={8}
+        rounded={6}
+        border_1
+        border_color={t.input}
+        bg={t.background}
+      >
         <Input
           state={state}
           flex_1
@@ -199,12 +213,19 @@ function gatewayHealth(owner: AgentSettingsViewOwner, t: PartsTheme) {
   };
 }
 
-function gatewayToggle(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean): NativeElement {
+type ToggleSizes = { trackWidthPx?: number; trackHeightPx?: number; knobSizePx?: number };
+
+function gatewayToggle(
+  owner: AgentSettingsViewOwner,
+  t: PartsTheme,
+  on: boolean,
+  { trackWidthPx = 36, trackHeightPx = 20, knobSizePx = 16 }: ToggleSizes = {},
+): NativeElement {
   return (
     <div
       id={AGENT_SETTINGS__LITELLM_TOGGLE_ID}
-      w={36}
-      h={20}
+      w={trackWidthPx}
+      h={trackHeightPx}
       flex_none
       flex
       items_center
@@ -220,16 +241,24 @@ function gatewayToggle(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean
       tooltip={owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches"}
       on_click={owner.litellmBusy ? undefined : (_event, cx) => owner.toggleLiteLLM(cx)}
     >
-      <div size={16} rounded_full bg={on ? t.background : t.muted} />
+      <div size={knobSizePx} rounded_full bg={on ? t.background : t.muted} />
     </div>
   );
 }
 
-function gatewayDescription(t: PartsTheme): NativeElement {
+function gatewayDescription(
+  t: PartsTheme,
+  { faviconSizePx = 16 }: { faviconSizePx?: number } = {},
+): NativeElement {
   return (
     <v_flex flex_1 min_w={0} gap={3}>
       <h_flex items_center gap={6}>
-        <img path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG} w={16} h={16} rounded_full />
+        <img
+          path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG}
+          w={faviconSizePx}
+          h={faviconSizePx}
+          rounded_full
+        />
         <div text_size={13} font_semibold text_color={t.foreground}>
           LiteLLM
         </div>
@@ -459,10 +488,11 @@ function permissionSummaryRow(
   summary: ReturnType<typeof permissionSummary>,
   permissions: Permissions,
   t: PartsTheme,
+  { summaryMinWidthPx = 180 }: { summaryMinWidthPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex w_full gap={10} items_center flex_wrap>
-      <v_flex flex_1 min_w={180} gap={2}>
+      <v_flex flex_1 min_w={summaryMinWidthPx} gap={2}>
         {Boolean(summary.exceptionLine) && (
           <div text_size={11} text_color={t.muted}>
             {summary.exceptionLine ?? ""}
@@ -745,15 +775,24 @@ function agentSection({ owner, rows, unofficial, t, cx }: SettingsPageParts): Na
     : empty("Agent unavailable on this computer. Refresh or select another agent.", t);
 }
 
-function settingsBody(parts: SettingsPageParts): NativeElement {
-  const { owner, rows, pad, t } = parts;
+function visibleSections(owner: AgentSettingsViewOwner) {
   const providersSelected = owner.sidebarSelection === "providers";
   const loading = !providersSelected && owner.loading && !owner.agents;
   const globalSelected = owner.sidebarSelection === "global";
   const showAgent = !loading && !providersSelected && !globalSelected;
   const showProviders = !loading && providersSelected;
+  return { providersSelected, loading, globalSelected, showAgent, showProviders };
+}
+
+function settingsBody(
+  parts: SettingsPageParts,
+  { contentMaxWidthPx = 760 }: { contentMaxWidthPx?: number } = {},
+): NativeElement {
+  const { owner, rows, pad, t } = parts;
+  const { providersSelected, loading, globalSelected, showAgent, showProviders } =
+    visibleSections(owner);
   return (
-    <v_flex w_full max_w={760} mx_auto px={pad} pb={20} gap={2}>
+    <v_flex w_full max_w={contentMaxWidthPx} mx_auto px={pad} pb={20} gap={2}>
       {loading && loadingRow(t)}
       {showProviders && providersSection(owner, t)}
       {!loading && globalSelected && globalSettingsBody(owner, rows, t)}
@@ -772,9 +811,10 @@ function settingsHeader(
   rows: AgentSettingRow[],
   pad: number,
   t: PartsTheme,
+  { contentMaxWidthPx = 760 }: { contentMaxWidthPx?: number } = {},
 ): NativeElement {
   return addBanners(
-    <v_flex w_full max_w={760} mx_auto px={pad} pt={20} gap={2}>
+    <v_flex w_full max_w={contentMaxWidthPx} mx_auto px={pad} pt={20} gap={2}>
       <h_flex w_full items_center gap={8}>
         <div flex_1 />
         {badge("This computer", t, { border: true })}

@@ -53,18 +53,32 @@ function searchGroup(
   const slash = file.path.lastIndexOf("/");
   const name = slash === -1 ? file.path : file.path.slice(slash + 1);
   const directory = slash === -1 ? "" : file.path.slice(0, slash);
-  const row = searchResultRow(file, collapsed, name, directory, options);
+  const row = searchResultRow(file, options, { collapsed, name, directory });
   return collapsed
     ? [row]
     : [row, ...file.matches.map((match) => searchMatch(file.path, match, options))];
 }
 
+type SearchResultRowParts = {
+  collapsed: boolean;
+  name: string;
+  directory: string;
+  rowHeightPx?: number;
+  chevronSizePx?: number;
+  fileIconSizePx?: number;
+};
+
 function searchResultRow(
   file: SearchResults["files"][number],
-  collapsed: boolean,
-  name: string,
-  directory: string,
   options: ContentSearchResultsOptions,
+  {
+    collapsed,
+    name,
+    directory,
+    rowHeightPx = 28,
+    chevronSizePx = 12,
+    fileIconSizePx = 14,
+  }: SearchResultRowParts,
 ): NativeElement {
   const { theme, assetPath, fileIcon, onCollapseChange } = options;
   return (
@@ -73,7 +87,7 @@ function searchResultRow(
       role="button"
       accessibility_label={`${collapsed ? "Expand" : "Collapse"} ${file.path}`}
       w_full
-      h={28}
+      h={rowHeightPx}
       flex_none
       pt={6}
       pr={8}
@@ -94,22 +108,33 @@ function searchResultRow(
     >
       <svg
         path={assetPath(`chevron-${collapsed ? "right" : "down"}`)}
-        size={12}
+        size={chevronSizePx}
         flex_none
         text_color={theme.muted}
       />
-      <svg path={assetPath(fileIcon(name))} size={14} flex_none text_color={theme.muted} />
-      <h_flex flex_1 min_w={0} items_center gap={6}>
-        <div min_w={0} truncate text_size={12} text_color={theme.foreground}>
-          {name}
-        </div>
-        {Boolean(directory) && (
-          <div min_w={0} truncate text_size={11} text_color={theme.muted}>
-            {directory}
-          </div>
-        )}
-      </h_flex>
+      <svg
+        path={assetPath(fileIcon(name))}
+        size={fileIconSizePx}
+        flex_none
+        text_color={theme.muted}
+      />
+      {searchResultLabel(name, directory, theme)}
       {searchResultMatchCount(file.matches.length, theme, options.fade)}
+    </h_flex>
+  );
+}
+
+function searchResultLabel(name: string, directory: string, theme: FileTheme): NativeElement {
+  return (
+    <h_flex flex_1 min_w={0} items_center gap={6}>
+      <div min_w={0} truncate text_size={12} text_color={theme.foreground}>
+        {name}
+      </div>
+      {Boolean(directory) && (
+        <div min_w={0} truncate text_size={11} text_color={theme.muted}>
+          {directory}
+        </div>
+      )}
     </h_flex>
   );
 }
@@ -118,6 +143,7 @@ function searchMatch(
   path: string,
   match: SearchResults["files"][number]["matches"][number],
   options: ContentSearchResultsOptions,
+  { rowHeightPx = 20 }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const { theme, onOpenMatch } = options;
   return (
@@ -126,7 +152,7 @@ function searchMatch(
       role="button"
       accessibility_label={`Open ${path}, line ${match.line}`}
       w_full
-      h={20}
+      h={rowHeightPx}
       flex_none
       pl={28}
       pr={8}

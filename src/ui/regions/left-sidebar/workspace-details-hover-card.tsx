@@ -126,10 +126,15 @@ function checksStatus(status: Review["checksStatus"], t: SidebarTheme) {
   }
 }
 
-function sectionHeading(label: string, icon: string, t: SidebarTheme): NativeElement {
+function sectionHeading(
+  label: string,
+  icon: string,
+  t: SidebarTheme,
+  { iconSizePx = 12 }: { iconSizePx?: number } = {},
+): NativeElement {
   return (
     <h_flex items_center gap={6} text_size={11} font_semibold text_color={t.muted}>
-      <svg path={icon} size={12} flex_none />
+      <svg path={icon} size={iconSizePx} flex_none />
       <div>{label}</div>
     </h_flex>
   );
@@ -169,6 +174,7 @@ function reviewButton(
   state: ReturnType<typeof reviewState>,
   checks: ReturnType<typeof checksStatus>,
   t: SidebarTheme,
+  { stateIconSizePx = 13 }: { stateIconSizePx?: number } = {},
 ): NativeElement {
   return (
     <Button
@@ -190,7 +196,7 @@ function reviewButton(
       <svg
         path={state.icon}
         mt={2}
-        size={13}
+        size={stateIconSizePx}
         flex_none
         text_color={state.tone}
         role="image"
@@ -237,12 +243,16 @@ function metadataSeparator(t: SidebarTheme): NativeElement {
   );
 }
 
-function checksIndicator(checks: NonNullable<ReturnType<typeof checksStatus>>, t: SidebarTheme) {
+function checksIndicator(
+  checks: NonNullable<ReturnType<typeof checksStatus>>,
+  t: SidebarTheme,
+  { iconSizePx = 11 }: { iconSizePx?: number } = {},
+) {
   return (
     <h_flex flex_none items_center gap={3}>
       <svg
         path={checks.icon}
-        size={11}
+        size={iconSizePx}
         flex_none
         text_color={checks.tone}
         role="image"
@@ -306,17 +316,21 @@ function portAction({
   icon,
   t,
   onActivate,
+  buttonSizePx = 18,
+  iconSizePx = 12,
 }: {
   id: string;
   label: string;
   icon: string;
   t: SidebarTheme;
   onActivate: (cx: Context) => void;
+  buttonSizePx?: number;
+  iconSizePx?: number;
 }): NativeElement {
   return (
     <Button
       id={id}
-      size={18}
+      size={buttonSizePx}
       flex_none
       flex
       items_center
@@ -332,7 +346,7 @@ function portAction({
         onActivate(cx);
       }}
     >
-      <svg path={icon} size={12} />
+      <svg path={icon} size={iconSizePx} />
     </Button>
   );
 }

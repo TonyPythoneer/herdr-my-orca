@@ -11,6 +11,8 @@ export type StatusColors = Partial<Record<string, Color>>;
 
 const DEFAULT_COLORS: Record<string, Color> = AGENT_STATUS__COLORS;
 
+const statusColor = (colors: StatusColors, key: string) => colors[key] ?? DEFAULT_COLORS[key];
+
 const box = (size: number, child: NativeElement) => (
   <div size={size} flex_none flex items_center justify_center>
     {child}
@@ -24,6 +26,7 @@ export function statusIcon(
   status: string | null,
   size = 12,
   colors: StatusColors | null = DEFAULT_COLORS,
+  { spinnerSizePx = 12 }: { spinnerSizePx?: number } = {},
 ) {
   const c = colors ?? DEFAULT_COLORS;
   if (status === AGENT_STATUS.blocked) {
@@ -33,7 +36,7 @@ export function statusIcon(
         path={PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG}
         size={size}
         flex_none
-        text_color={c.blocked ?? DEFAULT_COLORS.blocked}
+        text_color={statusColor(c, "blocked")}
       />,
     );
   }
@@ -42,15 +45,15 @@ export function statusIcon(
       size,
       <svg
         path={PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG}
-        size={12}
+        size={spinnerSizePx}
         flex_none
-        text_color={c.working ?? DEFAULT_COLORS.working}
+        text_color={statusColor(c, "working")}
         spin={1000}
       />,
     );
   }
   const emerald = status === AGENT_STATUS.done || status === AGENT_STATUS.idle;
-  return dot(size, 8, emerald ? (c.done ?? DEFAULT_COLORS.done) : DEFAULT_COLORS.idle);
+  return dot(size, 8, emerald ? statusColor(c, "done") : DEFAULT_COLORS.idle);
 }
 
 export function agentStateIcon(status: string, colors: StatusColors | null = DEFAULT_COLORS) {

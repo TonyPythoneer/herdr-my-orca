@@ -30,7 +30,7 @@ import {
   WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import { h_flex } from "gpui-base";
-import type { NativeElement } from "gpui-kit";
+import type { Color, NativeElement } from "gpui-kit";
 import { IconButton } from "@/ui/components/icon-button";
 import { readOptions, readProjectChoices, type Options } from "@/stores/workspace/options";
 import type Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
@@ -123,6 +123,7 @@ function renderSelectedProjectFilters(
   nav: Nav,
   selected: ReturnType<typeof readProjectChoices>,
   t: NavTheme,
+  { removeIconSizePx = 10 }: { removeIconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex
@@ -142,7 +143,7 @@ function renderSelectedProjectFilters(
           icon: (
             <h_flex items_center gap={4}>
               <div truncate>{label}</div>
-              <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={10} flex_none />
+              <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={removeIconSizePx} flex_none />
             </h_flex>
           ),
           ...{
@@ -202,7 +203,37 @@ function renderProjectFilterInput(nav: Nav, t: NavTheme): NativeElement {
   );
 }
 
-function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
+type FilterSwitchSizes = { widthPx?: number; heightPx?: number; knobSizePx?: number };
+
+function filterSwitch(
+  checked: boolean,
+  track: Color,
+  knob: Color,
+  { widthPx = 28, heightPx = 16, knobSizePx = 12 }: FilterSwitchSizes = {},
+): NativeElement {
+  return (
+    <div
+      w={widthPx}
+      h={heightPx}
+      p={2}
+      flex_none
+      rounded_full
+      bg={track}
+      flex
+      items_center
+      justify_end={checked}
+    >
+      <div size={knobSizePx} rounded_full bg={knob} />
+    </div>
+  );
+}
+
+function renderFilterRow(
+  nav: Nav,
+  row: Row,
+  t: NavTheme,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+): NativeElement {
   const checked = Boolean(!row.disabled && row.key && readOptions()[row.key]);
   const disabled = Boolean(row.disabled);
   const track = checked ? t.foreground : t.border;
@@ -226,7 +257,7 @@ function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
         .hover((s) => s.bg(t.hover))
         .on_click((_e, clickCx) => nav.act(row, clickCx)),
     )
-    .child(<svg path={row.icon as string} size={14} flex_none text_color={t.muted} />)
+    .child(<svg path={row.icon as string} size={iconSizePx} flex_none text_color={t.muted} />)
     .child(
       <div
         flex_1
@@ -238,21 +269,7 @@ function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
         {row.label as string}
       </div>,
     )
-    .child(
-      <div
-        w={28}
-        h={16}
-        p={2}
-        flex_none
-        rounded_full
-        bg={track}
-        flex
-        items_center
-        justify_end={checked}
-      >
-        <div size={12} rounded_full bg={knob} />
-      </div>,
-    );
+    .child(filterSwitch(checked, track, knob));
 }
 
 function renderOptionRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElement {

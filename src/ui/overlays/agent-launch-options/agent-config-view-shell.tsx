@@ -30,10 +30,13 @@ import type {
   PreviewCommand,
 } from "@/ui/overlays/agent-launch-options/agent-config-view";
 
+type ResetButtonSizes = { heightPx?: number; iconSizePx?: number };
+
 export function resetDefaultsButton(
   settingsContext: AgentSettingsContext | undefined,
   t: ThemeTokens,
   onReset: (event: unknown, cx: Context) => void,
+  { heightPx = 24, iconSizePx = 14 }: ResetButtonSizes = {},
 ): Element {
   return (
     <h_flex
@@ -42,7 +45,7 @@ export function resetDefaultsButton(
           ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID
           : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID
       }
-      h={24}
+      h={heightPx}
       px={6}
       gap={6}
       items_center
@@ -54,7 +57,11 @@ export function resetDefaultsButton(
       <div text_size={10} text_color={t.muted}>
         Reset defaults
       </div>
-      <svg path={PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG} size={14} text_color={t.muted} />
+      <svg
+        path={PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG}
+        size={iconSizePx}
+        text_color={t.muted}
+      />
     </h_flex>
   );
 }

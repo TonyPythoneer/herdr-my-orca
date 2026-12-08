@@ -64,7 +64,14 @@ function readonlyCommand(
   );
 }
 
-function agentDetailHeader(row: AgentSettingRow, t: PartsTheme): NativeElement {
+function agentDetailHeader(
+  row: AgentSettingRow,
+  t: PartsTheme,
+  {
+    installButtonHeightPx = 30,
+    logoCircleSizePx = 52,
+  }: { installButtonHeightPx?: number; logoCircleSizePx?: number } = {},
+): NativeElement {
   const status = installationStatus(row);
   const guide = () =>
     row.homepage ? (
@@ -75,7 +82,7 @@ function agentDetailHeader(row: AgentSettingRow, t: PartsTheme): NativeElement {
       >
         <div
           px={12}
-          h={30}
+          h={installButtonHeightPx}
           flex
           items_center
           rounded={7}
@@ -94,7 +101,7 @@ function agentDetailHeader(row: AgentSettingRow, t: PartsTheme): NativeElement {
   return (
     <v_flex id={`${AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX}${row.key}`} w_full gap={14}>
       <h_flex items_center gap={12}>
-        <div size={52} rounded_full bg={t.surface} flex items_center justify_center>
+        <div size={logoCircleSizePx} rounded_full bg={t.surface} flex items_center justify_center>
           {logoIcon(row, 32, t)}
         </div>
         <v_flex flex_1 gap={4}>

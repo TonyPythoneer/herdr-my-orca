@@ -230,7 +230,14 @@ function pendingUsageChips(t: StatusTheme): NativeElement[] {
   ));
 }
 
-function usageUnitLabel(t: StatusTheme, remaining: boolean, compact: boolean): NativeElement {
+type UnitDividerSizes = { dividerWidthPx?: number; dividerHeightPx?: number };
+
+function usageUnitLabel(
+  t: StatusTheme,
+  remaining: boolean,
+  compact: boolean,
+  { dividerWidthPx = 1, dividerHeightPx = 12 }: UnitDividerSizes = {},
+): NativeElement {
   const label = remaining ? USAGE_LINE_COPY.remaining : USAGE_LINE_COPY.used;
   return (
     <h_flex
@@ -240,7 +247,7 @@ function usageUnitLabel(t: StatusTheme, remaining: boolean, compact: boolean): N
       gap={compact ? 14 : undefined}
     >
       {label}
-      {compact && <div w={1} h={12} bg={t.muted} opacity={0.6} />}
+      {compact && <div w={dividerWidthPx} h={dividerHeightPx} bg={t.muted} opacity={0.6} />}
     </h_flex>
   );
 }

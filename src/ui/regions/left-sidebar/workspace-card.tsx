@@ -95,7 +95,12 @@ function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement |
   );
 }
 
-function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): NativeElement {
+function workspaceAgentListItem(
+  a: AgentInfo,
+  t: SidebarTheme,
+  w: Workspace,
+  { rowHeightPx = 24 }: { rowHeightPx?: number } = {},
+): NativeElement {
   const type = agentIcon(a, WORKSPACE_CARD__AGENT_ICON_SIZE_PX, t);
   const title = workspaceAgentTitle(a, w);
   return (
@@ -104,7 +109,7 @@ function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): Na
       role="button"
       accessibility_label={title}
       min_w={0}
-      h={24}
+      h={rowHeightPx}
       px={4}
       gap={4}
       items_center
@@ -145,7 +150,12 @@ function summaryGroups(mine: AgentInfo[]): { visible: SummaryGroup[]; hiddenCoun
   };
 }
 
-function agentSummaryGroup(group: SummaryGroup, mine: AgentInfo[], t: SidebarTheme): NativeElement {
+function agentSummaryGroup(
+  group: SummaryGroup,
+  mine: AgentInfo[],
+  t: SidebarTheme,
+  { iconBadgeSizePx = 16 }: { iconBadgeSizePx?: number } = {},
+): NativeElement {
   const icons = [];
   for (const agent of mine) {
     if (agent.status !== group.state) continue;
@@ -160,7 +170,7 @@ function agentSummaryGroup(group: SummaryGroup, mine: AgentInfo[], t: SidebarThe
       <h_flex flex_none items_center pl={2}>
         {icons.map((type, i) => (
           <div
-            size={16}
+            size={iconBadgeSizePx}
             flex_none
             flex
             items_center
@@ -217,24 +227,28 @@ function agentSummaryRow(
   );
 }
 
+const chevronAssetPath = (expanded: boolean) =>
+  `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${expanded ? "down" : "right"}.svg`;
+
+type AgentListTriggerSizes = { rowHeightPx?: number; chevronSizePx?: number };
+
 function workspaceAgentListTrigger(
   owner: SidebarCardOwner,
   { w, also }: PlanRow,
   mine: AgentInfo[],
   t: SidebarTheme,
+  { rowHeightPx = 24, chevronSizePx = 12 }: AgentListTriggerSizes = {},
 ): NativeElement {
   const expanded = owner.expandedAgents.has(w.id);
   const others: OtherTab[] = otherTabs({ w, also }, mine);
   const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
   const listLabel = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
   const { visible, hiddenCount } = summaryGroups(mine);
-  const chevron = sharedAsset(
-    `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${expanded ? "down" : "right"}.svg`,
-  );
+  const chevron = sharedAsset(chevronAssetPath(expanded));
   return (
     <h_flex
       id={`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`}
-      h={24}
+      h={rowHeightPx}
       w_full
       min_w={0}
       px={4}
@@ -269,7 +283,7 @@ function workspaceAgentListTrigger(
           {otherLabel}
         </div>
       )}
-      <svg path={chevron} size={12} flex_none />
+      <svg path={chevron} size={chevronSizePx} flex_none />
     </h_flex>
   );
 }
@@ -328,25 +342,40 @@ function activateCard(w: Workspace, g: GitInfo | null | undefined, unopened = fa
   });
 }
 
-function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {
+type DropIndicatorSizes = { leftInsetPx?: number; rightInsetPx?: number; heightPx?: number };
+
+function dropIndicatorLine({
+  dotSizePx = 6,
+  lineHeightPx = 2,
+}: { dotSizePx?: number; lineHeightPx?: number } = {}): NativeElement {
+  return (
+    <h_flex w_full items_center>
+      <div size={dotSizePx} flex_none rounded_full bg="#737373" />
+      <div h={lineHeightPx} flex_1 rounded_full bg="#737373" />
+      <div size={dotSizePx} flex_none rounded_full bg="#737373" />
+    </h_flex>
+  );
+}
+
+function dropIndicator(
+  owner: SidebarCardOwner,
+  pos: number,
+  { leftInsetPx = 12, rightInsetPx = 8, heightPx = 12 }: DropIndicatorSizes = {},
+): NativeElement {
   const fromIndex = owner.pressedWorkspaceId
     ? (owner.rowIndex?.get(owner.pressedWorkspaceId) ?? -1)
     : -1;
   return (
     <div
       absolute
-      left={12}
-      right={8}
-      h={12}
+      left={leftInsetPx}
+      right={rightInsetPx}
+      h={heightPx}
       items_center
       bottom={fromIndex >= 0 && fromIndex < pos ? -6 : undefined}
       top={fromIndex < 0 || fromIndex > pos ? -6 : undefined}
     >
-      <h_flex w_full items_center>
-        <div size={6} flex_none rounded_full bg="#737373" />
-        <div h={2} flex_1 rounded_full bg="#737373" />
-        <div size={6} flex_none rounded_full bg="#737373" />
-      </h_flex>
+      {dropIndicatorLine()}
     </div>
   );
 }
@@ -396,18 +425,36 @@ function releaseCard(
   owner.notify(cx);
 }
 
+type StatusMarkOptions = {
+  fallbackIcon: string;
+  t: SidebarTheme;
+  unreadIconSizePx?: number;
+  hotIconSizePx?: number;
+};
+
 function statusMark(
   unread: boolean,
   hot: boolean,
   dot: Status | null,
-  fallbackIcon: string,
-  t: SidebarTheme,
+  { fallbackIcon, t, unreadIconSizePx = 13, hotIconSizePx = 12 }: StatusMarkOptions,
 ): NativeElement {
   if (unread)
-    return <svg path={PRODUCT_ASSET__BELL_FILLED_SVG} size={13} flex_none text_color="#f59e0b" />;
+    return (
+      <svg
+        path={PRODUCT_ASSET__BELL_FILLED_SVG}
+        size={unreadIconSizePx}
+        flex_none
+        text_color="#f59e0b"
+      />
+    );
   if (hot)
     return (
-      <svg path={PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG} size={12} flex_none text_color={t.muted} />
+      <svg
+        path={PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG}
+        size={hotIconSizePx}
+        flex_none
+        text_color={t.muted}
+      />
     );
   if (dot) return statusIcon(dot, WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX);
   return (
@@ -415,12 +462,17 @@ function statusMark(
   );
 }
 
+type StatusColumnOptions = {
+  dot: Status | null;
+  fallbackIcon: string;
+  toggleSizePx?: number;
+};
+
 function workspaceStatusIndicatorColumn(
   owner: SidebarCardOwner,
   w: Workspace,
   t: SidebarTheme,
-  dot: Status | null,
-  fallbackIcon: string,
+  { dot, fallbackIcon, toggleSizePx = 16 }: StatusColumnOptions,
 ): NativeElement {
   const unread = owner.unread.has(w.id);
   const hot = owner.statusIndicatorColumnHot === w.id;
@@ -428,7 +480,7 @@ function workspaceStatusIndicatorColumn(
     <div flex_none w={LEGACY_STATUS_LANE__WIDTH_PX} flex items_start justify_center pt={2}>
       <div
         id={`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`}
-        size={16}
+        size={toggleSizePx}
         flex_none
         flex
         items_center
@@ -451,7 +503,7 @@ function workspaceStatusIndicatorColumn(
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_up={["left", (_e, cx) => cx.stop_propagation()]}
       >
-        {statusMark(unread, hot, dot, fallbackIcon, t)}
+        {statusMark(unread, hot, dot, { fallbackIcon, t })}
       </div>
     </div>
   );
@@ -511,16 +563,19 @@ function cardTitleRow(
   );
 }
 
+type PortsSizes = { badgeSizePx?: number; iconSizePx?: number };
+
 function workspacePorts(
   id: string,
   ports: ReturnType<typeof lastScannedPorts>,
   t: SidebarTheme,
+  { badgeSizePx = 16, iconSizePx = 12 }: PortsSizes = {},
 ): NativeElement {
   const label = `${ports.length} live port${ports.length === 1 ? "" : "s"}`;
   return (
     <div
       id={`${SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX}${id}`}
-      size={16}
+      size={badgeSizePx}
       flex_none
       flex
       items_center
@@ -531,7 +586,11 @@ function workspacePorts(
       on_mouse_up={["left", (_e, cx) => cx.stop_propagation()]}
       on_click={(_e, cx) => cx.stop_propagation()}
     >
-      <svg path={PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG} size={12} text_color={t.muted} />
+      <svg
+        path={PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG}
+        size={iconSizePx}
+        text_color={t.muted}
+      />
     </div>
   );
 }
@@ -641,7 +700,10 @@ function workspaceCardContent(
   const paddingLeft = getEdgeAlignedWorktreeCardPaddingLeft(data.cardContentIndent, false);
   return (
     <h_flex w_full min_w={0} items_start gap={2} pl={paddingLeft}>
-      {workspaceStatusIndicatorColumn(owner, data.w, t, data.sleeping ? null : data.status, icon)}
+      {workspaceStatusIndicatorColumn(owner, data.w, t, {
+        dot: data.sleeping ? null : data.status,
+        fallbackIcon: icon,
+      })}
       {cardText(owner, row, t, data.text)}
     </h_flex>
   );

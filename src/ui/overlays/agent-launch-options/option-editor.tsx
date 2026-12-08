@@ -73,6 +73,7 @@ export function saveOptionEditorButton(
   menu: Pick<OptionEditorOwner, "settingsContext" | "saveOptionEditor">,
   id: string,
   t: ThemeTokens,
+  iconSizePx = 14,
 ): Element {
   return IconButton({
     id: `${
@@ -81,7 +82,7 @@ export function saveOptionEditorButton(
         : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
     }${id}`,
     label: "Save",
-    icon: <svg path={PRODUCT_ASSET__SAVE_SVG} size={14} />,
+    icon: <svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />,
     ...{
       t: t as unknown as IconButtonTheme,
       size: 22,
@@ -99,6 +100,7 @@ export function optionEditorElements(
   owner: OptionEditorOwner,
   id: string,
   t: ThemeTokens,
+  jsonBadgeHeightPx = 22,
 ): Element[] {
   const option = owner.spec.options[id];
   const editor = owner.editors[id];
@@ -117,7 +119,7 @@ export function optionEditorElements(
           items_center
           justify_center
           px={8}
-          h={22}
+          h={jsonBadgeHeightPx}
           rounded={6}
           border_1
           border_color={badge.border}
