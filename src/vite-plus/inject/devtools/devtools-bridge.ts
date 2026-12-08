@@ -1,0 +1,157 @@
+import type { AsyncContext, Task } from "gpui-kit";
+import { readTextFile, watchFolder, writeTextFile, type FolderWatch } from "herdr";
+import { recordConsoleError } from "@/vite-plus/inject/observability/console-capture";
+
+export const BRIDGE_FOLDER = "orca-devtools-bridge";
+export const DEVTOOLS_HOME_SUFFIX = "-devtools";
+export const BRIDGE_TICK_MS = 1000;
+export const BRIDGE_ALIVE_MS = 3000;
+export const BRIDGE_STALE_MS = 5000;
+export const SNAPSHOT_THROTTLE_MS = 300;
+export const ACTION_HISTORY = 50;
+export const BRIDGE_EVENT_LIMIT = 512;
+
+export type BridgeAction = Readonly<{ seq: number; name: string; args: readonly unknown[] }>;
+
+export type BridgeTask = { cancel(): void };
+
+const contexts = new Map<object, AsyncContext>();
+const pending: (() => void)[] = [];
+
+export function addBridgeContext(owner: object, cx: AsyncContext): void {
+  contexts.set(owner, cx);
+  for (const arm of pending.splice(0)) arm();
+}
+
+export function removeBridgeContext(owner: object): void {
+  contexts.delete(owner);
+}
+
+function liveContext(): AsyncContext | undefined {
+  return contexts.values().next().value;
+}
+
+export function bridgeAfter(ms: number, run: () => void): BridgeTask {
+  let cancelled = false;
+  let task: Task | undefined;
+  const arm = (): void => {
+    const cx = liveContext();
+    if (!cx) {
+      pending.push(arm);
+      return;
+    }
+    task = cx.timer.after(
+      ms,
+      () => {
+        if (!cancelled) run();
+      },
+      { owner: null },
+    );
+  };
+  arm();
+  return {
+    cancel() {
+      cancelled = true;
+      task?.cancel();
+    },
+  };
+}
+
+export function bridgeEvery(ms: number, run: () => void): BridgeTask {
+  let cancelled = false;
+  let current: BridgeTask | undefined;
+  const arm = (): void => {
+    current = bridgeAfter(ms, () => {
+      if (cancelled) return;
+      run();
+      arm();
+    });
+  };
+  arm();
+  return {
+    cancel() {
+      cancelled = true;
+      current?.cancel();
+    },
+  };
+}
+
+export function reportError(label: string): (error: unknown) => void {
+  return (error) => recordConsoleError(label, error);
+}
+
+export function fieldOf(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && key in value
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
+export function timestampOf(value: unknown): number {
+  const at = fieldOf(value, "at");
+  return typeof at === "number" ? at : 0;
+}
+
+export async function readJson(path: string): Promise<unknown> {
+  const text = await readTextFile(path).catch(() => null);
+  if (text === null) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+export function jsonWriter(path: string): (build: () => unknown) => Promise<void> {
+  let expected: string | null | undefined;
+  let queue: Promise<void> = Promise.resolve();
+  return (build) => {
+    const write = queue.then(async () => {
+      const text = `${JSON.stringify(build())}\n`;
+      expected ??= await readTextFile(path);
+      try {
+        await writeTextFile(path, text, expected);
+        expected = text;
+      } catch (error) {
+        expected = undefined;
+        throw error;
+      }
+    });
+    queue = write.catch(() => undefined);
+    return write;
+  };
+}
+
+function isBridgeAction(value: unknown): value is BridgeAction {
+  return (
+    typeof fieldOf(value, "seq") === "number" &&
+    typeof fieldOf(value, "name") === "string" &&
+    Array.isArray(fieldOf(value, "args"))
+  );
+}
+
+export function actionsOf(value: unknown): BridgeAction[] {
+  return Array.isArray(value) ? value.filter(isBridgeAction) : [];
+}
+
+export function highestSeq(actions: readonly BridgeAction[]): number {
+  return actions.reduce((highest, action) => Math.max(highest, action.seq), 0);
+}
+
+export function watchFolderLoop(folder: string, onChange: () => Promise<void>): { cancel(): void } {
+  let cancelled = false;
+  let watch: FolderWatch | undefined;
+  const wait = () => new Promise<void>((resolve) => bridgeAfter(BRIDGE_TICK_MS, resolve));
+  void (async () => {
+    while (!cancelled) {
+      watch = watchFolder(folder);
+      await watch.catch(wait);
+      if (!cancelled) await onChange().catch(reportError("Orca DevTools bridge"));
+    }
+  })();
+  return {
+    cancel() {
+      cancelled = true;
+      watch?.cancel();
+    },
+  };
+}
