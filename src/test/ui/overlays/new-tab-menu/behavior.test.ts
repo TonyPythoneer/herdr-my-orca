@@ -529,6 +529,39 @@ test.each(Object.entries(HOSTS))("new tab menu renders correctly: %s", async (_n
   assert.ok(rows.length > 0);
 });
 
+test("new tab menu paints no selected row until the pointer or keyboard moves, and Enter still picks row 0", async () => {
+  const host = Object.values(HOSTS)[0];
+  const paintsSelected = (menu: Menu) =>
+    JSON.stringify(plain(treeOf(menu.render()))).includes('"sel"');
+  const cases: [string, (x: Opened) => void, boolean][] = [
+    ["on open", () => undefined, false],
+    ["after a key move", (x) => handler(x.handlers, "on_key_down")({ key: "down" }, x.cx), true],
+    [
+      "after a pointer move over a row",
+      (x) => {
+        x.handlers.length = 0;
+        x.menu.render();
+        for (const [name, fn] of x.handlers)
+          if (name === "on_mouse_move") fn(rowEvent(10, 5), x.cx);
+      },
+      true,
+    ],
+  ];
+  for (const [name, act, expected] of cases) {
+    const x = await opened(host, []);
+    x.handlers.length = 0;
+    x.menu.render();
+    act(x);
+    assert.equal(paintsSelected(x.menu), expected, name);
+  }
+  const x = await opened(host, []);
+  assert.equal(x.menu.at, 0);
+  x.handlers.length = 0;
+  x.menu.render();
+  handler(x.handlers, "on_key_down")({ key: "enter" }, x.cx);
+  assert.equal(x.menu.selectedItemId, x.menu.list()[0].id);
+});
+
 test("new tab menu rows are generated correctly", async () => {
   for (const [name, host] of Object.entries(HOSTS)) {
     const w = await opened(host);
@@ -771,7 +804,8 @@ test("crossing onto a non-agent action drops the open agent popup", async () => 
   assert.ok(move);
   move({ local_position: { x: 1, y: 1 }, bounds: {} }, w.cx);
   assert.equal(w.menu.hoverAgent, null);
-  assert.deepEqual(plain(log.at(-1)), ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
+  assert.deepEqual(plain(log.at(-2)), ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
+  assert.deepEqual(plain(log.at(-1)), ["notify"]);
 });
 
 test("the parent outside capture handler preserves the popup while it is active", async () => {
@@ -783,11 +817,13 @@ test("the parent outside capture handler preserves the popup while it is active"
   const outside = handlerOf(renderedTree(w), "on_mouse_down_out");
   assert.ok(outside);
 
-  outside({ position: { x: 700, y: 500 } }, w.cx);
+  const stop = vi.fn();
+  outside({ position: { x: 700, y: 500 } }, { ...w.cx, stop_propagation: stop });
   assert.equal(
     log.some(([kind]) => kind === "closeOverlay"),
     false,
   );
+  assert.equal(stop.mock.calls.length, 1);
   assert.deepEqual(w.shared.get(`${APP_PREFIX}-agent-launch-options`), {
     id: "pop1",
     key: "claude",
@@ -1989,7 +2025,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2040,7 +2076,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2081,7 +2117,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2119,7 +2155,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2137,7 +2173,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -2153,7 +2189,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2185,7 +2221,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2221,7 +2257,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
@@ -2255,7 +2291,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
