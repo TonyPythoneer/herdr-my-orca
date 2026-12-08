@@ -57,6 +57,30 @@ test("a listing line keeps tabs inside the path and builds a size:mtime signatur
   );
 });
 
+test("a listing line without a numeric mtime keeps a zero timestamp", () => {
+  assert.deepEqual(parseListing("claude\t10\tabc\t/p/file.jsonl"), [
+    { agent: "claude", sig: "10:abc", mtime: 0, path: "/p/file.jsonl" },
+  ]);
+});
+
+test("a session falls back to the file name and then to the full path", () => {
+  const stdout = tsv(
+    ["F", "/p/named.jsonl"],
+    ["c", T0, "claude-opus-5-5", "m1:r1", "", 5, 0, 0, 0],
+    ["F", "/p/"],
+    ["c", T0, "claude-opus-5-5", "m2:r2", "", 7, 0, 0, 0],
+  );
+  assert.deepEqual(Object.fromEntries(parseExtract(stdout, 0)), {
+    "/p/named.jsonl": [[H0, "claude-opus-5-5", "named", 5, 0, 0, 0]],
+    "/p/": [[H0, "claude-opus-5-5", "/p/", 7, 0, 0, 0]],
+  });
+});
+
+test("lines with missing fields are ignored instead of failing the extract", () => {
+  const stdout = tsv(["F", "/p/s.jsonl"], ["c"], ["m"], ["t"], ["p"], [""], ["unknown", "x"]);
+  assert.deepEqual(parseExtract(stdout, 0).get("/p/s.jsonl"), []);
+});
+
 test("changed files skip unchanged ones and come oldest first", () => {
   const cache: UsageCache = {
     version: 1,
@@ -241,4 +265,29 @@ test("the summary splits tokens by agent, type, model and bucket within the rang
   assert.deepEqual(summary.buckets.at(-1)?.byAgent, { claude: 100, codex: 100 });
   assert.deepEqual(summary.buckets.at(-2)?.byAgent, { claude: 100 });
   assert.equal(summarizeUsage(cache, ["codex"], "90d", now).total, 1099);
+});
+
+test("daily summaries skip rows outside every bucket and order equal models by name", () => {
+  const now = Date.parse(T0);
+  const cache: UsageCache = {
+    version: 1,
+    files: {
+      "/a": {
+        sig: "",
+        agent: "claude",
+        rows: [
+          [H0 - 24 * 400, "ancient", "s0", 10, 0, 0, 0],
+          [H0, "zulu", "s1", 10, 0, 0, 0],
+          [H0, "alpha", "s2", 10, 0, 0, 0],
+        ],
+      },
+    },
+  };
+  const summary = summarizeUsage(cache, ["claude"], "7d", now);
+
+  assert.equal(summary.total, 20);
+  assert.deepEqual(
+    summary.models.map((model) => model.model),
+    ["alpha", "zulu"],
+  );
 });

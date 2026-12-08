@@ -420,3 +420,149 @@ test("Claude updates only succeed when the version it advertised is installed", 
   assert.ok(offer);
   assert.match((await updateCli(offer)) ?? "", /did not install 2\.1\.335/);
 });
+
+test("a fish login shell runs the CLI without a placeholder argument", async () => {
+  resetHost();
+  const calls: string[][] = [];
+  world.exec = async (command, args) => {
+    if (command === "/bin/sh") return { code: 0, stdout: "/usr/bin/fish", stderr: "" };
+    if (command === "/usr/bin/fish" && args[1]?.includes("command -v"))
+      return { code: 0, stdout: "/opt/bin/grok\n", stderr: "" };
+    if (command === "realpath") return { code: 0, stdout: "/opt/bin/grok", stderr: "" };
+    if (command === "/usr/bin/fish") {
+      calls.push(args);
+      if (args[3] === "--version") return { code: 0, stdout: "1.0.0", stderr: "" };
+      return { code: 0, stdout: "", stderr: "" };
+    }
+    if (command === "curl")
+      return { code: 0, stdout: JSON.stringify({ version: "2.0.0" }), stderr: "" };
+    return { code: 0, stdout: "", stderr: "" };
+  };
+  assert.deepEqual(await checkCliUpdate("grok"), {
+    agent: "grok",
+    installed: "1.0.0",
+    latest: "2.0.0",
+  });
+  assert.deepEqual(calls[0].slice(0, 2), ["-lc", "exec $argv"]);
+  assert.equal(calls[0][2], "/opt/bin/grok");
+});
+
+test("a CLI whose version probe fails is not offered", async () => {
+  resetHost();
+  const inner = world.exec;
+  world.exec = async (command, args) =>
+    args.includes("--version") ? { code: 1, stdout: "", stderr: "boom" } : inner(command, args);
+  assert.equal(await checkCliUpdate("grok"), null);
+});
+
+test("a configured Claude channel picks that release channel", async () => {
+  resetHost();
+  const { urls } = fakeHost("claude");
+  world.readText = async () => JSON.stringify({ autoUpdatesChannel: "stable" });
+  assert.ok(await checkCliUpdate("claude"));
+  assert.ok(urls[0].endsWith("/claude-code-releases/stable"));
+});
+
+test.each([
+  ["an unknown channel", JSON.stringify({ autoUpdatesChannel: "beta" })],
+  ["a broken settings file", "{"],
+  ["a non-object settings file", "[]"],
+])("Claude falls back to the latest channel for %s", async (_, settings) => {
+  resetHost();
+  const { urls } = fakeHost("claude");
+  world.readText = async () => settings;
+  assert.ok(await checkCliUpdate("claude"));
+  assert.ok(urls[0].endsWith("/claude-code-releases/latest"));
+});
+
+test("an unset Windows environment variable falls back to the install default", async () => {
+  resetHost();
+  fakeHost("claude", "1.0.0", "C:\\bin\\claude.exe");
+  const inner = world.exec;
+  world.exec = async (command, args) =>
+    command === "cmd.exe"
+      ? { code: 0, stdout: "%PROGRAMFILES%", stderr: "" }
+      : inner(command, args);
+  assert.ok(await checkCliUpdate("claude"));
+});
+
+test("a Windows codex install uses the PowerShell installer", async () => {
+  resetHost();
+  fakeHost("codex", "0.125.0", "C:\\bin\\codex.exe");
+  const offer = await checkCliUpdate("codex");
+  assert.ok(offer);
+  assert.equal(
+    await updateCli(offer),
+    'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://chatgpt.com/codex/install.ps1 | iex"',
+  );
+});
+
+test("antigravity reads a Windows manifest for the reported architecture", async () => {
+  resetHost();
+  const { urls } = fakeHost("antigravity", "1.0.0", "C:\\bin\\agy.exe");
+  const inner = world.exec;
+  world.exec = async (command, args) =>
+    command === "cmd.exe" ? { code: 0, stdout: "AMD64", stderr: "" } : inner(command, args);
+  assert.ok(await checkCliUpdate("antigravity"));
+  assert.ok(urls[0].endsWith("/manifests/windows_amd64.json"));
+});
+
+test.each([
+  ["an unknown architecture", "uname", "mips"],
+  ["a failed architecture probe", "uname", ""],
+])("antigravity is skipped for %s", async (_, command, stdout) => {
+  resetHost();
+  fakeHost("antigravity");
+  const inner = world.exec;
+  world.exec = async (name, args) =>
+    name === command ? { code: stdout ? 0 : 1, stdout, stderr: "" } : inner(name, args);
+  assert.equal(await checkCliUpdate("antigravity"), null);
+});
+
+test.each([
+  ["a registry without agents", "cursor", '{"agents":{}}'],
+  ["a failed registry fetch", "cursor", ""],
+  ["a GitHub tag without the release prefix", "hermes", '{"tag_name":"nightly-2.0.0"}'],
+  ["a GitHub payload without a tag", "hermes", "{}"],
+  ["an npm payload without a version", "grok", "{}"],
+])("a release lookup that cannot answer offers nothing: %s", async (_, agent, stdout) => {
+  resetHost();
+  fakeHost(agent as CliAgent);
+  const inner = world.exec;
+  world.exec = async (command, args) =>
+    command === "curl" ? { code: stdout ? 0 : 1, stdout, stderr: "" } : inner(command, args);
+  assert.equal(await checkCliUpdate(agent as CliAgent), null);
+});
+
+test("an update for a changed install reports a refresh instead of running", async () => {
+  resetHost();
+  fakeHost("grok", "1.1.0");
+  assert.equal(
+    await updateCli({ agent: "grok", installed: "1.0.0", latest: "2.0.0" }),
+    "Installed version changed. Refresh the update list.",
+  );
+});
+
+test("an update is skipped when the agent was switched off", async () => {
+  resetHost();
+  fakeHost("grok");
+  setAgentSwitches(new Set(["grok"]));
+  assert.equal(await updateCli({ agent: "grok", installed: "1.0.0", latest: "2.0.0" }), null);
+});
+
+test("an update that reports the new version is verified without a fallback", async () => {
+  resetHost();
+  const { commands } = fakeHost("claude", "1.0.0");
+  let version = "1.0.0";
+  const inner = world.exec;
+  world.exec = async (command, args) => {
+    const result = await inner(command, args);
+    if (args.includes("--version")) return { code: 0, stdout: version, stderr: "" };
+    if (args.includes("update")) version = "2.0.0";
+    return result;
+  };
+  const offer = await checkCliUpdate("claude");
+  assert.ok(offer);
+  assert.equal(await updateCli(offer), null);
+  assert.equal(commands.filter(([, args]) => args[0] === "update").length, 1);
+});

@@ -3,14 +3,19 @@ import { test } from "vite-plus/test";
 import {
   checkArgs,
   commandCheckScript,
+  commandPathsAndRealsOf,
+  commandPathsOf,
   commandPathsScript,
   commandPathScript,
+  isFish,
   loginShellPath,
   npmInstallStatus,
   npmManaged,
   parseCommandCheck,
   parseCommandPaths,
   parseCommandPath,
+  parseCommandReals,
+  realPathOf,
   resolveLinkTarget,
 } from "@/stores/agent/install-status";
 
@@ -238,4 +243,118 @@ test("an agent with no npm method never probes the shell", async () => {
     },
   );
   assert.equal(calls, 0);
+});
+
+test("an unresolved executable or npm leaves the install unmanaged", async () => {
+  await withExec(
+    async (command) =>
+      command === "/bin/zsh" ? { code: 0, stdout: "HERDRAM:\nHERDRAM:/bin/npm\n" } : { code: 1 },
+    async () => {
+      assert.deepEqual(await npmInstallStatus({ key: "codex", run: ["codex"] }, "/bin/zsh", null), {
+        method: { kind: "npm", package: "@openai/codex" },
+        path: null,
+        managed: false,
+      });
+    },
+  );
+  await withExec(
+    async (command) =>
+      command === "/bin/zsh" ? { code: 0, stdout: "HERDRAM:/bin/codex\nHERDRAM:\n" } : { code: 1 },
+    async () => {
+      assert.deepEqual(await npmInstallStatus({ key: "codex", run: ["codex"] }, "/bin/zsh", null), {
+        method: { kind: "npm", package: "@openai/codex" },
+        path: "/bin/codex",
+        managed: false,
+      });
+    },
+  );
+});
+
+test("path probes answer null when the shell fails or throws", async () => {
+  await withExec(
+    async () => ({ code: 1 }),
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a"], "/bin/zsh"), [null]);
+      assert.deepEqual(await commandPathsOf(["a"], "/bin/zsh"), [null]);
+    },
+  );
+  await withExec(
+    async () => {
+      throw new Error("no shell");
+    },
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [null, null]);
+      assert.deepEqual(await commandPathsOf(["a"], "/bin/zsh"), [null]);
+    },
+  );
+});
+
+test("path probes pair each command with the real path the shell reported", async () => {
+  await withExec(
+    async () => ({ code: 0, stdout: "HERDRAM:/a\nHERDRAMR:/real/a\nHERDRAM:/b\n" }),
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [
+        { path: "/a", real: "/real/a" },
+        { path: "/b", real: "" },
+      ]);
+      assert.deepEqual(await commandPathsOf(["a", "b"], "/bin/zsh"), ["/a", "/b"]);
+    },
+  );
+  assert.deepEqual(parseCommandReals("HERDRAMR: /x \nHERDRAM:/y\nbanner"), ["/x"]);
+});
+
+test("real paths are only probed for absolute targets", async () => {
+  await withExec(
+    async () => ({ code: 1 }),
+    async () => {
+      assert.equal(await realPathOf(null), null);
+      assert.equal(await realPathOf("relative/bin"), null);
+      assert.equal(await realPathOf("/bin/x"), null);
+    },
+  );
+  await withExec(
+    async (command, args) =>
+      command === "realpath" && args[0] === "/bin/x"
+        ? { code: 0, stdout: "/opt/x\n" }
+        : { code: 1 },
+    async () => {
+      assert.equal(await realPathOf("/bin/x"), "/opt/x");
+    },
+  );
+});
+
+test("a shell without answers counts as not fish and not checked", () => {
+  assert.equal(isFish(null), false);
+  assert.equal(isFish(undefined), false);
+  assert.deepEqual(parseCommandCheck(undefined as never, 0), []);
+});
+
+test("an npm-managed check needs a package name", () => {
+  assert.equal(npmManaged("/bin/x", null, "/root", null), false);
+  assert.equal(npmManaged("/bin/x", null, "/root", ""), false);
+  assert.equal(npmManaged("/bin/x", "/root/pkg/x", "/root/", "pkg"), true);
+});
+
+test("a broken programs file is reported while resolving the executable", async () => {
+  await assert.rejects(
+    npmInstallStatus({ key: "codex", run: ["codex"] }, "/bin/zsh", "5"),
+    /JSON object/,
+  );
+});
+
+test("a failing global npm root leaves the install unmanaged", async () => {
+  await withExec(
+    async (command, args) => {
+      if (command === "/bin/zsh")
+        return { code: 0, stdout: "HERDRAM:/bin/codex\nHERDRAM:/bin/npm\n" };
+      if (command === "realpath") return { code: 0, stdout: `${args[0]}\n` };
+      return { code: 1 };
+    },
+    async () => {
+      const status = await npmInstallStatus({ key: "codex", run: ["codex"] }, "/bin/zsh", null, {
+        npmRootCache: "bypass",
+      });
+      assert.equal(status.managed, false);
+    },
+  );
 });

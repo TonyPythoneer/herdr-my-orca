@@ -673,3 +673,73 @@ it("counts only unopened linked checkouts as discovered worktrees", () => {
   assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: false }, unopened: true }), false);
   assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: true } }), false);
 });
+
+it("worktree rows sort by recent activity and group name", () => {
+  const rows = [
+    {
+      w: { id: "a", name: "Zed", status: "blocked", tabs: [{ changed_at: 1 }] },
+      g: { repo: "r", name: "Zed", linked: true },
+    },
+    {
+      w: { id: "b", name: "Alpha", status: "done", tabs: [{ changed_at: 9 }] },
+      g: { repo: "r", name: "Alpha", linked: true },
+    },
+    { w: { id: "c", name: "Manual", tabs: [{ id: "tab" }] }, g: null },
+  ];
+
+  assert.deepEqual(
+    sortRows(rows, "recent").map((row) => row.w.id),
+    ["b", "a", "c"],
+  );
+  assert.deepEqual(
+    sortRows(rows, "repo").map((row) => row.w.id),
+    ["c", "b", "a"],
+  );
+  assert.deepEqual(
+    sortRows(rows, "name").map((row) => row.w.id),
+    ["b", "c", "a"],
+  );
+  assert.equal(sortRows(rows, undefined), rows);
+  assert.equal(sortRows(rows, "manual"), rows);
+  assert.equal(sortRows(rows, "unknown"), rows);
+});
+
+it("worktree plan helpers tolerate missing paths and tabs", () => {
+  assert.equal(base(5), "");
+  assert.equal(base(""), "");
+  assert.equal(base("/repo/work/"), "work");
+  assert.equal(where(null), "[null,null]");
+  assert.equal(where(undefined), "[null,null]");
+  assert.deepEqual(readPair("1"), []);
+  assert.deepEqual(readPair("{"), []);
+  assert.deepEqual(readPair('["a"]'), ["a"]);
+  assert.equal(recentOf({ w: { id: "a", tabs: [{ id: "t" }] }, g: null }), 0);
+  assert.equal(
+    recentOf({ w: { id: "a", tabs: [{ changed_at: 4 }, { changed_at: 7 }] }, g: null }),
+    7,
+  );
+});
+
+it("group ids dedupe rows once the group grows past a page", () => {
+  const ids = Array.from({ length: 40 }, (_, index) => `w${index}`);
+  const group = {
+    rows: ids.map((id) => ({ w: { id }, also: [] })),
+  };
+  assert.deepEqual(groupSpaceIds(group, ids), ids);
+  assert.deepEqual(groupSpaceIds(null, ids), []);
+  assert.deepEqual(
+    groupSpaceIds({ rows: [{ w: { id: "a" } }, { also: [{ w: { id: "a" } }] }] }, ["a"]),
+    ["a"],
+  );
+});
+
+it("forgetting a project removes only live-matched cache entries", () => {
+  const cache: Record<string, { repo: string } | null> = {
+    a: { repo: "r1" },
+    b: { repo: "r1" },
+    c: { repo: "r2" },
+  };
+  assert.equal(forgetProject(cache, null), 0);
+  assert.equal(forgetProject(cache, "r1", ["a"]), 1);
+  assert.deepEqual(Object.keys(cache), ["a", "c"]);
+});

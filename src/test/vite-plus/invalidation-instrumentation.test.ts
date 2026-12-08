@@ -263,6 +263,34 @@ test("does not instrument tests or the recorder module", () => {
   }
 });
 
+test("type-only and unrelated host imports stay untouched", () => {
+  const source = [
+    'import type { exec } from "herdr";',
+    'import { other } from "herdr";',
+    "cx.notify();",
+    'const x = exec("git", ["status"]);',
+    "other();",
+  ].join("\n");
+  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  assert.match(output, /exec\("git", \["status"\]\);/);
+  assert.match(output, /other\(\);/);
+  assert.match(output, /observeInvalidationRequest/);
+});
+
+test("a hashbang keeps its own line above the instrumentation", () => {
+  const source = ["#!/usr/bin/env node", "cx.notify();"].join("\n");
+  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  assert.match(output, /\n#!\/usr\/bin\/env node\n/);
+  assert.match(output, /#L2:C1/);
+});
+
+test("a computed notify member stays untouched beside a real one", () => {
+  const source = ['cx["notify"]();', "cx.notify();"].join("\n");
+  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  assert.match(output, /cx\["notify"\]\(\);/);
+  assert.match(output, /#L2:C1/);
+});
+
 test("instruments task lifecycles and imported Herdr command APIs", () => {
   const source = [
     'import { exec } from "herdr";',

@@ -5,7 +5,12 @@ import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatTokens, parseClaudeStatusLine, checkLocalUsage } from "@/apis/agents/local-usage";
+import {
+  checkLocalUsage,
+  formatTokens,
+  parseClaudeStatusLine,
+  parseCodexUsage,
+} from "@/apis/agents/local-usage";
 import type { ExecFn, ExecResult, UsageReading } from "@/stores/usage/usage";
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
@@ -529,3 +534,94 @@ test.each([
     assert.deepEqual(reading.buckets, []);
   },
 );
+
+test.each([
+  ["no windows", {}],
+  ["a window without a percentage", { five_hour: { resets_at: future() } }],
+  ["non-object windows", { five_hour: "x", seven_day: 3 }],
+])("a claude status line without usable windows yields nothing: %s", (_, input) => {
+  assert.equal(parseClaudeStatusLine(input), null);
+});
+
+test("a claude status line reads both percentage shapes and clears expired windows", () => {
+  const reading = parseClaudeStatusLine({
+    five_hour: { utilization: 12, resets_at: future() },
+    seven_day: { used_percentage: 40, resets_at: 1 },
+  });
+  assert.ok(reading);
+  assert.deepEqual(
+    reading.buckets.map((b) => [b.id, b.usedPercent]),
+    [
+      ["5h", 12],
+      ["7d", 0],
+    ],
+  );
+  assert.ok(reading.buckets[0].resetTime);
+  assert.equal(reading.buckets[1].resetTime, null);
+  assert.equal(reading.buckets[1].idleText, "7d");
+});
+
+test("an unparseable reset time leaves the claude window open", () => {
+  const reading = parseClaudeStatusLine({
+    five_hour: { used_percentage: 3, resets_at: "soon" },
+  });
+  assert.ok(reading);
+  assert.equal(reading.buckets[0].resetTime, null);
+  assert.equal(reading.buckets[0].usedPercent, 3);
+});
+
+test.each([
+  ["blank input", ""],
+  ["invalid json", "{"],
+  ["an unknown code", '{"code":"mystery"}'],
+])("codex usage that cannot be read yields nothing: %s", (_, text) => {
+  assert.equal(parseCodexUsage(text), null);
+});
+
+test.for([
+  ["token_expired", "error", "error"],
+  ["sign_in", "unavailable", "sign-in"],
+  ["no_credential", "unavailable", "sign-in"],
+  ["api_key", "unavailable", "unavailable"],
+])("codex failure %s is reported as %s", ([code, status, rowState]) => {
+  const reading = parseCodexUsage(JSON.stringify({ code, source: "cache" }));
+  assert.equal(reading?.status, status);
+  assert.equal(reading?.rowState, rowState);
+  assert.equal(reading?.buckets.length, 0);
+});
+
+test("a rate limited codex check reports a retry time only without cached windows", () => {
+  const limited = parseCodexUsage(JSON.stringify({ code: "rate_limited", retryAfterSeconds: 60 }));
+  assert.equal(limited?.status, "error");
+  assert.equal(limited?.source, "http");
+  assert.ok(limited?.retryAt);
+  const cached = parseCodexUsage(
+    JSON.stringify({
+      code: "rate_limited",
+      primary: { window_minutes: 300, used_percent: 5, resets_at: future() },
+    }),
+  );
+  assert.equal(cached?.source, "cache");
+  assert.equal(cached?.statusLabel, "Refresh failed — showing cached data");
+  assert.equal(cached?.buckets[0].label, "5h");
+});
+
+test("codex windows are labelled by their length", () => {
+  const reading = parseCodexUsage(
+    JSON.stringify({
+      planType: "plus",
+      primary: { window_minutes: 10080, used_percent: 44, resets_at: String(future()) },
+      secondary: { window_minutes: 90, used_percent: 1 },
+    }),
+  );
+  assert.ok(reading);
+  assert.deepEqual(
+    reading.buckets.map((b) => [b.id, b.label, b.usedPercent]),
+    [
+      ["10080", "wk", 44],
+      ["90", "90m", 1],
+    ],
+  );
+  assert.equal(reading.planType, "plus");
+  assert.ok(reading.updatedAt);
+});

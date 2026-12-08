@@ -550,6 +550,62 @@ describe("agent launch options specs", () => {
     assert.deepEqual(parseModels("piTable", "nothing here\n"), []);
   });
 
+  test("model parsers tolerate missing and malformed payload fields", () => {
+    assert.deepEqual(
+      parseModels(
+        "claudeInitialize",
+        ["{", JSON.stringify({ type: "other" }), JSON.stringify({ type: "control_response" })].join(
+          "\n",
+        ),
+      ),
+      [],
+    );
+    assert.deepEqual(
+      parseModels(
+        "claudeInitialize",
+        JSON.stringify({
+          type: "control_response",
+          response: {
+            response: { models: [{}, "skip", { value: "x", supportedEffortLevels: 1 }] },
+          },
+        }),
+      ),
+      [
+        { id: "", label: "", efforts: [], fallbackEffort: "high", fast: false },
+        { id: "x", label: "", efforts: [], fallbackEffort: "high", fast: false },
+      ],
+    );
+
+    assert.deepEqual(parseModels("codexCatalog", JSON.stringify({ models: "nope" })), []);
+    assert.deepEqual(
+      parseModels(
+        "codexCatalog",
+        JSON.stringify({
+          models: [{ visibility: "list", slug: "m", supported_reasoning_levels: 1 }],
+        }),
+      ),
+      [{ id: "m", label: "", efforts: [], fallbackEffort: undefined, fast: false }],
+    );
+
+    assert.deepEqual(parseModels("opencodeCatalog", JSON.stringify({ data: "nope" })), []);
+    assert.deepEqual(
+      parseModels("opencodeCatalog", JSON.stringify({ data: [{ providerID: "opencode" }] })),
+      [
+        {
+          id: "opencode/",
+          label: "",
+          group: "paid",
+          efforts: [],
+          fallbackEffort: "high",
+          free: false,
+        },
+      ],
+    );
+
+    assert.deepEqual(parseModels("piTable", "provider  model  context  thinking\nomlx\n"), []);
+    assert.throws(() => parseModels("codexCatalog", undefined), SyntaxError);
+  });
+
   test("claude initialize: the models of the control response, and an error when there is none", () => {
     const line = JSON.stringify({
       type: "control_response",

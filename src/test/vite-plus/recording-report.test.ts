@@ -378,6 +378,399 @@ test.concurrent("role filters include component events owned by the matching vie
   );
 });
 
+const schemaFive = (events: unknown[], overrides: Record<string, unknown> = {}) => ({
+  ...RECORDING,
+  schemaVersion: 5,
+  events,
+  ...overrides,
+});
+
+const renderEvent = (overrides: Record<string, unknown> = {}) => ({
+  sequence: 1,
+  timestampMs: 1001,
+  kind: "view.render",
+  target: { kind: "view", roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
+  durationMs: 1,
+  outcome: "success",
+  ...overrides,
+});
+
+const invalidRecordings: ReadonlyArray<readonly [string, unknown, RegExp]> = [
+  ["a non-object recording", "text", /must be a JSON object/],
+  ["an unsupported schema", { ...RECORDING, schemaVersion: 7 }, /metadata is invalid/],
+  ["an empty build id", { ...RECORDING, buildId: "" }, /metadata is invalid/],
+  ["an unknown profile", { ...RECORDING, profile: "release" }, /metadata is invalid/],
+  ["an empty runtime id", { ...RECORDING, runtimeId: "" }, /metadata is invalid/],
+  ["an unknown clock", { ...RECORDING, clock: "monotonic" }, /metadata is invalid/],
+  ["a non-finite start time", { ...RECORDING, startedAtMs: "soon" }, /metadata is invalid/],
+  ["a negative dropped count", { ...RECORDING, droppedEvents: -1 }, /metadata is invalid/],
+  ["a non-array event list", { ...RECORDING, events: {} }, /metadata is invalid/],
+  ["a non-object event", schemaFive(["nope"]), /event must be an object/],
+  ["a zero sequence", schemaFive([renderEvent({ sequence: 0 })]), /event has invalid fields/],
+  [
+    "an unknown event kind",
+    schemaFive([renderEvent({ kind: "view.paint" })]),
+    /event has invalid fields/,
+  ],
+  ["a missing target", schemaFive([renderEvent({ target: "view" })]), /invalid target/],
+
+  [
+    "a view target without a role",
+    schemaFive([renderEvent({ target: { kind: "view", roleId: "", runtimeInstanceId: 1 } })]),
+    /view target has invalid fields/,
+  ],
+  [
+    "a view target without an instance",
+    schemaFive([
+      renderEvent({ target: { kind: "view", roleId: MOD__HEADER_ID, runtimeInstanceId: 0 } }),
+    ]),
+    /view target has invalid fields/,
+  ],
+  [
+    "a component target without a call id",
+    schemaFive([
+      renderEvent({
+        kind: "component.render",
+        target: { kind: "component", symbolId: "src/a.ts#L1:C1", callId: 0 },
+      }),
+    ]),
+    /component target has invalid fields/,
+  ],
+  [
+    "a component owner view that is not an object",
+    schemaFive([
+      renderEvent({
+        kind: "component.render",
+        target: { kind: "component", symbolId: "src/a.ts#L1:C1", callId: 1, ownerView: "x" },
+      }),
+    ]),
+    /owner view has invalid fields/,
+  ],
+  [
+    "a component owner view without a role",
+    schemaFive([
+      renderEvent({
+        kind: "component.render",
+        target: {
+          kind: "component",
+          symbolId: "src/a.ts#L1:C1",
+          callId: 1,
+          ownerView: { roleId: "", runtimeInstanceId: 1 },
+        },
+      }),
+    ]),
+    /owner view has invalid fields/,
+  ],
+  [
+    "a store action without an action id",
+    schemaFive([
+      renderEvent({ kind: "store.action", target: { kind: "store-action", actionId: "" } }),
+    ]),
+    /store action target has invalid fields/,
+  ],
+  [
+    "a user action without an action id",
+    schemaFive([
+      renderEvent({ kind: "user.action", target: { kind: "user-action", actionId: "" } }),
+    ]),
+    /user action target has invalid fields/,
+  ],
+  [
+    "an API call outside the observed host APIs",
+    schemaFive([
+      renderEvent({
+        kind: "api.call",
+        target: { kind: "api-call", apiId: "herdr.notify", sourceId: "src/a.ts#herdr.run" },
+      }),
+    ]),
+    /API call target has invalid fields/,
+  ],
+  [
+    "an API call without a source",
+    schemaFive([
+      renderEvent({
+        kind: "api.call",
+        target: { kind: "api-call", apiId: "herdr.run", sourceId: "" },
+      }),
+    ]),
+    /API call target has invalid fields/,
+  ],
+  [
+    "a task without an id",
+    schemaFive([
+      renderEvent({
+        kind: "task.create",
+        target: { kind: "task", taskId: 0, sourceId: "src/a.ts#L1:C1" },
+      }),
+    ]),
+    /task target has invalid fields/,
+  ],
+  [
+    "a task without a source",
+    schemaFive([
+      renderEvent({ kind: "task.create", target: { kind: "task", taskId: 1, sourceId: "" } }),
+    ]),
+    /task target has invalid fields/,
+  ],
+  [
+    "an invalidation without a source",
+    schemaFive([
+      renderEvent({
+        kind: "invalidation.request",
+        target: { kind: "invalidation-callsite", sourceId: "" },
+      }),
+    ]),
+    /invalidation target has invalid fields/,
+  ],
+  [
+    "a storage operation without an id",
+    schemaFive([
+      renderEvent({
+        kind: "storage.read",
+        target: { kind: "storage-operation", operationId: "" },
+      }),
+    ]),
+    /storage target has invalid fields/,
+  ],
+  [
+    "a negative node count",
+    schemaFive([renderEvent({ nodeCount: -1 })]),
+    /node count has invalid fields/,
+  ],
+  [
+    "an invalid trace id",
+    schemaFive([renderEvent({ traceId: "nope" })]),
+    /trace id has invalid fields/,
+  ],
+  [
+    "a legacy event without a symbol",
+    {
+      ...RECORDING,
+      schemaVersion: 1,
+      events: [
+        {
+          sequence: 1,
+          timestampMs: 1001,
+          kind: "view.render",
+          symbolId: "",
+          instanceId: 1,
+          durationMs: 1,
+          outcome: "success",
+        },
+      ],
+    },
+    /event has invalid fields/,
+  ],
+];
+
+test.for(invalidRecordings)("rejects %s", ([, recording, message]) => {
+  assert.throws(() => parseRecording(recording), message);
+});
+
+test.concurrent("accepts optional owner views, node counts and trace ids", async ({ expect }) => {
+  const parsed = parseRecording(
+    schemaFive([
+      renderEvent({
+        kind: "component.render",
+        target: {
+          kind: "component",
+          symbolId: "src/a.ts#L1:C1",
+          callId: 1,
+          ownerView: { roleId: MOD__HEADER_ID, runtimeInstanceId: 2 },
+        },
+        nodeCount: 0,
+        traceId: "runtime-1:t1",
+      }),
+      renderEvent({
+        sequence: 2,
+        kind: "user.action",
+        target: { kind: "user-action", actionId: "src/a.ts#save" },
+      }),
+    ]),
+  );
+
+  expect(parsed.events[0]).toMatchObject({ nodeCount: 0, traceId: "runtime-1:t1" });
+  expect(parsed.events[1]).toMatchObject({
+    target: { kind: "user-action", actionId: "src/a.ts#save" },
+  });
+  expect((parsed.events[1]!.target as { ownerView?: unknown }).ownerView).toBeUndefined();
+});
+
+test.concurrent("rejects an unknown event kind filter and an unreadable file", async ({
+  expect,
+}) => {
+  await withRecording(RECORDING, async (path) => {
+    expect(() => recordingReport(path, ROOT, { kind: "view.paint" })).toThrow(/unknown event kind/);
+  });
+  expect(() => recordingReport(join(tmpdir(), "missing-recording.json"), ROOT)).toThrow(
+    /cannot read recording/,
+  );
+});
+
+test.concurrent("formats every target kind, odd node counts and an empty report", async ({
+  expect,
+}) => {
+  const events = [
+    renderEvent({ sequence: 1, durationMs: 1, nodeCount: 7 }),
+    {
+      sequence: 2,
+      timestampMs: 1002,
+      kind: "store.action",
+      target: { kind: "store-action", actionId: "src/stores/workspace/options.ts#writeOptions" },
+      durationMs: 2,
+      outcome: "success",
+    },
+    {
+      sequence: 3,
+      timestampMs: 1003,
+      kind: "user.action",
+      target: {
+        kind: "user-action",
+        actionId: "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+        ownerView: { roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
+      },
+      durationMs: 3,
+      outcome: "success",
+    },
+    {
+      sequence: 4,
+      timestampMs: 1004,
+      kind: "component.render",
+      target: {
+        kind: "component",
+        symbolId: "src/ui/pages/agent-settings/native-agent-settings.ts#L1:C1",
+        callId: 1,
+        ownerView: { roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
+      },
+      durationMs: 4,
+      outcome: "success",
+    },
+    {
+      sequence: 5,
+      timestampMs: 1005,
+      kind: "storage.write",
+      target: {
+        kind: "storage-operation",
+        operationId: "src/storage/disk/agent-settings.ts#missing",
+      },
+      durationMs: 5,
+      outcome: "success",
+    },
+    {
+      sequence: 6,
+      timestampMs: 1006,
+      kind: "api.call",
+      target: { kind: "api-call", apiId: "herdr.exec", sourceId: "src/missing/file.ts#herdr.exec" },
+      durationMs: 6,
+      outcome: "success",
+    },
+  ];
+  await withRecording(schemaFive(events), async (path) => {
+    const report = linkRecordingSources(INDEX, recordingReport(path, ROOT));
+    const text = formatRecordingReport(report);
+
+    expect(report.viewRenders[MOD__HEADER_ID]?.nodeCountMedian).toBe(7);
+    expect(text).toContain(`role ${MOD__HEADER_ID} #1`);
+    expect(text).toContain("action src/stores/workspace/options.ts#writeOptions");
+    expect(text).toContain(
+      "user action src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+    );
+    expect(text).toContain("owner " + MOD__HEADER_ID + " #1");
+    expect(text).toContain("storage src/storage/disk/agent-settings.ts#missing");
+    expect(text).toContain("herdr.exec src/missing/file.ts#herdr.exec");
+    expect(text).toContain("  api:herdr.exec:src/missing/file.ts#herdr.exec  unresolved");
+    expect(text).toContain(
+      "  storage:src/storage/disk/agent-settings.ts#missing  src/storage/disk/agent-settings.ts → mods/orca/main.js",
+    );
+  });
+
+  await withRecording(schemaFive([]), async (path) => {
+    const text = formatRecordingReport(linkRecordingSources(INDEX, recordingReport(path, ROOT)));
+
+    expect(text).toContain("durations (wall-clock milliseconds):\n  none");
+    expect(text).toContain("view renders (node count and render latency):\n  none");
+    expect(text).toContain(
+      "event timeline (sequence and clock time; no causal links inferred):\n  none",
+    );
+    expect(text).toContain("owner View renders (same runtime identity; no causal link):\n  none");
+    expect(text).toContain("source links:\n  none");
+    expect(text).toContain("slowest observed calls:\n  none");
+  });
+});
+
+test.concurrent("filters non-view events out of a role query and omits older timeline events", async ({
+  expect,
+}) => {
+  const other = [
+    {
+      sequence: 1,
+      timestampMs: 1001,
+      kind: "store.action",
+      target: { kind: "store-action", actionId: "src/stores/workspace/options.ts#writeOptions" },
+      durationMs: 1,
+      outcome: "success",
+    },
+    {
+      sequence: 2,
+      timestampMs: 1002,
+      kind: "api.call",
+      target: {
+        kind: "api-call",
+        apiId: "herdr.run",
+        sourceId: "src/apis/native/herdr/core-routing.ts#herdr.run",
+      },
+      durationMs: 2,
+      outcome: "success",
+    },
+    {
+      sequence: 3,
+      timestampMs: 1003,
+      kind: "task.create",
+      target: { kind: "task", taskId: 1, sourceId: "src/apis/native/herdr/core-routing.ts#L1:C1" },
+      durationMs: 3,
+      outcome: "success",
+    },
+    {
+      sequence: 4,
+      timestampMs: 1004,
+      kind: "invalidation.request",
+      target: {
+        kind: "invalidation-callsite",
+        sourceId: "src/apis/native/herdr/core-routing.ts#L1:C1",
+      },
+      durationMs: 4,
+      outcome: "success",
+    },
+    {
+      sequence: 5,
+      timestampMs: 1005,
+      kind: "storage.read",
+      target: {
+        kind: "storage-operation",
+        operationId: "src/storage/disk/agent-settings.ts#readSettingsFile",
+      },
+      durationMs: 5,
+      outcome: "success",
+    },
+    renderEvent({ sequence: 6, durationMs: 6 }),
+  ];
+  await withRecording(schemaFive(other), async (path) => {
+    const report = recordingReport(path, ROOT, { role: MOD__HEADER_ID });
+
+    expect(report.events.map((event) => event.kind)).toEqual(["view.render"]);
+  });
+
+  const many = Array.from({ length: 51 }, (_unused, index) =>
+    renderEvent({ sequence: index + 1, timestampMs: 1000 + index, durationMs: index }),
+  );
+  await withRecording(schemaFive(many), async (path) => {
+    const text = formatRecordingReport(linkRecordingSources(INDEX, recordingReport(path, ROOT)));
+
+    expect(text).toContain("1 older events omitted; use --json to inspect all");
+    expect(text.split("\n").filter((line) => /^  #\d+  \d+ ms  /.test(line))).toHaveLength(50);
+  });
+});
+
 test.concurrent("rejects unsupported schemas and recordings from another build", async ({
   expect,
 }) => {

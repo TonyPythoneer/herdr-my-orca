@@ -17,10 +17,10 @@ vi.mock("@/test/stubs/gpui-kit.ts", () => ({
 }));
 vi.mock("@/test/stubs/gpui-base.ts", () => ({
   Button: { new: () => recordedElement("Button") },
-  InputState: { new: () => textInput() },
+  InputState: { new: () => createInput() },
   ScrollHandle: { new: () => ({}) },
   Scrollbar: { vertical: () => recordedElement("Scrollbar") },
-  TextareaState: { new: () => textInput() },
+  TextareaState: { new: () => createInput() },
   h_flex: () => recordedElement("h_flex"),
   v_flex: () => recordedElement("v_flex"),
 }));
@@ -65,6 +65,7 @@ vi.mock("@/ui/pages/agent-settings/views.tsx", () => ({
   agentUninstallSection: () => recordedElement("agentUninstallSection"),
 }));
 const picks = vi.hoisted(() => ({ values: [] as string[] }));
+const inputs = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const status = vi.hoisted(() => ({
   current: null as unknown,
   saved: null as unknown,
@@ -185,8 +186,15 @@ function textInput() {
 
 afterEach(clearAgentConfigRuntime);
 
+function createInput() {
+  const input = textInput();
+  inputs.push(input as unknown as Record<string, unknown>);
+  return input;
+}
+
 function fakeContext() {
   const timers: { cancel: () => void }[] = [];
+  const afters: Array<() => void> = [];
   const pending: Promise<unknown>[] = [];
   const cx = {
     focus_handle: () => ({ focus: () => undefined }),
@@ -211,12 +219,15 @@ function fakeContext() {
         timers.push(handle);
         return handle;
       },
-      after: () => ({ cancel: () => undefined }),
+      after: (_delay: number, callback: () => void) => {
+        afters.push(callback);
+        return { cancel: () => undefined };
+      },
     },
     stop_propagation: () => undefined,
     sleep: async () => undefined,
   };
-  return { cx: cx as never, timers, pending };
+  return { cx: cx as never, timers, pending, afters };
 }
 
 test("init seeds the settings state and closes its timers", () => {
@@ -239,10 +250,10 @@ const known = (key: string, installed = true, run = [key]) =>
 
 function manager() {
   setAgentConfigRuntime({ key: "settings", argv: [] });
-  const { cx, timers, pending } = fakeContext();
+  const { cx, timers, pending, afters } = fakeContext();
   const instance = new AgentManager();
   instance.init({}, cx);
-  return { manager: instance, cx, timers, pending };
+  return { manager: instance, cx, timers, pending, afters };
 }
 
 const validManager = (disabled: string[] = [], herdrEnv = true) =>
@@ -1460,4 +1471,132 @@ test("permission actions stop on dirty edits and invalid writes", async () => {
   clean.manager.agents = [known("claude")] as never;
   clean.manager.programsText = '{"programs":{"claude":[]}}';
   assert.equal(await clean.manager.setAgentPermission(row, "custom", clean.cx), false);
+});
+
+test("the LiteLLM host and key inputs track typing and remote edits", () => {
+  const { manager: m, cx } = manager();
+  m.litellmLoadingHost = false;
+  m.litellmHost.emit("focus", cx);
+  assert.equal(m.typing, true);
+  m.litellmHost.emit("blur", cx);
+  assert.equal(m.typing, false);
+  m.litellmRemoteDirty = false;
+  m.litellmError = "old";
+  m.litellmApiKey.set_value("key");
+  assert.equal(m.litellmRemoteDirty, true);
+  assert.equal(m.litellmError, null);
+  m.litellmLoadingHost = true;
+  m.litellmRemoteDirty = false;
+  m.litellmApiKey.set_value("other");
+  assert.equal(m.litellmRemoteDirty, false);
+});
+
+test("save and writeRun skip missing editors, empty commands and clean drafts", async () => {
+  const { manager: m, cx } = manager();
+  await m.save(settingsRow(), cx);
+  await m.writeRun(settingsRow(), ["other"], cx);
+  const row = settingsRow();
+  const editor = m.ensureEditor(row);
+  editor.command.set_value("");
+  await m.save(row, cx);
+  assert.ok(editor.error);
+  editor.command.set_value("claude");
+  editor.dirty = false;
+  await m.save(row, cx);
+  assert.equal(m.savedKey, null);
+});
+
+test("a saved command shows a notice that a timer clears", async () => {
+  const { manager: m, cx, pending, afters } = manager();
+  store.programs = JSON.stringify({ programs: {} });
+  m.programsText = store.programs;
+  const row = settingsRow();
+  const editor = m.ensureEditor(row);
+  editor.command.set_value("/bin/claude");
+  assert.equal(editor.dirty, true);
+  await m.save(row, cx);
+  await Promise.all(pending);
+  assert.equal(m.savedKey, "claude");
+  const savedNotice = [...afters];
+  assert.ok(savedNotice.length > 0);
+  for (const callback of savedNotice) callback();
+  assert.equal(m.savedKey, null);
+});
+
+test("permission notices clear on their timer unless they offer a retry", () => {
+  const { manager: m, cx, afters } = manager();
+  m.flashPermission("plain", "blocked", cx);
+  const plain = afters.at(-1)!;
+  plain();
+  assert.equal(m.permissionNotice, null);
+  m.flashPermission("retry", "blocked", cx, async () => true);
+  const retry = afters.at(-1)!;
+  retry();
+  assert.equal(m.permissionNotice?.text, "retry");
+});
+
+test("permission menus open, keep unrelated rows and ignore a close for another row", () => {
+  const { manager: m, cx } = manager();
+  m.setPermissionMenu("claude", true, cx);
+  assert.equal(m.permissionOpen, "claude");
+  assert.equal(m.permissionActive, -1);
+  m.setPermissionMenu("codex", false, cx);
+  assert.equal(m.permissionOpen, "claude");
+  m.setPermissionMenu("claude", false, cx);
+  assert.equal(m.permissionOpen, null);
+  m.setPermissionMenu("codex", false, cx);
+  assert.equal(m.permissionOpen, null);
+});
+
+test("permission keys wrap upward and ignore unrelated keys", () => {
+  const { manager: m, cx } = manager();
+  m.agents = [known("claude")] as never;
+  m.permissionOpen = "claude";
+  m.permissionActive = 0;
+  assert.equal(m.onPermissionKey("up", cx), true);
+  assert.equal(m.onPermissionKey("x", cx), false);
+});
+
+test("a dirty command edit blocks permission changes", () => {
+  const { manager: m, cx } = manager();
+  m.ensureEditor(settingsRow()).dirty = true;
+  assert.equal(m.permissionBlocked(cx), true);
+  assert.match(String(m.permissionNotice?.text), /Save or cancel/);
+});
+
+test("syncEditors recreates an editor for an expanded row", () => {
+  const { manager: m } = manager();
+  m.agents = [known("claude")] as never;
+  m.expanded.add("claude");
+  m.editors.delete("claude");
+  m.syncEditors();
+  assert.equal(m.editors.has("claude"), true);
+});
+
+test("persistPermissions resolves without pending permissions", async () => {
+  const { manager: m, cx } = manager();
+  m.pendingPermissions = null;
+  assert.equal(await m.persistPermissions(cx, async () => true), true);
+});
+
+test("a failed permission save reloads the disk and offers a retry", async () => {
+  const { manager: m, cx } = manager();
+  store.programs = JSON.stringify({ programs: {} });
+  m.programsText = store.programs;
+  store.writeError = new Error("disk full");
+  const ok = await m.setAgentPermission(settingsRow(), "auto", cx);
+  assert.equal(ok, false);
+  assert.equal(typeof m.permissionNotice?.retry, "function");
+  store.writeError = null;
+});
+
+test("editors start empty for rows without a command and reload to empty", () => {
+  const { manager: m } = manager();
+  const empty = m.ensureEditor(known("blank", true, []));
+  assert.equal(empty.command.value(), "");
+  const editor = m.ensureEditor(known("claude"));
+  m.loadEditorRun(editor, []);
+  assert.equal(editor.command.value(), "");
+  assert.equal(editor.args.value(), "");
+  assert.equal(editor.error, null);
 });
