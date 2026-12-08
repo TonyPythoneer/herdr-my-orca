@@ -352,15 +352,21 @@ export function sourceControlChangeGroup(
   };
   return (
     <div>
-      <div pl={4} pr={SOURCE_CONTROL__ROW_PADDING_RIGHT_PX} pt={12} pb={4}>
-        <h_flex rounded={6} pr={4} gap={4} items_center>
-          {sectionToggle(host, t, { sectionKey, label, collapsed, count: items.length })}
-          <h_flex flex_none items_center gap={6}>
-            {bulk}
-            {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, t, viewAll)}
-          </h_flex>
+      <h_flex
+        rounded={6}
+        pl={4}
+        pr={SOURCE_CONTROL__ROW_PADDING_RIGHT_PX + 4}
+        pt={12}
+        pb={4}
+        gap={4}
+        items_center
+      >
+        {sectionToggle(host, t, { sectionKey, label, collapsed, count: items.length })}
+        <h_flex flex_none items_center gap={6}>
+          {bulk}
+          {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, t, viewAll)}
         </h_flex>
-      </div>
+      </h_flex>
       {!collapsed && <v_flex>{items.map((f) => fileRow(host, f, t, cx))}</v_flex>}
     </div>
   );

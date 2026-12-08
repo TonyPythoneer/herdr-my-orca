@@ -128,10 +128,10 @@ export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeE
       border_1
       border_color={t.border}
       bg={t.surface}
+      text_size={13}
+      text_color={t.muted}
     >
-      <div text_size={13} text_color={t.muted}>
-        {owner.providersError ?? "Choose a provider from the left sidebar, or add one with +."}
-      </div>
+      {owner.providersError ?? "Choose a provider from the left sidebar, or add one with +."}
     </v_flex>
   );
 }

@@ -149,14 +149,11 @@ function welcomePageLogoIcon() {
       border_1
       border_color={BRAND_BORDER}
       bg={BRAND_BACKGROUND}
+      text_size={WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX}
+      font_bold
+      text_color={BRAND_FOREGROUND}
     >
-      <div
-        text_size={WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX}
-        font_bold
-        text_color={BRAND_FOREGROUND}
-      >
-        HERDR
-      </div>
+      HERDR
     </div>
   );
 }

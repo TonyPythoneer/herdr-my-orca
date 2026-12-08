@@ -927,14 +927,10 @@ export function agentListView(
       overflow_y_scrollbar
     >
       {agentListItem(owner, { key: "global" }, t)}
-      <div w_full h={12} flex items_center justify_center>
-        <div w={32} h={2} rounded_full bg={t.border} />
-      </div>
+      <div w={32} h={2} my={5} mx_auto rounded_full bg={t.border} />
       {agentCategoryGroup(owner, "official", officialRows, owner.officialAgentListScroll, t)}
       {agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t)}
-      <div w_full h={12} flex items_center justify_center>
-        <div w={32} h={2} rounded_full bg={t.border} />
-      </div>
+      <div w={32} h={2} my={5} mx_auto rounded_full bg={t.border} />
       {modelProviderGroup(owner, providerRows, t)}
     </v_flex>
   );

@@ -29,7 +29,7 @@ describe("settings toggle switch primitive", () => {
       disabled: false,
       bg: theme.foreground,
       thumb: theme.background,
-      justify: "justify_end",
+      justifyEnd: 1,
       dimmed: false,
     },
     {
@@ -38,7 +38,7 @@ describe("settings toggle switch primitive", () => {
       disabled: true,
       bg: theme.input,
       thumb: theme.muted,
-      justify: "justify_start",
+      justifyEnd: 0,
       dimmed: true,
     },
   ])("keeps the 36x20 track, switch semantics and click when $name", (row) => {
@@ -67,9 +67,8 @@ describe("settings toggle switch primitive", () => {
     expect(calls(el, "cursor_pointer")).toHaveLength(row.dimmed ? 0 : 1);
     expect(calls(el, "on_click")).toHaveLength(row.dimmed ? 0 : 1);
 
-    const [track] = children(el);
-    expect(calls(track, row.justify)).toHaveLength(1);
-    const [thumb] = children(track);
+    expect(calls(el, "justify_end")).toHaveLength(row.justifyEnd);
+    const [thumb] = children(el);
     expect(calls(thumb, "size")).toEqual([[16]]);
     expect(calls(thumb, "bg")).toEqual([[row.thumb]]);
 

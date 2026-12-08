@@ -208,6 +208,7 @@ function gatewayToggle(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean
       flex_none
       flex
       items_center
+      justify_end={on}
       p={2}
       rounded_full
       bg={on ? t.foreground : t.input}
@@ -219,9 +220,7 @@ function gatewayToggle(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean
       tooltip={owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches"}
       on_click={owner.litellmBusy ? undefined : (_event, cx) => owner.toggleLiteLLM(cx)}
     >
-      <h_flex w_full items_center justify_end={on} justify_start={!on}>
-        <div size={16} rounded_full bg={on ? t.background : t.muted} />
-      </h_flex>
+      <div size={16} rounded_full bg={on ? t.background : t.muted} />
     </div>
   );
 }

@@ -171,10 +171,10 @@ function agentGroupCardHeading(t: AgentGroupTheme): NativeElement {
       items_center
       border_b={PANE_HEADER__BORDER_WIDTH_PX}
       border_color={t.border}
+      text_size={PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX}
+      font_medium
     >
-      <div text_size={PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX} font_medium>
-        Orchestration
-      </div>
+      Orchestration
     </h_flex>
   );
 }

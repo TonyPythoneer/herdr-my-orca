@@ -485,18 +485,13 @@ export class UsagePopover {
   private rowDetails(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
     if (model.state)
       return (
-        <h_flex
+        <div
           pl={RosterUI.USAGE_ROSTER__DETAILS_INSET_PX}
-          gap={RosterUI.USAGE_ROSTER__METRIC_GAP_PX}
+          text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
+          text_color={themeColor(raw.muted)}
         >
-          <div
-            flex_1
-            text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-            text_color={themeColor(raw.muted)}
-          >
-            {model.state.label}
-          </div>
-        </h_flex>
+          {model.state.label}
+        </div>
       );
     if (model.compact) return <div />;
     return (
