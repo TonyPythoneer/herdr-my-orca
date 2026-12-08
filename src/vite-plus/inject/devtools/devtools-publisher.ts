@@ -51,10 +51,10 @@ export function stopDevtoolsPublisher(): void {
 
 const published = publishedTrees();
 
-function treePayload(collector: DevtoolsCollector) {
+function treePayload(collector: DevtoolsCollector, actions: DevtoolsActions) {
   const tree = collector.snapshot();
   published.remember(tree);
-  return { at: Date.now(), tree };
+  return { at: Date.now(), tree, pick: actions.lastPick?.() };
 }
 
 function recentRecording() {
@@ -90,7 +90,9 @@ function applyAction(
   if (name === "highlight" && isReference(args[0]))
     actions.highlight(published.resolve(args[0], collector.snapshot()));
   else if (name === "setPicking") {
-    collector.setPicking(args[0] === true);
+    const enabled = args[0] === true;
+    if (collector.snapshot().picker.enabled === enabled) return true;
+    collector.setPicking(enabled);
     actions.refreshTargets();
   } else if (name === "setRecording") collector.setRecording(args[0] === true);
   else if (ACTION_NAMES.includes(name)) {
@@ -106,6 +108,33 @@ function resetInspection(collector: DevtoolsCollector, actions: DevtoolsActions)
   actions.clearHighlights();
 }
 
+function snapshotScheduler(
+  bridge: string,
+  collector: DevtoolsCollector,
+  actions: DevtoolsActions,
+): BridgeTask & { push(): void } {
+  const writeTree = jsonWriter(`${bridge}/tree.json`);
+  const writeExtras = jsonWriter(`${bridge}/extras.json`);
+  let timer: BridgeTask | undefined;
+  let armedAt = 0;
+  return {
+    push() {
+      if (timer && Date.now() - armedAt < BRIDGE_TICK_MS * 2) return;
+      timer?.cancel();
+      armedAt = Date.now();
+      timer = bridgeAfter(SNAPSHOT_THROTTLE_MS, () => {
+        timer = undefined;
+        actions.rescueStuckViews?.();
+        writeTree(() => treePayload(collector, actions)).catch(reportError("Orca DevTools tree"));
+        writeExtras(extrasPayload).catch(reportError("Orca DevTools extras"));
+      });
+    },
+    cancel() {
+      timer?.cancel();
+    },
+  };
+}
+
 export async function startDevtoolsPublisher(
   bridge: string,
   collector: DevtoolsCollector,
@@ -113,19 +142,17 @@ export async function startDevtoolsPublisher(
 ): Promise<void> {
   stopDevtoolsPublisher();
   const writeMain = jsonWriter(`${bridge}/main.json`);
-  const writeTree = jsonWriter(`${bridge}/tree.json`);
-  const writeExtras = jsonWriter(`${bridge}/extras.json`);
   const actionsPath = `${bridge}/actions.json`;
   let bridgeAt = Date.now();
   let lastApplied = highestSeq(actionsOf(await readJson(actionsPath)));
   let stopped = false;
-  let snapshotTimer: BridgeTask | undefined;
+  const snapshots = snapshotScheduler(bridge, collector, actions);
 
   function stop(): void {
     if (stopped) return;
     stopped = true;
     tick.cancel();
-    snapshotTimer?.cancel();
+    snapshots.cancel();
     watcher.cancel();
     for (const unsubscribe of unsubscribers) unsubscribe();
     resetInspection(collector, actions);
@@ -133,13 +160,7 @@ export async function startDevtoolsPublisher(
   }
 
   function pushSnapshot(): void {
-    if (stopped || snapshotTimer !== undefined) return;
-    snapshotTimer = bridgeAfter(SNAPSHOT_THROTTLE_MS, () => {
-      snapshotTimer = undefined;
-      actions.rescueStuckViews?.();
-      writeTree(() => treePayload(collector)).catch(reportError("Orca DevTools tree"));
-      writeExtras(extrasPayload).catch(reportError("Orca DevTools extras"));
-    });
+    if (!stopped) snapshots.push();
   }
 
   async function applyNewActions(): Promise<void> {

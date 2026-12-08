@@ -17,6 +17,7 @@ export type BridgeTask = { cancel(): void };
 
 const contexts = new Map<object, AsyncContext>();
 const pending: (() => void)[] = [];
+const armed = new Map<AsyncContext, Set<() => void>>();
 
 export function addBridgeContext(owner: object, cx: AsyncContext): void {
   contexts.set(owner, cx);
@@ -24,7 +25,12 @@ export function addBridgeContext(owner: object, cx: AsyncContext): void {
 }
 
 export function removeBridgeContext(owner: object): void {
+  const cx = contexts.get(owner);
   contexts.delete(owner);
+  if (!cx) return;
+  const rearms = armed.get(cx);
+  armed.delete(cx);
+  for (const rearm of rearms ?? []) rearm();
 }
 
 function liveContext(): AsyncContext | undefined {
@@ -34,15 +40,25 @@ function liveContext(): AsyncContext | undefined {
 export function bridgeAfter(ms: number, run: () => void): BridgeTask {
   let cancelled = false;
   let task: Task | undefined;
+  let release = (): void => undefined;
   const arm = (): void => {
     const cx = liveContext();
     if (!cx) {
       pending.push(arm);
       return;
     }
+    const rearm = (): void => {
+      task?.cancel();
+      if (!cancelled) arm();
+    };
+    const tasks = armed.get(cx) ?? new Set<() => void>();
+    tasks.add(rearm);
+    armed.set(cx, tasks);
+    release = () => tasks.delete(rearm);
     task = cx.timer.after(
       ms,
       () => {
+        release();
         if (!cancelled) run();
       },
       { owner: null },
@@ -52,6 +68,7 @@ export function bridgeAfter(ms: number, run: () => void): BridgeTask {
   return {
     cancel() {
       cancelled = true;
+      release();
       task?.cancel();
     },
   };

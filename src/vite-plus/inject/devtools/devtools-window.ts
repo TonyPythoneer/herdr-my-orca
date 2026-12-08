@@ -1,4 +1,4 @@
-import { appHome, exec, readTextFile, writeTextFile } from "herdr";
+import { appHome, checking, exec, readTextFile, writeTextFile } from "herdr";
 import { coreModRef } from "@/config/definitions/core-mod-roles";
 import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
 import type {
@@ -82,6 +82,22 @@ export async function openDevtoolsWindow(
     await prepareDevtoolsHome(main, home, bridge);
     await startDevtoolsPublisher(bridge, collector, actions);
     await mustRun("/usr/bin/open", ["-n", "-a", "Herdr", "--env", `HERDR_APP_HOME=${home}`]);
+  } catch (error) {
+    reportError("Orca DevTools window")(error);
+  }
+}
+
+export async function resumeDevtoolsWindow(
+  collector: DevtoolsCollector,
+  actions: DevtoolsActions,
+): Promise<void> {
+  if (checking()) return;
+  try {
+    const bridge = `${appHome()}/${BRIDGE_FOLDER}`;
+    if (!(await devtoolsAlive(bridge))) return;
+    await startDevtoolsPublisher(bridge, collector, actions);
+    collector.setRecording(true);
+    actions.refreshTargets();
   } catch (error) {
     reportError("Orca DevTools window")(error);
   }
