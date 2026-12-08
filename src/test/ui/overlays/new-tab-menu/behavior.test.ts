@@ -808,7 +808,7 @@ test("crossing onto a non-agent action drops the open agent popup", async () => 
   assert.deepEqual(plain(log.at(-1)), ["notify"]);
 });
 
-test("the parent outside capture handler preserves the popup while it is active", async () => {
+test("the parent outside handler leaves presses inside the flyout to it", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
@@ -823,7 +823,7 @@ test("the parent outside capture handler preserves the popup while it is active"
     log.some(([kind]) => kind === "closeOverlay"),
     false,
   );
-  assert.equal(stop.mock.calls.length, 1);
+  assert.equal(stop.mock.calls.length, 0);
   assert.deepEqual(w.shared.get(`${APP_PREFIX}-agent-launch-options`), {
     id: "pop1",
     key: "claude",

@@ -21,7 +21,7 @@ export function enableCoreRouting(): void {
 
 const overlays = {
   [MOD__CONTEXT_MENU_ID]: { width: 240 },
-  [MOD__NEW_TAB_MENU_ID]: { kind: "popup", width: 288 },
+  [MOD__NEW_TAB_MENU_ID]: { kind: "window", width: 288 },
   [MOD__PANE_HEADER_ID]: { kind: "popup", width: 300 },
   [MOD__SPLIT_MENU_ID]: { kind: "popup", width: 380, height: 420 },
 } satisfies Record<string, Partial<Parameters<typeof hostOpenOverlay>[0]>>;
@@ -40,6 +40,11 @@ function layoutWithCoreRoles(value: unknown): unknown {
   );
 }
 
+function pointerAt(): { x: number; y: number } | undefined {
+  const host: { window?: { mouse_position(): { x: number; y: number } } } = globalThis;
+  return host.window?.mouse_position();
+}
+
 export const openOverlay: typeof hostOpenOverlay = (spec) => {
   if (!coreRouting) return hostOpenOverlay(spec);
   const role = isCoreRole(spec.mod) ? spec.mod : undefined;
@@ -47,9 +52,14 @@ export const openOverlay: typeof hostOpenOverlay = (spec) => {
     role && Object.hasOwn(overlays, role)
       ? Object.entries(overlays).find(([id]) => id === role)?.[1]
       : undefined;
+  const at =
+    role === MOD__NEW_TAB_MENU_ID && (spec.at === undefined || spec.at === "pointer")
+      ? pointerAt()
+      : undefined;
   return hostOpenOverlay({
     ...defaults,
     ...spec,
+    ...(at ? { at } : {}),
     ...(role ? coreModRef(role, spec.props) : {}),
     ...(spec.layout ? { layout: layoutWithCoreRoles(spec.layout) } : {}),
   });

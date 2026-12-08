@@ -115,7 +115,7 @@ it("Add project opens the project admission menu and Create workspace opens the 
         props: { addProjectMenu: true },
       },
     ],
-    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "window", frame: "none", width: 288 }],
   ]);
 });
 

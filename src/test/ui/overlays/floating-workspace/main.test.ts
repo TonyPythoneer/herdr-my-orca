@@ -154,7 +154,7 @@ it("every control of an open panel does its one job and hides the panel where it
   log.length = 0;
   click(byId(controls, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID), cx);
   assert.deepEqual(log, [
-    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "window", frame: "none", width: 288 }],
   ]);
   assert.equal(view.open, true);
 });

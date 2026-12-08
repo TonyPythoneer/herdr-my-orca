@@ -499,7 +499,7 @@ function header(
         onActivate={() =>
           openOverlay({
             mod: NEW_TAB_MENU_MOD,
-            kind: "popup",
+            kind: "window",
             frame: "none",
             width: FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX,
           })
