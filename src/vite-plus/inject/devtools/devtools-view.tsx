@@ -731,7 +731,7 @@ function PickCandidates({
     .child(
       label(
         model.picker.candidates.length
-          ? "Shift-click the highlighted element to select it"
+          ? "Click the highlighted element to select it"
           : "Move the pointer over the app; the element under it is outlined",
         colors.primary,
         11,
