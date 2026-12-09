@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
 import * as productAssets from "@/config/definitions/product-assets";
 
 const LIBRARY_ICON_STROKE_WIDTHS = new Map<string, string>([
@@ -99,10 +98,6 @@ export const TABLER_ICON_NAMES: Record<string, string> = {
   "trash-2": "trash",
 };
 
-const MOD_FILE_SOURCES: Record<string, string> = {
-  [`mods/${MOD__CORE_ID}/claude-statusline.sh`]: "src/apis/agents/claude-statusline.sh",
-};
-
 const productAssetOutputs = new Set<string>(
   Object.entries(productAssets)
     .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
@@ -119,12 +114,6 @@ export function staticAssetSources(root: string): Map<string, string | Buffer> {
     else assert.ok(!VISUAL_ASSET_PATTERN.test(name), `visual asset has no product asset: ${name}`);
   }
 
-  for (const [output, path] of Object.entries(MOD_FILE_SOURCES)) {
-    const source = join(root, path);
-    assert.ok(statSync(source).isFile(), `mod file source is not a file: ${source}`);
-    assert.ok(!sources.has(output), `duplicate asset output: ${output}`);
-    sources.set(output, source);
-  }
   const tablerDirectory = join(root, TABLER_ICON_DIRECTORY);
   for (const output of productAssetOutputs) {
     if (sources.has(output)) continue;
