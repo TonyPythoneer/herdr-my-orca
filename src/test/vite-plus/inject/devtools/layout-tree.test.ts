@@ -134,7 +134,7 @@ test.for([
       ["bottom-keep-awake", 3, "orca-bottom-keep-awake · View 1"],
       ["pages", 1, "layout pages · stack"],
       ["a", 2, "layout a · block"],
-      ["b", 2, "layout b · block · inactive, missing-in-live"],
+      ["b", 2, "layout b · block · missing-in-live"],
       ["gone", 1, "layout gone · block · hidden"],
     ],
   },
@@ -144,7 +144,11 @@ test.for([
     live: {
       id: "root",
       type: "column",
-      children: [{ ...bar, children: [...(bar.children ?? []), { id: "extra", type: "block" }] }, pages, gone],
+      children: [
+        { ...bar, children: [...(bar.children ?? []), { id: "extra", type: "block" }] },
+        pages,
+        gone,
+      ],
     },
     expected: [
       ...header,
@@ -209,12 +213,7 @@ test("the skeleton lists every mount as pending and never drops a hidden node", 
 
 test("layout rows collect the view ids below them", () => {
   const tree = aotLayoutTree(aotFixture(fixture), fixture);
-  const rows = layoutComponentRows(
-    [view("orca-bottom-keep-awake", 1)],
-    () => [],
-    tree,
-    {},
-  );
+  const rows = layoutComponentRows([view("orca-bottom-keep-awake", 1)], () => [], tree, {});
   expect(rows.find((row) => row.label === "root")?.viewIds).toEqual([1]);
   expect(rows.find((row) => row.label === "slot")?.viewIds).toEqual([1]);
   expect(rows.find((row) => row.label === "pages")?.viewIds).toEqual([]);

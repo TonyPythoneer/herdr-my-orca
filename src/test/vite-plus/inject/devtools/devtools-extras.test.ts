@@ -3,6 +3,7 @@ import { type DevtoolsViewModel, escapeHtml } from "@/vite-plus/inject/devtools/
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";
+import { aotFixture } from "@/test/support/aot-tree-fixture";
 import NativeDevtools, {
   createDevtoolsModel,
   parseEdit,
@@ -147,47 +148,60 @@ test("the Components tab nests named components by builder containment", () => {
       mode: "components",
       query,
       expanded,
+      aot: aotFixture(),
     });
   const rowsOf = (model: ReturnType<typeof modelWith>) =>
     model.rows.map(({ label, depth, expanded }) => [label, depth, expanded]);
-  const header = "App@0/Header@0";
-  const tabs = `${header}/Tabs.render@0`;
+  const header = "root@0/header-tab-bar@0";
+  const headerView = `${header}/header@0`;
+  const tabs = `${headerView}/Tabs.render@0`;
   const list = `${tabs}/repositoryList@0`;
-  const terminalRows = [
-    ["Body", 1, true],
-    ["MainContent", 2, true],
-    ["TerminalPage", 3, undefined],
+  const siblings = [
+    ["body", 1, true],
+    ["left-sidebar", 2, false],
+    ["main-content", 2, true],
+    ["terminal-page", 3, true],
+    ["pane-header", 4, undefined],
+    ["welcome-page", 3, false],
+    ["agent-settings-page", 3, false],
+    ["model-providers-page", 3, false],
+    ["tasks-page", 3, false],
+    ["right-sidebar", 2, false],
+    ["floating-workspace", 2, false],
+    ["bottom-bar", 1, false],
   ];
   expect(rowsOf(modelWith(new Set()))).toEqual([
-    ["App", 0, true],
-    ["Header", 1, false],
-    ...terminalRows,
+    ["root", 0, true],
+    ["header-tab-bar", 1, false],
+    ...siblings,
   ]);
   expect(rowsOf(modelWith(new Set([header])))).toEqual([
-    ["App", 0, true],
-    ["Header", 1, true],
-    ["Tabs.render", 2, false],
-    ...terminalRows,
+    ["root", 0, true],
+    ["header-tab-bar", 1, true],
+    ["header", 2, false],
+    ...siblings,
   ]);
-  expect(rowsOf(modelWith(new Set([header, tabs, list])))).toEqual([
-    ["App", 0, true],
-    ["Header", 1, true],
-    ["Tabs.render", 2, true],
-    ["repositoryList", 3, true],
-    ["repositoryRow", 4, undefined],
-    ...terminalRows,
+  expect(rowsOf(modelWith(new Set([header, headerView, tabs, list])))).toEqual([
+    ["root", 0, true],
+    ["header-tab-bar", 1, true],
+    ["header", 2, true],
+    ["Tabs.render", 3, true],
+    ["repositoryList", 4, true],
+    ["repositoryRow", 5, undefined],
+    ...siblings,
   ]);
-  expect(rowsOf(modelWith(new Set(["App@0"])))).toEqual([["App", 0, false]]);
-  expect(rowsOf(modelWith(new Set(), "repositoryRow"))).toEqual([["repositoryRow", 4, undefined]]);
-  const row = modelWith(new Set([header, tabs, list])).rows[4];
+  expect(rowsOf(modelWith(new Set(["root@0"])))).toEqual([["root", 0, false]]);
+  expect(rowsOf(modelWith(new Set(), "repositoryRow"))).toEqual([["repositoryRow", 5, undefined]]);
+  const row = modelWith(new Set([header, headerView, tabs, list])).rows[5];
   if (!row) throw new Error("repositoryRow missing");
   const selected = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
     query: "",
-    expanded: new Set([header, tabs, list]),
+    expanded: new Set([header, headerView, tabs, list]),
     selection: row.selection,
+    aot: aotFixture(),
   });
   expect(selected.selectedRow?.label).toBe("repositoryRow");
   renderTree();
@@ -197,6 +211,7 @@ test("the Components tab nests named components by builder containment", () => {
     mode: "components",
     query: "",
     selection: row.selection,
+    aot: aotFixture(),
   });
   expect(afterRender.selectedRow?.label).toBe("repositoryRow");
   expect(afterRender.selectedRow?.selection.renderId).not.toBe(row.selection.renderId);
@@ -205,12 +220,24 @@ test("the Components tab nests named components by builder containment", () => {
     selection: { kind: "builder", nodeId: 3 },
   });
   expect(rowsOf(selected).map(([label]) => label)).toEqual([
-    "App",
-    "Header",
+    "root",
+    "header-tab-bar",
+    "header",
     "Tabs.render",
     "repositoryList",
     "repositoryRow",
-    ...terminalRows.map(([label]) => label),
+    "body",
+    "left-sidebar",
+    "main-content",
+    "terminal-page",
+    "pane-header",
+    "welcome-page",
+    "agent-settings-page",
+    "model-providers-page",
+    "tasks-page",
+    "right-sidebar",
+    "floating-workspace",
+    "bottom-bar",
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
@@ -218,9 +245,11 @@ test("the Components tab nests named components by builder containment", () => {
     mode: "components",
     query: "",
     selection: row.selection,
-    expanded: new Set([header, tabs]),
+    expanded: new Set([header, headerView, tabs]),
+    aot: aotFixture(),
   });
   expect(collapsed.rows.map(({ label }) => label)).not.toContain("repositoryRow");
+  expect(collapsed.rows.map(({ label }) => label)).toContain("repositoryList");
   expect(collapsed.selectedRow?.label).toBe("repositoryRow");
   expect(collapsed.details?.title).toBe("repositoryRow");
 });
@@ -241,13 +270,18 @@ test("the tree waits for the opening render round before listing components", ()
       },
     },
   };
-  const inspector = new NativeDevtools(collector, {
-    setOverride: vi.fn(),
-    clearOverrides: vi.fn(),
-    highlight: vi.fn(),
-    clearHighlights: vi.fn(),
-    refreshTargets: () => 400,
-  });
+  const inspector = new NativeDevtools(
+    collector,
+    {
+      setOverride: vi.fn(),
+      clearOverrides: vi.fn(),
+      highlight: vi.fn(),
+      clearHighlights: vi.fn(),
+      refreshTargets: () => 400,
+    },
+    undefined,
+    aotFixture(),
+  );
   inspector.init({}, cx as never);
   const model = () =>
     Reflect.apply(
@@ -257,16 +291,20 @@ test("the tree waits for the opening render round before listing components", ()
     ) as DevtoolsViewModel;
   expect(model()).toMatchObject({ collecting: true });
   expect(model().rows.map((row) => row.label)).toEqual([
-    "App",
-    "Header",
-    "Body",
-    "LeftSidebar",
-    "MainContent",
-    "TerminalPage",
-    "PaneHeader",
-    "RightSidebar",
-    "FloatingWorkspace",
-    "Footer",
+    "root",
+    "header-tab-bar",
+    "body",
+    "left-sidebar",
+    "main-content",
+    "terminal-page",
+    "pane-header",
+    "welcome-page",
+    "agent-settings-page",
+    "model-providers-page",
+    "tasks-page",
+    "right-sidebar",
+    "floating-workspace",
+    "bottom-bar",
   ]);
   expect(pending.map(([ms]) => ms)).toEqual([550]);
   Reflect.set(inspector, "collectingUntil", 0);
@@ -337,13 +375,18 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     spawn: (run: (owner: unknown) => void) => run(cx),
   };
   const refreshTargets = vi.fn(() => 400);
-  const inspector = new NativeDevtools(collector, {
-    setOverride: vi.fn(),
-    clearOverrides: vi.fn(),
-    highlight: vi.fn(),
-    clearHighlights: vi.fn(),
-    refreshTargets,
-  });
+  const inspector = new NativeDevtools(
+    collector,
+    {
+      setOverride: vi.fn(),
+      clearOverrides: vi.fn(),
+      highlight: vi.fn(),
+      clearHighlights: vi.fn(),
+      refreshTargets,
+    },
+    undefined,
+    aotFixture(),
+  );
   inspector.init({}, cx as never);
   const model = Reflect.apply(
     Reflect.get(inspector, "model") as () => DevtoolsViewModel,
@@ -352,12 +395,21 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
   ) as DevtoolsViewModel;
   expect(refreshTargets).toHaveBeenCalledOnce();
   expect(model).toMatchObject({ collecting: false });
-  expect(model.rows.map((row) => row.label)).toEqual([
-    "App",
-    "Header",
-    "Body",
-    "MainContent",
-    "TerminalPage",
+  expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
+    ["root", 0],
+    ["header-tab-bar", 1],
+    ["body", 1],
+    ["left-sidebar", 2],
+    ["main-content", 2],
+    ["terminal-page", 3],
+    ["pane-header", 4],
+    ["welcome-page", 3],
+    ["agent-settings-page", 3],
+    ["model-providers-page", 3],
+    ["tasks-page", 3],
+    ["right-sidebar", 2],
+    ["floating-workspace", 2],
+    ["bottom-bar", 1],
   ]);
   inspector.close(cx as never);
 });

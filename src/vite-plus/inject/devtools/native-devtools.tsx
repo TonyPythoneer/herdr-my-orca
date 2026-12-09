@@ -36,13 +36,11 @@ import { parseLayoutConfig } from "@/config/layouts/layout-schema";
 import { type AotTree, bundledAotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import {
   type LayoutRect,
-  unionRect,
   windowLayoutBounds,
   windowZoom,
 } from "@/vite-plus/inject/devtools/layout-bounds";
 import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
-import { currentLayoutTree, layoutRegionMembers } from "@/vite-plus/inject/devtools/layout-tree";
-import { showsParts } from "@/vite-plus/inject/devtools/view-names";
+import { aotLayoutTree } from "@/vite-plus/inject/devtools/layout-tree";
 import {
   TREE_ROWS_PER_PAGE,
   devtoolsView,
@@ -140,11 +138,7 @@ export function layoutOutline(layoutId: string): LayoutOutline | undefined {
   try {
     const config = parseLayoutConfig(live);
     const metrics = { viewport, zoom, platform: state.platform, titlebar: state.titlebar };
-    const rect = unionRect(
-      (layoutRegionMembers(layoutId) ?? [layoutId]).map((id) =>
-        windowLayoutBounds(config, id, metrics),
-      ),
-    );
+    const rect = windowLayoutBounds(config, layoutId, metrics);
     const origin = {
       x: (viewport.width - POPUP_WINDOW_MARGIN_PX) / zoom,
       y: (viewport.height - POPUP_WINDOW_MARGIN_PX) / zoom,
@@ -207,13 +201,7 @@ function owningComponentRow(
     if (row) return row;
     nodeId = parents.get(nodeId);
   }
-  if (!view || !showsParts(view.roleId)) return undefined;
-  return [...rows]
-    .reverse()
-    .find(
-      ({ selection, viewIds }) =>
-        selection.kind === "layout" && viewIds?.includes(reference.runtimeInstanceId) === true,
-    );
+  return undefined;
 }
 
 function notifyInspector(cx: Context): void {
@@ -258,11 +246,12 @@ export default class NativeDevtools {
     collector: DevtoolsCollector,
     actions: DevtoolsActions = NO_ACTIONS,
     source: DevtoolsSource = LOCAL_SOURCE,
+    aot: AotTree | undefined = bundledAotTree(),
   ) {
     this.collector = collector;
     this.actions = actions;
     this.source = source;
-    this.aot = bundledAotTree();
+    this.aot = aot;
   }
 
   init(_input: unknown, cx: AsyncContext): void {
@@ -358,11 +347,11 @@ export default class NativeDevtools {
   }
 
   private rowsFor(snapshot: ComponentTreeSnapshot): DevtoolsRows {
-    const layout = currentLayoutTree(this.source.layout());
+    const layout = aotLayoutTree(this.aot, this.source.layout());
     const layoutKey = JSON.stringify(layout);
     const cached = this.treeCache;
     if (cached?.snapshot === snapshot && cached.layoutKey === layoutKey) return cached.rows;
-    const rows = new DevtoolsRows(snapshot, layout);
+    const rows = new DevtoolsRows(snapshot, layout, this.aot?.callsites ?? {});
     this.treeCache = { snapshot, layoutKey, rows };
     return rows;
   }

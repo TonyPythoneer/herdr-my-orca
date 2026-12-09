@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vite-plus/test";
 import { callsOf, element, type AsyncContext, type FocusHandle } from "gpui-kit";
 import { MAIN_LAYOUT } from "@/app";
+import type { LayoutConfigNode } from "@/config/layouts/layout-schema";
 import { BOTTOM_NAVIGATION__STATS_TOOLTIP_ID } from "@/config/definitions/ui-ids/bottom-navigation-ids";
 import {
   MOD__BOTTOM_NAVIGATION_ID,
@@ -18,6 +19,7 @@ import {
 } from "@/vite-plus/inject/observability/recorder";
 import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view";
 import NativeDevtools, { createDevtoolsModel } from "@/vite-plus/inject/devtools/native-devtools";
+import { aotFixture } from "@/test/support/aot-tree-fixture";
 
 const source = "src/ui/Component.tsx#L10:C3";
 const snapshot = {
@@ -139,28 +141,45 @@ const recording = {
   ],
 };
 
-test("the Components tab reveals the active terminal under Body by default", () => {
+test("the Components tab starts from the real layout rows", () => {
   const collector = createComponentTreeCollector({ sourceFiles: [] });
   const model = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
     query: "",
+    aot: aotFixture(),
   });
   expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
-    ["App", 0],
-    ["Body", 1],
-    ["MainContent", 2],
-    ["TerminalPage", 3],
+    ["root", 0],
+    ["header-tab-bar", 1],
+    ["body", 1],
+    ["left-sidebar", 2],
+    ["main-content", 2],
+    ["terminal-page", 3],
+    ["pane-header", 4],
+    ["welcome-page", 3],
+    ["agent-settings-page", 3],
+    ["model-providers-page", 3],
+    ["tasks-page", 3],
+    ["right-sidebar", 2],
+    ["floating-workspace", 2],
+    ["bottom-bar", 1],
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
     query: "",
-    expanded: new Set(["App@0/Body@0"]),
+    expanded: new Set(["root@0/body@0"]),
+    aot: aotFixture(),
   });
-  expect(collapsed.rows.map(({ label }) => label)).toEqual(["App", "Body"]);
+  expect(collapsed.rows.map(({ label }) => label)).toEqual([
+    "root",
+    "header-tab-bar",
+    "body",
+    "bottom-bar",
+  ]);
 });
 
 function buildModel(input: Parameters<typeof createDevtoolsModel>[0]): DevtoolsViewModel {
@@ -174,6 +193,7 @@ test("component and builder selections follow explicit links without inventing p
     mode: "components",
     query: "Component.tsx",
     selection: { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 },
+    aot: aotFixture(MAIN_LAYOUT, { [source]: "Component" }),
   });
   expect(model).toBeDefined();
   if (model === undefined) return;
@@ -183,13 +203,13 @@ test("component and builder selections follow explicit links without inventing p
       group: "",
       label: "Component #1",
       description: `${source} → div #2`,
-      depth: 2,
+      depth: 3,
     },
     {
       group: "",
       label: "<div> #2",
       description: `${source} → div #2`,
-      depth: 2,
+      depth: 3,
     },
   ]);
   expect(model.details).toMatchObject({
@@ -418,7 +438,7 @@ test.for([
 
 test.for([
   { name: "a navigation button", nodeId: 1, selection: { kind: "jsx", nodeId: 1 } },
-  { name: "the gap between navigation buttons", nodeId: 2, selection: { kind: "layout" } },
+  { name: "the gap between navigation buttons", nodeId: 2, selection: { kind: "jsx", nodeId: 2 } },
 ])("Pick selects $name in the components tree", ({ nodeId, selection }) => {
   const collector = createComponentTreeCollector({
     sourceFiles: ["src/ui/Component.tsx"],
@@ -562,7 +582,7 @@ test.each([
       clearHighlights: vi.fn(),
       refreshTargets: vi.fn(),
     };
-    const inspector = new NativeDevtools(collector, actions);
+    const inspector = new NativeDevtools(collector, actions, undefined, aotFixture());
     const cx = { notify: vi.fn() };
     const selection = { kind: "layout", layoutId, runtimeInstanceId: 0, renderId: 0, nodeId: 0 };
     Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, cx]);
@@ -578,7 +598,7 @@ test.each([
 
 test("selects a native container while its child views are still being collected", () => {
   const collector = createComponentTreeCollector({ sourceFiles: [] });
-  const inspector = new NativeDevtools(collector);
+  const inspector = new NativeDevtools(collector, undefined, undefined, aotFixture());
   Reflect.set(inspector, "collectingUntil", Date.now() + 10_000);
   const selection = {
     kind: "layout",
@@ -595,15 +615,26 @@ test("selects a native container while its child views are still being collected
 });
 
 test.each([
-  { active: "other-page", sidebarPx: 240, hidden: false },
-  { active: "sidebar", sidebarPx: 0, hidden: false },
-  { active: "sidebar", sidebarPx: 240, hidden: true },
-])("a layout change removes an inactive or collapsed view from cached rows", (changed) => {
+  { active: "other-page", sidebarPx: 240, hidden: false, state: "inactive" },
+  { active: "sidebar", sidebarPx: 0, hidden: false, state: "collapsed" },
+  { active: "sidebar", sidebarPx: 240, hidden: true, state: "hidden" },
+])("a layout change marks the slot state instead of dropping the row: $state", (changed) => {
   const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
   collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 11 }, () =>
     collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
   );
-  const inspector = new NativeDevtools(collector);
+  const slot = (id: string): Record<string, unknown> => ({
+    id,
+    type: "block",
+    content: { props: { role: MOD__HEADER_ID } },
+  });
+  const shipped: LayoutConfigNode = {
+    id: "root",
+    type: "stack",
+    active: "sidebar",
+    children: [slot("sidebar"), { id: "other-page", type: "block" }],
+  };
+  const inspector = new NativeDevtools(collector, undefined, undefined, aotFixture(shipped));
   const model = Reflect.get(inspector, "model");
   let layout = { active: "sidebar", sidebarPx: 240, hidden: false };
   vi.stubGlobal("__herdrLayout", () => ({
@@ -622,11 +653,14 @@ test.each([
     ],
   }));
   try {
-    expect(Reflect.apply(model, inspector, [])).toMatchObject({
-      rows: [{ label: "App" }, { label: "Header" }],
-    });
+    const initial = Reflect.apply(model, inspector, []) as DevtoolsViewModel;
+    expect(initial.rows.find((row) => row.label === "sidebar")?.description).toBe(
+      "layout sidebar · block",
+    );
     layout = changed;
-    expect(Reflect.apply(model, inspector, [])).toMatchObject({ rows: [] });
+    const rows = (Reflect.apply(model, inspector, []) as DevtoolsViewModel).rows;
+    expect(rows.map((row) => row.label)).toContain("other-page");
+    expect(rows.find((row) => row.label === "sidebar")?.description).toContain(changed.state);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -639,6 +673,7 @@ test("a stale selection is cleared after a render replacement", async () => {
     mode: "components",
     query: "missing",
     selection: { kind: "jsx", runtimeInstanceId: 11, renderId: 2, instanceId: 1, nodeId: 2 },
+    aot: aotFixture(),
   });
   expect(model).toBeDefined();
   if (model === undefined) return;
@@ -876,7 +911,7 @@ test.each([
       viewport_size: () => ({ width: 1440, height: 900 }),
       paint_path: paintPath,
     });
-    const inspector = new NativeDevtools(collector);
+    const inspector = new NativeDevtools(collector, undefined, undefined, aotFixture());
     try {
       inspector.init({}, cx);
       const selection = {

@@ -11,8 +11,9 @@ import {
   DEVTOOLS__BUILDER_ROW_ID_PREFIX,
   DEVTOOLS__COMPONENT_ROW_ID_PREFIX,
 } from "@/config/definitions/ui-ids/devtools-ids";
+import { type AotTree, bundledAotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import {
-  currentLayoutTree,
+  aotLayoutTree,
   layoutComponentRows,
   layoutSkeletonRows,
   type LayoutTreeNode,
@@ -38,6 +39,7 @@ type DevtoolsModelInput = {
   expanded?: ReadonlySet<string>;
   layout?: unknown;
   collecting?: boolean;
+  aot?: AotTree;
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
@@ -207,6 +209,7 @@ export class DevtoolsRows {
   constructor(
     snapshot: ComponentTreeSnapshot,
     private readonly layout: LayoutTreeNode,
+    private readonly callsites: Readonly<Record<string, string>>,
   ) {
     this.views = snapshot.views;
   }
@@ -214,7 +217,7 @@ export class DevtoolsRows {
   componentRows(collecting: boolean): DevtoolsRow[] {
     if (collecting) return (this.skeleton ??= withTreeKeys(layoutSkeletonRows(this.layout)));
     return (this.components ??= withTreeKeys(
-      layoutComponentRows(this.views, viewComponentRows, this.layout),
+      layoutComponentRows(this.views, viewComponentRows, this.layout, this.callsites),
     ));
   }
 
@@ -520,9 +523,10 @@ function droppedTotals(views: readonly ComponentTreeView[]) {
 }
 
 export function createDevtoolsModel(input: DevtoolsModelInput): DevtoolsViewModel {
+  const aot = input.aot ?? bundledAotTree();
   return buildDevtoolsModel(
     input,
-    new DevtoolsRows(input.snapshot, currentLayoutTree(input.layout)),
+    new DevtoolsRows(input.snapshot, aotLayoutTree(aot, input.layout), aot?.callsites ?? {}),
   );
 }
 
