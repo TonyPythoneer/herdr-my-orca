@@ -3,19 +3,19 @@ import {
   PRODUCT_ASSET__CIRCLE_CHECK_SVG,
   PRODUCT_ASSET__CLOSE_HEADER_SVG,
   PRODUCT_ASSET__CODEX_HEADER_SVG,
-  PRODUCT_ASSET__CURSOR_PNG,
+  PRODUCT_ASSET__CURSOR_SVG,
   PRODUCT_ASSET__DROID_SVG,
-  PRODUCT_ASSET__DSH_PNG,
-  PRODUCT_ASSET__FREEBUFF_HEADER_PNG,
-  PRODUCT_ASSET__GEMINI_PNG,
-  PRODUCT_ASSET__GROK_PNG,
-  PRODUCT_ASSET__HERMES_PNG,
+  PRODUCT_ASSET__DSH_SVG,
+  PRODUCT_ASSET__FREEBUFF_HEADER_SVG,
+  PRODUCT_ASSET__GEMINI_SVG,
+  PRODUCT_ASSET__GROK_SVG,
+  PRODUCT_ASSET__HERMES_SVG,
   PRODUCT_ASSET__KILO_SVG,
   PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
   PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG,
   PRODUCT_ASSET__OMP_SVG,
   PRODUCT_ASSET__PIN_SVG,
-  PRODUCT_ASSET__QODER_PNG,
+  PRODUCT_ASSET__QODER_SVG,
   PRODUCT_ASSET__SPINNER_SVG,
 } from "@/config/definitions/product-assets";
 import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
@@ -44,7 +44,7 @@ import {
 } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import { IconButton } from "@/ui/components/icon-button";
-import { AGENT } from "@/config/definitions/agent-catalog";
+import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import type { UnofficialApp } from "@/config/definitions/unofficial-apps";
 import type { TabArrows, TabSlot } from "@/ui/regions/header/tab-bar-scroll";
 import {
@@ -81,20 +81,19 @@ export function tint(hex: Color, alpha: number): Color {
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
-const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set<string>(["omp", "droid", "kilo"]);
 const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
   [AGENT.codex]: PRODUCT_ASSET__CODEX_HEADER_SVG,
   [AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
-  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
-  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
-  [AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
-  [AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
-  [AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
-  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_SVG,
+  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_SVG,
+  [AGENT.grok]: PRODUCT_ASSET__GROK_SVG,
+  [AGENT.qoder]: PRODUCT_ASSET__QODER_SVG,
+  [AGENT.hermes]: PRODUCT_ASSET__HERMES_SVG,
+  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_SVG,
   droid: PRODUCT_ASSET__DROID_SVG,
   kilo: PRODUCT_ASSET__KILO_SVG,
   aider: PRODUCT_ASSET__AIDER_SVG,
-  freebuff: PRODUCT_ASSET__FREEBUFF_HEADER_PNG,
+  freebuff: PRODUCT_ASSET__FREEBUFF_HEADER_SVG,
 };
 
 export type TabGeometry = {

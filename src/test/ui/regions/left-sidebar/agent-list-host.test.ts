@@ -55,7 +55,7 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
     {
       key: "freebuff",
       name: "FreeBuff CLI",
-      icon: `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.png`,
+      icon: `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.svg`,
       installed: true,
       enabled: false,
     },

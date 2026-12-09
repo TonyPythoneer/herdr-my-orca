@@ -192,6 +192,18 @@ export const AGENT_HANDOFF_SPECS: readonly AgentHandoffSpec[] = [
   { id: "aider", name: "Aider", run: ["aider"] },
 ];
 
+export const AGENTS_WITH_ORIGINAL_LOGO_COLORS: ReadonlySet<string> = new Set<string>([
+  AGENT.omp,
+  "droid",
+  "kilo",
+  AGENT.gemini,
+  AGENT.cursor,
+  AGENT.grok,
+  AGENT.qoder,
+  AGENT.hermes,
+  AGENT["dsh-tui"],
+  "freebuff",
+]);
 export const OFFICIAL_AGENT_KEYS: ReadonlySet<string> = new Set(AGENT_KEYS);
 
 export const isAgentKey = (value: unknown): value is AgentKey =>

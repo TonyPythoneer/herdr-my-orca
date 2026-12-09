@@ -1,4 +1,4 @@
-import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG } from "@/config/definitions/product-assets";
+import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
 import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
 import type { InputState } from "gpui-base";
@@ -254,7 +254,7 @@ function gatewayDescription(
     <v_flex flex_1 min_w={0} gap={3}>
       <h_flex items_center gap={6}>
         <img
-          path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG}
+          path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG}
           w={faviconSizePx}
           h={faviconSizePx}
           rounded_full
