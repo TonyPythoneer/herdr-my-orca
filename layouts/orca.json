@@ -4,7 +4,6 @@
     "name": "main",
     "version": "0.1.10"
   },
-  "type": "column",
   "titlebar": "none",
   "traffic_lights": [
     12,
@@ -17,291 +16,408 @@
   ],
   "preview": "layouts/orca.svg",
   "theme": "orca-dark",
-  "terminal_menu": "orca-context-menu",
+  "terminal_menu": "orca",
   "children": [
     {
       "id": "header-tab-bar",
-      "type": "block",
       "size": {
         "px": 32
       },
       "window_drag": true,
       "content": {
-        "mod": "orca-header",
+        "mod": "orca",
         "props": {
           "motion": "native",
-          "pinSidebarTerminal": true
+          "pinSidebarTerminal": true,
+          "role": "orca-header"
         }
-      }
+      },
+      "type": "block"
     },
     {
       "id": "body",
-      "type": "row",
       "floating": [
         {
           "id": "floating-workspace",
           "content": {
-            "mod": "orca-floating-workspace"
+            "mod": "orca",
+            "props": {
+              "role": "orca-floating-workspace"
+            }
           },
           "edge": "bottom",
-          "align": "end"
+          "align": "end",
+          "type": "block"
         }
       ],
       "children": [
         {
-          "id": "left-area",
-          "type": "column",
+          "id": "left-sidebar",
+          "size": {
+            "px": 280
+          },
+          "min": 76,
+          "max": 500,
+          "background": "surface",
           "resizable": false,
           "children": [
             {
-              "id": "under",
-              "type": "row",
+              "id": "nav",
+              "resizable": false,
               "children": [
                 {
-                  "id": "left-sidebar",
-                  "type": "column",
-                  "size": {
-                    "px": 280
-                  },
-                  "min": 0,
-                  "max": 500,
-                  "background": "surface",
-                  "resizable": false,
-                  "children": [
-                    {
-                      "id": "nav",
-                      "type": "column",
-                      "resizable": false,
-                      "children": [
-                        {
-                          "id": "left-sidebar-navigation",
-                          "type": "block",
-                          "content": {
-                            "mod": "orca-workspace-settings"
-                          },
-                          "size": {
-                            "px": 86
-                          }
-                        },
-                        {
-                          "id": "left-sidebar-projects",
-                          "type": "block",
-                          "size": {
-                            "weight": 1
-                          },
-                          "content": {
-                            "mod": "orca-sidebar-projects"
-                          }
-                        }
-                      ]
+                  "id": "left-sidebar-navigation",
+                  "content": {
+                    "mod": "orca",
+                    "props": {
+                      "role": "orca-workspace-settings"
                     }
-                  ]
+                  },
+                  "size": {
+                    "px": 86
+                  },
+                  "type": "block"
                 },
                 {
-                  "id": "work-body",
-                  "type": "row",
-                  "children": [
-                    {
-                      "id": "main-content",
-                      "type": "stack",
-                      "active": "terminal-page",
-                      "children": [
-                        {
-                          "id": "terminal-page",
-                          "type": "block",
-                          "movable": false,
-                          "content": {
-                            "tab": "active",
-                            "pane": {
-                              "gap": 0,
-                              "radius": 0,
-                              "background": "background",
-                              "lone": false,
-                              "header": {
-                                "content": {
-                                  "mod": "orca-pane-header"
-                                },
-                                "height": 32,
-                                "position": "top"
-                              }
-                            }
-                          }
-                        },
-                        {
-                          "id": "welcome-page",
-                          "type": "block",
-                          "content": {
-                            "mod": "orca-welcome-page"
-                          }
-                        },
-                        {
-                          "id": "agent-settings-page",
-                          "type": "block",
-                          "content": {
-                            "mod": "orca-agent-settings"
-                          }
-                        },
-                        {
-                          "id": "model-providers-page",
-                          "type": "block",
-                          "content": {
-                            "mod": "orca-agent-settings",
-                            "props": {
-                              "page": "providers"
-                            }
-                          }
-                        },
-                        {
-                          "id": "tasks-page",
-                          "type": "block",
-                          "content": {
-                            "mod": "orca-tasks"
-                          }
-                        }
-                      ]
+                  "id": "left-sidebar-projects",
+                  "size": {
+                    "weight": 1
+                  },
+                  "content": {
+                    "mod": "orca",
+                    "props": {
+                      "role": "orca-sidebar-projects"
                     }
-                  ]
+                  },
+                  "type": "block"
                 }
-              ]
+              ],
+              "type": "column"
             }
-          ]
+          ],
+          "type": "column"
+        },
+        {
+          "id": "main-content",
+          "active": "terminal-page",
+          "children": [
+            {
+              "id": "terminal-page",
+              "movable": false,
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "gap": 0,
+                  "radius": 0,
+                  "background": "background",
+                  "lone": false,
+                  "header": {
+                    "content": {
+                      "mod": "orca",
+                      "props": {
+                        "role": "orca-pane-header"
+                      }
+                    },
+                    "height": 32,
+                    "position": "top"
+                  }
+                }
+              },
+              "type": "block"
+            },
+            {
+              "id": "welcome-page",
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-welcome-page"
+                }
+              },
+              "type": "block"
+            },
+            {
+              "id": "agent-settings-page",
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-agent-settings"
+                }
+              },
+              "type": "block"
+            },
+            {
+              "id": "model-providers-page",
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "page": "providers",
+                  "role": "orca-agent-settings"
+                }
+              },
+              "type": "block"
+            },
+            {
+              "id": "tasks-page",
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-tasks"
+                }
+              },
+              "type": "block"
+            }
+          ],
+          "type": "stack"
         },
         {
           "id": "right-sidebar",
-          "type": "column",
           "size": {
             "px": 350
           },
           "min": 0,
           "max": 900,
+          "background": "surface",
           "children": [
             {
               "id": "right-sidebar-header",
-              "type": "block",
               "size": {
                 "px": 31
               },
               "content": {
-                "mod": "orca-right-sidebar-header"
-              }
+                "mod": "orca",
+                "props": {
+                  "role": "orca-right-sidebar-header"
+                }
+              },
+              "type": "block"
             },
             {
               "id": "right-sidebar-content",
-              "type": "stack",
               "active": "right-sidebar-explorer",
+              "size": {
+                "weight": 1
+              },
               "children": [
                 {
                   "id": "right-sidebar-explorer",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-files"
-                  }
+                    "mod": "orca",
+                    "props": {
+                      "role": "orca-files"
+                    }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-agent-sessions",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-right-sidebar-agents"
-                  }
+                    "mod": "orca",
+                    "props": {
+                      "role": "orca-right-sidebar-agents"
+                    }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-attached-worktrees",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-right-sidebar-placeholders",
+                    "mod": "orca",
                     "props": {
-                      "tab": "workspaces"
+                      "tab": "workspaces",
+                      "role": "orca-right-sidebar-placeholders"
                     }
-                  }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-pr-checks",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-right-sidebar-placeholders",
+                    "mod": "orca",
                     "props": {
-                      "tab": "pr-checks-tab"
+                      "tab": "pr-checks-tab",
+                      "role": "orca-right-sidebar-placeholders"
                     }
-                  }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-source-control",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-changes"
-                  }
+                    "mod": "orca",
+                    "props": {
+                      "role": "orca-changes"
+                    }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-checks",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-right-sidebar-placeholders",
+                    "mod": "orca",
                     "props": {
-                      "tab": "checks"
+                      "tab": "checks",
+                      "role": "orca-right-sidebar-placeholders"
                     }
-                  }
+                  },
+                  "type": "block"
                 },
                 {
                   "id": "right-sidebar-ports",
-                  "type": "block",
                   "content": {
-                    "mod": "orca-right-sidebar-placeholders",
+                    "mod": "orca",
                     "props": {
-                      "tab": "ports"
+                      "tab": "ports",
+                      "role": "orca-right-sidebar-placeholders"
                     }
-                  }
+                  },
+                  "type": "block"
                 }
               ],
-              "size": {
-                "weight": 1
-              }
+              "type": "stack"
             }
           ],
-          "background": "surface"
+          "type": "column"
         }
-      ]
+      ],
+      "type": "row"
     },
     {
-      "id": "bottom-bar",
-      "type": "row",
+      "id": "footer",
       "size": {
-        "px": 20
+        "px": 24
       },
       "gap": 0,
       "resizable": false,
       "children": [
         {
-          "id": "bottom-navigation",
-          "type": "block",
+          "id": "left-region",
           "size": {
             "weight": 1
           },
-          "min": 121,
-          "content": {
-            "mod": "orca-bottom-navigation"
-          }
+          "gap": 0,
+          "resizable": false,
+          "children": [
+            {
+              "id": "bottom-navigation",
+              "type": "block",
+              "size": {
+                "px": 121
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-navigation"
+                }
+              }
+            },
+            {
+              "id": "bottom-status-bar",
+              "size": {
+                "weight": 1
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-status-bar"
+                }
+              },
+              "type": "block"
+            }
+          ],
+          "type": "row"
         },
         {
-          "id": "bottom-status-bar",
-          "type": "block",
+          "id": "right-region",
           "size": {
-            "weight": 12
+            "px": 186
           },
-          "content": {
-            "mod": "orca-bottom-status-bar"
-          }
-        },
-        {
-          "id": "bottom-ports",
-          "type": "block",
-          "size": {
-            "px": 46
-          },
-          "content": {
-            "mod": "orca-status-ports"
-          }
+          "gap": 0,
+          "resizable": false,
+          "children": [
+            {
+              "id": "bottom-keep-awake",
+              "type": "block",
+              "size": {
+                "px": 36
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-keep-awake"
+                }
+              }
+            },
+            {
+              "id": "bottom-resource-manager",
+              "type": "block",
+              "size": {
+                "px": 71
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-resource-manager"
+                }
+              }
+            },
+            {
+              "id": "bottom-ports",
+              "type": "block",
+              "size": {
+                "px": 45
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-status-ports"
+                }
+              }
+            },
+            {
+              "id": "bottom-workspace-cleanup",
+              "type": "block",
+              "size": {
+                "px": 1
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-workspace-cleanup"
+                }
+              }
+            },
+            {
+              "id": "bottom-attention",
+              "type": "block",
+              "size": {
+                "px": 1
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-attention"
+                }
+              }
+            },
+            {
+              "id": "bottom-floating-workspace",
+              "type": "block",
+              "size": {
+                "px": 32
+              },
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-bottom-floating-workspace"
+                }
+              }
+            }
+          ],
+          "type": "row"
         }
-      ]
+      ],
+      "type": "row"
     }
-  ]
+  ],
+  "type": "column"
 }
