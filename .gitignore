@@ -6,7 +6,6 @@ jsconfig.json
 .agents/worktrees/
 .worktrees/
 .DS_Store
-artifacts
 /dist/
 /.vite/
 
@@ -19,7 +18,3 @@ artifacts
 
 # Vitest coverage output (CI uploads json-summary as an artifact)
 /coverage/
-
-# Python bytecode caches
-__pycache__/
-*.pyc

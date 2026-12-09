@@ -40,15 +40,11 @@ Source map, from the UI inward (each layer imports only the ones below it):
 | `src/vite-plus`                              | Build, compiler, checks, deploy and the debug/profiling runtime      |
 | `src/test`                                   | Vitest suites mirroring `src`                                        |
 
-`src/build-entries.json` maps each delivered mod to its `native-*.tsx` entry.
-
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
 `src/`; `vp run build` creates and verifies the production delivery in `dist/`. It does not run the
 independent CI checks, install the result into a live Herdr home, or publish it.
-TypeScript imports that resolve to source modules omit the file extension. Use extensionless `@/…`
-imports for new cross-directory paths under `src/`; Vite resolves the alias during packing, and
-Vite+ script execution reads it from `tsconfig.json`. `vp pack` bundles those TypeScript modules
-before delivery.
+TypeScript imports omit the file extension, and imports inside `src/` use the `@/` alias (see
+`AGENTS.md`). `vp pack` bundles those TypeScript modules before delivery.
 UI TSX tags are Herdr/GPUI builders, not a browser DOM. The registry in
 `src/vite-plus/config/native-tags.ts` lists them: `div`, `svg`, `img`, `h_flex`, `v_flex`, lists, and
 the capitalized controls such as `Button`, `Input`, `HoverCard` and `Popover`. Every attribute is
@@ -77,10 +73,4 @@ inspector; production includes neither.
 
 Use `vp run discovery find <term>` and related commands to inspect the static UI index, source ownership, IDs, tests and delivery impact. Use `vp run discovery where '<UI ID>'` to find the source for a native control without a visual picker.
 
-Profiling and debug builds collect a bounded local recording of View init/update/render/close, JSX component render callsites, `Context.spawn` task lifecycles, imported `herdr.exec` and `herdr.run` command calls, invalidation requests from `Context.notify()` callsites, the named `workspace.options.writeOptions` store action, and reads/writes through the agent-settings storage boundary. The Agent Settings enabled toggle is a named user action whose trace links its spawned task, settings persistence and task-context invalidation. Actions record the owning View role and runtime instance. The trace report also lists renders from that same View instance as unlinked context; it does not claim the invalidation caused them. The host does not expose an Entity identity through this Context API. The recorder holds at most 2,048 events, writes every 256 events, and flushes when a View closes.
-
-Inspect a file with `vp run discovery recording <path>`. Filter by `--kind view.render`, `--role <mod-id>`, `--symbol 'src/file.tsx#L12:C4'`, or `--action src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled`. The action report includes its trace ID; pass it as `--trace <trace-id>` to show the linked task, storage and invalidation events. Add `--json` for scripts. Reports link roles, JSX symbols, action sources, command API modules, task callsites, invalidation callsites and storage operations to source files and delivered bundles. Text output includes event counts, duration median/p95/max, the latest 50 trace events in sequence order, same-instance View renders without causal attribution, and the 10 slowest observed calls.
-
-The recorder does not retain command arguments, command output, settings contents, prompts, tokens or exception messages. It counts imported `herdr.exec` and `herdr.run` calls; other host APIs are not instrumented. Task lifecycle events cover `Context.spawn`; timer callback lifecycles and confirmed cancellation completion are not exposed. A direct cancellation request is recorded only when the returned Task is tracked. `Context.notify()` identifies the source callsite; the host Entity is unavailable, so the report does not infer that an invalidation caused a later View render. Recordings are rejected when their build identity does not match the current checkout. JSX symbols identify source callsites for this build; they are not persistent native element IDs. Durations use wall-clock milliseconds and exclude native layout, paint, GPU, garbage collection and Rust allocation time.
-
-See [Distribution](docs/distribution.md) for verification, publishing, rollback and source maps.
+Profiling and debug builds keep a bounded local recording of View lifecycles, component renders, tasks, `herdr.exec`/`herdr.run` calls, invalidations and named actions. It never stores command arguments or output, settings contents, prompts, tokens or exception messages. Inspect it with `vp run discovery recording <path>`, filtered by `--kind`, `--role`, `--symbol`, `--action` or `--trace`; add `--json` for scripts.
