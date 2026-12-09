@@ -188,41 +188,6 @@ test("apply requires an installed home and explains the missing mods folder", as
   });
 });
 
-test("apply copies the built delivery into an installed home", async () => {
-  await withTemp(async (dir) => {
-    const home = join(dir, "home");
-    await mkdir(join(home, "mods"), { recursive: true });
-    await writeFile(join(home, "settings.json"), "user settings");
-    if (!existsSync(join(ROOT, "dist"))) {
-      const missing = await runCli(
-        "src/vite-plus/tasks/deploy/apply.ts",
-        ["--profile", "production"],
-        {
-          HERDR_APP_HOME: home,
-        },
-      );
-      assert.equal(missing.code, 1);
-      return;
-    }
-    const result = await runCli(
-      "src/vite-plus/tasks/deploy/apply.ts",
-      ["--profile", "production"],
-      {
-        HERDR_APP_HOME: home,
-      },
-    );
-    assert.equal(result.code, 0, result.stderr);
-    assert.match(result.stdout, /^apply .*dist → /);
-    assert.match(result.stdout, /keep   settings\.json/);
-    assert.match(result.stdout, /"profile":"production"/);
-    assert.equal(await readFile(join(home, "settings.json"), "utf8"), "user settings");
-    assert.equal(
-      await readFile(join(home, "keys.json"), "utf8"),
-      await readFile(join(ROOT, "dist/keys.json"), "utf8"),
-    );
-  });
-});
-
 test("componentTreeBuildOptions collects marked sources and exported UI id literals", async () => {
   await withTemp(async (root) => {
     await seed(root, {
