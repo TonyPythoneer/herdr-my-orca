@@ -1,9 +1,26 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Plugin } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 import {
   AOT_TREE_PLACEHOLDER,
+  aotTreePlugin,
   collectAotCallsites,
   injectAotTree,
 } from "@/vite-plus/config/aot-tree-plugin";
+
+type RenderChunk = (code: string) => unknown;
+
+function renderChunkOf(plugin: Plugin): RenderChunk {
+  const hook = plugin.renderChunk;
+  if (typeof hook === "function") return (code) => hook.call({}, code, {} as never, {} as never);
+  if (hook && typeof hook === "object" && "handler" in hook) {
+    const handler = hook.handler;
+    return (code) => handler.call({}, code, {} as never, {} as never);
+  }
+  throw new Error("the plugin has no renderChunk hook");
+}
 
 test.for([
   [
@@ -51,4 +68,38 @@ test.for([0, 2])("injectAotTree rejects %i placeholders", (count) => {
   expect(() => injectAotTree(code, { buildId: "b", layout: {}, callsites: {} })).toThrow(
     `AOT tree placeholder must appear exactly once, found ${count}`,
   );
+});
+
+test("the plugin leaves chunks without the placeholder alone", () => {
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  expect(renderChunkOf(plugin)("const a = 1;")).toBeNull();
+});
+
+test("the plugin requires the layout file when the placeholder is present", () => {
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  expect(() => renderChunkOf(plugin)(`x = "${AOT_TREE_PLACEHOLDER}"`)).toThrow(
+    "ORCA_AOT_LAYOUT_FILE is not set for the debug build",
+  );
+});
+
+test("the plugin embeds the layout file and the chunk callsites", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "aot-"));
+  const layoutFile = join(dir, "layout.json");
+  await writeFile(layoutFile, '{"id":"root","type":"column"}');
+  try {
+    const code = `c("div", "src/ui/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
+    const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9" }))(code) as {
+      code: string;
+    };
+    const embedded: unknown = JSON.parse(
+      JSON.parse(out.code.slice(out.code.indexOf("const E = ") + 10, -1)),
+    );
+    expect(embedded).toEqual({
+      buildId: "b9",
+      layout: { id: "root", type: "column" },
+      callsites: { "src/ui/a.tsx#L1:C1": "div" },
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

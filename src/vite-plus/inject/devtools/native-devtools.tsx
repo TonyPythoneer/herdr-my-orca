@@ -33,6 +33,7 @@ import {
 } from "@/vite-plus/inject/observability/recorder";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { parseLayoutConfig } from "@/config/layouts/layout-schema";
+import { type AotTree, bundledAotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import {
   type LayoutRect,
   unionRect,
@@ -234,6 +235,7 @@ export default class NativeDevtools {
   private readonly collector: DevtoolsCollector;
   private readonly actions: DevtoolsActions;
   private readonly source: DevtoolsSource;
+  private readonly aot: AotTree | undefined;
   private search?: InputState;
   private edit?: InputState;
   private stopConsoleSubscription?: () => void;
@@ -260,6 +262,7 @@ export default class NativeDevtools {
     this.collector = collector;
     this.actions = actions;
     this.source = source;
+    this.aot = bundledAotTree();
   }
 
   init(_input: unknown, cx: AsyncContext): void {

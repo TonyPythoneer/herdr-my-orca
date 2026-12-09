@@ -11,24 +11,28 @@ const [
   instrumentationModule,
   buildManifestsModule,
   nativeJsxModule,
+  aotTreeModule,
 ] = (await Promise.all([
   loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
   loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
   loadSourceModule("src/vite-plus/compiler/native-jsx/plugin.ts"),
+  loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
 ])) as [
   typeof import("./src/vite-plus/config/build-id"),
   typeof import("./src/vite-plus/config/build-profile"),
   typeof import("./src/vite-plus/config/instrumentation"),
   typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
   typeof import("./src/vite-plus/compiler/native-jsx/plugin"),
+  typeof import("./src/vite-plus/config/aot-tree-plugin"),
 ];
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
 const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const nativeJsxPlugin = nativeJsxModule.default;
+const { aotTreePlugin } = aotTreeModule;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
@@ -52,6 +56,13 @@ const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
 const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
+const buildPlugins = [
+  nativeJsx,
+  ...instrumentationPlugins,
+  ...(buildProfile === "debug"
+    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId })]
+    : []),
+];
 
 export default defineConfig({
   plugins: [nativeJsx],
@@ -184,7 +195,7 @@ export default defineConfig({
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,
-    plugins: [nativeJsx, ...instrumentationPlugins],
+    plugins: buildPlugins,
   })),
   test: {
     testTimeout: 30000,
