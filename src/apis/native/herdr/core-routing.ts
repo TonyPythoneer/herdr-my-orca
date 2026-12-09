@@ -41,7 +41,7 @@ function layoutWithCoreRoles(value: unknown): unknown {
 }
 
 function pointerAt(): { x: number; y: number } | undefined {
-  const host: { window?: { mouse_position(): { x: number; y: number } } } = globalThis;
+  const host = globalThis as unknown as { window?: { mouse_position(): { x: number; y: number } } };
   return host.window?.mouse_position();
 }
 
