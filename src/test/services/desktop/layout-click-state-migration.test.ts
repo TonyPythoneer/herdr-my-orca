@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { layoutClickStateMigrationCommands } from "@/services/workspace/layout-click-state-migration";
 
 const currentLayout = {
@@ -40,6 +41,42 @@ const currentLayout = {
     { id: "header-tab-bar" },
   ],
 };
+
+test("the saved bottom bar height moves to the footer and slot state stays", () => {
+  const layout = {
+    id: "root",
+    children: [
+      {
+        id: "footer",
+        children: [
+          {
+            id: "left-region",
+            children: [{ id: "bottom-navigation" }, { id: "bottom-status-bar" }],
+          },
+          { id: "right-region", children: [{ id: "bottom-attention" }] },
+        ],
+      },
+    ],
+  };
+  const state = {
+    nodes: {
+      "bottom-bar": { size: { px: 25 } },
+      "bottom-attention": { size: { px: 45 } },
+      "bottom-navigation": { size: { px: 147 } },
+    },
+  };
+  const commands = layoutClickStateMigrationCommands(state, layout);
+  assert.deepEqual(
+    commands.filter((command) => command.args.id === "footer"),
+    [{ name: HERDR__COMMAND_ID.layoutResize, args: { id: "footer", px: 25 } }],
+  );
+  assert.ok(
+    !commands.some(
+      (command) =>
+        command.args.id === "bottom-attention" || command.args.id === "bottom-navigation",
+    ),
+  );
+});
 
 test("upgrades saved layout click state through native commands and preserves existing values", () => {
   const state = {
