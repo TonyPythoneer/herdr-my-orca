@@ -12,5 +12,3 @@ export type WorkspaceCleanupSnapshot = {
   finished: boolean;
   minimized: boolean;
 };
-
-export type WorkspaceCleanupAction = { type: "toggle-card"; runId: string };

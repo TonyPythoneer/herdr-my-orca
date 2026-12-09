@@ -1155,6 +1155,3 @@ export function audit(index: Indexed): {
     duplicateIds,
   };
 }
-
-export const relativeTo = (root: string, path: string): string =>
-  relative(root, path).split(sep).join("/");

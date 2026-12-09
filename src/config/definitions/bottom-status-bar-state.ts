@@ -1,6 +1,4 @@
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
-import type { UsageReading } from "@/stores/usage/usage";
-import type { CliUpdate } from "@/services/system/cli-updates";
 
 export const BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.codex-reset-sync`;
 export const BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.usage-display`;
@@ -14,20 +12,3 @@ export const BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY = `${MOD__BOTTOM_STATUS_BAR_
 export const BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.skip-codex-reset-confirm`;
 export type BottomStatusBarSegmentVisibility = { resourceManager: boolean; ports: boolean };
 export type BottomStatusBarUsageVisibility = Record<string, boolean>;
-export type BottomStatusBarUsageSnapshot = UsageReading[] | null;
-export type BottomStatusBarCliUpdates = CliUpdate[];
-export type BottomStatusBarOverlayRoute =
-  | { overlay: "usage-roster" }
-  | { overlay: "provider-detail"; provider: string }
-  | { overlay: "codex-reset-confirm"; offerId: string }
-  | { overlay: "visibility-menu"; at: import("gpui-kit").Point }
-  | { route: "attention-list" }
-  | { route: "cli-update-failure"; agent: string }
-  | { route: "keep-awake-menu" }
-  | { overlay: "resource-manager" }
-  | { overlay: "end-terminals-confirm"; terminalIds: string[] }
-  | { overlay: "space-manager" }
-  | { overlay: "space-delete-confirm"; workspaceIds: string[]; ignoredPaths: string[] }
-  | { overlay: "ports" }
-  | { route: "floating-workspace-menu" }
-  | { overlay: "cleanup-progress"; runId: string };

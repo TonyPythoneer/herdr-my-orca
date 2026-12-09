@@ -8,7 +8,6 @@ export const USAGE_STATS__OVERLAY_KEY = `${MOD__BOTTOM_NAVIGATION_ID}.usage-stat
 export const USAGE_STATS__ROUTE = "usage-stats";
 
 export const USAGE_STATS__AGENTS = ["claude", "codex", "opencode", "pi", "omp"] as const;
-export type UsageStatsAgent = (typeof USAGE_STATS__AGENTS)[number];
 export const USAGE_STATS__RANGES = ["24h", "7d", "30d", "90d"] as const;
 export type UsageStatsRange = (typeof USAGE_STATS__RANGES)[number];
 export const USAGE_STATS__RANGE_LABELS: Readonly<Record<UsageStatsRange, string>> = {

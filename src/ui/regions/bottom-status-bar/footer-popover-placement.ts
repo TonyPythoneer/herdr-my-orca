@@ -1,4 +1,4 @@
-import type { Anchor, Point, Size } from "gpui-kit";
+import type { Point, Size } from "gpui-kit";
 import type { ElementBounds } from "gpui-shell";
 
 export function footerPopoverPosition(
@@ -32,12 +32,3 @@ export function footerPopoverPosition(
     ),
   };
 }
-
-export const footerPopoverAnchor = (
-  side: "top" | "bottom",
-  align: "start" | "center" | "end",
-): Anchor => {
-  const vertical = side === "top" ? "bottom" : "top";
-  const horizontal = { start: "left", center: "center", end: "right" }[align];
-  return `${vertical}_${horizontal}` as Anchor;
-};

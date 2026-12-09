@@ -163,13 +163,3 @@ export function usageBucketDetail(bucket: UsageReading["buckets"][number]): stri
       : "";
   return `${name} · ${bucket.usedPercent}% used${resetLabel}`;
 }
-
-export function usageTooltip(reading: UsageReading): string {
-  return [
-    usageProviderLabel(reading.provider),
-    reading.tooltip || reading.text || reading.label,
-    ...reading.buckets.map(usageBucketDetail),
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
