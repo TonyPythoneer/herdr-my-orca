@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 把元件改成 Nuxt UI 的用法：用語意化的 `color`、`variant`、`size`，透過 `app.config` 和 `ui` prop 定製，資料用 `items` 傳入，自訂內容用 slots，雙向綁定用 `value` 加 `onUpdateValue`。同時讓 DevTools 能檢視每個元件收到的資料。
+**Goal:** 依照 Nuxt UI 整理樣式和資料管理。樣式部分採用 issue #90 的 `*.styles.ts` 樣式表，分成主題 token、`app.config`、元件樣式、實例 `ui` 四層，並在 build 時降成 GPUI 方法鏈。元件改成 Nuxt UI 的用法：用語意化的 `color`、`variant`、`size`，透過 `app.config` 和 `ui` prop 定製，資料用 `items` 傳入，自訂內容用 slots，雙向綁定用 `value` 加 `onUpdateValue`。同時讓 DevTools 能檢視每個元件收到的資料。
 
-**Architecture:** 新增一個很小的 variants runtime（`defineVariants`、`resolveVariants`，結果會記憶化）和一份 `src/ui/app.config.ts`。每個元件一次改寫到位，所有呼叫處用 codemod 遷移，舊 API 不保留。遷移時先把現有的每一種視覺組合都對應成 variant 或 `ui` 覆寫，所以 render 等價閘門的差異是零。視覺上的整併另外列成一個任務，並事先宣告會產生的差異，由 owner 決定。
+**Architecture:** 新增型別化的樣式合約（`defineStyles`、`resolveStyles`、`applyStyle`）、一份 `src/ui/app.config.ts`，以及把靜態樣式降成方法鏈的編譯步驟。資料管理新增 `defineModel`、`defineForm`、`defineState`。元件一律明確 import。每個元件一次改寫到位，所有呼叫處用 codemod 遷移，舊 API 不保留。遷移時先把現有的每一種視覺組合都對應成 variant 或 `ui` 覆寫，所以 render 等價閘門的差異是零。視覺上的整併另外列成一個任務，並事先宣告會產生的差異，由 owner 決定。
 
 **Tech Stack:** TypeScript、TSX、native JSX 編譯器、Vitest、現有的 debug 檢查器（`src/vite-plus/inject`）。
 
 **Spec:** `docs/superpowers/specs/2026-12-09-nuxt-grade-dx-design.md`（4.8、4.9、4.10 節）
 
-**前置條件：** 第 1 階段全部完成（`check:render-equivalence`、`withProp`、`$theme`、自動匯入）。
+**前置條件：** 第 1 階段全部完成（`check:render-equivalence`、`withProp`、`$theme`）。元件一律明確 import，不做自動匯入（owner 2026-12-10 決定）。
 
 ## Global Constraints
 
@@ -18,61 +18,94 @@
 - 每個互動元件和每一筆 `items` 都必須有明確且穩定的 `id` 和 `label`，型別要強制。ID 的常數和動態前綴維持放在 `src/config/definitions/ui-ids`。
 - 事件順序、`stop_propagation`、鍵盤操作、取消和清理行為都不變。`onSelect` 和 `on_click` 收到的參數和現在相同。
 - 元件不能 import host 讀取 API。只能用 `$theme` 巨集，它展開後在 render 時呼叫 `theme()`。
-- 原生 tag 不能用 spread。slot 的 props 要逐一寫到原生 tag 上。
+- 原生 tag 不能用 spread。樣式只能透過 `style={…}` 套用，形式限於 Task 3 支援的那幾種；刻意的動態樣式必須寫成 `dynamic(…)`。
+- 樣式檔 `*.styles.ts` 跟它的元件或畫面放在同一個資料夾，只能 import `@/config/ui-settings/**` 和 `@/ui/runtime/styles`。跨元件共用的尺寸維持只有一個擁有者，也就是 `src/config/ui-settings`；主題顏色只用 token，不寫死 hex。
 - 元件名稱一律加 `O` 前綴（`OButton`、`OSwitch`、`ODropdownMenu`、`OSelectMenu`），等同 Nuxt UI 的 `U` 前綴。`Button`、`Switch`、`Select` 已經是原生 tag 或 `gpui-base` 的匯出，編譯器會優先把它們當成 builder，第 1 階段的 `scanComponents` 也會拒絕這些名稱。
-- 遷移任務的 render 等價差異必須是零。只有 Task 8 可以宣告預期差異。
+- 遷移任務的 render 等價差異必須是零。只有 Task 13 可以宣告預期差異。
 - debug 專用的程式碼只能放在 `src/vite-plus/inject`，production 版不能包含 `observeComponent` 的 props 參數或 variants 回報。
 
 ## Review Focus
 
-- **`ui` 覆寫和 variant 同時設定同一個 prop**：一律以 `ui` 為準，跟 Nuxt UI 相同。Task 1 的測試 `ui override wins over variants and app config` 負責。
-- **`compoundVariants` 有多條同時命中**：依宣告順序套用，後面的覆蓋前面的。Task 1 的測試 `applies matching compound variants in order` 負責。
-- **`items` 是空陣列，或分組裡有空的群組**：不渲染分隔線，也不渲染空的群組；全部為空時顯示 `empty` slot。Task 5 的測試 `renders no separators for empty groups` 負責。
-- **`disabled` 的項目**：滑鼠點擊和鍵盤都不能觸發 `onSelect`，而且要顯示 disabled 樣式。Task 5 的測試 `disabled item ignores click and keyboard` 負責。
-- **DevTools 的 props 預覽遇到函式、循環參照或很大的陣列**：不能讓 app 當掉；函式顯示成 `fn`，循環顯示成 `[Circular]`，陣列只預覽前 50 項。Task 7 的測試 `previews unsafe component props` 負責。
+- **`ui` 覆寫和 variant 同時設定同一個 prop**：一律以 `ui` 為準，跟 Nuxt UI 相同。Task 2 的測試 `ui override wins over variants and app config` 負責。
+- **build 時降級的方法鏈跟 runtime `applyStyle` 的結果不一樣**：畫面會在 production 和測試之間悄悄不同。Task 3 的測試 `lowered chain equals applyStyle` 對每個 slot 和每種 variant 組合逐一比對。
+- **`items` 是空陣列，或分組裡有空的群組**：不渲染分隔線，也不渲染空的群組；全部為空時顯示 `empty` slot。Task 7 的測試 `renders no separators for empty groups` 負責。
+- **`disabled` 的項目**：滑鼠點擊和鍵盤都不能觸發 `onSelect`，而且要顯示 disabled 樣式。Task 7 的測試 `disabled item ignores click and keyboard` 負責。
+- **`shared.json` 裡某個 key 的值壞掉或型別不對**：畫面要退回預設值，不能當掉。Task 10 的測試 `falls back to init on a corrupt value` 負責。
 
 ---
 
-### Task 1: Variants runtime 和 `app.config`
+### Task 1: 盤點現有的視覺組合
 
 **Files:**
 
-- Create: `src/ui/runtime/variants.ts`
-- Create: `src/ui/app.config.ts`
-- Test: `src/test/ui/runtime/variants.test.ts`
-
-**Interfaces:**
-
-- Produces（`variants.ts`）：
-  - `type SlotProps = Readonly<Record<string, unknown>>`
-  - `type VariantsConfig<S extends string, V extends Record<string, Record<string, unknown>>> = { slots: Record<S, SlotProps>; variants?: { [K in keyof V]: { [O in keyof V[K]]: Partial<Record<S, SlotProps>> } }; compoundVariants?: ({ [K in keyof V]?: keyof V[K] | (keyof V[K])[] } & { ui: Partial<Record<S, SlotProps>> })[]; defaultVariants?: { [K in keyof V]?: keyof V[K] } }`
-  - `defineVariants<S, V>(name: string, config: VariantsConfig<S, V>): Variants<S, V>`：`name` 是元件鍵，例如 `"button"`。如果 `appConfig.ui[name]` 存在，就先合併進 `config`。
-  - `resolveVariants<S, V>(variants: Variants<S, V>, selection: { [K in keyof V]?: keyof V[K] }, ui?: Partial<Record<S, SlotProps>>): Readonly<Record<S, SlotProps>>`：沒有 `ui` 時，結果依 selection key 記憶化。
-- Produces（`app.config.ts`）：`export const appConfig: { ui: Partial<Record<string, Partial<VariantsConfig<string, Record<string, Record<string, unknown>>>>>> }`，初始為 `{ ui: {} }`。
-
-- [ ] **Step 1: 寫失敗的表格測試**（`test.each`，每一列都寫出完整的預期 slot 物件）：
-  - `uses default variants`：沒有傳 selection → 套用 `defaultVariants`。
-  - `selected variant overrides base slot props`。
-  - `applies matching compound variants in order`：兩條都命中 → 後面那條的值留下。
-  - `app config overrides component defaults`：`appConfig.ui.button.slots.base.h = 30` → 結果 `base.h === 30`。
-  - `ui override wins over variants and app config`。
-  - `memoizes per selection`：同一個 selection 呼叫兩次 → 回傳同一個物件（`toBe`）；有傳 `ui` → 每次都是新物件。
-- [ ] **Step 2: 執行** `node_modules/.bin/vp test run src/test/ui/runtime/variants.test.ts`，預期 FAIL。
-- [ ] **Step 3: 實作。** 合併順序是 `slots` → 每個 variant → 每條命中的 compound → `ui`，每個 slot 做淺層合併。記憶化用 `Map<string, …>`，key 是依 variant 名稱排序後串接的 `${k}=${v}`。
-- [ ] **Step 4: 執行**測試，預期 PASS。
-- [ ] **Step 5: Commit** `feat(ui): add variants runtime and app config`
-
-### Task 2: 盤點現有的視覺組合
-
-**Files:**
-
-- Create: `docs/superpowers/plans/2026-12-09-component-inventory.md`（放盤點結果，供 Task 3–6 使用）
+- Create: `docs/superpowers/plans/2026-12-09-component-inventory.md`（放盤點結果，供之後所有遷移任務使用）
 
 - [ ] **Step 1: 寫一個盤點腳本**（放 scratchpad，不進 repo）。用 `parseSync` 掃描 `src/ui` 裡每個 `<IconButton>`、`<DialogButton>`、`<ToggleSwitch>`、`<SettingsToggleSwitch>`、`<SelectionListItem>`、`<SelectTrigger>`、`<SelectList>`，以及 9 個 `*DropdownMenu` 函式（`AgentsAndUpdatesDropdownMenu`、`PortsDropdownMenu`、`WorkspaceCleanupDropdownMenu`、`StatusBarVisibilityDropdownMenu`、`StatusBarProviderUsageDropdownMenu`、`ResourceManagerActionsDropdownMenu`、`FloatingWorkspaceDropdownMenu`、`ResourceManagerDropdownMenu`、`KeepComputerAwakeDropdownMenu`）。對每個呼叫處，記錄除了 `id`、`label`、事件處理以外的 prop 名稱和值的原始碼文字。
 - [ ] **Step 2: 依元件把不同的組合分組**，並為每一組命名：對應到 `variant`/`size`/`color` 的哪個值，或是需要 `ui` 覆寫。寫進盤點檔，每一組都列出它的呼叫處 `file:line`。
 - [ ] **Step 3: Commit** `docs: inventory component style combinations`
 
-### Task 3: `OButton`（合併 `IconButton` 和 `DialogButton`）
+### Task 2: 樣式合約 `defineStyles`、`app.config` 和明確的 runtime 套用器（issue #90 第 0–1 階段）
+
+**Files:**
+
+- Create: `src/ui/runtime/style-properties.ts`（樣式屬性對應 GPUI 方法的表）
+- Create: `src/ui/runtime/styles.ts`（`defineStyles`、`resolveStyles`、`applyStyle`、`dynamic`）
+- Create: `src/ui/app.config.ts`
+- Modify: `src/vite-plus/tasks/check/architecture-contract.ts`（`*.styles.ts` 的 import 限制）
+- Test: `src/test/ui/runtime/style-properties.test.ts`、`src/test/ui/runtime/styles.test.ts`、`src/test/vite-plus/architecture-contract.test.ts`
+
+**Interfaces:**
+
+- Produces（`style-properties.ts`）：
+  - `type ThemeToken`：沿用第 1 階段 `src/types/generated/theme-macro.d.ts` 的型別。`type ColorValue = ThemeToken | Color`。
+  - `type Style`：有限的唯讀屬性集合。第一版只收 Task 1 盤點到的屬性：`width`、`height`、`size`、`minWidth`、`maxWidth`、`minHeight`、`maxHeight`（`Length`，`width` 和 `height` 另外接受 `"full"`）；`padding`、`paddingX`、`paddingY`、`paddingLeft`、`paddingRight`、`margin`、`marginX`、`marginY`、`gap`（`number`）；`display: "flex"`；`direction: "row" | "column"`；`alignItems: "start" | "center" | "end"`；`justifyContent: "start" | "center" | "end" | "between"`；`flex: "none" | 1`；`radius: AbsoluteLength | "full"`；`borderWidth: 1`；`borderColor`、`background`、`color: ColorValue`；`fontSize: AbsoluteLength`；`opacity: number`；`overflow: "hidden"`；`cursor: "pointer"`；`hover: Style`。之後只在有實際用途時才擴充。
+  - `STYLE_PROPERTIES: readonly { name: keyof Style; lower: (value: never) => readonly (readonly [method: string, args: readonly unknown[]])[] }[]`。陣列順序就是套用順序，固定不變。例如 `radius: "full"` 對應 `[["rounded_full", []]]`；`width: "full"` 對應 `[["w_full", []]]`；`color: "muted"` 對應 `[["text_color", [theme.muted]]]`。顏色 token 在套用時才查 `theme`。
+- Produces（`styles.ts`）：
+  - `defineStyles<S extends string, V extends Record<string, Record<string, unknown>>>(name: string, config: { slots: Record<S, Style>; variants?: { [K in keyof V]: { [O in keyof V[K]]: Partial<Record<S, Style>> } }; compoundVariants?: ({ [K in keyof V]?: keyof V[K] | (keyof V[K])[] } & { ui: Partial<Record<S, Style>> })[]; defaultVariants?: { [K in keyof V]?: keyof V[K] } }): Styles<S, V>`。`name` 是元件鍵，例如 `"button"`。
+  - `resolveStyles<S, V>(styles: Styles<S, V>, selection: { [K in keyof V]?: keyof V[K] }, ui?: Partial<Record<S, Style>>): Readonly<Record<S, Style>>`。沒有 `ui` 時，依 selection 記憶化。
+  - `applyStyle<T extends NativeElement>(el: T, style: Style, theme: Readonly<Record<string, string>>): T`：依 `STYLE_PROPERTIES` 的順序套用。元素沒有對應的方法時丟出 `Error`，訊息包含屬性名稱和方法名稱，不能默默略過。
+  - `dynamic(style: Style): Style`：在 runtime 什麼都不做，只是讓編譯器知道這裡是刻意的動態路徑（Task 3）。
+- Produces（`app.config.ts`）：`export const appConfig: { ui: Partial<Record<string, { slots?: Partial<Record<string, Style>>; variants?: Record<string, Record<string, Partial<Record<string, Style>>>>; compoundVariants?: unknown[]; defaultVariants?: Record<string, string> }>> }`，初始為 `{ ui: {} }`。
+- 合併順序固定：元件的 `slots` → `appConfig.ui[name]` 的 `slots` → 每個 variant（`appConfig` 的同名 variant 會取代元件的）→ 依宣告順序套用每條命中的 compound → 實例的 `ui`。每一層都是以 slot 為單位做淺層合併，`hover` 再往下合併一層。
+
+- [ ] **Step 1: 寫失敗的 `style-properties` 表格測試**：`STYLE_PROPERTIES` 的每個屬性一列，列出輸入值和預期的 `[method, args]`。另外加：`hex colors pass through unchanged`；`tokens read the theme passed at apply time`（同一個 style 配兩份不同的 theme，得到不同的顏色，證明沒有在建立時固定下來）；`every lowered method exists on the pinned host types`（用 `src/vite-plus/compiler/native-jsx/method-arity.json` 檢查每個方法名稱都存在）。
+- [ ] **Step 2: 寫失敗的 `styles` 表格測試**（每一列都寫出完整的預期結果）：`uses default variants`；`selected variant overrides base slot`；`applies matching compound variants in order`；`app config replaces a component variant`；`ui override wins over variants and app config`；`merges hover one level deep`；`memoizes per selection`；`applyStyle calls methods in STYLE_PROPERTIES order`；`applyStyle throws for a method the element lacks`。
+- [ ] **Step 3: 寫失敗的架構測試**：`*.styles.ts` import `@/stores/…`、`@/services/…`、`@/apis/…` 或 `herdr` 時，`check:architecture` 回報新規則 `styles-purity`；只 import `@/config/ui-settings/…` 和 `@/ui/runtime/styles` 時沒有問題。
+- [ ] **Step 4: 執行**這三個測試檔，預期 FAIL。
+- [ ] **Step 5: 實作**，讓三個測試檔通過。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings` 和 `node_modules/.bin/vp run check:architecture`，預期 PASS。
+- [ ] **Step 7: Commit** `feat(ui): add the typed defineStyles contract and app config`
+
+### Task 3: 在 build 時把 `style={…}` 降成 GPUI 方法鏈（issue #90 第 2 階段）
+
+**Files:**
+
+- Create: `src/vite-plus/compiler/native-jsx/style-lowering.ts`
+- Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（原生 tag 的 `style` prop）
+- Modify: `src/vite-plus/compiler/native-jsx/plugin.ts`（新診斷 `style-static` 會讓 build 失敗）
+- Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`
+- Test: `src/test/vite-plus/native-jsx/style-lowering.test.ts`、`src/test/vite-plus/native-jsx/compile.test.ts`、`src/test/vite-plus/native-jsx/diagnostics.test.ts`
+
+**Interfaces:**
+
+- Consumes: `STYLE_PROPERTIES`、`applyStyle`、`dynamic`（Task 2），以及第 1 階段的 `__theme` hoist。
+- Produces: `lowerStyle(source: StyleSource, expression: AstNode): { chain: string } | { applicator: string } | { diagnostic: string }`。`StyleSource` 只解析 AST，不執行任何模組。它可以讀取被 import 的 `*.styles.ts`，以及其中引用的 `@/config/ui-settings/**` 裡「`export const X = <數字或字串字面量>`」的常數。
+- 支援的形式：
+  1. `style={styles.slots.root}`：直接輸出方法鏈，例如 `.size(24).rounded(6).flex().items_center().text_color(__theme.muted)`。
+  2. `style={ui.base}`，其中 `const ui = resolveStyles(styles, { variant: "ghost", size: "sm" })` 的 selection 全是字面量：在編譯期就選好 variant，輸出那一組的方法鏈。
+  3. 同上，但 selection 是變數，而且沒有傳 `ui`：產生一個專用的套用函式，例如 `__button_base(el, variant, size, __theme)`，內部用 `switch` 分支，每個分支都是直接的方法鏈，不使用通用的直譯器。
+  4. `style={dynamic(expr)}`：刻意的動態路徑，輸出 `applyStyle(el, expr, __theme)`。有傳 `ui` 覆寫時，就在第 2 或第 3 種形式之後再接這個。
+  - 其他形式一律回報 `style-static` 診斷並讓 build 失敗，訊息要寫出位置，並提示改用 `dynamic(…)`。不能自動退回 runtime。
+
+- [ ] **Step 1: 寫失敗的表格測試**（`style-lowering.test.ts`），上面 4 種形式各一列，另外加：`resolves a ui-settings constant`；`orders methods by STYLE_PROPERTIES`；`hoists one theme read per function`；`reports a computed key`（`styles.slots[name]`）；`reports a spread inside a styles file`；`reports a non-literal value that is not a ui-settings constant`。
+- [ ] **Step 2: 寫等價測試**（`style-lowering.test.ts`，`lowered chain equals applyStyle`）：對測試用 `*.styles.ts` fixture 的每個 slot，以及每一種 variant 組合，各跑一次「降級後的方法鏈」和 `applyStyle`，兩者都用 recording proxy，比較 `__node` 必須完全相同。這是本任務的零風險證明。
+- [ ] **Step 3: 執行**，預期 FAIL。
+- [ ] **Step 4: 實作**，讓測試通過。
+- [ ] **Step 5: 在 `verify-profile.ts` 加規則**：production 輸出裡的 `applyStyle(` 呼叫數量，必須等於原始碼裡 `dynamic(` 的使用數量；不能有 styles 登錄表或 CSS 解析器。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp test run src`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS。
+- [ ] **Step 7: Commit** `feat(native-jsx): lower static styles to GPUI method chains at build time`
+
+### Task 4: `OButton`（合併 `IconButton` 和 `DialogButton`）
 
 **Files:**
 
@@ -84,18 +117,18 @@
 
 **Interfaces:**
 
-- Produces: `OButton(props: OButtonProps): NativeElement`，其中 `OButtonProps = { id: string; label: string; icon?: string | NativeElement; trailingIcon?: string | NativeElement; color?: "neutral" | "primary" | "error"; variant?: "solid" | "outline" | "soft" | "ghost" | "link"; size?: "xs" | "sm" | "md" | "lg"; square?: boolean; active?: boolean; disabled?: boolean; tooltip?: string; ui?: Partial<Record<"base" | "icon" | "label", SlotProps>>; onClick: (event: ClickEvent, cx: Context) => void; children?: NativeElement | string | null }`。顏色值透過 `$theme` 取得，對應方式以盤點檔為準。
+- Produces: `OButton(props: OButtonProps): NativeElement`，其中 `OButtonProps = { id: string; label: string; icon?: string | NativeElement; trailingIcon?: string | NativeElement; color?: "neutral" | "primary" | "error"; variant?: "solid" | "outline" | "soft" | "ghost" | "link"; size?: "xs" | "sm" | "md" | "lg"; square?: boolean; active?: boolean; disabled?: boolean; tooltip?: string; ui?: Partial<Record<"base" | "icon" | "label", Style>>; onClick: (event: ClickEvent, cx: Context) => void; children?: NativeElement | string | null }`。顏色值透過 `$theme` 取得，對應方式以盤點檔為準。
 
 - [ ] **Step 1: 寫失敗的表格測試**：盤點檔裡的每一組都寫成一列，`props` 用新 API，預期結果是舊 API 渲染出的 `__node`。舊 API 的結果要在刪檔前先跑一次取得，再以字面量寫進測試資料。另外加三列：`disabled` 時不能有 `cursor_pointer` 和 hover；`active` 時使用前景色當背景；`tooltip` 為空字串時不呼叫 `tooltip`。
 - [ ] **Step 2: 執行**測試，預期 FAIL。
-- [ ] **Step 3: 實作 `OButton`。** 用 `defineVariants("button", …)` 定義 slots：`base`（原生 `Button` 的 builder props）、`icon`、`label`。元件內把 `base` 的每個 key 明確寫到 `<Button>` 上。
+- [ ] **Step 3: 實作 `OButton`。** 在 `src/ui/components/button.styles.ts` 用 `defineStyles("button", …)` 定義 slots：`base`、`icon`、`label`。元件內用 `const s = resolveStyles(styles, { color, variant, size }, ui)`，再寫 `<Button style={s.base}>`；有傳 `ui` 時才另外接 `dynamic(…)`。
 - [ ] **Step 4: 執行**測試，預期 PASS。
 - [ ] **Step 5: Codemod 所有呼叫處。** `onActivate` 改名為 `onClick`，`t` 刪除，平鋪的樣式 props 依盤點檔換成 `color`/`variant`/`size`，盤點檔標記為需要覆寫的就改用 `ui`。完成後執行 `grep -rnE "IconButton|DialogButton|activeIconButtonStyle|onActivate" src`，預期 0 筆。
-- [ ] **Step 6: 重新產生型別**（`vpx src/vite-plus/compiler/native-jsx/component-registry.ts --write`），然後執行 `node_modules/.bin/vp check --deny-warnings` 和 `node_modules/.bin/vp test run src`，預期 PASS。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings` 和 `node_modules/.bin/vp test run src`，預期 PASS。
 - [ ] **Step 7: 執行** `node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期 0 筆差異。
 - [ ] **Step 8: Commit** `refactor(ui): replace IconButton and DialogButton with a variant OButton`
 
-### Task 4: `OSwitch`，用 `checked` 和 `onUpdateChecked`
+### Task 5: `OSwitch`，用 `checked` 和 `onUpdateChecked`
 
 **Files:**
 
@@ -106,7 +139,7 @@
 
 **Interfaces:**
 
-- Produces: `OSwitch(props: { id: string; label: string; checked: boolean; onUpdateChecked: (checked: boolean, cx: Context) => void; description?: string; size?: "sm" | "md"; disabled?: boolean; ui?: Partial<Record<"base" | "track" | "thumb" | "label" | "description", SlotProps>> }): NativeElement`。舊的 `SettingsToggleSwitch` 就是有傳 `description` 的 `OSwitch`。
+- Produces: `OSwitch(props: { id: string; label: string; checked: boolean; onUpdateChecked: (checked: boolean, cx: Context) => void; description?: string; size?: "sm" | "md"; disabled?: boolean; ui?: Partial<Record<"base" | "track" | "thumb" | "label" | "description", Style>> }): NativeElement`。舊的 `SettingsToggleSwitch` 就是有傳 `description` 的 `OSwitch`。
 
 - [ ] **Step 1: 寫失敗的測試**：盤點檔的每一組一列，預期結果是舊元件的 `__node`；另外加 `clicking calls onUpdateChecked with the negated value` 和 `disabled ignores clicks`。
 - [ ] **Step 2: 執行**，預期 FAIL。
@@ -116,27 +149,41 @@
 - [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
 - [ ] **Step 7: Commit** `refactor(ui): replace toggle switches with OSwitch`
 
-### Task 5: `ODropdownMenu` 和 `OSelectMenu`，資料用 `items` 傳入
+### Task 6: Header 和 TabBar 的樣式分離（issue #90 的第三個試點）
+
+**Files:**
+
+- Create: `src/ui/regions/header/header-controls.styles.ts`、`src/ui/regions/header/tab-item.styles.ts`
+- Modify: `src/ui/regions/header/header-controls.tsx`、`src/ui/regions/header/tab-item.tsx`、`src/ui/regions/header/native-tab-bar.tsx`、`src/ui/regions/header/native-tab-bar-chrome.tsx`
+- Modify 或 Delete: `src/ui/regions/header/theme.ts`（全部被取代才刪）
+- Test: `src/test/ui/regions/header/` 下現有的測試
+
+- [ ] **Step 1: 執行** header 現有的測試，記下目前的結果。
+- [ ] **Step 2: 把靜態的視覺宣告搬進 `*.styles.ts`。** 會隨狀態改變的外觀（作用中、hover、拖曳中）寫成 variants。量測得到的寬度、拖曳位移、捲動位置、重新排序的計算，維持現在的動態寫法，不放進樣式檔。
+- [ ] **Step 3: 執行** header 的測試，以及 `node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。拖曳、重新排序和捲動的測試必須維持通過。
+- [ ] **Step 4: Commit** `refactor(header): move header and tab styles into colocated stylesheets`
+
+### Task 7: `ODropdownMenu` 和 `OSelectMenu`，資料用 `items` 傳入
 
 **Files:**
 
 - Create: `src/ui/components/dropdown-menu.tsx`
 - Create: `src/ui/components/select-menu.tsx`
 - Delete: `src/ui/components/select.tsx`
-- Modify: 9 個 `*DropdownMenu` 函式所在的檔案（清單見 Task 2 Step 1），以及 `SelectionListItem`、`SelectionScrollArea`、`SelectTrigger`、`SelectList` 的所有呼叫處
+- Modify: 9 個 `*DropdownMenu` 函式所在的檔案（清單見 Task 1 Step 1），以及 `SelectionListItem`、`SelectionScrollArea`、`SelectTrigger`、`SelectList` 的所有呼叫處
 - Test: `src/test/ui/components/dropdown-menu.test.ts`、`src/test/ui/components/select-menu.test.ts`（取代 `select.test.ts`）
 
 **Interfaces:**
 
 - Produces:
   - `type MenuItem = { id: string; label: string; icon?: string | NativeElement; kbds?: string[]; description?: string; color?: "neutral" | "error"; disabled?: boolean; active?: boolean; slot?: string; onSelect?: (event: ClickEvent, cx: Context) => void }`
-  - `ODropdownMenu(props: { id: string; label: string; items: MenuItem[] | MenuItem[][]; open: boolean; onUpdateOpen: (open: boolean, cx: Context) => void; trigger: NativeElement; size?: "sm" | "md"; slots?: { item?: MenuSlot; itemLeading?: MenuSlot; itemTrailing?: MenuSlot; empty?: () => NativeElement } & Record<string, MenuSlot | undefined>; ui?: Partial<Record<"content" | "group" | "separator" | "item" | "itemLeading" | "itemLabel" | "itemTrailing", SlotProps>> }): NativeElement`
+  - `ODropdownMenu(props: { id: string; label: string; items: MenuItem[] | MenuItem[][]; open: boolean; onUpdateOpen: (open: boolean, cx: Context) => void; trigger: NativeElement; size?: "sm" | "md"; slots?: { item?: MenuSlot; itemLeading?: MenuSlot; itemTrailing?: MenuSlot; empty?: () => NativeElement } & Record<string, MenuSlot | undefined>; ui?: Partial<Record<"content" | "group" | "separator" | "item" | "itemLeading" | "itemLabel" | "itemTrailing", Style>> }): NativeElement`
   - `type MenuSlot = (ctx: { item: MenuItem; index: number; active: boolean }) => NativeElement`
   - `OSelectMenu<T>(props: { id: string; label: string; items: (MenuItem & { value: T })[]; value: T; onUpdateValue: (value: T, cx: Context) => void; size?: "sm" | "md"; ui?: … }): NativeElement`
 - 如果某一項設定了 `slot: "x"`，就依序查 `slots[x]`、`slots[x + "Leading"]`、`slots[x + "Trailing"]`，跟 Nuxt UI 的 `#{{ item.slot }}` 規則相同。
 
 - [ ] **Step 1: 寫失敗的測試**：
-  - 每個被取代的 `*DropdownMenu` 和 `Select*` 呼叫處各一列，預期結果是舊實作的 `__node`（取得方式同 Task 3 Step 1）。
+  - 每個被取代的 `*DropdownMenu` 和 `Select*` 呼叫處各一列，預期結果是舊實作的 `__node`（取得方式同 Task 4 Step 1）。
   - `renders groups with separators between non-empty groups`。
   - `renders no separators for empty groups`，以及 `renders the empty slot when all groups are empty`。
   - `disabled item ignores click and keyboard`。
@@ -149,7 +196,89 @@
 - [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
 - [ ] **Step 7: Commit** `refactor(ui): add items-driven ODropdownMenu and OSelectMenu`
 
-### Task 6: 移除主題參數 `t`
+### Task 8: `defineModel`，以及 `OInput` 和 `OTextarea`（對應 Nuxt UI 的 `v-model`）
+
+**Files:**
+
+- Create: `src/ui/runtime/model.ts`
+- Create: `src/ui/components/input.tsx`（匯出 `OInput`、`OTextarea`）
+- Modify: 所有建立 `InputState` 或 `TextareaState` 的檔案（目前有 15 個 `<Input`、4 個 `<Textarea`、71 處 `InputState`，以 `grep -rn "InputState\|TextareaState" src/ui` 為準）
+- Test: `src/test/ui/runtime/model.test.ts`、`src/test/ui/components/input.test.ts`
+
+**Interfaces:**
+
+- Produces: `defineModel(options: { value?: string; placeholder?: string; onUpdateValue?: (value: string, cx: Context) => void; onSubmit?: (value: string, cx: Context) => void }): Model`，其中 `Model = { readonly state: InputState; value(): string; set(value: string): void; focused(): boolean; focus(): void }`。`InputState` 要跨 render 保留，所以 model 只能在 View 的 `init` 或建構時建立，存在 class 欄位，不能在 `render` 裡建立。
+- Produces: `defineTextareaModel(…)`，參數和回傳跟 `defineModel` 相同，但用 `TextareaState`。
+- Produces: `OInput(props: { id: string; label: string; model: Model; size?: "sm" | "md"; color?: "neutral" | "error"; disabled?: boolean; icon?: string | NativeElement; trailing?: NativeElement; ui?: Partial<Record<"root" | "base" | "leading" | "trailing", Style>> }): NativeElement`，`OTextarea` 同理。
+
+- [ ] **Step 1: 寫失敗的 model 測試**（用 stub 的 `InputState`）：
+  - `change calls onUpdateValue then notify`：輸入 `"a"` → 先呼叫 `onUpdateValue("a", cx)`，再呼叫 `cx.notify()`，順序固定。
+  - `submit calls onSubmit with the current value`。
+  - `focus and blur update focused() and notify`。
+  - `set replaces the value without calling onUpdateValue`。
+- [ ] **Step 2: 寫失敗的元件測試**：盤點檔裡每一種 `<Input>`、`<Textarea>` 組合一列，預期結果是舊寫法的 `__node`；另外加一列 `color error draws the error border`。
+- [ ] **Step 3: 執行**這兩個測試檔，預期 FAIL。
+- [ ] **Step 4: 實作。** `defineModel` 只註冊 `change`、`submit`、`focus`、`blur` 四個事件，事件順序跟 `src/ui/overlays/worktree-dialog/native-worktree-dialog.tsx:197-212` 現在的寫法相同。
+- [ ] **Step 5: 遷移所有呼叫處。** 每個 View 把 `InputState.new(...)` 和事件註冊換成一個 `defineModel(...)`，原本在 `change` 裡做的事（例如清除錯誤）搬到 `onUpdateValue`。完成後執行 `grep -rn "InputState.new\|TextareaState.new" src/ui`，預期只剩 `src/ui/runtime/model.ts`。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
+- [ ] **Step 7: Commit** `refactor(ui): bind inputs through defineModel and OInput`
+
+### Task 9: `defineForm`，以及 `OForm` 和 `OFormField`（對應 Nuxt UI 的 `UForm`、`UFormField`）
+
+**Files:**
+
+- Create: `src/ui/runtime/form.ts`
+- Create: `src/ui/components/form.tsx`（匯出 `OForm`、`OFormField`）
+- Modify: 盤點檔列為表單的檔案。至少有 `src/ui/overlays/worktree-dialog/native-worktree-dialog.tsx`、`src/ui/regions/source-control/create-pr-dialog.tsx`、`src/ui/regions/bottom-resource-manager/workspace-cleanup-dialog.tsx`。
+- Test: `src/test/ui/runtime/form.test.ts`、`src/test/ui/components/form.test.ts`
+
+**Interfaces:**
+
+- Consumes: `defineModel`（Task 8）。
+- Produces: `defineForm<S extends Record<string, string | boolean>>(options: { state: S; validate?: (state: Readonly<S>) => FormError<S>[]; onSubmit: (state: Readonly<S>, cx: Context) => void | Promise<void> }): Form<S>`。
+- Produces: `type FormError<S> = { name: (keyof S & string) | "$form"; message: string }`。
+- Produces: `Form<S> = { state(): Readonly<S>; model<K extends keyof S & string>(name: K): Model; set<K extends keyof S & string>(name: K, value: S[K]): void; errors(name?: keyof S & string | "$form"): string[]; submitting(): boolean; submit(cx: Context): Promise<boolean>; reset(): void }`。字串欄位的 `model(name)` 每個欄位只建立一次。
+- Produces: `OForm(props: { id: string; form: Form<any>; children: NativeElement | NativeElement[] }): NativeElement`；`OFormField(props: { form: Form<any>; name: string; label: string; description?: string; required?: boolean; children: NativeElement; ui?: Partial<Record<"root" | "label" | "description" | "error", Style>> }): NativeElement`。欄位有錯誤時，在欄位下方顯示第一筆錯誤。
+
+- [ ] **Step 1: 寫失敗的表格測試**（`form.test.ts`）：
+  - `validates before submit`：`validate` 回傳一筆錯誤 → `submit` 回傳 `false`，沒有呼叫 `onSubmit`，`errors("branch")` 等於 `["<訊息>"]`。
+  - `clears a field error when that field changes`：其他欄位的錯誤保留。
+  - `ignores submit while submitting`：`onSubmit` 還沒結束時再按一次 → `onSubmit` 只被呼叫 1 次。
+  - `keeps state and reports $form when onSubmit throws`：訊息出現在 `errors("$form")`，`state()` 不變，表單仍然可以再送出。
+  - `reset restores the initial state and clears errors`。
+- [ ] **Step 2: 寫失敗的元件測試**：每個遷移的對話框一列，預期結果是舊實作的 `__node`；另加 `shows the first field error under the field`。
+- [ ] **Step 3: 執行**，預期 FAIL。
+- [ ] **Step 4: 實作。** 字串欄位的 `onSubmit`（在輸入框按 Enter）呼叫 `form.submit(cx)`，跟現在 worktree 對話框按 Enter 就執行的行為相同。
+- [ ] **Step 5: 遷移列出的對話框。** View 裡原本的 `text`、`error`、`busy` 這類欄位改由 form 管理，View 只保留互動狀態（焦點、選取）。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
+- [ ] **Step 7: Commit** `refactor(ui): manage dialog forms with defineForm and OForm`
+
+### Task 10: `defineState`，型別化的共用狀態（對應 Nuxt 的 `useState`）
+
+**Files:**
+
+- Create: `src/storage/shared-state.ts`
+- Modify: 每個 shared key 常數所在的模組（例如 `src/config/definitions/bottom-status-bar-state.ts`），在 key 旁邊加上對應的 `defineState`
+- Modify: `src/ui` 裡所有直接呼叫 `shared(` 和 `setShared(` 的地方（目前 `setShared(` 有 120 處）
+- Test: `src/test/storage/shared-state.test.ts`
+
+**Interfaces:**
+
+- Produces: `defineState<T>(key: string, options: { init: () => T; parse: (raw: unknown) => T | undefined }): SharedState<T>`，其中 `SharedState<T> = { readonly key: string; get(): T; set(value: T): void; update(change: (previous: T) => T): void }`。`get()` 回傳 `parse(shared(key)) ?? init()`；`set` 呼叫 `setShared(key, value)`。
+- Produces: 一份清單 `SHARED_STATES: readonly SharedState<unknown>[]`（放在 `src/storage/shared-state.ts`），讓 DevTools 和測試能列出全部 key。
+
+- [ ] **Step 1: 寫失敗的測試**：
+  - `returns init when the key is missing`。
+  - `falls back to init on a corrupt value`：`shared(key)` 是錯誤的型別 → 回傳 `init()`，不丟出例外。
+  - `writes through setShared with the same key`。
+  - `keeps every persisted key string`：`SHARED_STATES` 的每個 `key`，跟遷移前在 `src/ui` 用到的 key 常數值完全相同。用 `test.each` 列出每個 key 的字面量。
+- [ ] **Step 2: 執行**，預期 FAIL。
+- [ ] **Step 3: 實作**，讓測試通過。
+- [ ] **Step 4: 遷移。** 每個 key 定義一次 `defineState`，`parse` 必須涵蓋現在讀取端的所有檢查（例如 `typeof value === "object"`），不能放寬。讀取都放在各畫面的 `<surface>Model` 函式裡，寫入都放在事件處理或命名的 effect 函式裡。完成後執行 `grep -rn "setShared(\|\bshared(" src/ui`，預期 0 筆。
+- [ ] **Step 5: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
+- [ ] **Step 6: Commit** `refactor(ui): read and write shared state through typed defineState`
+
+### Task 11: 移除主題參數 `t`
 
 **Files:**
 
@@ -160,37 +289,44 @@
 - [ ] **Step 3: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
 - [ ] **Step 4: Commit** `refactor(ui): read theme tokens through $theme instead of drilling t`
 
-### Task 7: DevTools 元件透視
+### Task 12: DevTools 透視：元件、樣式和資料
 
 **Files:**
 
 - Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（debug 版的 `renderComponent` 把 props 交給 `observeComponent`）
 - Modify: `src/vite-plus/inject/entries/debug.ts:560-566`（`observeComponent(name, sourceId, fn, props)`）
 - Modify: `src/vite-plus/inject/observability/component-tree.ts`（`markComponent` 記錄 props 預覽和來源標記）
-- Modify: `src/ui/runtime/variants.ts`（新增 `observeVariants` hook，預設什麼都不做；debug 入口會換成實際的回報函式）
-- Modify: `src/vite-plus/inject/devtools/devtools-model.ts`、`devtools-view.tsx`（新增 Props、Variants、Items、Slots 面板和 Registry 分頁）
-- Modify: `src/vite-plus/inject/devtools/devtools-remote.ts`（新增 `openInEditor` 指令）
-- Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`（production 不能出現 `observeVariants` 回報和 `openInEditor`）
+- Modify: `src/ui/runtime/styles.ts`、`src/ui/runtime/form.ts`、`src/storage/shared-state.ts`（各新增一個 `observe*` hook，預設什麼都不做；debug 入口會換成實際的回報函式）
+- Modify: `src/vite-plus/inject/devtools/devtools-model.ts`、`devtools-view.tsx`（新增 Props、Styles、Items、Slots、Form、State 面板和 Registry 分頁）
+- Modify: `src/vite-plus/inject/devtools/devtools-remote.ts`（新增 `openInEditor` 和 `setSharedState` 指令）
+- Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`（production 不能出現 `observe*` 回報、`openInEditor` 和 `setSharedState`）
 - Test: `src/test/vite-plus/native-jsx/compile.test.ts`、`src/test/vite-plus/inject/observability/component-tree.test.ts`、`src/test/vite-plus/inject/devtools/devtools-model.test.ts`
 
 **Interfaces:**
 
-- Produces: `type ComponentInspection = { name: string; sourceId: string; props: ValuePreview; provenance: Record<string, "passed" | "default" | "app.config" | "ui">; variants?: { selection: Record<string, string>; compounds: number[]; slots: Record<string, ValuePreview> }; items?: ValuePreview; slots?: Record<string, string> }`，掛在元件樹的節點上。
-- Produces: devtools 指令 `openInEditor(sourceId: string)`。它用 `herdr` 的 `exec("code", ["-g", "<abs file>:<line>:<col>"])` 開啟檔案，編輯器指令可由 debug 設定 `devtools.editor` 覆寫，預設是 `code`。
+- Produces: `type StyleLayer = "component" | "app.config" | "variant" | "compound" | "ui"`。
+- Produces: `type ComponentInspection = { name: string; sourceId: string; props: ValuePreview; provenance: Record<string, "passed" | "default" | "app.config" | "ui">; styles?: { selection: Record<string, string>; compounds: number[]; slots: Record<string, { value: ValuePreview; layers: Record<string, StyleLayer> }> }; items?: ValuePreview; slots?: Record<string, string>; form?: { state: ValuePreview; errors: Record<string, string[]>; submitting: boolean } }`，掛在元件樹的節點上。
+- Produces: `type StateInspection = { key: string; value: ValuePreview; parsed: boolean }[]`，來源是 `SHARED_STATES`（Task 10）。`parsed: false` 表示目前的值沒通過 `parse`，畫面用的是 `init()`。
+- Produces: devtools 指令 `openInEditor(sourceId: string)`。它用 `herdr` 的 `exec("code", ["-g", "<abs file>:<line>:<col>"])` 開啟檔案；編輯器指令可以用 debug 設定 `devtools.editor` 覆寫，預設是 `code`。
+- Produces: devtools 指令 `setSharedState(key: string, json: string)`。只接受 `SHARED_STATES` 裡的 key，而且值必須通過該 key 的 `parse`，否則拒絕並顯示原因。
 
-- [ ] **Step 1: 寫失敗的編譯測試**：debug 版的 `<OButton id="a" size="sm" />` 輸出為 `observeComponent("OButton", "<sourceId>", OButton, { id: "a", size: "sm" })({ id: "a", size: "sm" })`，props 物件只建立一次並重複使用（可以用暫存變數）。production 版的輸出不變。
+- [ ] **Step 1: 寫失敗的編譯測試**：debug 版的 `<OButton id="a" size="sm" />` 輸出為 `observeComponent("OButton", "<sourceId>", OButton, __p)(__p)`，其中 `__p = { id: "a", size: "sm" }` 只建立一次。production 版的輸出不變。
 - [ ] **Step 2: 寫失敗的元件樹測試**：
   - `records passed props with provenance`：傳入的 key 標記為 `passed`，元件預設值標記為 `default`。
-  - `records resolved variants`：`resolveVariants` 回報的 selection 和 slots 有出現在節點上。
+  - `records the layer of every style property`：`app.config` 設定 `radius`、variant 設定 `color`、`ui` 設定 `size` → 每個屬性的 `layers` 都標對。
+  - `records form state and errors`。
   - `previews unsafe component props`：函式顯示為 `fn`，循環參照顯示為 `[Circular]`，長度 200 的陣列只預覽 50 項並註明總數。
-- [ ] **Step 3: 寫失敗的 devtools model 測試**：選取元件節點後，Props、Variants、Items、Slots 四個面板的資料正確；Registry 分頁列出元件名稱、檔案和使用次數，使用次數依元件樹計算。
+- [ ] **Step 3: 寫失敗的 devtools model 測試**：
+  - 選取元件節點後，Props、Styles、Items、Slots、Form 面板的資料正確。
+  - State 面板列出 `SHARED_STATES` 的每個 key；`setSharedState` 遇到沒通過 `parse` 的值會被拒絕，`shared` 不變。
+  - Registry 分頁掃描 `src/ui/components` 的匯出，列出名稱、檔案、使用次數和可用的 variants，使用次數依元件樹計算。
 - [ ] **Step 4: 執行**這三個測試檔，預期 FAIL。
-- [ ] **Step 5: 實作**，讓三個測試檔通過。現有的 prop override 機制擴充到元件 props：改了值之後重新渲染，元件會收到覆寫後的 props。
+- [ ] **Step 5: 實作**，讓三個測試檔通過。把現有的 prop override 機制擴充到元件 props 和 variant 選擇：改了值之後重新渲染，元件會收到覆寫後的值。
 - [ ] **Step 6: 執行** `node_modules/.bin/vp run build && node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS，而且 `verify-profile` 確認 production 版沒有這些程式碼。
-- [ ] **Step 7: 手動驗收。** 用 `HERDR_APP_HOME` 指向隔離的 home 執行 `vp run apply:debug`，開啟 DevTools，用 Pick 選一個 bottom-ports 的按鈕。確認 Props 面板顯示 `variant`、`size` 和來源標記，按「在編輯器開啟」能跳到呼叫處的行號。
-- [ ] **Step 8: Commit** `feat(devtools): inspect component props, variants, items and slots`
+- [ ] **Step 7: 手動驗收。** 用 `HERDR_APP_HOME` 指向隔離的 home 執行 `vp run apply:debug`，開啟 DevTools，用 Pick 選一個 bottom-ports 的按鈕。確認 Props 面板有 `variant`、`size` 和來源標記；Styles 面板標出每個屬性來自哪一層；按「在編輯器開啟」會跳到呼叫處的行號。接著打開 worktree 對話框，確認 Form 面板顯示輸入的文字和驗證錯誤。
+- [ ] **Step 8: Commit** `feat(devtools): inspect component props, style layers, forms and shared state`
 
-### Task 8: 視覺整併提案（需要 owner 決定）
+### Task 13: 視覺整併提案（需要 owner 決定）
 
 **Files:**
 
@@ -200,7 +336,7 @@
 - [ ] **Step 2: 對每個提案執行** `check:render-equivalence --base HEAD --expect <role>`，把會產生的差異寫進盤點檔。
 - [ ] **Step 3: 停下來交給 owner。** 只有 owner 核准的提案才實作，每個提案一個 commit，commit 訊息列出預期差異。
 
-### Task 9: 收尾驗證
+### Task 14: 收尾驗證
 
-- [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base <第 2 階段開始時的 commit>`（預期 0 筆差異，Task 8 核准的項目除外）。
+- [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base <第 2 階段開始時的 commit>`（預期 0 筆差異，Task 13 核准的項目除外）。
 - [ ] **Step 2: 在 PR 描述記錄** `main.js` 在第 2 階段前後的 bytes、`src/ui` 的總行數、import 總行數，以及被刪掉的元件 API 數量。

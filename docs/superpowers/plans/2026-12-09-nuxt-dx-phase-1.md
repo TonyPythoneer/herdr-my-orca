@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 先建立零風險的 render 等價閘門，再把 runtime 開銷移到編譯期（`withProp`、`$theme`、移除 `themeColor`），並加上 Nuxt 式的元件自動匯入和 `vp run dev`。
+**Goal:** 先建立零風險的 render 等價閘門，再把 runtime 開銷移到編譯期（`withProp`、`$theme`、移除 `themeColor`），並加上 `vp run dev`。
 
 **Architecture:** 所有改動都在現有的 native JSX 編譯器（`src/vite-plus/compiler/native-jsx/`）和建置任務（`src/vite-plus/tasks/`）裡完成，不改 Herdr host。每個任務都必須讓 `check:render-equivalence` 的差異為零，或只出現該任務事先宣告的差異。
 
@@ -24,11 +24,11 @@
 
 ## Review Focus
 
-- **區域變數和元件同名**（例如參數叫 `IconButton`）：自動匯入不能覆蓋它。Task 5 的測試 `keeps a locally bound component name` 負責。
-- **兩個元件匯出同一個名字**：`prepare` 必須失敗並列出兩個檔案，不能默默選一個。Task 5 的測試 `rejects duplicate component names` 負責。
+- **動態 prop 的值是 `null`**：現在只有 `undefined` 會被略過，`null` 仍然會呼叫 builder 方法。`withProp` 必須保持一樣的行為。Task 2 的測試 `passes null through to the builder` 負責。
+- **在 `.ts` 檔或模組頂層使用 `$theme`**：`.ts` 不會經過 JSX 編譯器，頂層只會讀到固定值，所以兩者都要讓 build 失敗，不能靜靜地在 runtime 變成 `undefined`。Task 3 的診斷測試負責。
 - **在只有運算式的箭頭函式裡用 `$theme`**（`const row = () => <div bg={$theme.raised} />`）：輸出必須仍然是合法的 JS，而且每次呼叫都重新讀取 `theme()`。Task 3 的測試 `hoists theme read into an expression-bodied arrow` 負責。
 - **同一個函式裡有好幾個巢狀函式都用 `$theme`**：每個函式各自讀一次，不能共用外層的快取。Task 3 的測試 `reads theme once per enclosing function` 負責。
-- **dev 迴圈中途 build 失敗，或同時有多次存檔**：不能 apply 到一半的結果，build 進行中的存檔只能排一次重建。Task 6 的測試 `coalesces saves during a running build` 和 `skips apply when build fails` 負責。
+- **dev 迴圈中途 build 失敗，或同時有多次存檔**：不能 apply 到一半的結果，build 進行中的存檔只能排一次重建。Task 5 的測試 `coalesces saves during a running build` 和 `skips apply when build fails` 負責。
 
 ---
 
@@ -68,7 +68,7 @@
 
 - Produces: `withProp<T extends object>(el: T, method: string, value: unknown): T`，匯出自 `@/vite-plus/compiler/native-jsx/runtime`。`value === undefined` 時回傳 `el`，否則回傳 `el[method](value)`。
 
-- [ ] **Step 1: 修改 `compile.test.ts` 裡現有的三列**（`evaluates a computed prop once…`、`evaluates a called prop value once`、`guards a dynamic prop against undefined`），預期輸出改成 `import { div } from "gpui-kit"; import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; const el = withProp(div(), "px", f());`（import 順序以 `applyImports` 的實際順序為準）。再加一列：字面量 `px={4}` 仍然輸出 `.px(4)`，不經過 `withProp`。
+- [ ] **Step 1: 修改 `compile.test.ts` 裡現有的三列**（`evaluates a computed prop once…`、`evaluates a called prop value once`、`guards a dynamic prop against undefined`），預期輸出改成 `import { div } from "gpui-kit"; import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; const el = withProp(div(), "px", f());`（import 順序以 `applyImports` 的實際順序為準）。再加一列：字面量 `px={4}` 仍然輸出 `.px(4)`，不經過 `withProp`。再加一列 `passes null through to the builder`：`withProp` 收到 `null` 時仍然呼叫 `el.px(null)`，跟現在的行為一樣。
 - [ ] **Step 2: 執行** `node_modules/.bin/vp test run src/test/vite-plus/native-jsx/compile.test.ts`，預期這幾列 FAIL。
 - [ ] **Step 3: 實作。** 在 `runtime.ts` 加上 `withProp`；把 `compile.ts:249` 的輸出改成 `withProp(${expression}, "${method}", ${argument})`，並呼叫 `addImport(ctx, RUNTIME_MODULE, "withProp")`。
 - [ ] **Step 4: 執行** `node_modules/.bin/vp test run src`，預期 PASS。
@@ -123,48 +123,7 @@
 - [ ] **Step 4: 執行** `node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期 0 筆差異。執行 `node_modules/.bin/vp run build`，記錄 bytes，預期比 Task 3 之後少。
 - [ ] **Step 5: Commit** `refactor(ui): erase the identity themeColor helper`
 
-### Task 5: 元件自動匯入和產生的型別
-
-**Files:**
-
-- Create: `src/vite-plus/compiler/native-jsx/component-registry.ts`
-- Create: `src/types/generated/components.d.ts`（產生的檔案，進 Git）
-- Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（`NativeJsxOptions` 新增 `components`；`renderComponent` 注入 import）
-- Modify: `src/vite-plus/compiler/native-jsx/plugin.ts`（`buildStart` 掃描登錄表）
-- Modify: `vite.config.ts`（新增 run task `prepare`）
-- Test: `src/test/vite-plus/native-jsx/component-registry.test.ts`、`src/test/vite-plus/native-jsx/compile.test.ts`
-
-**Interfaces:**
-
-- Produces: `scanComponents(root: string): ReadonlyMap<string, string>`：把 `src/ui/components/**/*.tsx` 裡每個 `export function <PascalCase>` 對應到 `@/ui/components/<path 不含副檔名>`。同名出現兩次就丟出 `Error`，訊息包含兩個檔案路徑。名稱跟 `NATIVE_TAGS`（`src/vite-plus/config/native-tags.ts`）或 `gpui-base`、`gpui-kit` 的匯出重複時（例如 `Button`、`Switch`、`Select`）也丟出 `Error`，因為編譯器會優先把原生 tag 當成 builder。
-- Produces: 新的診斷規則 `component-reference`：如果檔案在 JSX 以外（例如 `IconButton({…})`、當成值傳遞）參照登錄表裡的名稱，卻沒有 import，就報錯並讓 build 失敗。全域型別宣告會讓這種寫法通過 `vp check`，但自動匯入只處理 JSX tag，所以必須在編譯期擋下來。
-- Produces: `renderComponentTypes(components: ReadonlyMap<string, string>): string`：產生 `export {}; declare global { const IconButton: typeof import("@/ui/components/icon-button")["IconButton"]; … }`，依名稱排序。
-- Produces: CLI `vpx src/vite-plus/compiler/native-jsx/component-registry.ts --write|--check`；`--check` 在檔案過期時 exit 1。
-- Produces: `NativeJsxOptions.components: ReadonlyMap<string, string>`。
-
-- [ ] **Step 1: 寫失敗的測試**（`component-registry.test.ts`，用暫存資料夾當 fixture）：
-  - `maps exported PascalCase functions`：`icon-button.tsx` 匯出 `IconButton` 和 `activeIconButtonStyle` → 只有 `IconButton`。
-  - `includes nested folders`：`switch/toggle-switch.tsx` → `@/ui/components/switch/toggle-switch`。
-  - `rejects duplicate component names`：兩個檔案都匯出 `Row` → 丟出錯誤，訊息含兩個路徑。
-  - `rejects a name owned by a native tag`：匯出 `Button` → 丟出錯誤，訊息含 `Button` 和檔案路徑。
-  - `renders sorted global declarations`：檢查 `renderComponentTypes` 的完整輸出字串。
-  - `keeps the committed declaration file current`：`renderComponentTypes(scanComponents(repoRoot))` 等於 `src/types/generated/components.d.ts` 的內容。
-- [ ] **Step 2: 寫失敗的編譯測試**（`compile.test.ts`，傳入 `components: new Map([["IconButton", "@/ui/components/icon-button"]])`）：
-  - `auto-imports a registered component`：`const el = <IconButton id="a" />;` → 加上 `import { IconButton } from "@/ui/components/icon-button";`。
-  - `keeps an explicit component import`：已經 import 時不重複。
-  - `keeps a locally bound component name`：`function f(IconButton) { return <IconButton />; }` 和模組裡自己定義的 `IconButton` 都不注入。
-  - `leaves unknown components untouched`：`<Missing />` 不注入，也不新增診斷。
-  - `reports a non-JSX reference to a registered component`：沒有 import，卻寫 `const b = IconButton({ id: "a" });` → `component-reference` 診斷；有 import 時沒有診斷。
-- [ ] **Step 3: 執行**這兩個測試檔，預期 FAIL。
-- [ ] **Step 4: 實作。** `scanComponents` 用 `parseSync` 找出匯出的函式宣告。在 `renderComponent` 裡，名稱不含 `.`，而且不在 `ctx.moduleNames` 和外層函式的參數或區域宣告裡，而且在 `ctx.options.components` 裡時，就呼叫 `addImport(ctx, module, name)`。現有的 `boundNames` 只處理頂層，所以要新增一個函式，檢查從該 JSX 節點往外到模組的每一層作用域。`plugin.ts` 在 `buildStart` 呼叫一次 `scanComponents(root)`。debug 版的 `observeComponent` 包裝不變。
-- [ ] **Step 5: 產生型別檔：** `vpx src/vite-plus/compiler/native-jsx/component-registry.ts --write`。在 `vite.config.ts` 加上 `prepare` task 執行同一個指令。
-- [ ] **Step 6: 執行** `node_modules/.bin/vp test run src` 和 `node_modules/.bin/vp check --deny-warnings`，預期 PASS。
-- [ ] **Step 7: 讓工具看得到自動匯入的依賴。** `src/vite-plus/tasks/check/architecture-contract.ts:137` 和 `src/vite-plus/tasks/discovery/ui-index.ts` 都從 `ImportDeclaration` 建立依賴邊。兩者都要改成：遇到 JSX tag 名稱在登錄表裡、而且檔案沒有 import 時，用 `scanComponents` 的結果補上一條依賴邊。各加一列測試：沒有 import 的 `<IconButton>` 仍然出現在依賴裡。這一步必須在 codemod 之前完成。
-- [ ] **Step 8: Codemod。** 刪掉 `src/ui` 中登錄表元件的 import 指定項，但只有在該檔案裡這個名稱的每一個參照都是 JSX tag 時才刪。只要有一處非 JSX 參照，就保留 import。同一行 import 裡還有其他名稱（例如 `activeIconButtonStyle`）時，只刪元件名。完成後執行 `grep -rnE "import \{[^}]*\b(IconButton|DialogButton|SelectionListItem|SelectionScrollArea|SelectTrigger|SelectList|ToggleSwitch|SettingsToggleSwitch)\b" src/ui`，預期只剩 Step 8 保留的檔案，而且每一筆都有非 JSX 參照。
-- [ ] **Step 9: 執行** `node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期 0 筆差異。再執行 `node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx` 和 `node_modules/.bin/vp run check:architecture`，預期 PASS。
-- [ ] **Step 10: Commit** `feat(native-jsx): auto-import components from src/ui/components`
-
-### Task 6: `vp run dev`
+### Task 5: `vp run dev`
 
 **Files:**
 
@@ -177,7 +136,7 @@
 
 - Consumes: `build(profile: BuildProfile): Promise<void>`（`src/vite-plus/tasks/deploy/build.ts:89`），以及 apply 的 `--profile debug` 進入點（`src/vite-plus/tasks/deploy/apply.ts`）。
 - Produces: `createRebuildQueue(rebuild: () => Promise<boolean>, apply: () => Promise<void>, delayMs: number): { notify(path: string): void; idle(): Promise<void> }`。在 `delayMs` 內的多次通知合併成一次重建；重建進行中收到通知，只在結束後再排一次；`rebuild` 回傳 `false` 時不呼叫 `apply`。
-- Produces: `isWatchedPath(path: string): boolean`：`.ts`、`.tsx`、`.json`、`.svg` 回傳 `true`；`src/types/generated/`、`.vite/`、`dist/`、`node_modules/` 和測試檔回傳 `false`。
+- Produces: `isWatchedPath(path: string): boolean`：`.ts`、`.tsx`、`.json`、`.svg` 回傳 `true`；`.vite/`、`dist/`、`node_modules/` 和測試檔回傳 `false`。
 
 - [ ] **Step 1: 寫失敗的測試**（使用 fake timers）：
   - `coalesces saves within the debounce window`：150 ms 內通知 3 次 → `rebuild` 只呼叫 1 次。
@@ -185,12 +144,12 @@
   - `skips apply when build fails`：`rebuild` 回傳 `false` → `apply` 沒有被呼叫。
   - `isWatchedPath` 用 `test.each` 列出上面每一種路徑和預期結果。
 - [ ] **Step 2: 執行** `node_modules/.bin/vp test run src/test/vite-plus/tasks/dev.test.ts`，預期 FAIL。
-- [ ] **Step 3: 實作。** `createRebuildQueue` 用 `setTimeout` 和一個 `running` 旗標。主程式執行順序：先跑一次 `prepare`，再 `build("debug")`，然後 apply debug，接著用 `fs.watch("src", { recursive: true })` 監看 `isWatchedPath` 為真的檔案。`rebuild` 先跑 `prepare`，再跑 `build("debug")`，丟出例外時印出錯誤並回傳 `false`。apply 用 `spawnSync` 執行 `vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile debug`，沿用 `HERDR_APP_HOME`。每次 apply 印出一行 JSON：`{"event":"applied","ms":<從存檔到 apply 完成的毫秒數>}`。
+- [ ] **Step 3: 實作。** `createRebuildQueue` 用 `setTimeout` 和一個 `running` 旗標。主程式執行順序：先 `build("debug")`，然後 apply debug，接著用 `fs.watch("src", { recursive: true })` 監看 `isWatchedPath` 為真的檔案。`rebuild` 執行 `build("debug")`，丟出例外時印出錯誤並回傳 `false`。apply 用 `spawnSync` 執行 `vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile debug`，沿用 `HERDR_APP_HOME`。每次 apply 印出一行 JSON：`{"event":"applied","ms":<從存檔到 apply 完成的毫秒數>}`。
 - [ ] **Step 4: 執行** `node_modules/.bin/vp test run src`，預期 PASS。
 - [ ] **Step 5: 手動驗收（用隔離的 home）。** 建立 `mkdir -p /tmp/orca-dev-home/mods /tmp/orca-dev-home/layouts`，執行 `HERDR_APP_HOME=/tmp/orca-dev-home node_modules/.bin/vp run dev`。修改 `src/ui/regions/bottom-ports/ports-copy.ts` 的一個字串，確認印出 `applied`，並記錄 `ms`。如果 Herdr 開著這個 home，執行 `herdr-app status`，確認一次 apply 只觸發一次 mod 重載。如果觸發了多次，就把 apply 改成最後才寫 `main.js`，並加一列測試。把這個字串改壞成語法錯誤，確認沒有 apply，而且錯誤有印出來。最後還原檔案。把量到的數字寫進 commit 訊息。存檔到畫面更新的延遲需要在 Herdr 開著這個 home 時量測；若當下無法開啟，就在 commit 訊息註明「未量測」。
 - [ ] **Step 6: Commit** `feat(tasks): add vp run dev watch, build and apply loop`
 
-### Task 7: 收尾驗證
+### Task 6: 收尾驗證
 
 - [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`、`node_modules/.bin/vp run check:render-equivalence --base origin/develop`（預期 0 筆差異）。
-- [ ] **Step 2: 在 PR 描述記錄** `main.js` 在 Task 1 之前與 Task 7 之後的 bytes，以及 Task 6 量到的迴圈時間。
+- [ ] **Step 2: 在 PR 描述記錄** `main.js` 在 Task 1 之前與 Task 6 之後的 bytes，以及 Task 5 量到的迴圈時間。
