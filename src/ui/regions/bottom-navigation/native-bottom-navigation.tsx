@@ -14,7 +14,7 @@ import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
 } from "@/config/ui-settings/usage-stats-layout";
-import { UsageStatsDialog } from "@/ui/regions/bottom-navigation/usage-stats-dialog";
+import { StatsDialog } from "@/ui/regions/bottom-navigation/usage-stats-dialog";
 import { refreshUsage } from "@/ui/regions/bottom-navigation/usage-stats-refresh";
 import { startTaskRunner } from "@/ui/regions/bottom-navigation/scheduler";
 import { settingsReturnPage } from "@/ui/pages/agent-settings/agent-settings-route";
@@ -234,17 +234,17 @@ function divider(
   return <div w={widthPx} h={heightPx} flex_none bg={tint(themeColor(t.muted), 0.5)} />;
 }
 
-export default class BottomNavigation {
+export default class Navigation {
   private stopTaskRunner: (() => void) | undefined;
 
   private fit = new FooterSegmentFit(LAYOUT__BOTTOM_NAVIGATION_ID);
   private readonly arrows = new Map(NAV_BUTTONS.map(({ id }) => [id, new HoverTooltipArrow()]));
 
-  private stats: UsageStatsDialog | undefined;
+  private stats: StatsDialog | undefined;
 
   init(_props: unknown, cx: AsyncContext): void {
     if (overlayRoute() === USAGE_STATS__ROUTE) {
-      this.stats = new UsageStatsDialog();
+      this.stats = new StatsDialog();
       this.stats.init(cx);
       return;
     }

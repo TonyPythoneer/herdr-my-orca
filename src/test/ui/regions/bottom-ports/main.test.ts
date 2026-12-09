@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import type { OverlaySpec } from "@/test/stubs/herdr";
-import Ports from "@/ui/regions/bottom-ports/native-bottom-ports";
+import PortsButton from "@/ui/regions/bottom-ports/native-bottom-ports";
 import { canStopPort, type Port } from "@/services/workspace/ports";
 import { fillPortsCopy, PORTS_COPY } from "@/ui/regions/bottom-ports/ports-copy";
 
@@ -237,7 +237,7 @@ const sharedWrites: [string, unknown][] = [];
 const commands: [string, string[]][] = [];
 const focusState = { focused: false };
 const emptyContext = {} as Context;
-const ports = () => new Ports();
+const ports = () => new PortsButton();
 
 function context(): AsyncContext {
   return {

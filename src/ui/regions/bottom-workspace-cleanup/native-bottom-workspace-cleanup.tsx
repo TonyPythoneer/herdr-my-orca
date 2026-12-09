@@ -187,7 +187,7 @@ function cleanupCard(
   );
 }
 
-export default class BottomWorkspaceCleanup {
+export default class WorkspaceCleanupButton {
   private overlay = false;
   private fading = false;
   private finishRunId: string | null = null;

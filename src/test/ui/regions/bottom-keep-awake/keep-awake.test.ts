@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import BottomKeepAwake from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
+import KeepComputerAwakeButton from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
 import {
   KEEP_AWAKE__MODE_REQUEST_KEY,
   KEEP_AWAKE__STATUS_KEY,
@@ -43,7 +43,7 @@ test.each([
 ] as const)("trigger and tooltip match %s/%s", (mode, active, aria, tooltip) => {
   resetHost();
   world.shared[KEEP_AWAKE__STATUS_KEY] = { mode, active };
-  const tree = treeOf(new BottomKeepAwake().render());
+  const tree = treeOf(new KeepComputerAwakeButton().render());
   assert.match(tree, new RegExp(aria));
   assert.match(tree, new RegExp(tooltip));
   assert.ok(tree.includes(BOTTOM_KEEP_AWAKE__TOOLTIP_ID));
@@ -54,7 +54,7 @@ test.each([
 test("trigger opens a top aligned 256 px menu using the reserved segment bounds", () => {
   resetHost();
   world.shared[KEEP_AWAKE__STATUS_KEY] = { mode: "off", active: false };
-  new BottomKeepAwake().render();
+  new KeepComputerAwakeButton().render();
   const down = agentConfigRuntime()?.handlers.find(
     ([name, , id]) => name === "on_mouse_down" && id === BOTTOM_KEEP_AWAKE__SEGMENT_ID,
   );
@@ -75,19 +75,19 @@ test("trigger opens a top aligned 256 px menu using the reserved segment bounds"
 
 test("closing a replaced menu keeps the current menu highlighted", async () => {
   resetHost();
-  const trigger = new BottomKeepAwake();
+  const trigger = new KeepComputerAwakeButton();
   const assertHighlight = (expected: boolean) => {
     const tree = treeOf(trigger.render());
     assert.equal(tree.includes('["text_color",["#121212"]]'), expected);
   };
   assertHighlight(false);
 
-  const previous = new BottomKeepAwake();
+  const previous = new KeepComputerAwakeButton();
   world.props = { route: "keep-awake-menu", overlay: "native-popup-1" };
   previous.init(undefined, {} as Context);
   assertHighlight(true);
 
-  const current = new BottomKeepAwake();
+  const current = new KeepComputerAwakeButton();
   world.props = { route: "keep-awake-menu", overlay: "native-popup-2" };
   current.init(undefined, {} as Context);
   await previous.close();
@@ -99,7 +99,7 @@ test("closing a replaced menu keeps the current menu highlighted", async () => {
 test("radio menu exposes title, state and all three descriptions", () => {
   resetHost();
   world.shared[KEEP_AWAKE__STATUS_KEY] = { mode: "agent", active: true };
-  const view = new BottomKeepAwake();
+  const view = new KeepComputerAwakeButton();
   world.props = { route: "keep-awake-menu", overlay: "native-popup-7" };
   view.init(undefined, {} as never);
   const tree = treeOf(view.render());
@@ -130,7 +130,7 @@ test.for([
   resetHost();
   world.shared[KEEP_AWAKE__STATUS_KEY] = { mode: "on", active: true };
   world.props = { route: "keep-awake-menu", overlay: "native-popup-8" };
-  const view = new BottomKeepAwake();
+  const view = new KeepComputerAwakeButton();
   view.init(undefined, {} as never);
   view.render();
   handler("on_key_down", `bottom-keep-awake--mode-option-${mode}`)?.(
@@ -146,7 +146,7 @@ test("only the selected mode row shows the radio dot", () => {
   resetHost();
   world.shared[KEEP_AWAKE__STATUS_KEY] = { mode: "agent", active: false };
   world.props = { route: "keep-awake-menu", overlay: "native-popup-6" };
-  const view = new BottomKeepAwake();
+  const view = new KeepComputerAwakeButton();
   view.init(undefined, {} as never);
   const tree = treeOf(view.render());
   assert.equal(tree.split('["rounded_full",[]]').length - 1, 1);
@@ -177,7 +177,7 @@ test("the footer applies a mode selected in the menu after the menu closes", asy
       },
     },
   } as unknown as Context;
-  const footer = new BottomKeepAwake();
+  const footer = new KeepComputerAwakeButton();
   footer.init(null, cx);
 
   assert.equal(jobs.length, 2);
@@ -185,7 +185,7 @@ test("the footer applies a mode selected in the menu after the menu closes", asy
   await jobs[0]();
 
   world.props = { route: "keep-awake-menu", overlay: "native-popup-9" };
-  const menu = new BottomKeepAwake();
+  const menu = new KeepComputerAwakeButton();
   menu.init(null, cx);
   menu.render();
   const chooseOn = handler("on_click", "bottom-keep-awake--mode-option-on");

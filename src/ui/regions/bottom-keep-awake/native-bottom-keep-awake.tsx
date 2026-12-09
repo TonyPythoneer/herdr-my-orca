@@ -147,7 +147,7 @@ function modeRow(
   );
 }
 
-export default class BottomKeepAwake {
+export default class KeepComputerAwakeButton {
   private menu: string | undefined;
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;
   private timer?: { cancel(): void };

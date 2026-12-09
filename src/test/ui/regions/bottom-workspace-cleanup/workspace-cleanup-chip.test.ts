@@ -1,6 +1,6 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import BottomWorkspaceCleanup from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
+import WorkspaceCleanupButton from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
 import {
   finishedTitle,
   progressText,
@@ -88,7 +88,7 @@ test.each([
 test("chip exposes progress, live announcement and click toggles the cleanup card", () => {
   resetHost();
   world.shared[WORKSPACE_CLEANUP__SNAPSHOT_KEY] = snapshot({ done: 2 });
-  const view = new BottomWorkspaceCleanup();
+  const view = new WorkspaceCleanupButton();
   const tree = treeOf(view.render());
   assert.ok(tree.includes(WORKSPACE_CLEANUP_CHIP__BUTTON_ID));
   assert.ok(tree.includes("2/3"));
@@ -130,7 +130,7 @@ test.each([
 ] as const)("finished %s run shows its matching icon", (_name, value, asset) => {
   resetHost();
   world.shared[WORKSPACE_CLEANUP__SNAPSHOT_KEY] = value;
-  const tree = treeOf(new BottomWorkspaceCleanup().render());
+  const tree = treeOf(new WorkspaceCleanupButton().render());
   assert.ok(tree.includes(asset));
 });
 
@@ -140,7 +140,7 @@ test("a run published expanded opens the cleanup progress route", () => {
     runId: "expanded-run",
     minimized: false,
   });
-  new BottomWorkspaceCleanup().render();
+  new WorkspaceCleanupButton().render();
   const overlay = world.runs.find(([command]) => command === "openOverlay")?.[1];
   assert.equal(overlay?.key, "cleanup-progress");
   assert.equal((overlay?.props as { route?: string }).route, "cleanup-progress");
@@ -150,7 +150,7 @@ test("a run published expanded opens the cleanup progress route", () => {
 test("progress card minimize button closes the card without dismissing the run", () => {
   resetHost();
   world.shared[WORKSPACE_CLEANUP__SNAPSHOT_KEY] = snapshot({ done: 2, minimized: false });
-  const view = new BottomWorkspaceCleanup();
+  const view = new WorkspaceCleanupButton();
   (view as unknown as { overlay: boolean }).overlay = true;
   const tree = treeOf(view.render());
   assert.ok(tree.includes("2/3"));
@@ -180,7 +180,7 @@ test("minimized clean finish holds 2700 ms, fades for 300 ms and then clears its
       },
     },
   } as never);
-  const view = new BottomWorkspaceCleanup();
+  const view = new WorkspaceCleanupButton();
   view.init(undefined, cx as never);
   view.render();
   assert.equal(timers[0]?.ms, WORKSPACE_CLEANUP__FINISH_HOLD_MS);
@@ -207,7 +207,7 @@ test("minimized finish with failures remains visible and does not schedule dismi
     finished: true,
   });
   const after = vi.fn(() => ({ cancel: () => undefined }));
-  const view = new BottomWorkspaceCleanup();
+  const view = new WorkspaceCleanupButton();
   view.init(undefined, fakeCx({ timer: { every: () => undefined, after } } as never) as never);
   assert.ok(treeOf(view.render()).includes("Deleted 2 of 3 workspaces"));
   assert.equal(after.mock.calls.length, 0);
