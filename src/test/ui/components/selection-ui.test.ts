@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/config/definitions/app";
 import { describe, expect, it } from "vite-plus/test";
 import { callsOf } from "@/test/stubs/gpui-kit";
-import { hoverHighlight, selectedCheck, selectionMark } from "@/ui/components/selection-ui";
+import { hoverHighlight, selectionMark } from "@/ui/components/selection-ui";
 
 const theme = { hover: "#222222", accent: "#aabbcc", surface: "#ffffff" } as const;
 
@@ -18,32 +18,6 @@ describe("selection UI builders", () => {
       "opacity",
       { duration: 200, easing: "ease-out" },
     ]);
-  });
-
-  it("adds the themed check icon only for a selected item", () => {
-    const unselected = selectedCheck(false, theme);
-    const selected = selectedCheck(true, theme);
-
-    const calls = callsOf(selected);
-
-    expect(callsOf(unselected)).toEqual([]);
-    expect(calls.map(([name]) => name)).toEqual([
-      "absolute",
-      "top",
-      "right",
-      "size",
-      "rounded_full",
-      "bg",
-      "flex",
-      "items_center",
-      "justify_center",
-      "child",
-    ]);
-    expect(calls.find(([name]) => name === "bg")?.[1]).toEqual([theme.accent]);
-    expect(calls.find(([name]) => name === "child")?.[1][0]).toMatchObject({
-      name: "svg",
-      args: [`mods/${APP_PREFIX}/assets/check.svg`],
-    });
   });
 
   it("adds the inline marker only for a selected item", () => {

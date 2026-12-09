@@ -1,11 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  isAgentEnabled,
-  providerEnabled,
-  setAgentSwitches,
-  subscribeAgentSwitches,
-} from "@/stores/agent/switches";
+import { isAgentEnabled, providerEnabled, setAgentSwitches } from "@/stores/agent/switches";
 
 test.each([
   ["claude", ["claude"], true],
@@ -22,13 +17,10 @@ test("providers without detected installations remain visible until detection re
   assert.equal(providerEnabled("claude", null), true);
 });
 
-test("switch listeners receive disabled agents and can unsubscribe", () => {
-  const states: string[][] = [];
-  const unsubscribe = subscribeAgentSwitches((enabled) => states.push([...enabled]));
-  setAgentSwitches(new Set(["codex"]));
-  unsubscribe();
-  setAgentSwitches(new Set());
+test("switches disable an agent and report only real changes", () => {
+  assert.equal(setAgentSwitches(new Set(["codex"])), true);
+  assert.equal(isAgentEnabled("codex"), false);
+  assert.equal(setAgentSwitches(new Set(["codex"])), false);
+  assert.equal(setAgentSwitches(new Set()), true);
   assert.equal(isAgentEnabled("codex"), true);
-  assert.equal(states.length, 2);
-  assert.ok(!states[1].includes("codex"));
 });

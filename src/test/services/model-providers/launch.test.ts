@@ -3,7 +3,7 @@ import { afterEach, test, vi } from "vite-plus/test";
 import { providerList } from "@/ui/overlays/agent-launch-options/provider-list";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
-import { WRAPPER } from "@/apis/agents/codex-provider";
+import { wrapperFor } from "@/apis/agents/codex-provider";
 import { SPECS, defaultValues, sectionsOf } from "@/services/agent/agent-launch";
 import {
   cx,
@@ -131,6 +131,8 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
     openProviders: () => {},
   });
 
+const omlxWrapper = wrapperFor(null, "OMLX_API_KEY");
+
 test("None launches Codex with exactly today's argv", async () => {
   const { view, runs } = agentLaunchOptions();
   await view.launch(cx);
@@ -156,7 +158,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
     withManagerEnvironment([
       "/bin/sh",
       "-c",
-      WRAPPER,
+      omlxWrapper,
       "--",
       argv?.[6],
       "omlx",
@@ -184,7 +186,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
     false,
   );
   assert.equal(
-    argv?.filter((part) => part !== WRAPPER).some((part) => part.includes("apiKey")),
+    argv?.filter((part) => part !== omlxWrapper).some((part) => part.includes("apiKey")),
     false,
   );
   assert.equal(

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
   generateNativeJsxTypes,
-  isFlagArity,
   methodArity,
 } from "@/vite-plus/compiler/native-jsx/generate-types";
 
@@ -102,15 +101,6 @@ describe("methodArity", () => {
   test.for(PROP_ROWS)("$name", ({ method, prop, mask }) => {
     const name = prop.split("?")[0] ?? "";
     expect(methodArity(hostWith(method)).get(name)).toBe(mask);
-  });
-
-  test.for([
-    { mask: 0b1, flag: true },
-    { mask: 0b10, flag: false },
-    { mask: 0b11, flag: false },
-    { mask: 0b101, flag: false },
-  ])("isFlagArity($mask) is $flag", ({ mask, flag }) => {
-    expect(isFlagArity(mask)).toBe(flag);
   });
 
   test("extension interface methods are included once", () => {

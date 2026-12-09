@@ -4,21 +4,6 @@ import type { DiscoveredAgent } from "@/models/agent";
 
 export type AgentRow = DiscoveredAgent;
 
-export function agentWindow(
-  total: number,
-  start: number,
-  full = 5,
-): { start: number; count: number; left: boolean; right: boolean } {
-  const last = Math.max(0, total - full);
-  const at = Math.max(0, Math.min(start, last));
-  return {
-    start: at,
-    count: Math.min(total - at, at < last ? full + 1 : full),
-    left: at > 0,
-    right: at < last,
-  };
-}
-
 export function installedEnabledAgents(
   agents: AgentRow[] | null | undefined,
   disabled: Set<string>,

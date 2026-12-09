@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
   PERMISSION_CHOICES,
-  effectiveChoice,
   normalizePermissions,
   permissionArgs,
   permissionChoices,
@@ -174,14 +173,6 @@ test("permissions parse, default and reject damage", () => {
     errorOf(normalizePermissions({ overrides: { claude: "yolo" } })),
     /permissions.overrides.claude/,
   );
-});
-
-test("the effective choice prefers an agent's override, else the default", () => {
-  const permissions = { default: "ask" as const, overrides: { claude: "full-access" as const } };
-  assert.equal(effectiveChoice(permissions, "claude"), "full-access");
-  assert.equal(effectiveChoice(permissions, "codex"), "ask");
-  assert.equal(effectiveChoice({ default: "ask", overrides: { claude: "nope" } }, "claude"), "ask");
-  assert.equal(effectiveChoice({}, "codex"), "own");
 });
 
 test("reconciliation pins what the commands say and skips custom ones", () => {

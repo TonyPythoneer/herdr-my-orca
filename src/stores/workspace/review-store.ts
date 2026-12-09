@@ -68,28 +68,6 @@ export function saveReviewCache(cache: ReviewCache): void {
   setShared(CACHE_KEY, cache);
 }
 
-export function recordReview(repo: string, branch: string, data: ReviewData): ReviewCache {
-  const key = reviewKey(repo, branch);
-  const cache = loadReviewCache();
-  cache[key] = { data, at: Date.now() };
-  saveReviewCache(cache);
-  return cache;
-}
-
-export function invalidateReview(repo: string, branch?: string | null): ReviewCache {
-  const cache = loadReviewCache();
-  if (branch) {
-    delete cache[reviewKey(repo, branch)];
-  } else {
-    const prefix = `${repo}${KEY_SEPARATOR}`;
-    for (const k of Object.keys(cache)) {
-      if (k.startsWith(prefix)) delete cache[k];
-    }
-  }
-  saveReviewCache(cache);
-  return cache;
-}
-
 export {
   PULL_REQUEST__FOUND_CACHE_TTL_MS as FOUND_REVIEW_TTL_MS,
   PULL_REQUEST__NO_REVIEW_REFRESH_INTERVAL_MS as NO_REVIEW_REFRESH_INTERVAL_MS,

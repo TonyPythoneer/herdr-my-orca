@@ -123,10 +123,6 @@ function builderInterfaces(host: Host): string[] {
   });
 }
 
-export function isFlagArity(mask: number): boolean {
-  return mask === 1;
-}
-
 export function methodArity(hostDts: string): ReadonlyMap<string, number> {
   const host = parseHost(hostDts);
   const arity = new Map<string, number>();

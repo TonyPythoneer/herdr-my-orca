@@ -5,9 +5,7 @@ import { MANAGER_PATH, readSettingsText } from "@/storage/disk/agent-settings";
 import { parseManagerConfig } from "@/stores/agent/state";
 
 const AGENT_INVENTORY_KEY = "agent-manager.inventory";
-type AgentSwitchListener = (enabled: ReadonlySet<string>) => void;
 let disabledAgents = new Set<string>();
-const agentSwitchListeners = new Set<AgentSwitchListener>();
 
 export type AgentSwitchState = { disabled: Set<string>; installed: Set<string> | null };
 
@@ -15,19 +13,11 @@ export function isAgentEnabled(agentKey: string): boolean {
   return !disabledAgents.has(agentKey);
 }
 
-export function subscribeAgentSwitches(listener: AgentSwitchListener): () => void {
-  agentSwitchListeners.add(listener);
-  listener(new Set(AGENT_KEYS.filter(isAgentEnabled)));
-  return () => agentSwitchListeners.delete(listener);
-}
-
 export function setAgentSwitches(disabled: ReadonlySet<string>): boolean {
   const changed =
     disabled.size !== disabledAgents.size || [...disabled].some((key) => !disabledAgents.has(key));
   if (!changed) return false;
   disabledAgents = new Set(disabled);
-  const enabled = new Set(AGENT_KEYS.filter(isAgentEnabled));
-  for (const listener of agentSwitchListeners) listener(enabled);
   return true;
 }
 
