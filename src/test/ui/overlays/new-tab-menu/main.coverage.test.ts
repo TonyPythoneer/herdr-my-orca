@@ -515,14 +515,14 @@ test("FreeBuff appears only when detected and launches its configured command, a
 test("agent icons: tinted program icons are svg, plain ones images, and each palette button names its own asset", () => {
   const menu = readyMenu([
     { ...claude, icon: "claude.svg", tint: true },
-    { ...gemini, icon: "gemini.png" },
+    { ...gemini, icon: "gemini.svg" },
   ]);
   menu.freebuff = true;
   assert.deepEqual(iconSources(palette(menu)), [
     ["svg", `mods/${APP_PREFIX}/assets/square-terminal--agent-flyout.svg`],
     ["svg", "claude.svg"],
-    ["image", "gemini.png"],
-    ["image", `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.png`],
+    ["image", "gemini.svg"],
+    ["image", `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.svg`],
     ["svg", `mods/${APP_PREFIX}/assets/bot.svg`],
   ]);
 });

@@ -1,7 +1,7 @@
 export type ProviderLogoIcon = { path: string; image?: boolean };
 
 export const STATUS_BAR_PROVIDER_LOGO_ICONS: Partial<Record<string, ProviderLogoIcon>> = {
-  antigravity: { path: "antigravity.png", image: true },
+  antigravity: { path: "antigravity.svg", image: true },
   commandcode: { path: "command-code.svg" },
   "github-copilot": { path: "copilot.svg" },
   claude: { path: "claude.svg" },
@@ -9,7 +9,7 @@ export const STATUS_BAR_PROVIDER_LOGO_ICONS: Partial<Record<string, ProviderLogo
   codex: { path: "codex.svg" },
   openai: { path: "codex.svg" },
   opencode: { path: "opencode.svg" },
-  cursor: { path: "cursor.png", image: true },
+  cursor: { path: "cursor.svg", image: true },
   omp: { path: "omp.svg", image: true },
 };
 

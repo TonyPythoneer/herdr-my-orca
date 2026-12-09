@@ -1,5 +1,5 @@
 import type { Color, Length, NativeElement } from "gpui-kit";
-import { AGENT } from "@/config/definitions/agent-catalog";
+import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import {
   PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX,
   PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX,
@@ -64,16 +64,15 @@ const DROID = "droid";
 const KILO = "kilo";
 const AIDER = "aider";
 
-const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set([AGENT.omp, DROID, KILO]);
 const AGENT_LOGO_ICONS: Record<string, string> = {
   [AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
   [AGENT.omp]: `${ASSET_DIR}omp.svg`,
-  [AGENT.gemini]: `${ASSET_DIR}gemini.png`,
-  [AGENT.cursor]: `${ASSET_DIR}cursor.png`,
-  [AGENT.grok]: `${ASSET_DIR}grok.png`,
-  [AGENT.qoder]: `${ASSET_DIR}qoder.png`,
-  [AGENT.hermes]: `${ASSET_DIR}hermes.png`,
-  [AGENT["dsh-tui"]]: `${ASSET_DIR}dsh.png`,
+  [AGENT.gemini]: `${ASSET_DIR}gemini.svg`,
+  [AGENT.cursor]: `${ASSET_DIR}cursor.svg`,
+  [AGENT.grok]: `${ASSET_DIR}grok.svg`,
+  [AGENT.qoder]: `${ASSET_DIR}qoder.svg`,
+  [AGENT.hermes]: `${ASSET_DIR}hermes.svg`,
+  [AGENT["dsh-tui"]]: `${ASSET_DIR}dsh.svg`,
   [DROID]: `${ASSET_DIR}droid.svg`,
   [KILO]: `${ASSET_DIR}kilo.svg`,
   [AIDER]: `${ASSET_DIR}aider.svg`,

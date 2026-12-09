@@ -1,7 +1,7 @@
 import {
   PRODUCT_ASSET__CIRCLE_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
-  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG,
   PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG,
 } from "@/config/definitions/product-assets";
 import { type Color, type Context, type Element } from "gpui-kit";
@@ -82,7 +82,7 @@ export function providerIcon(
           tooltip="LiteLLM enabled"
         >
           <img
-            path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG}
+            path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG}
             w={badgeIconSizePx}
             h={badgeIconSizePx}
             rounded_full

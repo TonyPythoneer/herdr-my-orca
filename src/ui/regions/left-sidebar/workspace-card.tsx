@@ -8,6 +8,7 @@ import {
   PRODUCT_ASSET__MOON_SVG,
   PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG,
 } from "@/config/definitions/product-assets";
+import { AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "@/config/definitions/workspace-card-assets";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "@/config/definitions/sidebar-projects-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
@@ -64,8 +65,6 @@ import {
 } from "@/config/definitions/ui-ids/sidebar-projects-ids";
 
 const SUMMARY_ORDER: Status[] = ["blocked", "working", "done", "idle"];
-
-const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set(["omp", "droid", "kilo"]);
 
 function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
   const label = a.title || a.app || a.program?.name || "agent";
