@@ -1,7 +1,9 @@
 import { expect, test, vi } from "vite-plus/test";
 import { callsOf, element, type AsyncContext, type FocusHandle } from "gpui-kit";
 import { MAIN_LAYOUT } from "@/app";
+import { BOTTOM_NAVIGATION__STATS_TOOLTIP_ID } from "@/config/definitions/ui-ids/bottom-navigation-ids";
 import {
+  MOD__BOTTOM_NAVIGATION_ID,
   MOD__BOTTOM_STATUS_BAR_ID,
   MOD__DEVTOOLS_ID,
   MOD__HEADER_ID,
@@ -411,6 +413,56 @@ test.for([
     expect(fixture.search.set_value.mock.calls).toEqual(clearsSearch ? [[""]] : []);
   } finally {
     fixture.collector.closeView(111);
+  }
+});
+
+test.for([
+  { name: "a navigation button", nodeId: 1, selection: { kind: "jsx", nodeId: 1 } },
+  { name: "the gap between navigation buttons", nodeId: 2, selection: { kind: "layout" } },
+])("Pick selects $name in the components tree", ({ nodeId, selection }) => {
+  const collector = createComponentTreeCollector({
+    sourceFiles: ["src/ui/Component.tsx"],
+    staticIds: [BOTTOM_NAVIGATION__STATS_TOOLTIP_ID],
+  });
+  const builder = () => ({
+    child() {
+      return this;
+    },
+  });
+  const [button, buttons] = [builder(), builder()];
+  collector.captureView({ roleId: MOD__BOTTOM_NAVIGATION_ID, runtimeInstanceId: 114 }, () => {
+    collector.markBuilder(button, {
+      kind: "HoverCard",
+      sourceId: source,
+      semanticId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
+      opaque: true,
+    });
+    collector.markComponent(button, "navButton", source);
+    collector.markBuilder(buttons, { kind: "h_flex", sourceId: source, opaque: true });
+    collector.attachChild(buttons, button);
+    return buttons;
+  });
+  const renderId = collector.snapshot().views[0]?.renderId ?? 0;
+  const reference = { runtimeInstanceId: 114, renderId, nodeId };
+  const inspector = new NativeDevtools(collector, {
+    setOverride: vi.fn(),
+    clearOverrides: vi.fn(),
+    highlight: vi.fn(),
+    clearHighlights: vi.fn(),
+    refreshTargets: vi.fn(),
+  });
+  try {
+    collector.setPicking(true);
+    collector.recordHover(reference, true);
+    collector.pinHover(reference);
+    Reflect.apply(Reflect.get(inspector, "confirmPick") as () => void, inspector, [
+      reference,
+      { notify: vi.fn() },
+    ]);
+    expect(Reflect.get(inspector, "mode")).toBe("components");
+    expect(Reflect.get(inspector, "selection")).toMatchObject(selection);
+  } finally {
+    collector.closeView(114);
   }
 });
 

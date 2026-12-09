@@ -643,26 +643,32 @@ export function observeNativeBuilder<T>(
   kind: string,
   sourceId: string,
   style?: string,
+  semanticId?: unknown,
 ): T {
   const binding = pendingBinding?.sourceId === sourceId ? pendingBinding : undefined;
   pendingBinding = undefined;
   if (!recording()) return builder;
   const occurrence = trackSelectedBuilder(builder, kind, sourceId);
   if (!capturing()) return builder;
-  observeBuilderNode(builder, { kind, sourceId, style }, occurrence, binding);
+  observeBuilderNode(builder, { kind, sourceId, style, semanticId }, occurrence, binding);
   if (debugComponentTree.isPicking()) mutePointerActions(builder);
   return builder;
 }
 
 function observeBuilderNode(
   builder: unknown,
-  { kind, sourceId, style }: { kind: string; sourceId: string; style: string | undefined },
+  {
+    kind,
+    sourceId,
+    style,
+    semanticId,
+  }: { kind: string; sourceId: string; style: string | undefined; semanticId: unknown },
   occurrence: number | undefined,
   binding: ListenerBinding | undefined,
 ): void {
   try {
     const known = debugComponentTree.hasNativeNode(builder);
-    debugComponentTree.markBuilder(builder, { kind, sourceId, style, opaque: true });
+    debugComponentTree.markBuilder(builder, { kind, sourceId, style, semanticId, opaque: true });
     if (!known && typeof builder === "object" && builder !== null) {
       const reference = debugComponentTree.nodeReference(builder);
       if (reference) {
@@ -780,7 +786,23 @@ export function overrideJsxProps<Props>(sourceId: string, input: Props): Props {
     !overrides || typeof props !== "object" || props === null
       ? props
       : { ...props, ...Object.fromEntries(overrides) };
+  outlineSelectedTrigger(sourceId, merged);
   return withObservedListeners(sourceId, merged);
+}
+
+function outlineSelectedTrigger(sourceId: string, props: unknown): void {
+  const tracked = trackedSelection;
+  const trigger: unknown =
+    typeof props === "object" && props !== null ? Reflect.get(props, "trigger") : undefined;
+  if (
+    !tracked ||
+    !isReceiverObject(trigger) ||
+    tracked.runtimeInstanceId !== currentRender ||
+    tracked.sourceId !== sourceId ||
+    tracked.occurrence !== (renderOccurrences.get(sourceId) ?? 0)
+  )
+    return;
+  outlineSelectedBuilder(trigger, seenBuilders.get(trigger) ?? "", { ...tracked, viewRoot: false });
 }
 
 type ListenerSlot = "on_mouse_move" | "on_hover";

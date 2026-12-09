@@ -266,7 +266,7 @@ test("the tree waits for the opening render round before listing components", ()
     "PaneHeader",
     "RightSidebar",
     "FloatingWorkspace",
-    "BottomBar",
+    "Footer",
   ]);
   expect(pending.map(([ms]) => ms)).toEqual([550]);
   Reflect.set(inspector, "collectingUntil", 0);
