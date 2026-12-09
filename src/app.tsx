@@ -11,6 +11,7 @@ import {
   BOTTOM_BAR__FILL,
   BOTTOM_BAR__LEFT_REGION,
   BOTTOM_BAR__RIGHT_REGION,
+  BOTTOM_BAR__RIGHT_REGION_PX,
   type BottomBarSlot,
 } from "@/config/layouts/bottom-bar-regions";
 import { parseLayoutConfig } from "@/config/layouts/layout-schema";
@@ -133,18 +134,22 @@ export const app = parseLayoutConfig(
         </stack>
       </column>
     </row>
-    <row id="bottom-bar" size={{ px: BOTTOM_STATUS_BAR__HEIGHT_PX }} gap={0} resizable={false}>
-      {BOTTOM_BAR__LEFT_REGION.map(fittedSlot)}
-      <block
-        id={BOTTOM_BAR__FILL.id}
-        size={{ weight: 1 }}
-        content={
-          isCoreRole(BOTTOM_BAR__FILL.mod)
-            ? coreModRef(BOTTOM_BAR__FILL.mod)
-            : { mod: BOTTOM_BAR__FILL.mod }
-        }
-      />
-      {[...BOTTOM_BAR__RIGHT_REGION].reverse().map(fittedSlot)}
+    <row id="footer" size={{ px: BOTTOM_STATUS_BAR__HEIGHT_PX }} gap={0} resizable={false}>
+      <row id="left-region" size={{ weight: 1 }} gap={0} resizable={false}>
+        {BOTTOM_BAR__LEFT_REGION.map(fittedSlot)}
+        <block
+          id={BOTTOM_BAR__FILL.id}
+          size={{ weight: 1 }}
+          content={
+            isCoreRole(BOTTOM_BAR__FILL.mod)
+              ? coreModRef(BOTTOM_BAR__FILL.mod)
+              : { mod: BOTTOM_BAR__FILL.mod }
+          }
+        />
+      </row>
+      <row id="right-region" size={{ px: BOTTOM_BAR__RIGHT_REGION_PX }} gap={0} resizable={false}>
+        {[...BOTTOM_BAR__RIGHT_REGION].reverse().map(fittedSlot)}
+      </row>
     </row>
   </column>,
 );

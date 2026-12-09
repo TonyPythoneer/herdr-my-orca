@@ -10,6 +10,10 @@ import {
 import { find, layoutTree } from "@/ui/regions/header/header-layout";
 import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import {
+  recordRightSlotWidth,
+  syncRightRegion,
+} from "@/ui/regions/bottom-status-bar/footer-right-region";
 
 export class FooterSegmentFit {
   private width: number | undefined;
@@ -81,6 +85,9 @@ export class FooterSegmentFit {
     if (width === this.width) return;
     this.width = width;
     resizeFooterSegment(this.slotId, width);
+    if (!this.right) return;
+    recordRightSlotWidth(this.slotId, width);
+    syncRightRegion((id) => find(layoutTree(), id)?.hidden === true);
   }
 }
 

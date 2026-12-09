@@ -168,7 +168,7 @@ test("the Components tab nests named components by builder containment", () => {
     ["tasks-page", 3, false],
     ["right-sidebar", 2, false],
     ["floating-workspace", 2, false],
-    ["bottom-bar", 1, false],
+    ["footer", 1, false],
   ];
   expect(rowsOf(modelWith(new Set()))).toEqual([
     ["root", 0, true],
@@ -237,7 +237,7 @@ test("the Components tab nests named components by builder containment", () => {
     "tasks-page",
     "right-sidebar",
     "floating-workspace",
-    "bottom-bar",
+    "footer",
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
@@ -304,7 +304,7 @@ test("the tree waits for the opening render round before listing components", ()
     "tasks-page",
     "right-sidebar",
     "floating-workspace",
-    "bottom-bar",
+    "footer",
   ]);
   expect(pending.map(([ms]) => ms)).toEqual([550]);
   Reflect.set(inspector, "collectingUntil", 0);
@@ -409,7 +409,7 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     ["tasks-page", 3],
     ["right-sidebar", 2],
     ["floating-workspace", 2],
-    ["bottom-bar", 1],
+    ["footer", 1],
   ]);
   inspector.close(cx as never);
 });

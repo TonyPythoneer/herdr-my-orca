@@ -2,7 +2,7 @@ import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status
 import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
+import { LAYOUT__FOOTER_ID, LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
 import type { AsyncContext, Task } from "gpui-kit";
 import { closeOverlay, panes, shared, setShared, spaces, type PaneInfo } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
@@ -270,7 +270,7 @@ export function rightSidebarRect(
   const zoom = zoomOf();
   const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, zoom);
   const right = scaledWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom);
-  const status = find(root, "bottom-bar");
+  const status = find(root, LAYOUT__FOOTER_ID);
   const bottom = visibleSize(status, BOTTOM_STATUS_BAR__HEIGHT_PX) / zoom;
   return {
     left,

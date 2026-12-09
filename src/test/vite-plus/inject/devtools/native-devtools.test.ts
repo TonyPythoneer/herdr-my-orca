@@ -164,7 +164,7 @@ test("the Components tab starts from the real layout rows", () => {
     ["tasks-page", 3],
     ["right-sidebar", 2],
     ["floating-workspace", 2],
-    ["bottom-bar", 1],
+    ["footer", 1],
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
@@ -178,7 +178,7 @@ test("the Components tab starts from the real layout rows", () => {
     "root",
     "header-tab-bar",
     "body",
-    "bottom-bar",
+    "footer",
   ]);
 });
 
@@ -564,7 +564,7 @@ test("cross-view navigation clears a search only when it hides the explicit targ
 
 test.each([
   { layoutId: "body", viewIds: [2] },
-  { layoutId: "bottom-bar", viewIds: [1] },
+  { layoutId: "footer", viewIds: [1] },
   { layoutId: "terminal-page", viewIds: [2] },
 ])(
   "selecting $layoutId clears the previous outline without highlighting descendant views",
