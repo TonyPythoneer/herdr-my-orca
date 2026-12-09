@@ -3,127 +3,162 @@
     {
       "mod": "MOD__AGENT_LAUNCH_OPTIONS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts"
+      "source": "src/ui/overlays/agent-launch-options/native-agent-launch-options.ts"
     },
     {
-      "mod": "MOD__AGENT_LAUNCH_OPTIONS_ID",
+      "mod": "MOD__CORE_ID",
       "file": "pi-provider.js",
-      "source": "src/services/model-providers/pi-provider.ts"
+      "source": "src/apis/agents/pi-provider.ts"
     },
     {
       "mod": "MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-placeholders.ts"
+      "source": "src/ui/regions/right-sidebar/native-right-sidebar-placeholders.tsx"
     },
     {
       "mod": "MOD__SIDEBAR_PROJECTS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts"
+      "source": "src/ui/regions/left-sidebar/native-sidebar-projects.tsx"
     },
     {
       "mod": "MOD__STATUS_PORTS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/bottom-ports/native-bottom-ports.ts"
+      "source": "src/ui/regions/bottom-ports/native-bottom-ports.tsx"
     },
     {
       "mod": "MOD__CONFIRM_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/dialogs/native-confirm.ts"
+      "source": "src/ui/overlays/dialogs/native-confirm.tsx"
     },
     {
       "mod": "MOD__WELCOME_PAGE_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/welcome-page/native-welcome-page.ts"
+      "source": "src/ui/pages/welcome/native-welcome-page.tsx"
     },
     {
       "mod": "MOD__FLOATING_WORKSPACE_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/floating-workspace/native-floating-workspace.ts"
+      "source": "src/ui/overlays/floating-workspace/native-floating-workspace.tsx"
     },
     {
       "mod": "MOD__SPLIT_MENU_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/split-menu/native-split-menu.ts"
+      "source": "src/ui/overlays/split-menu/native-split-menu.tsx"
     },
     {
       "mod": "MOD__TASKS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/tasks/native-tasks.ts"
+      "source": "src/ui/pages/tasks/native-tasks.tsx"
     },
     {
       "mod": "MOD__WORKSPACE_SETTINGS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/workspace-settings/native-workspace-settings.ts"
+      "source": "src/ui/pages/workspace-settings/native-workspace-settings.tsx"
     },
     {
       "mod": "MOD__RIGHT_SIDEBAR_AGENTS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-agents.ts"
+      "source": "src/ui/regions/right-sidebar/native-right-sidebar-agents.tsx"
     },
     {
       "mod": "MOD__RIGHT_SIDEBAR_HEADER_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-header.ts"
+      "source": "src/ui/regions/right-sidebar/native-right-sidebar-header.tsx"
     },
     {
       "mod": "MOD__DIFF_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/diff/native-diff.ts"
+      "source": "src/ui/pages/diff/native-diff.tsx"
     },
     {
       "mod": "MOD__WORKTREE_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/worktree-dialog/native-worktree-dialog.ts"
+      "source": "src/ui/overlays/worktree-dialog/native-worktree-dialog.tsx"
     },
     {
       "mod": "MOD__CONTEXT_MENU_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/context-menu/native-context-menu.ts"
+      "source": "src/ui/overlays/context-menu/native-context-menu.tsx"
     },
     {
       "mod": "MOD__NEW_TAB_MENU_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/new-tab-menu/native-new-tab-menu.ts"
+      "source": "src/ui/overlays/new-tab-menu/native-new-tab-menu.tsx"
     },
     {
       "mod": "MOD__HANDOFF_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/agent-handoff/native-agent-handoff.ts"
+      "source": "src/ui/overlays/agent-handoff/native-agent-handoff.tsx"
     },
     {
       "mod": "MOD__PANE_HEADER_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/pane-header/native-pane-header.ts"
+      "source": "src/ui/regions/pane-header/native-pane-header.tsx"
     },
     {
       "mod": "MOD__BOTTOM_NAVIGATION_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/bottom-navigation/native-bottom-navigation.ts"
+      "source": "src/ui/regions/bottom-navigation/native-bottom-navigation.tsx"
+    },
+    {
+      "mod": "MOD__BOTTOM_ATTENTION_ID",
+      "file": "main.js",
+      "source": "src/ui/regions/bottom-attention/native-bottom-attention.tsx"
+    },
+    {
+      "mod": "MOD__BOTTOM_KEEP_AWAKE_ID",
+      "file": "main.js",
+      "source": "src/ui/regions/bottom-keep-awake/native-bottom-keep-awake.tsx"
+    },
+    {
+      "mod": "MOD__BOTTOM_RESOURCE_MANAGER_ID",
+      "file": "main.js",
+      "source": "src/ui/regions/bottom-resource-manager/native-bottom-resource-manager.tsx"
+    },
+    {
+      "mod": "MOD__BOTTOM_FLOATING_WORKSPACE_ID",
+      "file": "main.js",
+      "source": "src/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace.tsx"
+    },
+    {
+      "mod": "MOD__BOTTOM_WORKSPACE_CLEANUP_ID",
+      "file": "main.js",
+      "source": "src/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup.tsx"
     },
     {
       "mod": "MOD__AGENT_SETTINGS_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts"
+      "source": "src/ui/pages/agent-settings/native-agent-settings.ts"
     },
     {
       "mod": "MOD__FILES_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/file-explorer/native-file-explorer.ts"
+      "source": "src/ui/regions/right-sidebar/file-explorer/native-file-explorer.tsx"
     },
     {
       "mod": "MOD__BOTTOM_STATUS_BAR_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts"
+      "source": "src/ui/regions/bottom-status-bar/native-bottom-status-bar.tsx"
     },
     {
       "mod": "MOD__CHANGES_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/source-control/native-source-control.ts"
+      "source": "src/ui/regions/source-control/native-source-control.tsx"
     },
     {
       "mod": "MOD__HEADER_ID",
       "file": "main.js",
-      "source": "src/declarative-ui/definitions/header/native-tab-bar.ts"
+      "source": "src/ui/regions/header/native-tab-bar.tsx"
+    },
+    {
+      "mod": "MOD__CORE_ID",
+      "file": "main.js",
+      "source": "src/ui/runtime/native-orca.ts"
+    },
+    {
+      "mod": "MOD__DEVTOOLS_ID",
+      "file": "main.js",
+      "source": "src/vite-plus/inject/devtools/native-devtools.tsx"
     }
   ]
 }

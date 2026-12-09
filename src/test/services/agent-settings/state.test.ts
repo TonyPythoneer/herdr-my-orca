@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { AGENT_DEFINITIONS, AGENT_KEYS } from "../../../../src/config/definitions/agent-catalog.js";
+import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/config/definitions/agent-catalog";
 import {
   argsEditable,
   argsFromText,
@@ -9,6 +9,7 @@ import {
   defaultRun,
   draftRun,
   formatArgv,
+  homepageFor,
   isBuiltinAgent,
   parseManagerConfig,
   programsUpdate,
@@ -23,7 +24,7 @@ import {
   type RunDraft,
   type RunRead,
   type RunWrite,
-} from "../../../../src/services/agent-settings/state.ts";
+} from "@/stores/agent/state";
 
 function configOf(result: ManagerParse): ManagerConfig {
   assert.ok(!("error" in result));
@@ -302,4 +303,36 @@ test("inventory snapshot parses once and preserves single-read validation", () =
   } finally {
     JSON.parse = original;
   }
+});
+
+test("empty arguments, NUL characters and non-object files are rejected", () => {
+  assert.equal(formatArgv(undefined), "");
+  assert.equal(argsToText(undefined), "");
+  assert.deepEqual(validateExecutable("claude\0x"), {
+    error: "The executable cannot contain a NUL character.",
+  });
+  assert.deepEqual(validateDraft("claude", "arg\0"), {
+    error: "An argument cannot contain a NUL character.",
+  });
+  assert.match(String((parseManagerConfig("5") as { error: string }).error), /JSON object/);
+  assert.match(String((readRunOverride("[]", "claude") as { error: string }).error), /JSON object/);
+  assert.deepEqual(readRunOverride("{}", "claude"), { run: null, entry: null });
+  assert.match(
+    String((parseManagerConfig('{"herdrEnv":"yes"}') as { error: string }).error),
+    /herdrEnv/,
+  );
+  assert.equal(homepageFor("not-an-agent"), null);
+  assert.equal(typeof homepageFor("claude"), "string");
+});
+
+test("serialized permissions order their overrides by key", () => {
+  const text = serializeManagerConfig(
+    new Set(["codex", "claude"]),
+    { default: "own", overrides: { codex: "ask", claude: "full-access" } },
+    false,
+  );
+  const parsed = JSON.parse(text);
+  assert.deepEqual(Object.keys(parsed.permissions.overrides), ["claude", "codex"]);
+  assert.deepEqual(parsed.disabled, ["claude", "codex"]);
+  assert.equal(parsed.herdrEnv, false);
 });

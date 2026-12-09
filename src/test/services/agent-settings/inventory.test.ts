@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import {
-  applyFreshInstalled,
-  splitInventory,
-} from "../../../../src/services/agent-settings/inventory.ts";
+import { applyFreshInstalled, splitInventory } from "@/stores/agent/inventory";
 
 const AGENTS = [
   { key: "claude", installed: true },

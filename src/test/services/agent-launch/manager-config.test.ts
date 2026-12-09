@@ -5,11 +5,11 @@ import {
   readManagerSettings,
   withHerdrEnvArgv,
   withLocalProgramRuns,
-} from "../../../../src/services/agent-launch/manager-config.js";
+} from "@/services/agent/manager-config";
 
 const env = vi.hoisted(() => ({ files: new Map<string, string>() }));
 
-vi.mock("herdr", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home",
   readTextFile: async (path: string) => {
     const text = env.files.get(path);

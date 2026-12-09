@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { isCoreRole } from "@/config/definitions/core-mod-roles";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
-import * as modIds from "../../../../src/config/definitions/mod-ids.js";
-import { MAIN_LAYOUT } from "../../../../src/config/layouts/main.js";
+import * as modIds from "@/config/definitions/mod-ids";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
 
 const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
 
@@ -15,8 +16,13 @@ const deployedMods = (): string[] =>
     )
     .map((entry) => entry.name);
 
-test("every mod id constant names a deployed mod manifest and every deployed mod has one", () => {
-  assert.deepEqual(Object.values(modIds).sort(), deployedMods().sort());
+test("every physical mod id constant has exactly one deployed mod manifest", () => {
+  assert.deepEqual(
+    Object.values(modIds)
+      .filter((id) => !isCoreRole(id))
+      .sort(),
+    deployedMods().sort(),
+  );
 });
 
 test(`every mod referenced by layouts/${APP_PREFIX}.json has a constant`, () => {

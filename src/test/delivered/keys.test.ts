@@ -1,7 +1,7 @@
-import { APP_NAME, APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
+import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 
 const keys = JSON.parse(String(staticConfigFiles().get("keys.json"))) as Record<
   string,
@@ -26,10 +26,10 @@ test(`pane focus uses the ${APP_NAME} chords`, () => {
 });
 
 test("right-sidebar view shortcuts reveal through the panel bridge", () => {
-  assert.equal(layoutKeys["cmd-shift-e"], `${APP_PREFIX}-right-sidebar-header.files`);
-  assert.equal(layoutKeys["cmd-shift-f"], `${APP_PREFIX}-right-sidebar-header.search`);
-  assert.equal(layoutKeys["cmd-shift-g"], `${APP_PREFIX}-right-sidebar-header.changes`);
-  assert.equal(layoutKeys["cmd-shift-i"], `${APP_PREFIX}-right-sidebar-header.ports`);
+  assert.equal(layoutKeys["cmd-shift-e"], `${APP_PREFIX}.right-sidebar-header--files`);
+  assert.equal(layoutKeys["cmd-shift-f"], `${APP_PREFIX}.right-sidebar-header--search`);
+  assert.equal(layoutKeys["cmd-shift-g"], `${APP_PREFIX}.right-sidebar-header--changes`);
+  assert.equal(layoutKeys["cmd-shift-i"], `${APP_PREFIX}.right-sidebar-header--ports`);
 });
 
 test("no chord is bound twice inside one scope", () => {

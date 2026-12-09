@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { validateConfig } from "./check-config-core.js";
+import { validateConfig } from "@/vite-plus/tasks/check/check-config-core";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 export const result = validateConfig(root);

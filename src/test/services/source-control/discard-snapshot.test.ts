@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -18,7 +18,7 @@ import {
   assertDiscardUnchanged,
   discardSnapshot,
   type SnapshotExec,
-} from "../../../../src/services/source-control/discard-snapshot.js";
+} from "@/services/source-control/discard-snapshot";
 
 const runExec: SnapshotExec = (cmd, args, opts) =>
   new Promise((resolve) =>

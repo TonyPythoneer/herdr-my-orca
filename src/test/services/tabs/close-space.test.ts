@@ -1,7 +1,7 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { closeRows } from "../../../../src/services/tabs/close-space.js";
+import { closeRows } from "@/services/tabs/close-space";
 
 it("one space closes with confirmed, which the host requires", () => {
   assert.deepEqual(closeRows(["w1"]), [

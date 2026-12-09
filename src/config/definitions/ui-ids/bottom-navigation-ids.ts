@@ -1,4 +1,10 @@
 export const BOTTOM_NAVIGATION__AGENTS_BUTTON_ID = "bottom-navigation--agents-button";
+export const BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID = "bottom-navigation--agents-tooltip";
 export const BOTTOM_NAVIGATION__HELP_BUTTON_ID = "bottom-navigation--help-button";
+export const BOTTOM_NAVIGATION__HELP_TOOLTIP_ID = "bottom-navigation--help-tooltip";
 export const BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID = "bottom-navigation--settings-button";
+export const BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID = "bottom-navigation--settings-tooltip";
+export const BOTTOM_NAVIGATION__STATS_BUTTON_ID = "bottom-navigation--stats-button";
+export const BOTTOM_NAVIGATION__STATS_TOOLTIP_ID = "bottom-navigation--stats-tooltip";
 export const BOTTOM_NAVIGATION__TASKS_BUTTON_ID = "bottom-navigation--tasks-button";
+export const BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID = "bottom-navigation--tasks-tooltip";

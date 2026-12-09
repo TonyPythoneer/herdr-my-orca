@@ -1,4 +1,4 @@
-import type { AgentConfigWorld } from "./agent-config-runtime.js";
+import type { AgentConfigWorld } from "@/test/support/agent-config-runtime";
 
 const NOW = Date.now();
 const STALE = 1;

@@ -10,11 +10,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import type { BuildEntry } from "./build-manifests.js";
+import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 
 export type DeliveryInputs = {
   entries: readonly BuildEntry[];
-  assets: ReadonlyMap<string, string>;
+  assets: ReadonlyMap<string, string | Buffer>;
   generated: ReadonlyMap<string, Buffer>;
 };
 
@@ -25,7 +25,7 @@ export type CandidateVerifier = (
   installFiles: readonly string[],
 ) => Promise<void>;
 
-function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
+export function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
   const files = [...entries.map(({ output }) => output), ...assets.keys(), ...generated.keys()];
   const seen = new Set<string>();
   for (const file of files) {
@@ -52,6 +52,11 @@ function writeCandidate(
     });
   for (const [output, source] of assets)
     place(output, (target) => {
+      if (Buffer.isBuffer(source)) {
+        writeFileSync(target, source);
+        chmodSync(target, 0o644);
+        return;
+      }
       const stat = lstatSync(source);
       assert.ok(stat.isFile(), `not a regular file: ${output}`);
       copyFileSync(source, target);

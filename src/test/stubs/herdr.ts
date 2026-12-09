@@ -1,4 +1,8 @@
-type HostExec = (command: string, args?: string[]) => Promise<{ code: number }>;
+type HostExec = (
+  command: string,
+  args?: string[],
+  options?: { cwd?: string; on?: string | null; timeout?: number },
+) => Promise<{ code: number; stdout?: string; stderr?: string }>;
 type TestGlobal = typeof globalThis & {
   __herdrChecking?: () => boolean;
   __herdrExec?: HostExec;
@@ -10,6 +14,7 @@ type TestGlobal = typeof globalThis & {
   __herdrReadTextFile?: (path: string) => Promise<string | null>;
   __herdrWriteTextFile?: (path: string, text: string, expected?: string | null) => Promise<null>;
   __herdrSpaces?: () => unknown[];
+  __herdrFocused?: () => { space: string; cwd: string | null } | null;
   __herdrSettings?: () => Record<string, unknown>;
   __herdrPanes?: () => Array<{ tab?: string | null; cwd?: string | null }>;
   __herdrOpenOverlay?: (spec: unknown) => string;
@@ -18,8 +23,9 @@ type TestGlobal = typeof globalThis & {
   __herdrRun?: (...args: unknown[]) => void;
   __herdrWindow?: () => { platform: "linux" | "macos" | "windows" } | null;
   __herdrNextCommand?: () => Promise<string>;
+  __herdrWatchFolder?: (path: string) => Promise<string[]>;
 };
-import { agentConfigRuntime } from "../support/agent-config-runtime.js";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
 
 const runtime = () => agentConfigRuntime();
 const clean = (value: unknown): unknown =>
@@ -53,9 +59,11 @@ export function checking(): boolean {
 export async function exec(
   command: string,
   args: string[] = [],
+  options?: { cwd?: string; on?: string | null; timeout?: number },
 ): Promise<{ code: number; stdout?: string }> {
   const state = runtime();
-  if (!state) return (globalThis as TestGlobal).__herdrExec?.(command, args) ?? { code: 0 };
+  if (!state)
+    return (globalThis as TestGlobal).__herdrExec?.(command, args, options) ?? { code: 0 };
   state.log.push([
     "exec",
     command,
@@ -141,6 +149,12 @@ export function window(): { platform: "linux" | "macos" | "windows" } | null {
   return (globalThis as TestGlobal).__herdrWindow?.() ?? { platform: "linux" };
 }
 
+export function watchFolder(path: string): Promise<string[]> & { cancel(): void } {
+  const changes =
+    (globalThis as TestGlobal).__herdrWatchFolder?.(path) ?? new Promise<string[]>(() => {});
+  return Object.assign(changes, { cancel: () => undefined });
+}
+
 export function nextCommand(): Promise<string> {
   return (globalThis as TestGlobal).__herdrNextCommand?.() ?? new Promise(() => {});
 }
@@ -182,4 +196,8 @@ export function spaces(): Array<{
     : (((globalThis as TestGlobal).__herdrSpaces?.() ?? []) as unknown as ReturnType<
         typeof spaces
       >);
+}
+
+export function focused(): { space: string; cwd: string | null } | null {
+  return (globalThis as TestGlobal).__herdrFocused?.() ?? null;
 }

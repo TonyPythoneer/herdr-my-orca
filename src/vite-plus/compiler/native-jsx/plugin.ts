@@ -1,0 +1,97 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite-plus";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import { COMPONENT_EXCLUDED_PREFIXES } from "@/vite-plus/config/instrumentation";
+import {
+  compileNativeJsx,
+  type NativeJsxDiagnostic,
+} from "@/vite-plus/compiler/native-jsx/compile";
+
+export type NativeJsxPluginOptions = { root: string; profile: BuildProfile };
+
+const LAYOUT_PATHS = ["src/app.tsx"];
+const LAYOUT_PREFIXES = ["src/config/layouts/"];
+
+let arityCache: ReadonlyMap<string, number> | undefined;
+
+function methodArity(): ReadonlyMap<string, number> {
+  if (!arityCache) {
+    const file = fileURLToPath(new URL("./method-arity.json", import.meta.url));
+    const entries = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>;
+    arityCache = new Map(Object.entries(entries));
+  }
+  return arityCache;
+}
+
+function sourcePath(id: string): string {
+  const query = id.search(/[?#]/);
+  return query === -1 ? id : id.slice(0, query);
+}
+
+function nativeSourcePath(root: string, id: string): string | null {
+  const file = sourcePath(id);
+  const path = (isAbsolute(file) ? relative(root, file) : file).split(sep).join("/");
+  if (!path.startsWith("src/") || !path.endsWith(".tsx")) return null;
+  return path;
+}
+
+function observedProfile(path: string, profile: BuildProfile): BuildProfile {
+  return COMPONENT_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix))
+    ? "production"
+    : profile;
+}
+
+function isLayoutPath(path: string): boolean {
+  return LAYOUT_PATHS.includes(path) || LAYOUT_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+function diagnosticsFile(root: string, profile: BuildProfile): string {
+  const base = profile === "production" ? ".vite" : `.vite/${profile}`;
+  return join(root, base, "native-jsx-diagnostics.json");
+}
+
+function diagnosticKey(diagnostic: NativeJsxDiagnostic): string {
+  return [
+    diagnostic.rule,
+    diagnostic.file,
+    diagnostic.line,
+    diagnostic.column,
+    diagnostic.message,
+  ].join("\u0000");
+}
+
+export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOptions): Plugin {
+  const collected = new Map<string, NativeJsxDiagnostic>();
+  return {
+    name: "orca:native-jsx",
+    enforce: "pre",
+    buildStart() {
+      collected.clear();
+    },
+    buildEnd() {
+      const file = diagnosticsFile(root, profile);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify([...collected.values()], null, 2)}\n`);
+    },
+    transform: {
+      filter: { id: /\.tsx(?:[?#].*)?$/ },
+      handler(code, id) {
+        const path = nativeSourcePath(root, id);
+        if (!path) return null;
+        const result = compileNativeJsx(code, path, {
+          profile: observedProfile(path, profile),
+          layout: isLayoutPath(path),
+          arity: methodArity(),
+        });
+        const spread = result.diagnostics.find((diagnostic) => diagnostic.rule === "spread");
+        if (spread) return this.error(spread.message);
+        for (const diagnostic of result.diagnostics)
+          collected.set(diagnosticKey(diagnostic), diagnostic);
+        if (result.code === code) return null;
+        return { code: result.code, map: result.map };
+      },
+    },
+  };
+}

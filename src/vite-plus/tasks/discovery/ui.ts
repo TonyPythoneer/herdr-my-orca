@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readCoreRole } from "@/config/definitions/core-mod-roles";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Component, Indexed } from "../../../types/herdr/ui-tooling";
+import type { Component, Indexed } from "@/types/herdr/ui-tooling";
 import {
   buildIndex,
   findEntity,
@@ -16,8 +17,13 @@ import {
   type DeclarationLink,
   type LinkedIndex,
   type UiIdDeclaration,
-} from "./ui-index";
-import { readConfigIndex, findConfig, auditConfig } from "./config-index";
+} from "@/vite-plus/tasks/discovery/ui-index";
+import { readConfigIndex, findConfig, auditConfig } from "@/vite-plus/tasks/discovery/config-index";
+import {
+  formatRecordingReport,
+  linkRecordingSources,
+  recordingReport,
+} from "@/vite-plus/tasks/discovery/recording-report";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -39,6 +45,9 @@ const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
     config where <name>    exact config name with source location
     config audit           report config naming/category violations
     config validate        fail on detected config naming/category violations
+    recording <path>       report a matching local debug/profiling recording
+      [--kind view.render] [--role <mod-id>] [--symbol <src/file.tsx#Lx:Cy>]
+      [--action <src/file.ts#function>] [--trace <trace-id>] [--json]
 `;
 
 export function parseArgs(argv: string[]): Flags {
@@ -90,25 +99,12 @@ export function componentLine(item: Component): string {
   return bits.join("  ");
 }
 
-const CANONICAL_SOURCE_DIRS = [
-  "src/declarative-ui",
-  "src/composables",
-  "src/services",
-  "src/config",
-];
-
-function canonicalSourceFiles(root: string): string[] {
-  return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
-    readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
-      .filter((entry) => entry.endsWith(".ts"))
-      .map((entry) => `${dir}/${entry}`),
-  );
-}
-
 export function knownSources(indexed: Indexed): string[] {
   const modFiles = Object.values(indexed.mods).flatMap((mod) => mod.files ?? []);
   const sharedSources = indexed.shared.map((helper: { source: string }) => helper.source);
-  return [...new Set([...canonicalSourceFiles(indexed.root), ...modFiles, ...sharedSources])];
+  return [
+    ...new Set([...Object.keys(indexed.sourceRelations.imports), ...modFiles, ...sharedSources]),
+  ];
 }
 
 export function references(indexed: Indexed, needle: string, limit = 12): string[] {
@@ -146,25 +142,16 @@ function sourceFileFor(indexed: Indexed, term: string): string | undefined {
   return undefined;
 }
 
-function sourceClosure(indexed: Indexed, entry: string): Set<string> {
-  const found = new Set<string>();
-  const queue = [entry];
-  while (queue.length) {
-    const file = queue.pop()!;
-    if (found.has(file)) continue;
-    found.add(file);
-    queue.push(...(indexed.sourceRelations.imports[file] ?? []));
-  }
-  return found;
-}
-
 export function sourceImpact(indexed: Indexed, term: string) {
   const file = sourceFileFor(indexed, term);
   if (!file) return null;
-  const closure = sourceClosure(indexed, file);
-  const configFiles = [...closure].filter((path) => path.startsWith("src/config/"));
+  const configFiles = (indexed.sourceRelations.imports[file] ?? []).filter((path) =>
+    path.startsWith("src/config/"),
+  );
+  const source = readFileSync(join(indexed.root, file), "utf8");
   const configs = readConfigIndex(indexed.root)
     .filter((entry) => configFiles.includes(entry.file))
+    .filter((entry) => new RegExp(`\\b${entry.name}\\b`).test(source))
     .map((entry) => `${entry.name} (${entry.file}:${entry.line})`);
   const components = indexed.components.filter((item) => item.file === file);
   return {
@@ -332,10 +319,10 @@ export function cmdWhere(indexed: LinkedIndex, flags: Flags): void {
 }
 
 function mirroredTests(indexed: LinkedIndex, hit: { file?: string; mod?: string }) {
-  const directory = `src/test/${hit.file!.replace(/^src\//, "").replace(/\/[^/]+$/, "")}/`;
-  const mod = hit.mod && hit.mod !== "shared" ? indexed.mods[hit.mod] : undefined;
-  const tests = (mod?.tests ?? []).filter((test) => test.startsWith(directory));
-  return { owner: mod || hit.mod === "shared" ? hit.mod : undefined, tests };
+  return {
+    owner: hit.mod,
+    tests: indexed.sourceRelations.tests[hit.file!] ?? [],
+  };
 }
 
 function identityLines(hit: Found, report: WhereReport): string[] {
@@ -427,10 +414,12 @@ export function cmdOutline(indexed: LinkedIndex, flags: Flags): void {
 export function cmdPages(indexed: Indexed, flags: Flags): void {
   if (flags.json) return emit(indexed.pages, true);
   for (const page of indexed.pages) {
-    const open = page.stack ? `vp run discovery open ${page.node}` : `mod ${page.mod}`;
-    console.log(
-      `${page.layout}  ${String(page.node).padEnd(16)} ${(page.mod ?? "(native)").padEnd(30)} ${open}`,
-    );
+    const role = readCoreRole(page.props);
+    const owner = role ? `${page.mod} / ${role}` : (page.mod ?? "(native)");
+    const open = page.stack
+      ? `vp run discovery open ${page.node}`
+      : `vp run discovery mod ${role ?? page.mod}`;
+    console.log(`${page.layout}  ${String(page.node).padEnd(16)} ${owner.padEnd(42)} ${open}`);
   }
 }
 
@@ -493,12 +482,27 @@ export function cmdConfig(root: string, flags: Flags): void {
   printConfigMatches(entries, operation, terms, flags);
 }
 
+export function cmdRecording(indexed: LinkedIndex, flags: Flags): void {
+  const [path] = flags._ ?? [];
+  if (!path) throw new Error("recording needs a JSON file path");
+  const report = recordingReport(path, indexed.root, {
+    kind: typeof flags.kind === "string" ? flags.kind : undefined,
+    role: typeof flags.role === "string" ? flags.role : undefined,
+    symbol: typeof flags.symbol === "string" ? flags.symbol : undefined,
+    action: typeof flags.action === "string" ? flags.action : undefined,
+    trace: typeof flags.trace === "string" ? flags.trace : undefined,
+  });
+  const linkedReport = linkRecordingSources(indexed, report);
+  emit(flags.json ? linkedReport : formatRecordingReport(linkedReport), Boolean(flags.json));
+}
+
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
   const flags = parseArgs(rest);
   if (!command || command === "help" || command === "--help") return console.log(USAGE);
   if (command === "config") return cmdConfig(ROOT, flags);
   const indexed = await getIndex();
+  if (command === "recording") return cmdRecording(indexed, flags);
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),
     where: () => cmdWhere(indexed, flags),

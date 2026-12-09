@@ -1,18 +1,18 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import type { ExecResult } from "herdr";
+import type { ExecResult } from "@/test/stubs/herdr";
 import {
   displayPushDestination,
   pushConfigured,
   redactPushOutput,
   resolvePushTarget,
   type PushGit,
-} from "../../../../src/services/source-control/push-target.js";
+} from "@/models/source-control/push-target";
 
 const ok = (stdout: string, stderr = ""): ExecResult => ({ code: 0, stdout, stderr });
 const fail = (code: number, stdout = "", stderr = ""): ExecResult => ({ code, stdout, stderr });

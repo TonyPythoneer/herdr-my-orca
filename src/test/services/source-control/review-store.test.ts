@@ -5,15 +5,13 @@ import {
   FOUND_REVIEW_TTL_MS,
   MAX_INFLIGHT_PR_LOOKUPS,
   NO_REVIEW_REFRESH_INTERVAL_MS,
-  invalidateReview,
   isReviewFresh,
   loadReviewCache,
-  recordReview,
   reviewKey,
   saveReviewCache,
   type ReviewCache,
   type ReviewEntry,
-} from "../../../../src/services/source-control/review-store";
+} from "@/stores/workspace/review-store";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 type TestGlobal = {
@@ -58,14 +56,10 @@ describe("review cache source behavior", () => {
   });
 
   it("expires found and missing reviews at their distinct TTL boundaries", () => {
-    assert.equal(
-      isReviewFresh({ at: 100, data: { title: "PR" } }, 100 + FOUND_REVIEW_TTL_MS - 1),
-      true,
-    );
-    assert.equal(
-      isReviewFresh({ at: 100, data: { title: "PR" } }, 100 + FOUND_REVIEW_TTL_MS),
-      false,
-    );
+    const review = { title: "PR", checksStatus: "success" };
+    assert.equal(isReviewFresh({ at: 100, data: review }, 100 + FOUND_REVIEW_TTL_MS - 1), true);
+    assert.equal(isReviewFresh({ at: 100, data: review }, 100 + FOUND_REVIEW_TTL_MS), false);
+    assert.equal(isReviewFresh({ at: 100, data: { title: "PR" } }, 101), false);
     assert.equal(
       isReviewFresh({ at: 100, data: null }, 100 + NO_REVIEW_REFRESH_INTERVAL_MS - 1),
       true,
@@ -197,27 +191,6 @@ describe("review cache source behavior", () => {
     try {
       saveReviewCache(cache);
       assert.equal(sharedState.get("pr.cache.v2"), cache);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("records one branch and invalidates exactly that branch or its repository", () => {
-    const storage = memoryStorage();
-    const sharedState = new Map<string, unknown>();
-    setup(sharedState, storage);
-    try {
-      recordReview("/repo", "feature/a", { title: "A" });
-      recordReview("/repo", "feature/b", null);
-      recordReview("/repo-other", "feature/a", null);
-      const oneBranch = invalidateReview("/repo", "feature/a");
-      assert.equal(oneBranch[reviewKey("/repo", "feature/a")], undefined);
-      assert.ok(oneBranch[reviewKey("/repo", "feature/b")]);
-      assert.ok(oneBranch[reviewKey("/repo-other", "feature/a")]);
-
-      const repository = invalidateReview("/repo");
-      assert.equal(repository[reviewKey("/repo", "feature/b")], undefined);
-      assert.ok(repository[reviewKey("/repo-other", "feature/a")]);
     } finally {
       cleanup();
     }

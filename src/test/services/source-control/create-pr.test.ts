@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { ExecResult } from "herdr";
-import { prepareCreatePr, createPr } from "../../../../src/services/source-control/create-pr.js";
+import type { ExecResult } from "@/test/stubs/herdr";
+import { prepareCreatePr, createPr } from "@/services/source-control/create-pr";
 
 function fixture() {
   const state = {

@@ -3,15 +3,10 @@ import assert from "node:assert/strict";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../support/agent-config-runtime.js";
-import { fakeCx } from "../../support/fake-async-context.js";
-import {
-  avatarFile,
-  avatarUrlFor,
-  ensureAvatar,
-  parseRemote,
-  tint,
-} from "../../../../src/services/projects/project.js";
+} from "@/test/support/agent-config-runtime";
+import { fakeCx } from "@/test/support/fake-async-context";
+import { avatarFile, ensureAvatar } from "@/services/workspace/project-avatar";
+import { avatarUrlFor, parseRemote, tint } from "@/models/project";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
@@ -20,7 +15,7 @@ const host = vi.hoisted(() => ({
   calls: [] as [string, string[]][],
 }));
 
-vi.mock("herdr", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home/app",
   exec: async (command: string, args: string[] = []) => {
     host.calls.push([command, args]);

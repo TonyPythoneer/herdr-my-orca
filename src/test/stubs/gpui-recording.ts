@@ -1,4 +1,4 @@
-import { agentConfigRuntime, type AgentConfigHandler } from "../support/agent-config-runtime.js";
+import { agentConfigRuntime, type AgentConfigHandler } from "@/test/support/agent-config-runtime";
 
 type RecordedNode = { n: string; a: unknown[]; c: unknown[] };
 export type Builder = { __node: RecordedNode; name: string; args: unknown[] } & Record<
@@ -51,5 +51,74 @@ export function recordedElement(name: string, ...args: unknown[]): Builder {
       };
     },
   });
+  builders.set(node, proxy);
   return proxy;
+}
+
+type RecordedCall = [string, unknown[]];
+
+const builders = new WeakMap<RecordedNode, Builder>();
+
+function nodeBuilder(value: unknown): Builder | undefined {
+  return value && typeof value === "object" ? builders.get(value as RecordedNode) : undefined;
+}
+
+function nestedBuilders(value: unknown): Builder[] {
+  const direct = nodeBuilder(value);
+  if (direct) return [direct];
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(nestedBuilders);
+}
+
+export function calls(node: Builder, method: string): unknown[][] {
+  return (node.__node.c as RecordedCall[])
+    .filter(([name]) => name === method)
+    .map(([, args]) => (Array.isArray(args) ? args : [args]));
+}
+
+export function child(
+  node: Builder,
+  predicate: (child: Builder) => boolean,
+  seen: Set<Builder> = new Set(),
+): Builder | undefined {
+  if (seen.has(node)) return undefined;
+  seen.add(node);
+  for (const [, args] of node.__node.c as RecordedCall[]) {
+    for (const candidate of (Array.isArray(args) ? args : [args]).flatMap(nestedBuilders)) {
+      if (predicate(candidate)) return candidate;
+      const found = child(candidate, predicate, seen);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+export function children(node: Builder): Builder[] {
+  return [...calls(node, "child"), ...calls(node, "children")].flatMap(([value]) =>
+    nestedBuilders(value),
+  );
+}
+
+export function hovered(node: Builder): Builder | undefined {
+  const [inner] = calls(node, "hover")[0] ?? [];
+  return nodeBuilder(inner);
+}
+
+export function clickRecorded(
+  node: Builder,
+  event: unknown = {},
+  cx: unknown = { notify: () => undefined },
+): unknown {
+  const id = calls(node, "id")[0]?.[0];
+  const handlers = agentConfigRuntime()?.handlers ?? [];
+  for (let i = handlers.length - 1; i >= 0; i--) {
+    const [name, fn, handlerId] = handlers[i];
+    if (name === "on_click" && handlerId === id) return fn(event, cx);
+  }
+  throw new Error(`No on_click handler for ${String(id)}`);
+}
+
+export function byId(node: Builder, id: string): Builder | undefined {
+  if (calls(node, "id").some(([value]) => value === id)) return node;
+  return child(node, (candidate) => calls(candidate, "id").some(([value]) => value === id));
 }

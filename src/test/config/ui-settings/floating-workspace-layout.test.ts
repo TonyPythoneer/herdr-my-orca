@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../../src/config/ui-settings/floating-workspace-layout.js";
+import * as UI from "@/config/ui-settings/floating-workspace-layout";
 
 it("floating workspace geometry and spacing settings preserve their existing values", () => {
   assert.equal(UI.FLOATING_WORKSPACE__DEFAULT_WIDTH_PX, 920);

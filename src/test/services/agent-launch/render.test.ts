@@ -1,7 +1,7 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { SPECS, defaultValues } from "../../../../src/services/agent-launch/agent-launch.js";
+import { SPECS, defaultValues } from "@/services/agent/agent-launch";
 import {
   agentLaunchOptionsView,
   input,
@@ -9,10 +9,10 @@ import {
   resetHost,
   textOf,
   type AgentLaunchOptionsKey,
-} from "../../declarative-ui/definitions/agent-launch/host.js";
+} from "@/test/ui/overlays/agent-launch-options/host";
 
-vi.mock("gpui-kit", async () => {
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     View: class {},
     div: () => recordedElement("div"),
@@ -20,9 +20,9 @@ vi.mock("gpui-kit", async () => {
     image: (path: string) => recordedElement("image", path),
   };
 });
-vi.mock("gpui-base", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("gpui-base")>();
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-base")>();
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
@@ -159,7 +159,7 @@ test("each popup renders its model controls and settings shortcut", () => {
     const found = { count: 0, icons: [] as string[] };
     stripRobot(recorded, found);
     assert.equal(found.count, 1, name + " has exactly one robot shortcut");
-    assert.ok(found.icons[0]?.includes(`mods/${APP_PREFIX}-assets/bot.svg`), name + " robot icon");
+    assert.ok(found.icons[0]?.includes(`mods/${APP_PREFIX}/assets/bot.svg`), name + " robot icon");
     const text = JSON.stringify(recorded);
     assert.ok(text.includes('"Model"'), name + " renders its model control");
     if (name === "codex, model list open") {

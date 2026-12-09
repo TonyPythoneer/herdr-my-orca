@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { queueSave } from "../../../services/files/save-queue.js";
+import { queueSave } from "@/stores/files/save-queue";
 
 test("autosave and leaving are serialized against the last successful snapshot", async () => {
   const doc = { full: "/file", disk: "original" },

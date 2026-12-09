@@ -9,11 +9,13 @@ import {
   projectWorktreePlan,
   readPair,
   recentOf,
+  workspaceActivityAge,
+  isDiscoveredWorktree,
   sortRows,
   where,
   groupSpaceIds,
   forgetProject,
-} from "../../../../src/services/worktrees/worktree-plan.ts";
+} from "@/services/worktrees/worktree-plan";
 
 it("project sort by name orders project groups by their display name", () => {
   const rows = [
@@ -83,7 +85,7 @@ it("duplicate worktree spaces stay attached to the first row in order", () => {
 });
 
 it("agents are grouped by card while preserving agent order and merged tabs", async () => {
-  const { agentsByRow } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { agentsByRow } = await import("@/services/worktrees/worktree-plan");
   const rows = [
     { w: { tabs: [{ id: "a" }, { id: "a" }] }, also: [{ w: { tabs: [{ id: "b" }] } }] },
     { w: { tabs: [{ id: "c" }] } },
@@ -102,23 +104,8 @@ it("agents are grouped by card while preserving agent order and merged tabs", as
   );
 });
 
-it("other tabs counts tabs without an agent once, across merged spaces", async () => {
-  const { otherTabCount } = await import("../../../../src/services/worktrees/worktree-plan.ts");
-  const row = {
-    w: { tabs: [{ id: "a" }, { id: "b" }, { id: "b" }] },
-    also: [{ w: { tabs: [{ id: "c" }, { id: "d" }] } }],
-  };
-  assert.equal(otherTabCount(row, [{ tab: "a" }, { tab: "a" }, { tab: "d" }]), 2);
-  assert.equal(otherTabCount({ w: {} }, []), 0);
-  const { otherTabs } = await import("../../../../src/services/worktrees/worktree-plan.ts");
-  assert.deepEqual(
-    otherTabs(row, [{ tab: "a" }, { tab: "d" }]).map((t) => t.id),
-    ["b", "c"],
-  );
-});
-
 it("pruning git cache drops only inactive negative entries and preserves projects", async () => {
-  const { pruneGitCache } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { pruneGitCache } = await import("@/services/worktrees/worktree-plan");
   const active = { id: "open", folder: "/open" };
   const cache = {
     [where(active)]: null,
@@ -130,7 +117,7 @@ it("pruning git cache drops only inactive negative entries and preserves project
 });
 
 it("render row planning preserves host, status, fold and repair order", async () => {
-  const { planRenderRows } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("@/services/worktrees/worktree-plan");
   const rows = [
     { w: { machine: null, status: "idle" } },
     { w: { machine: "remote", status: "working" } },
@@ -157,8 +144,31 @@ it("render row planning preserves host, status, fold and repair order", async ()
   );
 });
 
+it("pull-request grouping orders rows by review state", async () => {
+  const { planRenderRows } = await import("@/services/worktrees/worktree-plan");
+  const rows = [
+    { w: {}, g: { pr: { state: "merged" } } },
+    { w: {}, g: { pr: { state: "open" } } },
+    { w: {} },
+    { w: {}, g: { pr: { state: "draft" } } },
+    { w: {}, g: { pr: { state: "closed" } } },
+  ];
+  assert.deepEqual(planRenderRows(rows, "pr-status", new Set(), new Set()), [
+    { kind: "status", label: "Open", count: 1 },
+    { kind: "row", index: 1, position: 0 },
+    { kind: "status", label: "Draft", count: 1 },
+    { kind: "row", index: 3, position: 0 },
+    { kind: "status", label: "Merged", count: 1 },
+    { kind: "row", index: 0, position: 0 },
+    { kind: "status", label: "Closed", count: 1 },
+    { kind: "row", index: 4, position: 0 },
+    { kind: "status", label: "No pull request", count: 1 },
+    { kind: "row", index: 2, position: 0 },
+  ]);
+});
+
 it("a listed repair entry without a usable repair state does not hide its rows", async () => {
-  const { planRenderRows } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("@/services/worktrees/worktree-plan");
   const rows = [{ w: { machine: "remote", status: "idle" } }];
   assert.deepEqual(planRenderRows(rows, "repo", new Set(["remote"]), new Set(), new Set()), [
     { kind: "host", machine: "remote", count: 1 },
@@ -167,7 +177,7 @@ it("a listed repair entry without a usable repair state does not hide its rows",
 });
 
 it("render descriptors use current row positions after a same-shape reorder", async () => {
-  const { planRenderRows } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { planRenderRows } = await import("@/services/worktrees/worktree-plan");
   const first = [{ w: { id: "a", status: "idle" } }, { w: { id: "b", status: "idle" } }];
   const descriptors = planRenderRows(first, "repo", new Set(), new Set());
   const reordered = [first[1], first[0]];
@@ -178,7 +188,7 @@ it("render descriptors use current row positions after a same-shape reorder", as
 });
 
 it("active review keys cover each visible local branch once", async () => {
-  const { activeReviewKeys } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { activeReviewKeys } = await import("@/services/worktrees/worktree-plan");
   const repo = JSON.stringify([null, "/repo/.git"]);
   const rows = [
     { w: {}, g: { repo, branch: "main" } },
@@ -191,7 +201,7 @@ it("active review keys cover each visible local branch once", async () => {
 });
 
 it("catalog pruning preserves unopened and disconnected projects across restart", async () => {
-  const { pruneGitCache } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const { pruneGitCache } = await import("@/services/worktrees/worktree-plan");
   const local = { folder: "/local" };
   const remote = { machine: "offline", folder: "/remote/linked" };
   const git = Object.fromEntries(
@@ -622,4 +632,111 @@ it("group action promotes deduplication without losing order across the threshol
     ],
   };
   assert.deepEqual(groupSpaceIds(group, ids), ids);
+});
+
+it.each([
+  { elapsed: 0, expected: "now" },
+  { elapsed: 46 * 60_000, expected: "46m" },
+  { elapsed: 3 * 3_600_000, expected: "3h" },
+  { elapsed: 20 * 86_400_000, expected: "20d" },
+])(
+  "shows the age of the latest grouped workspace activity as $expected",
+  ({ elapsed, expected }) => {
+    const latest = 2_000_000_000_000;
+    const rows = [
+      { id: "root", tabs: [{ id: "first", changed_at: latest - 86_400_000 }] },
+      { id: "linked", tabs: [{ id: "second", changed_at: latest }] },
+    ];
+    assert.equal(workspaceActivityAge(rows, latest + elapsed), expected);
+    assert.equal(workspaceActivityAge([{ id: "new" }], latest), "");
+  },
+);
+
+it("counts only unopened linked checkouts as discovered worktrees", () => {
+  const w = { id: "a" };
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: true }, unopened: true }), true);
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: false }, unopened: true }), false);
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: true } }), false);
+});
+
+it("worktree rows sort by recent activity and group name", () => {
+  const rows = [
+    {
+      w: { id: "a", name: "Zed", status: "blocked", tabs: [{ changed_at: 1 }] },
+      g: { repo: "r", name: "Zed", linked: true },
+    },
+    {
+      w: { id: "b", name: "Alpha", status: "done", tabs: [{ changed_at: 9 }] },
+      g: { repo: "r", name: "Alpha", linked: true },
+    },
+    { w: { id: "c", name: "Manual", tabs: [{ id: "tab" }] }, g: null },
+  ];
+
+  assert.deepEqual(
+    sortRows(rows, "recent").map((row) => row.w.id),
+    ["b", "a", "c"],
+  );
+  assert.deepEqual(
+    sortRows(rows, "repo").map((row) => row.w.id),
+    ["c", "b", "a"],
+  );
+  assert.deepEqual(
+    sortRows(rows, "name").map((row) => row.w.id),
+    ["b", "c", "a"],
+  );
+  assert.equal(sortRows(rows, undefined), rows);
+  assert.equal(sortRows(rows, "manual"), rows);
+  assert.equal(sortRows(rows, "unknown"), rows);
+});
+
+it("worktree plan helpers tolerate missing paths and tabs", () => {
+  assert.equal(base(5), "");
+  assert.equal(base(""), "");
+  assert.equal(base("/repo/work/"), "work");
+  assert.equal(where(null), "[null,null]");
+  assert.equal(where(undefined), "[null,null]");
+  assert.deepEqual(readPair("1"), []);
+  assert.deepEqual(readPair("{"), []);
+  assert.deepEqual(readPair('["a"]'), ["a"]);
+  assert.equal(recentOf({ w: { id: "a", tabs: [{ id: "t" }] }, g: null }), 0);
+  assert.equal(
+    recentOf({ w: { id: "a", tabs: [{ changed_at: 4 }, { changed_at: 7 }] }, g: null }),
+    7,
+  );
+});
+
+it("group ids dedupe rows once the group grows past a page", () => {
+  const ids = Array.from({ length: 40 }, (_, index) => `w${index}`);
+  const group = {
+    rows: ids.map((id) => ({ w: { id }, also: [] })),
+  };
+  assert.deepEqual(groupSpaceIds(group, ids), ids);
+  assert.deepEqual(groupSpaceIds(null, ids), []);
+  assert.deepEqual(
+    groupSpaceIds({ rows: [{ w: { id: "a" } }, { also: [{ w: { id: "a" } }] }] }, ["a"]),
+    ["a"],
+  );
+});
+
+it("forgetting a project removes only live-matched cache entries", () => {
+  const cache: Record<string, { repo: string } | null> = {
+    a: { repo: "r1" },
+    b: { repo: "r1" },
+    c: { repo: "r2" },
+  };
+  assert.equal(forgetProject(cache, null), 0);
+  assert.equal(forgetProject(cache, "r1", ["a"]), 1);
+  assert.deepEqual(Object.keys(cache), ["a", "c"]);
+});
+
+it("other tabs lists tabs without an agent once, across merged spaces", async () => {
+  const { otherTabs } = await import("@/services/worktrees/worktree-plan");
+  const row = {
+    w: { tabs: [{ id: "a" }, { id: "b" }, { id: "b" }] },
+    also: [{ w: { tabs: [{ id: "c" }, { id: "d" }] } }],
+  };
+  assert.deepEqual(
+    otherTabs(row, [{ tab: "a" }, { tab: "d" }]).map((t) => t.id),
+    ["b", "c"],
+  );
 });

@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as worktreePlan from "../../../src/services/worktrees/worktree-plan";
+import * as worktreePlan from "@/services/worktrees/worktree-plan";
 
 type ProjectionInput = NonNullable<Parameters<typeof worktreePlan.projectWorktreePlan>[0]>;
 type Workspace = NonNullable<ProjectionInput["spaces"]>[number];

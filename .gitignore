@@ -6,16 +6,15 @@ jsconfig.json
 .agents/worktrees/
 .worktrees/
 .DS_Store
-artifacts
 /dist/
 /.vite/
+
+# Skill-generated working files; never track them
+/.superpowers/
+/docs/superpowers/
 
 # Unified Vite+ toolchain and isolated build candidates
 /node_modules/
 
 # Vitest coverage output (CI uploads json-summary as an artifact)
 /coverage/
-
-# Python bytecode caches
-__pycache__/
-*.pyc

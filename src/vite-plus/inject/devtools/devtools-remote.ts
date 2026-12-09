@@ -1,0 +1,237 @@
+import { run } from "herdr";
+import type { ComponentTreeSnapshot } from "@/vite-plus/inject/observability/component-tree";
+import type { ConsoleEntry } from "@/vite-plus/inject/observability/console-capture";
+import {
+  getObservationRecording,
+  type ObservationRecordingSnapshot,
+} from "@/vite-plus/inject/observability/recorder";
+import type {
+  DevtoolsActions,
+  DevtoolsCollector,
+  DevtoolsPick,
+  DevtoolsSource,
+} from "@/vite-plus/inject/devtools/native-devtools";
+import {
+  ACTION_HISTORY,
+  actionsOf,
+  BRIDGE_FOLDER,
+  BRIDGE_TICK_MS,
+  bridgeEvery,
+  DEVTOOLS_HOME_SUFFIX,
+  fieldOf,
+  highestSeq,
+  jsonWriter,
+  readJson,
+  reportError,
+  timestampOf,
+  watchFolderLoop,
+  type BridgeAction,
+} from "@/vite-plus/inject/devtools/devtools-bridge";
+
+type BridgeTree = Readonly<{ tree: ComponentTreeSnapshot; pick?: DevtoolsPick }>;
+
+export function pickTracker() {
+  let seen: number | undefined;
+  let pending: DevtoolsPick | undefined;
+  return {
+    update(pick: DevtoolsPick | undefined): void {
+      const seq = pick?.seq ?? 0;
+      if (seen === undefined) seen = seq;
+      else if (pick && seq > seen) {
+        seen = seq;
+        pending = pick;
+      }
+    },
+    apply(tree: ComponentTreeSnapshot): ComponentTreeSnapshot {
+      if (!pending) return tree;
+      return {
+        ...tree,
+        picker: { ...tree.picker, candidates: [{ reference: pending.reference, pinned: true }] },
+      };
+    },
+    consume(): void {
+      pending = undefined;
+    },
+  };
+}
+
+type BridgeExtras = Readonly<{
+  console: readonly ConsoleEntry[];
+  recording: ObservationRecordingSnapshot;
+  layout: unknown;
+}>;
+
+export type RemoteDevtools = Readonly<{
+  collector: DevtoolsCollector;
+  actions: DevtoolsActions;
+  source: DevtoolsSource;
+}>;
+
+const EMPTY_TREE: ComponentTreeSnapshot = Object.freeze({
+  revision: 0,
+  views: Object.freeze([]),
+  droppedViews: 0,
+  picker: Object.freeze({ enabled: false, candidates: Object.freeze([]), droppedCandidates: 0 }),
+});
+
+let started: RemoteDevtools | undefined;
+
+export function isRemoteDevtools(input: unknown): boolean {
+  return fieldOf(input, "remote") === true;
+}
+
+export function connectRemoteDevtools(home: string): RemoteDevtools {
+  started ??= startRemoteDevtools(home);
+  return started;
+}
+
+function createActionSender(
+  actionsPath: string,
+): (name: string, args: readonly unknown[]) => Promise<void> {
+  const writeActions = jsonWriter(actionsPath);
+  let history: BridgeAction[] = [];
+  let seq = 0;
+  const ready = readJson(actionsPath).then((value) => {
+    history = actionsOf(value).slice(-ACTION_HISTORY);
+    seq = highestSeq(history);
+  });
+  return (name, args) =>
+    ready
+      .then(() => {
+        seq += 1;
+        history = [...history, { seq, name, args }].slice(-ACTION_HISTORY);
+        return writeActions(() => history);
+      })
+      .catch(reportError("Orca DevTools action"));
+}
+
+function remoteActions(
+  send: (name: string, args: readonly unknown[]) => Promise<void>,
+): DevtoolsActions {
+  return {
+    setOverride: (target, key, value) => void send("setOverride", [target, key, value]),
+    clearOverrides: () => void send("clearOverrides", []),
+    highlight: (reference) => void send("highlight", [reference]),
+    clearHighlights: () => void send("clearHighlights", []),
+    refreshTargets: () => {
+      void send("refreshTargets", []);
+      return 0;
+    },
+    rescueStuckViews: () => 0,
+    clearPickHighlight: () => void send("clearPickHighlight", []),
+    outlineLayout: (layoutId) => void send("outlineLayout", [layoutId]),
+    warmupMs: () => 0,
+  };
+}
+
+function startBridgeLoops(bridge: string, readSnapshot: () => Promise<void>): void {
+  const writeStatus = jsonWriter(`${bridge}/devtools.json`);
+  bridgeEvery(BRIDGE_TICK_MS, () => {
+    writeStatus(() => ({ at: Date.now() })).catch(reportError("Orca DevTools status"));
+    readJson(`${bridge}/main.json`)
+      .then((value) => {
+        if (fieldOf(value, "open") === false) run("app.quit");
+      })
+      .catch(reportError("Orca DevTools main check"));
+  });
+  watchFolderLoop(bridge, readSnapshot);
+}
+
+function mainHome(home: string): string {
+  return home.endsWith(DEVTOOLS_HOME_SUFFIX) ? home.slice(0, -DEVTOOLS_HOME_SUFFIX.length) : home;
+}
+
+function listenerSet() {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    notify(): void {
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+function remoteSource(
+  send: (name: string, args: readonly unknown[]) => Promise<void>,
+  subscribe: (listener: () => void) => () => void,
+  read: Readonly<{
+    consoleEntries(): readonly ConsoleEntry[];
+    recording(): ObservationRecordingSnapshot | undefined;
+    layout(): unknown;
+  }>,
+): DevtoolsSource {
+  return {
+    consoleEntries: read.consoleEntries,
+    subscribeConsole: subscribe,
+    recording: () => read.recording() ?? getObservationRecording(),
+    subscribeRecording: subscribe,
+    layout: read.layout,
+    layoutOutlines: false,
+    close: () => void send("closed", []).then(() => run("app.quit")),
+  };
+}
+
+function startRemoteDevtools(home: string): RemoteDevtools {
+  const bridge = `${mainHome(home)}/${BRIDGE_FOLDER}`;
+  const send = createActionSender(`${bridge}/actions.json`);
+  const { subscribe, notify } = listenerSet();
+  let tree = EMPTY_TREE;
+  let shown = EMPTY_TREE;
+  const picks = pickTracker();
+  let consoleEntries: readonly ConsoleEntry[] = [];
+  let recording: ObservationRecordingSnapshot | undefined;
+  let layoutValue: unknown;
+  let lastStamp = "";
+
+  async function readSnapshot(): Promise<void> {
+    const [treeValue, extrasValue] = await Promise.all([
+      readJson(`${bridge}/tree.json`),
+      readJson(`${bridge}/extras.json`),
+    ]);
+    const stamp = `${timestampOf(treeValue)}:${timestampOf(extrasValue)}`;
+    if (stamp === lastStamp) return;
+    lastStamp = stamp;
+    if (typeof treeValue === "object" && treeValue !== null) {
+      tree = (treeValue as BridgeTree).tree ?? tree;
+      picks.update((treeValue as BridgeTree).pick);
+    }
+    shown = picks.apply(tree);
+    if (typeof extrasValue === "object" && extrasValue !== null) {
+      const extras = extrasValue as BridgeExtras;
+      consoleEntries = extras.console ?? consoleEntries;
+      recording = extras.recording ?? recording;
+      layoutValue = extras.layout ?? layoutValue;
+    }
+    notify();
+  }
+
+  const collector: DevtoolsCollector = {
+    snapshot: () => shown,
+    subscribe,
+    setPicking: (enabled) => {
+      if (!enabled) {
+        picks.consume();
+        shown = tree;
+      }
+      void send("setPicking", [enabled]);
+    },
+    setRecording: (enabled) => void send("setRecording", [enabled]),
+  };
+
+  const actions = remoteActions(send);
+
+  const source = remoteSource(send, subscribe, {
+    consoleEntries: () => consoleEntries,
+    recording: () => recording,
+    layout: () => layoutValue,
+  });
+
+  startBridgeLoops(bridge, readSnapshot);
+  void readSnapshot();
+  return { collector, actions, source };
+}

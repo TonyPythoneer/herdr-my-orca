@@ -1,4 +1,4 @@
-import { FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
+import { FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "@/config/definitions/freebuff";
 
 export type UnofficialApp = { key: string; name: string };
 

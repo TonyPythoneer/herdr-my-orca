@@ -6,7 +6,7 @@ import {
   saveRemoteLiteLLMSettings,
   setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
-} from "../../../../src/services/agent-settings/litellm.ts";
+} from "@/apis/providers/litellm";
 
 type Exec = (
   command: string,
@@ -242,4 +242,138 @@ test("quickstart status and address come from the CLI and its folder, never from
     calls.some((call) => call.args.some((arg) => arg.includes("sk-quick") && !arg.startsWith("/"))),
     false,
   );
+});
+
+test("a missing private directory fails closed before any request", async () => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "mktemp") return { code: 1, stdout: "", stderr: "nope" };
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, "Could not prepare a private LiteLLM directory.");
+  assert.equal(
+    calls.some((call) => call.command === "curl"),
+    false,
+  );
+});
+
+test("a thrown curl is reported as a connection error and the directory is removed", async () => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "mktemp") return ok("/home/.litellm-check.1\n");
+    if (command === "curl") throw new Error("offline");
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  globals.__herdrWriteTextFile = async (path, text) => {
+    files.set(path, text);
+    return null;
+  };
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, "Could not connect to LiteLLM. Check the host and network.");
+  assert.ok(
+    calls.some((call) => call.command === "rm" && call.args[1] === "/home/.litellm-check.1"),
+  );
+});
+
+const CONNECTION_ERROR = "Could not connect to LiteLLM. Check the host and network.";
+
+test.for([
+  ["a missing host", undefined, /Enter a valid LiteLLM API host\.$/],
+  ["a malformed host", "not a url", /Enter a valid LiteLLM API host\.$/],
+  ["a non-HTTP scheme", "ftp://litellm.test", /such as https:\/\/litellm\.example\.com/],
+  [
+    "embedded credentials",
+    "https://user:pass@litellm.test",
+    /such as https:\/\/litellm\.example\.com/,
+  ],
+  ["a query string", "https://litellm.test/?a=1", /such as https:\/\/litellm\.example\.com/],
+  ["plain HTTP off this machine", "http://litellm.test", /must use HTTPS/],
+] as const)("saving remote settings refuses %s", async ([, host, message]) => {
+  fakeHost(() => models("m"));
+  await assert.rejects(saveRemoteLiteLLMSettings(host as string, "k"), message);
+});
+
+test.for([["{broken"], ["[]"]])("an unreadable settings file (%s) fails closed", async ([text]) => {
+  files = new Map([[SETTINGS, text]]);
+  fakeHost(() => models("m"));
+  await assert.rejects(readLiteLLMGatewayStatus(), /LiteLLM settings are invalid/);
+});
+
+test("a private header file that cannot be protected reports the connection error", async () => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  let chmods = 0;
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "mktemp") return ok("/tmp/litellm-check.1\n");
+    if (command === "chmod") return chmods++ === 0 ? ok() : { code: 1, stdout: "", stderr: "" };
+    if (command === "sh") return ok("");
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  globals.__herdrWriteTextFile = async (path, text) => {
+    files.set(path, text);
+    return null;
+  };
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, CONNECTION_ERROR);
+  assert.equal(
+    calls.some((call) => call.command === "curl"),
+    false,
+  );
+});
+
+test.for([
+  ["an unparsable body", "{broken\n200", /invalid model list/],
+  ["a body without a data array", '{"data":1}\n200', /invalid model list/],
+  ["a server error", '{"data":[]}\n500', /HTTP 500/],
+] as const)("a model catalog with %s is rejected", async ([, body, message]) => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  fakeHost(() => ({ code: 0, stdout: body }));
+  const status = await readLiteLLMGatewayStatus();
+  assert.match(String(status.remote?.error), message);
+});
+
+test("an API key written on two lines is rejected before any request", async () => {
+  fakeHost(() => models("m"));
+  await assert.rejects(
+    saveRemoteLiteLLMSettings("https://litellm.test", "sk-line\nbreak"),
+    /invalid line break/,
+  );
+  assert.equal(
+    calls.some((call) => call.command === "curl"),
+    false,
+  );
+});
+
+test("an uninstalled or failing quickstart CLI reports not usable", async () => {
+  savedSettings({ enabled: false, mode: "quickstart" });
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "sh") return ok("");
+    if (command === "test") return { code: 1, stdout: "", stderr: "" };
+    return ok();
+  };
+  globals.__herdrReadTextFile = async () => null;
+  const missing = await readLiteLLMGatewayStatus();
+  assert.deepEqual(missing.quickstart, { installed: false, usable: false, running: false });
+
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "sh") return ok("/usr/local/bin/litellm-gateway\n");
+    if (command === "test") return ok();
+    if (command === "/usr/local/bin/litellm-gateway") throw new Error("offline");
+    return ok();
+  };
+  const broken = await readLiteLLMGatewayStatus();
+  assert.deepEqual(broken.quickstart, {
+    cli: "/usr/local/bin/litellm-gateway",
+    installed: true,
+    running: false,
+    usable: false,
+  });
 });

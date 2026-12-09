@@ -5,11 +5,8 @@ import {
   permissionSummary,
   planDefaultPermission,
   type PermissionRow,
-} from "../../../../src/services/agent-settings/permission-plan.js";
-import type {
-  Permissions,
-  StoredPermission,
-} from "../../../../src/services/agent-settings/permissions.js";
+} from "@/services/agent/permission-plan";
+import type { Permissions, StoredPermission } from "@/services/agent/permissions";
 
 function row(
   key: string,

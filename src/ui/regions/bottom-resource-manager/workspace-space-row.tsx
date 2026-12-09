@@ -1,0 +1,181 @@
+import type { NativeElement } from "gpui-kit";
+import { shared, theme } from "herdr";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
+import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/config/definitions/product-assets";
+import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
+import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "@/config/definitions/workspace-cleanup-state";
+import {
+  WORKSPACE_SPACE__ROW_ID,
+  WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX,
+} from "@/config/definitions/ui-ids/workspace-space-ids";
+import {
+  WORKSPACE_SPACE__PANEL_HEIGHT_PX,
+  WORKSPACE_SPACE__PANEL_HEIGHT_SHARE,
+  WORKSPACE_SPACE__PANEL_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SPACE__PANEL_WIDTH_PX,
+  WORKSPACE_SPACE__ICON_SIZE_PX,
+  WORKSPACE_SPACE__ROW_GAP_PX,
+  WORKSPACE_SPACE__ROW_PADDING_X_PX,
+  WORKSPACE_SPACE__ROW_PADDING_Y_PX,
+} from "@/config/ui-settings/workspace-space-layout";
+import { hoverTooltip, type HoverTooltipLine } from "@/ui/components/hover-tooltip";
+import { themeColor } from "@/ui/runtime/theme-color";
+import {
+  workspaceSpaceScan,
+  type WorkspaceSpaceSnapshot,
+} from "@/stores/workspace/workspace-space";
+
+const MANAGER_BUTTON_IDENTITY = "open-manager";
+
+export const WORKSPACE_SPACE_COPY = {
+  label: "Clean up workspaces",
+  notScanned: "Not scanned",
+  scanned: "Scanned",
+  scanFailed: "Scan failed",
+  updated: "Updated",
+  scan: "Scan",
+  rescan: "Rescan",
+  retry: "Retry",
+  cancel: "Cancel",
+  seeStorage: "See where workspace storage goes",
+  review: "Review",
+  noScan: "Workspace disk usage is not scanned.",
+  scanning: "Scanning workspace sizes.",
+  scanningShort: "Scanning",
+  cancelling: "Cancelling scan",
+  reclaimable: "{{size}} reclaimable",
+  linked: "Linked worktrees",
+  noRows: "No workspace rows were available from the scan.",
+} as const;
+
+export function buildWorkspaceSpaceRow(
+  snapshot = workspaceSpaceScan.snapshot,
+  { iconSizePx = WORKSPACE_SPACE__ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
+  const label = spaceRowLabel(snapshot);
+  const action = spaceRowAction(snapshot);
+  const lines = spaceTooltipLines(snapshot, label);
+  const t = theme();
+  return (
+    <h_flex
+      items_center
+      gap={WORKSPACE_SPACE__ROW_GAP_PX}
+      px={WORKSPACE_SPACE__ROW_PADDING_X_PX}
+      py={WORKSPACE_SPACE__ROW_PADDING_Y_PX}
+    >
+      <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={iconSizePx} flex_none />
+      <div flex_none>{WORKSPACE_SPACE_COPY.label}</div>
+      {hoverTooltip(
+        <div flex_1 min_w={0} truncate text_color={themeColor(t.muted)}>
+          {label}
+        </div>,
+        lines,
+        { side: "top", offset: 6, maxWidth: 260 },
+      )}
+      <Button
+        id={WORKSPACE_SPACE__ROW_ID}
+        role="button"
+        accessibility_label={action}
+        disabled={snapshot.state === "cancelling"}
+        on_click={(_event, cx) => {
+          if (snapshot.state === "scanning") workspaceSpaceScan.cancel();
+          else if (snapshot.state !== "cancelling")
+            void workspaceSpaceScan.start().then(() => cx.notify());
+          cx.notify();
+        }}
+      >
+        {action}
+      </Button>
+      <Button
+        id={`${WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX}${MANAGER_BUTTON_IDENTITY}`}
+        role="button"
+        accessibility_label={WORKSPACE_SPACE_COPY.review}
+        on_click={() => openSpaceManager()}
+      >
+        {WORKSPACE_SPACE_COPY.review}
+      </Button>
+    </h_flex>
+  );
+}
+
+function spaceRowLabel(snapshot: WorkspaceSpaceSnapshot): string {
+  if (snapshot.state === "scanning") return WORKSPACE_SPACE_COPY.scanningShort;
+  if (snapshot.state === "cancelling") return WORKSPACE_SPACE_COPY.cancelling;
+  if (snapshot.state === "failed") return WORKSPACE_SPACE_COPY.scanFailed;
+  if (snapshot.scannedAt === null) return WORKSPACE_SPACE_COPY.notScanned;
+  if (snapshot.workspaces.length === 0) return WORKSPACE_SPACE_COPY.noRows;
+  const total = snapshot.workspaces
+    .filter((row) => !row.main && row.changedFiles?.length === 0)
+    .reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0);
+  return WORKSPACE_SPACE_COPY.reclaimable.replace("{{size}}", formatSpaceSize(total));
+}
+
+function spaceRowAction(snapshot: WorkspaceSpaceSnapshot): string {
+  if (snapshot.state === "scanning") return WORKSPACE_SPACE_COPY.cancel;
+  if (snapshot.state === "cancelling") return WORKSPACE_SPACE_COPY.cancelling;
+  if (snapshot.state === "failed") return WORKSPACE_SPACE_COPY.retry;
+  return snapshot.scannedAt === null ? WORKSPACE_SPACE_COPY.scan : WORKSPACE_SPACE_COPY.rescan;
+}
+
+function spaceTooltipLines(snapshot: WorkspaceSpaceSnapshot, label: string): HoverTooltipLine[] {
+  if (snapshot.scannedAt === null)
+    return [
+      { text: snapshot.error ?? WORKSPACE_SPACE_COPY.noScan },
+      { text: WORKSPACE_SPACE_COPY.seeStorage },
+    ];
+  const total = snapshot.workspaces
+    .filter((row) => !row.main && row.changedFiles?.length === 0)
+    .reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0);
+  return [
+    { text: snapshot.error ?? label },
+    { text: `${WORKSPACE_SPACE_COPY.scanned} ${snapshot.workspaces.length}` },
+    { text: `${WORKSPACE_SPACE_COPY.linked} · ${formatSpaceSize(total)}` },
+    {
+      text: `${WORKSPACE_SPACE_COPY.updated} ${new Date(snapshot.scannedAt).toLocaleString()}`,
+    },
+  ];
+}
+
+export function workspaceSpaceScanReady(): boolean {
+  return shared(WORKSPACE_CLEANUP__SCAN_READY_KEY) === true;
+}
+
+export function openSpaceManager(): void {
+  const viewport = (
+    globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
+  )?.viewport_size?.();
+  openOverlay({
+    mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
+
+    kind: "dialog",
+
+    key: "space-manager",
+    modal: false,
+    width: viewport
+      ? Math.max(
+          1,
+          Math.min(
+            WORKSPACE_SPACE__PANEL_WIDTH_PX,
+            viewport.width - WORKSPACE_SPACE__PANEL_HORIZONTAL_MARGIN_PX * 2,
+          ),
+        )
+      : 0.9,
+    height: viewport
+      ? Math.max(
+          1,
+          Math.min(
+            WORKSPACE_SPACE__PANEL_HEIGHT_PX,
+            viewport.height * WORKSPACE_SPACE__PANEL_HEIGHT_SHARE,
+          ),
+        )
+      : WORKSPACE_SPACE__PANEL_HEIGHT_SHARE,
+    props: { route: "space-manager" },
+  });
+}
+
+export function formatSpaceSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}

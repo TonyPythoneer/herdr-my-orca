@@ -8,7 +8,7 @@ import {
   persistAgentListOrder,
   readAgentListOrder,
   type AgentListOrder,
-} from "../../../../src/services/agent-settings/sidebar-order";
+} from "@/stores/agent/sidebar-order";
 
 type TestGlobal = typeof globalThis & {
   __herdrShared?: (key: string) => unknown;

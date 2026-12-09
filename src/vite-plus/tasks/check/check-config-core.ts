@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { APP_NAME, APP_PREFIX, APP_RESERVED_PREFIXES } from "../../../config/definitions/app.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
-import { modManifestFiles } from "../../config/mod-manifests.js";
-import { loadBuildEntries } from "../deploy/build-manifests.js";
-import { staticConfigFiles } from "../deploy/static-config.js";
+import { APP_NAME, APP_PREFIX, APP_RESERVED_PREFIXES } from "@/config/definitions/app";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
+import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 
 export type ConfigValidation = {
   errors: string[];

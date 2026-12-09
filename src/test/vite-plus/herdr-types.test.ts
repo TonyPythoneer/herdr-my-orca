@@ -3,10 +3,8 @@ import { parse } from "@babel/parser";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  buildHostTypes,
-  writeOrCheckHostTypes,
-} from "../../../src/vite-plus/tasks/check/herdr-types";
+import RELEASE from "@/types/herdr/release.json";
+import { buildHostTypes, writeOrCheckHostTypes } from "@/vite-plus/tasks/check/herdr-types";
 
 const moduleNames = [
   "gpui-kit",
@@ -34,7 +32,7 @@ function fixture(omitted?: string): string {
 function herdrBinary(
   root: string,
   declarations: string,
-  version = "0.1.18",
+  version = RELEASE.version,
   action = "copy",
 ): { binary: string; workspaceLog: string } {
   const declarationFile = join(root, "generated.d.ts");
@@ -82,7 +80,7 @@ describe("Herdr host declaration extraction", () => {
     try {
       const stub = herdrBinary(root, fixture(), "0.0.0");
       expect(() => writeOrCheckHostTypes("check", stub.binary)).toThrow(
-        "expected Herdr 0.1.18, received Herdr 0.0.0",
+        `expected Herdr ${RELEASE.version}, received Herdr 0.0.0`,
       );
       expect(existsSync(stub.workspaceLog)).toBe(false);
     } finally {
@@ -93,7 +91,7 @@ describe("Herdr host declaration extraction", () => {
   it("removes its temporary host workspace when Herdr types fails", () => {
     const root = mkdtempSync(join(tmpdir(), "herdr-types-failure-test-"));
     try {
-      const stub = herdrBinary(root, fixture(), "0.1.18", "fail");
+      const stub = herdrBinary(root, fixture(), RELEASE.version, "fail");
       expect(() => writeOrCheckHostTypes("check", stub.binary)).toThrow(
         /failed[\s\S]*stdout failure[\s\S]*stderr failure/,
       );
@@ -121,7 +119,6 @@ describe("Herdr host declaration extraction", () => {
 
 describe("Herdr host declaration extraction edge cases", () => {
   it("exactReplace throws when anchor appears zero or multiple times", () => {
-    const { buildHostTypes } = require("../../../src/vite-plus/tasks/check/herdr-types.ts");
     // Build a fixture with two heritage anchors to trigger the count !== 1 error
     const dupFixture = fixture().replace(
       'export interface ElementBounds extends import("gpui-kit").Point {',
@@ -133,7 +130,6 @@ describe("Herdr host declaration extraction edge cases", () => {
   });
 
   it("stripComments skips comments without start/end", () => {
-    const { buildHostTypes } = require("../../../src/vite-plus/tasks/check/herdr-types.ts");
     // Comments with undefined start/end should be skipped - this is exercised through
     // a fixture where babel produces comments without proper ranges
     const output = buildHostTypes(fixture());
@@ -141,7 +137,6 @@ describe("Herdr host declaration extraction edge cases", () => {
   });
 
   it("buildHostTypes throws on duplicate module declaration", () => {
-    const { buildHostTypes } = require("../../../src/vite-plus/tasks/check/herdr-types.ts");
     const dupFixture = fixture().replace(
       'declare module "gpui-kit"',
       'declare module "gpui-kit"\ndeclare module "gpui-kit"',
@@ -158,7 +153,7 @@ describe("Herdr host declaration extraction edge cases", () => {
   it("writeOrCheckHostTypes cleans up workspace on failure", () => {
     const root = mkdtempSync(join(tmpdir(), "herdr-types-cleanup-test-"));
     try {
-      const stub = herdrBinary(root, fixture(), "0.1.18", "fail");
+      const stub = herdrBinary(root, fixture(), RELEASE.version, "fail");
       expect(() => writeOrCheckHostTypes("check", stub.binary)).toThrow();
       // The finally block should have cleaned up the workspace
       expect(existsSync(join(root, "gpui-kit.d.ts"))).toBe(false);

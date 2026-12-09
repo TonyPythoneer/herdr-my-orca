@@ -10,7 +10,7 @@ import {
   PRODUCT_ASSET__KILO_SVG,
   PRODUCT_ASSET__OMP_SVG,
   PRODUCT_ASSET__QODER_PNG,
-} from "./product-assets.js";
+} from "@/config/definitions/product-assets";
 export const WORKSPACE_CARD__AGENT_ICON_PATHS: Readonly<Record<string, string>> = Object.freeze({
   codex: PRODUCT_ASSET__CODEX_HEADER_SVG,
   omp: PRODUCT_ASSET__OMP_SVG,

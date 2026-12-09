@@ -1,3 +1,3 @@
-import { PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG } from "./product-assets.js";
+import { PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG } from "@/config/definitions/product-assets";
 export const REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH =
   PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG;

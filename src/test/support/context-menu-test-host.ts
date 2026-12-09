@@ -21,6 +21,7 @@ export type TestHost = {
   onRun?: (...args: unknown[]) => void;
   onCloseOverlay?: (id: unknown) => void;
   onOpenOverlay?: (spec: unknown) => void;
+  shared: Record<string, unknown>;
 };
 
 const DEFAULTS = {
@@ -38,12 +39,13 @@ const DEFAULTS = {
   onRun: undefined,
   onCloseOverlay: undefined,
   onOpenOverlay: undefined,
+  shared: {},
 } satisfies TestHost;
 
 export const host: TestHost = { ...DEFAULTS };
 
 export function resetHost(next: Partial<TestHost> = {}): void {
-  Object.assign(host, { ...DEFAULTS, effects: [], handlers: [] }, next);
+  Object.assign(host, { ...DEFAULTS, effects: [], handlers: [], shared: {} }, next);
 }
 
 export function plain<T = unknown>(value: unknown): T {
@@ -168,7 +170,11 @@ export function herdrMock(): Record<string, unknown> {
     exec: (command: string, args: string[]) => host.onExec!(command, args),
     hc: (args: unknown[]) => host.onHc!(args),
     home: () => "/home",
-    setShared: (...args: unknown[]) => log("setShared", ...args),
+    shared: (key: string) => host.shared[key] ?? null,
+    setShared: (key: string, value: unknown) => {
+      host.shared[key] = value;
+      log("setShared", key, value);
+    },
   };
 }
 

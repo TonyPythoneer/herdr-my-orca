@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { MANIFEST_NAME, ZIP_NAME } from "./write-manifest.ts";
+import { MANIFEST_NAME, ZIP_NAME } from "./write-manifest";
 
 export const CHECKSUM_NAME = `${ZIP_NAME}.sha256`;
 export const RELEASE_METADATA = "release-manifest.json";

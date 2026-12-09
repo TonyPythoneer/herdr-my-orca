@@ -1,6 +1,6 @@
 import { it as test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
+import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
 import {
   DEFAULT_PROMPT,
   PARSERS,
@@ -13,7 +13,7 @@ import {
   readGroup,
   readValues,
   sectionsOf,
-} from "../../../../src/services/agent-launch/agent-launch.ts";
+} from "@/services/agent/agent-launch";
 
 test("defaultValues: checklists start empty, selects and editors at their default, models and effort unset", () => {
   assert.deepEqual(defaultValues(SPECS.codex), { codexOff: [], fast: false });

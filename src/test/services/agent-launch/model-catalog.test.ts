@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { AgentSpec } from "../../../../src/services/agent-launch/agent-launch.js";
-import {
-  discoverModelCatalog,
-  modelListErrorMessage,
-} from "../../../../src/services/agent-launch/model-catalog.js";
+import type { AgentSpec } from "@/services/agent/agent-launch";
+import { discoverModelCatalog, modelListErrorMessage } from "@/stores/provider/model-catalog";
 
 const env = vi.hoisted(() => ({ version: null as string | null }));
 
-vi.mock("herdr", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: async () => {
     if (env.version === null) throw new Error("not installed");
     return { code: 0, stdout: env.version, stderr: "" };

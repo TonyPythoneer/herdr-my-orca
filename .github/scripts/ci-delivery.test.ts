@@ -3,14 +3,9 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import {
-  CHECKSUM_NAME,
-  RELEASE_METADATA,
-  checkRuntimePaths,
-  unpackDelivery,
-} from "./ci-delivery.ts";
-import { prepareRelease } from "./ci-prepare-distribution.ts";
-import { MANIFEST_NAME, ZIP_NAME, buildManifest } from "./write-manifest.ts";
+import { CHECKSUM_NAME, RELEASE_METADATA, checkRuntimePaths, unpackDelivery } from "./ci-delivery";
+import { prepareRelease } from "./ci-prepare-distribution";
+import { MANIFEST_NAME, ZIP_NAME, buildManifest } from "./write-manifest";
 
 const SOURCE = "a".repeat(40);
 const bundledEntry = "mods/orca-example/main.js";
@@ -43,7 +38,7 @@ function artifact(root: string, source = SOURCE, filesToShip = runtime): string 
   const manifest = buildManifest({
     zipPath,
     commit: source,
-    versions: { node: "v24.23.0", vite_plus: "1.8.0", pnpm: "pnpm@12.25.1", herdr_app: "0.1.18" },
+    versions: { node: "v24.23.0", vite_plus: "1.8.0", pnpm: "pnpm@12.25.1", herdr_app: "0.1.20" },
   });
   writeFileSync(join(root, MANIFEST_NAME), JSON.stringify(manifest));
   writeFileSync(join(root, CHECKSUM_NAME), `${manifest.zip_sha256}  ${ZIP_NAME}\n`);

@@ -1,8 +1,8 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
-type ProviderApi = typeof import("../../../src/services/model-providers/codex-provider.ts");
-const api: ProviderApi = await import("../../../src/services/model-providers/codex-provider.ts");
+type ProviderApi = typeof import("@/apis/agents/codex-provider");
+const api: ProviderApi = await import("@/apis/agents/codex-provider");
 
 it("canonical providers launch local models safely and clean up provider writes", async () => {
   const provider = {
@@ -106,5 +106,51 @@ it("canonical providers launch local models safely and clean up provider writes"
       "old",
     ),
     /changed or could not be installed/,
+  );
+});
+
+it("provider wrappers follow the config file type", () => {
+  assert.match(api.wrapperFor(null, "KEY"), /cat -- "\$1"/);
+  assert.match(api.wrapperFor({ configPath: "/app/.env" }, "KEY"), /LITELLM_MASTER_KEY/);
+  assert.match(api.wrapperFor({ configPath: "/app/model-providers.json" }, "KEY"), /cat -- "\$1"/);
+});
+
+it.each([
+  [undefined, "error"],
+  [42, "error"],
+  ["ftp://host", "error"],
+  ["http://host/", "host"],
+])("host validation answers %s with %s", (input, kind) => {
+  const result = api.validateHost(input);
+  assert.equal("error" in result ? "error" : "host", kind);
+});
+
+it("launch argv keeps the given base when no provider is selected", () => {
+  assert.deepEqual(api.launchPiArgv(undefined, null, "m", "/e"), []);
+  assert.deepEqual(api.launchPiArgv([], null, "m", "/e"), []);
+});
+
+it("icon discovery resolves relative hrefs and rejects unusable ones", () => {
+  assert.equal(
+    api.iconFromHtml('<link rel="icon" href="/favicon.png">', "https://example.com"),
+    "https://example.com/favicon.png",
+  );
+  assert.equal(
+    api.iconFromHtml("<link rel='icon' href='icons/a.svg'>", "https://example.com/"),
+    "https://example.com/icons/a.svg",
+  );
+  assert.equal(
+    api.iconFromHtml('<link rel="icon" href="http://example.com/i.png">', "https://x"),
+    null,
+  );
+  assert.equal(api.iconFromHtml('<link rel="icon" href="   ">', "https://x"), null);
+  assert.equal(api.iconFromHtml('<link rel="icon">', "https://x"), null);
+  assert.equal(api.iconFromHtml("<meta name=icon>", "https://x"), null);
+  assert.equal(
+    api.iconFromHtml(
+      '<link rel="icon" type="image/png" href="/a.png"><link rel="mask-icon" type="image/svg+xml" href="/b.svg">',
+      "https://x",
+    ),
+    "https://x/b.svg",
   );
 });

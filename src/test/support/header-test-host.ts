@@ -1,5 +1,5 @@
 import type { AsyncContext } from "gpui-kit";
-import { recordedElement } from "../stubs/gpui-recording.js";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 
 type RawNode = { n: string; a: unknown[]; c: [string, unknown][] };
 
@@ -144,6 +144,7 @@ export function herdr() {
     theme: () => hostState.theme(),
     settings: () => hostState.settings(),
     panes: () => hostState.panes(),
+    focused: () => null,
     terminals: () => hostState.terminals(),
     window: () => hostState.window(),
     spaces: () => hostState.spaces(),

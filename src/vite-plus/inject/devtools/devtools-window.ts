@@ -1,0 +1,104 @@
+import { appHome, checking, exec, readTextFile, writeTextFile } from "herdr";
+import { coreModRef } from "@/config/definitions/core-mod-roles";
+import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
+import type {
+  DevtoolsActions,
+  DevtoolsCollector,
+} from "@/vite-plus/inject/devtools/native-devtools";
+import {
+  startDevtoolsPublisher,
+  stopDevtoolsPublisher,
+} from "@/vite-plus/inject/devtools/devtools-publisher";
+import {
+  BRIDGE_ALIVE_MS,
+  BRIDGE_FOLDER,
+  DEVTOOLS_HOME_SUFFIX,
+  jsonWriter,
+  readJson,
+  reportError,
+  timestampOf,
+} from "@/vite-plus/inject/devtools/devtools-bridge";
+
+async function mustRun(command: string, args: string[]): Promise<void> {
+  const result = await exec(command, args);
+  if (result.code !== 0) throw new Error(`${command} failed: ${result.stderr}`);
+}
+
+async function replaceText(path: string, text: string): Promise<void> {
+  await writeTextFile(path, text, await readTextFile(path));
+}
+
+async function prepareDevtoolsHome(main: string, home: string, bridge: string): Promise<void> {
+  await mustRun("/bin/mkdir", ["-p", `${home}/mods`, `${home}/layouts`, `${home}/themes`, bridge]);
+  await mustRun("/bin/rm", ["-rf", `${home}/mods/${MOD__CORE_ID}`]);
+  await mustRun("/bin/cp", ["-R", `${main}/mods/${MOD__CORE_ID}`, `${home}/mods/${MOD__CORE_ID}`]);
+  await mustRun("/bin/cp", ["-R", `${main}/themes/.`, `${home}/themes/`]);
+  await replaceText(
+    `${home}/layouts/orca-devtools.json`,
+    JSON.stringify(
+      {
+        id: "root",
+        type: "column",
+        theme: "orca-dark",
+        children: [
+          {
+            id: "devtools",
+            type: "block",
+            content: coreModRef(MOD__DEVTOOLS_ID, { remote: true }),
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+  const shared = `${home}/shared.json`;
+  if ((await readTextFile(shared)) === null)
+    await writeTextFile(
+      shared,
+      JSON.stringify({ layout: "orca-devtools", "frame.welcomed": true }, null, 2),
+      null,
+    );
+}
+
+async function devtoolsAlive(bridge: string): Promise<boolean> {
+  const at = timestampOf(await readJson(`${bridge}/devtools.json`));
+  return at > Date.now() - BRIDGE_ALIVE_MS;
+}
+
+export async function openDevtoolsWindow(
+  collector: DevtoolsCollector,
+  actions: DevtoolsActions,
+): Promise<void> {
+  try {
+    const main = appHome();
+    const bridge = `${main}/${BRIDGE_FOLDER}`;
+    const home = `${main}${DEVTOOLS_HOME_SUFFIX}`;
+    if (await devtoolsAlive(bridge)) {
+      stopDevtoolsPublisher();
+      await jsonWriter(`${bridge}/main.json`)(() => ({ open: false, at: Date.now() }));
+      return;
+    }
+    await prepareDevtoolsHome(main, home, bridge);
+    await startDevtoolsPublisher(bridge, collector, actions);
+    await mustRun("/usr/bin/open", ["-n", "-a", "Herdr", "--env", `HERDR_APP_HOME=${home}`]);
+  } catch (error) {
+    reportError("Orca DevTools window")(error);
+  }
+}
+
+export async function resumeDevtoolsWindow(
+  collector: DevtoolsCollector,
+  actions: DevtoolsActions,
+): Promise<void> {
+  if (checking()) return;
+  try {
+    const bridge = `${appHome()}/${BRIDGE_FOLDER}`;
+    if (!(await devtoolsAlive(bridge))) return;
+    await startDevtoolsPublisher(bridge, collector, actions);
+    collector.setRecording(true);
+    actions.refreshTargets();
+  } catch (error) {
+    reportError("Orca DevTools window")(error);
+  }
+}

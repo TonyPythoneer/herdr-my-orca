@@ -1,8 +1,9 @@
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.js";
-import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
+import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
+import { SIDEBAR__WIDTH_PX } from "@/config/ui-settings/agent-settings/sidebar";
 
 type LayoutNode = {
   id?: string;
@@ -61,19 +62,33 @@ it(`${APP_PREFIX} is the single unified-header layout`, () => {
   assert.equal(productLayout.cloned_from?.name, "main");
   const found = ids(productLayout);
   assert.ok(!found.includes("brand"), "no brand row");
-  assert.ok(found.includes("under"), "the sidebars and work body sit in under");
+  for (const wrapper of ["left-area", "under", "work-body"])
+    assert.ok(!found.includes(wrapper), `no ${wrapper} wrapper`);
+  const body = productLayout.children?.find((node) => node.id === "body");
+  assert.deepEqual(
+    body?.children?.map((node) => node.id),
+    ["left-sidebar", "main-content", "right-sidebar"],
+    "the sidebars and main content sit directly in body",
+  );
 
-  const sidebars: Array<{ min?: number; background?: string }> = [];
+  const sidebars: Array<{ id?: string; min?: number; background?: string }> = [];
   const tabs: Array<Record<string, unknown>> = [];
   walk(productLayout, (node) => {
-    if (node.id === "left-sidebar") sidebars.push({ min: node.min, background: node.background });
-    if (node.content?.mod === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
+    if (node.id === "left-sidebar" || node.id === "right-sidebar")
+      sidebars.push({ id: node.id, min: node.min, background: node.background });
+    if (node.content?.props?.role === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
   });
-  assert.ok(
-    sidebars.every((s) => s.min === 0 && s.background === "surface"),
-    "sidebar collapses to 0 over surface",
+  assert.deepEqual(
+    sidebars,
+    [
+      { id: "left-sidebar", min: SIDEBAR__WIDTH_PX, background: "surface" },
+      { id: "right-sidebar", min: 0, background: "surface" },
+    ],
+    "sidebars keep their Orca width limits over surface",
   );
-  assert.deepEqual(tabs, [{ motion: "native", pinSidebarTerminal: true }]);
+  assert.deepEqual(tabs, [
+    { role: `${APP_PREFIX}-header`, motion: "native", pinSidebarTerminal: true },
+  ]);
 });
 
 it("retired Skillshare panel is not mounted or packaged", () => {

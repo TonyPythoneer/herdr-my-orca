@@ -1,15 +1,19 @@
 import { parse } from "@babel/parser";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
-const runtimeLayers = ["primitives", "components", "composables", "services", "config"];
+const runtimeLayers = ["app", "ui", "models", "stores", "storage", "services", "apis", "config"];
 const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
-const nonUiLayers = ["config", "services", "composables"];
+const nativeElementFactories = new Set(
+  Object.values(NATIVE_TAGS).map(({ factory }) => factory.split(".")[0]!),
+);
+const nonUiLayers = ["app", "models", "stores", "storage", "services", "config"];
 const PYTHON_COMMAND_LITERAL = /(["'`])python3?\1/;
 const PYTHON_SHELL_INVOCATION = /\bpython3?\s+-[cI]\b/;
 const genericDirectories = [
@@ -24,21 +28,38 @@ const genericDirectories = [
 
 const valueImportRules = [
   {
-    rule: "config-imports-implementation",
-    from: ["config"],
-    to: ["primitives", "components", "composables", "services"],
+    rule: "app-imports-runtime-state",
+    from: ["app"],
+    to: ["stores", "storage", "services", "apis"],
   },
-  { rule: "runtime-imports-tooling", from: runtimeLayers, to: ["types", "test", "vite-plus"] },
+  { rule: "app-imports-native-ui", from: ["app"], to: ["ui"] },
   {
-    rule: "primitives-import-product",
-    from: ["primitives"],
-    to: ["components", "composables", "services"],
+    rule: "config-imports-runtime",
+    from: ["config"],
+    to: ["app", "ui", "models", "stores", "storage", "services", "apis"],
   },
-  { rule: "composables-import-components", from: ["composables"], to: ["components"] },
-  { rule: "services-import-components", from: ["services"], to: ["components"] },
+  {
+    rule: "runtime-imports-tooling",
+    from: runtimeLayers,
+    to: ["types", "test", "vite-plus"],
+  },
+  {
+    rule: "models-import-implementation",
+    from: ["models"],
+    to: ["ui", "stores", "storage", "services", "apis"],
+  },
+  { rule: "stores-import-ui", from: ["stores"], to: ["app", "ui"] },
+  { rule: "storage-import-state", from: ["storage"], to: ["app", "ui", "stores", "services"] },
+  { rule: "services-import-ui", from: ["services"], to: ["app", "ui"] },
+  {
+    rule: "apis-import-application",
+    from: ["apis"],
+    to: ["app", "ui", "stores", "storage", "services"],
+  },
+  { rule: "ui-import-storage", from: ["ui"], to: ["storage"] },
 ];
 
-type Module = { specifier: string; typeOnly: boolean };
+type Module = { specifier: string; typeOnly: boolean; importedValues?: string[] };
 type AstNode = { type: string } & Record<string, unknown>;
 type Visit = { index: number; low: number };
 type ArchitectureDependencies = {
@@ -62,13 +83,9 @@ const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
 
 const layerOf = (path: string): string | undefined => {
-  const [top, layer, group] = path.split("/");
+  const [top, layer] = path.split("/");
   if (top !== "src") return undefined;
-  if (layer === "declarative-ui") {
-    if (group === "definitions") return "components";
-    if (group === "native" || group === "extensions") return "primitives";
-    return undefined;
-  }
+  if (layer === "app.tsx") return "app";
   return sourceLayers.includes(layer ?? "") ? layer : undefined;
 };
 
@@ -93,10 +110,32 @@ const sourced = (value: unknown, typeOnly: boolean): Module | undefined => {
   return specifier === undefined ? undefined : { specifier, typeOnly };
 };
 
+function importModule(node: AstNode): Module | undefined {
+  const module = sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
+  if (!module || !Array.isArray(node.specifiers)) return module;
+  module.importedValues = node.specifiers.flatMap((specifier) => {
+    if (
+      !isNode(specifier) ||
+      specifier.type !== "ImportSpecifier" ||
+      specifier.importKind === "type"
+    )
+      return [];
+    const name = importedName(specifier.imported);
+    return name ? [name] : [];
+  });
+  return module;
+}
+
+function importedName(value: unknown): string | undefined {
+  if (!isNode(value)) return;
+  if (typeof value.name === "string") return value.name;
+  if (typeof value.value === "string") return value.value;
+}
+
 function moduleOf(node: AstNode): Module | undefined {
   switch (node.type) {
     case "ImportDeclaration":
-      return sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
+      return importModule(node);
     case "ExportNamedDeclaration":
       return sourced(node.source, isTypeOnly(node.exportKind, node.specifiers, "exportKind"));
     case "ExportAllDeclaration":
@@ -126,7 +165,7 @@ function collectModules(node: unknown, found: Module[]): void {
 function modulesOf(text: string, typescript: boolean): Module[] {
   const ast = parse(text, {
     sourceType: "module",
-    plugins: typescript ? ["typescript"] : [],
+    plugins: typescript ? ["typescript", "jsx"] : [],
   });
   const found: Module[] = [];
   collectModules(ast.program, found);
@@ -138,10 +177,15 @@ function resolveSource(
   specifier: string,
   files: Map<string, string>,
 ): string | undefined {
-  if (!specifier.startsWith(".")) return undefined;
-  const base = posix.normalize(posix.join(posix.dirname(from), specifier));
-  const stem = base.replace(/\.(js|ts)$/, "");
-  return [`${stem}.ts`, `${stem}/index.ts`, base].find((candidate) => files.has(candidate));
+  let base: string | undefined;
+  if (specifier.startsWith("@/")) base = posix.normalize(posix.join("src", specifier.slice(2)));
+  else if (specifier.startsWith("."))
+    base = posix.normalize(posix.join(posix.dirname(from), specifier));
+  if (!base || !base.startsWith("src/")) return undefined;
+  const stem = base.replace(/\.(js|ts|tsx)$/, "");
+  return [`${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`, `${stem}/index.tsx`, base].find(
+    (candidate) => files.has(candidate),
+  );
 }
 
 function stronglyConnectedCycles(graph: Map<string, string[]>): string[][] {
@@ -198,6 +242,18 @@ function checkExternalImport(
     errors.push(`non-ui-layer-renders: ${path}: value import of ${specifier}`);
 }
 
+function isUiPrimitiveProductImport(path: string, target: string, targetLayer: string): boolean {
+  if (!path.startsWith("src/ui/primitives/")) return false;
+  if (target.startsWith("src/ui/"))
+    return !target.startsWith("src/ui/primitives/") && !target.startsWith("src/ui/runtime/");
+  return ["stores", "storage", "services", "apis"].includes(targetLayer);
+}
+
+function checkProductImport(path: string, layer: string, target: string, errors: string[]): void {
+  if (runtimeLayers.includes(layer) && target.startsWith("src/vite-plus/inject/"))
+    errors.push(`product-imports-inject: ${path}: imports ${target}`);
+}
+
 function checkResolvedImport(
   path: string,
   layer: string | undefined,
@@ -207,8 +263,15 @@ function checkResolvedImport(
 ): number {
   const targetLayer = layerOf(target);
   if (!layer || !targetLayer) return 0;
+  checkProductImport(path, layer, target, errors);
+  if (isUiPrimitiveProductImport(path, target, targetLayer))
+    errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);
   for (const { rule, from, to } of valueImportRules)
-    if (from.includes(layer) && to.includes(targetLayer))
+    if (
+      from.includes(layer) &&
+      to.includes(targetLayer) &&
+      !(path === "src/config/layouts/main.ts" && target === "src/app.tsx")
+    )
       errors.push(`${rule}: ${path}: imports ${target}`);
   if (!runtimeLayers.includes(layer) || !runtimeLayers.includes(targetLayer)) return 0;
   runtimeGraph.set(path, [...(runtimeGraph.get(path) ?? []), target]);
@@ -222,7 +285,7 @@ function checkSourceFile(
   errors: string[],
   dependencies: ArchitectureDependencies,
 ): number {
-  if (path.startsWith("src/test/")) return 0;
+  if (isTestFile(path)) return 0;
   let modules: Module[];
   try {
     modules = modulesOf(text, true);
@@ -230,11 +293,12 @@ function checkSourceFile(
     errors.push(`unparseable: ${path}: ${errorText(error)}`);
     return 0;
   }
+  checkUiTsElements(path, modules, errors);
   const layer = layerOf(path);
   let runtimeEdges = 0;
   for (const { specifier, typeOnly } of modules) {
     if (typeOnly) continue;
-    if (!specifier.startsWith(".")) {
+    if (!specifier.startsWith(".") && !specifier.startsWith("@/")) {
       checkExternalImport(path, layer, specifier, errors);
       if (uiLibraries.includes(specifier))
         dependencies.uiImports.set(path, [...(dependencies.uiImports.get(path) ?? []), specifier]);
@@ -266,8 +330,11 @@ function checkIndirectImport(
     errors: string[];
   },
 ): void {
-  if (firstHop !== target && layerOf(target) === "components")
-    errors.push(`${layer}-import-components: ${path}: indirectly imports ${target}`);
+  const targetLayer = layerOf(target);
+  if (firstHop !== target && targetLayer)
+    for (const { rule, from, to } of valueImportRules)
+      if (from.includes(layer) && to.includes(targetLayer))
+        errors.push(`${rule}: ${path}: indirectly imports ${target}`);
   for (const library of dependencies.uiImports.get(target) ?? [])
     errors.push(`non-ui-layer-renders: ${path}: indirectly imports ${library} via ${target}`);
 }
@@ -297,13 +364,29 @@ function checkIndirectNonUiImports(
 }
 
 function checkPythonRuntimeDependency(path: string, text: string, errors: string[]): void {
-  if (!path.startsWith("src/") || path.startsWith("src/test/")) return;
+  if (!path.startsWith("src/") || isTestFile(path)) return;
   const line = text
     .split("\n")
     .findIndex(
       (content) => PYTHON_COMMAND_LITERAL.test(content) || PYTHON_SHELL_INVOCATION.test(content),
     );
   if (line !== -1) errors.push(`python-runtime-dependency: ${path}:${line + 1}`);
+}
+
+function checkUiTsElements(path: string, modules: readonly Module[], errors: string[]): void {
+  if (!path.startsWith("src/ui/") || !path.endsWith(".ts")) return;
+  for (const { specifier, importedValues } of modules)
+    if (
+      uiLibraries.includes(specifier) &&
+      importedValues?.some((name) => nativeElementFactories.has(name))
+    ) {
+      errors.push(`ui-ts-builds-elements: ${path}: value import of ${specifier}`);
+      return;
+    }
+}
+
+function isTestFile(path: string): boolean {
+  return path.startsWith("src/test/") || /\.test\.(?:ts|tsx|js|mjs)$/.test(path);
 }
 
 export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
@@ -322,13 +405,13 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
       path
         .split("/")
         .slice(1, -1)
-        .some((segment) => genericDirectories.includes(segment))
+        .some((segment, index) => genericDirectories.includes(segment))
     )
       errors.push(`generic-architecture-directory: ${path}`);
     if (path.startsWith("src/") && path.endsWith(".py"))
       errors.push(`python-source-forbidden: ${path}`);
     checkPythonRuntimeDependency(path, text, errors);
-    if (path.startsWith("src/") && path.endsWith(".ts"))
+    if (path.startsWith("src/") && /\.tsx?$/.test(path))
       runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
   }
   checkIndirectNonUiImports(files, dependencies, errors);
@@ -338,13 +421,21 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
 }
 
 function loadFiles(): Map<string, string> {
-  const tracked = execFileSync("git", ["ls-files", "-z", "src"], {
-    cwd: root,
-    encoding: "utf8",
-  })
+  const sourceFiles = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  )
     .split("\0")
-    .filter((path) => [".ts", ".js", ".py", ".sh"].some((extension) => path.endsWith(extension)));
-  return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
+    .filter(
+      (path) =>
+        existsSync(resolve(root, path)) &&
+        [".ts", ".tsx", ".js", ".json", ".py", ".sh"].some((extension) => path.endsWith(extension)),
+    );
+  return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
 export function main(): number {

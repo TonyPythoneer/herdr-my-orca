@@ -1,17 +1,18 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { Context } from "gpui-kit";
-import { TextareaState } from "gpui-base";
-import { AGENT } from "../../../../src/config/definitions/agent-catalog.js";
+import type { Context } from "@/test/stubs/gpui-kit";
+import { TextareaState } from "@/test/stubs/gpui-base";
+import { isHandler } from "@/test/support/recording";
+import { AGENT } from "@/config/definitions/agent-catalog";
 import Tasks, {
   describeTrigger,
   formatClock,
   formatCountdown,
   providerLabel,
   windowLabel,
-} from "../../../declarative-ui/definitions/tasks/native-tasks.js";
-import { parseTasks, serializeTasks, type Task } from "../../../../src/services/tasks/tasks.js";
+} from "@/ui/pages/tasks/native-tasks";
+import { parseTasks, serializeTasks, type Task } from "@/services/tasks/tasks";
 
 type Call = [string, unknown[]];
 const recorder = vi.hoisted(() => {
@@ -44,13 +45,13 @@ const recorder = vi.hoisted(() => {
   return { calls, builder, changeHandlers };
 });
 
-vi.mock("gpui-kit", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => recorder.builder("div"),
   svg: (path: string) => recorder.builder("svg", path),
 }));
 
-vi.mock("gpui-base", () => {
+vi.mock("@/test/stubs/gpui-base.ts", () => {
   class TextareaState {
     private text: string;
     constructor(value = "") {
@@ -240,8 +241,6 @@ function calls(node: unknown): Call[] {
 }
 
 type Handler = (event: unknown, cx: unknown) => void;
-const isHandler = (value: unknown): value is Handler => typeof value === "function";
-
 function clickHandler(node: unknown, id: string): Handler | null {
   if (!node || typeof node !== "object") return null;
   if (Array.isArray(node)) {

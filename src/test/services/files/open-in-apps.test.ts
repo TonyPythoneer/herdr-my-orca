@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, it } from "vite-plus/test";
-import { openInApps } from "../../../../src/services/files/open-in-apps";
+import { openInApps } from "@/apis/system/files/open-in-apps";
 
 type Host = typeof globalThis & {
   __herdrExec?: (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;

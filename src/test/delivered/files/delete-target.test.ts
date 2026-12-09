@@ -1,11 +1,11 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { deleteTarget } from "../../../services/files/delete-target.js";
+import { deleteTarget } from "@/apis/system/files/delete-target";
 
 test("delete keeps the captured workspace and host, and rejects changed targets", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-delete-`));

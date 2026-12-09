@@ -1,0 +1,194 @@
+import {
+  PRODUCT_ASSET__CIRCLE_SVG,
+  PRODUCT_ASSET__HARD_DRIVE_SVG,
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG,
+} from "@/config/definitions/product-assets";
+import { type Color, type Context, type Element } from "gpui-kit";
+import { appHome } from "herdr";
+import {
+  AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID,
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
+import { SelectionListItem, SelectionScrollArea } from "@/ui/components/select";
+import { selectionMark } from "@/ui/components/selection-ui";
+
+type ProviderTheme = Record<string, Color> & {
+  accent: Color;
+  surface: Color;
+  hover: Color;
+};
+
+type ProviderIconRecord = { iconPath?: string } | null | undefined;
+type ProviderListRecord = { name?: string; iconPath?: string };
+
+type LogoSizes = { emptyIconSizePx?: number; logoSizePx?: number; fallbackIconSizePx?: number };
+
+function providerLogoIcon(
+  record: ProviderIconRecord,
+  t: ProviderTheme,
+  { emptyIconSizePx = 13, logoSizePx = 20, fallbackIconSizePx = 14 }: LogoSizes = {},
+): Element {
+  if (!record)
+    return <svg path={PRODUCT_ASSET__CIRCLE_SVG} size={emptyIconSizePx} text_color={t.muted} />;
+  const appDir = `${appHome()}/`;
+  const path = String(record.iconPath ?? "");
+  if (path.startsWith(appDir))
+    return <img path={path.slice(appDir.length)} w={logoSizePx} h={logoSizePx} rounded={4} />;
+  return (
+    <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={fallbackIconSizePx} text_color={t.muted} />
+  );
+}
+
+type IconSizes = {
+  boxSizePx?: number;
+  badgeSizePx?: number;
+  badgeIconSizePx?: number;
+  badgeOffsetPx?: number;
+};
+
+export function providerIcon(
+  record: ProviderIconRecord,
+  t: ProviderTheme,
+  litellmEnabled: boolean,
+  { boxSizePx = 24, badgeSizePx = 13, badgeIconSizePx = 9, badgeOffsetPx = -3 }: IconSizes = {},
+): Element {
+  return (
+    <div
+      relative
+      size={boxSizePx}
+      flex_none
+      flex
+      items_center
+      justify_center
+      rounded={6}
+      bg={t.raised}
+    >
+      {providerLogoIcon(record, t)}
+      {Boolean(record) && litellmEnabled && (
+        <div
+          absolute
+          right={badgeOffsetPx}
+          bottom={badgeOffsetPx}
+          size={badgeSizePx}
+          rounded_full
+          bg={t.surface}
+          border_2
+          border_color={t.surface}
+          flex
+          items_center
+          justify_center
+          tooltip="LiteLLM enabled"
+        >
+          <img
+            path={PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG}
+            w={badgeIconSizePx}
+            h={badgeIconSizePx}
+            rounded_full
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+type ListCallbacks = {
+  setProvider: (id: string, cx: Context) => void;
+  openProviders: () => void;
+  boxPx?: number;
+  iconPx?: number;
+};
+
+export function providerList(
+  providers: Record<string, ProviderListRecord> | null | undefined,
+  providerId: string,
+  t: ProviderTheme,
+  litellmEnabled: boolean,
+  { setProvider, openProviders, boxPx = 24, iconPx = 13 }: ListCallbacks,
+): Element {
+  const options = [
+    { id: "none", label: "None" },
+    ...Object.entries(providers ?? {}).map(([id, record]) => ({
+      id,
+      label: record?.name ?? id,
+    })),
+  ];
+  return (
+    <SelectionScrollArea
+      id={AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID}
+      fixedHeight
+      rows={options
+        .map((option) =>
+          providerOptionRow(option, {
+            providers,
+            providerId,
+            t,
+            litellmEnabled,
+            setProvider,
+          }),
+        )
+        .concat(addMoreProviderRow(t, openProviders, { boxPx, iconPx }))}
+    />
+  );
+}
+
+function providerOptionRow(
+  option: { id: string; label: string },
+  {
+    providers,
+    providerId,
+    t,
+    litellmEnabled,
+    setProvider,
+  }: {
+    providers: Record<string, ProviderListRecord> | null | undefined;
+    providerId: string;
+    t: ProviderTheme;
+    litellmEnabled: boolean;
+    setProvider: (id: string, cx: Context) => void;
+  },
+): Element {
+  return (
+    <SelectionListItem
+      id={`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`}
+      t={t}
+      on_click={(_e, cx) => setProvider(option.id, cx)}
+    >
+      <>
+        {providerIcon(
+          option.id === "none" ? null : (providers ?? {})[option.id],
+          t,
+          litellmEnabled,
+        )}
+        <div flex_1 min_w={0} truncate>
+          {option.label}
+        </div>
+        {selectionMark(providerId === option.id, t)}
+      </>
+    </SelectionListItem>
+  );
+}
+
+function addMoreProviderRow(
+  t: ProviderTheme,
+  openProviders: () => void,
+  { boxPx = 24, iconPx = 13 }: { boxPx?: number; iconPx?: number } = {},
+): Element {
+  return (
+    <SelectionListItem
+      id={AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID}
+      t={t}
+      on_click={() => openProviders()}
+    >
+      <>
+        <div size={boxPx} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
+          <svg path={PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG} size={iconPx} text_color={t.muted} />
+        </div>
+        <div flex_1 min_w={0} truncate>
+          Add More
+        </div>
+      </>
+    </SelectionListItem>
+  );
+}

@@ -7,6 +7,7 @@ export type RowArgs = {
   repo?: string;
   pane?: string;
   terminal?: string;
+  replyTerminal?: string;
   direction?: string;
   action?: string;
   to?: string;
@@ -29,6 +30,7 @@ export type MenuTarget = {
   space?: string;
   pane?: string;
   terminal?: string;
+  replyTerminal?: string;
   folder?: string;
   path?: string;
   top?: string;
@@ -40,6 +42,8 @@ export type MenuTarget = {
   name?: string;
   unread?: boolean;
   spaces?: string[];
+  discoveredWorktrees?: number;
+  discoveredWorktreesShown?: boolean;
 };
 
 export type MenuProps = {
@@ -47,4 +51,7 @@ export type MenuProps = {
   overlay?: string;
   multi?: boolean;
   target?: MenuTarget;
+  sub?: string;
+  parent?: string;
+  focus?: boolean;
 };

@@ -1,4 +1,4 @@
-import { APP_NAME } from "../../../config/definitions/app.js";
+import { APP_NAME } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -6,11 +6,13 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  checkLocalUsage,
   formatTokens,
   parseClaudeStatusLine,
-  checkLocalUsage,
-} from "../../../../src/services/usage/local-usage.js";
-import type { ExecFn, ExecResult, UsageReading } from "../../../../src/services/usage/usage.js";
+  parseCodexUsage,
+  readCodexUsageForAccount,
+} from "@/apis/agents/local-usage";
+import type { ExecFn, ExecResult, UsageReading } from "@/stores/usage/usage";
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
 
@@ -291,18 +293,24 @@ test("checkLocalUsage skips providers whose CLI is not installed", async () => {
   assert.deepEqual(ran, ["opencode"]);
 });
 
-test("the claude and codex probes print nothing when signed out", async () => {
+test("the claude and codex probes publish sign-in rows when signed out", async () => {
   const home = mkdtempSync(join(tmpdir(), "herdr-login-"));
   const exec: ExecFn = (_c, args) =>
     new Promise<ExecResult>((resolve) =>
-      execFile("sh", args, { env: { HOME: home, PATH: "/usr/bin:/bin" } }, (e, stdout) =>
-        resolve({ code: e ? 1 : 0, stdout }),
+      execFile(
+        "sh",
+        args,
+        { env: { ...process.env, HOME: home, PATH: `/usr/bin:/bin:${process.env.PATH}` } },
+        (e, stdout) => resolve({ code: e ? 1 : 0, stdout }),
       ),
     );
   const rows = await checkLocalUsage(exec, new Set(["claude", "codex"]));
   assert.deepEqual(
-    rows.map((r) => r.provider),
-    [],
+    rows.map((r) => [r.provider, r.rowState, r.statusLabel]),
+    [
+      ["claude", "sign-in", "not signed in"],
+      ["codex", "sign-in", "not signed in"],
+    ],
   );
 });
 
@@ -407,4 +415,436 @@ test("a check that throws or prints broken JSON reads as nothing signed in", asy
     new Set(["claude"]),
   );
   assert.deepEqual(broken, []);
+});
+
+test("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
+  const { readCodexResetOffer, redeemCodexResetCredit } = await import("@/apis/agents/codex-usage");
+  const root = mkdtempSync(join(tmpdir(), "herdr-codex-"));
+  try {
+    mkdirSync(join(root, "codex"));
+    const auth = join(root, "codex", "auth.json");
+    const setAccount = (account_id: string) =>
+      writeFileSync(auth, JSON.stringify({ tokens: { access_token: "test-token", account_id } }));
+    setAccount("account-a");
+    writeFileSync(
+      join(root, "curl"),
+      `#!/bin/sh
+request="$*"
+headers=$(cat)
+printf '%s' "$headers" | grep -q 'Authorization: Bearer test-token' || exit 1
+header_file=
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-D" ]; then header_file=$2; shift 2; else shift; fi
+done
+[ -n "$header_file" ] && [ -f "$header_file" ] || exit 1
+printf 'Retry-After: 1\n' > "$header_file"
+case "$request" in
+  */rate-limit-reset-credits/consume*)
+    printf '%s' "$headers" | grep -q 'ChatGPT-Account-Id: account-a' || exit 1
+    echo '{"code":"reset"}' ;;
+  */rate-limit-reset-credits)
+    echo '{"available_count":1}' ;;
+  */usage)
+    echo '{"plan_type":"plus","rate_limit":{"secondary_window":{"used_percent":23,"limit_window_seconds":604800}}}' ;;
+esac
+printf '200'
+`,
+      { mode: 0o700 },
+    );
+    const execute: ExecFn = (command, args) =>
+      new Promise((resolve) => {
+        execFile(
+          command,
+          args,
+          {
+            env: {
+              ...process.env,
+              CODEX_HOME: join(root, "codex"),
+              HOME: root,
+              PATH: `${root}:${process.env.PATH}`,
+            },
+          },
+          (error, stdout) => resolve({ code: error ? 1 : 0, stdout }),
+        );
+      });
+    const [reading] = await checkLocalUsage(execute, new Set(["codex"]));
+    assert.equal(reading.buckets[0].usedPercent, 23);
+    assert.equal(reading.buckets[0].windowMinutes, 10080);
+    assert.equal(reading.planLabel, "Plus");
+    const offer = await readCodexResetOffer(execute);
+    assert.deepEqual(offer, {
+      accountId: "account-a",
+      count: 1,
+      nextExpiresAt: null,
+      cliHome: join(root, "codex"),
+    });
+    assert.ok(offer);
+    assert.deepEqual(await redeemCodexResetCredit(offer, execute), {
+      message: "Codex usage limits reset.",
+      redeemed: true,
+    });
+    setAccount("account-b");
+    assert.deepEqual(await redeemCodexResetCredit(offer, execute), {
+      message: "The active Codex account changed. Open Usage again.",
+      redeemed: false,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  {
+    provider: "claude",
+    code: "expired",
+    label: "Run Claude Code to renew its expired access token.",
+    status: "error",
+    rowState: "error",
+  },
+  {
+    provider: "claude",
+    code: "sign_in",
+    label: "not signed in",
+    status: "unavailable",
+    rowState: "sign-in",
+  },
+  {
+    provider: "codex",
+    code: "token_expired",
+    label: "Run Codex to refresh its expired access token.",
+    status: "error",
+    rowState: "error",
+  },
+])(
+  "shows the $provider $code login state without carrying stale percentages",
+  async ({ provider, code, label, status = "error", rowState = "error" }) => {
+    const [reading] = await checkLocalUsage(
+      async () => ({
+        code: 0,
+        stdout: JSON.stringify({
+          code,
+          live: { five_hour: { used_percentage: 50 } },
+          primary: { window_minutes: 300, used_percent: 50 },
+        }),
+      }),
+      new Set([provider]),
+    );
+    assert.equal(reading.label, label);
+    assert.equal(reading.status, status);
+    assert.equal(reading.rowState, rowState);
+    assert.deepEqual(reading.buckets, []);
+  },
+);
+
+test.each([
+  ["no windows", {}],
+  ["a window without a percentage", { five_hour: { resets_at: future() } }],
+  ["non-object windows", { five_hour: "x", seven_day: 3 }],
+])("a claude status line without usable windows yields nothing: %s", (_, input) => {
+  assert.equal(parseClaudeStatusLine(input), null);
+});
+
+test("a claude status line reads both percentage shapes and clears expired windows", () => {
+  const reading = parseClaudeStatusLine({
+    five_hour: { utilization: 12, resets_at: future() },
+    seven_day: { used_percentage: 40, resets_at: 1 },
+  });
+  assert.ok(reading);
+  assert.deepEqual(
+    reading.buckets.map((b) => [b.id, b.usedPercent]),
+    [
+      ["5h", 12],
+      ["7d", 0],
+    ],
+  );
+  assert.ok(reading.buckets[0].resetTime);
+  assert.equal(reading.buckets[1].resetTime, null);
+  assert.equal(reading.buckets[1].idleText, "7d");
+});
+
+test("an unparseable reset time leaves the claude window open", () => {
+  const reading = parseClaudeStatusLine({
+    five_hour: { used_percentage: 3, resets_at: "soon" },
+  });
+  assert.ok(reading);
+  assert.equal(reading.buckets[0].resetTime, null);
+  assert.equal(reading.buckets[0].usedPercent, 3);
+});
+
+test.each([
+  ["blank input", ""],
+  ["invalid json", "{"],
+  ["an unknown code", '{"code":"mystery"}'],
+])("codex usage that cannot be read yields nothing: %s", (_, text) => {
+  assert.equal(parseCodexUsage(text), null);
+});
+
+test.for([
+  ["token_expired", "error", "error"],
+  ["sign_in", "unavailable", "sign-in"],
+  ["no_credential", "unavailable", "sign-in"],
+  ["api_key", "unavailable", "unavailable"],
+])("codex failure %s is reported as %s", ([code, status, rowState]) => {
+  const reading = parseCodexUsage(JSON.stringify({ code, source: "cache" }));
+  assert.equal(reading?.status, status);
+  assert.equal(reading?.rowState, rowState);
+  assert.equal(reading?.buckets.length, 0);
+});
+
+test("a rate limited codex check reports a retry time only without cached windows", () => {
+  const limited = parseCodexUsage(JSON.stringify({ code: "rate_limited", retryAfterSeconds: 60 }));
+  assert.equal(limited?.status, "error");
+  assert.equal(limited?.source, "http");
+  assert.ok(limited?.retryAt);
+  const cached = parseCodexUsage(
+    JSON.stringify({
+      code: "rate_limited",
+      primary: { window_minutes: 300, used_percent: 5, resets_at: future() },
+    }),
+  );
+  assert.equal(cached?.source, "cache");
+  assert.equal(cached?.statusLabel, "Refresh failed — showing cached data");
+  assert.equal(cached?.buckets[0].label, "5h");
+});
+
+test("codex windows are labelled by their length", () => {
+  const reading = parseCodexUsage(
+    JSON.stringify({
+      planType: "plus",
+      primary: { window_minutes: 10080, used_percent: 44, resets_at: String(future()) },
+      secondary: { window_minutes: 90, used_percent: 1 },
+    }),
+  );
+  assert.ok(reading);
+  assert.deepEqual(
+    reading.buckets.map((b) => [b.id, b.label, b.usedPercent]),
+    [
+      ["10080", "wk", 44],
+      ["90", "90m", 1],
+    ],
+  );
+  assert.equal(reading.planType, "plus");
+  assert.ok(reading.updatedAt);
+});
+
+const probeClaude = async (payload: Record<string, unknown>): Promise<UsageReading[]> =>
+  checkLocalUsage(
+    async (_c, [, script]) => ({
+      code: 0,
+      stdout: script.includes("security") ? JSON.stringify(payload) : "",
+    }),
+    new Set(["claude"]),
+  );
+
+test("claude extra usage reads money objects and legacy credits", async () => {
+  const live = { five_hour: { used_percentage: 10 } };
+  const [money] = await probeClaude({
+    live,
+    api: {
+      spend: {
+        used: { amount_minor: 1234, exponent: 2, currency: "EUR" },
+        limit: { amount_minor: 2000, exponent: 2, currency: "CAD" },
+        balance: { amount_minor: 100, exponent: 2, currency: "GBP" },
+        percent: 50,
+      },
+    },
+  });
+  assert.deepEqual(money.extraUsage, {
+    unit: "currency",
+    spent: 12.34,
+    spendLimit: 20,
+    spentPercent: 50,
+    balance: 1,
+    currencyCode: "EUR",
+  });
+  const [legacy] = await probeClaude({
+    live,
+    api: { extra_usage: { used_credits: 123, monthly_limit: 500, decimal_places: 2 } },
+  });
+  assert.deepEqual(legacy.extraUsage, {
+    unit: "currency",
+    spent: 123,
+    spendLimit: 500,
+    spentPercent: 25,
+    balance: 377,
+    currencyCode: "USD",
+  });
+  const [fromLimit] = await probeClaude({
+    live,
+    api: { spend: { used: 1, limit: { money: 10, currency: "JPY" }, balance: 3 } },
+  });
+  assert.deepEqual(fromLimit.extraUsage, {
+    unit: "currency",
+    spent: 1,
+    spendLimit: 10,
+    spentPercent: 10,
+    balance: 3,
+    currencyCode: "JPY",
+  });
+  const [currency] = await probeClaude({
+    live,
+    api: { spend: { used: { amount_minor: 1, exponent: 0 }, currency: "CAD" } },
+  });
+  assert.equal(currency.extraUsage?.currencyCode, "CAD");
+  const [none] = await probeClaude({ live, api: { limits: {} } });
+  assert.equal(none.extraUsage, null);
+});
+
+test.each([
+  [
+    "scope",
+    {},
+    "This Claude login does not allow reading usage.",
+    "error",
+    "Missing required scope",
+  ],
+  [
+    "limited",
+    {},
+    "Claude usage is rate limited right now.",
+    "error",
+    "Claude usage is rate limited right now.",
+  ],
+  [
+    "unavailable",
+    {},
+    "Claude usage could not be checked.",
+    "error",
+    "Claude usage could not be checked.",
+  ],
+  ["api_key", {}, "Usage unavailable", "unavailable", "Usage unavailable"],
+  [
+    "expired",
+    { five_hour: { used_percentage: 20 } },
+    "Run Claude Code to renew its expired access token.",
+    "error",
+    "Updates when Claude runs",
+  ],
+] as const)(
+  "claude notice %s uses its own label",
+  async (code, live, label, status, statusLabel) => {
+    const [reading] = await probeClaude({ code, live });
+    assert.equal(reading.label, label);
+    assert.equal(reading.status, status);
+    assert.equal(reading.statusLabel, statusLabel);
+  },
+);
+
+test("a temporary claude failure keeps cached windows and marks them stale", async () => {
+  const api = { five_hour: { used_percentage: 30 } };
+  const [reading] = await probeClaude({ code: "limited", api });
+  assert.equal(reading.label, "Refresh failed — showing cached data");
+  assert.equal(reading.stale, true);
+  assert.equal(reading.buckets[0].usedPercent, 30);
+  const [usable] = await probeClaude({
+    code: "limited",
+    live: { five_hour: { used_percentage: 30 } },
+  });
+  assert.equal(usable.status, "ok");
+  assert.equal(usable.stale, undefined);
+});
+
+test("codex prefers its recorded retry time and reads account usage failures", async () => {
+  const reading = parseCodexUsage(
+    JSON.stringify({
+      code: "rate_limited",
+      primary: { window_minutes: 300, used_percent: 5 },
+      retryAt: "2026-12-10T00:00:00.000Z",
+      retryAfterSeconds: 60,
+    }),
+  );
+  assert.equal(reading?.retryAt, "2026-12-10T00:00:00.000Z");
+  assert.equal(reading?.source, "cache");
+  assert.equal(
+    await readCodexUsageForAccount(
+      async () => ({ code: 0, stdout: JSON.stringify({ code: "sign_in" }) }),
+      "account-a",
+    ).then((row) => row?.rowState),
+    "sign-in",
+  );
+  assert.equal(
+    await readCodexUsageForAccount(async () => ({ code: 1, stdout: "" }), "account-a"),
+    null,
+  );
+  assert.equal(
+    await readCodexUsageForAccount(async () => {
+      throw new Error("no exec");
+    }, "account-a"),
+    null,
+  );
+});
+
+test("claude force refresh and empty snapshots stay empty", async () => {
+  const scripts: string[] = [];
+  const rows = await checkLocalUsage(
+    async (_c, [, script]) => {
+      scripts.push(script);
+      return { code: 0, stdout: script.includes("security") ? "{}" : "" };
+    },
+    new Set(["claude"]),
+    true,
+  );
+  assert.deepEqual(rows, []);
+  assert.match(scripts[0], /\{ true; \}/);
+  assert.deepEqual(await probeClaude({ api: { api: {} } }), []);
+  assert.deepEqual(await probeClaude({}), []);
+  assert.equal(
+    await readCodexUsageForAccount(async () => ({ code: 0, stdout: "" }), "account-a"),
+    null,
+  );
+});
+
+test("claude extra usage falls back for missing amounts and limit labels", async () => {
+  const live = { five_hour: { used_percentage: 10 } };
+  const [amounts] = await probeClaude({
+    live,
+    api: { spend: { used: { amount_minor: 1000 }, limit: { money: { amount_minor: 2000 } } } },
+  });
+  assert.equal(amounts.extraUsage?.spent, 10);
+  assert.equal(amounts.extraUsage?.spendLimit, 20);
+  assert.equal(amounts.extraUsage?.currencyCode, "USD");
+  const [empty] = await probeClaude({ live, api: { spend: {} } });
+  assert.equal(empty.extraUsage, null);
+  const [limits] = await probeClaude({
+    live,
+    api: {
+      limits: [
+        { kind: "model", percent: 1 },
+        { kind: "custom", percent: 2, scope: { model: { display_name: "Fable" } } },
+      ],
+    },
+  });
+  assert.deepEqual(
+    limits.buckets.map((bucket) => bucket.label),
+    ["5h", "model", "Fable"],
+  );
+  const [legacy] = await probeClaude({
+    live,
+    api: { extra_usage: { used_credits: 123, monthly_limit: 500 } },
+  });
+  assert.equal(legacy.extraUsage?.spent, 123);
+  assert.equal(parseCodexUsage(JSON.stringify({ code: "rate_limited" }))?.retryAt, null);
+});
+
+test("claude status lines label monthly and unknown windows", () => {
+  const reading = parseClaudeStatusLine({
+    five_hour: { used_percentage: 1, resets_at: 1 },
+    seven_day: { used_percentage: 2, resets_at: future() },
+  });
+  assert.ok(reading);
+  assert.equal(reading.buckets[0].idleText, "5h");
+  const codex = parseCodexUsage(
+    JSON.stringify({
+      primary: { window_minutes: 43200, used_percent: 3, resets_at: 1 },
+      secondary: { window_minutes: 90, used_percent: 4 },
+    }),
+  );
+  assert.ok(codex);
+  assert.deepEqual(
+    codex.buckets.map((bucket) => [bucket.kind, bucket.label, bucket.idleText]),
+    [
+      ["monthly", "43200m", "30d"],
+      ["weekly", "90m", undefined],
+    ],
+  );
 });

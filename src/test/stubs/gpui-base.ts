@@ -5,9 +5,9 @@ type InputEventName = "change" | "submit" | "focus" | "blur" | "paste_other";
 const callsByElement = new WeakMap<object, Call[]>();
 
 export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];
-import { agentConfigRuntime } from "../support/agent-config-runtime.js";
-import { recordedElement } from "./gpui-recording.js";
-import { element } from "./gpui-kit.js";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import { element } from "@/test/stubs/gpui-kit";
 
 function builder(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;
@@ -55,6 +55,9 @@ class TextInputState {
   focus(): void {
     this.emit("focus");
   }
+  release(): boolean {
+    return true;
+  }
   on(event: InputEventName, handler: InputHandler): boolean {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
     this.fns[event] = handler;
@@ -77,4 +80,12 @@ export const Textarea = { new: (state: TextInputState): Builder => builder("Text
 export const Input = { new: (state: TextInputState): Builder => builder("Input", state) };
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
 export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
+export const Link = { new: (id: string): Builder => builder("Link", id) };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };
+export const Popup = {
+  new: (id: string, trigger: unknown): Builder => builder("Popup", id, trigger),
+};
+export const TextView = {
+  html: (id: string, html: string): Builder => builder("TextView.html", id, html),
+  markdown: (id: string, markdown: string): Builder => builder("TextView.markdown", id, markdown),
+};

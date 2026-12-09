@@ -3,11 +3,18 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "orca-native",
+    "paths": {
+      "@/*": ["./src/*"],
+      "orca-native/jsx-runtime": ["./src/types/herdr/native-jsx.d.ts"],
+      "orca-native/jsx-dev-runtime": ["./src/types/herdr/native-jsx.d.ts"]
+    },
     "strict": true,
     "noEmit": true,
     "skipLibCheck": false,
-    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", ".github/scripts/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", ".github/scripts/**/*.ts", "vite.config.ts"]
 }

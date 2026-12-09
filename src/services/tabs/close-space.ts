@@ -1,4 +1,4 @@
-import { MOD__CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
+import { MOD__CONTEXT_MENU_ID } from "@/config/definitions/mod-ids";
 export type CloseRow =
   | [label: string, command: "space.close", args: { id: string; confirmed: true }]
   | [label: string, command: `${typeof MOD__CONTEXT_MENU_ID}.close-group`, args: { ids: string[] }];

@@ -6,7 +6,7 @@ import {
   installMethodFor,
   runNpmUninstall,
   uninstallCommand,
-} from "../../../../src/services/agent-settings/install.ts";
+} from "@/services/agent/install";
 
 test("npm methods are allowlisted and build argv, never a shell string", () => {
   assert.deepEqual(installMethodFor("claude"), {

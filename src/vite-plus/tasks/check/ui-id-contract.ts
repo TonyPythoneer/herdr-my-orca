@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -14,12 +14,7 @@ const genericSemanticNames =
 const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField|\bSelection(?:ListItem|ScrollArea)|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
-const scannedDirs = [
-  "src/declarative-ui/definitions/",
-  "src/declarative-ui/native/",
-  "src/declarative-ui/extensions/",
-  "src/composables/",
-];
+const scannedDirs = ["src/ui/"];
 
 export type ContractReport = {
   errors: string[];
@@ -72,8 +67,23 @@ function checkImports(
   report: ContractReport,
 ): void {
   for (const [, specifiers, source] of text.matchAll(importedIds)) {
-    const targetRel = resolve(root, path, "..", source.replace(/\.js$/, ".ts")).slice(root.length);
-    const targetText = files.get(targetRel);
+    const base = source.startsWith("@/")
+      ? resolve(root, "src", source.slice(2))
+      : resolve(root, path, "..", source);
+    const moduleBase = base.replace(/\.js$/, "");
+    const targetPaths = /\.tsx?$/.test(moduleBase)
+      ? [moduleBase]
+      : [`${moduleBase}.ts`, `${moduleBase}.tsx`];
+    const targetRel = targetPaths
+      .map((target) =>
+        target
+          .slice(root.length)
+          .replace(/^[/\\]/, "")
+          .split(sep)
+          .join("/"),
+      )
+      .find((target) => files.has(target));
+    const targetText = targetRel === undefined ? undefined : files.get(targetRel);
     if (targetText === undefined) {
       report.errors.push(`${path}: unresolved UI ID module ${source}`);
       continue;
@@ -145,6 +155,8 @@ function collectDynamicIdentityViolations(
 }
 
 const injectedBindingPattern = /\b([a-z][A-Za-z0-9]*IdPrefix)\s*:\s*([^;{}]*?),\n/g;
+const injectedJsxBindingPattern = /\b([a-z][A-Za-z0-9]*IdPrefix)\s*=\s*\{([^}]*)\}/g;
+const injectedVariablePattern = /\b(?:const|let|var)\s+([a-z][A-Za-z0-9]*IdPrefix)\s*=\s*([^;]+);/g;
 const injectedUsePattern = /`\$\{\s*([a-z][A-Za-z0-9]*IdPrefix)\s*\}/g;
 
 function checkInjectedPrefixes(
@@ -182,15 +194,20 @@ export function checkContract(files: Map<string, string>): ContractReport {
     value: new Map<string, string>() as Owners,
   };
   for (const [path, text] of files) {
+    if (/\.test\.(?:ts|tsx|js|mjs)$/.test(path)) continue;
     if (path.startsWith(definitionsDir) && path.endsWith(".ts")) {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);
     }
-    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !path.endsWith(".ts")) continue;
+    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) continue;
     checkImports(path, text, files, report);
     collectHardcodedSites(path, text, report);
     collectDynamicIdentityViolations(path, text, report);
     for (const [, name, expression] of text.matchAll(injectedBindingPattern))
+      injectedBindings.push([path, name, expression]);
+    for (const [, name, expression] of text.matchAll(injectedJsxBindingPattern))
+      injectedBindings.push([path, name, expression]);
+    for (const [, name, expression] of text.matchAll(injectedVariablePattern))
       injectedBindings.push([path, name, expression]);
     for (const [, name] of text.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
   }
@@ -199,9 +216,13 @@ export function checkContract(files: Map<string, string>): ContractReport {
 }
 
 function loadFiles(): Map<string, string> {
-  const tracked = execFileSync("git", ["ls-files", "-z", "src"], { cwd: root, encoding: "utf8" })
+  const tracked = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    { cwd: root, encoding: "utf8" },
+  )
     .split("\0")
-    .filter(Boolean);
+    .filter((path) => path && existsSync(resolve(root, path)));
   return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 

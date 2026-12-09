@@ -1,0 +1,887 @@
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import {
+  MOD__FILES_ID,
+  MOD__AGENT_LAUNCH_OPTIONS_ID,
+  MOD__HEADER_ID,
+  MOD__NEW_TAB_MENU_ID,
+} from "@/config/definitions/mod-ids";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
+import {
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "@/config/definitions/layout-ids";
+import { selectModelAndEffort, type ValueState } from "@/services/agent/model-selection";
+import {
+  styleDir,
+  isValidOutputStyleName,
+  listCustomOutputStyles,
+  ensureOutputStyleFile,
+} from "@/services/agent/output-style";
+import { readManagerSettings, withHerdrEnvArgv } from "@/services/agent/manager-config";
+import {
+  errorMessage,
+  formatJson,
+  describeJsonError,
+  normalizeJson,
+  validateJsonText,
+} from "@/services/agent/option-json";
+import { buildLaunchCommand, type LaunchResult } from "@/services/provider/model-gateway";
+import {
+  BUILTIN_STYLES,
+  NEW_STYLE,
+  MODEL_CATALOG__SCHEMA_VERSION,
+} from "@/config/definitions/agent-launch-storage";
+import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "@/config/ui-settings/agent-launch-options";
+import {
+  discoverModelCatalog,
+  fetchAgentCLIModels,
+  type CatalogEntry,
+  type CatalogModel,
+  modelListErrorMessage,
+} from "@/stores/provider/model-catalog";
+import {
+  mergeAgentFields,
+  mergeLaunchPreset,
+  parseLoadedAgentConfiguration,
+  readStoredAgentConfiguration,
+  type SavedAgentState,
+  readProviderRecords,
+  rememberModelVariant,
+  rememberSelectedProviderModel,
+  enqueueSettingsWrite,
+  setCatalogEntry,
+} from "@/services/agent/agent-configuration";
+import type { Context, KeyEvent, MouseButtonEvent, ViewClass } from "gpui-kit";
+import { TextareaState, InputState } from "gpui-base";
+import { checking, props, closeOverlay, shared, setShared, spaces } from "herdr";
+import { run } from "@/apis/native/herdr/core-routing";
+import { type ModelInfo } from "@/apis/agents/codex-provider";
+import type { ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
+import type { EditorState } from "@/ui/overlays/agent-launch-options/option-editor";
+import type { modelList } from "@/ui/overlays/agent-launch-options/model-list";
+import {
+  agentConfigViewParts,
+  launchSpace,
+  type AgentConfigViewParts,
+} from "@/ui/overlays/agent-launch-options/agent-config-view-parts";
+import {
+  agentConfigShellParts,
+  type AgentConfigShellParts,
+} from "@/ui/overlays/agent-launch-options/agent-config-view-shell";
+import {
+  loadAgentConfiguration,
+  type ConfigurationLoadSteps,
+} from "@/services/agent/configuration-loading";
+import {
+  SPECS,
+  defaultValues,
+  filterModelsByGroup,
+  pickModel,
+  presetOf,
+  readGroup,
+  readValues,
+  reconcileProviderId,
+  buildCommandPreviewSignature,
+  isFastModeAvailable,
+  getAvailableModelsForSource,
+  getSelectedModel,
+  agentDisabledMessage,
+  openAgentTab,
+  type AgentSpec,
+  type OptionSpec,
+} from "@/services/agent/agent-launch";
+
+export { resetDefaultsButton } from "@/ui/overlays/agent-launch-options/agent-config-view-shell";
+
+type AgentKey = keyof typeof SPECS;
+export type GroupOption = OptionSpec & { groups: Array<{ id: string; label: string }> };
+export type PreviewCommand = {
+  argv: string[];
+  format: (argv: string[]) => string;
+  copy: (command: string, cx: Context) => void;
+  enabled?: boolean;
+};
+type JsonRecord = Record<string, unknown>;
+export type AgentSettingsContext = {
+  key?: string;
+  name?: string;
+  argv?: string[];
+  space?: string;
+  machine?: string | null;
+  folder?: string;
+  overlay?: string;
+  menu?: string;
+  icon?: string | null;
+  tint?: boolean;
+  launchNow?: boolean;
+  herdrEnv?: boolean;
+};
+type ProviderRecord = JsonRecord & {
+  name?: string;
+  host: string;
+  apiKey?: string;
+  iconPath?: string;
+  models?: string[];
+  modelInfo?: Record<string, ModelInfo>;
+  selectedModel?: Partial<Record<AgentKey, string>>;
+};
+type PreviewResult = { argv?: string[]; error?: string };
+
+export class AgentConfigCore {
+  declare settingsContext: AgentSettingsContext | undefined;
+  declare key: AgentKey;
+  declare spec: AgentSpec;
+  declare values: ValueState;
+  declare models: CatalogModel[] | null;
+  declare error: string;
+  declare hidden: Set<string>;
+  declare modelGroup: string | null | undefined;
+  declare groupOpen: boolean;
+  declare showHidden: boolean;
+  declare collapsedAdvanced: boolean;
+  declare snapshot: string | null;
+  declare open: string | null;
+  declare providers: Record<string, ProviderRecord>;
+  declare providerId: string;
+  declare cliModel: string | null;
+  declare fast: boolean;
+  declare hotTip: string | null;
+  declare styles: string[];
+  declare naming: boolean;
+  declare nameFocused: boolean;
+  declare nameError: boolean;
+  declare styleInput: InputState;
+  declare editors: Record<string, EditorState>;
+  declare launched: boolean;
+  declare launching: boolean;
+  declare litellmEnabled: boolean;
+  declare refreshing: boolean;
+  declare saving: Promise<void> | null;
+  declare savingProvider: Promise<void> | null;
+  declare settingsLoaded: boolean;
+  declare settingsSaveError: string | null;
+  declare previewKey: string | null;
+  declare commandPreviewGeneration: number;
+  declare previewResult: PreviewResult | null;
+  declare closed: boolean;
+
+  context(): AgentSettingsContext {
+    return this.settingsContext ?? props() ?? {};
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+
+  init(_props: unknown, cx: Context): void {
+    this.closed = false;
+    this.key = (this.context().key ?? "claude") as AgentKey;
+    this.spec = SPECS[this.key];
+    this.values = { ...defaultValues(this.spec), model: null, effort: null };
+    this.models = null;
+    this.error = "";
+    this.hidden = new Set();
+    this.modelGroup = this.groupOption()?.group ?? null;
+    this.groupOpen = false;
+    this.showHidden = false;
+    this.collapsedAdvanced = true;
+    this.snapshot = null;
+    this.open = null;
+
+    this.providers = {};
+    this.providerId = "none";
+    this.cliModel = null;
+
+    this.fast = false;
+    this.hotTip = null;
+
+    this.styles = BUILTIN_STYLES;
+    this.naming = false;
+    this.nameFocused = false;
+    this.nameError = false;
+    this.setupStyleInput();
+    this.setupEditors();
+
+    if (checking()) return;
+
+    cx.spawn((taskCx) => this.loadSavedConfiguration(taskCx));
+  }
+
+  setupStyleInput(): void {
+    this.styleInput = InputState.new({ placeholder: "style name" });
+    this.styleInput.on("submit", (_e, eventCx) => this.createOutputStyle(eventCx));
+    this.styleInput.on("change", (_e, eventCx) => {
+      this.nameError = false;
+      eventCx.notify();
+    });
+    this.styleInput.on("focus", () => {
+      this.nameFocused = true;
+    });
+
+    this.styleInput.on("blur", (_e, eventCx) => {
+      if (this.nameFocused) this.cancelOutputStyleCreation(eventCx);
+    });
+  }
+
+  setupEditors(): void {
+    this.editors = {};
+    for (const [id, option] of Object.entries(this.spec.options)) {
+      if (option.type !== "editor") continue;
+      const editor = {
+        input: TextareaState.new({ value: (option.default ?? "") as string, rows: 3 }),
+        dirty: false,
+        error: null,
+      };
+      if (option.language === "json") editor.input.set_soft_wrap(false);
+      editor.input.on("change", (_e, eventCx) => {
+        editor.dirty = editor.input.value() !== this.values[id];
+        eventCx.notify();
+      });
+      this.editors[id] = editor;
+    }
+  }
+
+  async loadSavedConfiguration(cx: Context): Promise<void> {
+    await loadAgentConfiguration(this.configurationLoadSteps(), cx);
+  }
+
+  configurationLoadSteps(): ConfigurationLoadSteps {
+    return {
+      read: readStoredAgentConfiguration,
+      store: (stored) => {
+        this.snapshot = stored.snapshot;
+        this.litellmEnabled = stored.litellmEnabled;
+      },
+      parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
+      applySaved: (saved, cx) => this.applySavedConfiguration(saved, cx),
+      markLoaded: () => {
+        if (this.settingsContext) this.settingsLoaded = true;
+      },
+      applyCachedModels: (models, saved, cx) => this.applyCachedModelCatalog(models, saved, cx),
+      checkCatalog: (cx, loaded) =>
+        this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels),
+      reportError: (error) => {
+        if (!this.models?.length) this.error = modelListErrorMessage(error);
+      },
+    };
+  }
+
+  async applySavedConfiguration(saved: SavedAgentState, cx: Context): Promise<void> {
+    this.values = { ...this.values, ...readValues(this.spec, saved) };
+    this.collapsedAdvanced = saved.advancedArgumentsCollapsed !== false;
+    for (const [id, editor] of Object.entries(this.editors)) {
+      if (this.spec.options[id].language === "json")
+        this.values[id] = normalizeJson(
+          this.values[id] as string,
+          this.spec.options[id].default as string,
+        );
+      editor.input.set_value(this.values[id] as string);
+    }
+    if (this.hasSource("claudeOutputStyles")) this.loadOutputStyles(cx);
+    this.hidden = new Set(saved.hidden ?? []);
+    if (this.spec.options.provider) await this.loadProviders();
+    if (this.groupOption()) this.modelGroup = readGroup(this.groupOption() as GroupOption, saved);
+  }
+
+  applyCachedModelCatalog(cachedModels: CatalogModel[], saved: SavedAgentState, cx: Context): void {
+    this.models = cachedModels;
+    this.restoreSavedModelSelection(saved);
+    cx.notify();
+    this.launchIfAsked(cx);
+  }
+
+  restoreSavedModelSelection(saved: SavedAgentState): void {
+    if (!this.models?.length) return;
+    this.choose(pickModel(this.models, saved.model), saved.effort);
+  }
+
+  launchIfAsked(cx: Context): void {
+    if (this.context().launchNow && this.current() && !this.launched) {
+      this.launched = true;
+      this.launch(cx);
+    }
+  }
+
+  async checkCatalog(
+    cx: Context,
+    saved: SavedAgentState,
+    cached: CatalogEntry | undefined,
+    cachedModels: CatalogModel[] | null | undefined,
+  ): Promise<void> {
+    const { version, models } = await discoverModelCatalog(this.spec, cached?.version ?? null, () =>
+      this.listModels(),
+    );
+    if (JSON.stringify(models) !== JSON.stringify(cachedModels ?? [])) {
+      this.models = models;
+      const keep = models.find((m) => m.id === this.model);
+      if (keep) this.choose(keep, this.effort);
+      else this.restoreSavedModelSelection(saved);
+      cx.notify();
+    }
+    this.launchIfAsked(cx);
+    this.persistModelCatalog(version, models);
+  }
+
+  get model(): string | null {
+    return this.values.model;
+  }
+  set model(id: string | null) {
+    this.values.model = id;
+  }
+  get effort(): string | null | undefined {
+    return this.values.effort;
+  }
+  set effort(level: string | null | undefined) {
+    this.values.effort = level;
+  }
+
+  groupOption(): GroupOption | null {
+    const model = this.spec.options.model;
+    return this.providerId === "none" && model?.groups ? (model as GroupOption) : null;
+  }
+
+  hasSource(source: string): boolean {
+    return Object.values(this.spec.options).some((option) => option.source === source);
+  }
+
+  fastAvailable(model: CatalogModel | undefined = this.current()): boolean {
+    return isFastModeAvailable(this.spec, this.providerId, model);
+  }
+
+  choose(model: CatalogModel | null | undefined, effort?: unknown): void {
+    selectModelAndEffort(this.values, this.spec, this.providerId, model, effort);
+  }
+
+  current(): CatalogModel | undefined {
+    return getSelectedModel(this.activeModels(), this.model);
+  }
+
+  async listModels(): Promise<CatalogModel[]> {
+    return fetchAgentCLIModels(this.spec);
+  }
+
+  async loadProviders(): Promise<Record<string, ProviderRecord>> {
+    this.providers = (await readProviderRecords()) as Record<string, ProviderRecord>;
+    this.providerId = reconcileProviderId(this.providers, this.providerId);
+    return this.providers;
+  }
+
+  activeModels(): CatalogModel[] | null {
+    return getAvailableModelsForSource(
+      this.spec,
+      this.key,
+      this.providerId,
+      this.models,
+      this.providers?.[this.providerId],
+    );
+  }
+
+  setProvider(id: string, cx: Context): void {
+    this.open = null;
+    if (id === this.providerId) return cx.notify();
+    if (this.providerId === "none") this.cliModel = this.model;
+    this.providerId = id;
+    const list = this.activeModels() ?? [];
+    const wanted = id === "none" ? this.cliModel : this.providers[id]?.selectedModel?.[this.key];
+    this.choose(pickModel(list, wanted) ?? null);
+    this.persistModelSelectionAndVisibility();
+    cx.notify();
+  }
+
+  rememberProviderModel(): void {
+    const id = this.providerId;
+    const key = this.key;
+    const model = this.model;
+    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() =>
+      rememberSelectedProviderModel(id, key, model),
+    );
+  }
+
+  persistModelSelectionAndVisibility(): void {
+    const key = this.key;
+    const { model, effort } = this;
+    const hidden = [...this.hidden];
+
+    const viaProvider = Boolean(this.spec.options.provider) && this.providerId !== "none";
+    enqueueSettingsWrite(this, (all) =>
+      mergeAgentFields(all, key, { hidden, ...(viaProvider ? {} : { model, effort }) }),
+    );
+    if (viaProvider) this.rememberProviderModel();
+  }
+
+  toggleAdvancedArguments(cx: Context): void {
+    this.collapsedAdvanced = !this.collapsedAdvanced;
+    const collapsed = this.collapsedAdvanced;
+    enqueueSettingsWrite(this, (all) =>
+      mergeAgentFields(all, this.key, { advancedArgumentsCollapsed: collapsed }),
+    );
+    cx.notify();
+  }
+
+  persistModelGroupSelection(): void {
+    const key = this.key;
+    const group = this.modelGroup;
+    enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, { group }));
+  }
+
+  persistLaunchPreset(patch: Record<string, unknown> = {}): void {
+    const preset = { ...presetOf(this.spec, this.values), ...patch };
+    enqueueSettingsWrite(this, (all) => mergeLaunchPreset(all, this.key, preset));
+  }
+
+  setLaunchOptionValue(id: string, value: unknown, cx: Context): void {
+    this.values[id] = value;
+    this.open = null;
+    this.persistLaunchPreset();
+    cx.notify();
+  }
+
+  toggleCheckboxOption(id: string, item: string, cx: Context): void {
+    const on = new Set(this.values[id] as string[]);
+    if (on.has(item)) on.delete(item);
+    else on.add(item);
+    this.values[id] = [...on];
+    this.persistLaunchPreset();
+    cx.notify();
+  }
+
+  setAllCheckboxOptions(id: string, all: boolean, cx: Context): void {
+    this.values[id] = all ? this.spec.options[id].items!.map((item) => item.id) : [];
+    this.persistLaunchPreset();
+    cx.notify();
+  }
+
+  saveOptionEditor(id: string, cx: Context): void {
+    const option = this.spec.options[id];
+    const editor = this.editors[id];
+    const raw = editor.input.value();
+    try {
+      const text = option.language === "json" ? formatJson(raw) : raw;
+      if (text !== raw) editor.input.set_value(text);
+      this.values[id] = text;
+      editor.dirty = false;
+      editor.error = null;
+      this.persistLaunchPreset();
+    } catch (error) {
+      editor.error = describeJsonError(error, raw);
+    }
+    cx.notify();
+  }
+
+  resetLaunchDefaults(cx: Context): void {
+    const fresh = defaultValues(this.spec);
+    this.open = null;
+    for (const id of Object.keys(fresh)) {
+      this.values[id] = fresh[id];
+      const editor = this.editors[id];
+      if (editor) {
+        editor.input.set_value(fresh[id] as string);
+        editor.dirty = false;
+        editor.error = null;
+      }
+    }
+    this.persistLaunchPreset();
+    cx.notify();
+  }
+
+  loadOutputStyles(cx: Context): void {
+    cx.spawn(async (taskCx) => {
+      const custom = await listCustomOutputStyles();
+      if (this.closed) return;
+      this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
+      taskCx.notify();
+    });
+  }
+
+  openOutputStyleFile(name: string): void {
+    run(HERDR__COMMAND_ID.tabNew, {
+      mod: MOD__FILES_ID,
+      props: { file: `${styleDir()}/${name}.md` },
+    });
+  }
+
+  selectOptionChoice(id: string, name: string, cx: Context): void {
+    if (name !== NEW_STYLE) return this.setLaunchOptionValue(id, name, cx);
+    this.open = null;
+    this.naming = true;
+    this.nameFocused = false;
+    this.nameError = false;
+    cx.timer.after(STYLE_NAME_INPUT__MOUNT_DELAY_MS, () => this.styleInput.focus());
+    cx.notify();
+  }
+
+  cancelOutputStyleCreation(cx: Context): void {
+    if (!this.naming) return;
+    this.naming = false;
+    this.nameFocused = false;
+    this.nameError = false;
+    this.styleInput.set_value("");
+    cx.notify();
+  }
+
+  createOutputStyle(cx: Context): void {
+    const name = this.styleInput.value().trim();
+    if (!name) return this.cancelOutputStyleCreation(cx);
+    if (!isValidOutputStyleName(name)) {
+      this.nameError = true;
+      cx.notify();
+      return;
+    }
+    this.naming = false;
+    this.nameFocused = false;
+    this.styleInput.set_value("");
+    const id = Object.keys(this.spec.options).find(
+      (key) => this.spec.options[key].source === "claudeOutputStyles",
+    );
+    cx.spawn(async (taskCx) => {
+      await ensureOutputStyleFile(name);
+      this.values[String(id)] = name;
+      this.persistLaunchPreset();
+      this.loadOutputStyles(taskCx);
+      this.openOutputStyleFile(name);
+    });
+    cx.notify();
+  }
+
+  persistModelCatalog(version: string | null | undefined, models: CatalogModel[]): void {
+    const key = this.key;
+    enqueueSettingsWrite(this, (all) =>
+      setCatalogEntry(all, key, {
+        schema: MODEL_CATALOG__SCHEMA_VERSION,
+        version,
+        checkedAt: Date.now(),
+        models,
+      }),
+    );
+  }
+
+  refresh(cx: Context): void {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    this.error = "";
+    if (this.settingsContext) this.previewKey = null;
+    const key = this.key;
+    enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
+    cx.notify();
+    cx.spawn(async (taskCx) => {
+      try {
+        const { version, models } = await discoverModelCatalog(this.spec, null, () =>
+          this.listModels(),
+        );
+        this.models = models;
+        const pick = pickModel(models, this.model);
+        this.choose(pick, this.effort);
+        this.persistModelCatalog(version, models);
+      } catch (e) {
+        this.error = modelListErrorMessage(e);
+      }
+      this.refreshing = false;
+      taskCx.notify();
+    });
+  }
+
+  toggleModelVisibility(id: string): void {
+    if (this.hidden.has(id)) this.hidden.delete(id);
+    else this.hidden.add(id);
+    this.persistModelSelectionAndVisibility();
+  }
+
+  async buildAgentLaunchCommand(
+    p: AgentSettingsContext,
+    { preview = false }: { preview?: boolean } = {},
+  ): Promise<LaunchResult> {
+    const providerId = this.providerId;
+    const values = { ...this.values };
+    if (this.readAndValidateOptionEditors(values, preview)) return { blocked: true };
+    const { providerMissing, ...launch } = await buildLaunchCommand({
+      agentKey: this.key,
+      spec: this.spec,
+      values,
+      baseArgv: p.argv as string[],
+      providerId,
+      preview,
+    });
+    if (providerMissing && !preview) {
+      this.providerId = "none";
+      this.open = null;
+    }
+    return launch;
+  }
+
+  readAndValidateOptionEditors(values: ValueState, preview = false): boolean {
+    for (const [id, editor] of Object.entries(this.editors)) {
+      values[id] = editor.input.value();
+      if (this.spec.options[id].language === "json" && (values[id] as string).trim()) {
+        const validation = validateJsonText(values[id] as string);
+        if (!validation.valid) {
+          if (!preview) {
+            editor.error = describeJsonError(validation.error, values[id] as string);
+            editor.dirty = values[id] !== this.values[id];
+          }
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  failLaunch(message: string | null | undefined, cx?: Context): void {
+    if (message) this.error = message;
+    this.launching = false;
+    cx?.notify();
+  }
+
+  async launch(cx: Context): Promise<void> {
+    const p = this.context();
+    if (!this.current() || this.launching) return;
+    this.launching = true;
+    const space = launchSpace(p);
+    if (this.settingsContext && (!space || space.machine)) {
+      this.failLaunch(null, cx);
+      return;
+    }
+    const manager = await readManagerSettings();
+    const disabledMessage = agentDisabledMessage({
+      key: p.key as string,
+      name: (p.name ?? p.key) as string,
+      remote: Boolean(space?.machine),
+      disabled: manager.disabled,
+    });
+    if (disabledMessage) {
+      this.failLaunch(disabledMessage, cx);
+      return;
+    }
+    const built = await this.buildAgentLaunchCommand(p);
+    if (!built.argv) {
+      this.failLaunch(built.error, cx);
+      return;
+    }
+    const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
+    await this.startTerminal(p, space, argv, cx);
+  }
+
+  async startTerminal(
+    p: AgentSettingsContext,
+    space: ReturnType<typeof spaces>[number] | undefined,
+    argv: string[],
+    cx: Context,
+  ): Promise<void> {
+    this.persistModelSelectionAndVisibility();
+    if (this.spec.wrap?.after === "opencodeVariant") await this.rememberVariant();
+    openAgentTab(space, argv);
+    if (this.settingsContext) {
+      this.launching = false;
+      run(HERDR__COMMAND_ID.layoutSelect, {
+        stack: LAYOUT__MAIN_CONTENT_ID,
+        child: LAYOUT__TERMINAL_PAGE_ID,
+      });
+      cx?.notify();
+    } else {
+      setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+      setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+      closeOverlay(p.overlay as string);
+      closeOverlay(p.menu as string);
+    }
+  }
+
+  async rememberVariant() {
+    if (this.effort == null) return;
+    await rememberModelVariant(this.model as string, this.effort);
+  }
+
+  shownModels(): CatalogModel[] {
+    if (!this.groupOption()) return this.activeModels() ?? [];
+    return filterModelsByGroup(this.models ?? [], this.modelGroup);
+  }
+
+  modelListOptions(t: ThemeTokens): Parameters<typeof modelList>[0] {
+    return {
+      models: this.shownModels(),
+      selectedModel: this.model,
+      effort: this.effort,
+      hidden: this.hidden,
+      showHidden: this.showHidden,
+      hotTip: this.hotTip,
+      refreshing: this.refreshing,
+      isSettingsSurface: this.settingsContext !== undefined,
+      theme: t,
+      groupFilter: this.groupFilterView(t),
+      scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
+      onHoverTip: (optionId, hovered, cx) => {
+        if (hovered) this.hotTip = optionId;
+        else if (this.hotTip === optionId) this.hotTip = null;
+        cx.notify();
+      },
+      onSelect: (model, effort, cx) => {
+        this.choose(model, effort);
+        this.open = null;
+        this.groupOpen = false;
+        this.persistModelSelectionAndVisibility();
+        cx.notify();
+      },
+      onToggleVisibility: (id, cx) => {
+        this.toggleModelVisibility(id);
+        cx.notify();
+      },
+      onToggleHidden: (cx) => {
+        this.showHidden = !this.showHidden;
+        cx.notify();
+      },
+      onRefresh: (cx) => this.refresh(cx),
+    };
+  }
+
+  toggleOptionSelect(id: string, cx: Context): void {
+    this.open = this.open === id ? null : id;
+    this.groupOpen = false;
+    cx.notify();
+  }
+
+  getOptionFieldLabel(option: OptionSpec, styles: boolean): string {
+    if (styles && this.nameError) return "LETTERS, DIGITS, - _ ONLY";
+    return styles && this.naming ? "NEW OUTPUT STYLE" : option.label;
+  }
+
+  openProviders(): void {
+    const p = this.context();
+    run(HERDR__COMMAND_ID.layoutSelect, {
+      stack: LAYOUT__MAIN_CONTENT_ID,
+      child: LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+    });
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    if (!this.settingsContext) {
+      closeOverlay(p.overlay as string);
+      closeOverlay(p.menu as string);
+    }
+  }
+
+  openAgentSettings(): void {
+    const p = this.context();
+    setShared("agent-manager.open-agent", { key: this.key });
+    run(`${MOD__HEADER_ID}.agent-settings`);
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    closeOverlay(p.overlay as string);
+    closeOverlay(p.menu as string);
+  }
+
+  showSettingsShortcut(): boolean {
+    return !this.settingsContext;
+  }
+
+  previewSignature(argv: string[]): string {
+    return buildCommandPreviewSignature({
+      argv,
+      values: this.values,
+      providerId: this.providerId,
+      hasSelectedModel: Boolean(this.current()),
+      herdrEnvEnabled: this.settingsContext?.herdrEnv !== false,
+      editorValues: Object.entries(this.editors ?? {}).map(([id, editor]): [string, string] => [
+        id,
+        editor.input.value(),
+      ]),
+    });
+  }
+
+  async buildLaunchCommandPreview(argv: string[]): Promise<PreviewResult> {
+    if (!this.settingsLoaded || !this.current())
+      return { error: "Choose an available model before previewing the command." };
+    const result = await this.buildAgentLaunchCommand({ argv }, { preview: true });
+    if (result.argv)
+      result.argv = withHerdrEnvArgv(result.argv, this.settingsContext?.herdrEnv !== false);
+    return result.argv
+      ? result
+      : { error: result.error ?? "Fix invalid JSON to preview the command." };
+  }
+
+  refreshLaunchCommandPreview(argv: string[], cx: Context): void {
+    const signature = this.previewSignature(argv);
+    if (signature === this.previewKey) return;
+    this.previewKey = signature;
+    const generation = (this.commandPreviewGeneration = (this.commandPreviewGeneration ?? 0) + 1);
+    this.previewResult = null;
+    cx.spawn(async (taskCx) => {
+      let result: PreviewResult;
+      try {
+        result = await this.buildLaunchCommandPreview(argv);
+      } catch (e) {
+        result = { error: errorMessage(e) };
+      }
+      if (
+        this.closed ||
+        this.previewKey !== signature ||
+        this.commandPreviewGeneration !== generation
+      )
+        return;
+      this.previewResult = result;
+      taskCx.notify();
+    });
+  }
+
+  closeAgentLaunchOptionsOverlays(): void {
+    const p = props() as { overlay?: string; menu?: string } | null;
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    if (p?.overlay) closeOverlay(p.overlay);
+    if (p?.menu) closeOverlay(p.menu);
+  }
+
+  handleMouseDownOut(e: MouseButtonEvent, cx: Context): void {
+    const bounds = shared(`${MOD__NEW_TAB_MENU_ID}.bounds`) as {
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    } | null;
+    if (
+      bounds &&
+      e.position.x >= bounds.left &&
+      e.position.x <= bounds.right &&
+      e.position.y >= bounds.top &&
+      e.position.y <= bounds.bottom
+    )
+      return;
+    this.closeAgentLaunchOptionsOverlays();
+    cx.stop_propagation();
+  }
+
+  handleKeyDown(e: KeyEvent, cx: Context): void {
+    if (e.key !== KEYBOARD__ESCAPE_KEY) return;
+    this.closeAgentLaunchOptionsOverlays();
+    cx.stop_propagation();
+  }
+}
+
+export interface AgentConfigCore extends AgentConfigViewParts, AgentConfigShellParts {}
+
+class EmptyBase {}
+type AgentViewConstructor = new (
+  ...args: ConstructorParameters<ViewClass>
+) => InstanceType<ViewClass> & AgentConfigCore;
+type StandaloneAgentConstructor = new () => EmptyBase & AgentConfigCore;
+
+function installCoreDescriptors(prototype: object): void {
+  for (const source of [AgentConfigCore.prototype, agentConfigViewParts, agentConfigShellParts]) {
+    const descriptors = Object.getOwnPropertyDescriptors(source);
+    Reflect.deleteProperty(descriptors, "constructor");
+    Object.defineProperties(prototype, descriptors);
+  }
+}
+
+export function createAgentConfigClass(Base: ViewClass): AgentViewConstructor;
+export function createAgentConfigClass(): StandaloneAgentConstructor;
+export function createAgentConfigClass(
+  Base?: ViewClass,
+): AgentViewConstructor | StandaloneAgentConstructor {
+  if (Base) {
+    class AgentConfig extends (Base as new () => object) {}
+    installCoreDescriptors(AgentConfig.prototype);
+    return AgentConfig as AgentViewConstructor;
+  }
+  class AgentConfig extends EmptyBase {}
+  interface AgentConfig extends AgentConfigCore {}
+  installCoreDescriptors(AgentConfig.prototype);
+  return AgentConfig;
+}

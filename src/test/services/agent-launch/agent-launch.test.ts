@@ -1,6 +1,6 @@
 import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AgentSpec } from "../../../../src/services/agent-launch/agent-launch.js";
+import type { AgentSpec } from "@/services/agent/agent-launch";
 import {
   DEFAULT_AGENTS_TEXT,
   DEFAULT_PROMPT,
@@ -17,8 +17,8 @@ import {
   sectionsOf,
   agentDisabledMessage,
   openAgentTab,
-} from "../../../../src/services/agent-launch/agent-launch.js";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
+} from "@/services/agent/agent-launch";
+import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);
@@ -550,6 +550,62 @@ describe("agent launch options specs", () => {
     assert.deepEqual(parseModels("piTable", "nothing here\n"), []);
   });
 
+  test("model parsers tolerate missing and malformed payload fields", () => {
+    assert.deepEqual(
+      parseModels(
+        "claudeInitialize",
+        ["{", JSON.stringify({ type: "other" }), JSON.stringify({ type: "control_response" })].join(
+          "\n",
+        ),
+      ),
+      [],
+    );
+    assert.deepEqual(
+      parseModels(
+        "claudeInitialize",
+        JSON.stringify({
+          type: "control_response",
+          response: {
+            response: { models: [{}, "skip", { value: "x", supportedEffortLevels: 1 }] },
+          },
+        }),
+      ),
+      [
+        { id: "", label: "", efforts: [], fallbackEffort: "high", fast: false },
+        { id: "x", label: "", efforts: [], fallbackEffort: "high", fast: false },
+      ],
+    );
+
+    assert.deepEqual(parseModels("codexCatalog", JSON.stringify({ models: "nope" })), []);
+    assert.deepEqual(
+      parseModels(
+        "codexCatalog",
+        JSON.stringify({
+          models: [{ visibility: "list", slug: "m", supported_reasoning_levels: 1 }],
+        }),
+      ),
+      [{ id: "m", label: "", efforts: [], fallbackEffort: undefined, fast: false }],
+    );
+
+    assert.deepEqual(parseModels("opencodeCatalog", JSON.stringify({ data: "nope" })), []);
+    assert.deepEqual(
+      parseModels("opencodeCatalog", JSON.stringify({ data: [{ providerID: "opencode" }] })),
+      [
+        {
+          id: "opencode/",
+          label: "",
+          group: "paid",
+          efforts: [],
+          fallbackEffort: "high",
+          free: false,
+        },
+      ],
+    );
+
+    assert.deepEqual(parseModels("piTable", "provider  model  context  thinking\nomlx\n"), []);
+    assert.throws(() => parseModels("codexCatalog", undefined), SyntaxError);
+  });
+
   test("claude initialize: the models of the control response, and an error when there is none", () => {
     const line = JSON.stringify({
       type: "control_response",
@@ -614,7 +670,13 @@ describe("agentDisabledMessage", () => {
 });
 
 const calls: string[] = [];
-vi.mock("herdr", () => ({
+const target = vi.hoisted(() => ({
+  spaces: [] as { id: string; folder: string; active: boolean }[],
+  focus: null as { space: string; cwd: string | null } | null,
+}));
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  focused: () => target.focus,
+  spaces: () => target.spaces,
   run: vi.fn((req: string, props: Record<string, unknown>) => {
     calls.push(JSON.stringify([req, props]));
     return undefined;
@@ -624,6 +686,8 @@ vi.mock("herdr", () => ({
 describe("openAgentTab", () => {
   beforeEach(() => {
     calls.length = 0;
+    target.spaces = [];
+    target.focus = null;
   });
 
   test("with a space that has id and folder", () => {
@@ -640,6 +704,21 @@ describe("openAgentTab", () => {
     openAgentTab(undefined, ["opencode", "--standalone"]);
     assert.deepEqual(calls, [
       JSON.stringify(["tab.new", { space: undefined, argv: ["opencode", "--standalone"] }]),
+    ]);
+  });
+
+  test("uses the focused pane's space and current directory", () => {
+    target.spaces = [
+      { id: "space-1", folder: "/deleted-worktree", active: true },
+      { id: "space-2", folder: "/other", active: false },
+    ];
+    target.focus = { space: "space-2", cwd: "/repo/worktree/src" };
+    openAgentTab({ id: "space-1", folder: "/deleted-worktree" }, ["opencode"]);
+    assert.deepEqual(calls, [
+      JSON.stringify([
+        "tab.new",
+        { space: "space-2", folder: "/repo/worktree/src", argv: ["opencode"] },
+      ]),
     ]);
   });
 });

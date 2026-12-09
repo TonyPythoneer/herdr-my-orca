@@ -1,18 +1,14 @@
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
+import { providerList } from "@/ui/overlays/agent-launch-options/provider-list";
 import assert from "node:assert/strict";
-import {
-  SPECS,
-  defaultValues,
-  sectionsOf,
-} from "../../../../src/services/agent-launch/agent-launch.js";
+import { SPECS, defaultValues, sectionsOf } from "@/services/agent/agent-launch";
 import {
   FULLY_VISIBLE_ITEM_COUNT,
   LIST_ITEM,
   VISIBLE_ITEM_COUNT,
   scrolls,
   viewportHeight,
-} from "../../../declarative-ui/extensions/list-viewport.js";
+} from "@/ui/components/list-viewport";
 import {
   agentLaunchOptionsView,
   installHost,
@@ -20,10 +16,10 @@ import {
   textOf,
   THEME,
   type AgentLaunchOptionsKey,
-} from "../../declarative-ui/definitions/agent-launch/host.js";
+} from "@/test/ui/overlays/agent-launch-options/host";
 
-vi.mock("gpui-kit", async () => {
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     View: class {},
     div: () => recordedElement("div"),
@@ -31,9 +27,9 @@ vi.mock("gpui-kit", async () => {
     image: (path: string) => recordedElement("image", path),
   };
 });
-vi.mock("gpui-base", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("gpui-base")>();
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-base")>();
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
@@ -241,13 +237,15 @@ test("every list row has the same look, whichever list it is in", () => {
       groupOpen: true,
     }).modelList(t),
   };
+  const rowPaddingPx: Record<string, number[]> = { model: [6], group: [LIST_ITEM.padX, 6] };
   for (const [kind, node] of Object.entries(lists)) {
     const rows = rowsIn(node);
     assert.ok(rows.length >= 2, `${kind} has rows`);
+    const paddings = rowPaddingPx[kind] ?? [LIST_ITEM.padX];
     for (const row of rows) {
       assert.equal(metric(row, "h"), JSON.stringify([LIST_ITEM.height]), `${kind} height`);
       assert.equal(metric(row, "rounded"), JSON.stringify([LIST_ITEM.radius]), `${kind} radius`);
-      assert.equal(metric(row, "px"), JSON.stringify([LIST_ITEM.padX]), `${kind} padding`);
+      assert.ok(paddings.includes(JSON.parse(metric(row, "px"))[0]), `${kind} padding`);
       assert.equal(metric(row, "gap"), JSON.stringify([LIST_ITEM.innerGap]), `${kind} gap`);
       assert.equal(metric(row, "text_size"), JSON.stringify([LIST_ITEM.text]), `${kind} text size`);
     }

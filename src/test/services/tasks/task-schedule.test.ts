@@ -1,9 +1,6 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  TASK__TIMEOUT_MS,
-  TASK__WINDOW_MINUTES,
-} from "../../../../src/config/system-settings/task-policy";
+import { TASK__TIMEOUT_MS, TASK__WINDOW_MINUTES } from "@/config/system-settings/task-policy";
 import {
   isDue,
   nextDaily,
@@ -16,7 +13,7 @@ import {
   serializeTasks,
   tail,
   windowMinutes,
-} from "../../../../src/services/tasks/tasks";
+} from "@/services/tasks/tasks";
 
 const MIN = 60_000;
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();

@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { worktreeFacts } from "../../../../src/services/worktrees/worktree-context-menu.js";
+import { worktreeFacts } from "@/services/worktrees/worktree-context-menu";
 
 it("worktree availability keeps explicit link state and otherwise follows Git classification", () => {
   assert.deepEqual(worktreeFacts({ linked: true }, null), { linked: true, repo: true });

@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "./app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 
 export const MOD__AGENT_LAUNCH_OPTIONS_ID = `${APP_PREFIX}-agent-launch-options`;
 export const MOD__AGENT_SETTINGS_ID = `${APP_PREFIX}-agent-settings`;
@@ -6,6 +6,7 @@ export const MOD__CHANGES_ID = `${APP_PREFIX}-changes`;
 export const MOD__CONFIRM_ID = `${APP_PREFIX}-confirm`;
 export const MOD__CONTEXT_MENU_ID = `${APP_PREFIX}-context-menu`;
 export const MOD__DIFF_ID = `${APP_PREFIX}-diff`;
+export const MOD__DEVTOOLS_ID = `${APP_PREFIX}-devtools`;
 export const MOD__FILES_ID = `${APP_PREFIX}-files`;
 export const MOD__FLOATING_WORKSPACE_ID = `${APP_PREFIX}-floating-workspace`;
 export const MOD__HANDOFF_ID = `${APP_PREFIX}-handoff`;
@@ -19,8 +20,15 @@ export const MOD__SIDEBAR_PROJECTS_ID = `${APP_PREFIX}-sidebar-projects`;
 export const MOD__SPLIT_MENU_ID = `${APP_PREFIX}-split-menu`;
 export const MOD__BOTTOM_STATUS_BAR_ID = `${APP_PREFIX}-bottom-status-bar`;
 export const MOD__BOTTOM_NAVIGATION_ID = `${APP_PREFIX}-bottom-navigation`;
+export const MOD__BOTTOM_ATTENTION_ID = `${APP_PREFIX}-bottom-attention`;
+export const MOD__BOTTOM_KEEP_AWAKE_ID = `${APP_PREFIX}-bottom-keep-awake`;
+export const MOD__BOTTOM_RESOURCE_MANAGER_ID = `${APP_PREFIX}-bottom-resource-manager`;
+export const MOD__BOTTOM_FLOATING_WORKSPACE_ID = `${APP_PREFIX}-bottom-floating-workspace`;
+export const MOD__BOTTOM_WORKSPACE_CLEANUP_ID = `${APP_PREFIX}-bottom-workspace-cleanup`;
 export const MOD__STATUS_PORTS_ID = `${APP_PREFIX}-status-ports`;
 export const MOD__NEW_TAB_MENU_ID = `${APP_PREFIX}-new-tab-menu`;
 export const MOD__TASKS_ID = `${APP_PREFIX}-tasks`;
 export const MOD__WORKSPACE_SETTINGS_ID = `${APP_PREFIX}-workspace-settings`;
 export const MOD__WORKTREE_ID = `${APP_PREFIX}-worktree`;
+
+export const MOD__CORE_ID = APP_PREFIX;

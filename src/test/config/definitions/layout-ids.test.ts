@@ -1,8 +1,8 @@
-import { APP_NAME } from "../../../config/definitions/app.js";
+import { APP_NAME } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import * as layoutIds from "../../../../src/config/definitions/layout-ids.js";
-import { MAIN_LAYOUT } from "../../../../src/config/layouts/main.js";
+import * as layoutIds from "@/config/definitions/layout-ids";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
 
 function collectIds(node: unknown, ids: string[] = []): string[] {
   if (!node || typeof node !== "object") return ids;
@@ -39,9 +39,17 @@ test(`layout definitions match the complete canonical ${APP_NAME} layout invento
     "right-sidebar-source-control",
     "right-sidebar-checks",
     "right-sidebar-ports",
+    "footer",
+    "left-region",
+    "right-region",
     "bottom-navigation",
     "bottom-status-bar",
     "bottom-ports",
+    "bottom-keep-awake",
+    "bottom-resource-manager",
+    "bottom-floating-workspace",
+    "bottom-workspace-cleanup",
+    "bottom-attention",
     "floating-workspace",
   ];
   const nodeIds = collectIds(layout);
@@ -53,15 +61,6 @@ test(`layout definitions match the complete canonical ${APP_NAME} layout invento
 test("structural and Herdr workspace panel identities remain unchanged", () => {
   const layout = MAIN_LAYOUT;
   const ids = collectIds(layout);
-  for (const id of [
-    "root",
-    "body",
-    "left-area",
-    "under",
-    "left-sidebar",
-    "nav",
-    "work-body",
-    "bottom-bar",
-  ])
+  for (const id of ["root", "body", "left-sidebar", "nav", "footer", "left-region", "right-region"])
     assert.ok(ids.includes(id), id);
 });

@@ -3,16 +3,15 @@ import { beforeEach, test, vi } from "vite-plus/test";
 import {
   agentCatalogSnapshot,
   currentInventory,
-  detectFreebuff,
   fetchAgentCatalog,
-  freebuffCheckArgs,
   mergeInventory,
   refreshAgentCatalog,
-} from "../../../../src/services/agent-discovery/catalog.js";
+} from "@/stores/agent/catalog";
+import { detectFreebuff, freebuffCheckArgs } from "@/apis/agents/freebuff";
 import {
   NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS,
   NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS,
-} from "../../../../src/config/system-settings/new-tab-menu-policy.js";
+} from "@/config/system-settings/new-tab-menu-policy";
 
 const host = vi.hoisted(() => ({
   agents: [] as { key: string; run?: string[] }[],
@@ -22,7 +21,7 @@ const host = vi.hoisted(() => ({
   calls: 0,
 }));
 
-vi.mock("herdr", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home",
   knownAgents: async ({ on }: { on: string | null }) => {
     assert.equal(on, host.machine);

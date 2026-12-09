@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, it } from "vite-plus/test";
-import {
-  applyGatewayRoute,
-  prepareGatewayRoute,
-} from "../../../../src/services/agent-launch/model-gateway.ts";
+import { applyGatewayRoute, prepareGatewayRoute } from "@/services/provider/model-gateway";
 
 type Exec = (
   command: string,

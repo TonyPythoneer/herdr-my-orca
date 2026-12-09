@@ -18,17 +18,11 @@ import {
   TASK__CODEX_RESET_PING_NAME,
   TASK__DEFAULT_CODEX_MODEL,
   TASK__WINDOW_MINUTES,
-} from "../../config/system-settings/task-policy.js";
-import { AGENT } from "../../config/definitions/agent-catalog.js";
-import { TASKS_FILE, TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
-import {
-  appHome,
-  readTextFile,
-  run as runHostCommand,
-  setShared,
-  shared,
-  writeTextFile,
-} from "herdr";
+} from "@/config/system-settings/task-policy";
+import { AGENT } from "@/config/definitions/agent-catalog";
+import { TASKS_FILE, TASKS_VERSION } from "@/config/definitions/tasks-storage";
+import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
+import { run as runHostCommand } from "@/apis/native/herdr/core-routing";
 type JsonRecord = Record<string, unknown>;
 type Loose = JsonRecord | null | undefined;
 export type TaskProvider = "claude" | "codex";

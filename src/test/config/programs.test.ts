@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
-import { AGENT_DEFINITIONS, AGENT_KEYS } from "../../config/definitions/agent-catalog.js";
-import { PROGRAMS } from "../../config/programs.js";
+import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/config/definitions/agent-catalog";
+import { PROGRAMS } from "@/config/programs";
 
 it("lists every host program agent with the default omp program first", () => {
   const hostProgramKeys = AGENT_KEYS.filter((key) => AGENT_DEFINITIONS[key].hostProgram);

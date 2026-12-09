@@ -41,9 +41,7 @@ jobs:
       - name: Verify TypeScript-only source branch
         run: vpx .github/scripts/ci-delivery.ts source
       - name: Format, lint and type checks (vp check)
-        run: vp check
-      - name: Type-aware lint and type check
-        run: node_modules/.bin/vp lint src .github/scripts --type-aware --type-check --max-warnings 0
+        run: node_modules/.bin/vp check --deny-warnings
       - name: Validate configuration and mod manifests
         run: vp run check:config
       - name: Strict UI ID validation
@@ -90,7 +88,7 @@ jobs:
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src/test --coverage
+          node_modules/.bin/vp test run src --coverage
       - name: CI script tests (no GUI, no network)
         run: node_modules/.bin/vp test run .github/scripts
       - name: Ensure tests did not modify tracked files
@@ -127,9 +125,14 @@ jobs:
           tar -xzf "$RUNNER_TEMP/base.tar.gz" -C "$base_dir" --strip-components=1
           cd "$base_dir"
           vp install --frozen-lockfile
-          vp run deploy
+          build_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$RUNNER_TEMP/bin" | paste -sd: -)"
+          if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
+            PATH="$build_path" vp run deploy
+          else
+            PATH="$build_path" vp run build
+          fi
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src/test --coverage
+          node_modules/.bin/vp test run src --coverage
           mkdir -p "$RUNNER_TEMP/baseline"
           cp coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json"
       - name: Render coverage table
@@ -174,12 +177,18 @@ jobs:
           run-install: false
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
-      # Deploy packs once, verifies the staged host inventory and promotes those exact bytes.
       - name: Build and verify delivery
         run: |
           start=$SECONDS
-          vp run deploy
-          echo "- deploy: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
+          vp run build
+          echo "- build: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: herdr-debug-maps-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: .vite/typed/mods/**/*.js.map
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
       - name: Package and verify the installable archive
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -200,77 +209,6 @@ jobs:
           path: ${{ runner.temp }}/delivery/
           if-no-files-found: error
           retention-days: 90
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: herdr-debug-maps-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
-          path: .vite/typed/mods/**/*.js.map
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 90
-
-  epic-progress:
-    name: Epic Progress
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Test Epic progress rendering
-        run: python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_*.py'
-      - name: Render Epic progress
-        id: epic-report
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PREVIOUS_HEAD: ${{ github.event.before }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          python3 .agents/skills/epic-management/scripts/ci_progress.py --head "$PR_HEAD" --branch "$PR_BRANCH" --previous "$PREVIOUS_HEAD" --base "$PR_BASE" --output "$RUNNER_TEMP/epic-progress"
-          cat "$RUNNER_TEMP/epic-progress/epic-progress.md" >> "$GITHUB_STEP_SUMMARY"
-          if test -f "$RUNNER_TEMP/epic-progress/epic-progress.svg"; then
-            echo "matched=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "matched=false" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.epic-report.outputs.matched == 'true'
-        id: epic-artifact
-        with:
-          name: epic-progress
-          path: ${{ runner.temp }}/epic-progress/
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upsert one Epic progress comment
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ARTIFACT_URL: ${{ steps.epic-artifact.outputs.artifact-url }}
-          EPIC_MATCHED: ${{ steps.epic-report.outputs.matched }}
-        with:
-          script: |
-            const fs = require('node:fs');
-            const marker = '<!-- herdr-epic-progress-report -->';
-            const {owner, repo} = context.repo;
-            const issue_number = context.issue.number;
-            const current = await github.rest.pulls.get({owner, repo, pull_number: issue_number});
-            if (current.data.state !== 'open' || current.data.head.sha !== context.payload.pull_request.head.sha) return;
-            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/epic-progress/epic-progress.md', 'utf8');
-            const body = report + '\n[Visual progress report (SVG artifact)](' + process.env.ARTIFACT_URL + ')\n';
-            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
-            const old = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
-            if (process.env.EPIC_MATCHED !== 'true') {
-              if (old) await github.rest.issues.deleteComment({owner, repo, comment_id: old.id});
-              return;
-            }
-            if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body});
-            else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
   gate:
     name: CI

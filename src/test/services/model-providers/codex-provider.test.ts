@@ -4,7 +4,6 @@ import {
   OMLX,
   PROVIDER_FILE,
   TEST_ERRORS,
-  WRAPPER,
   judgeModels,
   keyHint,
   linkInfo,
@@ -13,9 +12,12 @@ import {
   presetFor,
   recordLink,
   serializeProviderFile,
+  wrapperFor,
   slugId,
   validateHost,
-} from "../../../../src/services/model-providers/codex-provider.js";
+} from "@/apis/agents/codex-provider";
+const omlxWrapper = wrapperFor(null, "OMLX_API_KEY");
+
 test("validateHost accepts base URLs and trims them", () => {
   assert.deepEqual(validateHost("http://127.0.0.1:8000/v1"), { host: "http://127.0.0.1:8000/v1" });
   assert.deepEqual(validateHost("  http://127.0.0.1:8000/v1/  "), {
@@ -121,7 +123,7 @@ test("launchArgv wraps Codex for oMLX and keeps the flag order from the design",
   assert.deepEqual(argv, [
     "/bin/sh",
     "-c",
-    WRAPPER,
+    omlxWrapper,
     "--",
     provider.configPath,
     "omlx",
@@ -144,8 +146,10 @@ test("launchArgv wraps Codex for oMLX and keeps the flag order from the design",
     'model_providers.omlx.env_key="OMLX_API_KEY"',
   ]);
   assert.equal(argv.filter((part) => part.includes("apiKey=") || part.startsWith("sk-")).length, 0);
-  assert.ok(WRAPPER.includes("$1") && WRAPPER.includes('"$@"') && WRAPPER.includes("shift 3"));
-  assert.equal(WRAPPER.includes("python"), false);
+  assert.ok(
+    omlxWrapper.includes("$1") && omlxWrapper.includes('"$@"') && omlxWrapper.includes("shift 3"),
+  );
+  assert.equal(omlxWrapper.includes("python"), false);
   assert.equal(OMLX, "omlx");
 });
 

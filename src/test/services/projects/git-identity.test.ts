@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
-import { reviewFromPullRequests } from "../../../../src/services/projects/git-identity";
+import { it, test } from "vite-plus/test";
+import {
+  reviewChecksStatusFromResponse,
+  reviewFromPullRequests,
+} from "@/services/workspace/git-identity";
 
 const pr = (over: Record<string, unknown>) => ({
   number: 1,
@@ -30,4 +33,30 @@ it("ignores other owners and numberless entries", () => {
     null,
   );
   assert.equal(reviewFromPullRequests([pr({ number: undefined })], "me"), null);
+});
+
+test.each([
+  ["SUCCESS", "success"],
+  ["FAILURE", "failure"],
+  ["ERROR", "failure"],
+  ["PENDING", "pending"],
+  ["EXPECTED", "pending"],
+  ["NEUTRAL", "unavailable"],
+] as const)("maps GitHub check rollup %s", (state, expected) => {
+  assert.equal(
+    reviewChecksStatusFromResponse({
+      data: { repository: { pullRequest: { statusCheckRollup: { state } } } },
+    }),
+    expected,
+  );
+});
+
+it("distinguishes no checks from unavailable check data", () => {
+  assert.equal(
+    reviewChecksStatusFromResponse({
+      data: { repository: { pullRequest: { statusCheckRollup: null } } },
+    }),
+    "none",
+  );
+  assert.equal(reviewChecksStatusFromResponse({ errors: [] }), "unavailable");
 });

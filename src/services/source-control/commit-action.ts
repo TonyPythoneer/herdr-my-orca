@@ -1,4 +1,4 @@
-import type { Entry, Section } from "./change-status.js";
+import type { Entry, Section } from "@/models/source-control/change-status";
 
 export type CommitAction = {
   kind: "commit" | "stage";

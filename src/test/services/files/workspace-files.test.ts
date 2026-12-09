@@ -4,7 +4,7 @@ import {
   listWorkspacePaths,
   readGitDecorations,
   searchWorkspaceText,
-} from "../../../../src/services/files/workspace-files";
+} from "@/apis/system/files/workspace-files";
 
 type Result = { code: number; stdout?: string; stderr?: string };
 type Host = typeof globalThis & {

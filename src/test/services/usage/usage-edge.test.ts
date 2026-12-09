@@ -1,15 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  formatTokens,
-  parseClaudeStatusLine,
-  checkLocalUsage,
-} from "../../../../src/services/usage/local-usage.js";
-import {
-  parseAntigravityOutput,
-  parseOmpUsage,
-  type ExecFn,
-} from "../../../../src/services/usage/usage.js";
+import { formatTokens, parseClaudeStatusLine, checkLocalUsage } from "@/apis/agents/local-usage";
+import { parseAntigravityOutput, parseOmpUsage, type ExecFn } from "@/stores/usage/usage";
 
 test("local windows retain legacy labels, model names and custom Codex durations", async () => {
   const limits = [

@@ -1,19 +1,25 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { host, plain, resetHost } from "../../support/context-menu-test-host.js";
+import { host, plain, resetHost } from "@/test/support/context-menu-test-host";
 
-vi.mock("herdr", async () => (await import("../../support/context-menu-test-host.js")).herdrMock());
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/context-menu-test-host")).herdrMock(),
+);
 
 import {
+  changeDiscoveredWorktrees,
   closeGroup,
   copyName,
   copyPath,
   forgetProject,
+  groupMenuFacts,
   openTerminalInSpace,
   toggleUnread,
   workspaceArgs,
-} from "../../../../src/services/workspaces/workspace-context-menu-actions.js";
+  workspaceFolder,
+  workspaceIsOpen,
+} from "@/ui/regions/left-sidebar/workspace-context-menu-actions";
 
 it("workspace context actions preserve selection, persistence, and clipboard values", () => {
   const effects: unknown[] = [];
@@ -87,4 +93,67 @@ it("opening a terminal selects an existing workspace or creates the selected fol
     ["space.new", { folder: "/new", machine: "remote" }],
     ["layout.select", { stack: "main-content", child: "terminal-page" }],
   ]);
+});
+
+it("menu facts follow the group path and keep only known spaces", () => {
+  resetHost({
+    spaces: [
+      { id: "a", folder: "/repo/main" },
+      { id: "b", folder: "/repo/wt" },
+      { id: "c", folder: "/other" },
+    ],
+  });
+  const facts = groupMenuFacts({ id: "a", path: "/repo", spaces: ["a", "gone"] });
+  assert.equal(facts.open, true);
+  assert.deepEqual(facts.groupIds, ["a"]);
+  assert.equal(facts.folder, "/repo");
+  assert.deepEqual(facts.worktreeArgs, { space: "a", folder: "/repo" });
+
+  const closed = groupMenuFacts({ id: "gone", path: "/repo" });
+  assert.equal(closed.open, false);
+  assert.deepEqual(closed.groupIds, ["a", "b"]);
+  assert.equal(closed.openSpace?.id, "a");
+});
+
+it("copy helpers fall back to the space home and reported names", () => {
+  resetHost({ spaces: [{ id: "a", name: "Named", named: true }] });
+  assert.equal(workspaceFolder(null), null);
+  assert.equal(workspaceIsOpen("a"), true);
+  assert.equal(workspaceIsOpen("missing"), false);
+  assert.equal(copyPath(undefined, { target: { id: "a" } }), "/home");
+  assert.equal(copyPath({ path: "/args" }, undefined), "/args");
+  assert.equal(copyName(undefined, { target: { id: "a" } }), "Named");
+  assert.equal(copyName({ folder: "/repo/branch/" }, { target: { id: "missing" } }), "branch");
+});
+
+it("a non-space menu tab runs the command directly", () => {
+  const effects: unknown[] = [];
+  resetHost({ onRun: (...args: unknown[]) => effects.push(args) });
+  openTerminalInSpace({ folder: "/repo" }, { tab: "worktree" }, "terminal.open");
+  assert.deepEqual(plain(effects), [["terminal.open", { folder: "/repo" }]]);
+});
+
+it("discovered worktree visibility changes only for known actions", () => {
+  const effects: unknown[] = [];
+  resetHost({ onRun: (...args: unknown[]) => effects.push(args) });
+  changeDiscoveredWorktrees(undefined, "show");
+  changeDiscoveredWorktrees("repo", "unknown");
+  assert.deepEqual(plain(effects), []);
+  changeDiscoveredWorktrees("repo", "hide");
+  assert.equal(plain(effects).length, 1);
+  closeGroup(undefined);
+  assert.equal(plain(effects).length, 1);
+});
+
+it("unread toggles tolerate a stored value that is not a list", () => {
+  const values = new Map([["spaces.unread.v1", JSON.stringify({ a: true })]]);
+  resetHost();
+  Object.assign(globalThis, {
+    localStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+  });
+  toggleUnread("space-a");
+  assert.equal(values.get("spaces.unread.v1"), JSON.stringify(["space-a"]));
 });

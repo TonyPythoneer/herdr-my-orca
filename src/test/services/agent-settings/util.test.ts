@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import {
-  errorText,
-  sameRun,
-  tail,
-  timeLabel,
-} from "../../../../src/services/agent-settings/run-summary.ts";
+import { errorText, sameRun, tail, timeLabel } from "@/models/agent-settings";
 
 test("errorText reads messages, strings and nothing", () => {
   assert.equal(errorText(new Error("boom")), "boom");

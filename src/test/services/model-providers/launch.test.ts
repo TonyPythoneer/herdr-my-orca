@@ -1,14 +1,10 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
+import { providerList } from "@/ui/overlays/agent-launch-options/provider-list";
 import assert from "node:assert/strict";
-import type { Context } from "gpui-kit";
-import { WRAPPER } from "../../../../src/services/model-providers/codex-provider.js";
-import {
-  SPECS,
-  defaultValues,
-  sectionsOf,
-} from "../../../../src/services/agent-launch/agent-launch.js";
+import type { Context } from "@/test/stubs/gpui-kit";
+import { wrapperFor } from "@/apis/agents/codex-provider";
+import { SPECS, defaultValues, sectionsOf } from "@/services/agent/agent-launch";
 import {
   cx,
   agentLaunchOptionsView,
@@ -19,10 +15,10 @@ import {
   THEME,
   type HostOptions,
   type PreviewResult,
-} from "../../declarative-ui/definitions/agent-launch/host.js";
+} from "@/test/ui/overlays/agent-launch-options/host";
 
-vi.mock("gpui-kit", async () => {
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     View: class {},
     div: () => recordedElement("div"),
@@ -30,9 +26,9 @@ vi.mock("gpui-kit", async () => {
     image: (path: string) => recordedElement("image", path),
   };
 });
-vi.mock("gpui-base", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("gpui-base")>();
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-base")>();
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
@@ -135,6 +131,8 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
     openProviders: () => {},
   });
 
+const omlxWrapper = wrapperFor(null, "OMLX_API_KEY");
+
 test("None launches Codex with exactly today's argv", async () => {
   const { view, runs } = agentLaunchOptions();
   await view.launch(cx);
@@ -160,7 +158,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
     withManagerEnvironment([
       "/bin/sh",
       "-c",
-      WRAPPER,
+      omlxWrapper,
       "--",
       argv?.[6],
       "omlx",
@@ -188,7 +186,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
     false,
   );
   assert.equal(
-    argv?.filter((part) => part !== WRAPPER).some((part) => part.includes("apiKey")),
+    argv?.filter((part) => part !== omlxWrapper).some((part) => part.includes("apiKey")),
     false,
   );
   assert.equal(

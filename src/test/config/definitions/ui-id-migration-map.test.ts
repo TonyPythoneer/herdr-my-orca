@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
@@ -72,7 +72,6 @@ const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> 
   ["am-litellm-save-remote", "agent-settings--litellm-save-remote-settings-button"],
   ["am-permission-use-default", "agent-settings--permission-apply-default-button"],
   ["am-permission-retry", "agent-settings--permission-retry-button"],
-  ["am-refresh", "agent-settings--agent-list-refresh-button"],
   ["am-reload-all", "agent-settings--reload-agent-settings-button"],
   ["am-conflict-dismiss", "agent-settings--dismiss-external-conflict-button"],
   ["am-retry-detection", "agent-settings--retry-agent-detection-button"],

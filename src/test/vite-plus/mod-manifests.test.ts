@@ -1,30 +1,31 @@
 import { expect, test } from "vite-plus/test";
-import { APP_PREFIX } from "../../config/definitions/app.js";
-import {
-  MOD__AGENT_SETTINGS_ID,
-  MOD__CONTEXT_MENU_ID,
-  MOD__WELCOME_PAGE_ID,
-} from "../../config/definitions/mod-ids.js";
-import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 
-test("typed mod metadata generates the host manifest inventory", () => {
+test("the merged delivery has exactly one native UI manifest", () => {
   const files = modManifestFiles();
-  expect(files.size).toBe(24);
-  expect(JSON.parse(String(files.get(`mods/${MOD__AGENT_SETTINGS_ID}/mod.json`)))).toEqual({
+  const path = `mods/${APP_PREFIX}/mod.json`;
+  expect([...files.keys()]).toEqual([path]);
+  expect(JSON.parse(String(files.get(path)))).toEqual({
     place: "none",
     focusable: true,
-  });
-  expect(JSON.parse(String(files.get(`mods/${MOD__CONTEXT_MENU_ID}/mod.json`)))).toEqual({
-    place: "none",
     overlay: { width: 240 },
   });
-  expect(JSON.parse(String(files.get(`mods/${MOD__WELCOME_PAGE_ID}/mod.json`)))).toEqual({
-    place: "none",
-    title: "Landing",
-    focusable: false,
-  });
-  for (const [path, bytes] of files) {
-    expect(path).toMatch(new RegExp(`^mods/${APP_PREFIX}-[^/]+/mod\\.json$`));
-    expect(JSON.parse(String(bytes)).place).toBe("none");
-  }
+});
+
+test("exposes the DevTools launcher only in the debug profile", () => {
+  const production = JSON.parse(String(modManifestFiles("production").values().next().value));
+  const profiling = JSON.parse(String(modManifestFiles("profiling").values().next().value));
+  const debug = JSON.parse(String(modManifestFiles("debug").values().next().value));
+
+  expect(production.palette).toBeUndefined();
+  expect(profiling.palette).toBeUndefined();
+  expect(debug.palette).toEqual([
+    {
+      title: "Orca DevTools",
+      command: `${APP_PREFIX}.header--devtools`,
+      group: "Developer",
+      words: "debug inspect ui components builders",
+    },
+  ]);
 });

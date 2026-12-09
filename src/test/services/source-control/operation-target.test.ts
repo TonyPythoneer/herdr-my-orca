@@ -1,12 +1,12 @@
-import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { sameOperationTarget } from "../../../../src/services/source-control/operation-target.js";
-import { chunkPaths, GIT_OPTIONS } from "../../../../src/services/source-control/git-options.js";
+import { sameOperationTarget } from "@/models/source-control/operation-target";
+import { chunkPaths, GIT_OPTIONS } from "@/apis/system/git/options";
 
 test("discard only acts on the captured repository and host", () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-target-`));
