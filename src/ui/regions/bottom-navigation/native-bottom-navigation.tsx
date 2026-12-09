@@ -227,11 +227,57 @@ function navButton(
 
 type DividerSizes = { widthPx?: number; heightPx?: number };
 
-function divider(
+function Divider(
   t: BottomNavigationTheme,
   { widthPx = 1, heightPx = BOTTOM_NAVIGATION__DIVIDER_PX }: DividerSizes = {},
 ): NativeElement {
   return <div w={widthPx} h={heightPx} flex_none bg={tint(themeColor(t.muted), 0.5)} />;
+}
+
+function navItem(index: number): NavButton {
+  const button = NAV_BUTTONS[index];
+  if (!button) throw new Error(`missing navigation button at index ${index}`);
+  return button;
+}
+
+export function AgentsSettingsButton(
+  t: BottomNavigationTheme,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  return navButton(t, navItem(0), arrow, page);
+}
+
+export function StatsButton(
+  t: BottomNavigationTheme,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  return navButton(t, navItem(1), arrow, page);
+}
+
+export function TasksButton(
+  t: BottomNavigationTheme,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  return navButton(t, navItem(2), arrow, page);
+}
+
+export function SettingsButton(
+  t: BottomNavigationTheme,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  return navButton(t, navItem(3), arrow, page);
+}
+
+export function HelpButton(
+  t: BottomNavigationTheme,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  return navButton(t, navItem(4), arrow, page);
 }
 
 export default class Navigation {
@@ -261,13 +307,19 @@ export default class Navigation {
     this.stopTaskRunner = undefined;
   }
 
+  private arrowFor(id: string): HoverTooltipArrow {
+    return this.arrows.get(id) ?? new HoverTooltipArrow();
+  }
+
   private navigationButtons(t: BottomNavigationTheme, page: string | null): NativeElement {
     return (
       <h_flex flex_1 items_center justify_end gap={BOTTOM_NAVIGATION__SPACE_PX}>
-        {NAV_BUTTONS.map((button) =>
-          navButton(t, button, this.arrows.get(button.id) ?? new HoverTooltipArrow(), page),
-        )}
-        {divider(t)}
+        {AgentsSettingsButton(t, this.arrowFor(BOTTOM_NAVIGATION__AGENTS_BUTTON_ID), page)}
+        {StatsButton(t, this.arrowFor(BOTTOM_NAVIGATION__STATS_BUTTON_ID), page)}
+        {TasksButton(t, this.arrowFor(BOTTOM_NAVIGATION__TASKS_BUTTON_ID), page)}
+        {SettingsButton(t, this.arrowFor(BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID), page)}
+        {HelpButton(t, this.arrowFor(BOTTOM_NAVIGATION__HELP_BUTTON_ID), page)}
+        {Divider(t)}
       </h_flex>
     );
   }

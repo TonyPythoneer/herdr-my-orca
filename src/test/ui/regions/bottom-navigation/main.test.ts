@@ -6,9 +6,16 @@ import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__STATS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "@/config/definitions/ui-ids/bottom-navigation-ids";
-import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import Navigation, {
+  AgentsSettingsButton,
+  HelpButton,
+  SettingsButton,
+  StatsButton,
+  TasksButton,
+} from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -124,6 +131,33 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
     ["app.settings", undefined],
     ["app.palette", undefined],
   ]);
+});
+
+test("each navigation button is its own component and the row ends with a divider", () => {
+  for (const button of [AgentsSettingsButton, StatsButton, TasksButton, SettingsButton, HelpButton])
+    assert.equal(typeof button, "function");
+  const root = nodeOf(new Navigation().render());
+  const ids = nodesOf(root)
+    .flatMap((node) =>
+      node.c.filter(([method]) => method === "id").map(([, args]) => String(args[0])),
+    )
+    .filter((id) => id.endsWith("-button"));
+  assert.deepEqual(ids, [
+    BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+    BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+    BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+    BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+    BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  ]);
+  const row = nodesOf(root).find(
+    (node) => node.n === "h_flex" && node.c.filter(([method]) => method === "child").length === 6,
+  );
+  assert.ok(row, "missing navigation button row");
+  const divider = row.c.filter(([method]) => method === "child").at(-1)?.[1][0];
+  assert.ok(isNode(divider), "missing trailing divider");
+  assert.equal(divider.n, "div");
+  assert.ok(!divider.c.some(([method]) => method === "id"));
+  assert.ok(divider.c.some(([method]) => method === "w"));
 });
 
 test.each([
