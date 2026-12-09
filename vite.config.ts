@@ -11,13 +11,19 @@ const [
   instrumentationModule,
   buildManifestsModule,
   nativeJsxModule,
-] = await Promise.all([
+] = (await Promise.all([
   loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
   loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
   loadSourceModule("src/vite-plus/compiler/native-jsx/plugin.ts"),
-]);
+])) as [
+  typeof import("./src/vite-plus/config/build-id"),
+  typeof import("./src/vite-plus/config/build-profile"),
+  typeof import("./src/vite-plus/config/instrumentation"),
+  typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
+  typeof import("./src/vite-plus/compiler/native-jsx/plugin"),
+];
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
 const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
@@ -37,7 +43,7 @@ const profileBuildEntries = buildEntries.map((entry) =>
     ? { ...entry, source: nativeOrcaEntries[buildProfile] }
     : entry,
 );
-const componentTreeDefine =
+const componentTreeDefine: Record<string, string> =
   buildProfile === "debug"
     ? { __ORCA_COMPONENT_TREE_OPTIONS__: JSON.stringify(componentTreeBuildOptions(root)) }
     : {};
@@ -129,6 +135,7 @@ export default defineConfig({
     ignorePatterns: ["src/types/herdr/host.d.ts", "src/types/herdr/native-jsx.d.ts"],
   },
   lint: {
+    options: { typeAware: true, typeCheck: true },
     categories: { correctness: "off" },
     rules: {
       "eslint/complexity": ["warn", 12],
@@ -156,9 +163,6 @@ export default defineConfig({
       "**/*.test.js",
       "**/*.test.mjs",
       "**/*.test.ts",
-      "**/*.test.mts",
-      "artifacts/**",
-      "egm/**",
       "**/dist/**",
       "**/node_modules/**",
       "src/types/herdr/native-jsx.d.ts",
@@ -199,8 +203,6 @@ export default defineConfig({
       include: ["src/**/*.ts", "src/**/*.tsx"],
       exclude: [
         "**/*.test.*",
-        "**/flow-harness.mjs",
-        "**/golden.mjs",
         "**/dist/**",
         "**/node_modules/**",
         "src/test/**",
