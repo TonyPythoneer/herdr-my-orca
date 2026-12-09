@@ -160,8 +160,6 @@ export default defineConfig({
       "eslint/no-duplicate-imports": "warn",
     },
     ignorePatterns: [
-      "**/*.test.js",
-      "**/*.test.mjs",
       "**/*.test.ts",
       "**/dist/**",
       "**/node_modules/**",

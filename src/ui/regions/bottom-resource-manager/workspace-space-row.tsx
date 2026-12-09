@@ -1,5 +1,5 @@
 import type { NativeElement } from "gpui-kit";
-import { setShared, shared, theme } from "herdr";
+import { shared, theme } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/config/definitions/product-assets";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
@@ -134,10 +134,6 @@ function spaceTooltipLines(snapshot: WorkspaceSpaceSnapshot, label: string): Hov
       text: `${WORKSPACE_SPACE_COPY.updated} ${new Date(snapshot.scannedAt).toLocaleString()}`,
     },
   ];
-}
-
-export function setWorkspaceSpaceScanReady(ready: boolean): void {
-  setShared(WORKSPACE_CLEANUP__SCAN_READY_KEY, ready);
 }
 
 export function workspaceSpaceScanReady(): boolean {

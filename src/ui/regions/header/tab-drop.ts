@@ -58,10 +58,6 @@ export function globalWindow(): GlobalWindow | undefined {
   return host.window as GlobalWindow | undefined;
 }
 
-export function currentDrop(): DropRecord | null {
-  return dropDrag;
-}
-
 export function dragRecord(): DropRecord | null {
   const s = shared(DROP_KEY) as DropRecord | undefined;
   return dropDrag ?? (s?.tab ? s : null);

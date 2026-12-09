@@ -46,7 +46,6 @@ import {
   RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX,
   RESOURCE_MANAGER__SWATCH_SIZE_PX,
 } from "@/config/ui-settings/bottom-resource-manager-layout";
-import { FULLY_VISIBLE_ITEM_COUNT } from "@/ui/components/list-viewport";
 import { DialogButton } from "@/ui/components/dialog-button";
 import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
@@ -862,5 +861,3 @@ export function endTerminalsConfirmation(
     </v_flex>
   );
 }
-
-export const visibleItemCount = FULLY_VISIBLE_ITEM_COUNT;

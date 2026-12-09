@@ -1,6 +1,6 @@
 import type { Review } from "@/services/workspace/git-identity";
 import type { Color, Context, Entity } from "gpui-kit";
-import type { AgentInfo, PaneInfo, SpaceInfo } from "herdr";
+import type { AgentInfo, PaneInfo } from "herdr";
 import type { GitInfo, PlanRow, Workspace } from "@/services/worktrees/worktree-plan";
 
 export type SidebarTheme = {
@@ -48,4 +48,3 @@ export type SidebarCardOwner = {
   openPR(pr: Review, info: GitInfo | null | undefined): void;
   reviewOf(g: GitInfo | null | undefined): Review | null;
 };
-export type SidebarWorkspace = SpaceInfo & Workspace;

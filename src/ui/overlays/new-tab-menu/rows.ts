@@ -40,8 +40,6 @@ export function installedEnabledAgents(
   });
 }
 
-export const offeredAgents = installedEnabledAgents;
-
 export function freebuffVisible(detected: unknown): boolean {
   return detected === true;
 }

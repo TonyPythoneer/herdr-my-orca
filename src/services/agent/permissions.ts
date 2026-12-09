@@ -71,8 +71,6 @@ const RECIPES: Record<string, Recipe> = {
   qoder: { "full-access": [["--dangerously-skip-permissions"]] },
 };
 
-export const PERMISSION_AGENTS = Object.keys(RECIPES);
-
 const EXTRA_CARRIERS: Record<string, readonly string[]> = {
   claude: ["--permission-mode", "--allow-dangerously-skip-permissions", "--permission-prompt-tool"],
   codex: ["-a", "--ask-for-approval", "-s", "--sandbox"],
