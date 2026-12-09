@@ -9,15 +9,29 @@ import DebugOrca, {
   clearDevtoolsOverrides,
   highlightDevtoolsSelection,
   debugComponentTree,
+  devtoolsActions,
   observeComponent,
   observeLogpoint,
   observeNativeBuilder,
   observeNativeBuilderMethod,
   clearPickHighlight,
+  openNativeDevtools,
+  outlineDevtoolsLayout,
+  overrideJsxProps,
   refreshDevtoolsTargets,
   rescueStuckViews,
   setDevtoolsOverride,
 } from "@/vite-plus/inject/entries/debug";
+
+const outline = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock("@/vite-plus/inject/devtools/native-devtools", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, layoutOutline: () => outline.current };
+});
+vi.mock("@/vite-plus/inject/devtools/pick-highlight", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, windowOutline: () => ({ named: "windowOutline" }) };
+});
 
 vi.hoisted(() => {
   vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/ui/example.tsx"] });
@@ -499,10 +513,22 @@ test.each([
 
 function probeWithTimer(after?: (ms: number, run: () => void) => void) {
   const pending: Array<() => void> = [];
+  const every: Array<() => void> = [];
   const owner = {
     notify: vi.fn(),
     phase: () => "render",
-    timer: { after: after ?? ((_ms: number, run: () => void) => pending.push(run)) },
+    timer: {
+      after:
+        after ??
+        ((_ms: number, run: () => void) => {
+          pending.push(run);
+          return { cancel: vi.fn() };
+        }),
+      every: (_ms: number, run: () => void) => {
+        every.push(run);
+        return { is_done: () => false, cancel: vi.fn() };
+      },
+    },
   };
   const cx = {
     ...owner,
@@ -510,7 +536,7 @@ function probeWithTimer(after?: (ms: number, run: () => void) => void) {
   };
   const probe = new CaptureProbe();
   probe.init(undefined, cx as never);
-  return { probe, cx, pending };
+  return { probe, cx, pending, every };
 }
 
 const renderIdFor = (id: number) =>
@@ -812,5 +838,287 @@ test("clearing a view root selection removes its outline on render", () => {
     clearDevtoolsHighlights();
     void probe.close(cx as never);
     debugComponentTree.closeView(98);
+  }
+});
+
+test("a collector that fails while reporting its state is treated as idle", () => {
+  const recording = vi.spyOn(debugComponentTree, "isRecording").mockImplementation(() => {
+    throw new Error("state");
+  });
+  const capturing = vi.spyOn(debugComponentTree, "capturing").mockImplementation(() => {
+    throw new Error("state");
+  });
+  try {
+    const builder = { child: vi.fn() };
+    expect(observeNativeBuilder(builder, "div", sourceId)).toBe(builder);
+    expect(observeComponent("Header", sourceId, 5)).toBe(5);
+  } finally {
+    recording.mockRestore();
+    capturing.mockRestore();
+  }
+});
+
+test("pick keeps the smallest element containing the pointer", () => {
+  const handlers: MoveHandler[] = [];
+  const id = 140;
+  debugComponentTree.setPicking(true);
+  try {
+    debugComponentTree.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: id }, () => {
+      const root = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      const big = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      const small = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      return observeNativeBuilderMethod(
+        observeNativeBuilderMethod(root, "child").child(big),
+        "child",
+      ).child(small);
+    });
+    const cx = { notify: vi.fn() };
+    const position = { x: 15, y: 15 };
+    handlers[0]?.({ position, bounds: { x: 0, y: 0, width: 100, height: 100 } }, cx);
+    handlers[1]?.({ position, bounds: { x: 0, y: 0, width: 50, height: 50 } }, cx);
+    handlers[2]?.({ position, bounds: { x: 10, y: 10, width: 20, height: 20 } }, cx);
+    expect(debugComponentTree.highlightFor(id)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+  } finally {
+    debugComponentTree.setPicking(false);
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("pick ignores an element whose root node is not known yet", () => {
+  const handlers: MoveHandler[] = [];
+  const id = 141;
+  const spy = vi.spyOn(debugComponentTree, "rootIdFor").mockReturnValue(undefined);
+  debugComponentTree.setPicking(true);
+  try {
+    debugComponentTree.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: id }, () =>
+      observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId),
+    );
+    handlers[0]?.(
+      { position: { x: 5, y: 5 }, bounds: { x: 0, y: 0, width: 10, height: 10 } },
+      { notify: vi.fn() },
+    );
+    expect(debugComponentTree.highlightFor(id)).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+    debugComponentTree.setPicking(false);
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("a stale or repeated bounds event leaves the outline untouched", () => {
+  const id = 142;
+  const { probe, cx } = probeWithTimer();
+  const windowHandlers: MoveHandler[] = [];
+  const render = () =>
+    probe.run(MOD__HEADER_ID, id, () => {
+      const root = observeNativeBuilder(boundsBuilder(windowHandlers, []), "div", sourceId);
+      const leaf = observeNativeBuilder(
+        boundsBuilder(windowHandlers, [], [], false),
+        "div",
+        sourceId,
+      );
+      return observeNativeBuilderMethod(root, "child").child(leaf);
+    });
+  const position = { x: 500, y: 500 };
+  const target = { x: 30, y: 40, width: 10, height: 5 };
+  const root = { x: 10, y: 20, width: 200, height: 100 };
+  try {
+    render();
+    highlightDevtoolsSelection({ runtimeInstanceId: id, renderId: renderIdFor(id), nodeId: 2 });
+    render();
+    windowHandlers[0]?.({ position, bounds: target }, {});
+    windowHandlers[1]?.({ position, bounds: root }, {});
+    expect(debugComponentTree.highlightFor(id)).toEqual({ x: 20, y: 20, width: 10, height: 5 });
+    windowHandlers[0]?.({ position, bounds: target }, {});
+    windowHandlers[1]?.({ position, bounds: root }, {});
+    expect(debugComponentTree.highlightFor(id)).toEqual({ x: 20, y: 20, width: 10, height: 5 });
+    clearDevtoolsHighlights();
+    windowHandlers[0]?.({ position, bounds: target }, {});
+    expect(debugComponentTree.highlightFor(id)).toBeUndefined();
+  } finally {
+    clearDevtoolsHighlights();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("re-selecting the picked view clears its pick box on the next render", () => {
+  const id = 143;
+  const { probe, cx } = probeWithTimer();
+  const handlers: MoveHandler[] = [];
+  const render = () =>
+    probe.run(MOD__HEADER_ID, id, () => {
+      const root = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      const leaf = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      return observeNativeBuilderMethod(root, "child").child(leaf);
+    });
+  try {
+    debugComponentTree.setPicking(true);
+    render();
+    const cx0 = { notify: vi.fn() };
+    const position = { x: 15, y: 15 };
+    handlers[0]?.({ position, bounds: { x: 0, y: 0, width: 100, height: 100 } }, cx0);
+    handlers[1]?.({ position, bounds: { x: 10, y: 10, width: 20, height: 20 } }, cx0);
+    expect(debugComponentTree.highlightFor(id)).toBeDefined();
+    debugComponentTree.setPicking(false);
+    highlightDevtoolsSelection({ runtimeInstanceId: id, renderId: renderIdFor(id), nodeId: 1 });
+    render();
+    expect(debugComponentTree.highlightFor(id)).toBeUndefined();
+  } finally {
+    debugComponentTree.setPicking(false);
+    clearDevtoolsHighlights();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("a failed plain render clears its pending marker", () => {
+  const { probe, cx } = probeWithTimer();
+  const spy = vi.spyOn(debugComponentTree, "withoutCapture").mockImplementation(() => {
+    throw new Error("plain render failed");
+  });
+  debugComponentTree.setRecording(false);
+  try {
+    expect(() => probe.run(MOD__HEADER_ID, 144, () => ({ child: vi.fn() }))).toThrow(
+      "plain render failed",
+    );
+  } finally {
+    debugComponentTree.setRecording(true);
+    spy.mockRestore();
+    void probe.close(cx as never);
+  }
+});
+
+test("style overrides ignore builders from another source file", () => {
+  const { probe, cx } = probeWithTimer();
+  setDevtoolsOverride({ kind: "builder", sourceId }, "p", 1);
+  try {
+    expect(() =>
+      probe.run(MOD__HEADER_ID, 145, () =>
+        observeNativeBuilder(recordingBuilder([]), "div", "src/ui/other.tsx#L1:C1"),
+      ),
+    ).not.toThrow();
+  } finally {
+    clearDevtoolsOverrides();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(145);
+  }
+});
+
+test("jsx props without listeners or with a primitive value pass through", () => {
+  const { probe, cx } = probeWithTimer();
+  const plain = { label: "x" };
+  try {
+    probe.run(MOD__HEADER_ID, 146, () => {
+      expect(overrideJsxProps(sourceId, plain)).toBe(plain);
+      return { child: vi.fn() };
+    });
+    debugComponentTree.setPicking(true);
+    expect(overrideJsxProps(sourceId, "label" as never)).toBe("label");
+  } finally {
+    debugComponentTree.setPicking(false);
+    void probe.close(cx as never);
+    debugComponentTree.closeView(146);
+  }
+});
+
+test("outlining a layout boxes the hosted view and stops once cleared", () => {
+  const id = 147;
+  const { probe, cx, every, pending } = probeWithTimer();
+  const attached: unknown[] = [];
+  outline.current = { rect: { x: 1, y: 2, width: 3, height: 4 }, origin: { x: 0, y: 0 } };
+  const run = () =>
+    probe.run(MOD__HEADER_ID, id, () =>
+      observeNativeBuilder(boundsBuilder([], [], attached), "div", sourceId),
+    );
+  try {
+    run();
+    attached.length = 0;
+    outlineDevtoolsLayout("main");
+    outlineDevtoolsLayout("main");
+    expect(every).toHaveLength(1);
+    run();
+    expect(attached).toHaveLength(1);
+    pending.length = 0;
+    outline.current = { rect: { x: 1, y: 2, width: 30, height: 4 }, origin: { x: 0, y: 0 } };
+    every[0]?.();
+    expect(pending).toHaveLength(1);
+    clearDevtoolsHighlights();
+    pending.length = 0;
+    every[0]?.();
+    expect(pending).toHaveLength(0);
+  } finally {
+    outline.current = undefined;
+    clearDevtoolsHighlights();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("runtime actions report a warmup window and open the native window once", () => {
+  expect(devtoolsActions.warmupMs()).toBeGreaterThanOrEqual(0);
+  expect(() => openNativeDevtools()).not.toThrow();
+  const probe = new CaptureProbe();
+  expect(
+    (probe as unknown as { createRole(role: string): unknown }).createRole("other"),
+  ).toBeUndefined();
+});
+
+test("jsx overrides merge into the props and leave primitives alone", () => {
+  const { probe, cx } = probeWithTimer();
+  setDevtoolsOverride({ kind: "jsx", sourceId }, "label", "patched");
+  try {
+    probe.run(MOD__HEADER_ID, 150, () => {
+      expect(overrideJsxProps(sourceId, { label: "x", size: 1 })).toEqual({
+        label: "patched",
+        size: 1,
+      });
+      return { child: vi.fn() };
+    });
+  } finally {
+    clearDevtoolsOverrides();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(150);
+  }
+});
+
+test("picking passes a primitive builder through the pointer guard", () => {
+  const { probe, cx } = probeWithTimer();
+  debugComponentTree.setPicking(true);
+  try {
+    probe.run(MOD__HEADER_ID, 151, () => observeNativeBuilder("text" as never, "div", sourceId));
+    expect(debugComponentTree.isPicking()).toBe(true);
+  } finally {
+    debugComponentTree.setPicking(false);
+    void probe.close(cx as never);
+    debugComponentTree.closeView(151);
+  }
+});
+
+test("an outlined view without an outline or a child method keeps its root", () => {
+  const id = 152;
+  const { probe, cx } = probeWithTimer();
+  const attached: unknown[] = [];
+  outline.current = undefined;
+  try {
+    probe.run(MOD__HEADER_ID, id, () =>
+      observeNativeBuilder(boundsBuilder([], [], attached), "div", sourceId),
+    );
+    outlineDevtoolsLayout("main");
+    expect(
+      probe.run(MOD__HEADER_ID, id, () =>
+        observeNativeBuilder(boundsBuilder([], [], attached), "div", sourceId),
+      ),
+    ).toBeDefined();
+    outline.current = { rect: { x: 0, y: 0, width: 1, height: 1 }, origin: { x: 0, y: 0 } };
+    expect(
+      probe.run(MOD__HEADER_ID, id, () => observeNativeBuilder({ gap: vi.fn() }, "div", sourceId)),
+    ).toBeDefined();
+    expect(attached).toHaveLength(0);
+  } finally {
+    outline.current = undefined;
+    void probe.close(cx as never);
+    debugComponentTree.closeView(id);
+    outlineDevtoolsLayout("main");
   }
 });
