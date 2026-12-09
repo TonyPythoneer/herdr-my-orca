@@ -6,9 +6,9 @@
 
 ## 1. 一句話
 
-把 Orca 的 UI 開發改成像 Nuxt 加 Nuxt UI 一樣：元件不用 import 就能寫成 `<IconButton variant="ghost" size="sm">`，資料用 `items` 陣列傳入，主題寫成 `bg={$theme.muted}`，存檔後 Herdr 自動重新載入，DevTools 能點一下就打開原始碼。能在編譯期完成的工作都移到編譯器，runtime 只留 host 必須在執行期做的事。
+把 Orca 的 UI 開發改成像 Nuxt 加 Nuxt UI 一樣：元件不用 import 就能寫成 `<OButton variant="ghost" size="sm">`，資料用 `items` 陣列傳入，主題寫成 `bg={$theme.muted}`，存檔後 Herdr 自動重新載入，DevTools 能點一下就打開原始碼。能在編譯期完成的工作都移到編譯器，runtime 只留 host 必須在執行期做的事。
 
-## 2. 現況證據（2026-12-09，本分支 `origin/develop` @ `61785d2f`）
+## 2. 現況證據（2026-12-09 量測，程式碼以 `develop` @ `61785d2f` 為主，部分 build 數字在相近的 `fix/simply-v2` 上量測）
 
 | 項目                                                      | 數字                                                                  | 來源                                                      |
 | --------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -139,7 +139,7 @@ GPUI 本來就沒有 VDOM，每次 render 都直接建立元素，所以 Vue Vap
 ```
 
 - 目標 home 跟 `vp run apply` 一樣：有設定 `HERDR_APP_HOME` 就用它，否則寫入真正的 Herdr home。dev 寫入的是完整的 debug build，不是探針。
-- apply 已經是增量的（沒變更時複製 0 個檔），所以重載不會連續觸發多次。仍然要讓 `main.js` 最後寫入，確保 Herdr 讀到的是完整的一組檔案。
+- apply 已經是增量的（沒變更時複製 0 個檔）。但一次 apply 寫入多個檔案時，Herdr 是否會重載多次還沒有量測。第 1 階段 Task 6 會量測；如果會多次重載，就把 apply 改成最後才寫 `main.js`。
 - build 失敗時不 apply。Herdr 遇到壞掉的存檔本來就會保留舊版。
 - 狀態保留（類似 HMR）：只在 debug 版，View 在 `close` 時把互動狀態存進 `shared("orca.dev.hmr")`，`init` 時再讀回來。production 不帶這段程式。
 - 第一版直接重用 `build("debug")` 再做 debug apply，保留全部驗證（包括 QuickJS 檢查）。所以每次迴圈約 22 秒：實測 debug build 19.1 秒，apply 2.7 秒。這比 Nuxt 慢很多，但沒有風險。第 3 階段再依量測結果，決定要不要略過驗證或改成只重新打包。存檔到畫面更新的延遲還沒有實測，第 1 階段的驗收步驟要補上。
@@ -177,16 +177,16 @@ Nuxt UI 的做法（[主題文件](https://ui.nuxt.com/docs/getting-started/them
 | 元件主題     | 每個元件都有 `slots`、`variants`、`compoundVariants`、`defaultVariants`（Tailwind Variants） | `defineVariants({ slots, variants, compoundVariants, defaultVariants })`，slot 的值是 builder props 物件，不是 class 字串 |
 | 全域覆寫     | `app.config.ts` 裡的 `ui.button`                                                             | `src/ui/app.config.ts` 裡的 `ui.button`，改一處全站一致                                                                   |
 | 單一實例覆寫 | `ui` prop，優先權最高                                                                        | `ui={{ icon: { size: 14 } }}`，以 slot 為單位做淺層合併                                                                   |
-| 資料注入     | `items` 陣列，欄位有 `label`、`icon`、`kbds`、`disabled`、`onSelect`；分組用 `Item[][]`      | 相同：`<DropdownMenu items={[[{ label, icon, kbds, onSelect }]]} />`                                                      |
+| 資料注入     | `items` 陣列，欄位有 `label`、`icon`、`kbds`、`disabled`、`onSelect`；分組用 `Item[][]`      | 相同：`<ODropdownMenu items={[[{ label, icon, kbds, onSelect }]]} />`                                                      |
 | Slots        | `#item-leading`、`#item-trailing`，也能依 `item.slot` 命名                                   | 用 render prop：`slots={{ itemLeading: (ctx) => <…/> }}`，`ctx` 含 `item`、`index`、`active`                              |
 | v-model      | `v-model` 等於 `modelValue` 加 `update:modelValue`                                           | `value` 加 `onUpdateValue`；`ToggleSwitch` 用 `checked` 加 `onUpdateChecked`                                              |
 
 之後的寫法：
 
 ```tsx
-<IconButton id={IDS.close} label={COPY.close} icon="x" color="neutral" variant="ghost" size="sm" onClick={onClose} />
+<OButton id={IDS.close} label={COPY.close} icon="x" color="neutral" variant="ghost" size="sm" onClick={onClose} />
 
-<DropdownMenu id={IDS.portsMenu} label={COPY.ports}
+<ODropdownMenu id={IDS.portsMenu} label={COPY.ports}
   items={[[{ id: IDS.open, label: COPY.open, icon: "external-link", onSelect: openPort },
            { id: IDS.stop, label: COPY.stop, icon: "square", color: "error", onSelect: stopPort }]]} />
 ```
@@ -242,6 +242,9 @@ Nuxt UI 的做法（[主題文件](https://ui.nuxt.com/docs/getting-started/them
 - 主題 token 在 render 時讀取（支援即時切換主題）。
 - 事件順序、propagation、鍵盤操作、取消和清理行為不變。
 - 自動匯入不能覆蓋檔案內同名的綁定（區域變數優先，跟 Nuxt 的明確 import 一樣）。
+- 自動匯入只處理 JSX tag。在 JSX 以外參照登錄表元件卻沒有 import 時，編譯期就要報錯（`component-reference`），因為全域型別會讓它通過 `vp check`。
+- 元件名稱不能跟原生 tag 或 `gpui-base`、`gpui-kit` 的匯出重複（例如 `Button`、`Switch`、`Select`），所以 Nuxt UI 風格的元件一律加 `O` 前綴，就像 Nuxt UI 的 `U`。
+- `$theme` 只能在 `.tsx` 檔的函式裡使用，`.ts` 檔或模組頂層使用都是編譯錯誤。產生的程式碼用 `theme as __orcaTheme` 匯入，避免被同名的區域變數遮蔽。
 - 名稱衝突（兩個元件匯出同一個名字）要在 `prepare` 時讓 build 失敗，不能默默選一個。
 - production bundle 不能包含 debug 或 dev 程式碼（`verify-profile.ts` 已有檢查）。
 
@@ -250,7 +253,7 @@ Nuxt UI 的做法（[主題文件](https://ui.nuxt.com/docs/getting-started/them
 | 階段 | 範圍                                                                                                                                                                                                                                                                          | 計畫                                                   |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1    | Render 等價閘門；`vp run dev`；元件自動匯入和產生型別；`$theme` 巨集；刪除 `themeColor`；`withProp` 取代 IIFE                                                                                                                                                                 | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-1.md` |
-| 2    | Nuxt UI 風格的元件 API（`defineVariants`、`app.config`、`ui` prop、`items`、slots、`value`/`onUpdateValue`），重寫 `IconButton`、`DialogButton`、`Select*`、`ToggleSwitch`，新增 `DropdownMenu`；DevTools 元件透視（Props、Variants、Items、Slots、Registry、open-in-editor） | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md` |
+| 2    | Nuxt UI 風格的元件 API（`defineVariants`、`app.config`、`ui` prop、`items`、slots、`value`/`onUpdateValue`），改寫成 `OButton`、`OSwitch`、`OSelectMenu`，新增 `ODropdownMenu`；DevTools 元件透視（Props、Variants、Items、Slots、Registry、open-in-editor） | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md` |
 | 3    | DevTools 的 State、Timeline、Render 計數，以及 `watchFolder` 橋接；hover 物件巨集；composables 自動匯入並強制 `Model` 模式；roles 由資料夾產生；`ui` 設定物件；`mountRole` 測試工具；產生器；呼叫處的 variant 編譯期內嵌和純元件展開（兩者都需量測）                          | 之後另寫計畫                                           |
 
 ## 8. 實驗紀錄

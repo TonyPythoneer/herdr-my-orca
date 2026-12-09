@@ -19,6 +19,7 @@
 - 事件順序、`stop_propagation`、鍵盤操作、取消和清理行為都不變。`onSelect` 和 `on_click` 收到的參數和現在相同。
 - 元件不能 import host 讀取 API。只能用 `$theme` 巨集，它展開後在 render 時呼叫 `theme()`。
 - 原生 tag 不能用 spread。slot 的 props 要逐一寫到原生 tag 上。
+- 元件名稱一律加 `O` 前綴（`OButton`、`OSwitch`、`ODropdownMenu`、`OSelectMenu`），等同 Nuxt UI 的 `U` 前綴。`Button`、`Switch`、`Select` 已經是原生 tag 或 `gpui-base` 的匯出，編譯器會優先把它們當成 builder，第 1 階段的 `scanComponents` 也會拒絕這些名稱。
 - 遷移任務的 render 等價差異必須是零。只有 Task 8 可以宣告預期差異。
 - debug 專用的程式碼只能放在 `src/vite-plus/inject`，production 版不能包含 `observeComponent` 的 props 參數或 variants 回報。
 
@@ -71,7 +72,7 @@
 - [ ] **Step 2: 依元件把不同的組合分組**，並為每一組命名：對應到 `variant`/`size`/`color` 的哪個值，或是需要 `ui` 覆寫。寫進盤點檔，每一組都列出它的呼叫處 `file:line`。
 - [ ] **Step 3: Commit** `docs: inventory component style combinations`
 
-### Task 3: `Button`（合併 `IconButton` 和 `DialogButton`）
+### Task 3: `OButton`（合併 `IconButton` 和 `DialogButton`）
 
 **Files:**
 
@@ -83,18 +84,18 @@
 
 **Interfaces:**
 
-- Produces: `Button(props: ButtonProps): NativeElement`，其中 `ButtonProps = { id: string; label: string; icon?: string | NativeElement; trailingIcon?: string | NativeElement; color?: "neutral" | "primary" | "error"; variant?: "solid" | "outline" | "soft" | "ghost" | "link"; size?: "xs" | "sm" | "md" | "lg"; square?: boolean; active?: boolean; disabled?: boolean; tooltip?: string; ui?: Partial<Record<"base" | "icon" | "label", SlotProps>>; onClick: (event: ClickEvent, cx: Context) => void; children?: NativeElement | string | null }`。顏色值透過 `$theme` 取得，對應方式以盤點檔為準。
+- Produces: `OButton(props: OButtonProps): NativeElement`，其中 `OButtonProps = { id: string; label: string; icon?: string | NativeElement; trailingIcon?: string | NativeElement; color?: "neutral" | "primary" | "error"; variant?: "solid" | "outline" | "soft" | "ghost" | "link"; size?: "xs" | "sm" | "md" | "lg"; square?: boolean; active?: boolean; disabled?: boolean; tooltip?: string; ui?: Partial<Record<"base" | "icon" | "label", SlotProps>>; onClick: (event: ClickEvent, cx: Context) => void; children?: NativeElement | string | null }`。顏色值透過 `$theme` 取得，對應方式以盤點檔為準。
 
 - [ ] **Step 1: 寫失敗的表格測試**：盤點檔裡的每一組都寫成一列，`props` 用新 API，預期結果是舊 API 渲染出的 `__node`。舊 API 的結果要在刪檔前先跑一次取得，再以字面量寫進測試資料。另外加三列：`disabled` 時不能有 `cursor_pointer` 和 hover；`active` 時使用前景色當背景；`tooltip` 為空字串時不呼叫 `tooltip`。
 - [ ] **Step 2: 執行**測試，預期 FAIL。
-- [ ] **Step 3: 實作 `Button`。** 用 `defineVariants("button", …)` 定義 slots：`base`（原生 `Button` 的 builder props）、`icon`、`label`。元件內把 `base` 的每個 key 明確寫到 `<Button>` 上。
+- [ ] **Step 3: 實作 `OButton`。** 用 `defineVariants("button", …)` 定義 slots：`base`（原生 `Button` 的 builder props）、`icon`、`label`。元件內把 `base` 的每個 key 明確寫到 `<Button>` 上。
 - [ ] **Step 4: 執行**測試，預期 PASS。
 - [ ] **Step 5: Codemod 所有呼叫處。** `onActivate` 改名為 `onClick`，`t` 刪除，平鋪的樣式 props 依盤點檔換成 `color`/`variant`/`size`，盤點檔標記為需要覆寫的就改用 `ui`。完成後執行 `grep -rnE "IconButton|DialogButton|activeIconButtonStyle|onActivate" src`，預期 0 筆。
 - [ ] **Step 6: 重新產生型別**（`vpx src/vite-plus/compiler/native-jsx/component-registry.ts --write`），然後執行 `node_modules/.bin/vp check --deny-warnings` 和 `node_modules/.bin/vp test run src`，預期 PASS。
 - [ ] **Step 7: 執行** `node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期 0 筆差異。
-- [ ] **Step 8: Commit** `refactor(ui): replace IconButton and DialogButton with a variant Button`
+- [ ] **Step 8: Commit** `refactor(ui): replace IconButton and DialogButton with a variant OButton`
 
-### Task 4: `Switch`，用 `checked` 和 `onUpdateChecked`
+### Task 4: `OSwitch`，用 `checked` 和 `onUpdateChecked`
 
 **Files:**
 
@@ -105,7 +106,7 @@
 
 **Interfaces:**
 
-- Produces: `Switch(props: { id: string; label: string; checked: boolean; onUpdateChecked: (checked: boolean, cx: Context) => void; description?: string; size?: "sm" | "md"; disabled?: boolean; ui?: Partial<Record<"base" | "track" | "thumb" | "label" | "description", SlotProps>> }): NativeElement`。舊的 `SettingsToggleSwitch` 就是有傳 `description` 的 `Switch`。
+- Produces: `OSwitch(props: { id: string; label: string; checked: boolean; onUpdateChecked: (checked: boolean, cx: Context) => void; description?: string; size?: "sm" | "md"; disabled?: boolean; ui?: Partial<Record<"base" | "track" | "thumb" | "label" | "description", SlotProps>> }): NativeElement`。舊的 `SettingsToggleSwitch` 就是有傳 `description` 的 `OSwitch`。
 
 - [ ] **Step 1: 寫失敗的測試**：盤點檔的每一組一列，預期結果是舊元件的 `__node`；另外加 `clicking calls onUpdateChecked with the negated value` 和 `disabled ignores clicks`。
 - [ ] **Step 2: 執行**，預期 FAIL。
@@ -113,9 +114,9 @@
 - [ ] **Step 4: 執行**，預期 PASS。
 - [ ] **Step 5: Codemod 呼叫處**，然後執行 `grep -rnE "ToggleSwitch|SettingsToggleSwitch" src`，預期 0 筆。
 - [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
-- [ ] **Step 7: Commit** `refactor(ui): replace toggle switches with Switch`
+- [ ] **Step 7: Commit** `refactor(ui): replace toggle switches with OSwitch`
 
-### Task 5: `DropdownMenu` 和 `SelectMenu`，資料用 `items` 傳入
+### Task 5: `ODropdownMenu` 和 `OSelectMenu`，資料用 `items` 傳入
 
 **Files:**
 
@@ -129,9 +130,9 @@
 
 - Produces:
   - `type MenuItem = { id: string; label: string; icon?: string | NativeElement; kbds?: string[]; description?: string; color?: "neutral" | "error"; disabled?: boolean; active?: boolean; slot?: string; onSelect?: (event: ClickEvent, cx: Context) => void }`
-  - `DropdownMenu(props: { id: string; label: string; items: MenuItem[] | MenuItem[][]; open: boolean; onUpdateOpen: (open: boolean, cx: Context) => void; trigger: NativeElement; size?: "sm" | "md"; slots?: { item?: MenuSlot; itemLeading?: MenuSlot; itemTrailing?: MenuSlot; empty?: () => NativeElement } & Record<string, MenuSlot | undefined>; ui?: Partial<Record<"content" | "group" | "separator" | "item" | "itemLeading" | "itemLabel" | "itemTrailing", SlotProps>> }): NativeElement`
+  - `ODropdownMenu(props: { id: string; label: string; items: MenuItem[] | MenuItem[][]; open: boolean; onUpdateOpen: (open: boolean, cx: Context) => void; trigger: NativeElement; size?: "sm" | "md"; slots?: { item?: MenuSlot; itemLeading?: MenuSlot; itemTrailing?: MenuSlot; empty?: () => NativeElement } & Record<string, MenuSlot | undefined>; ui?: Partial<Record<"content" | "group" | "separator" | "item" | "itemLeading" | "itemLabel" | "itemTrailing", SlotProps>> }): NativeElement`
   - `type MenuSlot = (ctx: { item: MenuItem; index: number; active: boolean }) => NativeElement`
-  - `SelectMenu<T>(props: { id: string; label: string; items: (MenuItem & { value: T })[]; value: T; onUpdateValue: (value: T, cx: Context) => void; size?: "sm" | "md"; ui?: … }): NativeElement`
+  - `OSelectMenu<T>(props: { id: string; label: string; items: (MenuItem & { value: T })[]; value: T; onUpdateValue: (value: T, cx: Context) => void; size?: "sm" | "md"; ui?: … }): NativeElement`
 - 如果某一項設定了 `slot: "x"`，就依序查 `slots[x]`、`slots[x + "Leading"]`、`slots[x + "Trailing"]`，跟 Nuxt UI 的 `#{{ item.slot }}` 規則相同。
 
 - [ ] **Step 1: 寫失敗的測試**：
@@ -144,9 +145,9 @@
 - [ ] **Step 2: 執行**，預期 FAIL。
 - [ ] **Step 3: 實作。** 開關狀態沿用現有的 `Popover` 和 `HoverCard` 原生 tag，焦點處理沿用現有的 `FocusHandle` 做法，鍵盤操作必須跟被取代的實作完全相同。
 - [ ] **Step 4: 執行**，預期 PASS。
-- [ ] **Step 5: 遷移那 9 個函式。** 每個函式改成只組出 `items`，再回傳 `<DropdownMenu>`。函式名稱和匯出保留，因為它們是 region 對外的介面。執行 `grep -rnE "SelectionListItem|SelectionScrollArea|SelectTrigger|SelectList" src`，預期 0 筆。
+- [ ] **Step 5: 遷移那 9 個函式。** 每個函式改成只組出 `items`，再回傳 `<ODropdownMenu>`。函式名稱和匯出保留，因為它們是 region 對外的介面。執行 `grep -rnE "SelectionListItem|SelectionScrollArea|SelectTrigger|SelectList" src`，預期 0 筆。
 - [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS，且 0 筆差異。
-- [ ] **Step 7: Commit** `refactor(ui): add items-driven DropdownMenu and SelectMenu`
+- [ ] **Step 7: Commit** `refactor(ui): add items-driven ODropdownMenu and OSelectMenu`
 
 ### Task 6: 移除主題參數 `t`
 
@@ -177,7 +178,7 @@
 - Produces: `type ComponentInspection = { name: string; sourceId: string; props: ValuePreview; provenance: Record<string, "passed" | "default" | "app.config" | "ui">; variants?: { selection: Record<string, string>; compounds: number[]; slots: Record<string, ValuePreview> }; items?: ValuePreview; slots?: Record<string, string> }`，掛在元件樹的節點上。
 - Produces: devtools 指令 `openInEditor(sourceId: string)`。它用 `herdr` 的 `exec("code", ["-g", "<abs file>:<line>:<col>"])` 開啟檔案，編輯器指令可由 debug 設定 `devtools.editor` 覆寫，預設是 `code`。
 
-- [ ] **Step 1: 寫失敗的編譯測試**：debug 版的 `<Button id="a" size="sm" />` 輸出為 `observeComponent("Button", "<sourceId>", Button, { id: "a", size: "sm" })({ id: "a", size: "sm" })`，props 物件只建立一次並重複使用（可以用暫存變數）。production 版的輸出不變。
+- [ ] **Step 1: 寫失敗的編譯測試**：debug 版的 `<OButton id="a" size="sm" />` 輸出為 `observeComponent("OButton", "<sourceId>", OButton, { id: "a", size: "sm" })({ id: "a", size: "sm" })`，props 物件只建立一次並重複使用（可以用暫存變數）。production 版的輸出不變。
 - [ ] **Step 2: 寫失敗的元件樹測試**：
   - `records passed props with provenance`：傳入的 key 標記為 `passed`，元件預設值標記為 `default`。
   - `records resolved variants`：`resolveVariants` 回報的 selection 和 slots 有出現在節點上。
@@ -201,5 +202,5 @@
 
 ### Task 9: 收尾驗證
 
-- [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base <第 2 階段開始時的 commit>`（預期 0 筆差異，Task 8 核准的項目除外）。
+- [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base <第 2 階段開始時的 commit>`（預期 0 筆差異，Task 8 核准的項目除外）。
 - [ ] **Step 2: 在 PR 描述記錄** `main.js` 在第 2 階段前後的 bytes、`src/ui` 的總行數、import 總行數，以及被刪掉的元件 API 數量。
