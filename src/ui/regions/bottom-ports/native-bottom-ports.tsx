@@ -477,6 +477,64 @@ function portDetails(
   );
 }
 
+type PortsDropdownMenuProps = Readonly<{
+  t: PortTheme;
+  overlay: string;
+  panelWidth: number | undefined;
+  focusHandle: FocusHandle | undefined;
+  empty: NativeElement | null;
+  rows: readonly NativeElement[];
+  externalTrigger: NativeElement;
+  externalRows: readonly NativeElement[];
+  header: NativeElement;
+  bodyHeight: number;
+  closePanel: () => void;
+}>;
+
+export function PortsDropdownMenu({
+  t,
+  overlay,
+  panelWidth,
+  focusHandle,
+  empty,
+  rows,
+  externalTrigger,
+  externalRows,
+  header,
+  bodyHeight,
+  closePanel,
+}: PortsDropdownMenuProps): NativeElement {
+  const body = [...(empty ? [empty] : []), ...rows, externalTrigger, ...externalRows];
+  const panel = v_flex()
+    .id(BOTTOM_PORTS__PORTS_POPOVER_ID)
+    .role("dialog")
+    .accessibility_label(COPY.title)
+    .w(panelWidth ?? BOTTOM_PORTS__PANEL_WIDTH_PX)
+    .bg(t.popover)
+    .border_1()
+    .border_color(t.border)
+    .rounded(BOTTOM_PORTS__PANEL_RADIUS_PX)
+    .overflow_hidden()
+    .when(Boolean(focusHandle), (element) => element.track_focus(focusHandle!))
+    .on_key_down((event, eventCx) => {
+      if (event.key !== "escape") return;
+      closePanel();
+      eventCx.stop_propagation();
+    })
+    .child(header.flex_none())
+    .child(
+      v_flex()
+        .id(BOTTOM_PORTS__PORTS_LIST_ID)
+
+        .h(bodyHeight)
+        .flex_shrink(1)
+        .min_h(0)
+        .overflow_y_scrollbar()
+        .children(body),
+    );
+  return footerPanelFrame(overlay, panel);
+}
+
 export default class PortsButton {
   stopRefresh: (() => void) | undefined;
   private readonly arrow = new HoverTooltipArrow();
@@ -814,7 +872,7 @@ export default class PortsButton {
     const t = portTheme();
     const view = sections(this.ports);
     const empty = this.emptyBody(t, view);
-    const rows = [];
+    const rows: NativeElement[] = [];
     for (const [index, group] of view.groups.entries()) {
       rows.push(this.groupHeader(t, group, index === 0));
       for (const port of group.ports) rows.push(this.portListItem(t, port, false));
@@ -830,41 +888,19 @@ export default class PortsButton {
             BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
             externalRowsCount * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
         );
-    const body = [
-      ...(empty ? [empty] : []),
-      ...rows,
-      this.ExternalPortsCollapsibleTrigger(t, view),
-      ...this.externalRows(t, view),
-    ];
-
-    const panel = v_flex()
-      .id(BOTTOM_PORTS__PORTS_POPOVER_ID)
-      .role("dialog")
-      .accessibility_label(COPY.title)
-      .w(panelProps()?.panelWidth ?? BOTTOM_PORTS__PANEL_WIDTH_PX)
-      .bg(t.popover)
-      .border_1()
-      .border_color(t.border)
-      .rounded(BOTTOM_PORTS__PANEL_RADIUS_PX)
-      .overflow_hidden()
-      .when(Boolean(this.focusHandle), (element) => element.track_focus(this.focusHandle!))
-      .on_key_down((event, eventCx) => {
-        if (event.key !== "escape") return;
-        this.closePanel();
-        eventCx.stop_propagation();
-      })
-      .child(this.header(t, view).flex_none())
-      .child(
-        v_flex()
-          .id(BOTTOM_PORTS__PORTS_LIST_ID)
-
-          .h(bodyHeight)
-          .flex_shrink(1)
-          .min_h(0)
-          .overflow_y_scrollbar()
-          .children(body),
-      );
-    return footerPanelFrame(String(panelProps()?.overlay ?? ""), panel);
+    return PortsDropdownMenu({
+      t,
+      overlay: String(panelProps()?.overlay ?? ""),
+      panelWidth: panelProps()?.panelWidth,
+      focusHandle: this.focusHandle,
+      empty,
+      rows,
+      externalTrigger: this.ExternalPortsCollapsibleTrigger(t, view),
+      externalRows: this.externalRows(t, view),
+      header: this.header(t, view),
+      bodyHeight,
+      closePanel: () => this.closePanel(),
+    });
   }
 
   close(): void {

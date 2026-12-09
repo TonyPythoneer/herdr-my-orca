@@ -147,6 +147,35 @@ function modeRow(
   );
 }
 
+export function KeepComputerAwakeDropdownMenu(
+  overlay: string,
+  t: ReturnType<typeof theme>,
+  status: KeepAwakeStatus,
+  rowForMode: (
+    mode: KeepAwakeMode,
+    label: string,
+    description: string,
+    checked: boolean,
+  ) => NativeElement,
+): NativeElement {
+  const details = `${modeLabel(status.mode)} · ${status.active ? COPY.active : COPY.inactive}`;
+  const options: [KeepAwakeMode, string, string][] = [
+    ["on", COPY.on, COPY.onDescription],
+    ["agent", COPY.agent, COPY.agentDescription],
+    ["off", COPY.off, COPY.offDescription],
+  ];
+  return footerPanelFrame(
+    overlay,
+    keepAwakeMenu(
+      t,
+      details,
+      options.map(([mode, label, description]) =>
+        rowForMode(mode, label, description, status.mode === mode),
+      ),
+    ),
+  );
+}
+
 export default class KeepComputerAwakeButton {
   private menu: string | undefined;
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;
@@ -258,26 +287,15 @@ export default class KeepComputerAwakeButton {
   }
 
   private renderMenu(): NativeElement {
-    const t = theme();
     const status = (shared(KEEP_AWAKE__STATUS_KEY) ?? {
       mode: "off",
       active: false,
     }) as KeepAwakeStatus;
-    const details = `${modeLabel(status.mode)} · ${status.active ? COPY.active : COPY.inactive}`;
-    const options: [KeepAwakeMode, string, string][] = [
-      ["on", COPY.on, COPY.onDescription],
-      ["agent", COPY.agent, COPY.agentDescription],
-      ["off", COPY.off, COPY.offDescription],
-    ];
-    return footerPanelFrame(
+    return KeepComputerAwakeDropdownMenu(
       this.menu!,
-      keepAwakeMenu(
-        t,
-        details,
-        options.map(([mode, label, description]) =>
-          this.modeRow(mode, label, description, status.mode === mode),
-        ),
-      ),
+      theme(),
+      status,
+      (mode, label, description, checked) => this.modeRow(mode, label, description, checked),
     );
   }
 

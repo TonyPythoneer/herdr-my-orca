@@ -67,7 +67,7 @@ function option(
   );
 }
 
-export function footerVisibilityMenu(
+export function StatusBarVisibilityDropdownMenu(
   overlay: string,
   { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
 ): NativeElement {

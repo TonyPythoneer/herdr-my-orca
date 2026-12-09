@@ -11,7 +11,7 @@ import {
   RESOURCE_MANAGER__ROW_HEIGHT_PX,
 } from "@/config/ui-settings/bottom-resource-manager-layout";
 import {
-  resourceManagerPopover,
+  ResourceManagerDropdownMenu,
   type ResourcePopoverActions,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-popover";
 import { fakeCx, handler, resetHost, treeOf } from "@/test/ui/regions/bottom-status-bar/host";
@@ -96,7 +96,7 @@ test("same-named spaces render separate PTY groups and end only the selected spa
   const groupB = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-b`;
   let selected: readonly ResourceTerminal[] = [];
   const tree = treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       snapshot(terminals),
       actions({
         hoveredPtyGroupId: groupB,
@@ -131,7 +131,7 @@ test("space identity drives PTY collapse and list height", () => {
   const groupA = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-a`;
   const groupB = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-b`;
   const tree = treeOf(
-    resourceManagerPopover(snapshot(terminals), actions({ collapsed: new Set([groupA]) })),
+    ResourceManagerDropdownMenu(snapshot(terminals), actions({ collapsed: new Set([groupA]) })),
   );
   const listHeight = RESOURCE_MANAGER__LIST_INSET_PX * 2 + 3 * RESOURCE_MANAGER__ROW_HEIGHT_PX;
 
@@ -146,7 +146,7 @@ test("space identity drives PTY collapse and list height", () => {
 test("terminals without a space ID keep the workspace group fallback", () => {
   resetHost();
   const tree = treeOf(
-    resourceManagerPopover(snapshot([terminal("legacy", "", "Legacy workspace")]), actions()),
+    ResourceManagerDropdownMenu(snapshot([terminal("legacy", "", "Legacy workspace")]), actions()),
   );
 
   assert.ok(tree.includes(`${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}Legacy workspace`));
@@ -161,7 +161,7 @@ test("PTY group and terminal rows activate on Enter and Space", () => {
   const toggled: string[] = [];
   const focused: string[] = [];
   treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       snapshot([session]),
       actions({
         onToggleRow: (id) => toggled.push(id),

@@ -7,12 +7,12 @@ import {
 } from "@/ui/regions/bottom-resource-manager/resource-manager-copy";
 import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import {
-  endTerminalsConfirmation,
-  resourceManagerPopover,
+  ResourceManagerEndTerminalsDialog,
+  ResourceManagerDropdownMenu,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-popover";
 import {
   actionsMenuPlacement,
-  resourceManagerActionsMenu,
+  ResourceManagerActionsDropdownMenu,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-actions-menu";
 import { resourceManager, type ResourceSnapshot } from "@/services/workspace/resource-manager";
 import {
@@ -227,7 +227,7 @@ test("segment trigger includes scan status and an unknown session count", () => 
 test("popover shows memory breakdown, sorting controls, cleanup footer and tab content", () => {
   resetHost();
   const tree = treeOf(
-    resourceManagerPopover(emptySnapshot, {
+    ResourceManagerDropdownMenu(emptySnapshot, {
       tab: "resources",
       sort: { column: "memory", direction: "desc" },
       onTab() {},
@@ -381,7 +381,7 @@ test("cleanup closes the resource popover before opening the manager", () => {
 test("PTY tab renders the host-supported empty state with APP_NAME", () => {
   resetHost();
   const tree = treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       { ...emptySnapshot, terminalCount: 0 },
       {
         tab: "ptys",
@@ -427,7 +427,7 @@ test("PTY rows group sessions and confirmation includes the cancel and warning c
     agent: true,
   };
   const tree = treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       {
         ...emptySnapshot,
         terminalCount: 1,
@@ -468,7 +468,7 @@ test("PTY rows group sessions and confirmation includes the cancel and warning c
   let confirmed = 0;
   let cancelled = 0;
   const confirmation = treeOf(
-    endTerminalsConfirmation(
+    ResourceManagerEndTerminalsDialog(
       [terminal],
       () => {
         confirmed++;
@@ -509,7 +509,7 @@ test("PTY row actions are hidden until pointer hover or keyboard focus", () => {
   };
   const render = () =>
     treeOf(
-      resourceManagerPopover(
+      ResourceManagerDropdownMenu(
         { ...emptySnapshot, terminalCount: 1, terminals: [terminal] },
         {
           tab: "ptys",
@@ -556,7 +556,7 @@ test("PTY row actions are hidden until pointer hover or keyboard focus", () => {
 test("stale PTY inventory shows the stale indicator and last observation time", () => {
   resetHost();
   const tree = treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       { ...emptySnapshot, stale: true, observedAt: 0, terminalCount: null },
       {
         tab: "ptys",
@@ -631,7 +631,7 @@ test("CPU and memory headers toggle sorting and workspace rows expand", () => {
     onFocusTerminalRow() {},
   };
   const tree = treeOf(
-    resourceManagerPopover({ ...emptySnapshot, rows: [row], terminals: [] }, actions),
+    ResourceManagerDropdownMenu({ ...emptySnapshot, rows: [row], terminals: [] }, actions),
   );
   assert.ok(tree.includes('["h",[64]]'));
   handler("on_click", `${RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX}sort-cpu`)?.({}, {
@@ -643,7 +643,7 @@ test("CPU and memory headers toggle sorting and workspace rows expand", () => {
     { notify() {} } as never,
   );
   assert.equal(selected, "memory");
-  treeOf(resourceManagerPopover({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
+  treeOf(ResourceManagerDropdownMenu({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
   handler("on_click", `${RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX}sort-name`)?.({}, {
     notify() {},
   } as never);
@@ -652,7 +652,7 @@ test("CPU and memory headers toggle sorting and workspace rows expand", () => {
   actions.onToggleRow = () => {
     expanded = true;
   };
-  treeOf(resourceManagerPopover({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
+  treeOf(ResourceManagerDropdownMenu({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
   handler("on_click", `${RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX}space:project`)?.({}, {
     notify() {},
   } as never);
@@ -661,7 +661,7 @@ test("CPU and memory headers toggle sorting and workspace rows expand", () => {
   actions.onToggleRow = () => {
     toggleCount++;
   };
-  treeOf(resourceManagerPopover({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
+  treeOf(ResourceManagerDropdownMenu({ ...emptySnapshot, rows: [row], terminals: [] }, actions));
   handler("on_key_down", `${RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX}space:project`)?.(
     { key: "enter" },
     { notify() {} } as never,
@@ -676,7 +676,7 @@ test("CPU and memory headers toggle sorting and workspace rows expand", () => {
 test("missing pane process ids keep app and total rows and omit daemon actions", () => {
   resetHost();
   const tree = treeOf(
-    resourceManagerPopover(
+    ResourceManagerDropdownMenu(
       {
         ...emptySnapshot,
         terminalCount: 1,
@@ -745,7 +745,7 @@ test("missing pane process ids keep app and total rows and omit daemon actions",
 test("actions menu offers daemon restart and both kill scopes", () => {
   resetHost();
   const selected: string[] = [];
-  const tree = treeOf(resourceManagerActionsMenu((action) => selected.push(action)));
+  const tree = treeOf(ResourceManagerActionsDropdownMenu((action) => selected.push(action)));
   for (const label of [
     "Restart local daemon…",
     "Kill all sessions",
@@ -762,7 +762,7 @@ test("actions menu offers daemon restart and both kill scopes", () => {
 });
 test("only Kill all sessions… carries Orca's destructive color", () => {
   resetHost();
-  const tree = treeOf(resourceManagerActionsMenu(() => {}));
+  const tree = treeOf(ResourceManagerActionsDropdownMenu(() => {}));
 
   assert.equal(tree.split('["text_color",["#ff6568"]]').length - 1, 2);
 });

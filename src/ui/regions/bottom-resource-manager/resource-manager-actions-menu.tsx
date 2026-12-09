@@ -118,7 +118,7 @@ function destructiveHoverColor(red: Color): Color {
 
 type ActionsMenuSizes = { itemIconSizePx?: number; menuWidthPx?: number; rowHeightPx?: number };
 
-export function resourceManagerActionsMenu(
+export function ResourceManagerActionsDropdownMenu(
   onSelect: (action: ResourceManagerAction) => void,
   {
     itemIconSizePx = 14,
@@ -178,7 +178,7 @@ export function resourceManagerActionsMenu(
   );
 }
 
-export function resourceManagerConfirmation({
+export function ResourceManagerActionConfirmDialog({
   title,
   body,
   confirmLabel,

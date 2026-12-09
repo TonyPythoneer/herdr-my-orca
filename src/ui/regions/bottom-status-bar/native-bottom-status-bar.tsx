@@ -31,7 +31,7 @@ import { themeColor } from "@/ui/runtime/theme-color";
 import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import {
-  footerVisibilityMenu,
+  StatusBarVisibilityDropdownMenu,
   openVisibilityMenu,
 } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
 import * as BottomStatusBarUI from "@/config/ui-settings/bottom-status-bar-layout";
@@ -554,7 +554,7 @@ export default class StatusBarButton {
       return;
     }
     if (input?.overlay && input.route === "visibility-menu") {
-      this.visibilityMenu = footerVisibilityMenu(input.overlay);
+      this.visibilityMenu = StatusBarVisibilityDropdownMenu(input.overlay);
       return;
     }
     this.usage.start(cx, (jobCx) => this.worktreeFollow.start(jobCx));

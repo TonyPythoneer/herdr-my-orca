@@ -533,16 +533,27 @@ function errorBody(reading: UsageReading, muted: Color): NativeElement {
   );
 }
 
-export function providerUsageDetail(provider: string): NativeElement {
+export function StatusBarProviderUsageDropdownMenu(provider: string): NativeElement {
   const input = (props() as DetailProps | null) ?? {};
   const routeProvider = input.provider || provider;
   const reading = readReading(routeProvider);
-  if (input.route === "codex-reset-confirm") return reading ? confirmation(reading) : <div />;
   if (!reading) {
     closeOverlay("provider-detail");
     return <div />;
   }
   return providerUsagePanel(routeProvider, reading);
+}
+
+export function StatusBarCodexResetDialog(provider: string): NativeElement {
+  const input = (props() as DetailProps | null) ?? {};
+  const reading = readReading(input.provider || provider);
+  return reading ? confirmation(reading) : <div />;
+}
+
+export function providerUsageDetail(provider: string): NativeElement {
+  const input = (props() as DetailProps | null) ?? {};
+  if (input.route === "codex-reset-confirm") return StatusBarCodexResetDialog(provider);
+  return StatusBarProviderUsageDropdownMenu(provider);
 }
 
 export function providerUsagePanel(

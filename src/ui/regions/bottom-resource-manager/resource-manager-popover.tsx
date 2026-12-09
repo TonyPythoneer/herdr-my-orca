@@ -533,7 +533,7 @@ function ptyBody(
   );
 }
 
-export function resourceManagerPopover(
+export function ResourceManagerDropdownMenu(
   snapshot: ResourceSnapshot | null,
   actions: ResourcePopoverActions,
   size: ResourcePopoverSize = {},
@@ -822,7 +822,7 @@ function resourceRow(
   );
 }
 
-export function endTerminalsConfirmation(
+export function ResourceManagerEndTerminalsDialog(
   terminals: ResourceTerminal[],
   onConfirm: () => void,
   onCancel: () => void,

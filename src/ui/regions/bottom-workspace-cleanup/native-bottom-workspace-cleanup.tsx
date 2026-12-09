@@ -187,6 +187,36 @@ function cleanupCard(
   );
 }
 
+export function WorkspaceCleanupDropdownMenu({
+  overlay,
+  snapshot,
+  title,
+  dismiss,
+}: {
+  overlay: string;
+  snapshot: WorkspaceCleanupSnapshot;
+  title: string;
+  dismiss: () => void;
+}): NativeElement {
+  const t = theme();
+  return footerPanelFrame(
+    overlay,
+    cleanupCard(
+      t,
+      title,
+      progressText(snapshot),
+      <Button
+        id={WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID}
+        role="button"
+        accessibility_label={COPY.minimize}
+        on_click={dismiss}
+      >
+        {COPY.minimize}
+      </Button>,
+    ),
+  );
+}
+
 export default class WorkspaceCleanupButton {
   private overlay = false;
   private fading = false;
@@ -267,32 +297,21 @@ export default class WorkspaceCleanupButton {
     const snapshot = value;
     const running = !snapshot.finished;
     const title = running ? COPY.deleting : finishedTitle(snapshot);
-    const t = theme();
-    return footerPanelFrame(
-      String((props() as { overlay?: string } | null)?.overlay ?? ""),
-      cleanupCard(
-        t,
-        title,
-        progressText(snapshot),
-        <Button
-          id={WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID}
-          role="button"
-          accessibility_label={COPY.minimize}
-          on_click={() => {
-            minimizedOverride = { runId: snapshot.runId, value: true };
-            openCardRunId = null;
-            setShared(WORKSPACE_CLEANUP__ACTION_KEY, {
-              type: "toggle-card",
-              runId: snapshot.runId,
-            });
-            setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...snapshot, minimized: true });
-            closeCleanupCard();
-          }}
-        >
-          {COPY.minimize}
-        </Button>,
-      ),
-    );
+    return WorkspaceCleanupDropdownMenu({
+      overlay: String((props() as { overlay?: string } | null)?.overlay ?? ""),
+      snapshot,
+      title,
+      dismiss: () => {
+        minimizedOverride = { runId: snapshot.runId, value: true };
+        openCardRunId = null;
+        setShared(WORKSPACE_CLEANUP__ACTION_KEY, {
+          type: "toggle-card",
+          runId: snapshot.runId,
+        });
+        setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...snapshot, minimized: true });
+        closeCleanupCard();
+      },
+    });
   }
 
   private scheduleCleanFinish(snapshot: WorkspaceCleanupSnapshot): void {
