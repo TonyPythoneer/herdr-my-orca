@@ -59,7 +59,7 @@ Orca 的 UI 要像 Nuxt 加 Nuxt UI 一樣好寫，分成三部分：
 
 ## 4. 目標形態
 
-此節描述理想狀態，第 6 節列出必須保留的合約。
+此節描述理想狀態，第 7 節列出必須保留的合約。
 
 ### 4.1 檔案放在哪裡
 
@@ -69,7 +69,7 @@ src/config/ui-settings/            跨元件共用的尺寸和間距，唯一擁
 src/ui/app.config.ts               全域元件樣式覆寫（新）
 src/ui/runtime/styles.ts           樣式合約、合併、明確的動態套用器（新）
 src/ui/runtime/model.ts、form.ts   輸入綁定和表單（新）
-src/storage/shared-state.ts        型別化的共用狀態（新）
+src/stores/shared-state.ts         型別化的共用狀態（新；ui 不能 import storage，但可以 import stores）
 src/ui/components/button.tsx       元件
 src/ui/components/button.styles.ts 元件的樣式表，跟元件放在同一個資料夾
 src/ui/regions/header/tab-item.styles.ts 畫面也可以有自己的樣式表
@@ -149,13 +149,14 @@ export function OButton({ id, label, icon, variant, size, ui, onClick }: OButton
 
 **在 build 時降級（issue #90 的 build-time lowering）：**
 
-| 原始碼                                                                               | 產生的程式碼                                                          |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `style={styles.slots.base}`                                                          | `.flex().items_center().justify_center().rounded(6).cursor_pointer()` |
-| `style={s.base}`，其中 `s = resolveStyles(styles, { variant: "ghost", size: "sm" })` | 在編譯期選好 variant，直接輸出那一組的方法鏈                          |
-| `style={s.base}`，selection 是變數，沒有傳 `ui`                                      | 產生專用的套用函式，內部用 `switch` 分支，每個分支都是直接的方法鏈    |
-| `style={dynamic(expr)}`                                                              | `applyStyle(el, expr, __theme)`，這是刻意保留的動態路徑               |
-| 其他形式                                                                             | 編譯錯誤 `style-static`，提示改用 `dynamic(…)`，不會默默退回 runtime  |
+| 原始碼                                                                               | 產生的程式碼                                                                                                                |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `style={styles.slots.base}`                                                          | `.flex().items_center().justify_center().rounded(6).cursor_pointer()`                                                       |
+| `style={s.base}`，其中 `s = resolveStyles(styles, { variant: "ghost", size: "sm" })` | 在編譯期選好 variant，直接輸出那一組的方法鏈                                                                                |
+| `style={s.base}`，selection 是變數，沒有傳 `ui`                                      | 產生專用的套用函式，內部用 `switch` 分支，每個分支都是直接的方法鏈                                                          |
+| `style={s.base}`，有傳 `ui` 覆寫                                                     | `ui === undefined ? <上面的方法鏈> : applyStyle(el, resolveStyles(styles, sel, ui).base, __theme)`，不會呼叫兩次 `.hover()` |
+| `style={dynamic(expr)}`                                                              | `applyStyle(el, expr, __theme)`，這是刻意保留的動態路徑                                                                     |
+| 其他形式                                                                             | 編譯錯誤 `style-static`，提示改用 `dynamic(…)`，不會默默退回 runtime                                                        |
 
 編譯器只解析樣式表的 AST，不執行任何模組。零風險的保證是一組等價測試：每個 slot、每種 variant 組合，「降級後的方法鏈」和 runtime 的 `applyStyle` 在 recording proxy 上的結果必須完全相同。
 
@@ -249,14 +250,25 @@ GPUI 本來就沒有 VDOM，能刪的是編譯器自己產生的開銷：
 每項改進都一次改到位，不讓新舊 API 長期並存。但只有通過以下自動化檢查才能合併：
 
 1. **Render 等價閘門**：新增 `vp run check:render-equivalence --base <ref>`。它在 base 和 head 各跑一次全部 29 個 role 的 render，每個 role 使用從現有測試複製來的 fixture，並固定時間和亂數，然後比對 recording proxy 產生的整棵呼叫樹。差異必須是零，或完全落在任務事先宣告的範圍內。沒有 fixture 的 role 會被列出來。
-2. **樣式降級等價**：每個 slot、每種 variant 組合，降級結果都要等於 `applyStyle` 的結果。
+2. **樣式降級等價**：每個 slot、每種 variant 組合，以及包含 `hover` 的 `ui` 覆寫，降級結果都要等於 `applyStyle` 的結果。
 3. **編譯器變更**：每個新行為都要有表格測試，而且 `vp test run src`、`vp run build:debug`、`vp run check:native-jsx` 都要通過。
 4. **Bundle 預算**：重構不能讓 `main.js` 變大；預期變小的任務要寫出預期數字。
-5. **Production 純淨**：沒有 `$theme`、`observeComponent` 的 props 參數、樣式登錄表或 dev 程式碼；`applyStyle(` 的數量等於原始碼裡 `dynamic(` 的數量。
+5. **Production 純淨**：沒有 `$theme`、`observeComponent` 的 props 參數、樣式登錄表或 dev 程式碼；`applyStyle(` 的數量等於原始碼裡 `dynamic(` 的數量，加上有傳 `ui` 參數的 `resolveStyles(` 數量。
 6. **每個任務一個 commit**，可以單獨 revert；codemod 完成後，用 grep 確認舊 API 剩下 0 處。
 7. **有疑問就停**：出現非預期的差異時，先查原因，不能改測試來讓它通過。
 
-## 5. 不做的事
+## 5. 與 issue #90 的差異（需要 owner 確認）
+
+這份規格採用 #90 的樣式表做法，但在幾個地方超出 #90 寫下的範圍。這些都是 2026-12-10 owner 要求「資料管理和 UI 樣式參照 Nuxt UI」之後才加入的：
+
+| #90 的寫法                                | 本規格                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| 範例「不是要求改 IconButton 的公開介面」  | `IconButton` 和 `DialogButton` 合併成 `OButton`，`onActivate` 改名為 `onClick` |
+| 不做新的 state store；DevTools 不在範圍內 | 新增 `defineState`、`defineModel`、`defineForm`，以及 DevTools 透視            |
+| 不能順手改變外觀                          | 遷移時外觀零差異；視覺整併另外列出，每一項都要 owner 核准                      |
+| 顏色只透過樣式表裡的語意 token            | 另外保留 JSX 用的 `$theme` 巨集；是否保留，要 owner 決定                       |
+
+## 6. 不做的事
 
 - 不做元件、composables 或 utils 的自動匯入（owner 2026-12-10 決定）。
 - 不做 CSS、CSS Modules、選擇器、cascade、Tailwind 或 WebView（issue #90）。
@@ -266,7 +278,7 @@ GPUI 本來就沒有 VDOM，能刪的是編譯器自己產生的開銷：
 - 不新增測試框架、golden 檔或 snapshot 檔。
 - 視覺整併（把幾乎一樣的樣式合併）不會順手做，每一項都要 owner 核准。
 
-## 6. 必須保留的合約
+## 7. 必須保留的合約
 
 - 保存的資料和 key、host 指令、layout 和 mod 身分、UI ID 都不變。
 - 主題 token 在 render 時讀取，支援即時切換主題。
@@ -275,7 +287,7 @@ GPUI 本來就沒有 VDOM，能刪的是編譯器自己產生的開銷：
 - 元件名稱不能跟原生 tag 或 `gpui-base`、`gpui-kit` 的匯出重複。
 - production bundle 不能包含 debug 或 dev 程式碼。
 
-## 7. 階段
+## 8. 階段
 
 | 階段 | 範圍                                                                                                                                                                                                                                                                           | 計畫                                                   |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
@@ -283,7 +295,7 @@ GPUI 本來就沒有 VDOM，能刪的是編譯器自己產生的開銷：
 | 2    | 盤點；`defineStyles` 樣式合約和 `app.config`；靜態樣式在 build 時降級；`OButton`、`OSwitch`、header 樣式分離（issue #90 的三個試點）；`ODropdownMenu`、`OSelectMenu`；`defineModel` 和 `OInput`；`defineForm` 和 `OForm`；`defineState`；移除 `t`；DevTools 透視；視覺整併提案 | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md` |
 | 3    | 其餘元件、region、page、overlay 全面改用樣式表；DevTools 的 Timeline 和 Render 計數，以及 `watchFolder` 橋接；roles 由資料夾產生；`mountRole` 測試工具；產生器；小型純元件展開（需量測）                                                                                       | 之後另寫計畫                                           |
 
-## 8. 實驗紀錄
+## 9. 實驗紀錄
 
 - 編譯 `src/ui/components/icon-button.tsx`：一個 `<Button>` 產生 11 層巢狀 IIFE。實驗腳本只放在 scratchpad，沒有進入 repo。
 - `vp run build`：7.68 秒和 10.12 秒（兩次）；`vp run build:debug`：19.14 秒。
@@ -291,7 +303,7 @@ GPUI 本來就沒有 VDOM，能刪的是編譯器自己產生的開銷：
 - bundle 分析：568 個 IIFE，共 19,661 bytes；2,585 個 `.when(`。
 - 沒有量測：存檔到畫面更新的實際延遲、host 多久呼叫一次 `render`。
 
-## 9. 參考
+## 10. 參考
 
 - [Nuxt UI 元件主題](https://ui.nuxt.com/docs/getting-started/theme/components)
 - [Nuxt UI DropdownMenu](https://ui.nuxt.com/docs/components/dropdown-menu)

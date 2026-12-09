@@ -27,22 +27,27 @@
 ## Review Focus
 
 - **`ui` 覆寫和 variant 同時設定同一個 prop**：一律以 `ui` 為準，跟 Nuxt UI 相同。Task 2 的測試 `ui override wins over variants and app config` 負責。
-- **build 時降級的方法鏈跟 runtime `applyStyle` 的結果不一樣**：畫面會在 production 和測試之間悄悄不同。Task 3 的測試 `lowered chain equals applyStyle` 對每個 slot 和每種 variant 組合逐一比對。
+- **build 時降級的方法鏈跟 runtime `applyStyle` 的結果不一樣**：畫面會在 production 和測試之間悄悄不同。Task 3 的測試 `lowered chain equals applyStyle` 對每個 slot、每種 variant 組合，以及包含 `hover` 的 `ui` 覆寫逐一比對。
 - **`items` 是空陣列，或分組裡有空的群組**：不渲染分隔線，也不渲染空的群組；全部為空時顯示 `empty` slot。Task 7 的測試 `renders no separators for empty groups` 負責。
 - **`disabled` 的項目**：滑鼠點擊和鍵盤都不能觸發 `onSelect`，而且要顯示 disabled 樣式。Task 7 的測試 `disabled item ignores click and keyboard` 負責。
 - **`shared.json` 裡某個 key 的值壞掉或型別不對**：畫面要退回預設值，不能當掉。Task 10 的測試 `falls back to init on a corrupt value` 負責。
 
 ---
 
-### Task 1: 盤點現有的視覺組合
+### Task 1: 盤點（樣式、元件組合、輸入、表單、共用狀態）
 
 **Files:**
 
-- Create: `docs/superpowers/plans/2026-12-09-component-inventory.md`（放盤點結果，供之後所有遷移任務使用）
+- Create: `docs/superpowers/plans/2026-12-09-component-inventory.md`（放盤點結果，供之後所有任務使用）
 
-- [ ] **Step 1: 寫一個盤點腳本**（放 scratchpad，不進 repo）。用 `parseSync` 掃描 `src/ui` 裡每個 `<IconButton>`、`<DialogButton>`、`<ToggleSwitch>`、`<SettingsToggleSwitch>`、`<SelectionListItem>`、`<SelectTrigger>`、`<SelectList>`，以及 9 個 `*DropdownMenu` 函式（`AgentsAndUpdatesDropdownMenu`、`PortsDropdownMenu`、`WorkspaceCleanupDropdownMenu`、`StatusBarVisibilityDropdownMenu`、`StatusBarProviderUsageDropdownMenu`、`ResourceManagerActionsDropdownMenu`、`FloatingWorkspaceDropdownMenu`、`ResourceManagerDropdownMenu`、`KeepComputerAwakeDropdownMenu`）。對每個呼叫處，記錄除了 `id`、`label`、事件處理以外的 prop 名稱和值的原始碼文字。
-- [ ] **Step 2: 依元件把不同的組合分組**，並為每一組命名：對應到 `variant`/`size`/`color` 的哪個值，或是需要 `ui` 覆寫。寫進盤點檔，每一組都列出它的呼叫處 `file:line`。
-- [ ] **Step 3: Commit** `docs: inventory component style combinations`
+- [ ] **Step 1: 寫一個盤點腳本**（放 scratchpad，不進 repo），用 `parseSync` 掃描 `src/ui`，產生以下五份清單：
+  1. **視覺 builder 方法**：每個被呼叫的視覺方法名稱（例如 `px`、`rounded`、`bg`、`text_color`、`hover`），以及使用次數。這份清單決定 Task 2 `Style` 的第一版屬性。
+  2. **元件組合**：每個 `<IconButton>`、`<DialogButton>`、`<ToggleSwitch>`、`<SettingsToggleSwitch>`、`<SelectionListItem>`、`<SelectTrigger>`、`<SelectList>` 呼叫處，以及 9 個 `*DropdownMenu` 函式（`AgentsAndUpdatesDropdownMenu`、`PortsDropdownMenu`、`WorkspaceCleanupDropdownMenu`、`StatusBarVisibilityDropdownMenu`、`StatusBarProviderUsageDropdownMenu`、`ResourceManagerActionsDropdownMenu`、`FloatingWorkspaceDropdownMenu`、`ResourceManagerDropdownMenu`、`KeepComputerAwakeDropdownMenu`）。記錄除了 `id`、`label`、事件處理以外的 prop 名稱和值的原始碼文字。
+  3. **輸入框**：每個 `<Input>`、`<Textarea>`，以及對應的 `InputState.new`、`TextareaState.new` 和它註冊的事件，供 Task 8 使用。
+  4. **表單型的對話框**：有輸入、驗證錯誤和送出動作的 View，以及它們管理文字、錯誤、忙碌狀態的欄位，供 Task 9 使用。
+  5. **共用狀態 key**：每個 `shared(`、`setShared(` 的 key 常數、它的字串值，以及每個讀取端做的型別檢查，供 Task 10 使用。
+- [ ] **Step 2: 把第 2 份清單依元件分組**，並為每一組命名：對應到 `variant`、`size`、`color` 的哪個值，或是需要 `ui` 覆寫。寫進盤點檔，每一組都列出呼叫處的 `file:line`。
+- [ ] **Step 3: Commit** `docs: inventory styles, components, inputs, forms and shared state`
 
 ### Task 2: 樣式合約 `defineStyles`、`app.config` 和明確的 runtime 套用器（issue #90 第 0–1 階段）
 
@@ -57,7 +62,7 @@
 **Interfaces:**
 
 - Produces（`style-properties.ts`）：
-  - `type ThemeToken`：沿用第 1 階段 `src/types/generated/theme-macro.d.ts` 的型別。`type ColorValue = ThemeToken | Color`。
+  - `type ThemeToken`：沿用第 1 階段 `src/types/theme-macro.d.ts` 的型別。`type ColorValue = ThemeToken | Color`。
   - `type Style`：有限的唯讀屬性集合。第一版只收 Task 1 盤點到的屬性：`width`、`height`、`size`、`minWidth`、`maxWidth`、`minHeight`、`maxHeight`（`Length`，`width` 和 `height` 另外接受 `"full"`）；`padding`、`paddingX`、`paddingY`、`paddingLeft`、`paddingRight`、`margin`、`marginX`、`marginY`、`gap`（`number`）；`display: "flex"`；`direction: "row" | "column"`；`alignItems: "start" | "center" | "end"`；`justifyContent: "start" | "center" | "end" | "between"`；`flex: "none" | 1`；`radius: AbsoluteLength | "full"`；`borderWidth: 1`；`borderColor`、`background`、`color: ColorValue`；`fontSize: AbsoluteLength`；`opacity: number`；`overflow: "hidden"`；`cursor: "pointer"`；`hover: Style`。之後只在有實際用途時才擴充。
   - `STYLE_PROPERTIES: readonly { name: keyof Style; lower: (value: never) => readonly (readonly [method: string, args: readonly unknown[]])[] }[]`。陣列順序就是套用順序，固定不變。例如 `radius: "full"` 對應 `[["rounded_full", []]]`；`width: "full"` 對應 `[["w_full", []]]`；`color: "muted"` 對應 `[["text_color", [theme.muted]]]`。顏色 token 在套用時才查 `theme`。
 - Produces（`styles.ts`）：
@@ -83,6 +88,8 @@
 - Create: `src/vite-plus/compiler/native-jsx/style-lowering.ts`
 - Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（原生 tag 的 `style` prop）
 - Modify: `src/vite-plus/compiler/native-jsx/plugin.ts`（新診斷 `style-static` 會讓 build 失敗）
+- Modify: `src/vite-plus/compiler/native-jsx/generate-types.ts`（`NativeElementProps` 新增 `style?: Style`），然後用 `vpx src/vite-plus/tasks/check/herdr-types.ts --write` 重新產生 `src/types/herdr/native-jsx.d.ts`
+- Test: `src/test/vite-plus/native-jsx/generate-types.test.ts`（新增一列：產生的 `NativeElementProps` 含有 `style?:`）
 - Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`
 - Test: `src/test/vite-plus/native-jsx/style-lowering.test.ts`、`src/test/vite-plus/native-jsx/compile.test.ts`、`src/test/vite-plus/native-jsx/diagnostics.test.ts`
 
@@ -94,15 +101,16 @@
   1. `style={styles.slots.root}`：直接輸出方法鏈，例如 `.size(24).rounded(6).flex().items_center().text_color(__theme.muted)`。
   2. `style={ui.base}`，其中 `const ui = resolveStyles(styles, { variant: "ghost", size: "sm" })` 的 selection 全是字面量：在編譯期就選好 variant，輸出那一組的方法鏈。
   3. 同上，但 selection 是變數，而且沒有傳 `ui`：產生一個專用的套用函式，例如 `__button_base(el, variant, size, __theme)`，內部用 `switch` 分支，每個分支都是直接的方法鏈，不使用通用的直譯器。
-  4. `style={dynamic(expr)}`：刻意的動態路徑，輸出 `applyStyle(el, expr, __theme)`。有傳 `ui` 覆寫時，就在第 2 或第 3 種形式之後再接這個。
+  4. `style={dynamic(expr)}`：刻意的動態路徑，輸出 `applyStyle(el, expr, __theme)`。
+  - 有 `ui` 覆寫時只有一種輸出形式：`ui === undefined ? <第 2 或第 3 種形式的方法鏈> : applyStyle(el, resolveStyles(styles, selection, ui).<slot>, __theme)`。不能在方法鏈後面再接一次 `applyStyle`，因為那樣會呼叫兩次 `.hover()`，在 GPUI 上第二次可能蓋掉第一次，variant 的 hover 顏色就會不見。
   - 其他形式一律回報 `style-static` 診斷並讓 build 失敗，訊息要寫出位置，並提示改用 `dynamic(…)`。不能自動退回 runtime。
 
 - [ ] **Step 1: 寫失敗的表格測試**（`style-lowering.test.ts`），上面 4 種形式各一列，另外加：`resolves a ui-settings constant`；`orders methods by STYLE_PROPERTIES`；`hoists one theme read per function`；`reports a computed key`（`styles.slots[name]`）；`reports a spread inside a styles file`；`reports a non-literal value that is not a ui-settings constant`。
-- [ ] **Step 2: 寫等價測試**（`style-lowering.test.ts`，`lowered chain equals applyStyle`）：對測試用 `*.styles.ts` fixture 的每個 slot，以及每一種 variant 組合，各跑一次「降級後的方法鏈」和 `applyStyle`，兩者都用 recording proxy，比較 `__node` 必須完全相同。這是本任務的零風險證明。
+- [ ] **Step 2: 寫等價測試**（`style-lowering.test.ts`，`lowered chain equals applyStyle`）：對測試用 `*.styles.ts` fixture 的每個 slot、每一種 variant 組合，以及幾組 `ui` 覆寫（至少包含只改 `hover` 的一組、改 `hover` 加上一般屬性的一組），各跑一次「降級後的方法鏈」和 `applyStyle`，兩者都用 recording proxy，比較 `__node` 必須完全相同。這是本任務的零風險證明。
 - [ ] **Step 3: 執行**，預期 FAIL。
 - [ ] **Step 4: 實作**，讓測試通過。
-- [ ] **Step 5: 在 `verify-profile.ts` 加規則**：production 輸出裡的 `applyStyle(` 呼叫數量，必須等於原始碼裡 `dynamic(` 的使用數量；不能有 styles 登錄表或 CSS 解析器。
-- [ ] **Step 6: 執行** `node_modules/.bin/vp test run src`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS。
+- [ ] **Step 5: 在 `verify-profile.ts` 加規則**：production 輸出裡的 `applyStyle(` 呼叫數量，必須等於原始碼裡 `dynamic(` 的數量，加上有傳 `ui` 參數的 `resolveStyles(` 數量；不能有 styles 登錄表或 CSS 解析器。
+- [ ] **Step 6: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS。
 - [ ] **Step 7: Commit** `feat(native-jsx): lower static styles to GPUI method chains at build time`
 
 ### Task 4: `OButton`（合併 `IconButton` 和 `DialogButton`）
@@ -112,7 +120,6 @@
 - Create: `src/ui/components/button.tsx`
 - Delete: `src/ui/components/icon-button.tsx`、`src/ui/components/dialog-button.tsx`
 - Modify: 盤點檔列出的所有呼叫處（目前 `<IconButton` 有 25 處），以及 `activeIconButtonStyle` 的呼叫處
-- Modify: `src/types/generated/components.d.ts`（重新產生）
 - Test: `src/test/ui/components/button.test.ts`（取代 `icon-button.test.ts`、`dialog-button.test.ts`）
 
 **Interfaces:**
@@ -257,15 +264,15 @@
 
 **Files:**
 
-- Create: `src/storage/shared-state.ts`
+- Create: `src/stores/shared-state.ts`（不能放 `src/storage/`：`check:architecture` 的 `ui-import-storage` 規則禁止 `src/ui` import storage；`ui` → `stores` 是允許的）
 - Modify: 每個 shared key 常數所在的模組（例如 `src/config/definitions/bottom-status-bar-state.ts`），在 key 旁邊加上對應的 `defineState`
 - Modify: `src/ui` 裡所有直接呼叫 `shared(` 和 `setShared(` 的地方（目前 `setShared(` 有 120 處）
-- Test: `src/test/storage/shared-state.test.ts`
+- Test: `src/test/stores/shared-state.test.ts`
 
 **Interfaces:**
 
 - Produces: `defineState<T>(key: string, options: { init: () => T; parse: (raw: unknown) => T | undefined }): SharedState<T>`，其中 `SharedState<T> = { readonly key: string; get(): T; set(value: T): void; update(change: (previous: T) => T): void }`。`get()` 回傳 `parse(shared(key)) ?? init()`；`set` 呼叫 `setShared(key, value)`。
-- Produces: 一份清單 `SHARED_STATES: readonly SharedState<unknown>[]`（放在 `src/storage/shared-state.ts`），讓 DevTools 和測試能列出全部 key。
+- Produces: 一份清單 `SHARED_STATES: readonly SharedState<unknown>[]`（放在 `src/stores/shared-state.ts`），讓 DevTools 和測試能列出全部 key。
 
 - [ ] **Step 1: 寫失敗的測試**：
   - `returns init when the key is missing`。
@@ -296,7 +303,7 @@
 - Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（debug 版的 `renderComponent` 把 props 交給 `observeComponent`）
 - Modify: `src/vite-plus/inject/entries/debug.ts:560-566`（`observeComponent(name, sourceId, fn, props)`）
 - Modify: `src/vite-plus/inject/observability/component-tree.ts`（`markComponent` 記錄 props 預覽和來源標記）
-- Modify: `src/ui/runtime/styles.ts`、`src/ui/runtime/form.ts`、`src/storage/shared-state.ts`（各新增一個 `observe*` hook，預設什麼都不做；debug 入口會換成實際的回報函式）
+- Modify: `src/ui/runtime/styles.ts`、`src/ui/runtime/form.ts`、`src/stores/shared-state.ts`（各新增一個 `observe*` hook，預設什麼都不做；debug 入口會換成實際的回報函式）
 - Modify: `src/vite-plus/inject/devtools/devtools-model.ts`、`devtools-view.tsx`（新增 Props、Styles、Items、Slots、Form、State 面板和 Registry 分頁）
 - Modify: `src/vite-plus/inject/devtools/devtools-remote.ts`（新增 `openInEditor` 和 `setSharedState` 指令）
 - Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`（production 不能出現 `observe*` 回報、`openInEditor` 和 `setSharedState`）

@@ -81,7 +81,7 @@
 **Files:**
 
 - Create: `src/vite-plus/compiler/native-jsx/theme-tokens.ts`
-- Create: `src/types/generated/theme-macro.d.ts`（`src/types/herdr/` 是 `check:herdr-types` 保護的 host 快照，不能放這裡）
+- Create: `src/types/theme-macro.d.ts`（手寫的宣告檔，不是產生的檔案；不能放 `src/types/herdr/`，那是 `check:herdr-types` 保護的 host 快照）
 - Modify: `src/vite-plus/compiler/native-jsx/compile.ts`（新的診斷規則 `theme-token`；改寫 `$theme.<token>`）
 - Modify: `src/vite-plus/compiler/native-jsx/plugin.ts:83-84`（`theme-token` 跟 `spread` 一樣會讓 build 失敗；transform 的 filter 加上 `src/**/*.ts`，只要 `.ts` 檔出現 `$theme` 就報錯）
 - Modify: `src/vite-plus/tasks/deploy/verify-profile.ts`（production 不能出現 `$theme`）
