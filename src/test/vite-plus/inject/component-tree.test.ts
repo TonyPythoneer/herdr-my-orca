@@ -560,7 +560,7 @@ test.each([
   }
 });
 
-test("the DevTools view is listed under Overlays in the Components tab", () => {
+test("the DevTools view is listed outside the layout in the Components tab", () => {
   const root = Object.assign(div(), { then: undefined });
   class TestView extends DebugOrca {
     protected initRole() {
@@ -581,8 +581,8 @@ test("the DevTools view is listed under Overlays in the Components tab", () => {
       query: "",
     });
     expect(model.rows.slice(-2).map(({ label, depth }) => ({ label, depth }))).toEqual([
-      { label: "Overlays", depth: 0 },
-      { label: "Devtools", depth: 1 },
+      { label: "outside-layout", depth: 0 },
+      { label: "devtools", depth: 1 },
     ]);
   } finally {
     view.close(asyncCx);

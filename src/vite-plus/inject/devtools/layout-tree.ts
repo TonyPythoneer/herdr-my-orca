@@ -75,12 +75,14 @@ function nodeId(node: LayoutConfigNode): string {
   return node.id ?? node.type;
 }
 
-function statesOf(
+type LiveEntry = Readonly<{ node: LayoutConfigNode; parent: LayoutConfigNode | undefined }>;
+
+type LiveIndex = ReadonlyMap<string, LiveEntry>;
+
+function stateFlags(
   node: LayoutConfigNode,
   parent: LayoutConfigNode | undefined,
-  liveIds: ReadonlySet<string> | undefined,
 ): LayoutNodeState[] {
-  const id = nodeId(node);
   const states: LayoutNodeState[] = [];
   if (node.hidden === true) states.push("hidden");
   if (isCollapsed(node)) states.push("collapsed");
@@ -91,8 +93,29 @@ function statesOf(
     parent.active !== node.id
   )
     states.push("inactive");
-  if (liveIds !== undefined && !liveIds.has(id)) states.push("missing-in-live");
   return states;
+}
+
+function statesOf(
+  node: LayoutConfigNode,
+  parent: LayoutConfigNode | undefined,
+  live: LiveIndex | undefined,
+): LayoutNodeState[] {
+  if (live === undefined) return stateFlags(node, parent);
+  const entry = live.get(nodeId(node));
+  if (entry === undefined) return ["missing-in-live"];
+  return stateFlags(entry.node, entry.parent);
+}
+
+function liveIndex(
+  node: LayoutConfigNode,
+  parent: LayoutConfigNode | undefined,
+  index = new Map<string, LiveEntry>(),
+): LiveIndex {
+  index.set(nodeId(node), { node, parent });
+  for (const child of node.children ?? []) liveIndex(child, node, index);
+  for (const child of node.floating ?? []) liveIndex(child, undefined, index);
+  return index;
 }
 
 function layoutIds(node: LayoutConfigNode, ids = new Set<string>()): Set<string> {
@@ -104,7 +127,7 @@ function layoutIds(node: LayoutConfigNode, ids = new Set<string>()): Set<string>
 function treeNode(
   node: LayoutConfigNode,
   parent: LayoutConfigNode | undefined,
-  liveIds: ReadonlySet<string> | undefined,
+  live: LiveIndex | undefined,
   note?: string,
 ): LayoutTreeNode {
   return {
@@ -112,11 +135,11 @@ function treeNode(
     kind: node.type,
     mounts: contentMounts(node.content),
     nativeTerminal: isNativeTerminal(node.content),
-    state: statesOf(node, parent, liveIds),
+    state: statesOf(node, parent, live),
     ...(note === undefined ? {} : { note }),
     children: [
-      ...(node.children ?? []).map((child) => treeNode(child, node, liveIds)),
-      ...(node.floating ?? []).map((child) => treeNode(child, undefined, liveIds)),
+      ...(node.children ?? []).map((child) => treeNode(child, node, live)),
+      ...(node.floating ?? []).map((child) => treeNode(child, undefined, live)),
     ],
   };
 }
@@ -128,10 +151,7 @@ function liveNode(node: LayoutConfigNode): LayoutTreeNode {
     mounts: contentMounts(node.content),
     nativeTerminal: isNativeTerminal(node.content),
     state: ["only-in-live"],
-    children: [
-      ...(node.children ?? []).map(liveNode),
-      ...(node.floating ?? []).map(liveNode),
-    ],
+    children: [...(node.children ?? []).map(liveNode), ...(node.floating ?? []).map(liveNode)],
   };
 }
 
@@ -184,14 +204,13 @@ function parseLive(live: unknown): LayoutConfigNode | undefined {
 export function aotLayoutTree(aot: AotTree | undefined, live: unknown): LayoutTreeNode {
   if (aot === undefined) return MISSING_AOT_TREE;
   const liveRoot = parseLive(live);
-  const liveIds = liveRoot === undefined ? undefined : layoutIds(liveRoot);
-  let tree = treeNode(aot.layout, undefined, liveIds, `aot build ${aot.buildId}`);
+  const index = liveRoot === undefined ? undefined : liveIndex(liveRoot, undefined);
+  let tree = treeNode(aot.layout, undefined, index, `aot build ${aot.buildId}`);
   if (liveRoot !== undefined) {
     const aotIds = layoutIds(aot.layout);
     const extra: { node: LayoutConfigNode; parentId: string | undefined }[] = [];
     liveOnlyRoots(liveRoot, undefined, aotIds, extra);
-    for (const { node, parentId } of extra)
-      tree = insertLiveNode(tree, parentId, liveNode(node));
+    for (const { node, parentId } of extra) tree = insertLiveNode(tree, parentId, liveNode(node));
   }
   return tree;
 }
@@ -262,9 +281,7 @@ function pendingViewRow(node: LayoutTreeNode, mount: LayoutMount, depth: number,
 
 function skeletonRows(node: LayoutTreeNode, depth: number): DevtoolsRow[] {
   const childDepth = depth + 1;
-  const mounts = node.mounts.map((mount, index) =>
-    pendingViewRow(node, mount, childDepth, index),
-  );
+  const mounts = node.mounts.map((mount, index) => pendingViewRow(node, mount, childDepth, index));
   const children = node.children.flatMap((child) => skeletonRows(child, childDepth));
   return [containerRow(node, depth, [...mounts, ...children]), ...mounts, ...children];
 }
