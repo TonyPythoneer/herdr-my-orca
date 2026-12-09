@@ -177,7 +177,7 @@ Nuxt UI 的做法（[主題文件](https://ui.nuxt.com/docs/getting-started/them
 | 元件主題     | 每個元件都有 `slots`、`variants`、`compoundVariants`、`defaultVariants`（Tailwind Variants） | `defineVariants({ slots, variants, compoundVariants, defaultVariants })`，slot 的值是 builder props 物件，不是 class 字串 |
 | 全域覆寫     | `app.config.ts` 裡的 `ui.button`                                                             | `src/ui/app.config.ts` 裡的 `ui.button`，改一處全站一致                                                                   |
 | 單一實例覆寫 | `ui` prop，優先權最高                                                                        | `ui={{ icon: { size: 14 } }}`，以 slot 為單位做淺層合併                                                                   |
-| 資料注入     | `items` 陣列，欄位有 `label`、`icon`、`kbds`、`disabled`、`onSelect`；分組用 `Item[][]`      | 相同：`<ODropdownMenu items={[[{ label, icon, kbds, onSelect }]]} />`                                                      |
+| 資料注入     | `items` 陣列，欄位有 `label`、`icon`、`kbds`、`disabled`、`onSelect`；分組用 `Item[][]`      | 相同：`<ODropdownMenu items={[[{ label, icon, kbds, onSelect }]]} />`                                                     |
 | Slots        | `#item-leading`、`#item-trailing`，也能依 `item.slot` 命名                                   | 用 render prop：`slots={{ itemLeading: (ctx) => <…/> }}`，`ctx` 含 `item`、`index`、`active`                              |
 | v-model      | `v-model` 等於 `modelValue` 加 `update:modelValue`                                           | `value` 加 `onUpdateValue`；`ToggleSwitch` 用 `checked` 加 `onUpdateChecked`                                              |
 
@@ -250,11 +250,11 @@ Nuxt UI 的做法（[主題文件](https://ui.nuxt.com/docs/getting-started/them
 
 ## 7. 階段
 
-| 階段 | 範圍                                                                                                                                                                                                                                                                          | 計畫                                                   |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 1    | Render 等價閘門；`vp run dev`；元件自動匯入和產生型別；`$theme` 巨集；刪除 `themeColor`；`withProp` 取代 IIFE                                                                                                                                                                 | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-1.md` |
+| 階段 | 範圍                                                                                                                                                                                                                                                         | 計畫                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 1    | Render 等價閘門；`vp run dev`；元件自動匯入和產生型別；`$theme` 巨集；刪除 `themeColor`；`withProp` 取代 IIFE                                                                                                                                                | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-1.md` |
 | 2    | Nuxt UI 風格的元件 API（`defineVariants`、`app.config`、`ui` prop、`items`、slots、`value`/`onUpdateValue`），改寫成 `OButton`、`OSwitch`、`OSelectMenu`，新增 `ODropdownMenu`；DevTools 元件透視（Props、Variants、Items、Slots、Registry、open-in-editor） | `docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md` |
-| 3    | DevTools 的 State、Timeline、Render 計數，以及 `watchFolder` 橋接；hover 物件巨集；composables 自動匯入並強制 `Model` 模式；roles 由資料夾產生；`ui` 設定物件；`mountRole` 測試工具；產生器；呼叫處的 variant 編譯期內嵌和純元件展開（兩者都需量測）                          | 之後另寫計畫                                           |
+| 3    | DevTools 的 State、Timeline、Render 計數，以及 `watchFolder` 橋接；hover 物件巨集；composables 自動匯入並強制 `Model` 模式；roles 由資料夾產生；`ui` 設定物件；`mountRole` 測試工具；產生器；呼叫處的 variant 編譯期內嵌和純元件展開（兩者都需量測）         | 之後另寫計畫                                           |
 
 ## 8. 實驗紀錄
 
