@@ -1,60 +1,45 @@
-import { MAIN_LAYOUT } from "@/app";
 import { APP_PREFIX } from "@/config/definitions/app";
-import {
-  BOTTOM_BAR__FILL,
-  BOTTOM_BAR__LEFT_REGION,
-  BOTTOM_BAR__RIGHT_REGION,
-} from "@/config/layouts/bottom-bar-regions";
-import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
-import { previewValue } from "@/vite-plus/inject/observability/value-preview";
 import { DEVTOOLS__COMPONENT_ROW_ID_PREFIX } from "@/config/definitions/ui-ids/devtools-ids";
-import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
+import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
+import type { AotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
-import {
-  displayName,
-  isOverlayView,
-  partName,
-  showsParts,
-} from "@/vite-plus/inject/devtools/view-names";
+import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
+import { previewValue } from "@/vite-plus/inject/observability/value-preview";
 
 export type LayoutMount = Readonly<{ role: string; props: Readonly<Record<string, string>> }>;
 
+export type LayoutNodeState =
+  | "hidden"
+  | "inactive"
+  | "collapsed"
+  | "missing-in-live"
+  | "only-in-live";
+
 export type LayoutTreeNode = Readonly<{
-  name: string;
-  description: string;
+  id: string;
+  kind: string;
   mounts: readonly LayoutMount[];
   nativeTerminal: boolean;
-  hidden: boolean;
+  state: readonly LayoutNodeState[];
+  note?: string;
   children: readonly LayoutTreeNode[];
 }>;
 
-const BOTTOM_BAR_ID = "bottom-bar";
-const APP_NAME_NODE = "App";
-const FOOTER_NODE = "Footer";
-const OVERLAYS_NODE = "Overlays";
+const OUTSIDE_LAYOUT_ID = "outside-layout";
 const TERMINAL_CONTENT_KEYS = ["terminal", "tab", "context", "agent"] as const;
 
-export function pascalName(id: string): string {
-  return id
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-    .map((part) => `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`)
-    .join("");
-}
+const MISSING_AOT_TREE: LayoutTreeNode = Object.freeze({
+  id: "aot-tree-missing",
+  kind: "error",
+  mounts: [],
+  nativeTerminal: false,
+  state: [],
+  children: [],
+});
 
-export function viewName(roleId: string): string {
+export function roleLabel(roleId: string): string {
   const prefix = `${APP_PREFIX}-`;
-  return pascalName(roleId.startsWith(prefix) ? roleId.slice(prefix.length) : roleId);
-}
-
-function viewLabel(roleId: string, props?: Readonly<Record<string, string>>): string {
-  return displayName(roleId, props) ?? viewName(roleId);
-}
-
-function nodeName(id: string): string {
-  if (id === "root") return APP_NAME_NODE;
-  if (id === BOTTOM_BAR_ID) return FOOTER_NODE;
-  return pascalName(id);
+  return roleId.startsWith(prefix) ? roleId.slice(prefix.length) : roleId;
 }
 
 function mountOf(value: object): LayoutMount | undefined {
@@ -76,80 +61,139 @@ function contentMounts(value: unknown, found: LayoutMount[] = []): LayoutMount[]
   return found;
 }
 
-function region(name: string, ids: ReadonlySet<string>, children: LayoutTreeNode[]) {
-  const members = children.filter((child) => ids.has(child.description));
-  if (members.length === 0) return [];
-  return [
-    {
-      name,
-      description: name,
-      mounts: [],
-      nativeTerminal: false,
-      hidden: false,
-      children: members,
-    },
-  ];
-}
-
-const BOTTOM_REGION_SLOTS = new Map([
-  ["LeftRegion", [...BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id), BOTTOM_BAR__FILL.id]],
-  ["RightRegion", BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id)],
-]);
-
-export function layoutRegionMembers(layoutId: string): readonly string[] | undefined {
-  return BOTTOM_REGION_SLOTS.get(layoutId);
-}
-
-function bottomRegions(children: LayoutTreeNode[]): LayoutTreeNode[] {
-  const left = new Set(layoutRegionMembers("LeftRegion"));
-  const right = new Set(layoutRegionMembers("RightRegion"));
-  const middle = children.filter(
-    (child) => !left.has(child.description) && !right.has(child.description),
-  );
-  return [
-    ...region("LeftRegion", left, children),
-    ...middle,
-    ...region("RightRegion", right, children),
-  ];
-}
-
-function collapsedSize(node: LayoutConfigNode): boolean {
-  const size: unknown = node.size;
-  return typeof size === "object" && size !== null && Reflect.get(size, "px") === 0;
-}
-
 function isNativeTerminal(content: unknown): boolean {
   if (typeof content !== "object" || content === null) return false;
   return TERMINAL_CONTENT_KEYS.some((key) => typeof Reflect.get(content, key) === "string");
 }
 
-export function layoutTree(node: LayoutConfigNode, hidden = false): LayoutTreeNode {
-  const id = node.id ?? node.type;
-  const active = node.type === "stack" && typeof node.active === "string" ? node.active : undefined;
-  const children = [
-    ...(node.children ?? []).map((child) =>
-      layoutTree(child, hidden || (active !== undefined && child.id !== active)),
-    ),
-    ...(node.floating ?? []).map((child) => layoutTree(child, hidden)),
-  ];
+function isCollapsed(node: LayoutConfigNode): boolean {
+  const size: unknown = node.size;
+  return typeof size === "object" && size !== null && Reflect.get(size, "px") === 0;
+}
+
+function nodeId(node: LayoutConfigNode): string {
+  return node.id ?? node.type;
+}
+
+function statesOf(
+  node: LayoutConfigNode,
+  parent: LayoutConfigNode | undefined,
+  liveIds: ReadonlySet<string> | undefined,
+): LayoutNodeState[] {
+  const id = nodeId(node);
+  const states: LayoutNodeState[] = [];
+  if (node.hidden === true) states.push("hidden");
+  if (isCollapsed(node)) states.push("collapsed");
+  if (
+    parent !== undefined &&
+    parent.type === "stack" &&
+    typeof parent.active === "string" &&
+    parent.active !== node.id
+  )
+    states.push("inactive");
+  if (liveIds !== undefined && !liveIds.has(id)) states.push("missing-in-live");
+  return states;
+}
+
+function layoutIds(node: LayoutConfigNode, ids = new Set<string>()): Set<string> {
+  ids.add(nodeId(node));
+  for (const child of [...(node.children ?? []), ...(node.floating ?? [])]) layoutIds(child, ids);
+  return ids;
+}
+
+function treeNode(
+  node: LayoutConfigNode,
+  parent: LayoutConfigNode | undefined,
+  liveIds: ReadonlySet<string> | undefined,
+  note?: string,
+): LayoutTreeNode {
   return {
-    name: nodeName(id),
-    description: id,
+    id: nodeId(node),
+    kind: node.type,
     mounts: contentMounts(node.content),
     nativeTerminal: isNativeTerminal(node.content),
-    hidden: hidden || node.hidden === true || collapsedSize(node),
-    children: id === BOTTOM_BAR_ID ? bottomRegions(children) : children,
+    state: statesOf(node, parent, liveIds),
+    ...(note === undefined ? {} : { note }),
+    children: [
+      ...(node.children ?? []).map((child) => treeNode(child, node, liveIds)),
+      ...(node.floating ?? []).map((child) => treeNode(child, undefined, liveIds)),
+    ],
   };
 }
 
-const APP_LAYOUT = layoutTree(MAIN_LAYOUT);
+function liveNode(node: LayoutConfigNode): LayoutTreeNode {
+  return {
+    id: nodeId(node),
+    kind: node.type,
+    mounts: contentMounts(node.content),
+    nativeTerminal: isNativeTerminal(node.content),
+    state: ["only-in-live"],
+    children: [
+      ...(node.children ?? []).map(liveNode),
+      ...(node.floating ?? []).map(liveNode),
+    ],
+  };
+}
 
-export function currentLayoutTree(live: unknown): LayoutTreeNode {
-  try {
-    return live === undefined || live === null ? APP_LAYOUT : layoutTree(parseLayoutConfig(live));
-  } catch {
-    return APP_LAYOUT;
+function liveOnlyRoots(
+  node: LayoutConfigNode,
+  parentId: string | undefined,
+  aotIds: ReadonlySet<string>,
+  found: { node: LayoutConfigNode; parentId: string | undefined }[],
+): void {
+  const id = nodeId(node);
+  if (!aotIds.has(id)) {
+    found.push({ node, parentId });
+    return;
   }
+  for (const child of [...(node.children ?? []), ...(node.floating ?? [])])
+    liveOnlyRoots(child, id, aotIds, found);
+}
+
+function appendChild(tree: LayoutTreeNode, child: LayoutTreeNode): LayoutTreeNode {
+  return { ...tree, children: [...tree.children, child] };
+}
+
+function insertLiveNode(
+  tree: LayoutTreeNode,
+  parentId: string | undefined,
+  child: LayoutTreeNode,
+): LayoutTreeNode {
+  if (parentId === undefined) return appendChild(tree, child);
+  let inserted = false;
+  const visit = (node: LayoutTreeNode): LayoutTreeNode => {
+    if (node.id === parentId) {
+      inserted = true;
+      return appendChild(node, child);
+    }
+    return { ...node, children: node.children.map(visit) };
+  };
+  const next = visit(tree);
+  return inserted ? next : appendChild(tree, child);
+}
+
+function parseLive(live: unknown): LayoutConfigNode | undefined {
+  if (live === undefined || live === null) return undefined;
+  try {
+    return parseLayoutConfig(live);
+  } catch {
+    return undefined;
+  }
+}
+
+export function aotLayoutTree(aot: AotTree | undefined, live: unknown): LayoutTreeNode {
+  if (aot === undefined) return MISSING_AOT_TREE;
+  const liveRoot = parseLive(live);
+  const liveIds = liveRoot === undefined ? undefined : layoutIds(liveRoot);
+  let tree = treeNode(aot.layout, undefined, liveIds, `aot build ${aot.buildId}`);
+  if (liveRoot !== undefined) {
+    const aotIds = layoutIds(aot.layout);
+    const extra: { node: LayoutConfigNode; parentId: string | undefined }[] = [];
+    liveOnlyRoots(liveRoot, undefined, aotIds, extra);
+    for (const { node, parentId } of extra)
+      tree = insertLiveNode(tree, parentId, liveNode(node));
+  }
+  return tree;
 }
 
 type ViewRows = (view: ComponentTreeView) => readonly DevtoolsRow[];
@@ -162,34 +206,44 @@ const NO_SELECTION = Object.freeze({
   nodeId: 0,
 } as const);
 
-function containerRow(
-  node: LayoutTreeNode,
-  depth: number,
-  contents: readonly DevtoolsRow[] = [],
-): DevtoolsRow {
-  const viewIds = [
+function rowViewIds(contents: readonly DevtoolsRow[]): number[] {
+  return [
     ...new Set(
       contents
         .filter((row) => row.selection.kind === "jsx" && row.selection.runtimeInstanceId > 0)
         .map((row) => row.selection.runtimeInstanceId),
     ),
   ];
+}
+
+function nodeDescription(node: LayoutTreeNode): string {
+  const parts = [`layout ${node.id} · ${node.kind}`];
+  if (node.state.length > 0) parts.push(node.state.join(", "));
+  if (node.note !== undefined) parts.push(node.note);
+  return parts.join(" · ");
+}
+
+function containerRow(
+  node: LayoutTreeNode,
+  depth: number,
+  contents: readonly DevtoolsRow[] = [],
+): DevtoolsRow {
   return {
-    id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.description}`,
+    id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.id}`,
     selection: {
       kind: "layout",
-      layoutId: node.description,
+      layoutId: node.id,
       runtimeInstanceId: 0,
       renderId: 0,
       nodeId: 0,
     },
     group: "",
-    label: node.name,
-    description: `layout ${node.description}`,
+    label: node.id,
+    description: nodeDescription(node),
     depth,
     coverage: "layout",
     nodeId: 0,
-    viewIds,
+    viewIds: rowViewIds(contents),
     revealsNativeTerminal: node.nativeTerminal || contents.some((row) => row.revealsNativeTerminal),
   };
 }
@@ -199,30 +253,32 @@ function pendingViewRow(node: LayoutTreeNode, mount: LayoutMount, depth: number,
     ...containerRow(node, depth),
     selection: NO_SELECTION,
     toggleOnly: true,
-    id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.description}-${index}`,
-    label: viewLabel(mount.role, mount.props),
-    description: `${mount.role} · collecting`,
+    id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.id}-${index}`,
+    label: roleLabel(mount.role),
+    description: `${mount.role} · not rendered`,
     coverage: "pending",
   };
 }
 
 function skeletonRows(node: LayoutTreeNode, depth: number): DevtoolsRow[] {
-  if (node.hidden) return [];
-  const [onlyMount] = node.mounts;
-  if (!node.nativeTerminal && onlyMount && node.mounts.length === 1 && node.children.length === 0)
-    return [pendingViewRow(node, onlyMount, depth, 0)];
   const childDepth = depth + 1;
-  const mounts = node.mounts.map((mount, index) => pendingViewRow(node, mount, childDepth, index));
+  const mounts = node.mounts.map((mount, index) =>
+    pendingViewRow(node, mount, childDepth, index),
+  );
   const children = node.children.flatMap((child) => skeletonRows(child, childDepth));
-  if (!node.nativeTerminal && mounts.length === 0 && children.length === 0) return [];
-  return [containerRow(node, depth, children), ...mounts, ...children];
+  return [containerRow(node, depth, [...mounts, ...children]), ...mounts, ...children];
 }
 
-export function layoutSkeletonRows(layout: LayoutTreeNode = APP_LAYOUT): DevtoolsRow[] {
-  return skeletonRows(layout, 0);
+export function layoutSkeletonRows(tree: LayoutTreeNode): DevtoolsRow[] {
+  return skeletonRows(tree, 0);
 }
 
-function viewRows(view: ComponentTreeView, depth: number, componentRows: ViewRows) {
+function viewRows(
+  view: ComponentTreeView,
+  depth: number,
+  componentRows: ViewRows,
+  callsites: Readonly<Record<string, string>>,
+) {
   const builder = view.nodes.find((node) => node.nodeId === view.rootId);
   const root: DevtoolsRow = {
     id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}${view.runtimeInstanceId}-${view.renderId}-0`,
@@ -240,7 +296,7 @@ function viewRows(view: ComponentTreeView, depth: number, componentRows: ViewRow
         : {}),
     },
     group: "",
-    label: viewLabel(view.roleId, view.props),
+    label: roleLabel(view.roleId),
     description: `${view.roleId} · View ${view.runtimeInstanceId}`,
     depth,
     coverage: "view",
@@ -250,6 +306,9 @@ function viewRows(view: ComponentTreeView, depth: number, componentRows: ViewRow
     ...row,
     group: "",
     depth: row.depth + depth + 1,
+    ...(row.sourceId !== undefined && !Object.hasOwn(callsites, row.sourceId)
+      ? { description: `${row.description} · not in AOT` }
+      : {}),
   }));
   return [root, ...inner];
 }
@@ -258,7 +317,12 @@ type Placement = Readonly<{
   byRole: Map<string, ComponentTreeView[]>;
   shared: ReadonlySet<string>;
   componentRows: ViewRows;
+  callsites: Readonly<Record<string, string>>;
 }>;
+
+function isOverlayView(view: ComponentTreeView): boolean {
+  return view.props?.overlay !== undefined;
+}
 
 function matchesMount(view: ComponentTreeView, mount: LayoutMount): boolean {
   const own = Object.entries(view.props ?? {}).filter(([key]) => key !== "role");
@@ -275,44 +339,20 @@ function takeViews(mount: LayoutMount, placement: Placement): ComponentTreeView[
   return index < 0 ? [] : queue.splice(index, 1);
 }
 
-function partRows(view: ComponentTreeView, depth: number, componentRows: ViewRows) {
-  const rows = componentRows(view);
-  const names = rows.map((row) => partName(view.roleId, row));
-  const partIndexes = names.flatMap((name, index) => (name === undefined ? [] : [index]));
-  const lastPart = partIndexes.at(-1);
-  if (lastPart === undefined) return viewRows(view, depth, componentRows);
-  const partDepth = Math.min(...partIndexes.map((index) => rows[index]?.depth ?? 0));
-  return rows.flatMap((row, index) => {
-    const wrapper = row.depth < partDepth && index < lastPart;
-    if (wrapper) return [];
-    return [
-      {
-        ...row,
-        group: "",
-        label: names[index] ?? row.label,
-        depth: depth + Math.max(0, row.depth - partDepth),
-      },
-    ];
+function mountRows(node: LayoutTreeNode, depth: number, placement: Placement): DevtoolsRow[] {
+  return node.mounts.flatMap((mount, index) => {
+    const views = takeViews(mount, placement);
+    if (views.length === 0) return [pendingViewRow(node, mount, depth, index)];
+    return views.flatMap((view) =>
+      viewRows(view, depth, placement.componentRows, placement.callsites),
+    );
   });
 }
 
-function shownAsParts(node: LayoutTreeNode): boolean {
-  const [onlyMount] = node.mounts;
-  return node.mounts.length === 1 && onlyMount !== undefined && showsParts(onlyMount.role);
-}
-
 function placedRows(node: LayoutTreeNode, depth: number, placement: Placement): DevtoolsRow[] {
-  if (node.hidden) return [];
-  const views = node.mounts.flatMap((mount) => takeViews(mount, placement));
-  if (shownAsParts(node) && node.children.length === 0)
-    return views.flatMap((view) => partRows(view, depth, placement.componentRows));
   const childDepth = depth + 1;
+  const own = mountRows(node, childDepth, placement);
   const children = node.children.flatMap((child) => placedRows(child, childDepth, placement));
-  const [onlyView] = views;
-  if (!node.nativeTerminal && onlyView && views.length === 1 && node.children.length === 0)
-    return viewRows(onlyView, depth, placement.componentRows);
-  const own = views.flatMap((view) => viewRows(view, childDepth, placement.componentRows));
-  if (!node.nativeTerminal && own.length === 0 && children.length === 0) return [];
   return [containerRow(node, depth, [...own, ...children]), ...own, ...children];
 }
 
@@ -322,37 +362,47 @@ function roleCounts(node: LayoutTreeNode, counts = new Map<string, number>()) {
   return counts;
 }
 
+function outsideLayoutRows(
+  views: readonly ComponentTreeView[],
+  componentRows: ViewRows,
+  callsites: Readonly<Record<string, string>>,
+): DevtoolsRow[] {
+  if (views.length === 0) return [];
+  const contents = views.flatMap((view) => viewRows(view, 1, componentRows, callsites));
+  return [
+    {
+      id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${OUTSIDE_LAYOUT_ID}`,
+      selection: {
+        kind: "layout",
+        layoutId: OUTSIDE_LAYOUT_ID,
+        runtimeInstanceId: 0,
+        renderId: 0,
+        nodeId: 0,
+      },
+      group: "",
+      label: OUTSIDE_LAYOUT_ID,
+      description: "views not placed in the layout",
+      depth: 0,
+      coverage: "layout",
+      nodeId: 0,
+      viewIds: rowViewIds(contents),
+    },
+    ...contents,
+  ];
+}
+
 export function layoutComponentRows(
   views: readonly ComponentTreeView[],
   componentRows: ViewRows,
-  layout: LayoutTreeNode = APP_LAYOUT,
+  tree: LayoutTreeNode,
+  callsites: Readonly<Record<string, string>>,
 ): DevtoolsRow[] {
   const byRole = new Map<string, ComponentTreeView[]>();
-  const placeable = views.filter((view) => !isOverlayView(view.props));
-  for (const view of placeable) byRole.set(view.roleId, [...(byRole.get(view.roleId) ?? []), view]);
-  const counts = roleCounts(layout);
+  for (const view of views)
+    if (!isOverlayView(view)) byRole.set(view.roleId, [...(byRole.get(view.roleId) ?? []), view]);
+  const counts = roleCounts(tree);
   const shared = new Set([...counts].filter(([, count]) => count > 1).map(([role]) => role));
-  const placed = placedRows(layout, 0, { byRole, shared, componentRows });
-  const unplaced = views.filter((view) => isOverlayView(view.props) || !counts.has(view.roleId));
-  const overlays = unplaced.flatMap((view) => viewRows(view, 1, componentRows));
-  return [
-    ...placed,
-    ...(overlays.length > 0
-      ? [
-          containerRow(
-            {
-              name: OVERLAYS_NODE,
-              description: "overlays",
-              mounts: [],
-              nativeTerminal: false,
-              hidden: false,
-              children: [],
-            },
-            0,
-            overlays,
-          ),
-          ...overlays,
-        ]
-      : []),
-  ];
+  const placed = placedRows(tree, 0, { byRole, shared, componentRows, callsites });
+  const unplaced = views.filter((view) => isOverlayView(view) || !counts.has(view.roleId));
+  return [...placed, ...outsideLayoutRows(unplaced, componentRows, callsites)];
 }
