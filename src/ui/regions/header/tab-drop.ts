@@ -1,4 +1,5 @@
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status-bar-layout";
+import { cancelTask } from "@/apis/native/herdr/cancel-task";
 import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
@@ -63,15 +64,9 @@ export function dragRecord(): DropRecord | null {
   return dropDrag ?? (s?.tab ? s : null);
 }
 
-function cancelTimer(timer: Task): void {
-  try {
-    timer.cancel();
-  } catch {}
-}
-
 function stopDropPoll(): void {
   if (!pollTimer) return;
-  cancelTimer(pollTimer);
+  cancelTask(pollTimer);
   pollTimer = null;
 }
 
@@ -175,7 +170,7 @@ function whenParked(
     ticks++;
     const attached = (panes() ?? []).some((p) => p.terminal === terminal);
     if (attached && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
-    cancelTimer(timer);
+    cancelTask(timer);
     if (!attached) keep(tickCx);
   });
 }
@@ -194,7 +189,7 @@ function swapWhenMounted(
       ? current.some((p) => p.pane === targetPane)
       : current.some((p) => p.terminal === terminal);
     if (!mounted && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
-    cancelTimer(timer);
+    cancelTask(timer);
     if (!mounted) return;
     const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
     if (pane) {

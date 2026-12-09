@@ -19,7 +19,7 @@ import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 import { deliverVerified, type DeliveryPaths } from "@/vite-plus/tasks/deploy/pack-delivery";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
-import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
+import { assertAppNaming, staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 import { verifyCandidate } from "@/vite-plus/tasks/deploy/verify-output";
 import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
@@ -87,6 +87,7 @@ function checkQuickJs(candidate: string): void {
 }
 
 export async function build(profile: BuildProfile): Promise<void> {
+  assertAppNaming();
   const paths = deliveryPaths(root, profile);
   rmSync(paths.typedDir, { recursive: true, force: true });
   pack(profile, profile === "debug" ? writeAotLayout() : undefined);

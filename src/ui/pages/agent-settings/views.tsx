@@ -1,7 +1,4 @@
-import {
-  PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
-  PRODUCT_ASSET_PREFIX__ASSETS,
-} from "@/config/definitions/product-assets";
+import { PRODUCT_ASSET_PREFIX__AGENT_SETTINGS } from "@/config/definitions/product-assets";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { type Context, type NativeElement } from "gpui-kit";
 import {
@@ -25,12 +22,11 @@ import type { InputState, TextareaState } from "gpui-base";
 import { argsEditable, draftRun, formatArgv } from "@/stores/agent/state";
 import { installMethodFor } from "@/services/agent/install";
 import { sameRun } from "@/models/agent-settings";
-import { permissionRow } from "@/ui/pages/agent-settings/permission-menu";
+import { permissionRow, sharedAsset } from "@/ui/pages/agent-settings/permission-menu";
 import { badge, monoFont, permissionBadge, type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { logoIcon } from "@/ui/components/logo-icon";
 import { IconButton } from "@/ui/components/icon-button";
 import { themeColor } from "@/ui/runtime/theme-color";
-import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "@/config/definitions/agent-settings-assets";
 import type {
   AgentEditor,
   AgentSettingRow,
@@ -851,12 +847,5 @@ function uninstallProgressStatus(request: unknown, t: PartsTheme): NativeElement
           : "Uninstalling…",
       )}
     </h_flex>
-  );
-}
-
-function sharedAsset(path: string): string {
-  return (
-    AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

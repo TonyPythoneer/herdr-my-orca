@@ -1110,20 +1110,6 @@ export function findEntity(index: Indexed, term: string): FoundEntity | null {
   return null;
 }
 
-export function textMap(index: Indexed): Map<string, Component[]> {
-  const map = new Map<string, Component[]>();
-  for (const item of index.components) {
-    for (const text of [...item.labels, ...item.texts]) {
-      const key = normalize(text);
-      if (!key) continue;
-      const items = map.get(key) ?? [];
-      if (!items.includes(item)) items.push(item);
-      map.set(key, items.slice(0, 3));
-    }
-  }
-  return map;
-}
-
 export function outline(index: LinkedIndex, mod: string): Record<string, Component[]> {
   const byFile: Record<string, Component[]> = {};
   for (const item of index.components

@@ -861,6 +861,8 @@ function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
     : outlined;
 }
 
+export const roles = { [MOD__DEVTOOLS_ID]: NativeDevtools };
+
 export default class DebugOrca extends ObservedOrca {
   init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
     super.init(input, cx);
@@ -884,10 +886,11 @@ export default class DebugOrca extends ObservedOrca {
 
   protected createRole(role: CoreRole): CoreRoleView | undefined {
     if (role !== MOD__DEVTOOLS_ID) return super.createRole(role);
+    const DevtoolsView = roles[MOD__DEVTOOLS_ID];
     if (!isRemoteDevtools(hostProps()))
-      return new NativeDevtools(debugComponentTree, devtoolsActions);
+      return new DevtoolsView(debugComponentTree, devtoolsActions);
     const remote = connectRemoteDevtools(appHome());
-    return new NativeDevtools(remote.collector, remote.actions, remote.source);
+    return new DevtoolsView(remote.collector, remote.actions, remote.source);
   }
 
   protected shouldRecordRender(roleId: CoreRole): boolean {

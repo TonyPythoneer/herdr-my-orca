@@ -85,7 +85,7 @@ async function ensureTargetSpace(
   return { target, spareTab: (target.tabs ?? [])[0]?.id ?? null };
 }
 
-function landedTab(move: Move, target: TargetSpace): string | null {
+export function landedTab(move: Move, target: TargetSpace): string | null {
   const tab = (panes() ?? []).find((p) => p.terminal === move.terminal)?.tab;
   const space = (spaces() ?? []).find((s) => s.id === target.id);
   return tab && (space?.tabs ?? []).some((t) => t.id === tab) ? tab : null;

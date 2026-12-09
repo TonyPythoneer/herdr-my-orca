@@ -18,10 +18,11 @@ import {
   relatedTests,
   searchIndex,
   staticUiId,
-  textMap,
   SHARED_CONTROLS,
 } from "@/vite-plus/tasks/discovery/ui-index";
 import { cmdFind, cmdOutline, cmdWhere } from "@/vite-plus/tasks/discovery/ui";
+import { writeRoleTable } from "@/test/support/build-entries-fixture";
+import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -193,18 +194,7 @@ it("discovers imports and test paths without generated output or legacy maps", a
       "src/test/ui/demo/main.test.ts",
       'import { typedMain } from "@/ui/demo/main.js"; void typedMain;',
     );
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
     const built = await buildIndex(root);
     assert.equal(findEntity(built, "typedMain").file, "src/ui/demo/main.ts");
     assert.deepEqual(built.sourceRelations.imports["src/ui/demo/main.ts"], [
@@ -279,24 +269,6 @@ it("audit reports a literal id reused by two builders but not a template id", ()
   );
 });
 
-it("visible child text maps to the builder that draws it", () => {
-  const map = textMap({
-    components: [
-      {
-        ids: ["x-open"],
-        labels: ["Open file"],
-        texts: ["Open"],
-        mod: "demo",
-        name: "openButton",
-        file: "a.js",
-        line: 1,
-      },
-    ],
-  });
-  assert.equal(map.get("open")[0].name, "openButton");
-  assert.equal(map.get("open file")[0].ids[0], "x-open");
-});
-
 it("class methods are indexed as components under the class", () => {
   const source = [
     "export default class Page extends View {",
@@ -346,18 +318,7 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
       "src/ui/demo/helper.ts",
       'export function helper() { return div().id("canonical-page"); }',
     );
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
 
     const built = await buildIndex(root);
     assert.equal(findEntity(built, "canonicalMain").file, "src/ui/demo/main.ts");
@@ -444,10 +405,7 @@ it("a delivered-only New Tab Menu ID has no canonical definition, so exact looku
 });
 
 it("runtime build entries point to existing canonical source owners", () => {
-  const { entries } = JSON.parse(readFileSync(join(ROOT, "src/build-entries.json"), "utf8")) as {
-    entries: { mod: string; file: string; source: string }[];
-  };
-  for (const entry of entries)
+  for (const entry of loadSourceEntries(ROOT))
     assert.ok(
       existsSync(join(ROOT, entry.source)),
       `${entry.mod}/${entry.file} points to missing owner ${entry.source}`,
@@ -650,18 +608,7 @@ it("a source no build entry imports has no consumer, and an imported one names i
   try {
     for (const dir of ["models", "stores", "storage", "services"])
       mkdirSync(join(root, "src", dir), { recursive: true });
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
     write(
       "src/ui/demo/main.ts",
       'import { child } from "./child.js";\nexport function main() { return div().id("demo-main"); }\n',

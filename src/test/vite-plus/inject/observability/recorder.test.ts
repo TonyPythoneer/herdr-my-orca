@@ -16,7 +16,7 @@ vi.mock("@/vite-plus/inject/observability/profile", () => ({
 }));
 
 import {
-  flushRecording,
+  exportRecording,
   getObservationRecording,
   observeClose,
   observeComponentRender,
@@ -66,7 +66,7 @@ test("records scoped source identities and preserves operation results and failu
   expect(observeClose("role--workspace", 1, () => close)).toBe(close);
   resolveClose?.();
   await close;
-  await flushRecording();
+  await exportRecording();
 
   const recording = JSON.parse(writes.at(-1)?.[1] ?? "null");
   expect(recording.events.map((event: { kind: string }) => event.kind)).toEqual([
@@ -109,7 +109,7 @@ test("records scoped source identities and preserves operation results and failu
 test("bounds recording memory and counts overwritten events", async ({ expect }) => {
   for (let index = 0; index < 2050; index++)
     observeComponentRender("src/ui/example.tsx#L20:C3", () => index);
-  await flushRecording();
+  await exportRecording();
 
   const recording = JSON.parse(writes.at(-1)?.[1] ?? "null");
   expect(recording.events).toHaveLength(2048);
@@ -161,7 +161,7 @@ test("records async store action completion without replacing its promise", asyn
   expect(observedFailure).toBe(failure);
   await expect(success).resolves.toBe("saved");
   await expect(failure).rejects.toBe(error);
-  await flushRecording();
+  await exportRecording();
 
   const recording = JSON.parse(writes.at(-1)?.[1] ?? "null");
   expect(recording.events.slice(-2)).toMatchObject([
@@ -196,7 +196,7 @@ test("records storage outcomes without copying file paths or payloads", async ({
   expect(observedWrite).toBe(failure);
   await expect(content).resolves.toContain("private-value");
   await expect(failure).rejects.toThrow("write failed");
-  await flushRecording();
+  await exportRecording();
 
   const text = writes.at(-1)?.[1] ?? "";
   const recording = JSON.parse(text);
@@ -265,7 +265,7 @@ test("links a named action to its task, storage, invalidation and cancellation r
   await completion;
   observeTaskCancellation(sourceId, task, () => task.cancel());
   unregisterViewOwner(owner);
-  await flushRecording();
+  await exportRecording();
 
   const recording = JSON.parse(writes.at(-1)?.[1] ?? "null");
   const events = recording.events.filter(
@@ -299,7 +299,7 @@ test("records exec and run API timing without retaining arguments or results", a
 
   expect(observed).toBe(result);
   await expect(result).rejects.toBe(error);
-  await flushRecording();
+  await exportRecording();
 
   const text = writes.at(-1)?.[1] ?? "";
   const recording = JSON.parse(text);

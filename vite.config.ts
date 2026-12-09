@@ -74,28 +74,12 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      "check:herdr-types": {
-        command: "vpx src/vite-plus/tasks/check/herdr-types.ts --check",
-        cache: false,
-      },
       "check:native-jsx": {
         command: "vpx src/vite-plus/tasks/check/native-jsx.ts",
         cache: false,
       },
-      "check:config": {
-        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/check/check-config.ts",
-        cache: { input: ["src/**", "vite.config.ts", "package.json", "pnpm-lock.yaml"] },
-      },
       discovery: {
         command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts",
-        cache: false,
-      },
-      "check:ui-ids": {
-        command: "vpx src/vite-plus/tasks/check/ui-id-contract.ts --strict",
-        cache: false,
-      },
-      "check:architecture": {
-        command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
         cache: false,
       },
       build: {

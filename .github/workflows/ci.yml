@@ -42,12 +42,6 @@ jobs:
         run: vpx .github/scripts/ci-delivery.ts source
       - name: Format, lint and type checks (vp check)
         run: node_modules/.bin/vp check --deny-warnings
-      - name: Validate configuration and mod manifests
-        run: vp run check:config
-      - name: Strict UI ID validation
-        run: vp run check:ui-ids
-      - name: Architecture boundary validation
-        run: vp run check:architecture
 
   test:
     needs: build

@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite-plus";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
-import { COMPONENT_EXCLUDED_PREFIXES } from "@/vite-plus/config/instrumentation";
+import { COMPONENT_EXCLUDED_PREFIXES, sourcePath } from "@/vite-plus/config/instrumentation";
 import {
   compileNativeJsx,
   type NativeJsxDiagnostic,
@@ -23,11 +23,6 @@ function methodArity(): ReadonlyMap<string, number> {
     arityCache = new Map(Object.entries(entries));
   }
   return arityCache;
-}
-
-function sourcePath(id: string): string {
-  const query = id.search(/[?#]/);
-  return query === -1 ? id : id.slice(0, query);
 }
 
 function nativeSourcePath(root: string, id: string): string | null {

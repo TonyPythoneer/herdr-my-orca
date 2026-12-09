@@ -824,7 +824,7 @@ export function workspaceCard(
   );
 }
 
-function sharedAsset(path: string): string {
+export function sharedAsset(path: string): string {
   return (
     SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
     `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`

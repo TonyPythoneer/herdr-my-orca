@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
-import { lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseSync } from "vite-plus";
 import * as MOD_IDS from "@/config/definitions/mod-ids";
-
 import { isCoreRole } from "@/config/definitions/core-mod-roles";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
-const BUILD_ENTRIES = "src/build-entries.json";
+const ROLE_TABLE_SOURCES = [
+  "src/ui/runtime/native-orca.ts",
+  "src/vite-plus/inject/entries/debug.ts",
+];
+const FIXED_ENTRIES: readonly RawBuildEntry[] = [
+  { mod: "MOD__CORE_ID", file: "main.js", source: "src/ui/runtime/native-orca.ts" },
+  { mod: "MOD__CORE_ID", file: "pi-provider.js", source: "src/apis/agents/pi-provider.ts" },
+];
 export const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
 
 export type BuildEntry = {
@@ -57,12 +64,76 @@ function buildEntry(root: string, row: RawBuildEntry): BuildEntry {
   };
 }
 
+type AstNode = { type: string; [key: string]: unknown };
+
+function astNode(value: unknown): AstNode | undefined {
+  return typeof value === "object" && value !== null && "type" in value
+    ? (value as AstNode)
+    : undefined;
+}
+
+function sourceFile(root: string, specifier: string): string {
+  assert.ok(specifier.startsWith("@/"), `role view import must use the @/ alias: ${specifier}`);
+  const base = `src/${specifier.slice("@/".length)}`;
+  const file = [`${base}.ts`, `${base}.tsx`].find((candidate) =>
+    existsSync(resolve(root, candidate)),
+  );
+  assert.ok(file, `missing role view for import ${specifier}`);
+  return file;
+}
+
+function defaultImports(program: { body: unknown[] }): Map<string, string> {
+  const imports = new Map<string, string>();
+  for (const statement of program.body as AstNode[]) {
+    if (statement.type !== "ImportDeclaration") continue;
+    const source = astNode(statement.source)?.value;
+    if (typeof source !== "string") continue;
+    for (const specifier of statement.specifiers as AstNode[]) {
+      if (specifier.type !== "ImportDefaultSpecifier") continue;
+      imports.set(String(astNode(specifier.local)?.name), source);
+    }
+  }
+  return imports;
+}
+
+function rolesTable(program: { body: unknown[] }, file: string): AstNode {
+  for (const statement of program.body as AstNode[]) {
+    const declaration =
+      statement.type === "ExportNamedDeclaration" ? astNode(statement.declaration) : statement;
+    if (declaration?.type !== "VariableDeclaration") continue;
+    for (const declarator of declaration.declarations as AstNode[]) {
+      if (astNode(declarator.id)?.name !== "roles") continue;
+      const init = astNode(declarator.init);
+      if (init?.type === "ObjectExpression") return init;
+    }
+  }
+  throw new Error(`${file} must declare the roles table`);
+}
+
+function roleRow(root: string, imports: Map<string, string>, property: AstNode): RawBuildEntry {
+  const key = astNode(property.key);
+  const value = astNode(property.value);
+  assert.ok(
+    property.type === "Property" && property.computed === true && key?.type === "Identifier",
+    "roles table keys must be computed mod ids",
+  );
+  const specifier = imports.get(String(value?.name));
+  assert.ok(specifier, `roles table value has no default import: ${String(value?.name)}`);
+  return { mod: String(key.name), file: "main.js", source: sourceFile(root, specifier) };
+}
+
+function roleRows(root: string, file: string): RawBuildEntry[] {
+  const path = resolve(root, file);
+  const { program } = parseSync(path, readFileSync(path, "utf8"));
+  const imports = defaultImports(program);
+  return (rolesTable(program, file).properties as AstNode[]).map((property) =>
+    roleRow(root, imports, property),
+  );
+}
+
 export function loadSourceEntries(root = ROOT): BuildEntry[] {
-  const value = JSON.parse(readFileSync(resolve(root, BUILD_ENTRIES), "utf8")) as {
-    entries?: RawBuildEntry[];
-  };
-  assert.ok(Array.isArray(value.entries) && value.entries.length, "build entries are required");
-  const entries = value.entries.map((row) => buildEntry(root, row));
+  const rows = [...ROLE_TABLE_SOURCES.flatMap((file) => roleRows(root, file)), ...FIXED_ENTRIES];
+  const entries = rows.map((row) => buildEntry(root, row));
   const outputs = entries.map(({ output }) => output.toLowerCase());
   assert.equal(new Set(outputs).size, outputs.length, "duplicate build entry output");
   return entries;
@@ -74,11 +145,5 @@ export function isGroupedEntry({ output, file }: BuildEntry): boolean {
 
 export function loadBuildEntries(root = ROOT): BuildEntry[] {
   const entries = loadSourceEntries(root);
-  if (entries.some(isGroupedEntry)) {
-    assert.ok(
-      entries.some(({ output }) => output === `mods/${MOD_IDS.MOD__CORE_ID}/main.js`),
-      "grouped roles require a core build entry",
-    );
-  }
   return entries.filter((entry) => !isGroupedEntry(entry));
 }

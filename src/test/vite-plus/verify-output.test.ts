@@ -1,14 +1,11 @@
+import { runPiProviderContract } from "@/test/support/pi-provider-contract";
 import { APP_PREFIX } from "@/config/definitions/app";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
-import {
-  assertModLocalImports,
-  runPiProviderContract,
-  verifyCandidate,
-} from "@/vite-plus/tasks/deploy/verify-output";
+import { assertModLocalImports, verifyCandidate } from "@/vite-plus/tasks/deploy/verify-output";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {

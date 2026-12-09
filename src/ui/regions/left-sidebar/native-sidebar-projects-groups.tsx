@@ -1,10 +1,9 @@
+import { sharedAsset } from "@/ui/regions/left-sidebar/workspace-card";
 import {
-  PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
   PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG,
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
 } from "@/config/definitions/product-assets";
-import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "@/config/definitions/sidebar-projects-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "@/config/definitions/layout-ids";
 import {
@@ -44,13 +43,6 @@ import type Spaces from "@/ui/regions/left-sidebar/native-sidebar-projects";
 import type { SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 
 type MachineStatus = ReturnType<Spaces["machineStatus"]>;
-
-function sharedAsset(path: string): string {
-  return (
-    SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
-}
 
 function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
   run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });

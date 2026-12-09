@@ -206,7 +206,7 @@ function productionImportSource(node: AstRecord): string | null {
   return typeof node.source.value === "string" ? node.source.value : null;
 }
 
-function sourcePath(id: string): string {
+export function sourcePath(id: string): string {
   const query = id.search(/[?#]/);
   return query === -1 ? id : id.slice(0, query);
 }

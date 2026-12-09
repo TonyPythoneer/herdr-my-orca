@@ -1,4 +1,5 @@
 import { setShared, settings } from "herdr";
+import { cancelTask } from "@/apis/native/herdr/cancel-task";
 import type { AsyncContext, Context, Point, Task } from "gpui-kit";
 import {
   PANE_HEADER__ACTION_SHARED_KEY,
@@ -20,12 +21,6 @@ const pointerAt = (defaultPoint: Point | null = null): Point | null =>
     : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
 
 const tabBarBottom = (): number => PANE_HEADER__TAB_BAR_HEIGHT_PX * Number(settings().zoom || 1);
-
-function cancelQuietly(timer: Task): void {
-  try {
-    timer.cancel();
-  } catch {}
-}
 
 export class PaneDrag {
   dragStart: DragStart | null = null;
@@ -55,7 +50,7 @@ export class PaneDrag {
 
   stopPolling(): void {
     if (!this.pollTimer) return;
-    cancelQuietly(this.pollTimer);
+    cancelTask(this.pollTimer);
     this.pollTimer = null;
   }
 

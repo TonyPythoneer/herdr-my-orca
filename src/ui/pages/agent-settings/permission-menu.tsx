@@ -218,7 +218,7 @@ function isIconChoice(choice: string): choice is IconChoice {
   return Object.hasOwn(ICONS, choice);
 }
 
-function sharedAsset(path: string): string {
+export function sharedAsset(path: string): string {
   return (
     AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ??
     `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
