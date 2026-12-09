@@ -494,7 +494,21 @@ function debugBuilder(
   addImport(ctx, RUNTIME_MODULE, "applyNativeProps");
   addImport(ctx, DEBUG_RUNTIME, "overrideJsxProps");
   addImport(ctx, DEBUG_RUNTIME, "observeNativeBuilder");
-  return `observeNativeBuilder(applyNativeProps(${tag.builder}, overrideJsxProps("${id}", ${propsObject(ctx, attributes, consumed)})), "${tag.name}", "${id}", ${JSON.stringify(propsSummary(ctx, attributes, consumed))})`;
+  const semanticId = semanticIdArgument(ctx, attributes);
+  return `observeNativeBuilder(applyNativeProps(${tag.builder}, overrideJsxProps("${id}", ${propsObject(ctx, attributes, consumed)})), "${tag.name}", "${id}", ${JSON.stringify(propsSummary(ctx, attributes, consumed))}${semanticId ? `, ${semanticId}` : ""})`;
+}
+
+function semanticIdArgument(ctx: CompileContext, attributes: AstNode[]): string | undefined {
+  const attribute = attributes.find(
+    (candidate) => candidate.type === "JSXAttribute" && nameOf(candidate.name) === "id",
+  );
+  const value = attribute?.value;
+  if (!isNode(value)) return undefined;
+  if (value.type === "Literal") return renderRaw(ctx, value);
+  const expression = value.type === "JSXExpressionContainer" ? value.expression : undefined;
+  return isNode(expression) && READ_TYPES.has(expression.type) && expression.computed !== true
+    ? renderRaw(ctx, expression)
+    : undefined;
 }
 
 function instrumentRender(ctx: CompileContext, node: AstNode, expression: string): string {

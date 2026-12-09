@@ -1,6 +1,7 @@
 import { MAIN_LAYOUT } from "@/app";
 import { APP_PREFIX } from "@/config/definitions/app";
 import {
+  BOTTOM_BAR__FILL,
   BOTTOM_BAR__LEFT_REGION,
   BOTTOM_BAR__RIGHT_REGION,
 } from "@/config/layouts/bottom-bar-regions";
@@ -9,6 +10,12 @@ import { previewValue } from "@/vite-plus/inject/observability/value-preview";
 import { DEVTOOLS__COMPONENT_ROW_ID_PREFIX } from "@/config/definitions/ui-ids/devtools-ids";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
 import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
+import {
+  displayName,
+  isOverlayView,
+  partName,
+  showsParts,
+} from "@/vite-plus/inject/devtools/view-names";
 
 export type LayoutMount = Readonly<{ role: string; props: Readonly<Record<string, string>> }>;
 
@@ -23,6 +30,7 @@ export type LayoutTreeNode = Readonly<{
 
 const BOTTOM_BAR_ID = "bottom-bar";
 const APP_NAME_NODE = "App";
+const FOOTER_NODE = "Footer";
 const OVERLAYS_NODE = "Overlays";
 const TERMINAL_CONTENT_KEYS = ["terminal", "tab", "context", "agent"] as const;
 
@@ -37,6 +45,16 @@ export function pascalName(id: string): string {
 export function viewName(roleId: string): string {
   const prefix = `${APP_PREFIX}-`;
   return pascalName(roleId.startsWith(prefix) ? roleId.slice(prefix.length) : roleId);
+}
+
+function viewLabel(roleId: string, props?: Readonly<Record<string, string>>): string {
+  return displayName(roleId, props) ?? viewName(roleId);
+}
+
+function nodeName(id: string): string {
+  if (id === "root") return APP_NAME_NODE;
+  if (id === BOTTOM_BAR_ID) return FOOTER_NODE;
+  return pascalName(id);
 }
 
 function mountOf(value: object): LayoutMount | undefined {
@@ -74,7 +92,7 @@ function region(name: string, ids: ReadonlySet<string>, children: LayoutTreeNode
 }
 
 const BOTTOM_REGION_SLOTS = new Map([
-  ["LeftRegion", BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id)],
+  ["LeftRegion", [...BOTTOM_BAR__LEFT_REGION.map((slot) => slot.id), BOTTOM_BAR__FILL.id]],
   ["RightRegion", BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id)],
 ]);
 
@@ -115,7 +133,7 @@ export function layoutTree(node: LayoutConfigNode, hidden = false): LayoutTreeNo
     ...(node.floating ?? []).map((child) => layoutTree(child, hidden)),
   ];
   return {
-    name: id === "root" ? APP_NAME_NODE : pascalName(id),
+    name: nodeName(id),
     description: id,
     mounts: contentMounts(node.content),
     nativeTerminal: isNativeTerminal(node.content),
@@ -149,9 +167,13 @@ function containerRow(
   depth: number,
   contents: readonly DevtoolsRow[] = [],
 ): DevtoolsRow {
-  const viewIds = contents
-    .filter((row) => row.coverage === "view")
-    .map((row) => row.selection.runtimeInstanceId);
+  const viewIds = [
+    ...new Set(
+      contents
+        .filter((row) => row.selection.kind === "jsx" && row.selection.runtimeInstanceId > 0)
+        .map((row) => row.selection.runtimeInstanceId),
+    ),
+  ];
   return {
     id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.description}`,
     selection: {
@@ -178,7 +200,7 @@ function pendingViewRow(node: LayoutTreeNode, mount: LayoutMount, depth: number,
     selection: NO_SELECTION,
     toggleOnly: true,
     id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.description}-${index}`,
-    label: viewName(mount.role),
+    label: viewLabel(mount.role, mount.props),
     description: `${mount.role} · collecting`,
     coverage: "pending",
   };
@@ -218,7 +240,7 @@ function viewRows(view: ComponentTreeView, depth: number, componentRows: ViewRow
         : {}),
     },
     group: "",
-    label: viewName(view.roleId),
+    label: viewLabel(view.roleId, view.props),
     description: `${view.roleId} · View ${view.runtimeInstanceId}`,
     depth,
     coverage: "view",
@@ -253,9 +275,37 @@ function takeViews(mount: LayoutMount, placement: Placement): ComponentTreeView[
   return index < 0 ? [] : queue.splice(index, 1);
 }
 
+function partRows(view: ComponentTreeView, depth: number, componentRows: ViewRows) {
+  const rows = componentRows(view);
+  const names = rows.map((row) => partName(view.roleId, row));
+  const partIndexes = names.flatMap((name, index) => (name === undefined ? [] : [index]));
+  const lastPart = partIndexes.at(-1);
+  if (lastPart === undefined) return viewRows(view, depth, componentRows);
+  const partDepth = Math.min(...partIndexes.map((index) => rows[index]?.depth ?? 0));
+  return rows.flatMap((row, index) => {
+    const wrapper = row.depth < partDepth && index < lastPart;
+    if (wrapper) return [];
+    return [
+      {
+        ...row,
+        group: "",
+        label: names[index] ?? row.label,
+        depth: depth + Math.max(0, row.depth - partDepth),
+      },
+    ];
+  });
+}
+
+function shownAsParts(node: LayoutTreeNode): boolean {
+  const [onlyMount] = node.mounts;
+  return node.mounts.length === 1 && onlyMount !== undefined && showsParts(onlyMount.role);
+}
+
 function placedRows(node: LayoutTreeNode, depth: number, placement: Placement): DevtoolsRow[] {
   if (node.hidden) return [];
   const views = node.mounts.flatMap((mount) => takeViews(mount, placement));
+  if (shownAsParts(node) && node.children.length === 0)
+    return views.flatMap((view) => partRows(view, depth, placement.componentRows));
   const childDepth = depth + 1;
   const children = node.children.flatMap((child) => placedRows(child, childDepth, placement));
   const [onlyView] = views;
@@ -278,11 +328,12 @@ export function layoutComponentRows(
   layout: LayoutTreeNode = APP_LAYOUT,
 ): DevtoolsRow[] {
   const byRole = new Map<string, ComponentTreeView[]>();
-  for (const view of views) byRole.set(view.roleId, [...(byRole.get(view.roleId) ?? []), view]);
+  const placeable = views.filter((view) => !isOverlayView(view.props));
+  for (const view of placeable) byRole.set(view.roleId, [...(byRole.get(view.roleId) ?? []), view]);
   const counts = roleCounts(layout);
   const shared = new Set([...counts].filter(([, count]) => count > 1).map(([role]) => role));
   const placed = placedRows(layout, 0, { byRole, shared, componentRows });
-  const unplaced = [...byRole.values()].flat().filter((view) => !counts.has(view.roleId));
+  const unplaced = views.filter((view) => isOverlayView(view.props) || !counts.has(view.roleId));
   const overlays = unplaced.flatMap((view) => viewRows(view, 1, componentRows));
   return [
     ...placed,

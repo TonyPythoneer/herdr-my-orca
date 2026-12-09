@@ -797,6 +797,58 @@ test.each(["HoverCard", "Popover"])(
   },
 );
 
+test.each(["HoverCard", "Popover"])(
+  "outlines the %s trigger passed as a JSX prop before mounting it",
+  (kind) => {
+    const { probe, cx } = probeWithTimer();
+    const triggerCalls: unknown[][] = [];
+    const run = () =>
+      probe.run(MOD__HEADER_ID, 110, () => {
+        let mounted = false;
+        const trigger = observeNativeBuilder(
+          {
+            child(child: unknown) {
+              if (mounted) throw new Error("The trigger already has a parent");
+              triggerCalls.push(["child", child]);
+              return this;
+            },
+          },
+          "div",
+          "src/ui/example.tsx#L2:C1",
+        );
+        const props = overrideJsxProps(sourceId, { trigger });
+        const surface = {
+          child() {
+            return this;
+          },
+          trigger() {
+            mounted = true;
+            return this;
+          },
+        };
+        return observeNativeBuilder(surface.trigger(props.trigger), kind, sourceId);
+      });
+    try {
+      run();
+      const view = debugComponentTree
+        .snapshot()
+        .views.find((item) => item.runtimeInstanceId === 110);
+      const surfaceNode = view?.nodes.find((node) => node.kind === kind);
+      highlightDevtoolsSelection({
+        runtimeInstanceId: 110,
+        renderId: renderIdFor(110),
+        nodeId: surfaceNode?.nodeId ?? 0,
+      });
+      run();
+      expect(triggerCalls).toHaveLength(1);
+    } finally {
+      clearDevtoolsHighlights();
+      void probe.close(cx as never);
+      debugComponentTree.closeView(110);
+    }
+  },
+);
+
 test("the next render of any view retries a view whose render never finished", () => {
   const { probe, cx, pending } = probeWithTimer();
   const other = probeWithTimer();

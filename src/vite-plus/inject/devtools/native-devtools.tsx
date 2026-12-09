@@ -41,6 +41,7 @@ import {
 } from "@/vite-plus/inject/devtools/layout-bounds";
 import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
 import { currentLayoutTree, layoutRegionMembers } from "@/vite-plus/inject/devtools/layout-tree";
+import { showsParts } from "@/vite-plus/inject/devtools/view-names";
 import {
   TREE_ROWS_PER_PAGE,
   devtoolsView,
@@ -205,7 +206,13 @@ function owningComponentRow(
     if (row) return row;
     nodeId = parents.get(nodeId);
   }
-  return undefined;
+  if (!view || !showsParts(view.roleId)) return undefined;
+  return [...rows]
+    .reverse()
+    .find(
+      ({ selection, viewIds }) =>
+        selection.kind === "layout" && viewIds?.includes(reference.runtimeInstanceId) === true,
+    );
 }
 
 function notifyInspector(cx: Context): void {

@@ -746,6 +746,19 @@ describe("native-jsx profile instrumentation", () => {
     assertions(compile("const el = <div px={2} />;", profile).code);
   });
 
+  test.for([
+    { name: "a constant", id: "id={ROW_ID}", tail: '"id=ROW_ID", ROW_ID));' },
+    { name: "a member read", id: "id={ids.row}", tail: '"id=ids.row", ids.row));' },
+    { name: "a string literal", id: 'id="row"', tail: '"id=\\"row\\"", "row"));' },
+    { name: "a call", id: "id={nextId()}", tail: '"id=nextId()"));' },
+    { name: "a computed member", id: "id={ids[next()]}", tail: '"id=ids[next()]"));' },
+    { name: "a template literal", id: "id={`row-${n}`}", tail: '"id=`row-${n}`"));' },
+    { name: "no id", id: "", tail: '""));' },
+  ] as const)("debug passes the semantic id of $name to the observer", ({ id, tail }) => {
+    const code = compile(`const el = <div ${id} />;`, "debug").code;
+    expect(code.endsWith(`"div", "src/ui/example.tsx#L1:C12", ${tail}`)).toBe(true);
+  });
+
   test("debug observes function components by name", () => {
     const code = compile("const el = <IconButton id={x} />;", "debug").code;
     expect(code).toContain(
