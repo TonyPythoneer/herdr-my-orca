@@ -11,7 +11,7 @@ import {
 } from "@/config/definitions/ui-ids/bottom-navigation-ids";
 import { TASKS_VERSION } from "@/config/definitions/tasks-storage";
 import { parseTasks, requestTaskRun, SHARED as TASK_KEYS } from "@/services/tasks/tasks";
-import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 
 type Call = [string, unknown[]];
 
@@ -165,7 +165,7 @@ function byId(node: unknown, id: string): object | null {
 }
 
 test("bottom navigation offers agent pages and stays fixed beside the left sidebar", () => {
-  const view = new BottomNavigation();
+  const view = new Navigation();
   host.__herdrShared = () => 350;
   host.__herdrLayout = () => ({ children: [{ id: "left-sidebar", size: { px: 175 } }] });
   const frame = view.render();
@@ -180,7 +180,7 @@ test("bottom navigation offers agent pages and stays fixed beside the left sideb
 });
 
 test("the Agents button is inverted only while the agent settings page is showing", () => {
-  const view = new BottomNavigation();
+  const view = new Navigation();
   host.__herdrProps = () => ({});
   host.__herdrShared = () => 350;
   const agents = (page: string) => {
@@ -229,7 +229,7 @@ test("bottom navigation seeds the catalog model, then runs a requested task on t
       },
     },
   };
-  new BottomNavigation().init({}, asContext(cx));
+  new Navigation().init({}, asContext(cx));
 
   await jobs[1]();
   const parsed = parseTasks(files.get(TASKS_PATH));
@@ -292,7 +292,7 @@ async function startRunner({
       },
     },
   };
-  new BottomNavigation().init({}, asContext(cx));
+  new Navigation().init({}, asContext(cx));
   const tick = async () => {
     await jobs.at(-1)!();
   };
@@ -454,7 +454,7 @@ test("a queued Run now survives a busy runner and a third request cannot replace
 test("a layout whose children is not iterable throws", () => {
   host.__herdrProps = () => ({});
   host.__herdrLayout = () => ({ children: 5 });
-  assert.throws(() => new BottomNavigation().render(), TypeError);
+  assert.throws(() => new Navigation().render(), TypeError);
 });
 
 test("each bottom navigation button runs its own command when pressed", () => {
@@ -464,7 +464,7 @@ test("each bottom navigation button runs its own command when pressed", () => {
   host.__herdrRun = (...args) => {
     ran.push(args);
   };
-  const frame = new BottomNavigation().render();
+  const frame = new Navigation().render();
   for (const id of [
     BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
     BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
@@ -497,7 +497,7 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
     spawn: (fn) => jobs.push(fn),
     timer: { every: () => ({ cancel() {} }) },
   };
-  new BottomNavigation().init({}, asContext(cx));
+  new Navigation().init({}, asContext(cx));
   await jobs[1]!();
   const before = jobs.length;
   void jobs[0]!(asContext(cx));
@@ -514,7 +514,7 @@ test("closing stops the task scan loop and cancels its timer", async () => {
     spawn: (fn) => jobs.push(fn),
     timer: { every: () => ({ cancel: () => (cancelled = true) }) },
   };
-  const view = new BottomNavigation();
+  const view = new Navigation();
   view.init({}, asContext(cx));
   const commandLoop = jobs[0]!(asContext(cx));
   view.close();

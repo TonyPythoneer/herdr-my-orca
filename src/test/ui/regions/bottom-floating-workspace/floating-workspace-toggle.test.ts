@@ -10,7 +10,7 @@ import {
   FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID,
   FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID,
 } from "@/config/definitions/ui-ids/floating-workspace-toggle-ids";
-import BottomFloatingWorkspace, {
+import FloatingWorkspaceButton, {
   FLOATING_WORKSPACE_MENU_COPY,
 } from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
 import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
@@ -74,7 +74,7 @@ test("floating workspace toggle preserves open, attention and shortcut labels", 
   world.keys = [
     { section: "", action: `${APP_PREFIX}-floating-workspace.toggle`, keys: "ctrl-alt-a" },
   ];
-  const view = new BottomFloatingWorkspace();
+  const view = new FloatingWorkspaceButton();
   const bar = treeOf(view.render());
   assert.ok(bar.includes("Show Floating Workspace, new activity"));
   const tip = bar.slice(bar.indexOf(FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID));
@@ -94,7 +94,7 @@ test("floating workspace toggle preserves open, attention and shortcut labels", 
 
 test("idle floating workspace toggle omits the shortcut key caps", () => {
   resetHost();
-  const bar = treeOf(new BottomFloatingWorkspace().render());
+  const bar = treeOf(new FloatingWorkspaceButton().render());
   assert.ok(bar.includes("Show Floating Workspace"));
   assert.ok(!bar.includes("#a1a1aa"));
 });
@@ -105,7 +105,7 @@ test("right-click opens the dedicated floating-workspace menu route", () => {
     position: { x: 700, y: 580 },
     bounds: { x: 700, y: 580, width: 20, height: 20 },
   };
-  new BottomFloatingWorkspace().render();
+  new FloatingWorkspaceButton().render();
   let stopped = false;
   handler("on_mouse_down", FLOATING_WORKSPACE_TOGGLE__BUTTON_ID)?.(event, {
     stop_propagation: () => {
@@ -132,7 +132,7 @@ test("menu renders the location action first and exposes reset and hide actions"
     children: [{ id: "bottom-floating-workspace", hidden: true }],
   }));
   world.props = { route: "floating-workspace-menu", overlay: "native-popup-2" };
-  const view = new BottomFloatingWorkspace();
+  const view = new FloatingWorkspaceButton();
   view.init();
   const tree = treeOf(view.render());
   assert.ok(tree.includes(FLOATING_WORKSPACE_TOGGLE__MENU_ID));
@@ -152,7 +152,7 @@ test("menu location action shows the status-bar segment and closes the menu", ()
     id: "root",
     children: [{ id: "bottom-floating-workspace", hidden: true }],
   }));
-  new BottomFloatingWorkspace().render();
+  new FloatingWorkspaceButton().render();
   handler("on_mouse_down", FLOATING_WORKSPACE_TOGGLE__BUTTON_ID)?.(
     {
       position: { x: 700, y: 580 },
@@ -161,7 +161,7 @@ test("menu location action shows the status-bar segment and closes the menu", ()
     { stop_propagation: () => undefined },
   );
   world.props = { route: "floating-workspace-menu", overlay: "native-popup-2" };
-  const view = new BottomFloatingWorkspace();
+  const view = new FloatingWorkspaceButton();
   view.init();
   view.render();
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID)?.();
@@ -179,7 +179,7 @@ test("menu location action hides the status-bar segment to move the trigger to f
     id: "root",
     children: [{ id: "bottom-floating-workspace", hidden: false }],
   }));
-  new BottomFloatingWorkspace().render();
+  new FloatingWorkspaceButton().render();
   handler("on_mouse_down", FLOATING_WORKSPACE_TOGGLE__BUTTON_ID)?.(
     {
       position: { x: 700, y: 580 },
@@ -188,7 +188,7 @@ test("menu location action hides the status-bar segment to move the trigger to f
     { stop_propagation: () => undefined },
   );
   world.props = { route: "floating-workspace-menu", overlay: "native-popup-2" };
-  const menu = new BottomFloatingWorkspace();
+  const menu = new FloatingWorkspaceButton();
   menu.init();
   menu.render();
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID)?.();
@@ -213,7 +213,7 @@ test("reset clears saved workspace geometry and hide closes the panel", () => {
     children: [{ id: "bottom-floating-workspace", hidden: false }],
   }));
   world.props = { route: "floating-workspace-menu", overlay: "native-popup-2" };
-  const view = new BottomFloatingWorkspace();
+  const view = new FloatingWorkspaceButton();
   view.init();
   view.render();
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID)?.();
@@ -248,7 +248,7 @@ test("floating-button location renders the same accessible toggle only while the
 test("hiding the status-bar toggle keeps a painted slot that still carries the edge padding", () => {
   resetHost();
   world.shared = { [`${APP_PREFIX}-floating-workspace.hidden`]: true };
-  const bar = treeOf(new BottomFloatingWorkspace().render());
+  const bar = treeOf(new FloatingWorkspaceButton().render());
   assert.ok(!bar.includes(FLOATING_WORKSPACE_TOGGLE__BUTTON_ID));
   assert.ok(bar.includes('["border_t",[1]]'));
   assert.deepEqual(

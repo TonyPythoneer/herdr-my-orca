@@ -139,7 +139,7 @@ function dropdownMenu(
   );
 }
 
-export class UsageStatsDialog {
+export class StatsDialog {
   private stored: StoredUsage = { cache: emptyUsageCache(), text: null };
   private agents: UsageAgent[] = [];
   private loaded = false;

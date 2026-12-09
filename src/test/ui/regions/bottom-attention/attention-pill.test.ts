@@ -3,7 +3,7 @@ import {
   ATTENTION_COPY,
   FAILED_KEY,
 } from "@/ui/regions/bottom-attention/attention-popover";
-import BottomAttention from "@/ui/regions/bottom-attention/native-bottom-attention";
+import AgentsAndUpdatesButton from "@/ui/regions/bottom-attention/native-bottom-attention";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";
@@ -101,7 +101,7 @@ test.each([
   world.shared[BOTTOM_STATUS_BAR__CLI_UPDATES_KEY] = offers;
   world.shared["orca-bottom-attention.failed-cli-updates"] = failed;
   world.updates = { core: {}, app: { ready: app, version: "0.9.0", updates: Boolean(app) } };
-  const tree = treeOf(new BottomAttention().render());
+  const tree = treeOf(new AgentsAndUpdatesButton().render());
   if (!count) assert.doesNotMatch(tree, new RegExp(ATTENTION__PILL_ID));
   else assert.match(tree, new RegExp(count.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
@@ -130,7 +130,7 @@ test("opening the pill rechecks versions and app notice opens Herdr updates", ()
   setAgentSwitches(new Set());
   world.shared[BOTTOM_STATUS_BAR__CLI_UPDATES_KEY] = [offer];
   world.updates = { core: {}, app: { ready: "0.9.1", version: "0.9.0", updates: true } };
-  const view = new BottomAttention();
+  const view = new AgentsAndUpdatesButton();
   const closedPill = treeOf(view.render());
   assert.ok(closedPill.includes(ATTENTION__PILL_TOOLTIP_ID));
   assert.ok(closedPill.includes("tooltip-arrow"));
@@ -154,7 +154,7 @@ test("opening the pill rechecks versions and app notice opens Herdr updates", ()
   assert.equal(overlay?.height, 760);
   assert.equal(overlay?.key, "attention-list");
   assert.deepEqual(overlay?.props, { route: "attention-list", panelWidth: 320, panelHeight: 760 });
-  const popover = new BottomAttention();
+  const popover = new AgentsAndUpdatesButton();
   world.props = { route: "attention-list", overlay: "native-popup-3" };
   popover.init();
   assert.ok(treeOf(view.render()).includes('["text_color",["#121212"]]'));
@@ -182,7 +182,7 @@ test.each([
     resetHost();
     world.props = { route: "attention-list", overlay: "native-popup-3" };
     world.shared[BOTTOM_STATUS_BAR__CLI_UPDATES_KEY] = [offer];
-    const popover = new BottomAttention();
+    const popover = new AgentsAndUpdatesButton();
     popover.init();
     assert.ok(treeOf(popover.render()).includes(ATTENTION__LIST_ID));
 
@@ -312,6 +312,6 @@ test("the footer copy clears update failures left by an earlier run", () => {
   resetHost();
   world.shared[FAILED_KEY] = ["claude"];
   world.props = null;
-  new BottomAttention().init();
+  new AgentsAndUpdatesButton().init();
   assert.deepEqual(world.shared[FAILED_KEY], []);
 });

@@ -477,7 +477,7 @@ function portDetails(
   );
 }
 
-export default class Ports {
+export default class PortsButton {
   stopRefresh: (() => void) | undefined;
   private readonly arrow = new HoverTooltipArrow();
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;

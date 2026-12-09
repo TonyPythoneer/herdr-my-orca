@@ -5,7 +5,7 @@ import {
   terminalCountLabel,
   triggerTooltip,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-copy";
-import BottomResourceManager from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
+import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import {
   endTerminalsConfirmation,
   resourceManagerPopover,
@@ -67,7 +67,7 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
 function renderTrigger(): string {
   vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });
   try {
-    return treeOf(new BottomResourceManager().render());
+    return treeOf(new ResourceManagerButton().render());
   } finally {
     vi.unstubAllGlobals();
   }
@@ -200,7 +200,7 @@ test("resource trigger is highlighted only while the panel is mounted", () => {
   const activeColor = '["text_color",["#121212"]]';
   assert.ok(!renderTrigger().includes(activeColor));
 
-  const panel = new BottomResourceManager();
+  const panel = new ResourceManagerButton();
   world.props = { route: "resource-manager", overlay: "resource-panel" };
   panel.init(undefined, fakeCx() as Parameters<typeof panel.init>[1]);
   world.props = null;
@@ -274,11 +274,11 @@ test("popover shows memory breakdown, sorting controls, cleanup footer and tab c
 
 test("action confirmation reads its action through a fresh overlay view", () => {
   resetHost();
-  const panel = new BottomResourceManager();
+  const panel = new ResourceManagerButton();
   (panel as unknown as { chooseAction(action: string): void }).chooseAction("kill-non-agents");
   const spec = world.runs.find(([command]) => command === "openOverlay")?.[1];
   world.props = { ...(spec?.props as object), overlay: "confirm-9" };
-  const tree = treeOf(new BottomResourceManager().render());
+  const tree = treeOf(new ResourceManagerButton().render());
   assert.ok(tree.includes("Kill all terminals except agents?"));
   assert.ok(tree.includes("Agent sessions keep running."));
 });
@@ -338,7 +338,7 @@ test.each([
       calls.push([terminal.id, protectAgents]);
       return row.action === "kill-non-agents" ? "agent-owns" : null;
     });
-  const panel = new BottomResourceManager();
+  const panel = new ResourceManagerButton();
   const internals = panel as unknown as {
     chooseAction(action: string): Promise<void>;
     confirmAction(): Promise<void>;
@@ -363,7 +363,7 @@ test.each([
 test("cleanup closes the resource popover before opening the manager", () => {
   resetHost();
   world.props = { route: "resource-manager", overlay: "rm-9" };
-  treeOf(new BottomResourceManager().render());
+  treeOf(new ResourceManagerButton().render());
   handler("on_click", RESOURCE_MANAGER__SPACE_ROW_ID)?.({}, { notify() {} } as never);
   const closeAt = world.runs.findIndex(([command]) => command === "closeOverlay");
   const openAt = world.runs.findIndex(([command]) => command === "openOverlay");
@@ -792,7 +792,7 @@ test.for([
 });
 test("End all opens its confirmation by route, whatever id Herdr gives the overlay", () => {
   resetHost();
-  const view = new BottomResourceManager();
+  const view = new ResourceManagerButton();
   const terminal = {
     id: "term-1",
     pane: "pane-1",
@@ -814,7 +814,7 @@ test("End all opens its confirmation by route, whatever id Herdr gives the overl
   assert.equal((spec?.props as { route?: string }).route, "end-terminals-confirm");
 
   world.props = { ...(spec?.props as object), overlay: "native-dialog-12" };
-  assert.ok(treeOf(new BottomResourceManager().render()).includes("End all terminals?"));
+  assert.ok(treeOf(new ResourceManagerButton().render()).includes("End all terminals?"));
   handler("on_click", RESOURCE_MANAGER__CANCEL_END_BUTTON_ID)?.({}, { notify() {} } as never);
   assert.deepEqual(world.runs.at(-1), ["closeOverlay", { id: "native-dialog-12" }]);
 });
@@ -836,7 +836,7 @@ test("the panel opens as a footer panel and redraws through each callback's own 
   };
   const jobs: Array<(cx: unknown) => Promise<void>> = [];
   const ticks: Array<(cx: unknown) => void> = [];
-  const panel = new BottomResourceManager();
+  const panel = new ResourceManagerButton();
   panel.init(undefined, {
     spawn: (job: (cx: unknown) => Promise<void>) => jobs.push(job),
     timer: {

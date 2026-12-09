@@ -4,7 +4,7 @@ import {
   buildWorkspaceSpaceRow,
   openSpaceManager,
 } from "@/ui/regions/bottom-resource-manager/workspace-space-row";
-import BottomResourceManager from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
+import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import {
   WORKSPACE_SPACE__ROW_ID,
   WORKSPACE_SPACE__CANCEL_DELETE_BUTTON_ID,
@@ -156,7 +156,7 @@ test("opening the dialog scans immediately and wires up review, selection, searc
       jobs.push(Promise.resolve(job(cx)));
     },
   });
-  const view = new BottomResourceManager();
+  const view = new ResourceManagerButton();
   view.init(world.props, cx as never);
   assert.ok(treeOf(view.render()).includes("Checking workspaces"));
   assert.equal(jobs.length, 1);

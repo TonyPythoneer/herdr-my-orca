@@ -526,7 +526,7 @@ function refreshIcon(
   );
 }
 
-export default class BottomStatusBar {
+export default class StatusBarButton {
   private readonly refreshTooltipArrow = new HoverTooltipArrow();
   usage = new StatusUsageCoordinator();
   worktreeFollow = new WorktreeFollow();

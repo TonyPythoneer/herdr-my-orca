@@ -133,7 +133,7 @@ function resourceTriggerContent(
   );
 }
 
-export default class BottomResourceManager {
+export default class ResourceManagerButton {
   private readonly workspaceCleanup = new WorkspaceCleanupDialog();
   private timer?: { cancel(): void };
   private releasePanelState?: () => void;

@@ -53,7 +53,7 @@ function pillIcon(
   );
 }
 
-export default class BottomAttention {
+export default class AgentsAndUpdatesButton {
   private popover: CliUpdatesPopover | null = null;
   private failure: { agent: string; error: string; overlay: string } | null = null;
   private lastPointer?: Pick<MouseButtonEvent, "bounds" | "position">;

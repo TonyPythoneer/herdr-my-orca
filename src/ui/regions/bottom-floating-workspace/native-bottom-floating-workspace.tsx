@@ -112,7 +112,7 @@ function menuView(
   );
 }
 
-export default class BottomFloatingWorkspace {
+export default class FloatingWorkspaceButton {
   private overlay: string | undefined;
   private tooltipArrow = new HoverTooltipArrow();
   private fit = new FooterSegmentFit(LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);

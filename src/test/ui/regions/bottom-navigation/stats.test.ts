@@ -13,7 +13,7 @@ import {
   USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
 } from "@/config/definitions/ui-ids/usage-stats-ids";
 import { USAGE_STATS__OVERLAY_KEY } from "@/config/definitions/usage-stats-storage";
-import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -99,9 +99,9 @@ function asDialog(): void {
   hostState.props = () => ({ route: "usage-stats", overlay: "ov-1" });
 }
 
-async function openDialog(): Promise<BottomNavigation> {
+async function openDialog(): Promise<Navigation> {
   asDialog();
-  const view = new BottomNavigation();
+  const view = new Navigation();
   const jobs: Array<(cx: unknown) => unknown> = [];
   view.init({}, { spawn: (job: (cx: unknown) => unknown) => jobs.push(job), notify() {} } as never);
   for (const job of jobs) await job({ notify() {} });
@@ -146,7 +146,7 @@ afterEach(() => {
 });
 
 test("the Stats button sits between Agents and Tasks and opens the Usage dialog", () => {
-  const order = ids(nodeOf(new BottomNavigation().render())).filter((id) => id.endsWith("-button"));
+  const order = ids(nodeOf(new Navigation().render())).filter((id) => id.endsWith("-button"));
   assert.deepEqual(order, [
     BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
     BOTTOM_NAVIGATION__STATS_BUTTON_ID,
@@ -171,7 +171,7 @@ test.each([
   ["open", "ov-1", "#444444"],
 ] as const)("while the dialog is %s the Stats button background is %s", (_state, id, bg) => {
   shared[USAGE_STATS__OVERLAY_KEY] = id;
-  const root = nodeOf(new BottomNavigation().render());
+  const root = nodeOf(new Navigation().render());
   const button = nodes(root).find((node) =>
     node.c.some(([m, args]) => m === "id" && args[0] === BOTTOM_NAVIGATION__STATS_BUTTON_ID),
   );
@@ -180,7 +180,7 @@ test.each([
 
 test("clicking the lit Stats button closes the open dialog", () => {
   shared[USAGE_STATS__OVERLAY_KEY] = "ov-7";
-  nodeOf(new BottomNavigation().render());
+  nodeOf(new Navigation().render());
   click(BOTTOM_NAVIGATION__STATS_BUTTON_ID);
   assert.deepEqual(overlays, { opened: [], closed: ["ov-7"] });
   assert.equal(shared[USAGE_STATS__OVERLAY_KEY], null);
@@ -188,7 +188,7 @@ test("clicking the lit Stats button closes the open dialog", () => {
 
 test("the bar clears a stale dialog id, starts the scheduler and a background scan", () => {
   shared[USAGE_STATS__OVERLAY_KEY] = "stale";
-  new BottomNavigation().init({}, { spawn() {}, notify() {} } as never);
+  new Navigation().init({}, { spawn() {}, notify() {} } as never);
   assert.equal(shared[USAGE_STATS__OVERLAY_KEY], null);
   assert.equal(scheduler.starts, 1);
   assert.deepEqual(usage.scans, ["bar"]);
@@ -196,7 +196,7 @@ test("the bar clears a stale dialog id, starts the scheduler and a background sc
 
 test("herdr-app check starts no background scan", () => {
   usage.checking = true;
-  new BottomNavigation().init({}, { spawn() {}, notify() {} } as never);
+  new Navigation().init({}, { spawn() {}, notify() {} } as never);
   assert.deepEqual(usage.scans, []);
 });
 

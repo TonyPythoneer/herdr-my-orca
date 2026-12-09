@@ -8,7 +8,7 @@ import {
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "@/config/definitions/ui-ids/bottom-navigation-ids";
-import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 test("bottom navigation exposes stable labeled buttons with independent actions", () => {
-  const root = nodeOf(new BottomNavigation().render());
+  const root = nodeOf(new Navigation().render());
   assert.deepEqual(duplicateRecordedIds(root), []);
   assert.deepEqual(
     BUTTONS.map(([id]) => id),
@@ -132,7 +132,7 @@ test.each([
   ["tasks-page", BOTTOM_NAVIGATION__TASKS_BUTTON_ID],
 ] as const)("clicking the highlighted button closes %s", (page, id) => {
   hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
-  nodeOf(new BottomNavigation().render());
+  nodeOf(new Navigation().render());
   agentHandler(id)({}, {});
   assert.deepEqual(runs, [["layout.select", { stack: "main-content", child: "welcome-page" }]]);
 });
@@ -140,14 +140,14 @@ test.each([
 test.each([BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID, BOTTOM_NAVIGATION__HELP_BUTTON_ID])(
   "native window launcher %s has no pressed or selected highlight",
   (id) => {
-    const button = buttonNode(nodeOf(new BottomNavigation().render()), id);
+    const button = buttonNode(nodeOf(new Navigation().render()), id);
     assert.ok(!button.c.some(([style]) => style === "active" || style === "bg"));
   },
 );
 
 test("closing a page returns to the terminal page when a tab exists", () => {
   hostState.spaces = () => [{ active: true, tabs: [{ id: "tab" }] }];
-  nodeOf(new BottomNavigation().render());
+  nodeOf(new Navigation().render());
   agentHandler(BOTTOM_NAVIGATION__TASKS_BUTTON_ID)({}, {});
   assert.deepEqual(runs, [["layout.select", { stack: "main-content", child: "terminal-page" }]]);
 });
@@ -159,7 +159,7 @@ test.each([
   ["terminal-page", null],
 ] as const)("the open page lights up %s", (page, activeId) => {
   hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
-  const root = nodeOf(new BottomNavigation().render());
+  const root = nodeOf(new Navigation().render());
   for (const [id] of BUTTONS) {
     const node = buttonNode(root, id);
     const bg = node.c.find(([method]) => method === "bg")?.[1][0];
