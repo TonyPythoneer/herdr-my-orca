@@ -68,7 +68,7 @@ function moveToggle(): void {
   setShared(LOCATION_CHANGED_KEY, Number(shared(LOCATION_CHANGED_KEY) ?? 0) + 1);
 }
 
-function menuView(
+export function FloatingWorkspaceDropdownMenu(
   overlay: string,
   { widthPx = UI.FLOATING_WORKSPACE_TOGGLE__MENU_WIDTH_PX }: { widthPx?: number } = {},
 ): NativeElement {
@@ -131,7 +131,7 @@ export default class FloatingWorkspaceButton {
   }
 
   render(): NativeElement {
-    if (this.overlay) return menuView(this.overlay);
+    if (this.overlay) return FloatingWorkspaceDropdownMenu(this.overlay);
     const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
     if (slot?.hidden) return <div />;
     if (shared(HIDDEN_KEY) === true) return this.fit.render(null);

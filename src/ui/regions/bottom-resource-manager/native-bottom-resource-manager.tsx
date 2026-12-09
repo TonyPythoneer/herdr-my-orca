@@ -47,8 +47,8 @@ import {
   triggerTooltip,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-copy";
 import {
-  endTerminalsConfirmation,
-  resourceManagerPopover,
+  ResourceManagerEndTerminalsDialog,
+  ResourceManagerDropdownMenu,
   type ResourcePopoverActions,
   type ResourceSort,
   type ResourceTab,
@@ -56,8 +56,8 @@ import {
 import { WorkspaceCleanupDialog } from "@/ui/regions/bottom-resource-manager/workspace-cleanup-dialog";
 import {
   closeActionsMenu,
-  resourceManagerActionsMenu,
-  resourceManagerConfirmation,
+  ResourceManagerActionsDropdownMenu,
+  ResourceManagerActionConfirmDialog,
   type ResourceManagerAction,
 } from "@/ui/regions/bottom-resource-manager/resource-manager-actions-menu";
 import { workspaceSpaceScanReady } from "@/ui/regions/bottom-resource-manager/workspace-space-row";
@@ -133,6 +133,11 @@ function resourceTriggerContent(
   );
 }
 
+export function ResourceManagerWorkspacesDialog(dialog: WorkspaceCleanupDialog): NativeElement {
+  const screen = dialog.render();
+  return screen;
+}
+
 export default class ResourceManagerButton {
   private readonly workspaceCleanup = new WorkspaceCleanupDialog();
   private timer?: { cancel(): void };
@@ -194,9 +199,9 @@ export default class ResourceManagerButton {
 
   render(): NativeElement {
     const route = overlayRoute();
-    if (route === "space-manager") return this.workspaceCleanup.render();
+    if (route === "space-manager") return ResourceManagerWorkspacesDialog(this.workspaceCleanup);
     if (route === "actions-menu")
-      return resourceManagerActionsMenu((action) => void this.chooseAction(action));
+      return ResourceManagerActionsDropdownMenu((action) => void this.chooseAction(action));
     if (route === "action-confirm") return this.renderActionConfirmation();
     if (route === "end-terminals-confirm") return this.renderEndConfirmation();
     if (route === "resource-manager") return this.renderResourcePanel();
@@ -205,7 +210,7 @@ export default class ResourceManagerButton {
 
   private renderActionConfirmation(): NativeElement {
     const copy = pendingAction ? actionCopy(pendingAction) : null;
-    return resourceManagerConfirmation({
+    return ResourceManagerActionConfirmDialog({
       title: copy?.question ?? COPY.endAllQuestion,
       body: copy?.warning ?? COPY.endAllWarning,
       confirmLabel: copy?.confirm ?? COPY.endAll,
@@ -219,7 +224,7 @@ export default class ResourceManagerButton {
   }
 
   private renderEndConfirmation(): NativeElement {
-    return endTerminalsConfirmation(
+    return ResourceManagerEndTerminalsDialog(
       pendingEndAll,
       () => void this.confirmEndAll(),
       () => {
@@ -342,7 +347,7 @@ export default class ResourceManagerButton {
         this.focusedPtyGroupRowId = id;
       },
     };
-    return resourceManagerPopover(this.snapshot ?? resourceManager.current(), actions, {
+    return ResourceManagerDropdownMenu(this.snapshot ?? resourceManager.current(), actions, {
       width: this.width,
       height: this.height,
     });

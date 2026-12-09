@@ -236,6 +236,57 @@ function appUpdateSection(
   );
 }
 
+export function AgentsAndUpdatesUpdateFailedDialog(
+  agent: string,
+  error: string,
+  overlay: string,
+): NativeElement {
+  const t = theme();
+  return (
+    <v_flex size_full p={16} gap={12} role="alert_dialog" accessibility_label={COPY.dialogTitle}>
+      <div font_medium>{COPY.failedTitle.replace("{{value0}}", usageProviderLabel(agent))}</div>
+      <div text_color={themeColor(t.muted)}>{error}</div>
+      {DialogButton({
+        id: ATTENTION__RETRY_BUTTON_ID,
+        label: COPY.tryAgain,
+        ...{
+          t: { foreground: themeColor(t.foreground) },
+          border: themeColor(t.border),
+          onActivate: () => {
+            const offer = (
+              shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
+            )?.find((row) => row.agent === agent);
+            if (offer)
+              void updateCli(offer).then(() =>
+                run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`),
+              );
+            closeOverlay(overlay);
+          },
+        },
+      })}
+    </v_flex>
+  );
+}
+
+export function AgentsAndUpdatesDropdownMenu(
+  overlay: string,
+  offers: readonly CliUpdate[],
+  appReady: string,
+  startable: readonly CliUpdate[],
+  attentionPanel: (height: number) => NativeElement,
+): NativeElement {
+  const contentHeight =
+    AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX * 2 +
+    (appReady ? AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX : 0) +
+    (offers.length
+      ? AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX * 2 +
+        AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX +
+        offers.length * AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX
+      : 0);
+  const height = Math.min(480, Math.max(64, contentHeight));
+  return footerPanelFrame(overlay, attentionPanel(height));
+}
+
 export class CliUpdatesPopover {
   private active = true;
   private errors = new Map<CliUpdate["agent"], string>();
@@ -325,31 +376,7 @@ export class CliUpdatesPopover {
   }
 
   static failureDialog(agent: string, error: string, overlay: string): NativeElement {
-    const t = theme();
-    return (
-      <v_flex size_full p={16} gap={12} role="alert_dialog" accessibility_label={COPY.dialogTitle}>
-        <div font_medium>{COPY.failedTitle.replace("{{value0}}", usageProviderLabel(agent))}</div>
-        <div text_color={themeColor(t.muted)}>{error}</div>
-        {DialogButton({
-          id: ATTENTION__RETRY_BUTTON_ID,
-          label: COPY.tryAgain,
-          ...{
-            t: { foreground: themeColor(t.foreground) },
-            border: themeColor(t.border),
-            onActivate: () => {
-              const offer = (
-                shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
-              )?.find((row) => row.agent === agent);
-              if (offer)
-                void updateCli(offer).then(() =>
-                  run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`),
-                );
-              closeOverlay(overlay);
-            },
-          },
-        })}
-      </v_flex>
-    );
+    return AgentsAndUpdatesUpdateFailedDialog(agent, error, overlay);
   }
 
   private updateAction(
@@ -577,17 +604,7 @@ export class CliUpdatesPopover {
     const empty = offers.length === 0 && !appReady;
     if (empty && !this.running) return this.dismissWhenEmpty();
     const startable = offers.filter((offer) => !this.states.has(offer.agent));
-    const contentHeight =
-      AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX * 2 +
-      (appReady ? AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX : 0) +
-      (offers.length
-        ? AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX * 2 +
-          AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX +
-          offers.length * AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX
-        : 0);
-    const height = Math.min(480, Math.max(64, contentHeight));
-    return footerPanelFrame(
-      this.overlay,
+    return AgentsAndUpdatesDropdownMenu(this.overlay, offers, appReady ?? "", startable, (height) =>
       this.attentionPanel(offers, appReady ?? "", startable, height, theme()),
     );
   }

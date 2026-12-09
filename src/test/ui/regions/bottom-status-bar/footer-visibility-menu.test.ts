@@ -10,7 +10,7 @@ import {
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX,
 } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import {
-  footerVisibilityMenu,
+  StatusBarVisibilityDropdownMenu,
   openVisibilityMenu,
 } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
 import {
@@ -40,7 +40,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("visibility menu lists ordered providers and persists provider and segment choices", () => {
   resetHost({ theme: { ...world.theme, popover: "#171717" } });
   world.shared[BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY] = { codex: false };
-  const tree = treeOf(footerVisibilityMenu("menu-1"));
+  const tree = treeOf(StatusBarVisibilityDropdownMenu("menu-1"));
   assert.ok(tree.includes('["tab_index",[0]]'));
   for (const provider of PROVIDER_ORDER)
     assert.ok(tree.includes(`${BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX}${provider}`));
@@ -100,7 +100,7 @@ test("visibility menu clamps to the viewport at its bottom-right edge", () => {
 
 test.each(["enter", "space"])("visibility toggles support %s activation", (key) => {
   resetHost();
-  treeOf(footerVisibilityMenu("menu-2"));
+  treeOf(StatusBarVisibilityDropdownMenu("menu-2"));
   const id = `${BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX}claude`;
   const activate = handler("on_key_down", id);
   assert.ok(activate);
