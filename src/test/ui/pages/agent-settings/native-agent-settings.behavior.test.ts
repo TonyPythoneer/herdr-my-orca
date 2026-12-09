@@ -26,7 +26,7 @@ vi.mock("@/test/stubs/gpui-base.ts", () => ({
 }));
 vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/tmp",
-  checking: () => false,
+  checking: () => host.checking,
   props: () => route.props,
   run: () => undefined,
   shared: () => sharedState.current,
@@ -36,14 +36,20 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   settings: () => ({}),
   exec: async () => ({ code: 0, stdout: un.execOutput, stderr: "" }),
 }));
+type ToggleProps = { onActivate: (event: unknown, cx: unknown) => void };
 vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
-  SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
+  SettingsToggleSwitch: (props: ToggleProps) => {
+    toggle.props = props;
+    return recordedElement("SettingsToggleSwitch");
+  },
 }));
 vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () =>
     class {
       settingsContext: unknown = undefined;
-      init() {}
+      init() {
+        if (harnessState.initError) throw harnessState.initError;
+      }
       renderSettings() {
         return recordedElement("harness");
       }
@@ -70,28 +76,40 @@ const status = vi.hoisted(() => ({
   current: null as unknown,
   saved: null as unknown,
   toggled: null as unknown,
+  modeError: null as Error | null,
 }));
+const host = vi.hoisted(() => ({ checking: false }));
+const toggle = vi.hoisted(() => ({ props: null as ToggleProps | null }));
+const harnessState = vi.hoisted(() => ({ initError: null as Error | null }));
 const sharedState = vi.hoisted(() => ({ current: null as unknown }));
 const cache = vi.hoisted(() => ({ rows: null as unknown }));
 const route = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 const prov = vi.hoisted(() => ({
   test: { ok: true, models: ["m"], modelInfo: {} } as unknown,
+  testError: null as Error | null,
   add: null as unknown,
   update: null as unknown,
   remove: null as unknown,
   iconUrl: null as string | null,
   iconPath: null as string | null,
+  iconError: null as Error | null,
+  gate: null as Promise<unknown> | null,
+  resolveGate: null as Promise<unknown> | null,
+  downloads: [] as string[],
 }));
 const store = vi.hoisted(() => ({
-  text: null as string | null,
-  programs: null as string | null,
+  text: null as string | null | undefined,
+  programs: null as string | null | undefined,
   writeError: null as Error | null,
+  removed: [] as string[],
+  owned: [] as string[],
 }));
 const un = vi.hoisted(() => ({
   sessions: [] as unknown[],
   statuses: [] as unknown[],
   probeOptions: [] as unknown[],
   runResult: { code: 0, stdout: "", stderr: "" },
+  runReject: false,
   command: { executable: "npm", args: ["uninstall", "-g", "pkg"] } as {
     executable: string;
     args: string[];
@@ -101,7 +119,10 @@ const un = vi.hoisted(() => ({
 vi.mock("@/services/agent/install.js", () => ({
   activeSessions: () => un.sessions,
   uninstallCommand: () => un.command,
-  runNpmUninstall: async () => un.runResult,
+  runNpmUninstall: async () => {
+    if (un.runReject) throw new Error("npm crashed");
+    return un.runResult;
+  },
 }));
 vi.mock("@/stores/agent/install-status.js", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -132,24 +153,37 @@ vi.mock("@/stores/agent/settings.js", () => ({
   readSettingsText: async (path: string) =>
     path.includes("programs") ? store.programs : store.text,
   readProgramsText: async () => store.programs,
-  removeSettingsFile: async () => undefined,
+  removeSettingsFile: async (path: string) => {
+    store.removed.push(path);
+  },
   writeSettingsText: async () => {
     if (store.writeError) throw store.writeError;
   },
   MANAGER_PATH: "agent-manager.json",
   PROGRAMS_PATH: "programs.json",
   PROVIDERS_PATH: "model-providers.json",
-  ownedProviderIcon: () => null,
+  ownedProviderIcon: (path?: string | null) => (path && store.owned.includes(path) ? path : null),
 }));
 vi.mock("@/services/provider/operations.js", () => ({
-  testProviderModels: async () => prov.test,
+  testProviderModels: async () => {
+    if (prov.testError) throw prov.testError;
+    return prov.test;
+  },
   addProviderRecord: async () => prov.add,
   updateProviderRecord: async () => prov.update,
   deleteProviderRecord: async () => prov.remove,
 }));
 vi.mock("@/ui/components/provider-icon.js", () => ({
-  resolveProviderIconUrl: async () => prov.iconUrl,
-  downloadProviderIcon: async () => prov.iconPath,
+  resolveProviderIconUrl: async (info: { iconUrl: string }) => {
+    if (prov.resolveGate) await prov.resolveGate;
+    if (prov.iconError) throw prov.iconError;
+    return prov.iconUrl ?? info.iconUrl;
+  },
+  downloadProviderIcon: async (url: string) => {
+    prov.downloads.push(url);
+    if (prov.gate) await prov.gate;
+    return prov.iconPath;
+  },
 }));
 vi.mock("@/stores/agent/inventory-cache.js", () => ({
   readAgentInventoryCache: () => cache.rows,
@@ -159,7 +193,9 @@ vi.mock("@/apis/providers/litellm.js", () => ({
   LITELLM_MODES: ["quickstart", "remote"],
   readLiteLLMGatewayStatus: async () => status.current,
   saveRemoteLiteLLMSettings: async () => status.saved,
-  setLiteLLMGatewayMode: async () => undefined,
+  setLiteLLMGatewayMode: async () => {
+    if (status.modeError) throw status.modeError;
+  },
   toggleLiteLLMGateway: async () => status.toggled,
 }));
 
@@ -184,7 +220,26 @@ function textInput() {
   };
 }
 
-afterEach(clearAgentConfigRuntime);
+afterEach(() => {
+  clearAgentConfigRuntime();
+  host.checking = false;
+  harnessState.initError = null;
+  prov.testError = null;
+  prov.iconError = null;
+  prov.gate = null;
+  prov.resolveGate = null;
+  prov.downloads = [];
+  store.removed = [];
+  store.owned = [];
+  store.writeError = null;
+  un.runReject = false;
+  un.command = { executable: "npm", args: ["uninstall", "-g", "pkg"] };
+  un.sessions = [];
+  un.statuses = [];
+  un.runResult = { code: 0, stdout: "", stderr: "" };
+  un.execOutput = "yes\nyes";
+  status.modeError = null;
+});
 
 function createInput() {
   const input = textInput();
@@ -193,7 +248,7 @@ function createInput() {
 }
 
 function fakeContext() {
-  const timers: { cancel: () => void }[] = [];
+  const timers: Array<{ cancel: () => void; tick: (tickCx: never) => void }> = [];
   const afters: Array<() => void> = [];
   const pending: Promise<unknown>[] = [];
   const cx = {
@@ -214,8 +269,8 @@ function fakeContext() {
       }
     },
     timer: {
-      every: () => {
-        const handle = { cancel: () => undefined };
+      every: (_delay: number, callback: (tickCx: never) => void) => {
+        const handle = { cancel: () => undefined, tick: callback };
         timers.push(handle);
         return handle;
       },
@@ -1599,4 +1654,586 @@ test("editors start empty for rows without a command and reload to empty", () =>
   assert.equal(editor.command.value(), "");
   assert.equal(editor.args.value(), "");
   assert.equal(editor.error, null);
+});
+
+test("init defers its work while the host is checking", () => {
+  host.checking = true;
+  const { manager: m, timers, cx } = manager();
+  assert.equal(m.loading, true);
+  assert.equal(timers.length, 0);
+  assert.equal(m.harnessFor(settingsRow(), cx), null);
+});
+
+test("the status timer polls until the page closes", () => {
+  const { manager: m, timers, cx } = manager();
+  const ticks: number[] = [];
+  m.poll = (() => ticks.push(1)) as never;
+  timers[0].tick(cx);
+  m.close();
+  timers[0].tick(cx);
+  assert.equal(ticks.length, 1);
+});
+
+test("refresh drops the result of a superseded generation", async () => {
+  const early = manager();
+  await Promise.all(early.pending);
+  early.manager.refresh(early.cx);
+  early.manager.refreshGen += 1;
+  await Promise.all(early.pending);
+  assert.equal(early.manager.refreshing, true);
+
+  const late = manager();
+  await Promise.all(late.pending);
+  late.manager.agents = [known("claude")] as never;
+  late.manager.checkFreshlyInstalled = async () => {
+    late.manager.refreshGen += 1;
+    return null;
+  };
+  late.manager.refresh(late.cx);
+  await Promise.all(late.pending);
+  assert.equal(late.manager.refreshing, true);
+});
+
+test("poll adopts an outside programs edit and notifies on a conflict", async () => {
+  const { manager: m, cx, pending } = manager();
+  await Promise.all(pending);
+  const steps: string[] = [];
+  m.syncEditors = (() => steps.push("sync")) as never;
+  m.refresh = (() => steps.push("refresh")) as never;
+  store.programs = JSON.stringify({ programs: { claude: { run: ["/bin/claude"] } } });
+  m.poll(cx);
+  await Promise.all(pending);
+  assert.equal(m.programsText, store.programs);
+  assert.deepEqual(steps, ["sync", "refresh"]);
+  assert.equal(m.externalConflict, false);
+
+  const conflict = manager();
+  await Promise.all(conflict.pending);
+  const notified: number[] = [];
+  conflict.cx.notify = () => notified.push(1);
+  conflict.manager.programsText = store.programs;
+  conflict.manager.managerText = store.text;
+  conflict.manager.externalConflict = true;
+  notified.length = 0;
+  conflict.manager.poll(conflict.cx);
+  await Promise.all(conflict.pending);
+  assert.equal(conflict.manager.externalConflict, true);
+  assert.equal(notified.length, 1);
+});
+
+test("poll leaves the files alone while a permission write is in flight", async () => {
+  const { manager: m, cx, pending } = manager();
+  await Promise.all(pending);
+  const before = m.programsText;
+  store.programs = JSON.stringify({ programs: { claude: { run: ["/bin/claude"] } } });
+  m.poll(cx);
+  m.persisting = 1;
+  await Promise.all(pending);
+  m.persisting = 0;
+  assert.equal(m.programsText, before);
+});
+
+test("rowInfo falls back to the agent run and reports unsupported permissions", () => {
+  const { manager: m } = manager();
+  m.programsText = JSON.stringify({ programs: {} });
+  const row = m.rowInfo(known("unofficial", true, ["custom", "--x"]));
+  assert.deepEqual(row.run, ["custom", "--x"]);
+  assert.equal(row.supports, false);
+  assert.equal(row.permission, "own");
+});
+
+test("editor dirty tracking follows a rejected or unchanged command", () => {
+  const { manager: m } = manager();
+  m.agents = [known("claude")] as never;
+  const editor = m.ensureEditor(settingsRow());
+  editor.command.set_value("");
+  assert.equal(editor.dirty, true);
+  editor.command.set_value("claude");
+  assert.equal(editor.dirty, false);
+});
+
+test("writeRun writes against a missing file and falls back to the row run", async () => {
+  const { manager: m, cx } = manager();
+  const row = settingsRow({ key: "custom", run: ["custom"] });
+  const editor = m.ensureEditor(row);
+  editor.command.set_value("/bin/custom");
+  store.programs = undefined;
+  m.programsText = undefined;
+  await m.writeRun(row, null, cx);
+  assert.equal(editor.dirty, false);
+  assert.equal(editor.command.value(), "custom");
+});
+
+test("recheckAgent refuses to guess without any executable to check", async () => {
+  const { manager: m } = manager();
+  m.agents = [];
+  await assert.rejects(() => m.recheckAgent("claude"), /no executable/);
+});
+
+test("uninstall actions stop on running work and on an unknown command", async () => {
+  const { manager: m, cx, pending } = manager();
+  m.action = { phase: "running" } as never;
+  m.requestUninstall(settingsRow(), cx);
+  assert.equal(m.uninstall, null);
+  m.action = null;
+  m.uninstall = { key: "claude", phase: "checking", message: "" } as never;
+  m.requestUninstall(settingsRow(), cx);
+  assert.equal(m.uninstall?.phase, "checking");
+  un.command = null;
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  m.confirmUninstall(settingsRow(), cx);
+  assert.equal(m.uninstall?.phase, "confirm");
+  await Promise.all(pending);
+});
+
+test("a thrown npm run keeps the request and reports the uninstall error", async () => {
+  const { manager: m, cx, pending } = manager();
+  m.agents = [known("claude")] as never;
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  un.statuses = [managedStatus()];
+  un.runReject = true;
+  m.confirmUninstall(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.equal(m.action?.phase, "error");
+  assert.equal(m.uninstall?.message, "Could not complete the uninstall.");
+});
+
+test("a successful npm run reports a failed recheck", async () => {
+  const { manager: m, cx, pending } = manager();
+  m.agents = [];
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  un.statuses = [managedStatus()];
+  un.runResult = { code: 0, stdout: "", stderr: "" };
+  m.confirmUninstall(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.equal(m.action?.phase, "warning");
+  assert.match(String(m.action?.message), /could not be rechecked/);
+});
+
+test("toggling an agent stops on a broken manager file and on write errors", async () => {
+  const { manager: m, cx, pending } = manager();
+  const before = pending.length;
+  m.managerError = "bad";
+  m.toggleEnabled(settingsRow(), cx);
+  assert.equal(pending.length, before);
+  m.managerError = null;
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  store.writeError = new Error("disk");
+  m.toggleEnabled(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.match(String(m.writeError), /Could not save agent-manager/);
+});
+
+test("a failed environment save keeps the switch unset and reports the file error", async () => {
+  const { manager: m, cx, pending } = manager();
+  await Promise.all(pending);
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  store.writeError = new Error("disk");
+  m.setHerdrEnv(false, cx);
+  await Promise.all(pending);
+  assert.match(String(m.writeError), /Could not save agent-manager/);
+  assert.equal(m.herdrEnv, true);
+});
+
+test("permission changes explain every blocked state", () => {
+  const { manager: m, cx } = manager();
+  m.herdrEnvSaving = true;
+  assert.equal(m.permissionReady(cx), false);
+  assert.match(String(m.permissionNotice?.text), /environment setting/);
+  m.herdrEnvSaving = false;
+  m.programsError = "bad";
+  assert.equal(m.permissionReady(cx), false);
+  assert.match(String(m.permissionNotice?.text), /programs.json is invalid/);
+  m.programsError = null;
+  m.managerError = "bad";
+  assert.equal(m.permissionReady(cx), false);
+  assert.match(String(m.permissionNotice?.text), /agent-manager.json is invalid/);
+});
+
+test("a programs.json write failure keeps the old file and names the error", async () => {
+  const { manager: m, cx } = manager();
+  store.programs = JSON.stringify({ programs: {} });
+  m.programsText = store.programs;
+  store.writeError = new Error("disk");
+  assert.equal(await m.writePrograms(new Map([["claude", ["claude"]]]), cx), false);
+  assert.match(String(m.permissionNotice?.text), /Could not save programs.json/);
+});
+
+test("a queued permission write leaves the first chain to settle", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.pendingPermissions = { default: "own", overrides: {} };
+  m.persisting = 2;
+  assert.equal(await m.persistPermissions(cx, async () => true), true);
+  m.persisting = 0;
+});
+
+test("a failed default permission save offers a retry that reapplies the choice", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  store.writeError = new Error("disk");
+  const choice = permissionChoices("claude")?.[0] ?? "own";
+  assert.equal(await m.setDefaultPermission(choice, cx), false);
+  store.writeError = null;
+  const retry = m.permissionNotice?.retry;
+  assert.equal(typeof retry, "function");
+  m.permissionNotice = null;
+  assert.equal(await retry?.(cx), true);
+  assert.equal(m.permissions.default, choice);
+});
+
+test("a failed agent permission save retries against the latest rows", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  store.programs = JSON.stringify({ programs: {} });
+  m.managerText = store.text;
+  m.programsText = store.programs;
+  m.agents = [known("claude")] as never;
+  store.writeError = new Error("disk");
+  const choices = permissionChoices("claude") ?? ["own"];
+  const choice = choices[choices.length - 1];
+  assert.equal(await m.setAgentPermission(settingsRow(), choice, cx), false);
+  store.writeError = null;
+  const retry = m.permissionNotice?.retry;
+  assert.equal(typeof retry, "function");
+  m.permissionNotice = null;
+  assert.equal(await retry?.(cx), true);
+  assert.equal(m.permissions.overrides.claude, choice);
+});
+
+test("choosing the default permission drops the stored override", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  store.programs = JSON.stringify({ programs: {} });
+  m.managerText = store.text;
+  m.programsText = store.programs;
+  m.agents = [known("claude")] as never;
+  m.permissions = { default: "own", overrides: { claude: "all" } as never };
+  assert.equal(await m.setAgentPermission(settingsRow(), "default", cx), true);
+  assert.equal(m.permissions.overrides.claude, undefined);
+});
+
+test("an agent permission write stops while the environment setting saves", async () => {
+  const { manager: m, cx } = manager();
+  m.herdrEnvSaving = true;
+  assert.equal(await m.setAgentPermission(settingsRow(), "bogus" as never, cx), false);
+  m.herdrEnvSaving = false;
+  assert.equal(await m.setAgentPermission(settingsRow(), "bogus" as never, cx), false);
+});
+
+test("a provider health check is dropped when its record was replaced", async () => {
+  const { manager: m } = manager();
+  let release: (value: unknown) => void = () => undefined;
+  prov.test = new Promise((resolve) => {
+    release = resolve;
+  });
+  m.providers = { p1: provider("p1") } as never;
+  const check = m.refreshProviderHealth("p1");
+  m.providers = { p1: provider("p1") } as never;
+  release({ ok: true, models: ["m"], modelInfo: {} });
+  await check;
+  assert.equal(m.providerHealth.get("p1")?.state, "checking");
+});
+
+test("a provider save that throws shows the fallback message", async () => {
+  const { manager: m, cx } = manager();
+  const card = cardWithInput(m);
+  prov.testError = new Error("");
+  await m.saveCard(card, cx);
+  assert.equal(card.status?.text, "Could not save provider.");
+  assert.equal(card.testing, false);
+});
+
+test("readCardInput rejects an invalid link", () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  card.host.set_value("http://127.0.0.1:8000/v1");
+  card.key.set_value("secret");
+  card.link.set_value("http://example.com");
+  assert.match(String((m.readCardInput(card) as { error: string }).error), /github/i);
+});
+
+test("icon previews fall back to the original url after a failed resolve", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  const info = linkInfo("https://github.com/owner/repo");
+  prov.downloads = [];
+  prov.iconUrl = null;
+  prov.iconPath = null;
+  prov.iconError = new Error("offline");
+  assert.equal(await m.previewIconPath(card, info), null);
+  prov.iconError = null;
+  prov.iconUrl = "https://example.com/other.png";
+  assert.equal(await m.previewIconPath(card, info), null);
+  assert.deepEqual(prov.downloads, [info.iconUrl, "https://example.com/other.png", info.iconUrl]);
+});
+
+test("a retired card removes the icon that finished downloading", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  const info = linkInfo("https://github.com/owner/repo");
+  store.owned = ["/owned/icon.png"];
+  prov.iconUrl = null;
+  prov.iconPath = "/owned/icon.png";
+  let open: () => void = () => undefined;
+  prov.gate = new Promise((resolve) => {
+    open = resolve;
+  });
+  const work = m.updateIconPreview(card, info);
+  for (let step = 0; step < 10 && prov.downloads.length === 0; step++) await Promise.resolve();
+  card.retired = true;
+  open();
+  await work;
+  assert.deepEqual(store.removed, ["/owned/icon.png"]);
+});
+
+test("a moved icon removes the previously owned file", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard("p1", provider("p1", { iconPath: "/owned/new.png" }));
+  const info = linkInfo("https://github.com/owner/repo");
+  store.owned = ["/owned/old.png"];
+  store.removed = [];
+  card.fetched = { link: "old", path: "/owned/old.png" };
+  prov.iconUrl = null;
+  prov.iconPath = "/owned/new.png";
+  await m.updateIconPreview(card, info);
+  assert.deepEqual(store.removed, ["/owned/old.png"]);
+  assert.equal(card.fetched.path, "/owned/new.png");
+});
+
+test("keyboard shortcuts reach open permission menus and toggle installed rows", () => {
+  const { manager: m, cx } = manager();
+  const toggled: unknown[] = [];
+  m.toggleEnabled = ((row: unknown) => toggled.push(row)) as never;
+  m.agents = [known("claude")] as never;
+  m.permissionOpen = "claude";
+  assert.equal(m.handleKeyDown({ key: "down" }, cx), true);
+  m.permissionOpen = null;
+  m.sidebarSelection = "claude";
+  assert.equal(m.handleKeyDown({ key: " " }, cx), true);
+  assert.equal(
+    m.applyRowKey("", { rows: [], at: 0, current: { key: "claude", installed: true } }, cx),
+    false,
+  );
+  m.applyRowKey("space", { rows: [], at: 0, current: { key: "claude", installed: true } }, cx);
+  assert.equal(toggled.length, 2);
+});
+
+test("the availability switch stops the click from reaching the row", () => {
+  const { manager: m } = manager();
+  const toggled: unknown[] = [];
+  const stopped: string[] = [];
+  m.toggleEnabled = ((row: unknown) => toggled.push(row)) as never;
+  const cx = { notify: () => undefined, stop_propagation: () => stopped.push("stop") } as never;
+  m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T);
+  toggle.props?.onActivate({}, cx);
+  assert.deepEqual(stopped, ["stop"]);
+  assert.equal(toggled.length, 1);
+});
+
+test("LiteLLM mode switches stop when busy and surface failures", async () => {
+  const { manager: m, cx } = manager();
+  m.litellmBusy = true;
+  await m.setLiteLLMMode("remote", cx);
+  m.litellmBusy = false;
+  m.litellmEnabled = false;
+  m.litellmMode = "quickstart";
+  status.modeError = new Error("");
+  await m.setLiteLLMMode("remote", cx);
+  assert.equal(m.litellmError, "Could not save LiteLLM mode.");
+  m.litellmMode = "remote";
+  m.litellmMode = "remote";
+  m.litellmStatus = { remote: { healthy: false } } as never;
+  assert.match(String(m.litellmEnableError()), /reachable/);
+  m.litellmMode = "odd" as never;
+  assert.equal(m.litellmEnableError(), null);
+});
+
+test("cancelling a draft removes its preview icon and reopens a requested add", async () => {
+  const { manager: m, cx, pending } = manager();
+  const draft = m.makeCard(null, null);
+  draft.fetched = { link: "https://github.com/owner/repo", path: "/owned/icon.png" };
+  store.owned = ["/owned/icon.png"];
+  store.removed = [];
+  m.newProviderCard = draft;
+  m.adding = draft;
+  m.addRequested = true;
+  assert.equal(m.cancelNewCard(draft, cx), true);
+  await Promise.all(pending);
+  assert.deepEqual(store.removed, ["/owned/icon.png"]);
+  assert.equal(m.adding?.open, true);
+});
+
+test("a harness that fails to initialise reports its error once", async () => {
+  const { manager: m, cx, pending } = manager();
+  harnessState.initError = new Error("nope");
+  assert.equal(m.harnessFor(settingsRow(), cx), null);
+  await Promise.all(pending);
+  assert.match(String((m.harnesses.get("claude") as { initError: string }).initError), /nope/);
+});
+
+test("opening another agent closes a busy draft and drops a stale harness", () => {
+  const { manager: m, cx } = manager();
+  const draft = m.makeCard(null, null);
+  draft.testing = true;
+  m.adding = draft;
+  m.harnesses.set("claude", { initError: "bad" } as never);
+  m.openRequestedAgent("claude", cx);
+  assert.equal(m.adding, null);
+  assert.equal(m.harnesses.has("claude"), false);
+  m.harnesses.set("claude", { editors: { e: { dirty: true } } } as never);
+  m.openRequestedAgent("claude", cx);
+  assert.equal(m.harnesses.has("claude"), true);
+});
+
+test("a shared toggle request toggles the matching row", () => {
+  const { manager: m, cx } = manager();
+  const toggled: unknown[] = [];
+  m.toggleEnabled = ((row: unknown) => toggled.push(row)) as never;
+  m.agents = [known("claude")] as never;
+  m.toggleRequestedAgent("claude", cx);
+  m.toggleRequestedAgent("missing", cx);
+  assert.equal(toggled.length, 1);
+});
+
+test("command editor inputs save, track focus and clean empty runs", async () => {
+  const { manager: m, cx, pending } = manager();
+  const editor = m.ensureEditor(settingsRow());
+  editor.command.set_value("/bin/claude");
+  editor.command.emit("submit", cx);
+  await Promise.all(pending);
+  editor.args.emit("focus", cx);
+  assert.equal(m.typing, true);
+  editor.args.emit("blur", cx);
+  assert.equal(m.typing, false);
+  m.reloadAllFromDisk([{ key: "claude", run: [] } as never], cx);
+  assert.equal(editor.command.value(), "");
+  assert.equal(m.handleKeyDown({}, cx), false);
+});
+
+test("uninstall messages handle several sessions and a silent npm failure", async () => {
+  const { manager: m, cx, pending } = manager();
+  un.sessions = [{}, {}];
+  m.requestUninstall(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /2 active Claude sessions/);
+  un.sessions = [];
+  m.agents = [known("claude")] as never;
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  un.statuses = [managedStatus()];
+  un.runResult = { code: 2, stdout: "", stderr: "" };
+  m.confirmUninstall(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.equal(m.action?.message, "npm exited 2.");
+});
+
+test("file writes fall back to the last known text when the file is missing", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = undefined;
+  m.managerText = undefined;
+  assert.equal(await m.writePermissions({ default: "own", overrides: {} }, cx), true);
+  store.programs = undefined;
+  m.programsText = undefined;
+  assert.equal(await m.writePrograms(new Map([["claude", ["claude"]]]), cx), true);
+  store.text = undefined;
+  m.managerText = undefined;
+  m.setHerdrEnv(false, cx);
+  await Promise.all(pending);
+  assert.equal(m.herdrEnv, false);
+});
+
+test("the permission menu wraps upward from the last entry", () => {
+  const { manager: m, cx } = manager();
+  m.agents = [known("claude")] as never;
+  m.permissionOpen = "default";
+  m.permissionActive = 2;
+  assert.equal(m.onPermissionKey("up", cx), true);
+  assert.equal(m.permissionActive, 1);
+});
+
+test("provider details fall back when records lack models or links", async () => {
+  const { manager: m, cx } = manager();
+  m.providers = { p1: provider("p1", { models: undefined }) } as never;
+  assert.deepEqual(m.providerHealthState("missing"), { state: "unknown", models: [] });
+  prov.test = { ok: false, error: "down" };
+  await m.refreshProviderHealth("p1");
+  assert.deepEqual(m.providerHealthState("p1").models, []);
+
+  const card = cardWithInput(m);
+  prov.test = { ok: true, models: ["m"] };
+  prov.add = savedMutation("p9");
+  await m.saveCard(card, cx);
+  assert.equal(card.id, "p9");
+
+  const info = linkInfo("https://github.com/owner/repo");
+  const icon = m.makeCard(null, null);
+  icon.name.set_value("repo");
+  icon.autoName = "repo";
+  icon.link.set_value("https://github.com/owner/repo");
+  prov.iconUrl = null;
+  prov.iconPath = null;
+  await m.linkChanged(icon, cx);
+  assert.equal(icon.name.value(), "repo");
+  icon.fetched = { link: "stale", path: "/stale.png" };
+  await m.updateIconPreview(icon, info);
+  assert.equal(icon.fetched.path, "");
+
+  const deleting = m.makeCard("p1", provider("p1"));
+  m.cards.set("p1", deleting);
+  m.providers = { p1: provider("p1") } as never;
+  m.selectedProviderId = "p1";
+  prov.remove = { ok: true, text: "", providers: {}, id: "p1" };
+  await m.deleteProvider(deleting, cx);
+  assert.equal(m.selectedProviderId, null);
+
+  m.providers = {} as never;
+  m.openProvider("nope");
+  assert.equal(m.selectedProviderId, null);
+  m.selectedProviderId = "stale";
+  m.openAgent("providers");
+  assert.equal(m.selectedProviderId, null);
+
+  m.harnesses.set("blank", null as never);
+  assert.equal(m.harnessFor({ key: "blank", run: [] } as never, cx), null);
+});
+
+test("LiteLLM status falls back to quickstart for an unknown mode", async () => {
+  const { manager: m, cx } = manager();
+  status.current = { enabled: false, mode: "odd" };
+  await m.readLiteLLMStatus();
+  assert.equal(m.litellmMode, "quickstart");
+  m.litellmBusy = true;
+  await m.setLiteLLMMode("remote", cx);
+  assert.equal(m.litellmMode, "quickstart");
+  m.litellmBusy = false;
+  m.litellmStatus = { remote: { healthy: true, models: ["m"] } } as never;
+  status.toggled = { enabled: true, mode: "odd" };
+  await m.toggleLiteLLM(cx);
+  assert.equal(m.litellmMode, "quickstart");
+  m.litellmHasApiKey = true;
+  m.litellmHost.set_value("https://litellm.example.com");
+  status.saved = Promise.reject(new Error(""));
+  await m.saveRemoteLiteLLM(cx);
+  assert.equal(m.litellmError, "Could not save existing LiteLLM settings.");
+});
+
+test("an icon preview that finishes after retirement is dropped", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  const info = linkInfo("https://github.com/owner/repo");
+  let open: () => void = () => undefined;
+  prov.resolveGate = new Promise((resolve) => {
+    open = resolve;
+  });
+  prov.iconUrl = null;
+  prov.iconPath = "/owned/icon.png";
+  const preview = m.previewIconPath(card, info);
+  await Promise.resolve();
+  card.retired = true;
+  open();
+  assert.equal(await preview, null);
 });
