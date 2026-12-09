@@ -86,7 +86,7 @@ import {
   type MouseButtonEvent,
   type NativeElement,
 } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { h_flex } from "gpui-base";
 import { checking, closeOverlay, props, settings, shared, theme, window as appWindow } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
@@ -505,33 +505,36 @@ export function PortsDropdownMenu({
   closePanel,
 }: PortsDropdownMenuProps): NativeElement {
   const body = [...(empty ? [empty] : []), ...rows, externalTrigger, ...externalRows];
-  const panel = v_flex()
-    .id(BOTTOM_PORTS__PORTS_POPOVER_ID)
-    .role("dialog")
-    .accessibility_label(COPY.title)
-    .w(panelWidth ?? BOTTOM_PORTS__PANEL_WIDTH_PX)
-    .bg(t.popover)
-    .border_1()
-    .border_color(t.border)
-    .rounded(BOTTOM_PORTS__PANEL_RADIUS_PX)
-    .overflow_hidden()
-    .when(Boolean(focusHandle), (element) => element.track_focus(focusHandle!))
-    .on_key_down((event, eventCx) => {
-      if (event.key !== "escape") return;
-      closePanel();
-      eventCx.stop_propagation();
-    })
-    .child(header.flex_none())
-    .child(
-      v_flex()
-        .id(BOTTOM_PORTS__PORTS_LIST_ID)
-
-        .h(bodyHeight)
-        .flex_shrink(1)
-        .min_h(0)
-        .overflow_y_scrollbar()
-        .children(body),
-    );
+  const panel = (
+    <v_flex
+      id={BOTTOM_PORTS__PORTS_POPOVER_ID}
+      role="dialog"
+      accessibility_label={COPY.title}
+      w={panelWidth ?? BOTTOM_PORTS__PANEL_WIDTH_PX}
+      bg={t.popover}
+      border_1
+      border_color={t.border}
+      rounded={BOTTOM_PORTS__PANEL_RADIUS_PX}
+      overflow_hidden
+      track_focus={focusHandle}
+      on_key_down={(event, eventCx) => {
+        if (event.key !== "escape") return;
+        closePanel();
+        eventCx.stop_propagation();
+      }}
+    >
+      {header.flex_none()}
+      <v_flex
+        id={BOTTOM_PORTS__PORTS_LIST_ID}
+        h={bodyHeight}
+        flex_shrink={1}
+        min_h={0}
+        overflow_y_scrollbar
+      >
+        {body}
+      </v_flex>
+    </v_flex>
+  );
   return footerPanelFrame(overlay, panel);
 }
 
@@ -746,35 +749,37 @@ export default class PortsButton {
     const hovered = this.hoveredPortId === port.id;
     const focus = this.rowFocusHandles.get(port.id);
     const actionsVisible = hovered || Boolean(focus?.is_focused());
-    return h_flex()
-      .id(`${PORTS__LIST_ITEM_ID_PREFIX}${port.id}`)
-      .w_full()
-      .h(BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX)
-      .flex_none()
-      .items_start()
-      .gap(BOTTOM_PORTS__PANEL_ROW_GAP_PX)
-      .px(BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX)
-      .py(BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX)
-      .rounded(BOTTOM_PORTS__PANEL_ROW_RADIUS_PX)
-      .when(hovered, (element) => element.bg(t.hover))
-      .when(Boolean(focus), (element) => element.track_focus(focus!))
-      .on_hover((isHovered, cx) => {
-        let next = this.hoveredPortId;
-        if (isHovered) next = port.id;
-        else if (this.hoveredPortId === port.id) next = null;
-        if (next !== this.hoveredPortId) {
-          this.hoveredPortId = next;
-          cx.notify();
-        }
-      })
-      .child(portNumberCell(t, port, this.mono()))
-      .child(
-        portDetails(t, port, {
+    return (
+      <h_flex
+        id={`${PORTS__LIST_ITEM_ID_PREFIX}${port.id}`}
+        w_full
+        h={BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX}
+        flex_none
+        items_start
+        gap={BOTTOM_PORTS__PANEL_ROW_GAP_PX}
+        px={BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX}
+        py={BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX}
+        rounded={BOTTOM_PORTS__PANEL_ROW_RADIUS_PX}
+        bg={hovered ? t.hover : undefined}
+        track_focus={focus}
+        on_hover={(isHovered, cx) => {
+          let next = this.hoveredPortId;
+          if (isHovered) next = port.id;
+          else if (this.hoveredPortId === port.id) next = null;
+          if (next !== this.hoveredPortId) {
+            this.hoveredPortId = next;
+            cx.notify();
+          }
+        }}
+      >
+        {portNumberCell(t, port, this.mono())}
+        {portDetails(t, port, {
           external,
           actions: actionsVisible && this.rowActions(t, port),
           focus,
-        }),
-      );
+        })}
+      </h_flex>
+    );
   }
 
   rowActions(t: PortTheme, port: Port) {
@@ -809,19 +814,23 @@ export default class PortsButton {
         ),
       );
     }
-    return h_flex()
-      .absolute()
-      .right(0)
-      .top(0)
-      .bottom(0)
-      .items_center()
-      .gap(BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX)
-      .px(BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX)
-      .rounded(BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX)
-      .border_1()
-      .border_color(fade(t.border, 0.4))
-      .bg(t.popover)
-      .children(actions);
+    return (
+      <h_flex
+        absolute
+        right={0}
+        top={0}
+        bottom={0}
+        items_center
+        gap={BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX}
+        px={BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX}
+        rounded={BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX}
+        border_1
+        border_color={fade(t.border, 0.4)}
+        bg={t.popover}
+      >
+        {actions}
+      </h_flex>
+    );
   }
 
   emptyBody(t: PortTheme, view: PortSections) {
@@ -888,19 +897,21 @@ export default class PortsButton {
             BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
             externalRowsCount * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
         );
-    return PortsDropdownMenu({
-      t,
-      overlay: String(panelProps()?.overlay ?? ""),
-      panelWidth: panelProps()?.panelWidth,
-      focusHandle: this.focusHandle,
-      empty,
-      rows,
-      externalTrigger: this.ExternalPortsCollapsibleTrigger(t, view),
-      externalRows: this.externalRows(t, view),
-      header: this.header(t, view),
-      bodyHeight,
-      closePanel: () => this.closePanel(),
-    });
+    return (
+      <PortsDropdownMenu
+        t={t}
+        overlay={String(panelProps()?.overlay ?? "")}
+        panelWidth={panelProps()?.panelWidth}
+        focusHandle={this.focusHandle}
+        empty={empty}
+        rows={rows}
+        externalTrigger={this.ExternalPortsCollapsibleTrigger(t, view)}
+        externalRows={this.externalRows(t, view)}
+        header={this.header(t, view)}
+        bodyHeight={bodyHeight}
+        closePanel={() => this.closePanel()}
+      />
+    );
   }
 
   close(): void {

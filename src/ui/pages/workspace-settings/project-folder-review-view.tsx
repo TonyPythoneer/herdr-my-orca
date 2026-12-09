@@ -10,8 +10,7 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX,
   WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
 } from "@/config/ui-settings/workspace-settings-layout";
-import { Button, v_flex } from "gpui-base";
-import { div, type Color, type Context, type FocusHandle, type NativeElement } from "gpui-kit";
+import type { Color, Context, FocusHandle, NativeElement } from "gpui-kit";
 import type { ProjectFolderReview } from "@/stores/workspace/options";
 
 type ProjectReviewTheme = {
@@ -48,37 +47,44 @@ type ReviewActionsProps = Pick<
 function repositoryRow(
   repository: ProjectFolderReview["repositories"][number],
   selected: boolean,
-  { theme, onToggleRepository }: Pick<ReviewRowsProps, "theme" | "onToggleRepository">,
+  {
+    theme,
+    onToggleRepository,
+    minHeightPx = 38,
+    markWidthPx = 14,
+  }: Pick<ReviewRowsProps, "theme" | "onToggleRepository"> & {
+    minHeightPx?: number;
+    markWidthPx?: number;
+  },
 ): NativeElement {
-  return Button.new(
-    `${WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX}${encodeURIComponent(JSON.stringify(repository.path))}`,
-  )
-    .flex()
-    .min_h(38)
-    .px(8)
-    .gap(8)
-    .items_center()
-    .rounded(6)
-    .role("check_box")
-    .checked(selected)
-    .accessibility_label(`Select ${repository.name} at ${repository.path}`)
-    .cursor_pointer()
-    .when(selected, (el) => el.bg(theme.selected))
-    .hover((style) => style.bg(theme.hover))
-    .on_click((_event, cx) => onToggleRepository(repository.path, cx))
-    .child(
-      div()
-        .w(14)
-        .flex_none()
-        .child(selected ? "✓" : ""),
-    )
-    .child(
-      v_flex()
-        .flex_1()
-        .min_w(0)
-        .child(div().truncate().child(repository.name))
-        .child(div().text_size(10).text_color(theme.muted).truncate().child(repository.path)),
-    );
+  return (
+    <Button
+      id={`${WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX}${encodeURIComponent(JSON.stringify(repository.path))}`}
+      flex
+      min_h={minHeightPx}
+      px={8}
+      gap={8}
+      items_center
+      rounded={6}
+      role="check_box"
+      checked={selected}
+      accessibility_label={`Select ${repository.name} at ${repository.path}`}
+      cursor_pointer
+      bg={selected ? theme.selected : undefined}
+      hover={(style) => style.bg(theme.hover)}
+      on_click={(_event, cx) => onToggleRepository(repository.path, cx)}
+    >
+      <div w={markWidthPx} flex_none>
+        {selected ? "✓" : ""}
+      </div>
+      <v_flex flex_1 min_w={0}>
+        <div truncate>{repository.name}</div>
+        <div text_size={10} text_color={theme.muted} truncate>
+          {repository.path}
+        </div>
+      </v_flex>
+    </Button>
+  );
 }
 
 function repositoryList({ review, selectedPaths, theme, onToggleRepository }: ReviewRowsProps) {
@@ -102,42 +108,56 @@ function repositoryList({ review, selectedPaths, theme, onToggleRepository }: Re
 function cancelButton({
   theme,
   onCancel,
-}: Pick<ProjectFolderReviewViewProps, "theme" | "onCancel">) {
-  return Button.new(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_CANCEL_ID)
-    .role("button")
-    .accessibility_label("Cancel")
-    .h(32)
-    .px(12)
-    .flex()
-    .items_center()
-    .rounded(6)
-    .text_size(13)
-    .text_color(theme.muted)
-    .cursor_pointer()
-    .hover((style) => style.bg(theme.hover))
-    .on_click(onCancel)
-    .child("Cancel");
+  buttonHeightPx = 32,
+}: Pick<ProjectFolderReviewViewProps, "theme" | "onCancel"> & { buttonHeightPx?: number }) {
+  return (
+    <Button
+      id={WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_CANCEL_ID}
+      role="button"
+      accessibility_label="Cancel"
+      h={buttonHeightPx}
+      px={12}
+      flex
+      items_center
+      rounded={6}
+      text_size={13}
+      text_color={theme.muted}
+      cursor_pointer
+      hover={(style) => style.bg(theme.hover)}
+      on_click={onCancel}
+    >
+      Cancel
+    </Button>
+  );
 }
 
 function openFolderButton({
   review,
   theme,
   onOpenFolder,
-}: Pick<ProjectFolderReviewViewProps, "review" | "theme" | "onOpenFolder">) {
-  return Button.new(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID)
-    .role("button")
-    .accessibility_label("Open selected folder as a folder project")
-    .h(32)
-    .px(12)
-    .flex()
-    .items_center()
-    .rounded(6)
-    .text_size(13)
-    .text_color(theme.muted)
-    .cursor_pointer()
-    .hover((style) => style.bg(theme.hover))
-    .on_click(() => onOpenFolder(review.folder, review.host))
-    .child("Open as Folder");
+  buttonHeightPx = 32,
+}: Pick<ProjectFolderReviewViewProps, "review" | "theme" | "onOpenFolder"> & {
+  buttonHeightPx?: number;
+}) {
+  return (
+    <Button
+      id={WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID}
+      role="button"
+      accessibility_label="Open selected folder as a folder project"
+      h={buttonHeightPx}
+      px={12}
+      flex
+      items_center
+      rounded={6}
+      text_size={13}
+      text_color={theme.muted}
+      cursor_pointer
+      hover={(style) => style.bg(theme.hover)}
+      on_click={() => onOpenFolder(review.folder, review.host)}
+    >
+      Open as Folder
+    </Button>
+  );
 }
 
 function importButton({
@@ -146,29 +166,40 @@ function importButton({
   theme,
   onImport,
   selectedCount,
-}: Pick<ReviewActionsProps, "review" | "selectedPaths" | "theme" | "onImport" | "selectedCount">) {
-  return Button.new(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID)
-    .role("button")
-    .accessibility_label(`Import ${selectedCount} selected repositories separately`)
-    .h(32)
-    .px(12)
-    .flex()
-    .items_center()
-    .rounded(6)
-    .bg(theme.accent)
-    .text_size(13)
-    .text_color(theme.accent_foreground)
-    .disabled(selectedCount === 0)
-    .when(selectedCount === 0, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY))
-    .when(selectedCount > 0, (el) =>
-      el.cursor_pointer().on_click(() => {
-        const folders = review.repositories
-          .filter((repository) => selectedPaths.has(repository.path))
-          .map((repository) => repository.path);
-        onImport(folders, review.host);
-      }),
-    )
-    .child(`Import separately${selectedCount ? ` (${selectedCount})` : ""}`);
+  buttonHeightPx = 32,
+}: Pick<ReviewActionsProps, "review" | "selectedPaths" | "theme" | "onImport" | "selectedCount"> & {
+  buttonHeightPx?: number;
+}) {
+  return (
+    <Button
+      id={WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID}
+      role="button"
+      accessibility_label={`Import ${selectedCount} selected repositories separately`}
+      h={buttonHeightPx}
+      px={12}
+      flex
+      items_center
+      rounded={6}
+      bg={theme.accent}
+      text_size={13}
+      text_color={theme.accent_foreground}
+      disabled={selectedCount === 0}
+      opacity={selectedCount === 0 ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined}
+      cursor_pointer={selectedCount > 0}
+      on_click={
+        selectedCount > 0
+          ? () => {
+              const folders = review.repositories
+                .filter((repository) => selectedPaths.has(repository.path))
+                .map((repository) => repository.path);
+              onImport(folders, review.host);
+            }
+          : undefined
+      }
+    >
+      {`Import separately${selectedCount ? ` (${selectedCount})` : ""}`}
+    </Button>
+  );
 }
 
 function reviewActions(props: ReviewActionsProps) {
@@ -195,40 +226,36 @@ export function projectFolderReviewView({
     selectedPaths.has(repository.path),
   ).length;
 
-  return v_flex()
-    .id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID)
-    .role("dialog")
-    .accessibility_label("Import repositories from folder")
-    .track_focus(focusHandle)
-    .size_full()
-    .p(WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX)
-    .gap(10)
-    .bg(theme.popover)
-    .text_color(theme.foreground)
-    .on_key_down((event, cx) => {
-      if (event.key !== KEYBOARD__ESCAPE_KEY) return;
-      onCancel();
-      cx.stop_propagation();
-    })
-    .child(div().text_size(16).font_semibold().child("Import repositories from folder"))
-    .child(
-      div()
-        .text_size(11)
-        .text_color(theme.muted)
-        .truncate()
-        .child(`Found ${review.repositories.length} repositories in ${review.folder}`),
-    )
-    .child(repositoryList({ review, selectedPaths, theme, onToggleRepository }))
-    .when(review.truncated, (el) =>
-      el.child(
-        div()
-          .text_size(11)
-          .text_color(theme.muted)
-          .child("The scan reached its safety limit. The list may be incomplete."),
-      ),
-    )
-    .child(
-      reviewActions({
+  return (
+    <v_flex
+      id={WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID}
+      role="dialog"
+      accessibility_label="Import repositories from folder"
+      track_focus={focusHandle}
+      size_full
+      p={WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX}
+      gap={10}
+      bg={theme.popover}
+      text_color={theme.foreground}
+      on_key_down={(event, cx) => {
+        if (event.key !== KEYBOARD__ESCAPE_KEY) return;
+        onCancel();
+        cx.stop_propagation();
+      }}
+    >
+      <div text_size={16} font_semibold>
+        Import repositories from folder
+      </div>
+      <div text_size={11} text_color={theme.muted} truncate>
+        {`Found ${review.repositories.length} repositories in ${review.folder}`}
+      </div>
+      {repositoryList({ review, selectedPaths, theme, onToggleRepository })}
+      {review.truncated && (
+        <div text_size={11} text_color={theme.muted}>
+          The scan reached its safety limit. The list may be incomplete.
+        </div>
+      )}
+      {reviewActions({
         review,
         selectedPaths,
         selectedCount,
@@ -236,6 +263,7 @@ export function projectFolderReviewView({
         onCancel,
         onOpenFolder,
         onImport,
-      }),
-    );
+      })}
+    </v_flex>
+  );
 }

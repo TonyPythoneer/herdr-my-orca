@@ -24,7 +24,7 @@ import {
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
 } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import type { Color, NativeElement } from "gpui-kit";
-import { Button as ButtonBuilder, Popover, h_flex } from "gpui-base";
+import { Popover } from "gpui-base";
 import { machines, props, setShared, shared, theme, updates } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { themeColor } from "@/ui/runtime/theme-color";
@@ -348,6 +348,12 @@ function usageErrorChip(t: StatusTheme, reading: UsageReading): NativeElement {
 
 function usageChipRows(readings: UsageReading[], options: UsageChipRowOptions): NativeElement[] {
   return readings.map((reading) => usageChipContent({ ...options, reading }).flex_none());
+}
+
+function hasUsageBuckets(readings: UsageReading[]): boolean {
+  return readings.some(
+    (reading) => (reading.status === "ok" || reading.stale === true) && reading.buckets.length > 0,
+  );
 }
 
 function usageRichContent(options: UsageChipOptions): NativeElement | null {
@@ -726,15 +732,18 @@ export default class StatusBarButton {
     const collapsed = new Set(layout.collapsed);
     const visible = drawn.filter((reading) => !collapsed.has(reading.provider));
     const compact = compactDensity || layout.level > 0;
-    return (
-      drawn.length
-        ? ButtonBuilder.new(BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID)
-            .role("button")
-            .accessibility_label(USAGE_LINE_COPY.usage)
-            .cursor_pointer()
-            .hover(footerControlHover)
-        : h_flex()
-    )
+    const base: NativeElement = drawn.length ? (
+      <Button
+        id={BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID}
+        role="button"
+        accessibility_label={USAGE_LINE_COPY.usage}
+        cursor_pointer
+        hover={footerControlHover}
+      />
+    ) : (
+      <h_flex />
+    );
+    return base
       .flex()
       .gap(
         compact
@@ -747,12 +756,8 @@ export default class StatusBarButton {
       .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
       .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
       .font_normal()
-      .when(
-        visible.some(
-          (reading) =>
-            (reading.status === "ok" || reading.stale === true) && reading.buckets.length > 0,
-        ),
-        (el) => el.child(usageUnitLabel(t, remaining, compactDensity)),
+      .when(hasUsageBuckets(visible), (el) =>
+        el.child(usageUnitLabel(t, remaining, compactDensity)),
       )
       .when(
         drawn.length === 0 && readings !== null && visibleUsageReadings(readings).length === 0,

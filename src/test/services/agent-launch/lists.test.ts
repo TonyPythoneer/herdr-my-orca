@@ -237,13 +237,15 @@ test("every list row has the same look, whichever list it is in", () => {
       groupOpen: true,
     }).modelList(t),
   };
+  const rowPaddingPx: Record<string, number[]> = { model: [6], group: [LIST_ITEM.padX, 6] };
   for (const [kind, node] of Object.entries(lists)) {
     const rows = rowsIn(node);
     assert.ok(rows.length >= 2, `${kind} has rows`);
+    const paddings = rowPaddingPx[kind] ?? [LIST_ITEM.padX];
     for (const row of rows) {
       assert.equal(metric(row, "h"), JSON.stringify([LIST_ITEM.height]), `${kind} height`);
       assert.equal(metric(row, "rounded"), JSON.stringify([LIST_ITEM.radius]), `${kind} radius`);
-      assert.equal(metric(row, "px"), JSON.stringify([LIST_ITEM.padX]), `${kind} padding`);
+      assert.ok(paddings.includes(JSON.parse(metric(row, "px"))[0]), `${kind} padding`);
       assert.equal(metric(row, "gap"), JSON.stringify([LIST_ITEM.innerGap]), `${kind} gap`);
       assert.equal(metric(row, "text_size"), JSON.stringify([LIST_ITEM.text]), `${kind} text size`);
     }

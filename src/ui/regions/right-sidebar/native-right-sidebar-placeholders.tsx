@@ -1,7 +1,6 @@
 import { APP_NAME } from "@/config/definitions/app";
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/config/definitions/product-assets";
-import { div, svg } from "gpui-kit";
-import { v_flex } from "gpui-base";
+import type { NativeElement } from "gpui-kit";
 import { theme, props } from "herdr";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "@/config/definitions/ui-ids/right-sidebar-placeholders-ids";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
@@ -51,41 +50,37 @@ function iconAsset(icon: string): string {
 }
 
 export default class RightSidebarPlaceholders {
-  render(): ReturnType<typeof div> {
+  render(): NativeElement {
     return rightSidebarFrame(this.renderBody());
   }
 
-  renderBody(): ReturnType<typeof v_flex> {
+  renderBody(): NativeElement {
     const t = theme();
     const tab: unknown = props()?.tab;
     const gap = gapFor(tab);
-    return v_flex()
-      .id(`${RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX}${tab ?? DEFAULT_TAB}`)
-      .size_full()
-      .items_center()
-      .justify_center()
-      .px(16)
-      .text_color(themeColor(t.muted))
-      .child(
-        div()
-          .mb(12)
-          .opacity(0.5)
-          .child(svg(iconAsset(gap.icon)).size(32)),
-      )
-      .child(
-        div()
-          .text_size(RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX)
-          .font_medium()
-          .text_color(themeColor(t.foreground))
-          .child(gap.title),
-      )
-      .child(
-        div()
-          .mt(4)
-          .max_w(260)
-          .text_size(RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX)
-          .text_center()
-          .child(gap.body),
-      );
+    return (
+      <v_flex
+        id={`${RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX}${tab ?? DEFAULT_TAB}`}
+        size_full
+        items_center
+        justify_center
+        px={16}
+        text_color={themeColor(t.muted)}
+      >
+        <div mb={12} opacity={0.5}>
+          <svg path={iconAsset(gap.icon)} size={32} />
+        </div>
+        <div
+          text_size={RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX}
+          font_medium
+          text_color={themeColor(t.foreground)}
+        >
+          {gap.title}
+        </div>
+        <div mt={4} max_w={260} text_size={RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX} text_center>
+          {gap.body}
+        </div>
+      </v_flex>
+    );
   }
 }

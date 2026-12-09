@@ -113,22 +113,22 @@ export function confirmButton(
   style: ButtonStyle,
   onActivate: () => void,
 ): Element {
-  return DialogButton({
-    id: id,
-    label: label,
-    ...{
-      t: { foreground: style.fg },
-      h: CONFIRM_DIALOG__BUTTON_HEIGHT_PX,
-      px: CONFIRM_DIALOG__BUTTON_PADDING_X_PX,
-      rounded: CONFIRM_DIALOG__RADIUS_PX,
-      size: CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX,
-      border: style.border,
-      bg: style.bg,
-      color: style.fg,
-      hoverOpacity: CONFIRM_DIALOG__BUTTON_HOVER_OPACITY,
-      onActivate,
-    },
-  });
+  return (
+    <DialogButton
+      id={id}
+      label={label}
+      t={{ foreground: style.fg }}
+      h={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
+      px={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
+      rounded={CONFIRM_DIALOG__RADIUS_PX}
+      size={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
+      border={style.border}
+      bg={style.bg}
+      color={style.fg}
+      hoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
+      onActivate={onActivate}
+    />
+  );
 }
 
 function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => void): Element {

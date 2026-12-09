@@ -38,7 +38,7 @@ type ModelListOptions = {
   refreshing: boolean;
   isSettingsSurface: boolean;
   theme: ModelListTheme;
-  withGroupFilter?: (element: Element) => Element;
+  groupFilter?: readonly (Element | null)[] | null;
   scrollArea: (id: string, rows: Element[], fixedHeight?: boolean) => Element;
   onHoverTip: (optionId: string, hovered: boolean, cx: Context) => void;
   onSelect: (model: CatalogModel, effort: string | null | undefined, cx: Context) => void;
@@ -125,7 +125,7 @@ export function modelList(
   const refreshId = options.isSettingsSurface
     ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID
     : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID;
-  const list = (
+  return (
     <v_flex gap={2}>
       {options.scrollArea(
         options.isSettingsSurface
@@ -148,7 +148,7 @@ export function modelList(
       >
         {options.refreshing ? "Refreshing…" : "↻ Refresh list"}
       </div>
+      {options.groupFilter}
     </v_flex>
   );
-  return options.withGroupFilter?.(list) ?? list;
 }

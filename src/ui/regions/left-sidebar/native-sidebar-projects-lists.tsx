@@ -24,7 +24,7 @@ import {
 import { workspaceOptions } from "@/stores/workspace/persistence";
 import { fadeColor } from "@/ui/runtime/theme-color";
 import type { Context, NativeElement } from "gpui-kit";
-import { v_flex, Scrollbar } from "gpui-base";
+import { Scrollbar } from "gpui-base";
 import type Spaces from "@/ui/regions/left-sidebar/native-sidebar-projects";
 import type { SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 
@@ -120,23 +120,22 @@ function workspaceListContent(
   rows: PlanRow[],
   savedRows: NativeElement[],
 ): NativeElement {
-  return v_flex()
-    .id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID)
-    .w_full()
-    .flex_none()
-    .px(WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX)
-    .pb(8)
-    .when(!owner.loaded || owner.refreshingAll, (el) => el.child(workspaceLoadingRow(owner, t)))
-    .when(owner.loaded && rows.length === 0 && savedRows.length === 0, (el) =>
-      el.child(workspaceEmptyState(t)),
-    )
-    .when(workspaceOptions().groupBy !== "repo", (el) =>
-      el.children(
-        (owner.plan?.groups ?? []).flatMap((group) => owner.discoveredNotice(group.key, t)),
-      ),
-    )
-    .children(rows.length ? owner.grouped(t, cx, rows) : [])
-    .when(savedRows.length > 0, (el) => el.child(savedProjectsSection(savedRows)));
+  return (
+    <v_flex
+      id={SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID}
+      w_full
+      flex_none
+      px={WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX}
+      pb={8}
+    >
+      {(!owner.loaded || owner.refreshingAll) && workspaceLoadingRow(owner, t)}
+      {owner.loaded && rows.length === 0 && savedRows.length === 0 && workspaceEmptyState(t)}
+      {workspaceOptions().groupBy !== "repo" &&
+        (owner.plan?.groups ?? []).flatMap((group) => owner.discoveredNotice(group.key, t))}
+      {rows.length ? owner.grouped(t, cx, rows) : []}
+      {savedRows.length > 0 && savedProjectsSection(savedRows)}
+    </v_flex>
+  );
 }
 
 function workspaceLoadingRow(
@@ -172,17 +171,14 @@ function workspaceEmptyState(t: SidebarTheme): NativeElement {
 }
 
 function savedProjectsSection(rows: NativeElement[]): NativeElement {
-  return v_flex()
-    .flex_none()
-    .w_full()
-    .mt(8)
-    .gap(4)
-    .child(
+  return (
+    <v_flex flex_none w_full mt={8} gap={4}>
       <div text_size={11} text_color="#6a6a6a">
         Saved Projects
-      </div>,
-    )
-    .children(rows);
+      </div>
+      {rows}
+    </v_flex>
+  );
 }
 
 type SavedRowSizes = { rowHeightPx?: number; iconSizePx?: number };

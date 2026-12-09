@@ -67,6 +67,7 @@ function readonlyCommand(
 function agentDetailHeader(
   row: AgentSettingRow,
   t: PartsTheme,
+  children: NativeElement[],
   {
     installButtonHeightPx = 30,
     logoCircleSizePx = 52,
@@ -114,6 +115,7 @@ function agentDetailHeader(
         </v_flex>
         {row.installed === false && guide()}
       </h_flex>
+      {children}
     </v_flex>
   );
 }
@@ -149,24 +151,27 @@ function agentAvailability(
   );
 }
 
-function agentConfiguration(
+function agentConfigurationSections(
   owner: AgentSettingsViewOwner,
-  body: NativeElement,
   row: AgentSettingRow,
   t: PartsTheme,
   cx: Context,
-): NativeElement {
+): NativeElement[] {
   if (row.entryError || owner.programsError)
-    return body.child(empty("Fix programs.json before previewing the command.", t));
-  if (row.key !== FREEBUFF__APP_ID) body = body.child(owner.uninstallSection(row, t));
-  if (Object.hasOwn(SPECS, row.key)) return body.child(owner.harnessView(row, t, cx));
-  return body
-    .child(
-      <div text_size={12} text_color={t.muted}>
-        This agent has no dedicated harness options. Its configured command is used unchanged.
-      </div>,
-    )
-    .child(readonlyCommand(owner, row.run, t));
+    return [empty("Fix programs.json before previewing the command.", t)];
+  const sections: NativeElement[] = [];
+  if (row.key !== FREEBUFF__APP_ID) sections.push(owner.uninstallSection(row, t));
+  if (Object.hasOwn(SPECS, row.key)) {
+    sections.push(owner.harnessView(row, t, cx));
+    return sections;
+  }
+  sections.push(
+    <div text_size={12} text_color={t.muted}>
+      This agent has no dedicated harness options. Its configured command is used unchanged.
+    </div>,
+    readonlyCommand(owner, row.run, t),
+  );
+  return sections;
 }
 
 export function agentDetailView(
@@ -175,9 +180,8 @@ export function agentDetailView(
   t: PartsTheme,
   cx: Context,
 ): NativeElement {
-  const detail = agentDetailHeader(row, t);
   if (!row.installed)
-    return detail.child(
+    return agentDetailHeader(row, t, [
       <v_flex gap={8} p={16} rounded={8} border_1 border_color={t.border} bg={t.surface}>
         <div text_size={13} text_color={t.foreground}>
           {row.installed === undefined
@@ -190,6 +194,9 @@ export function agentDetailView(
           </div>
         )}
       </v_flex>,
-    );
-  return agentConfiguration(owner, detail.child(agentAvailability(owner, row, t)), row, t, cx);
+    ]);
+  return agentDetailHeader(row, t, [
+    agentAvailability(owner, row, t),
+    ...agentConfigurationSections(owner, row, t, cx),
+  ]);
 }

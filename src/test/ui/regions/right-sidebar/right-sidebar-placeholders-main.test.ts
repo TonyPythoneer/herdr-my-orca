@@ -142,7 +142,7 @@ it("resolves prototype-named tabs to the legacy undefined gap instead of Checks"
     const [iconRow, titleRow, bodyRow] = childNodes(tree);
     assert.deepEqual(argsOf(tree, "id"), [`right-sidebar-placeholders--gap-${tab}`]);
     assert.deepEqual(childNodes(iconRow)[0].args, [LEGACY_UNDEFINED_ICON]);
-    assert.deepEqual(argsOf(titleRow, "child"), [undefined]);
-    assert.deepEqual(argsOf(bodyRow, "child"), [undefined]);
+    assert.deepEqual(childNodes(titleRow), []);
+    assert.deepEqual(childNodes(bodyRow), []);
   }
 });

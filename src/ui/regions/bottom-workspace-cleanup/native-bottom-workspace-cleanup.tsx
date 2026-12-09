@@ -297,21 +297,23 @@ export default class WorkspaceCleanupButton {
     const snapshot = value;
     const running = !snapshot.finished;
     const title = running ? COPY.deleting : finishedTitle(snapshot);
-    return WorkspaceCleanupDropdownMenu({
-      overlay: String((props() as { overlay?: string } | null)?.overlay ?? ""),
-      snapshot,
-      title,
-      dismiss: () => {
-        minimizedOverride = { runId: snapshot.runId, value: true };
-        openCardRunId = null;
-        setShared(WORKSPACE_CLEANUP__ACTION_KEY, {
-          type: "toggle-card",
-          runId: snapshot.runId,
-        });
-        setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...snapshot, minimized: true });
-        closeCleanupCard();
-      },
-    });
+    return (
+      <WorkspaceCleanupDropdownMenu
+        overlay={String((props() as { overlay?: string } | null)?.overlay ?? "")}
+        snapshot={snapshot}
+        title={title}
+        dismiss={() => {
+          minimizedOverride = { runId: snapshot.runId, value: true };
+          openCardRunId = null;
+          setShared(WORKSPACE_CLEANUP__ACTION_KEY, {
+            type: "toggle-card",
+            runId: snapshot.runId,
+          });
+          setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...snapshot, minimized: true });
+          closeCleanupCard();
+        }}
+      />
+    );
   }
 
   private scheduleCleanFinish(snapshot: WorkspaceCleanupSnapshot): void {

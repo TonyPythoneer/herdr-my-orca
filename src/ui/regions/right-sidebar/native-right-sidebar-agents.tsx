@@ -14,7 +14,7 @@ import {
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-sessions-ids";
-import { div, type Color, type Context, type NativeElement } from "gpui-kit";
+import type { Color, Context, NativeElement } from "gpui-kit";
 import { h_flex, InputState } from "gpui-base";
 import { theme, type AgentInfo, type Program, type Status } from "herdr";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
@@ -51,6 +51,11 @@ type AgentsTheme = {
   input: Color;
 };
 const ROLE = { user: "user", assistant: "assistant" } as const;
+
+function scopeTextColor(active: boolean, available: boolean, t: AgentsTheme): Color {
+  if (active) return t.foreground;
+  return available ? t.muted : t.dim;
+}
 
 const TRANSPARENT: Color = "#00000000";
 const SEPARATOR = "·";
@@ -496,40 +501,39 @@ export default class RightSidebarAgents {
   ): NativeElement {
     const seg = (key: string, label: string, available: boolean): NativeElement => {
       const active = scope === key;
-      return div()
-        .id(`${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${key}`)
-        .flex_1()
-        .min_w(0)
-        .h(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX)
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX)
-        .px(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_PADDING_X_PX)
-        .text_size(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX)
-        .font_medium()
-        .when(active, (e: NativeElement) =>
-          e
-            .bg(fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY))
-            .text_color(t.foreground)
-            .border_1()
-            .border_color(t.border),
-        )
-        .when(!active && available, (e: NativeElement) =>
-          e
-            .text_color(t.muted)
-            .cursor_pointer()
-            .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover).text_color(t.foreground)),
-        )
-        .when(!available, (e: NativeElement) =>
-          e.text_color(t.dim).opacity(layout.RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY),
-        )
-        .on_click((_e: unknown, clickCx: Context) => {
-          if (!available || this.scope === key) return;
-          this.scope = key;
-          clickCx.notify();
-        })
-        .child(label);
+      return (
+        <div
+          id={`${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${key}`}
+          flex_1
+          min_w={0}
+          h={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX}
+          flex
+          items_center
+          justify_center
+          rounded={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX}
+          px={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_PADDING_X_PX}
+          text_size={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX}
+          font_medium
+          bg={
+            active
+              ? fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY)
+              : undefined
+          }
+          text_color={scopeTextColor(active, available, t)}
+          border_1={active}
+          border_color={active ? t.border : undefined}
+          cursor_pointer={!active && available}
+          hover={!active && available ? (s) => s.bg(t.hover).text_color(t.foreground) : undefined}
+          opacity={available ? undefined : layout.RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY}
+          on_click={(_e: unknown, clickCx: Context) => {
+            if (!available || this.scope === key) return;
+            this.scope = key;
+            clickCx.notify();
+          }}
+        >
+          {label}
+        </div>
+      );
     };
 
     return (

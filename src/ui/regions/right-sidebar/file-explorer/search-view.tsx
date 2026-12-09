@@ -14,7 +14,7 @@ import {
 } from "@/config/definitions/product-assets";
 import { SPINNER__PERIOD_MS } from "@/config/ui-settings/primitives/ui-settings";
 import { InputState } from "gpui-base";
-import { div, svg, type Color, type NativeElement } from "gpui-kit";
+import type { Color, NativeElement } from "gpui-kit";
 import { themeColor } from "@/ui/runtime/theme-color";
 import type { ContentSearch } from "@/apis/system/files/search";
 
@@ -135,36 +135,38 @@ function searchToggle(
   theme: FileTheme,
   assetPath: (icon: string) => string,
   options: SearchToggleOptions,
+  { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   const activate = (cx: Parameters<ContentSearch["requestRerun"]>[0]): void => {
     options.flip();
     search.requestRerun(cx);
   };
-  return div()
-    .id(options.id)
-    .flex_none()
-    .p(2)
-    .rounded(4)
-    .cursor_pointer()
-    .tab_index(0)
-    .role("button")
-    .accessibility_label(options.label)
-    .tooltip(options.label)
-    .when(options.enabled, (element) =>
-      element.bg(theme.accent).text_color(theme.accent_foreground),
-    )
-    .when(!options.enabled, (element) =>
-      element
-        .text_color(theme.muted)
-        .hover((hover) => hover.bg(theme.hover).text_color(theme.foreground)),
-    )
-    .on_click((_event, cx) => activate(cx))
-    .on_key_down((event, cx) => {
-      if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
-      cx.stop_propagation();
-      activate(cx);
-    })
-    .child(svg(assetPath(options.icon)).size(14).flex_none());
+  return (
+    <div
+      id={options.id}
+      flex_none
+      p={2}
+      rounded={4}
+      cursor_pointer
+      tab_index={0}
+      role="button"
+      accessibility_label={options.label}
+      tooltip={options.label}
+      bg={options.enabled ? theme.accent : undefined}
+      text_color={options.enabled ? theme.accent_foreground : theme.muted}
+      hover={
+        options.enabled ? undefined : (hover) => hover.bg(theme.hover).text_color(theme.foreground)
+      }
+      on_click={(_event, cx) => activate(cx)}
+      on_key_down={(event, cx) => {
+        if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
+        cx.stop_propagation();
+        activate(cx);
+      }}
+    >
+      <svg path={assetPath(options.icon)} size={iconSizePx} flex_none />
+    </div>
+  );
 }
 
 function contentSearchClearButton(

@@ -8,14 +8,13 @@ import {
   WORKTREE__ROOT_ID,
 } from "@/config/definitions/ui-ids/worktree-ids";
 import {
-  div,
   type AsyncContext,
   type Color,
   type Context,
   type FocusHandle,
   type NativeElement,
 } from "gpui-kit";
-import { v_flex, h_flex, InputState, Scrollbar } from "gpui-base";
+import { InputState, Scrollbar } from "gpui-base";
 import { props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { themeColor } from "@/ui/runtime/theme-color";
@@ -420,16 +419,20 @@ export default class Worktree {
     t: WorktreeTheme,
     children: (NativeElement | NativeElement[] | null)[],
   ): NativeElement {
-    return v_flex()
-      .id(WORKTREE__ROOT_ID)
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => this.handleKeyDown(e, cx))
-      .size_full()
-      .p(WORKTREE_DIALOG__FRAME_PADDING_PX)
-      .gap(WORKTREE_DIALOG__FRAME_GAP_PX)
-      .bg(t.surface)
-      .text_size(WORKTREE_DIALOG__TEXT_SIZE_PX)
-      .children(children.flat().filter((child) => child !== null));
+    return (
+      <v_flex
+        id={WORKTREE__ROOT_ID}
+        track_focus={this.handle}
+        on_key_down={(e, cx) => this.handleKeyDown(e, cx)}
+        size_full
+        p={WORKTREE_DIALOG__FRAME_PADDING_PX}
+        gap={WORKTREE_DIALOG__FRAME_GAP_PX}
+        bg={t.surface}
+        text_size={WORKTREE_DIALOG__TEXT_SIZE_PX}
+      >
+        {children.flat().filter((child) => child !== null)}
+      </v_flex>
+    );
   }
 
   filterInput(t: WorktreeTheme): NativeElement {
@@ -449,15 +452,19 @@ export default class Worktree {
   }
 
   footerRow(t: WorktreeTheme, busy: boolean, text: string): NativeElement {
-    return h_flex()
-      .justify_end()
-      .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
-      .text_color(t.dim)
-      .gap(WORKTREE_DIALOG__FOOTER_GAP_PX)
-      .when(busy, (el) =>
-        el.child(div().frames(WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS)),
-      )
-      .child(text);
+    return (
+      <h_flex
+        justify_end
+        text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX}
+        text_color={t.dim}
+        gap={WORKTREE_DIALOG__FOOTER_GAP_PX}
+      >
+        {busy && (
+          <div frames={[WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS]} />
+        )}
+        {text}
+      </h_flex>
+    );
   }
 
   rowList<T>(
@@ -467,64 +474,44 @@ export default class Worktree {
     row: (row: T, i: number) => NativeElement,
     emptyText: string,
   ): NativeElement {
-    return div()
-      .relative()
-      .flex_1()
-      .min_h(0)
-      .child(
-        v_flex()
-          .id(id)
-          .size_full()
-          .overflow_y_scroll()
-          .children(rows.map(row))
-          .when(rows.length === 0, (el) =>
-            el.child(
-              div().p(WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX).text_color(t.dim).child(emptyText),
-            ),
-          ),
-      )
-      .child(Scrollbar.vertical(id).absolute().inset_0());
+    return (
+      <div relative flex_1 min_h={0}>
+        <v_flex id={id} size_full overflow_y_scroll>
+          {rows.map(row)}
+          {rows.length === 0 && (
+            <div p={WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX} text_color={t.dim}>
+              {emptyText}
+            </div>
+          )}
+        </v_flex>
+        {Scrollbar.vertical(id).absolute().inset_0()}
+      </div>
+    );
   }
 
   openRowTitle(t: WorktreeTheme, c: WorktreeCheckout, there: SpaceRef | undefined): NativeElement {
-    return h_flex()
-      .gap(WORKTREE_DIALOG__ROW_GAP_PX)
-      .items_center()
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .text_color(t.foreground)
-          .child(c.branch ?? "detached"),
-      )
-      .when(c.main, (el) =>
-        el.child(
-          div()
-            .flex_none()
-            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
-            .text_color(t.dim)
-            .child("main checkout"),
-        ),
-      )
-      .when(Boolean(there), (el) =>
-        el.child(
-          div()
-            .flex_none()
-            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
-            .text_color(t.accent)
-            .child("open"),
-        ),
-      )
-      .when(!there && c.at > 0, (el) =>
-        el.child(
-          div()
-            .flex_none()
-            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
-            .text_color(t.dim)
-            .child(ago(c.at)),
-        ),
-      );
+    return (
+      <h_flex gap={WORKTREE_DIALOG__ROW_GAP_PX} items_center>
+        <div flex_1 min_w={0} truncate text_color={t.foreground}>
+          {c.branch ?? "detached"}
+        </div>
+        {c.main && (
+          <div flex_none text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={t.dim}>
+            main checkout
+          </div>
+        )}
+        {Boolean(there) && (
+          <div flex_none text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={t.accent}>
+            open
+          </div>
+        )}
+        {!there && c.at > 0 && (
+          <div flex_none text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={t.dim}>
+            {ago(c.at)}
+          </div>
+        )}
+      </h_flex>
+    );
   }
 
   openRow(
@@ -533,25 +520,25 @@ export default class Worktree {
     on: boolean,
     there: SpaceRef | undefined,
   ): NativeElement {
-    return v_flex()
-      .id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`)
-      .flex_none()
-      .h(WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX)
-      .px(WORKTREE_DIALOG__ROW_PADDING_X_PX)
-      .justify_center()
-      .rounded(WORKTREE_DIALOG__ROW_RADIUS_PX)
-      .cursor_pointer()
-      .when(on, (el) => el.bg(t.selected))
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
-      .on_click(() => this.open(c))
-      .child(this.openRowTitle(t, c, there))
-      .child(
-        div()
-          .truncate()
-          .text_size(WORKTREE_DIALOG__PATH_TEXT_SIZE_PX)
-          .text_color(t.dim)
-          .child(tilde(c.path, this.userHome ?? "")),
-      );
+    return (
+      <v_flex
+        id={`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`}
+        flex_none
+        h={WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX}
+        px={WORKTREE_DIALOG__ROW_PADDING_X_PX}
+        justify_center
+        rounded={WORKTREE_DIALOG__ROW_RADIUS_PX}
+        cursor_pointer
+        bg={on ? t.selected : undefined}
+        hover={on ? undefined : (s) => s.bg(t.hover)}
+        on_click={() => this.open(c)}
+      >
+        {this.openRowTitle(t, c, there)}
+        <div truncate text_size={WORKTREE_DIALOG__PATH_TEXT_SIZE_PX} text_color={t.dim}>
+          {tilde(c.path, this.userHome ?? "")}
+        </div>
+      </v_flex>
+    );
   }
 
   dialogHeader(t: WorktreeTheme, title: string, count: string): NativeElement {
@@ -610,26 +597,33 @@ export default class Worktree {
   switchRow(t: WorktreeTheme, b: BranchRow, on: boolean): NativeElement {
     const highlighted = on && !this.blocker;
     const disabled = b.current || Boolean(b.held);
-    return h_flex()
-      .id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`)
-      .flex_none()
-      .h(WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX)
-      .px(WORKTREE_DIALOG__ROW_PADDING_X_PX)
-      .gap(WORKTREE_DIALOG__ROW_GAP_PX)
-      .items_center()
-      .rounded(WORKTREE_DIALOG__ROW_RADIUS_PX)
-      .when(highlighted && !disabled, (el) => el.bg(t.selected))
-      .when(!highlighted && !disabled, (el) => el.hover((s) => s.bg(t.hover)))
-      .when(disabled, (el) => el.opacity(WORKTREE_DIALOG__DISABLED_ROW_OPACITY))
-      .when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx)))
-      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch))
-      .child(
-        div()
-          .flex_none()
-          .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
-          .text_color(b.current ? t.accent : t.dim)
-          .child(this.branchTag(b)),
-      );
+    return (
+      <h_flex
+        id={`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`}
+        flex_none
+        h={WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX}
+        px={WORKTREE_DIALOG__ROW_PADDING_X_PX}
+        gap={WORKTREE_DIALOG__ROW_GAP_PX}
+        items_center
+        rounded={WORKTREE_DIALOG__ROW_RADIUS_PX}
+        bg={highlighted && !disabled ? t.selected : undefined}
+        hover={!highlighted && !disabled ? (s) => s.bg(t.hover) : undefined}
+        opacity={disabled ? WORKTREE_DIALOG__DISABLED_ROW_OPACITY : undefined}
+        cursor_pointer={!disabled}
+        on_click={disabled ? undefined : (_e, cx) => void this.switchTo(b, cx)}
+      >
+        <div flex_1 min_w={0} truncate text_color={t.foreground}>
+          {b.branch}
+        </div>
+        <div
+          flex_none
+          text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX}
+          text_color={b.current ? t.accent : t.dim}
+        >
+          {this.branchTag(b)}
+        </div>
+      </h_flex>
+    );
   }
 
   switchDetail(r: WorktreeRepo | null | undefined): string {

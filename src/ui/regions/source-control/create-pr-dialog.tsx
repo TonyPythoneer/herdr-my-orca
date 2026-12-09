@@ -37,16 +37,15 @@ export function createPrDialog(
   fields: PrFields,
 ): NativeElement {
   const { title, body, draft } = fields;
-  return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request")
-    .child(
-      <div text_size={11} text_color={themeColor(t.muted)}>
-        {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
-      </div>,
-    )
-    .child(prTitleInput(t, title))
-    .child(prBodyInput(t, body))
-    .child(draftToggle(t, draft))
-    .child(createPrButtons(view, t, target, snapshot, fields));
+  return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
+    <div text_size={11} text_color={themeColor(t.muted)}>
+      {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
+    </div>,
+    prTitleInput(t, title),
+    prBodyInput(t, body),
+    draftToggle(t, draft),
+    createPrButtons(view, t, target, snapshot, fields),
+  ]);
 }
 
 function prInput(state: InputState, t: Palette, heightPx: number): NativeElement {

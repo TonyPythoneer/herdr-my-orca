@@ -177,6 +177,7 @@ function offerVersions(
 function sectionHeading(
   label: string,
   t: ReturnType<typeof theme>,
+  trailing: NativeElement | null = null,
   { heightPx = AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
   return (
@@ -195,6 +196,7 @@ function sectionHeading(
       >
         {label}
       </div>
+      {trailing}
     </h_flex>
   );
 }
@@ -246,24 +248,20 @@ export function AgentsAndUpdatesUpdateFailedDialog(
     <v_flex size_full p={16} gap={12} role="alert_dialog" accessibility_label={COPY.dialogTitle}>
       <div font_medium>{COPY.failedTitle.replace("{{value0}}", usageProviderLabel(agent))}</div>
       <div text_color={themeColor(t.muted)}>{error}</div>
-      {DialogButton({
-        id: ATTENTION__RETRY_BUTTON_ID,
-        label: COPY.tryAgain,
-        ...{
-          t: { foreground: themeColor(t.foreground) },
-          border: themeColor(t.border),
-          onActivate: () => {
-            const offer = (
-              shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
-            )?.find((row) => row.agent === agent);
-            if (offer)
-              void updateCli(offer).then(() =>
-                run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`),
-              );
-            closeOverlay(overlay);
-          },
-        },
-      })}
+      <DialogButton
+        id={ATTENTION__RETRY_BUTTON_ID}
+        label={COPY.tryAgain}
+        t={{ foreground: themeColor(t.foreground) }}
+        border={themeColor(t.border)}
+        onActivate={() => {
+          const offer = (
+            shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
+          )?.find((row) => row.agent === agent);
+          if (offer)
+            void updateCli(offer).then(() => run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`));
+          closeOverlay(overlay);
+        }}
+      />
     </v_flex>
   );
 }
@@ -386,16 +384,16 @@ export class CliUpdatesPopover {
     t: ReturnType<typeof theme>,
   ): NativeElement {
     const label = updateButtonLabel(state);
-    return DialogButton({
-      id: ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent,
-      label: label,
-      ...{
-        ...outlineButton(t),
-        name: label + " " + name,
-        disabled: state === "updating" || state === "queued",
-        onActivate: (_event, cx) => this.start(offer, cx as unknown as Cx),
-      },
-    });
+    return (
+      <DialogButton
+        id={ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent}
+        label={label}
+        {...outlineButton(t)}
+        name={label + " " + name}
+        disabled={state === "updating" || state === "queued"}
+        onActivate={(_event, cx) => this.start(offer, cx as unknown as Cx)}
+      />
+    );
   }
 
   private updateOfferRow({
@@ -468,14 +466,12 @@ export class CliUpdatesPopover {
         >
           {COPY.manual + " " + command}
         </div>
-        {DialogButton({
-          id: ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent,
-          label: this.copyStatus || COPY.copy,
-          ...{
-            ...outlineButton(t),
-            onActivate: (_event, cx) => this.copyManualCommand(command, cx),
-          },
-        })}
+        <DialogButton
+          id={ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent}
+          label={this.copyStatus || COPY.copy}
+          {...outlineButton(t)}
+          onActivate={(_event, cx) => this.copyManualCommand(command, cx)}
+        />
       </h_flex>
     );
   }
@@ -504,19 +500,17 @@ export class CliUpdatesPopover {
     return appUpdateSection(
       detail,
       t,
-      DialogButton({
-        id: ATTENTION__APP_UPDATE_ID,
-        label: COPY.open,
-        ...{
-          ...outlineButton(t),
-          name: `${COPY.open}, ${COPY.app}`,
-          tooltip: detail,
-          onActivate: () => {
-            closeOverlay(this.overlay);
-            run("app.settings", { section: "updates" });
-          },
-        },
-      }),
+      <DialogButton
+        id={ATTENTION__APP_UPDATE_ID}
+        label={COPY.open}
+        {...outlineButton(t)}
+        name={`${COPY.open}, ${COPY.app}`}
+        tooltip={detail}
+        onActivate={() => {
+          closeOverlay(this.overlay);
+          run("app.settings", { section: "updates" });
+        }}
+      />,
     );
   }
 
@@ -542,18 +536,19 @@ export class CliUpdatesPopover {
         border_t={hasDivider ? 1 : undefined}
         border_color={hasDivider ? themeColor(t.border) : undefined}
       >
-        {sectionHeading(COPY.clis, t).when(startable.length > 1, (heading) =>
-          heading.child(
-            DialogButton({
-              id: ATTENTION__UPDATE_ALL_BUTTON_ID,
-              label: COPY.updateAll,
-              ...{
-                ...outlineButton(t),
-                onActivate: (_event, cx) =>
-                  startable.forEach((offer) => this.start(offer, cx as unknown as Cx)),
-              },
-            }),
-          ),
+        {sectionHeading(
+          COPY.clis,
+          t,
+          startable.length > 1 ? (
+            <DialogButton
+              id={ATTENTION__UPDATE_ALL_BUTTON_ID}
+              label={COPY.updateAll}
+              {...outlineButton(t)}
+              onActivate={(_event, cx) =>
+                startable.forEach((offer) => this.start(offer, cx as unknown as Cx))
+              }
+            />
+          ) : null,
         )}
         {offers.map((offer) => this.renderOffer(offer))}
       </v_flex>

@@ -33,7 +33,7 @@ import {
   AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { div, type Color, type Context, type MouseMoveEvent, type NativeElement } from "gpui-kit";
-import { v_flex, type ScrollHandle } from "gpui-base";
+import type { ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
 import { logoIcon } from "@/ui/components/logo-icon";
 import {
@@ -216,23 +216,29 @@ type SelectableAvatarOptions = {
   onSelect: (cx: Context) => void;
 };
 
-function selectableAvatar(options: SelectableAvatarOptions): ReturnType<typeof div> {
-  return div()
-    .id(options.id)
-    .absolute()
-    .left(options.geometry.logoButtonLeft)
-    .top(options.geometry.logoButtonTop)
-    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
-    .rounded(options.radius)
-    .bg(options.fill)
-    .flex()
-    .items_center()
-    .justify_center()
-    .cursor_pointer()
-    .role("button")
-    .accessibility_label(options.label)
-    .tooltip(options.label)
-    .on_click((_e, cx) => options.onSelect(cx));
+function selectableAvatar(
+  options: SelectableAvatarOptions,
+  { sizePx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX }: { sizePx?: number } = {},
+): NativeElement {
+  return (
+    <div
+      id={options.id}
+      absolute
+      left={options.geometry.logoButtonLeft}
+      top={options.geometry.logoButtonTop}
+      size={sizePx}
+      rounded={options.radius}
+      bg={options.fill}
+      flex
+      items_center
+      justify_center
+      cursor_pointer
+      role="button"
+      accessibility_label={options.label}
+      tooltip={options.label}
+      on_click={(_e, cx) => options.onSelect(cx)}
+    />
+  );
 }
 
 function agentLogoButton(
@@ -879,6 +885,52 @@ function DraggableAgentGroupRows<T>(
   );
 }
 
+function agentGroupPanel({
+  owner,
+  category,
+  scroll,
+  overflow,
+  rowElements,
+  draggable,
+  widthPx = SidebarUI.SIDEBAR__WIDTH_PX,
+}: {
+  owner: AgentListOwner;
+  category: string;
+  scroll: ScrollHandle;
+  overflow: boolean;
+  rowElements: NativeElement[];
+  draggable: boolean;
+  widthPx?: number;
+}): NativeElement {
+  if (!draggable)
+    return (
+      <v_flex
+        id={`${AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX}${category}`}
+        w={widthPx}
+        track_scroll={scroll}
+        absolute={overflow}
+        inset_0={overflow}
+        overflow_y_scroll={overflow}
+      >
+        {rowElements}
+      </v_flex>
+    );
+  return (
+    <v_flex
+      id={`${AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX}${category}`}
+      on_mouse_move={(e, cx) => handleSidebarDragMove(owner, "unofficial", e, cx)}
+      on_mouse_up={["left", (_e, cx) => handleSidebarDragEnd(owner, cx)]}
+      w={widthPx}
+      track_scroll={scroll}
+      absolute={overflow}
+      inset_0={overflow}
+      overflow_y_scroll={overflow}
+    >
+      {rowElements}
+    </v_flex>
+  );
+}
+
 function agentCategoryGroup(
   owner: AgentListOwner,
   category: "official" | "unofficial",
@@ -912,29 +964,25 @@ function agentCategoryGroup(
     categoryMedalBadge(medal),
     { t },
   );
-  const list = v_flex()
-    .id(`${AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX}${category}`)
-    .when(isUnofficial, (el) =>
-      el
-        .on_mouse_move((e, cx) => handleSidebarDragMove(owner, "unofficial", e, cx))
-        .on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx)),
-    )
-    .w(SidebarUI.SIDEBAR__WIDTH_PX)
-    .track_scroll(scroll)
-    .when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll())
-    .children(
-      isUnofficial
-        ? [
-            DraggableAgentGroupRows(
-              owner,
-              "unofficial",
-              displayed,
-              (row) => row.key,
-              (row) => agentListItem(owner, row, t, t.surface),
-            ),
-          ]
-        : displayed.map((row) => agentListItem(owner, row, t, t.surface)),
-    );
+  const rowElements: NativeElement[] = isUnofficial
+    ? [
+        DraggableAgentGroupRows(
+          owner,
+          "unofficial",
+          displayed,
+          (row) => row.key,
+          (row) => agentListItem(owner, row, t, t.surface),
+        ),
+      ]
+    : displayed.map((row) => agentListItem(owner, row, t, t.surface));
+  const list = agentGroupPanel({
+    owner,
+    category,
+    scroll,
+    overflow,
+    rowElements,
+    draggable: isUnofficial,
+  });
   return agentGroupCollapsible(folder, list, { open, height, t });
 }
 

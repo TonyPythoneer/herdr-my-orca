@@ -206,20 +206,18 @@ function navButton(
 ): NativeElement {
   const active = isActive?.(page) ?? false;
   return hoverTooltip(
-    IconButton({
-      id: id,
-      label: label,
-      icon: (
+    <IconButton
+      id={id}
+      label={label}
+      icon={
         <svg path={sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)} size={iconSizePx} />
-      ),
-      ...{
-        t,
-        size: BOTTOM_NAVIGATION__BUTTON_PX,
-        radius: BOTTOM_NAVIGATION__RADIUS_PX,
-        active,
-        onActivate,
-      },
-    }),
+      }
+      t={t}
+      size={BOTTOM_NAVIGATION__BUTTON_PX}
+      radius={BOTTOM_NAVIGATION__RADIUS_PX}
+      active={active}
+      onActivate={onActivate}
+    />,
     label,
     { id: tooltipId, arrow },
   );

@@ -114,40 +114,81 @@ export function providerList(
       label: record?.name ?? id,
     })),
   ];
-  return SelectionScrollArea({
-    id: AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID,
-    rows: options
-      .map((option) =>
-        SelectionListItem({ id: `${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`, t })
-          .on_click((_e, cx) => setProvider(option.id, cx))
-          .child(
-            providerIcon(
-              option.id === "none" ? null : (providers ?? {})[option.id],
-              t,
-              litellmEnabled,
-            ),
-          )
-          .child(
-            <div flex_1 min_w={0} truncate>
-              {option.label}
-            </div>,
-          )
-          .child(selectionMark(providerId === option.id, t)),
-      )
-      .concat(
-        SelectionListItem({ id: AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID, t })
-          .on_click(() => openProviders())
-          .child(
-            <div size={boxPx} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
-              <svg path={PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG} size={iconPx} text_color={t.muted} />
-            </div>,
-          )
-          .child(
-            <div flex_1 min_w={0} truncate>
-              Add More
-            </div>,
-          ),
-      ),
-    fixedHeight: true,
-  });
+  return (
+    <SelectionScrollArea
+      id={AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID}
+      fixedHeight
+      rows={options
+        .map((option) =>
+          providerOptionRow(option, {
+            providers,
+            providerId,
+            t,
+            litellmEnabled,
+            setProvider,
+          }),
+        )
+        .concat(addMoreProviderRow(t, openProviders, { boxPx, iconPx }))}
+    />
+  );
+}
+
+function providerOptionRow(
+  option: { id: string; label: string },
+  {
+    providers,
+    providerId,
+    t,
+    litellmEnabled,
+    setProvider,
+  }: {
+    providers: Record<string, ProviderListRecord> | null | undefined;
+    providerId: string;
+    t: ProviderTheme;
+    litellmEnabled: boolean;
+    setProvider: (id: string, cx: Context) => void;
+  },
+): Element {
+  return (
+    <SelectionListItem
+      id={`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`}
+      t={t}
+      on_click={(_e, cx) => setProvider(option.id, cx)}
+    >
+      <>
+        {providerIcon(
+          option.id === "none" ? null : (providers ?? {})[option.id],
+          t,
+          litellmEnabled,
+        )}
+        <div flex_1 min_w={0} truncate>
+          {option.label}
+        </div>
+        {selectionMark(providerId === option.id, t)}
+      </>
+    </SelectionListItem>
+  );
+}
+
+function addMoreProviderRow(
+  t: ProviderTheme,
+  openProviders: () => void,
+  { boxPx = 24, iconPx = 13 }: { boxPx?: number; iconPx?: number } = {},
+): Element {
+  return (
+    <SelectionListItem
+      id={AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID}
+      t={t}
+      on_click={() => openProviders()}
+    >
+      <>
+        <div size={boxPx} flex_none flex items_center justify_center rounded={6} bg={t.raised}>
+          <svg path={PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG} size={iconPx} text_color={t.muted} />
+        </div>
+        <div flex_1 min_w={0} truncate>
+          Add More
+        </div>
+      </>
+    </SelectionListItem>
+  );
 }

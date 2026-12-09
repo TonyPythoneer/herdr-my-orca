@@ -1,7 +1,7 @@
 import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
 import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
-import { v_flex, h_flex, type InputState } from "gpui-base";
+import type { InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
 import { PERMISSION_LABELS, type Permissions } from "@/services/agent/permissions";
 import {
@@ -78,17 +78,17 @@ function environmentSwitch(
   on: boolean,
 ): NativeElement {
   const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
-  return SettingsToggleSwitch({
-    id: AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
-    label: "Add HERDR_ENV=1 to new agent commands",
-    ...{
-      t,
-      checked: on,
-      disabled,
-      tooltip: owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands",
-      onActivate: (_event, cx) => owner.setHerdrEnv(!on, cx),
-    },
-  });
+  return (
+    <SettingsToggleSwitch
+      id={AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID}
+      label="Add HERDR_ENV=1 to new agent commands"
+      t={t}
+      checked={on}
+      disabled={disabled}
+      tooltip={owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands"}
+      onActivate={(_event, cx) => owner.setHerdrEnv(!on, cx)}
+    />
+  );
 }
 
 export function permissionsCardView(
@@ -102,7 +102,7 @@ export function permissionsCardView(
   const summary = permissionSummary(managed, permissions);
   return (
     <v_flex w_full p={12} gap={10} rounded={10} border_1 border_color={t.border} bg={t.surface}>
-      {permissionTitleRow(owner, managed, permissions, t, compact)}
+      {permissionTitleRow(owner, managed, permissions, t, { compact })}
       {(Boolean(summary.exceptionLine) || summary.custom > 0) &&
         permissionSummaryRow(owner, summary, permissions, t)}
       {Boolean(summary.noChoiceLine) && (
@@ -449,38 +449,47 @@ function permissionTitleRow(
   managed: AgentSettingRow[],
   permissions: Permissions,
   t: PartsTheme,
-  compact: boolean,
+  { compact, compactMaxWidthPx = 300 }: { compact: boolean; compactMaxWidthPx?: number },
 ): NativeElement {
-  const row = compact ? v_flex().w_full().gap(8) : h_flex().w_full().items_start().gap(16);
-  return row
-    .child(
-      <v_flex min_w={0} gap={3} w_full={compact} flex_1={!compact}>
-        <div text_size={13} font_semibold text_color={t.foreground}>
-          Permissions
-        </div>
-        <div text_size={11} line_height="16px" text_color={t.muted}>
-          How much every agent may do without asking. Each agent can keep its own.
-        </div>
-      </v_flex>,
-    )
-    .child(
-      <div w_full={compact} max_w={compact ? 300 : undefined}>
-        {permissionSelect(
-          {
-            id: "default",
-            open: owner.permissionOpen === "default",
-            active: owner.permissionActive,
-            choice: permissions.default,
-            label: PERMISSION_LABELS[permissions.default],
-            warn: permissions.default === "full-access",
-            width: compact ? 300 : 340,
-            items: defaultPermissionItems(owner, managed),
-            onOpenChange: (open, cx) => owner.setPermissionMenu("default", open, cx),
-          },
-          t,
-        )}
-      </div>,
-    );
+  const title = (
+    <v_flex min_w={0} gap={3} w_full={compact} flex_1={!compact}>
+      <div text_size={13} font_semibold text_color={t.foreground}>
+        Permissions
+      </div>
+      <div text_size={11} line_height="16px" text_color={t.muted}>
+        How much every agent may do without asking. Each agent can keep its own.
+      </div>
+    </v_flex>
+  );
+  const select = (
+    <div w_full={compact} max_w={compact ? compactMaxWidthPx : undefined}>
+      {permissionSelect(
+        {
+          id: "default",
+          open: owner.permissionOpen === "default",
+          active: owner.permissionActive,
+          choice: permissions.default,
+          label: PERMISSION_LABELS[permissions.default],
+          warn: permissions.default === "full-access",
+          width: compact ? compactMaxWidthPx : 340,
+          items: defaultPermissionItems(owner, managed),
+          onOpenChange: (open, cx) => owner.setPermissionMenu("default", open, cx),
+        },
+        t,
+      )}
+    </div>
+  );
+  return compact ? (
+    <v_flex w_full gap={8}>
+      {title}
+      {select}
+    </v_flex>
+  ) : (
+    <h_flex w_full items_start gap={16}>
+      {title}
+      {select}
+    </h_flex>
+  );
 }
 
 function permissionSummaryRow(
@@ -600,55 +609,6 @@ function detectionErrorBanner(owner: AgentSettingsViewOwner, t: PartsTheme): Nat
       </h_flex>
     ),
   });
-}
-
-function addBanners(
-  el: NativeElement,
-  owner: AgentSettingsViewOwner,
-  rows: AgentSettingRow[],
-  t: PartsTheme,
-): NativeElement {
-  const actions = conflictActions(owner, rows, t);
-  return el
-    .when(owner.managerError, (inner) =>
-      inner.child(
-        banner(`agent-manager.json is invalid: ${owner.managerError}`, t, {
-          actions: bannerNote("Agent settings switches are paused until the file is fixed.", t),
-        }),
-      ),
-    )
-    .when(owner.programsError, (inner) =>
-      inner.child(
-        banner(owner.programsError ?? "", t, {
-          actions: bannerNote(
-            "Built-in commands are shown; editing is paused so valid JSON is not destroyed.",
-            t,
-          ),
-        }),
-      ),
-    )
-    .when(owner.detectionError, (inner) => inner.child(detectionErrorBanner(owner, t)))
-    .when(owner.freshWarning, (inner) =>
-      inner.child(
-        banner(owner.freshWarning ?? "", t, {
-          border: t.blocked,
-          bg: "#f59e0b14",
-          color: t.blocked,
-        }),
-      ),
-    )
-    .when(owner.writeError && !rows.some((row) => owner.editors.get(row.key)?.conflict), (inner) =>
-      inner.child(banner(owner.writeError ?? "", t)),
-    )
-    .when(Boolean(actions), (inner) =>
-      actions
-        ? inner.child(
-            banner("programs.json changed on disk while you were editing. Your draft is kept.", t, {
-              actions,
-            }),
-          )
-        : inner,
-    );
 }
 
 function loadingRow(t: PartsTheme): NativeElement {
@@ -813,17 +773,59 @@ function settingsHeader(
   t: PartsTheme,
   { contentMaxWidthPx = 760 }: { contentMaxWidthPx?: number } = {},
 ): NativeElement {
-  return addBanners(
+  return (
     <v_flex w_full max_w={contentMaxWidthPx} mx_auto px={pad} pt={20} gap={2}>
       <h_flex w_full items_center gap={8}>
         <div flex_1 />
         {badge("This computer", t, { border: true })}
       </h_flex>
-    </v_flex>,
-    owner,
-    rows,
-    t,
+      {settingsBanners(owner, rows, t)}
+    </v_flex>
   );
+}
+
+function settingsBanners(
+  owner: AgentSettingsViewOwner,
+  rows: AgentSettingRow[],
+  t: PartsTheme,
+): (NativeElement | null)[] {
+  const actions = conflictActions(owner, rows, t);
+  return [
+    visible(Boolean(owner.managerError), () =>
+      banner(`agent-manager.json is invalid: ${owner.managerError}`, t, {
+        actions: bannerNote("Agent settings switches are paused until the file is fixed.", t),
+      }),
+    ),
+    visible(Boolean(owner.programsError), () =>
+      banner(owner.programsError ?? "", t, {
+        actions: bannerNote(
+          "Built-in commands are shown; editing is paused so valid JSON is not destroyed.",
+          t,
+        ),
+      }),
+    ),
+    visible(Boolean(owner.detectionError), () => detectionErrorBanner(owner, t)),
+    visible(Boolean(owner.freshWarning), () =>
+      banner(owner.freshWarning ?? "", t, {
+        border: t.blocked,
+        bg: "#f59e0b14",
+        color: t.blocked,
+      }),
+    ),
+    visible(
+      Boolean(owner.writeError) && !rows.some((row) => owner.editors.get(row.key)?.conflict),
+      () => banner(owner.writeError ?? "", t),
+    ),
+    visible(Boolean(actions), () =>
+      banner("programs.json changed on disk while you were editing. Your draft is kept.", t, {
+        actions,
+      }),
+    ),
+  ];
+}
+
+function visible(condition: boolean, render: () => NativeElement | null): NativeElement | null {
+  return condition ? render() : null;
 }
 
 function anchorLayout(

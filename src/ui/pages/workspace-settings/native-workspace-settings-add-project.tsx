@@ -25,7 +25,7 @@ import {
   WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
   WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import { h_flex, type InputState } from "gpui-base";
+import type { InputState } from "gpui-base";
 import type { ClickEvent, Context, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, props } from "herdr";
 import {
@@ -300,13 +300,14 @@ function renderAddProjectFormFields(nav: Nav, clone: boolean, t: NavTheme): Nati
 function renderAddProjectFormActions(nav: Nav, clone: boolean, t: NavTheme): NativeElement {
   return (
     <v_flex gap={12}>
-      {h_flex()
-        .gap(8)
-        .items_center()
-        .when(!nav.addHost, (el) => el.child(renderAddProjectBrowse(nav, clone, t)))
-        .when(nav.formError !== "", (el) =>
-          el.flex_1().min_w(0).text_size(12).text_color(t.muted).truncate().child(nav.formError),
+      <h_flex gap={8} items_center>
+        {!nav.addHost && renderAddProjectBrowse(nav, clone, t)}
+        {nav.formError !== "" && (
+          <div flex_1 min_w={0} text_size={12} text_color={t.muted} truncate>
+            {nav.formError}
+          </div>
         )}
+      </h_flex>
       {renderAddProjectFormFooter(nav, clone ? "clone" : "create", t)}
     </v_flex>
   );

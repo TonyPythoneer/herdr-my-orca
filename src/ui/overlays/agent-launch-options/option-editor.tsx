@@ -75,25 +75,25 @@ export function saveOptionEditorButton(
   t: ThemeTokens,
   iconSizePx = 14,
 ): Element {
-  return IconButton({
-    id: `${
-      menu.settingsContext
-        ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
-        : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
-    }${id}`,
-    label: "Save",
-    icon: <svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />,
-    ...{
-      t: t as unknown as IconButtonTheme,
-      size: 22,
-      radius: 5,
-      color: t.accent_foreground,
-      bg: t.accent,
-      tooltip: "Save",
-      hover: false,
-      onActivate: (_e, cx) => menu.saveOptionEditor(id, cx),
-    },
-  });
+  return (
+    <IconButton
+      id={`${
+        menu.settingsContext
+          ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
+          : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
+      }${id}`}
+      label="Save"
+      icon={<svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />}
+      t={t as unknown as IconButtonTheme}
+      size={22}
+      radius={5}
+      color={t.accent_foreground}
+      bg={t.accent}
+      tooltip="Save"
+      hover={false}
+      onActivate={(_e, cx) => menu.saveOptionEditor(id, cx)}
+    />
+  );
 }
 
 export function optionEditorElements(
