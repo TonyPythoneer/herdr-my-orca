@@ -253,6 +253,9 @@ test("hiding the status-bar toggle keeps a painted slot that still carries the e
   assert.ok(bar.includes('["border_t",[1]]'));
   assert.deepEqual(
     world.runs.filter(([command]) => command === "layout.resize"),
-    [["layout.resize", { id: "bottom-floating-workspace", px: 12 }]],
+    [
+      ["layout.resize", { id: "bottom-floating-workspace", px: 12 }],
+      ["layout.resize", { id: "right-region", px: 166 }],
+    ],
   );
 });

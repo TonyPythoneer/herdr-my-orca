@@ -21,6 +21,7 @@ vi.mock("@/test/stubs/herdr.ts", async () =>
 const SLOT = "bottom-ports";
 const FIT_ID = `bottom-status-bar--segment-fit-${SLOT}`;
 const resizes = () => world.runs.filter(([command]) => command === "layout.resize");
+const slotResizes = () => resizes().filter(([, args]) => (args as { id?: string }).id === SLOT);
 
 const layoutWith = (hidden: string[]) => ({
   id: "root",
@@ -47,7 +48,7 @@ test.for([
     const onSize = handler("on_size_change", FIT_ID);
     for (const width of measured) onSize?.({ width, height: 24 } as never, {} as never);
     assert.deepEqual(
-      resizes(),
+      slotResizes(),
       expected.map((px) => ["layout.resize", { id: SLOT, px }]),
     );
   },
@@ -87,19 +88,31 @@ test.for([
   const fit = new FooterSegmentFit(slot);
   fit.render(null);
   fit.render(null);
-  assert.deepEqual(resizes(), [["layout.resize", { id: slot, px }]]);
+  assert.deepEqual(
+    resizes().filter(([, args]) => (args as { id?: string }).id === slot),
+    [["layout.resize", { id: slot, px }]],
+  );
   assert.ok(!world.runs.some(([command]) => command === "layout.hide"));
 });
 
-test("the bottom bar lays out the left region, the usage area, then the right region", () => {
-  const bar = (MAIN_LAYOUT.children as readonly { id: string; children?: { id: string }[] }[]).find(
-    (node) => node.id === "bottom-bar",
+test("the footer lays out the left region, the usage area, then the right region", () => {
+  const footer = (
+    MAIN_LAYOUT.children as readonly {
+      id: string;
+      children?: { id: string; children?: { id: string }[] }[];
+    }[]
+  ).find((node) => node.id === "footer");
+  assert.deepEqual(
+    footer?.children?.map((node) => node.id),
+    ["left-region", "right-region"],
   );
   assert.deepEqual(
-    bar?.children?.map((node) => node.id),
+    footer?.children?.find((node) => node.id === "left-region")?.children?.map((node) => node.id),
+    ["bottom-navigation", "bottom-status-bar"],
+  );
+  assert.deepEqual(
+    footer?.children?.find((node) => node.id === "right-region")?.children?.map((node) => node.id),
     [
-      "bottom-navigation",
-      "bottom-status-bar",
       "bottom-keep-awake",
       "bottom-resource-manager",
       "bottom-ports",

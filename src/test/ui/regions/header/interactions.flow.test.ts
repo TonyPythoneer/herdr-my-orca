@@ -306,7 +306,7 @@ function setup(o: Opts = {}): World {
         { id: "main-content", size: { px: 900 }, active: "terminal-page" },
         { id: "right-sidebar", size: { px: 350 } },
         { id: "right-sidebar-content", active: "right-sidebar-explorer" },
-        { id: "bottom-bar", size: { px: 24 } },
+        { id: "footer", size: { px: 24 } },
       ],
       ...o.layout,
     },

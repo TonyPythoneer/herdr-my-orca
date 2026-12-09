@@ -99,7 +99,7 @@ const LAYOUT = ({
     }),
     node("right-sidebar", { size: { px: 350 }, ...rightSidebar }),
     node("right-sidebar-content", { active: "right-sidebar-explorer" }),
-    node("bottom-bar", { size: { px: 24 }, ...status }),
+    node("footer", { size: { px: 24 }, ...status }),
   ],
 });
 type Tab = {

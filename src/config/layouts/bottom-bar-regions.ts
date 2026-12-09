@@ -62,4 +62,9 @@ export const BOTTOM_BAR__RIGHT_REGION: readonly BottomBarSlot[] = [
   },
 ];
 
+export const BOTTOM_BAR__RIGHT_REGION_PX = BOTTOM_BAR__RIGHT_REGION.reduce(
+  (sum, slot) => sum + slot.px,
+  0,
+);
+
 export const BOTTOM_BAR__RIGHT_EDGE_PADDING_PX = FOOTER_SEGMENTS__BAR_PADDING_X_PX;

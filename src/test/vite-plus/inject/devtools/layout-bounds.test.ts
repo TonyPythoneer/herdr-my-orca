@@ -34,7 +34,7 @@ test.each([
   {
     name: "bottom bar",
     layout: MAIN_LAYOUT,
-    target: "bottom-bar",
+    target: "footer",
     metrics: MAC,
     expected: { x: 0, y: 876, width: 1440, height: 24 },
   },
