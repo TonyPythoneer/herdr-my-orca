@@ -216,18 +216,6 @@ function activeTabBottomCurve(
   t: HeaderTheme,
   { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
 ): NativeElement {
-  const circle = (
-    <div
-      absolute
-      top={circleTopPx}
-      size={circleSizePx}
-      rounded_full
-      border={14}
-      border_color={t.background}
-    />
-  )
-    .when(side === "left", (el) => el.left(-28))
-    .when(side === "right", (el) => el.left(-14));
   return (
     <div
       id={`${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${side}-${tab.id}`}
@@ -235,15 +223,22 @@ function activeTabBottomCurve(
       h_full
       flex_none
       relative
-    />
-  )
-    .when(side === "left", (el) => el.ml(-14))
-    .when(side === "right", (el) => el.mr(-14))
-    .child(
+      ml={side === "left" ? -14 : undefined}
+      mr={side === "right" ? -14 : undefined}
+    >
       <div absolute bottom={0} size={curveSizePx} overflow_hidden>
-        {circle}
-      </div>,
-    );
+        <div
+          absolute
+          top={circleTopPx}
+          left={side === "left" ? -28 : -14}
+          size={circleSizePx}
+          rounded_full
+          border={14}
+          border_color={t.background}
+        />
+      </div>
+    </div>
+  );
 }
 
 export type TabTrackFrame = TabBarFrame;

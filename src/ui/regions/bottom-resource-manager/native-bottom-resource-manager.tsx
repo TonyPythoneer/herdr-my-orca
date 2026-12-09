@@ -210,17 +210,19 @@ export default class ResourceManagerButton {
 
   private renderActionConfirmation(): NativeElement {
     const copy = pendingAction ? actionCopy(pendingAction) : null;
-    return ResourceManagerActionConfirmDialog({
-      title: copy?.question ?? COPY.endAllQuestion,
-      body: copy?.warning ?? COPY.endAllWarning,
-      confirmLabel: copy?.confirm ?? COPY.endAll,
-      onConfirm: () => void this.confirmAction(),
-      onCancel: () => {
-        closeOverlay(overlayId());
-        pendingAction = null;
-      },
-      destructive: pendingAction === "restart-daemon",
-    });
+    return (
+      <ResourceManagerActionConfirmDialog
+        title={copy?.question ?? COPY.endAllQuestion}
+        body={copy?.warning ?? COPY.endAllWarning}
+        confirmLabel={copy?.confirm ?? COPY.endAll}
+        onConfirm={() => void this.confirmAction()}
+        onCancel={() => {
+          closeOverlay(overlayId());
+          pendingAction = null;
+        }}
+        destructive={pendingAction === "restart-daemon"}
+      />
+    );
   }
 
   private renderEndConfirmation(): NativeElement {

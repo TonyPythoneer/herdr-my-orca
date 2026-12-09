@@ -1055,7 +1055,7 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   opencode.menu.modelGroup = "paid";
   opencode.menu.groupOpen = true;
   assert.ok(opencode.menu.groupSelect(t));
-  assert.ok(opencode.menu.withGroupFilter(div(), t));
+  assert.ok(opencode.menu.groupFilterView(t));
   assert.equal(
     opencode.menu
       .shownModels()
@@ -1494,7 +1494,7 @@ it("sets the model group from its dropdown row and saves the choice", async () =
   assert.equal(menu.modelGroup, "paid");
   menu.groupOpen = true;
   harness.runtime.handlers.length = 0;
-  menu.withGroupFilter(div(), themeFixture());
+  menu.groupFilterView(themeFixture());
 
   handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}omlx`)(
     {},

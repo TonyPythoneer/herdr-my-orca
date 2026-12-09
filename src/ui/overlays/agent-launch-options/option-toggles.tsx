@@ -27,14 +27,6 @@ const toggleBorder = ({ on, enabled, t }: OptionToggleInput): Color => {
   return on ? t.accent : t.input;
 };
 
-const withToggleActivation = (
-  element: Element,
-  { enabled, onToggle }: OptionToggleInput,
-): Element =>
-  element
-    .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx)))
-    .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY));
-
 type FastModeSizes = { widthPx?: number; heightPx?: number; iconSizePx?: number };
 
 export function fastModeButton(
@@ -47,7 +39,7 @@ export function fastModeButton(
 ): Element {
   const { id, on, enabled, t } = input;
   const fg = on && enabled ? t.accent_foreground : t.foreground;
-  return withToggleActivation(
+  return (
     <h_flex
       id={id}
       w={widthPx}
@@ -59,10 +51,12 @@ export function fastModeButton(
       bg={on && enabled ? t.accent : t.raised}
       role="button"
       accessibility_label={`Fast: ${on ? "on" : "off"}`}
+      cursor_pointer={enabled}
+      on_click={enabled ? (_e, cx) => input.onToggle(cx) : undefined}
+      opacity={enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY}
     >
       <svg path={PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG} size={iconSizePx} text_color={fg} />
-    </h_flex>,
-    input,
+    </h_flex>
   );
 }
 
@@ -77,25 +71,25 @@ export function booleanOptionToggle(
       <div text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_LABEL_TEXT_SIZE_PX} text_color={t.dim}>
         {label}
       </div>
-      {withToggleActivation(
-        <h_flex
-          id={id}
-          role="switch"
-          accessibility_label={label}
-          h={heightPx}
-          px={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX}
-          rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
-          border_1
-          border_color={toggleBorder(input)}
-          bg={on && enabled ? t.accent : t.raised}
-          text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX}
-        >
-          <div flex_none text_color={on && enabled ? t.accent_foreground : t.foreground}>
-            {on ? "ON" : "OFF"}
-          </div>
-        </h_flex>,
-        input,
-      )}
+      <h_flex
+        id={id}
+        role="switch"
+        accessibility_label={label}
+        h={heightPx}
+        px={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX}
+        rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
+        border_1
+        border_color={toggleBorder(input)}
+        bg={on && enabled ? t.accent : t.raised}
+        text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX}
+        cursor_pointer={enabled}
+        on_click={enabled ? (_e, cx) => input.onToggle(cx) : undefined}
+        opacity={enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY}
+      >
+        <div flex_none text_color={on && enabled ? t.accent_foreground : t.foreground}>
+          {on ? "ON" : "OFF"}
+        </div>
+      </h_flex>
     </h_flex>
   );
 }

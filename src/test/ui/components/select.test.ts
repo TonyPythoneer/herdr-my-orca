@@ -75,7 +75,10 @@ describe("selection primitives", () => {
     const fixed = SelectionScrollArea({ id: "select-fixed", rows: rows, fixedHeight: true });
 
     expect(callsNamed(natural, "w_full")).toHaveLength(1);
-    expect(callsNamed(natural, "children")[0]?.[1]).toEqual([rows]);
+    const naturalRows = callsNamed(natural, "children")[0]?.[1][0] as object[];
+    expect(naturalRows).toHaveLength(rows.length);
+    expect(naturalRows[0]).toBe(rows[0]);
+    expect(naturalRows[1]).toBe(rows[1]);
     expect(callsNamed(natural, "on_scroll_wheel")).toHaveLength(0);
     expect(callsNamed(fixed, "h")[0]?.[1]).toEqual([175]);
     const fixedContent = callsNamed(fixed, "child")[0]?.[1][0];
@@ -118,11 +121,16 @@ describe("selection primitives", () => {
     const firstHandler = callsNamed(rows[0], "on_click")[0]?.[1][0];
     const secondHandler = callsNamed(rows[1], "on_click")[0]?.[1][0];
 
+    const rowContent = (row: object): object[] =>
+      callsNamed(row, "children").flatMap(([, args]) =>
+        Array.isArray(args[0]) ? args[0].filter(isObject) : [],
+      );
+
     expect(rows).toHaveLength(2);
     expect(callsNamed(rows[0], "id")[0]?.[1]).toEqual(["model--alpha"]);
     expect(callsNamed(rows[1], "id")[0]?.[1]).toEqual(["model--beta"]);
-    expect(callsNamed(rows[0], "child")).toHaveLength(1);
-    expect(callsNamed(rows[1], "child")).toHaveLength(2);
+    expect(rowContent(rows[0])).toHaveLength(1);
+    expect(rowContent(rows[1])).toHaveLength(2);
     expect(firstHandler).toEqual(expect.any(Function));
     expect(secondHandler).toEqual(expect.any(Function));
     expect(secondHandler).not.toBe(firstHandler);

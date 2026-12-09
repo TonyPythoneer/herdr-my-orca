@@ -29,14 +29,7 @@ import {
   FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
   FLOAT_WORKSPACE__WORKSPACE_LIST_ID,
 } from "@/config/definitions/ui-ids/float-workspace-ids";
-import {
-  div,
-  type ClickEvent,
-  type Color,
-  type Context,
-  type NativeElement,
-  type Task,
-} from "gpui-kit";
+import { type ClickEvent, type Color, type Context, type NativeElement, type Task } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
@@ -646,19 +639,21 @@ export default class FloatingWorkspace {
     const list = trackedAgents();
     const attention = !this.open && list.some((agent) => agent.status === "blocked");
     const trigger =
-      triggerInFloatingButton && !hidden
-        ? floatingWorkspaceToggle(this.open, attention, chords.toggle, {
-            onClick: () => {
-              setShared(SHARED_HIDDEN, false);
-              run(ACTION_TOGGLE);
-            },
-            onContextMenu: openFloatingWorkspaceMenu,
-            arrow: this.tooltipArrow,
-          })
-            .absolute()
-            .bottom(12)
-            .right(12)
-        : div();
+      triggerInFloatingButton && !hidden ? (
+        floatingWorkspaceToggle(this.open, attention, chords.toggle, {
+          onClick: () => {
+            setShared(SHARED_HIDDEN, false);
+            run(ACTION_TOGGLE);
+          },
+          onContextMenu: openFloatingWorkspaceMenu,
+          arrow: this.tooltipArrow,
+        })
+          .absolute()
+          .bottom(12)
+          .right(12)
+      ) : (
+        <div />
+      );
     if (!this.open) return trigger;
     const t = floatTheme(theme());
     const { width, height } = panelSize(window.viewport_size());

@@ -1,5 +1,4 @@
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { h_flex, Popover } from "gpui-base";
 import { props, setShared, shared, theme } from "herdr";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG,
@@ -320,16 +319,17 @@ export class StatsDialog {
   ): NativeElement {
     const current = menu === "range" ? this.range : this.provider;
     const open = this.menu === menu;
-    return Popover.new(popoverId)
-      .open(open)
-      .anchor(menu === "range" ? "top_right" : "top_left")
-      .on_open_change((next: boolean, cx: Context) => {
-        this.menu = next ? menu : null;
-        cx.notify();
-      })
-      .trigger(dropdownTrigger(triggerId, label, open, t))
-      .content(
-        dropdownMenu(
+    return (
+      <Popover
+        id={popoverId}
+        open={open}
+        anchor={menu === "range" ? "top_right" : "top_left"}
+        on_open_change={(next: boolean, cx: Context) => {
+          this.menu = next ? menu : null;
+          cx.notify();
+        }}
+        trigger={dropdownTrigger(triggerId, label, open, t)}
+        content={dropdownMenu(
           t,
           options.map(([value, text]) => (
             <div
@@ -346,8 +346,9 @@ export class StatsDialog {
               {text}
             </div>
           )),
-        ),
-      );
+        )}
+      />
+    );
   }
 
   private overview(summary: UsageSummary, t: StatsTheme): NativeElement {
@@ -619,33 +620,33 @@ function typesSection(
   );
 }
 
-const tableRow = (t: StatsTheme): NativeElement =>
-  h_flex().h(USAGE_STATS__ROW_HEIGHT_PX).items_center().border_b_1().border_color(t.border);
-
 type ModelTableSizes = {
   rankColumnWidthPx?: number;
   valueColumnWidthPx?: number;
   shareBarHeightPx?: number;
+  rowHeightPx?: number;
 };
 
 function modelHeader(
   t: StatsTheme,
-  { rankColumnWidthPx = 40, valueColumnWidthPx = 90 }: ModelTableSizes = {},
+  {
+    rankColumnWidthPx = 40,
+    valueColumnWidthPx = 90,
+    rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX,
+  }: ModelTableSizes = {},
 ): NativeElement {
-  return tableRow(t)
-    .text_color(t.muted)
-    .child(<div w={rankColumnWidthPx}>#</div>)
-    .child(<div flex_1>Model</div>)
-    .child(
+  return (
+    <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border} text_color={t.muted}>
+      <div w={rankColumnWidthPx}>#</div>
+      <div flex_1>Model</div>
       <div w={valueColumnWidthPx} flex justify_end>
         Share
-      </div>,
-    )
-    .child(
+      </div>
       <div w={valueColumnWidthPx} flex justify_end>
         Tokens
-      </div>,
-    );
+      </div>
+    </h_flex>
+  );
 }
 
 function modelRow(
@@ -661,14 +662,11 @@ function modelRow(
   }: ModelTableSizes & { t: StatsTheme },
 ): NativeElement {
   const barWidth = top > 0 ? (model.share / top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0;
-  return tableRow(t)
-    .h(USAGE_STATS__ROW_HEIGHT_PX + 8)
-    .child(
+  return (
+    <h_flex h={USAGE_STATS__ROW_HEIGHT_PX + 8} items_center border_b_1 border_color={t.border}>
       <div w={rankColumnWidthPx} text_color={t.muted}>
         {String(rank)}
-      </div>,
-    )
-    .child(
+      </div>
       <v_flex flex_1 min_w={0} gap={6}>
         <h_flex gap={10} items_center>
           {agentIcon(agents.get(model.agent), model.agent, t)}
@@ -680,18 +678,15 @@ function modelRow(
           rounded_full
           bg={providerColor(model.agent, t)}
         />
-      </v_flex>,
-    )
-    .child(
+      </v_flex>
       <div w={valueColumnWidthPx} flex justify_end>
         {formatShare(model.share)}
-      </div>,
-    )
-    .child(
+      </div>
       <div w={valueColumnWidthPx} flex justify_end>
         {formatCompactTokens(model.tokens)}
-      </div>,
-    );
+      </div>
+    </h_flex>
+  );
 }
 
 function modelTable(
@@ -723,6 +718,7 @@ function dayTable(
   agents: ReadonlyMap<string, UsageAgent>,
   unit: string,
   t: StatsTheme,
+  { rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const column = (child: string, columnWidthPx = 120): NativeElement => (
     <div w={columnWidthPx} flex justify_end>
@@ -731,19 +727,18 @@ function dayTable(
   );
   return (
     <v_flex>
-      {tableRow(t)
-        .text_color(t.muted)
-        .child(<div flex_1>{unit}</div>)
-        .children(summary.providers.map((p) => column(agents.get(p.agent)?.name ?? p.agent)))
-        .child(column("Total tokens"))}
-      {[...summary.buckets].reverse().map((bucket) =>
-        tableRow(t)
-          .child(<div flex_1>{bucket.label}</div>)
-          .children(
-            summary.providers.map((p) => column(formatCompactTokens(bucket.byAgent[p.agent] ?? 0))),
-          )
-          .child(column(formatCompactTokens(bucket.total))),
-      )}
+      <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border} text_color={t.muted}>
+        <div flex_1>{unit}</div>
+        {summary.providers.map((p) => column(agents.get(p.agent)?.name ?? p.agent))}
+        {column("Total tokens")}
+      </h_flex>
+      {[...summary.buckets].reverse().map((bucket) => (
+        <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border}>
+          <div flex_1>{bucket.label}</div>
+          {summary.providers.map((p) => column(formatCompactTokens(bucket.byAgent[p.agent] ?? 0)))}
+          {column(formatCompactTokens(bucket.total))}
+        </h_flex>
+      ))}
     </v_flex>
   );
 }

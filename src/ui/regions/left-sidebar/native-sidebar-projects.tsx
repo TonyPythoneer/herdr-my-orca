@@ -12,7 +12,6 @@ import {
 import {
   // Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
   View,
-  div,
   type AsyncContext,
   type Context,
   type Element,
@@ -20,7 +19,6 @@ import {
   type NativeElement,
   type Task,
 } from "gpui-kit";
-import { v_flex } from "gpui-base";
 import {
   spaces,
   machines,
@@ -1383,7 +1381,13 @@ class WorkspaceRow extends View {
   }
   render(): Element {
     const data = this.owner.retainedPending.get(this.key);
-    return data ? v_flex().w_full().flex_none().children(this.owner.rowElements(data)) : div();
+    return data ? (
+      <v_flex w_full flex_none>
+        {this.owner.rowElements(data)}
+      </v_flex>
+    ) : (
+      <div />
+    );
   }
 }
 

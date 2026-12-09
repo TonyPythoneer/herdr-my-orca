@@ -135,49 +135,44 @@ export const agentConfigViewParts = {
     );
   },
 
-  withGroupFilter(el: Element, t: ThemeTokens): Element {
-    const option = this.groupOption() as GroupOption;
-    return el
-      .child(
-        <h_flex mx={6} mb={2} h={LIST_ITEM.height} px={4} gap={8} items_center>
-          <div flex_1 text_size={11} text_color={t.muted}>
-            SHOW
-          </div>
-          {this.groupSelect(t)}
-        </h_flex>,
-      )
-      .when(this.groupOpen, (inner) =>
-        inner.child(
-          <v_flex mx={6} mb={2} py={2} rounded={6} border_1 border_color={t.border} bg={t.popover}>
-            {this.scrollArea(
-              this.settingsContext
-                ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID
-                : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID,
-              option.groups.map((g) =>
-                this.selectionListItem(
-                  `${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`,
-                  t,
-                  4,
-                )
-                  .on_click((_e, cx) => {
-                    this.modelGroup = g.id;
-                    this.groupOpen = false;
-                    this.persistModelGroupSelection();
-                    cx.notify();
-                  })
-                  .child(
-                    <div flex_1 text_size={12} text_color={t.foreground}>
-                      {g.label}
-                    </div>,
-                  )
-                  .when(this.modelGroup === g.id, (row) =>
-                    row.child(<div text_color={t.accent}>✓</div>),
-                  ),
-              ),
-            )}
-          </v_flex>,
-        ),
-      );
+  groupFilterView(t: ThemeTokens): (Element | null)[] | null {
+    const option = this.groupOption() as GroupOption | undefined;
+    if (!option) return null;
+    return [
+      <h_flex mx={6} mb={2} h={LIST_ITEM.height} px={4} gap={8} items_center>
+        <div flex_1 text_size={11} text_color={t.muted}>
+          SHOW
+        </div>
+        {this.groupSelect(t)}
+      </h_flex>,
+      this.groupOpen ? (
+        <v_flex mx={6} mb={2} py={2} rounded={6} border_1 border_color={t.border} bg={t.popover}>
+          {this.scrollArea(
+            this.settingsContext
+              ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID
+              : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID,
+            option.groups.map((g) => (
+              <SelectionListItem
+                id={`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`}
+                t={t}
+                horizontalMargin={4}
+                on_click={(_e, cx) => {
+                  this.modelGroup = g.id;
+                  this.groupOpen = false;
+                  this.persistModelGroupSelection();
+                  cx.notify();
+                }}
+              >
+                <div flex_1 text_size={12} text_color={t.foreground}>
+                  {g.label}
+                </div>
+                {this.modelGroup === g.id && <div text_color={t.accent}>✓</div>}
+              </SelectionListItem>
+            )),
+          )}
+        </v_flex>
+      ) : null,
+    ];
   },
 
   modelList(t: ThemeTokens): Element {
@@ -303,22 +298,23 @@ export const agentConfigViewParts = {
               hoverCardIds("source", option.id, this.settingsContext !== undefined),
               `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`,
               option.label,
-              this.selectionListItem(
-                `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`,
-                t,
-                0,
-              )
-                .w_full()
-                .pl(8)
-                .pr(2)
-                .gap(4)
-                .justify_start()
-                .accessibility_label(option.label)
-                .when(!enabled, (el) => el.opacity(0.5))
-                .when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx)))
-                .child(option.icon)
-                .child(<div flex_1 />)
-                .child(selectionMark(this.providerId === option.id, t)),
+              <SelectionListItem
+                id={`${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`}
+                t={t}
+                horizontalMargin={0}
+                wFull
+                pl={8}
+                pr={2}
+                gap={4}
+                justifyStart
+                accessibilityLabel={option.label}
+                opacity={enabled ? undefined : 0.5}
+                on_click={enabled ? (_e, cx) => this.setProvider(option.id, cx) : undefined}
+              >
+                {option.icon}
+                <div flex_1 />
+                {selectionMark(this.providerId === option.id, t)}
+              </SelectionListItem>,
               true,
             ),
           ),
@@ -368,34 +364,35 @@ export const agentConfigViewParts = {
   effortList(t: ThemeTokens): Element {
     return this.scrollArea(
       this.settingsContext ? AGENT_SETTINGS__EFFORT_LIST_ID : AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID,
-      (this.current()?.efforts ?? []).map((e) =>
-        this.selectionListItem(
-          `${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`,
-          t,
-        )
-          .on_click((_e, cx) => {
+      (this.current()?.efforts ?? []).map((e) => (
+        <SelectionListItem
+          id={`${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`}
+          t={t}
+          on_click={(_e, cx) => {
             this.effort = e;
             this.open = null;
             this.persistModelSelectionAndVisibility();
             cx.notify();
-          })
-          .child(<div flex_1>{EFFORT_LABEL[e] ?? e}</div>)
-          .child(selectionMark(this.effort === e, t)),
-      ),
+          }}
+        >
+          <div flex_1>{EFFORT_LABEL[e] ?? e}</div>
+          {selectionMark(this.effort === e, t)}
+        </SelectionListItem>
+      )),
       true,
     );
   },
 
   selectionListItem(id: string, t: ThemeTokens, horizontalMargin?: number): Element {
-    return SelectionListItem({ id: id, t: t, horizontalMargin: horizontalMargin });
+    return <SelectionListItem id={id} t={t} horizontalMargin={horizontalMargin} />;
   },
 
   scrollArea(id: string, rows: Element[], fixedHeight = false): Element {
-    return SelectionScrollArea({ id: id, rows: rows, fixedHeight: fixedHeight });
+    return <SelectionScrollArea id={id} rows={rows} fixedHeight={fixedHeight} />;
   },
 
   selectTrigger(options: SelectTriggerOptions): Element {
-    return SelectTrigger(options);
+    return <SelectTrigger {...options} />;
   },
 
   selectTriggerId(id: string): string {
@@ -418,7 +415,7 @@ export const agentConfigViewParts = {
     onPick: (name: string, cx: Context) => void,
     t: ThemeTokens,
   ): Element {
-    return SelectList({ listId, options, current, onPick, t });
+    return <SelectList listId={listId} options={options} current={current} onPick={onPick} t={t} />;
   },
 
   renderOptionField(id: string, t: ThemeTokens): Element | null {
@@ -580,14 +577,14 @@ export const agentConfigViewParts = {
           `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX}${id}`,
           option.items!.map((item) => {
             const checked = on.has(item.id);
-            return this.selectionListItem(
-              `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`,
-              t,
-              0,
-            )
-              .flex_shrink(0)
-              .on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx))
-              .child(
+            return (
+              <SelectionListItem
+                id={`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`}
+                t={t}
+                horizontalMargin={0}
+                flex_none
+                on_click={(_e, cx) => this.toggleCheckboxOption(id, item.id, cx)}
+              >
                 <div
                   size={14}
                   flex_none
@@ -601,9 +598,10 @@ export const agentConfigViewParts = {
                   text_color={t.accent}
                 >
                   {checked ? "✓" : ""}
-                </div>,
-              )
-              .child(item.label ?? item.id);
+                </div>
+                {item.label ?? item.id}
+              </SelectionListItem>
+            );
           }),
         )}
       </v_flex>

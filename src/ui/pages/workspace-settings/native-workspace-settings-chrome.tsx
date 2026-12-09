@@ -42,7 +42,7 @@ import {
   WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/sidebar-animation";
-import { div, svg, type Color, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import type { Color, MouseButtonEvent, NativeElement } from "gpui-kit";
 import { layout, shared, theme } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { IconButton } from "@/ui/components/icon-button";
@@ -195,21 +195,26 @@ function badge(
   );
 }
 
-export function optionsButton(t: NavTheme): NativeElement {
+export function optionsButton(
+  t: NavTheme,
+  { iconSizePx = WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   const filters = activeFilterCount(readOptions());
   const summary = filters
     ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)})`
     : WORKSPACE_OPTIONS_LABEL;
-  return IconButton({
-    id: WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID,
-    label: filters
-      ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)`
-      : WORKSPACE_OPTIONS_LABEL,
-    icon: svg(ICON.slidersHorizontal).size(WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX).flex_none(),
-    ...{
-      t,
-      tooltip: summary,
-      onActivate: () =>
+  return (
+    <IconButton
+      id={WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID}
+      label={
+        filters
+          ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)`
+          : WORKSPACE_OPTIONS_LABEL
+      }
+      icon={<svg path={ICON.slidersHorizontal} size={iconSizePx} flex_none />}
+      t={t}
+      tooltip={summary}
+      onActivate={() =>
         openOverlay({
           mod: SELF_MOD,
           kind: "popup",
@@ -217,23 +222,27 @@ export function optionsButton(t: NavTheme): NativeElement {
           height: WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX,
           at: "pointer",
           props: { navMenu: WORKSPACE_OPTIONS_MENU },
-        }),
-    },
-  })
-    .relative()
-    .when(filters > 0, (el) => el.child(badge(t, filters)));
+        })
+      }
+    >
+      {filters > 0 ? badge(t, filters) : null}
+    </IconButton>
+  ).relative();
 }
 
-export function addProjectButton(t: NavTheme): NativeElement {
+export function addProjectButton(
+  t: NavTheme,
+  { iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX }: { iconSizePx?: number } = {},
+): NativeElement {
   let anchor: MouseButtonEvent["bounds"];
-  return IconButton({
-    id: WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
-    label: "Add project",
-    icon: svg(ICON.folderPlus).size(WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX),
-    ...{
-      t,
-      tooltip: "Add project",
-      onActivate: () =>
+  return (
+    <IconButton
+      id={WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID}
+      label="Add project"
+      icon={<svg path={ICON.folderPlus} size={iconSizePx} />}
+      t={t}
+      tooltip="Add project"
+      onActivate={() =>
         openOverlay({
           mod: SELF_MOD,
           kind: "popup",
@@ -241,9 +250,10 @@ export function addProjectButton(t: NavTheme): NativeElement {
           height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
           at: anchor ? { x: anchor.x, y: anchor.y + anchor.height + 4 } : "pointer",
           props: { addProjectMenu: true },
-        }),
-    },
-  }).on_mouse_down("left", (e) => {
+        })
+      }
+    />
+  ).on_mouse_down("left", (e) => {
     anchor = e.bounds;
   });
 }
@@ -253,28 +263,34 @@ export function groupToggleItem(
   label: string,
   o: Options,
   t: NavTheme,
+  {
+    itemHeightPx = WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX,
+  }: { itemHeightPx?: number } = {},
 ): NativeElement {
-  return div()
-    .id(`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${value}`)
-    .flex_1()
-    .h(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX)
-    .flex()
-    .items_center()
-    .justify_center()
-    .px(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX)
-    .text_size(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX)
-    .cursor_pointer()
-    .when(o.groupBy === value, (el) =>
-      el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground),
-    )
-    .when(o.groupBy !== value, (el) =>
-      el.text_color(t.muted).hover((s) => s.text_color(t.foreground)),
-    )
-    .on_click((_e, clickCx) => {
-      writeOptions({ groupBy: value });
-      clickCx.notify();
-    })
-    .child(label);
+  const selected = o.groupBy === value;
+  return (
+    <div
+      id={`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${value}`}
+      flex_1
+      h={itemHeightPx}
+      flex
+      items_center
+      justify_center
+      px={WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX}
+      text_size={WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX}
+      cursor_pointer
+      bg={selected ? COLOR.groupSelectedBg : undefined}
+      font_semibold={selected}
+      text_color={selected ? t.foreground : t.muted}
+      hover={selected ? undefined : (s) => s.text_color(t.foreground)}
+      on_click={(_e, clickCx) => {
+        writeOptions({ groupBy: value });
+        clickCx.notify();
+      }}
+    >
+      {label}
+    </div>
+  );
 }
 
 export function staticRow(

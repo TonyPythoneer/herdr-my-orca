@@ -101,7 +101,7 @@ test.for([
       },
     ),
   );
-  const row = (calls(node(arg(card, "content")), "children")[0][0] as Rec[])[0];
+  const row = calls(node(arg(card, "content")), "child")[0][0] as Rec;
   const [text, caps] = calls(row, "child").map(([el]) => node(el));
   const label = (calls(text, "children")[0][0] as Rec[])[0];
   assert.deepEqual(calls(label, "child"), [["Show Floating Workspace"]]);

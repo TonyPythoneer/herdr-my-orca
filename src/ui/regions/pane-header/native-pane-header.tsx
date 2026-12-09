@@ -11,9 +11,7 @@ import {
   PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX,
 } from "@/config/definitions/ui-ids/pane-header-ids";
-import { h_flex } from "gpui-base";
 import {
-  div,
   type AbsoluteLength,
   type AsyncContext,
   type ClickEvent,
@@ -458,30 +456,39 @@ export default class Pane {
 
   dragHandle(p: PaneInfo, paneCount: number): NativeElement {
     const pane = p.pane;
-    return div()
-      .flex_1()
-      .h_full()
-      .flex()
-      .items_center()
-      .justify_center()
-      .cursor_grab()
-      .active((s) => s.cursor_grabbing())
-      .on_mouse_down(MOUSE.left, (e, downCx) => {
-        this.drag.start(e.position, pane, p.terminal, downCx);
-      })
-      .on_mouse_up(MOUSE.left, (e, upCx) => {
-        if (this.drag.isDragging) {
-          upCx.stop_propagation();
-          this.endPaneDrag(e.position, pane, p.terminal, upCx);
-        } else {
-          this.drag.abandon();
-        }
-      })
-      .on_mouse_down(MOUSE.right, (_e, downCx) => {
-        downCx.stop_propagation();
-        this.openPaneMenu(pane, p.terminal);
-      })
-      .when(this.isHovered && paneCount > 1, (el) => el.child(this.gripDots()));
+    return (
+      <div
+        flex_1
+        h_full
+        flex
+        items_center
+        justify_center
+        cursor_grab
+        active={(s) => s.cursor_grabbing()}
+        on_mouse_down={[
+          MOUSE.left,
+          (e, downCx) => {
+            this.drag.start(e.position, pane, p.terminal, downCx);
+          },
+        ]}
+        on_mouse_up={[
+          MOUSE.left,
+          (e, upCx) => {
+            if (this.drag.isDragging) {
+              upCx.stop_propagation();
+              this.endPaneDrag(e.position, pane, p.terminal, upCx);
+            } else {
+              this.drag.abandon();
+            }
+          },
+        ]}
+      >
+        {this.isHovered && paneCount > 1 ? this.gripDots() : null}
+      </div>
+    ).on_mouse_down(MOUSE.right, (_e, downCx) => {
+      downCx.stop_propagation();
+      this.openPaneMenu(pane, p.terminal);
+    });
   }
 
   commandButton(p: PaneInfo, isFocused: boolean): NativeElement {
@@ -518,50 +525,41 @@ export default class Pane {
 
   actionCluster(p: PaneInfo, isFocused: boolean, paneCount: number): NativeElement {
     const pane = p.pane;
-    return h_flex()
-      .items_center()
-      .gap(PANE_HEADER__ACTION_CLUSTER_GAP_PX)
-      .when(!isFocused, (el) =>
-        el
-          .opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY)
-          .hover((s) => s.opacity(PANE_HEADER__ACTION_ACTIVE_OPACITY)),
-      )
-      .when(agentGroupMembers(this.agentGroup).length > 0, (el) =>
-        el.child(this.agentGroupChipFor(pane)),
-      )
-      .child(this.commandButton(p, isFocused))
-      .child(
-        this.button(
+    return (
+      <h_flex
+        items_center
+        gap={PANE_HEADER__ACTION_CLUSTER_GAP_PX}
+        opacity={isFocused ? undefined : PANE_HEADER__ACTION_INACTIVE_OPACITY}
+        hover={isFocused ? undefined : (s) => s.opacity(PANE_HEADER__ACTION_ACTIVE_OPACITY)}
+      >
+        {agentGroupMembers(this.agentGroup).length > 0 ? this.agentGroupChipFor(pane) : null}
+        {this.commandButton(p, isFocused)}
+        {this.button(
           `${PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX}${pane}`,
           "Pane actions",
           "ellipsis",
           () => this.openPaneMenu(pane, p.terminal),
-        ),
-      )
-      .child(
-        this.button(
+        )}
+        {this.button(
           `${PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX}${pane}`,
           SPLIT_RIGHT_LABEL,
           "square-split-vertical",
           () => splitPane(pane, "right"),
-        ),
-      )
-      .child(
-        this.button(
+        )}
+        {this.button(
           `${PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX}${pane}`,
           "Split terminal down",
           "split-down",
           () => splitPane(pane, "down"),
-        ),
-      )
-      .child(
-        this.closeButton(p, paneCount, {
+        )}
+        {this.closeButton(p, paneCount, {
           id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX}${pane}`,
           size: PANE_HEADER__CLOSE_BUTTON_SIZE_PX,
           radius: PANE_HEADER__CLOSE_BUTTON_RADIUS_PX,
           icon: PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX,
-        }),
-      );
+        })}
+      </h_flex>
+    );
   }
 }
 

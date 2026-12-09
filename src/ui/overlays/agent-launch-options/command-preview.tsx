@@ -22,23 +22,25 @@ export function copyLaunchCommandButton(
   t: CommandPreviewTheme,
   { command, copy, isSettingsSurface, isPreviewCurrent }: LaunchCommandPreviewInput,
 ): Element {
-  return DialogButton({
-    id: isSettingsSurface
-      ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
-      : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
-    label: "Copy",
-    ...{
-      t: { foreground: t.foreground },
-      name: "Copy command",
-      h: 24,
-      px: 8,
-      rounded: 6,
-      hoverBg: t.hover,
-      onActivate: (_e, eventCx) => {
+  return (
+    <DialogButton
+      id={
+        isSettingsSurface
+          ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
+          : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID
+      }
+      label="Copy"
+      t={{ foreground: t.foreground }}
+      name="Copy command"
+      h={24}
+      px={8}
+      rounded={6}
+      hoverBg={t.hover}
+      onActivate={(_e, eventCx) => {
         if (isPreviewCurrent()) copy(command as string, eventCx);
-      },
-    },
-  });
+      }}
+    />
+  );
 }
 
 export function launchCommandPreview(

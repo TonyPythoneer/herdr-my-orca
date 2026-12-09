@@ -213,6 +213,27 @@ const jsxAttr = (body: string, name: string): string[] =>
     .filter(Boolean);
 const jsxText = (body: string): string[] =>
   [...body.matchAll(/>([^<{]+)</g)].map((match) => match[1].trim()).filter(Boolean);
+const SHARED_CONTROL_TAGS = new RegExp(`<\\s*(?:${SHARED_CONTROLS.join("|")})\\b`, "g");
+function jsxOpeningTagAt(body: string, start: number): string {
+  let depth = 0;
+  let quote = "";
+  for (let at = start; at < body.length; at++) {
+    const char = body[at];
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") quote = char;
+    else if (char === "{") depth++;
+    else if (char === "}") depth--;
+    else if (char === ">" && depth === 0) return body.slice(start, at + 1);
+  }
+  return body.slice(start);
+}
+const sharedControlAttr = (body: string, name: string): string[] =>
+  [...body.matchAll(SHARED_CONTROL_TAGS)].flatMap((match) =>
+    jsxAttr(jsxOpeningTagAt(body, match.index ?? 0), name),
+  );
 const iconButtonTooltips = (body: string): string[] =>
   [...body.matchAll(ICON_TOOLTIP)].map((m) => m[2].trim()).filter((text) => !text.includes("${"));
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
@@ -351,6 +372,7 @@ function component(parts: ComponentParts): Component {
     labels: unique([
       ...attr(body, "accessibility_label"),
       ...jsxAttr(body, "accessibility_label"),
+      ...sharedControlAttr(body, "label"),
       ...iconButtonLabels(body),
     ]),
     labelFor: controlLabelFor(body),

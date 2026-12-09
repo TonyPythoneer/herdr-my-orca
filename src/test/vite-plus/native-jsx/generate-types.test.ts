@@ -142,7 +142,7 @@ describe("generateNativeJsxTypes tags", () => {
     },
     {
       name: "referenced host types are imported",
-      line: 'import type { Length, NativeElement } from "gpui-kit";',
+      line: 'import type { Entity, Length, NativeElement } from "gpui-kit";',
     },
   ])("$name", ({ line }) => {
     expect(output.split("\n")).toContain(line);

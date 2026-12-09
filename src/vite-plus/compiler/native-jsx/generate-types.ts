@@ -332,7 +332,7 @@ export function generateNativeJsxTypes(
       imports.set(source, (imports.get(source) ?? new Set()).add(name));
     }
   }
-  imports.set("gpui-kit", (imports.get("gpui-kit") ?? new Set()).add(ROOT_ELEMENT));
+  imports.set("gpui-kit", (imports.get("gpui-kit") ?? new Set()).add(ROOT_ELEMENT).add("Entity"));
   return renderFile(withoutDuplicateNames(imports), propsInterfaces, tagTypes);
 }
 
@@ -373,6 +373,7 @@ function renderFile(
     "",
     "export type NativeChild =",
     `  | ${ROOT_ELEMENT}`,
+    "  | Entity",
     "  | string",
     "  | number",
     "  | boolean",

@@ -1,5 +1,4 @@
-import { div, type NativeElement } from "gpui-kit";
-import { HoverCard } from "gpui-base";
+import type { NativeElement } from "gpui-kit";
 import { appHome, setShared, shared, theme } from "herdr";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import {
@@ -322,12 +321,16 @@ function usageEmptyTrigger(
 }
 
 export function usageEmptyStateCard(): NativeElement {
-  if (emptyStateDismissed || shared(USAGE_EMPTY_DISMISSED_KEY) === true) return div();
+  if (emptyStateDismissed || shared(USAGE_EMPTY_DISMISSED_KEY) === true) return <div />;
   const t = theme();
-  return HoverCard.new(`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`)
-    .anchor("bottom_left")
-    .open_delay(150)
-    .close_delay(80)
-    .trigger(usageEmptyTrigger(t))
-    .content(usageEmptyContent(t).mb(8));
+  return (
+    <HoverCard
+      id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`}
+      anchor="bottom_left"
+      open_delay={150}
+      close_delay={80}
+      trigger={usageEmptyTrigger(t)}
+      content={usageEmptyContent(t).mb(8)}
+    />
+  );
 }

@@ -1,5 +1,5 @@
-import { Button, h_flex, Scrollbar, type ColorTokens, type ScrollHandle } from "gpui-base";
-import { div, type Context, type NativeElement } from "gpui-kit";
+import { Scrollbar, type ColorTokens, type ScrollHandle } from "gpui-base";
+import type { Context, NativeElement } from "gpui-kit";
 import { FREEBUFF__ICON_PATH, FREEBUFF__TERMINAL_LABEL } from "@/config/definitions/freebuff";
 import { AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import { formatArgv } from "@/stores/agent/state";
@@ -23,30 +23,34 @@ export function agentButton(
   onActivate: (event: unknown, cx: Context) => void,
   options: AgentButtonOptions = {},
 ) {
-  return Button.new(id)
-    .disabled(Boolean(options.disabled))
-    .h(options.height ?? 28)
-    .px(options.px ?? 10)
-    .gap(6)
-    .flex_none()
-    .items_center()
-    .justify_center()
-    .rounded(6)
-    .border_1()
-    .border_color(options.primary ? t.accent : t.border)
-    .bg(options.primary ? t.solid : "#00000000")
-    .text_size(options.size ?? 12)
-    .font_medium()
-    .text_color(options.primary ? t.solid_foreground : (options.color ?? t.foreground))
-    .when(!options.disabled, (el) =>
-      el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover)),
-    )
-    .when(options.disabled, (el) => el.opacity(0.45))
-    .role("button")
-    .accessibility_label(label)
-    .tooltip(label)
-    .when(!options.disabled, (el) => el.on_click((event, cx) => onActivate(event, cx)))
-    .child(label);
+  return (
+    <Button
+      id={id}
+      disabled={Boolean(options.disabled)}
+      h={options.height ?? 28}
+      px={options.px ?? 10}
+      gap={6}
+      flex_none
+      items_center
+      justify_center
+      rounded={6}
+      border_1
+      border_color={options.primary ? t.accent : t.border}
+      bg={options.primary ? t.solid : "#00000000"}
+      text_size={options.size ?? 12}
+      font_medium
+      text_color={options.primary ? t.solid_foreground : (options.color ?? t.foreground)}
+      cursor_pointer={!options.disabled}
+      hover={options.disabled ? undefined : (s) => s.bg(options.primary ? t.solid : t.hover)}
+      opacity={options.disabled ? 0.45 : undefined}
+      role="button"
+      accessibility_label={label}
+      tooltip={label}
+      on_click={options.disabled ? undefined : (event, cx) => onActivate(event, cx)}
+    >
+      {label}
+    </Button>
+  );
 }
 
 type AgentCatalogProps = {
@@ -140,29 +144,32 @@ export function agentCommandLine(
 ): NativeElement {
   const mono = monoFont();
   const effective = formatArgv(row.run);
-  const commandText = () =>
-    div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted);
-  if (!row.customized || !row.defaultCmd)
-    return commandText()
-      .when(quiet, (el) => el.opacity(0.45))
-      .child(effective);
-  const effectiveCommandText = commandText().child(effective);
-  return h_flex()
-    .min_w(0)
-    .gap(6)
-    .when(quiet, (el) => el.opacity(0.45))
-    .child(
-      div()
-        .flex_none()
-        .font_family(mono)
-        .text_size(11)
-        .text_color(t.dim)
-        .line_through()
-        .child(formatArgv(row.defaultCmd)),
-    )
-    .when(row.override, (el) =>
-      el
-        .child(div().flex_none().text_size(11).text_color(t.dim).child("→"))
-        .child(effectiveCommandText),
-    );
+  const commandText = (text: string) => (
+    <div
+      min_w={0}
+      truncate
+      font_family={mono}
+      text_size={11}
+      text_color={t.muted}
+      opacity={quiet ? 0.45 : undefined}
+    >
+      {text}
+    </div>
+  );
+  if (!row.customized || !row.defaultCmd) return commandText(effective);
+  return (
+    <h_flex min_w={0} gap={6} opacity={quiet ? 0.45 : undefined}>
+      <div flex_none font_family={mono} text_size={11} text_color={t.dim} line_through>
+        {formatArgv(row.defaultCmd)}
+      </div>
+      {row.override && (
+        <>
+          <div flex_none text_size={11} text_color={t.dim}>
+            →
+          </div>
+          {commandText(effective)}
+        </>
+      )}
+    </h_flex>
+  );
 }

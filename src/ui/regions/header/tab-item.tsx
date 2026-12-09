@@ -161,49 +161,65 @@ function ActiveTabBottomCurve(
   flare: number,
   { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
 ): NativeElement {
-  const circle = (
+  const circleLeft = side === "left" ? -28 : -14;
+  const curveLeft = side === "left" ? -14 : undefined;
+  const curveRight = side === "right" ? -14 : undefined;
+  return (
     <div
       absolute
-      top={circleTopPx}
-      size={circleSizePx}
-      rounded_full
-      border={14}
-      border_color={t.background}
-    />
-  )
-    .when(side === "left", (el) => el.left(-28))
-    .when(side === "right", (el) => el.left(-14));
-  return (<div absolute bottom={0} size={curveSizePx} overflow_hidden />)
-    .when(side === "left", (el) => el.left(-14).opacity(flare))
-    .when(side === "right", (el) => el.right(-14))
-    .child(circle);
+      bottom={0}
+      size={curveSizePx}
+      overflow_hidden
+      left={curveLeft}
+      right={curveRight}
+      opacity={side === "left" ? flare : undefined}
+    >
+      <div
+        absolute
+        top={circleTopPx}
+        left={circleLeft}
+        size={circleSizePx}
+        rounded_full
+        border={14}
+        border_color={t.background}
+      />
+    </div>
+  );
 }
 
-function tabSurface(
-  view: Tabs,
-  { t, gapToCard, flushable }: TabBarFrame,
-  { tab, index, sticky }: TabItem,
-  { hoverLayerOffsetPx = TAB_BAR__HOVER_LAYER_OFFSET_PX }: { hoverLayerOffsetPx?: number } = {},
+function activeTabLayer(
+  tab: TabInfo,
+  t: HeaderTheme,
+  sticky: boolean,
+  { flush, gapToCard, flare }: { flush: boolean; gapToCard: number; flare: number },
 ): NativeElement {
-  const flush = flushable(tab, index);
-  const flare = flush ? Math.min(1, gapToCard / 14) : 1;
-  const fade = { duration: TAB_BAR__HOVER_FADE_MS, easing: "ease-out" as const };
-  const activeLayer = (
+  return (
     <div
       id={`${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`}
       absolute
       top={0}
       bottom={0}
       right={0}
+      left={flush && gapToCard <= 0 ? -2 : 0}
+      opacity={tab.active ? 1 : 0}
       rounded_t={14}
       bg={t.background}
-    />
-  )
-    .left(flush && gapToCard <= 0 ? -2 : 0)
-    .opacity(tab.active ? 1 : 0)
-    .child(ActiveTabBottomCurve("left", t, flare))
-    .child(ActiveTabBottomCurve("right", t, flare));
-  const hoverLayer = (
+    >
+      {ActiveTabBottomCurve("left", t, flare)}
+      {ActiveTabBottomCurve("right", t, flare)}
+    </div>
+  );
+}
+
+function hoverTabLayer(
+  view: Tabs,
+  tab: TabInfo,
+  t: HeaderTheme,
+  sticky: boolean,
+  { hoverLayerOffsetPx = TAB_BAR__HOVER_LAYER_OFFSET_PX }: { hoverLayerOffsetPx?: number } = {},
+): NativeElement {
+  const fade = { duration: TAB_BAR__HOVER_FADE_MS, easing: "ease-out" as const };
+  return (
     <div
       id={`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`}
       absolute
@@ -211,12 +227,23 @@ function tabSurface(
       bottom={hoverLayerOffsetPx}
       left={0}
       right={0}
+      opacity={!tab.active && view.hoveredTabId === tab.id ? 1 : 0}
+      transition={["opacity", fade]}
       rounded={TAB_BAR__HOVER_LAYER_RADIUS_PX}
       bg={tint(t.foreground, 0.08)}
     />
-  )
-    .opacity(!tab.active && view.hoveredTabId === tab.id ? 1 : 0)
-    .transition("opacity", fade);
+  );
+}
+
+function tabSurface(
+  view: Tabs,
+  { t, gapToCard, flushable }: TabBarFrame,
+  { tab, index, sticky }: TabItem,
+  hoverLayer: NativeElement,
+): NativeElement {
+  const flush = flushable(tab, index);
+  const flare = flush ? Math.min(1, gapToCard / 14) : 1;
+  const activeLayer = activeTabLayer(tab, t, sticky, { flush, gapToCard, flare });
   return (
     <h_flex
       w_full
@@ -227,12 +254,13 @@ function tabSurface(
       relative
       items_center
       text_size={TAB_BAR__TAB_TEXT_SIZE_PX}
-    />
-  )
-    .child(hoverLayer)
-    .child(activeLayer)
-    .text_color(tab.active ? t.foreground : t.muted)
-    .when(!tab.active, (el) => el.hover((s) => s.text_color(t.foreground)));
+      text_color={tab.active ? t.foreground : t.muted}
+      hover={tab.active ? undefined : (s) => s.text_color(t.foreground)}
+    >
+      {hoverLayer}
+      {activeLayer}
+    </h_flex>
+  );
 }
 
 function tabPressEvents(
@@ -283,9 +311,17 @@ function dropLine(
   index: number,
   { lineWidthPx = TAB_BAR__DROP_LINE_WIDTH_PX }: { lineWidthPx?: number } = {},
 ): NativeElement {
-  return (<div absolute top={0} bottom={0} w={lineWidthPx} bg="#3b82f6" />)
-    .when(view.dropTargetSide === "left", (line) => line.left(0))
-    .when(view.dropTargetSide === "right", (line) => line.right(0));
+  return (
+    <div
+      absolute
+      top={0}
+      bottom={0}
+      w={lineWidthPx}
+      left={view.dropTargetSide === "left" ? 0 : undefined}
+      right={view.dropTargetSide === "right" ? 0 : undefined}
+      bg="#3b82f6"
+    />
+  );
 }
 
 function tabEvents(
@@ -498,16 +534,26 @@ function divider(
   );
 }
 
-type TabRootSizes = { minWidthPx?: number; maxWidthPx?: number };
+type TabRootOptions = {
+  sticky: boolean;
+  tabId: string;
+  mode: TabMode;
+  onMeasure: (size: { width: number }, cx: Context) => void;
+  children: NativeElement[];
+  minWidthPx?: number;
+  maxWidthPx?: number;
+};
 
-function tabRootElement(
-  sticky: boolean,
-  tabId: string,
-  {
-    minWidthPx = TAB_BAR__TAB_MIN_WIDTH_PX,
-    maxWidthPx = TAB_BAR__TAB_MAX_WIDTH_PX,
-  }: TabRootSizes = {},
-): NativeElement {
+function tabRootElement({
+  sticky,
+  tabId,
+  mode,
+  onMeasure,
+  children,
+  minWidthPx = TAB_BAR__TAB_MIN_WIDTH_PX,
+  maxWidthPx = TAB_BAR__TAB_MAX_WIDTH_PX,
+}: TabRootOptions): NativeElement {
+  const overlay = mode.overlay;
   return (
     <h_flex
       id={`${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tabId}`}
@@ -518,7 +564,15 @@ function tabRootElement(
       flex_none
       min_w={minWidthPx}
       max_w={maxWidthPx}
-    />
+      on_size_change={overlay === undefined ? onMeasure : undefined}
+      absolute={overlay !== undefined}
+      top={overlay !== undefined ? 0 : undefined}
+      left={overlay?.visualLeft}
+      w={overlay?.width}
+      opacity={mode.hidden ? 0 : undefined}
+    >
+      {children}
+    </h_flex>
   );
 }
 
@@ -537,20 +591,18 @@ export function renderTabItem(
   const sticky = Boolean(mode.overlay);
   const identity = tabAgentIcon(unofficial?.key ?? pane?.app, program, t);
   const item: TabItem = { tab, index, pane, sticky, identity, label };
-  const surface = tabSurface(view, tabBar, item);
+  const surface = tabSurface(view, tabBar, item, hoverTabLayer(view, tab, t, sticky));
   const interactive = tabEvents(surface, view, tabBar, item);
   const tabRoot = tabContent(interactive, view, t, item);
-  return tabRootElement(sticky, tab.id)
-    .when(!mode.overlay, (el) =>
-      el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx)),
-    )
-    .when(mode.overlay !== undefined, (el) =>
-      mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el,
-    )
-    .when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) =>
-      el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
-    )
-    .when(Boolean(mode.hidden), (el) => el.opacity(0))
-    .child(tabRoot)
-    .when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
+  const dividerChild = showsDivider(view, shown, tab, index, mode) ? divider(t) : null;
+  const overlay = mode.overlay;
+  return tabRootElement({
+    sticky,
+    tabId: tab.id,
+    mode,
+    onMeasure: (size, cx) => view.measureTabWidth(tab.id, size.width, cx),
+    children: dividerChild ? [tabRoot, dividerChild] : [tabRoot],
+  }).when(overlay !== undefined && mode.sliding, (el) =>
+    el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
+  );
 }

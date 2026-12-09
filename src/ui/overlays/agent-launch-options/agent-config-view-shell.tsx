@@ -75,31 +75,32 @@ export const agentConfigShellParts = {
         </div>
         <div flex_1 />
         {Boolean(this.models && this.spec.ui?.reset) && this.resetDefaultsButton(t)}
-        {this.showSettingsShortcut() &&
-          IconButton({
-            id: this.settingsContext
-              ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
-              : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
-            label: "Open " + this.spec.label + " settings",
-            icon: <svg path={PRODUCT_ASSET__BOT_SVG} size={19} />,
-            ...{
-              t: {
-                muted: t.muted,
-                foreground: t.foreground,
-                background: t.background,
-                hover: t.hover,
-                dim: t.dim,
-              },
-              size: 26,
-              radius: null,
-              hoverBg: null,
-              tooltip: "Open agent settings on this computer",
-              onActivate: (_e, cx) => {
-                cx.stop_propagation();
-                this.openAgentSettings();
-              },
-            },
-          })}
+        {this.showSettingsShortcut() && (
+          <IconButton
+            id={
+              this.settingsContext
+                ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
+                : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID
+            }
+            label={"Open " + this.spec.label + " settings"}
+            icon={<svg path={PRODUCT_ASSET__BOT_SVG} size={19} />}
+            t={{
+              muted: t.muted,
+              foreground: t.foreground,
+              background: t.background,
+              hover: t.hover,
+              dim: t.dim,
+            }}
+            size={26}
+            radius={null}
+            hoverBg={null}
+            tooltip="Open agent settings on this computer"
+            onActivate={(_e, cx) => {
+              cx.stop_propagation();
+              this.openAgentSettings();
+            }}
+          />
+        )}
       </h_flex>
     );
   },

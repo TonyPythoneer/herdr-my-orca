@@ -706,9 +706,7 @@ export class AgentConfigCore {
       refreshing: this.refreshing,
       isSettingsSurface: this.settingsContext !== undefined,
       theme: t,
-      withGroupFilter: this.groupOption()
-        ? (element) => this.withGroupFilter(element, t)
-        : undefined,
+      groupFilter: this.groupFilterView(t),
       scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
       onHoverTip: (optionId, hovered, cx) => {
         if (hovered) this.hotTip = optionId;

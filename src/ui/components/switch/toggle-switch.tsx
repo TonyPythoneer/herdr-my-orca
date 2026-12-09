@@ -1,4 +1,4 @@
-import { div, type ClickEvent, type Color, type Context, type NativeElement } from "gpui-kit";
+import type { ClickEvent, Color, Context, NativeElement } from "gpui-kit";
 import {
   TOGGLE_SWITCH__HEIGHT_PX,
   TOGGLE_SWITCH__WIDTH_PX,
@@ -23,61 +23,66 @@ type ToggleSwitchOptions = {
 
 type ToggleSwitchProps = ToggleSwitchOptions & { id: string; label: string };
 
+type ToggleSwitchSizes = {
+  widthPx?: number;
+  heightPx?: number;
+  thumbSizePx?: number;
+  thumbInsetPx?: number;
+  thumbCheckedRightOffsetPx?: number;
+};
+
 const THUMB_TRANSITION = {
   duration: TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
   easing: "ease-out",
 } as const;
 
-export function ToggleSwitch({
-  id,
-  label,
-  t,
-  checked,
-  onActivate,
-  onHoverChange,
-}: ToggleSwitchProps): NativeElement {
+export function ToggleSwitch(
+  { id, label, t, checked, onActivate, onHoverChange }: ToggleSwitchProps,
+  {
+    widthPx = TOGGLE_SWITCH__WIDTH_PX,
+    heightPx = TOGGLE_SWITCH__HEIGHT_PX,
+    thumbSizePx = TOGGLE_SWITCH_THUMB__SIZE_PX,
+    thumbInsetPx = TOGGLE_SWITCH_THUMB__INSET_PX,
+    thumbCheckedRightOffsetPx = TOGGLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX,
+  }: ToggleSwitchSizes = {},
+): NativeElement {
   const trackColor = checked ? t.accent : t.ring;
-  const thumbLeft = checked
-    ? TOGGLE_SWITCH__WIDTH_PX -
-      TOGGLE_SWITCH_THUMB__SIZE_PX -
-      TOGGLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX
-    : TOGGLE_SWITCH_THUMB__INSET_PX;
-  const frame = div()
-    .id(id)
-    .w(TOGGLE_SWITCH__WIDTH_PX)
-    .h(TOGGLE_SWITCH__HEIGHT_PX)
-    .flex()
-    .items_center()
-    .justify_center()
-    .role("switch")
-    .checked(checked)
-    .accessibility_label(label);
-  const hoverable =
-    onHoverChange === undefined
-      ? frame
-      : frame.on_hover((hovered, cx) => onHoverChange(hovered, cx));
-  return hoverable
-    .cursor_pointer()
-    .on_click(onActivate)
-    .child(
-      div()
-        .relative()
-        .w(TOGGLE_SWITCH__WIDTH_PX)
-        .h(TOGGLE_SWITCH__HEIGHT_PX)
-        .rounded_full()
-        .bg(trackColor)
-        .border_1()
-        .border_color(trackColor)
-        .hover((s) => s.border_color(t.foreground))
-        .child(
-          div()
-            .absolute()
-            .top(TOGGLE_SWITCH_THUMB__INSET_PX)
-            .left(thumbLeft)
-            .size(TOGGLE_SWITCH_THUMB__SIZE_PX)
-            .rounded_full()
-            .bg(t.foreground)
-            .transition("left", THUMB_TRANSITION),
-        ),
-    );
+  const thumbLeft = checked ? widthPx - thumbSizePx - thumbCheckedRightOffsetPx : thumbInsetPx;
+  return (
+    <div
+      id={id}
+      w={widthPx}
+      h={heightPx}
+      flex
+      items_center
+      justify_center
+      role="switch"
+      checked={checked}
+      accessibility_label={label}
+      cursor_pointer
+      on_click={onActivate}
+      on_hover={onHoverChange ? (hovered, cx) => onHoverChange(hovered, cx) : undefined}
+    >
+      <div
+        relative
+        w={widthPx}
+        h={heightPx}
+        rounded_full
+        bg={trackColor}
+        border_1
+        border_color={trackColor}
+        hover={(s) => s.border_color(t.foreground)}
+      >
+        <div
+          absolute
+          top={thumbInsetPx}
+          left={thumbLeft}
+          size={thumbSizePx}
+          rounded_full
+          bg={t.foreground}
+          transition={["left", THUMB_TRANSITION]}
+        />
+      </div>
+    </div>
+  );
 }

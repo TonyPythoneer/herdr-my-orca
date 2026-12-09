@@ -469,37 +469,34 @@ export default class Changes {
     const t = theme();
     const destination = displayPushDestination(target.destination);
     return () =>
-      dialogShell(t, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?")
-        .child(
-          <div text_size={12} text_color={themeColor(t.muted)}>
-            {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
-          </div>,
-        )
-        .child(
-          <h_flex justify_end gap={8}>
-            <DialogButton
-              id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
-              label="Cancel"
-              t={{ foreground: themeColor(t.foreground) }}
-              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-              border={themeColor(t.border)}
-              color={themeColor(t.muted)}
-              onActivate={() => windowHandle().close_dialog()}
-            />
-            <DialogButton
-              id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
-              label="Force Push"
-              t={{ foreground: themeColor(t.foreground) }}
-              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-              bg={themeColor(t.blocked)}
-              color={themeColor(t.canvas)}
-              onActivate={(_e, eventCx) => {
-                windowHandle().close_dialog();
-                this.confirmForcePush(captured, target, eventCx);
-              }}
-            />
-          </h_flex>,
-        );
+      dialogShell(t, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?", [
+        <div text_size={12} text_color={themeColor(t.muted)}>
+          {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
+        </div>,
+        <h_flex justify_end gap={8}>
+          <DialogButton
+            id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
+            label="Cancel"
+            t={{ foreground: themeColor(t.foreground) }}
+            h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            border={themeColor(t.border)}
+            color={themeColor(t.muted)}
+            onActivate={() => windowHandle().close_dialog()}
+          />
+          <DialogButton
+            id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
+            label="Force Push"
+            t={{ foreground: themeColor(t.foreground) }}
+            h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            bg={themeColor(t.blocked)}
+            color={themeColor(t.canvas)}
+            onActivate={(_e, eventCx) => {
+              windowHandle().close_dialog();
+              this.confirmForcePush(captured, target, eventCx);
+            }}
+          />
+        </h_flex>,
+      ]);
   }
 
   confirmForcePush(captured: CapturedTarget, target: ForcePushTarget, cx: Context): void {
@@ -791,32 +788,29 @@ export default class Changes {
     const command = discardFileCommands(f.path, deleting);
     this.prepareDiscard(target, [f.path], cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name))
-          .child(
-            <div text_size={12} text_color={themeColor(t.muted)}>
-              {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
-            </div>,
-          )
-          .child(
-            <h_flex justify_end gap={8}>
-              <DiscardCancelButton t={t} />
-              <DialogButton
-                id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
-                label={copy.label}
-                t={{ foreground: themeColor(t.foreground) }}
-                h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-                size={11}
-                bg={themeColor(deleting ? t.blocked : t.done)}
-                color={themeColor(t.canvas)}
-                onActivate={(_e, eventCx) => {
-                  windowHandle().close_dialog();
-                  this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
-                    this.apply(command, callbackCx, null, target),
-                  );
-                }}
-              />
-            </h_flex>,
-          ),
+        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name), [
+          <div text_size={12} text_color={themeColor(t.muted)}>
+            {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
+          </div>,
+          <h_flex justify_end gap={8}>
+            <DiscardCancelButton t={t} />
+            <DialogButton
+              id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
+              label={copy.label}
+              t={{ foreground: themeColor(t.foreground) }}
+              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+              size={11}
+              bg={themeColor(deleting ? t.blocked : t.done)}
+              color={themeColor(t.canvas)}
+              onActivate={(_e, eventCx) => {
+                windowHandle().close_dialog();
+                this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
+                  this.apply(command, callbackCx, null, target),
+                );
+              }}
+            />
+          </h_flex>,
+        ]),
       ),
     );
   }
@@ -829,41 +823,38 @@ export default class Changes {
     const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
     this.prepareDiscard(target, paths, cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?")
-          .child(
-            <div
-              id={SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID}
-              max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
-              overflow_y_scrollbar
-              text_size={12}
-              text_color={themeColor(t.muted)}
-            >
-              {(area === "staged"
-                ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
-                : `This will revert the unstaged changes to ${count}. This cannot be undone.`) +
-                `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`}
-            </div>,
-          )
-          .child(
-            <h_flex justify_end gap={8}>
-              <DiscardCancelButton t={t} />
-              <DialogButton
-                id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
-                label="Discard all"
-                t={{ foreground: themeColor(t.foreground) }}
-                h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-                size={11}
-                bg={themeColor(t.blocked)}
-                color={themeColor(t.canvas)}
-                onActivate={(_e, eventCx) => {
-                  windowHandle().close_dialog();
-                  this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
-                    this.discardPaths(paths, area, callbackCx, target),
-                  );
-                }}
-              />
-            </h_flex>,
-          ),
+        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?", [
+          <div
+            id={SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID}
+            max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
+            overflow_y_scrollbar
+            text_size={12}
+            text_color={themeColor(t.muted)}
+          >
+            {(area === "staged"
+              ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
+              : `This will revert the unstaged changes to ${count}. This cannot be undone.`) +
+              `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`}
+          </div>,
+          <h_flex justify_end gap={8}>
+            <DiscardCancelButton t={t} />
+            <DialogButton
+              id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
+              label="Discard all"
+              t={{ foreground: themeColor(t.foreground) }}
+              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+              size={11}
+              bg={themeColor(t.blocked)}
+              color={themeColor(t.canvas)}
+              onActivate={(_e, eventCx) => {
+                windowHandle().close_dialog();
+                this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
+                  this.discardPaths(paths, area, callbackCx, target),
+                );
+              }}
+            />
+          </h_flex>,
+        ]),
       ),
     );
   }

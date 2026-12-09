@@ -29,8 +29,6 @@ import {
   FILES__REFRESH_INTERVAL_MS,
 } from "@/config/system-settings/files-policy";
 import {
-  div,
-  svg,
   type AsyncContext,
   type Context as UiContext,
   type FocusHandle,
@@ -39,15 +37,7 @@ import {
   type Task,
   type Color,
 } from "gpui-kit";
-import {
-  v_flex,
-  h_flex,
-  Scrollbar,
-  VirtualListScrollHandle,
-  Input as InputBuilder,
-  InputState,
-  EditorState,
-} from "gpui-base";
+import { Scrollbar, VirtualListScrollHandle, InputState, EditorState } from "gpui-base";
 import {
   spaces,
   exec,
@@ -297,6 +287,16 @@ const LANG: Record<string, string> = {
   vue: "html",
 };
 
+function rowBackground(
+  t: FileTheme,
+  selectedFile: boolean,
+  selectedRow: boolean,
+): Color | undefined {
+  if (selectedFile) return fade(t.accent, 0.7);
+  if (selectedRow) return fade(t.accent, 0.55);
+  return undefined;
+}
+
 function gitStatusColor(statusCode: string, t: FileTheme): Color {
   switch (statusCode) {
     case "A":
@@ -356,15 +356,29 @@ const isCopyPathKey = (e: KeyEvent, mods: KeyEvent["modifiers"]): boolean =>
 const isDeleteKey = (e: KeyEvent, mods: KeyEvent["modifiers"]): boolean =>
   mods.platform && e.key === "backspace" && !mods.control && !mods.alt && !mods.shift;
 
-const centeredBox = (): NativeElement => div().flex_1().flex().items_center().justify_center();
-const statusMessage = (t: FileTheme, text: string): NativeElement =>
-  centeredBox().px(16).text_center().text_size(11).text_color(t.muted).child(text);
-const spinner = (t: FileTheme): NativeElement =>
-  svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG)
-    .size(16)
-    .flex_none()
-    .text_color(t.muted)
-    .spin(SPINNER__PERIOD_MS);
+const statusMessage = (t: FileTheme, text: string): NativeElement => (
+  <div
+    flex_1
+    flex
+    items_center
+    justify_center
+    px={16}
+    text_center
+    text_size={11}
+    text_color={t.muted}
+  >
+    {text}
+  </div>
+);
+const spinner = (t: FileTheme, { sizePx = 16 }: { sizePx?: number } = {}): NativeElement => (
+  <svg
+    path={PRODUCT_ASSET__LOADER_CIRCLE_SVG}
+    size={sizePx}
+    flex_none
+    text_color={t.muted}
+    spin={SPINNER__PERIOD_MS}
+  />
+);
 function previewPath(path: string, root: string | null): string | null {
   if (path.startsWith("/")) return path;
   return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
@@ -1409,15 +1423,19 @@ export default class Files {
     failed: string | null | undefined,
     t: FileTheme,
   ): NativeElement {
-    const treeIcon = (file: string) =>
-      svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`))
-        .size(12)
-        .flex_none();
-    if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
-    if (this.pending.has(path))
-      return treeIcon("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
-    if (failed) return treeIcon("circle-alert").text_color(t.blocked);
-    return treeIcon(open ? "folder-open" : "folder").text_color(t.muted);
+    const treeIcon = (file: string, color: Color, spinMs?: number): NativeElement => (
+      <svg
+        path={sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`)}
+        size={12}
+        flex_none
+        text_color={color}
+        spin={spinMs}
+      />
+    );
+    if (!dir) return link ? treeIcon("link", t.muted) : treeIcon(fileIcon(name), t.muted);
+    if (this.pending.has(path)) return treeIcon("loader-circle", t.muted, SPINNER__PERIOD_MS);
+    if (failed) return treeIcon("circle-alert", t.blocked);
+    return treeIcon(open ? "folder-open" : "folder", t.muted);
   }
 
   row(r: FileRow, t: FileTheme): NativeElement {
@@ -1426,49 +1444,54 @@ export default class Files {
     const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
     const failed = dir ? this.folderErrors[path] : null;
     const icon = this.rowIcon(r, failed, t);
-    return h_flex()
-      .id(`${FILES__TREE_ROW_ID_PREFIX}${path}`)
-      .w_full()
-      .h(24)
-      .flex_none()
-      .pl(8 + depth * 16)
-      .pr(8)
-      .gap(4)
-      .items_center()
-      .rounded(2)
-      .text_size(12)
-      .cursor_pointer()
-      .role("button")
-      .accessibility_label(name)
-      .when(this.file === path, (el) =>
-        el
-          .bg(fade(t.accent, 0.7))
-          .border_1()
-          .border_color(t.border)
-          .text_color(t.accent_foreground)
-          .hover((s) => s.bg(fade(t.accent, 0.8))),
-      )
-      .when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent)))
-
-      .when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, 0.55)))
-      .child(
-        dir
-          ? svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${open ? "down" : "right"}.svg`))
-              .size(12)
-              .flex_none()
-              .text_color(t.dim)
-          : div().w(12).flex_none(),
-      )
-      .child(icon)
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t)))
-          .child(name),
-      )
-      .children(this.rowStatusIndicators(statusCode, failed, t));
+    const selectedFile = this.file === path;
+    const selectedRow = this.selected === path && !selectedFile;
+    const rowBg = rowBackground(t, selectedFile, selectedRow);
+    return (
+      <h_flex
+        id={`${FILES__TREE_ROW_ID_PREFIX}${path}`}
+        w_full
+        h={24}
+        flex_none
+        pl={8 + depth * 16}
+        pr={8}
+        gap={4}
+        items_center
+        rounded={2}
+        text_size={12}
+        cursor_pointer
+        role="button"
+        accessibility_label={name}
+        bg={rowBg}
+        border_1={selectedFile}
+        border_color={selectedFile ? t.border : undefined}
+        text_color={selectedFile ? t.accent_foreground : undefined}
+        hover={(s) => s.bg(selectedFile ? fade(t.accent, 0.8) : t.accent)}
+      >
+        {dir ? (
+          <svg
+            path={sharedAsset(
+              `${PRODUCT_ASSET_PREFIX__FILES}chevron-${open ? "down" : "right"}.svg`,
+            )}
+            size={12}
+            flex_none
+            text_color={t.dim}
+          />
+        ) : (
+          <div w={12} flex_none />
+        )}
+        {icon}
+        <div
+          flex_1
+          min_w={0}
+          truncate
+          text_color={statusCode ? gitStatusColor(statusCode, t) : undefined}
+        >
+          {name}
+        </div>
+        {this.rowStatusIndicators(statusCode, failed, t)}
+      </h_flex>
+    );
   }
 
   rowStatusIndicators(
@@ -1511,7 +1534,7 @@ export default class Files {
 
   promptView(t: FileTheme): NativeElement {
     const prompt = this.prompt;
-    if (!prompt) return centeredBox();
+    if (!prompt) return <div flex_1 flex items_center justify_center />;
     const close = (cx: UiContext) => {
       if (!prompt.busy) {
         this.prompt = null;
@@ -1678,23 +1701,28 @@ export default class Files {
   }
 
   toolbarButton({ id, label, icon, action, enabled, theme: t }: FileToolbarButton): NativeElement {
-    return div()
-      .id(id)
-      .size(24)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(6)
-      .text_color(t.muted)
-      .tooltip(label)
-      .disabled(!enabled)
-      .when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground)))
-      .when(!enabled, (s) => s.opacity(0.5))
-      .role("button")
-      .accessibility_label(label)
-      .when(enabled, (s) => s.on_click(action))
-      .child(icon);
+    return (
+      <div
+        id={id}
+        size={24}
+        flex_none
+        flex
+        items_center
+        justify_center
+        rounded={6}
+        text_color={t.muted}
+        tooltip={label}
+        disabled={!enabled}
+        cursor_pointer={enabled}
+        hover={enabled ? (x) => x.bg(t.hover).text_color(t.foreground) : undefined}
+        opacity={enabled ? undefined : 0.5}
+        role="button"
+        accessibility_label={label}
+        on_click={enabled ? action : undefined}
+      >
+        {icon}
+      </div>
+    );
   }
 
   toolbarActions(t: FileTheme, files: boolean, collapse: boolean): NativeElement[] {
@@ -1915,35 +1943,39 @@ export default class Files {
   }
 
   queryModeButton(id: string, label: string, view: FileView, t: FileTheme): NativeElement {
-    return div()
-      .id(id)
-      .flex_1()
-      .h(24)
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(6)
-      .text_size(12)
-      .cursor_pointer()
-      .tab_index(0)
-      .role("button")
-      .accessibility_label(label)
-      .tooltip(label)
-      .when(this.view === view, (s) => s.bg(t.hover).text_color(t.foreground))
-      .when(this.view !== view, (s) =>
-        s.text_color(t.muted).hover((x) => x.text_color(t.foreground)),
-      )
-      .on_click((_e, cx) => {
-        this.view = view;
-        cx.notify();
-      })
-      .on_key_down((event, cx) => {
-        if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
-        cx.stop_propagation();
-        this.view = view;
-        cx.notify();
-      })
-      .child(label);
+    const selected = this.view === view;
+    return (
+      <div
+        id={id}
+        flex_1
+        h={24}
+        flex
+        items_center
+        justify_center
+        rounded={6}
+        text_size={12}
+        cursor_pointer
+        tab_index={0}
+        role="button"
+        accessibility_label={label}
+        tooltip={label}
+        bg={selected ? t.hover : undefined}
+        text_color={selected ? t.foreground : t.muted}
+        hover={selected ? undefined : (x) => x.text_color(t.foreground)}
+        on_click={(_e, cx) => {
+          this.view = view;
+          cx.notify();
+        }}
+        on_key_down={(event, cx) => {
+          if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
+          cx.stop_propagation();
+          this.view = view;
+          cx.notify();
+        }}
+      >
+        {label}
+      </div>
+    );
   }
 
   queryRow(
@@ -1960,41 +1992,43 @@ export default class Files {
     },
     t: FileTheme,
   ): NativeElement {
-    return h_flex()
-      .w_full()
-      .h(32)
-      .min_h(0)
-      .px(8)
-      .gap(4)
-      .items_center()
-      .rounded(8)
-      .overflow_hidden()
-      .border_1()
-      .border_color(this.nameFocused ? t.ring : t.border)
-      .bg(fade(t.input, 0.5))
-      .when(!active, (el) => el.hidden())
-      .child(svg(PRODUCT_ASSET__LIST_FILTER_SVG).size(14).flex_none().text_color(t.muted))
-      .child(
-        InputBuilder.new(state)
-          .flex_1()
-          .min_w(0)
-          .text_size(12)
-          .text_color(t.foreground)
-          .bg(themeColor("#00000000"))
-          .accessibility_label("Search file names"),
-      )
-      .when(busy, (el) =>
-        el.child(
-          svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG)
-            .size(12)
-            .flex_none()
-            .text_color(t.muted)
-            .spin(SPINNER__PERIOD_MS),
-        ),
-      )
-      .when(Boolean(state.value().trim()), (el) =>
-        el.child(this.nameSearchClearButton(id, state, t)),
-      );
+    return (
+      <h_flex
+        w_full
+        h={32}
+        min_h={0}
+        px={8}
+        gap={4}
+        items_center
+        rounded={8}
+        overflow_hidden
+        border_1
+        border_color={this.nameFocused ? t.ring : t.border}
+        bg={fade(t.input, 0.5)}
+        hidden={!active}
+      >
+        <svg path={PRODUCT_ASSET__LIST_FILTER_SVG} size={14} flex_none text_color={t.muted} />
+        <Input
+          state={state}
+          flex_1
+          min_w={0}
+          text_size={12}
+          text_color={t.foreground}
+          bg={themeColor("#00000000")}
+          accessibility_label="Search file names"
+        />
+        {busy ? (
+          <svg
+            path={PRODUCT_ASSET__LOADER_CIRCLE_SVG}
+            size={12}
+            flex_none
+            text_color={t.muted}
+            spin={SPINNER__PERIOD_MS}
+          />
+        ) : null}
+        {state.value().trim() ? this.nameSearchClearButton(id, state, t) : null}
+      </h_flex>
+    );
   }
 
   nameSearchClearButton(id: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
@@ -2136,48 +2170,45 @@ export default class Files {
   treePane(t: FileTheme): NativeElement {
     const search = this.view === "search";
     const status = this.treeStatus(t);
-    return v_flex()
-      .id(FILES__TREE_PANEL_ID)
-      .flex_1()
-      .min_h(0)
-      .relative()
-      .pt(8)
-      .pb(4)
-
-      .when(search, (pane) => pane.overflow_y_scrollbar().mode("always"))
-
-      .when(search, (pane) =>
-        pane.children(
-          contentSearchResultRows({
-            hits: this.contentSearch.hits,
-            collapsed: this.contentSearch.collapsed,
-            theme: t,
-            fade,
-            fileIcon,
-            assetPath: (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
-            onCollapseChange: (path, collapsed, eventCx) => {
-              if (collapsed) this.contentSearch.collapsed.add(path);
-              else this.contentSearch.collapsed.delete(path);
-              eventCx.notify();
-            },
-            onOpenMatch: (path, eventCx) => this.show(path, eventCx),
-          }),
-        ),
-      )
-      .when(!search, (pane) => pane.child(this.treeList(t)))
-      .when(!search, (pane) =>
-        pane.child(Scrollbar.vertical("files-rows").viewport_from_layout().absolute().inset_0()),
-      )
-      .when(Boolean(status), (pane) => (status ? pane.child(status) : pane))
-      .when(this.limited, (pane) =>
-        pane.child(
-          div()
-            .p(8)
-            .text_size(11)
-            .text_color(t.dim)
-            .child("File list limited to 500 entries per folder and 5,000 total"),
-        ),
-      );
+    return (
+      <v_flex
+        id={FILES__TREE_PANEL_ID}
+        flex_1
+        min_h={0}
+        relative
+        pt={8}
+        pb={4}
+        overflow_y_scrollbar={search}
+        mode={search ? "always" : undefined}
+      >
+        {search
+          ? contentSearchResultRows({
+              hits: this.contentSearch.hits,
+              collapsed: this.contentSearch.collapsed,
+              theme: t,
+              fade,
+              fileIcon,
+              assetPath: (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
+              onCollapseChange: (path, collapsed, eventCx) => {
+                if (collapsed) this.contentSearch.collapsed.add(path);
+                else this.contentSearch.collapsed.delete(path);
+                eventCx.notify();
+              },
+              onOpenMatch: (path, eventCx) => this.show(path, eventCx),
+            })
+          : null}
+        {search ? null : this.treeList(t)}
+        {search
+          ? null
+          : Scrollbar.vertical("files-rows").viewport_from_layout().absolute().inset_0()}
+        {status}
+        {this.limited ? (
+          <div p={8} text_size={11} text_color={t.dim}>
+            File list limited to 500 entries per folder and 5,000 total
+          </div>
+        ) : null}
+      </v_flex>
+    );
   }
 
   treeStatus(t: FileTheme): NativeElement | null {
@@ -2187,7 +2218,12 @@ export default class Files {
   }
 
   filterStatus(t: FileTheme): NativeElement | null {
-    if (!this.nfMap && this.nfLoading) return centeredBox().child(spinner(t));
+    if (!this.nfMap && this.nfLoading)
+      return (
+        <div flex_1 flex items_center justify_center>
+          {spinner(t)}
+        </div>
+      );
     if (this.nfMap?.size === 0) return statusMessage(t, "No files match this filter");
     return null;
   }
@@ -2200,7 +2236,12 @@ export default class Files {
   emptyTreeState(t: FileTheme): NativeElement {
     if (this.error)
       return statusMessage(t, `Could not load files for this workspace: ${this.error}`);
-    if (this.loading) return centeredBox().child(spinner(t));
+    if (this.loading)
+      return (
+        <div flex_1 flex items_center justify_center>
+          {spinner(t)}
+        </div>
+      );
     return statusMessage(
       t,
       this.root ? "No files in this workspace" : "Select a workspace to browse files",

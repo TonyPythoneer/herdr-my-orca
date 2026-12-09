@@ -1,4 +1,4 @@
-import { div, type Context, type NativeElement } from "gpui-kit";
+import type { Context, NativeElement } from "gpui-kit";
 import {
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
   RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
@@ -613,26 +613,47 @@ function sortHeader(
     onSort(sort);
     cx.notify();
   };
-  const header = div()
-    .role(sort === null ? "column_header" : "button")
-    .accessibility_label(label);
-  if (sort !== null)
-    header
-      .id(sortColumnId(sort))
-      .tab_index(0)
-      .cursor_pointer()
-      .hover((style) => style.text_color(themeColor(t.foreground)))
-      .on_click((_event, cx) => activate(cx))
-      .on_key_down((event, cx) => {
+  const text = `${label}${sortDirectionLabel(selected, active.direction)}`;
+  if (sort === null)
+    return (
+      <div
+        role="column_header"
+        accessibility_label={label}
+        flex_1
+        min_w={0}
+        text_color={selected ? themeColor(t.foreground) : undefined}
+      >
+        {text}
+      </div>
+    );
+  return (
+    <div
+      role="button"
+      accessibility_label={label}
+      id={sortColumnId(sort)}
+      tab_index={0}
+      cursor_pointer
+      hover={(style) => style.text_color(themeColor(t.foreground))}
+      on_click={(_event, cx) => activate(cx)}
+      on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space" && event.key !== " ") return;
         activate(cx);
-      });
-  return header
-    .when(sort === null || sort === "name", (el) => el.flex_1().min_w(0))
-    .when(sort === "cpu", (el) => el.w(RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX).text_right())
-    .when(sort === "memory", (el) => el.w(RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX).text_right())
-    .when(selected, (el) => el.text_color(themeColor(t.foreground)))
-    .child(`${label}${sortDirectionLabel(selected, active.direction)}`);
+      }}
+      flex_1={sort === "name"}
+      min_w={sort === "name" ? 0 : undefined}
+      w={sortColumnWidth(sort)}
+      text_right={sort === "cpu" || sort === "memory"}
+      text_color={selected ? themeColor(t.foreground) : undefined}
+    >
+      {text}
+    </div>
+  );
+}
+
+function sortColumnWidth(sort: ResourceSort["column"]): number | undefined {
+  if (sort === "cpu") return RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX;
+  if (sort === "memory") return RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX;
+  return undefined;
 }
 
 function sortDirectionLabel(selected: boolean, direction: ResourceSort["direction"]): string {

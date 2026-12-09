@@ -241,29 +241,29 @@ function agentCommandEditorTrigger(
   { chevronSizePx = 14 }: { chevronSizePx?: number } = {},
 ): NativeElement {
   const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
-  return IconButton({
-    id: `${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`,
-    label: accessibleName,
-    icon: (
-      <svg
-        path={
-          sharedAsset(
-            `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${open ? "chevron-down" : "chevron-right"}.svg`,
-          ) as `#${string}`
-        }
-        size={chevronSizePx}
-      />
-    ),
-    ...{
-      t,
-      size: AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
-      tooltip: open ? "Hide command editor" : "Edit command and arguments",
-      onActivate: (_event: unknown, cx: Context) => {
+  return (
+    <IconButton
+      id={`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`}
+      label={accessibleName}
+      icon={
+        <svg
+          path={
+            sharedAsset(
+              `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${open ? "chevron-down" : "chevron-right"}.svg`,
+            ) as `#${string}`
+          }
+          size={chevronSizePx}
+        />
+      }
+      t={t}
+      size={AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX}
+      tooltip={open ? "Hide command editor" : "Edit command and arguments"}
+      onActivate={(_event: unknown, cx: Context) => {
         cx.stop_propagation();
         owner.toggleExpand(row, cx);
-      },
-    },
-  }).flex_none();
+      }}
+    />
+  );
 }
 
 function agentSettingsItemActions(

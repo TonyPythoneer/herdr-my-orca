@@ -29,7 +29,6 @@ import {
   WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX,
   WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import { h_flex } from "gpui-base";
 import type { Color, NativeElement } from "gpui-kit";
 import { IconButton } from "@/ui/components/icon-button";
 import { readOptions, readProjectChoices, type Options } from "@/stores/workspace/options";
@@ -145,27 +144,27 @@ function renderSelectedProjectFilters(
       max_h={selectionMaxHeightPx}
       overflow_y_scroll
     >
-      {selected.map(({ id, label }) =>
-        IconButton({
-          id: `${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`,
-          label: `Remove ${label} filter`,
-          icon: (
+      {selected.map(({ id, label }) => (
+        <IconButton
+          id={`${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`}
+          label={`Remove ${label} filter`}
+          icon={
             <h_flex items_center gap={4}>
               <div truncate>{label}</div>
               <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={removeIconSizePx} flex_none />
             </h_flex>
-          ),
-          ...{
-            t,
-            w: "auto",
-            h: 20,
-            border: t.border,
-            textSize: 11,
-            onActivate: (_e, cx) =>
-              nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx),
-          },
-        }).px(6),
-      )}
+          }
+          t={t}
+          w="auto"
+          h={20}
+          px={6}
+          border={t.border}
+          textSize={11}
+          onActivate={(_e, cx) =>
+            nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx)
+          }
+        />
+      ))}
     </h_flex>
   );
 }
@@ -247,33 +246,33 @@ function renderFilterRow(
   nav: Nav,
   row: Row,
   t: NavTheme,
-  { iconSizePx = 14 }: { iconSizePx?: number } = {},
+  {
+    iconSizePx = 14,
+    rowHeightPx = WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX,
+  }: { iconSizePx?: number; rowHeightPx?: number } = {},
 ): NativeElement {
   const checked = Boolean(!row.disabled && row.key && readOptions()[row.key]);
   const disabled = Boolean(row.disabled);
   const track = checked ? t.foreground : t.border;
   const knob = checked ? t.background : t.muted;
-  return h_flex()
-    .id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)
-    .h(WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX)
-    .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)
-    .gap(WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX)
-    .items_center()
-    .rounded(WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX)
-    .role("switch")
-    .checked(checked)
-    .accessibility_label(row.label as string)
-    .when(disabled, (el) =>
-      el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note as string),
-    )
-    .when(!disabled, (el) =>
-      el
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_click((_e, clickCx) => nav.act(row, clickCx)),
-    )
-    .child(<svg path={row.icon as string} size={iconSizePx} flex_none text_color={t.muted} />)
-    .child(
+  return (
+    <h_flex
+      id={`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`}
+      h={rowHeightPx}
+      px={WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX}
+      gap={WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX}
+      items_center
+      rounded={WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX}
+      role="switch"
+      checked={checked}
+      accessibility_label={row.label as string}
+      opacity={disabled ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined}
+      tooltip={disabled ? (row.note as string) : undefined}
+      cursor_pointer={!disabled}
+      hover={disabled ? undefined : (s) => s.bg(t.hover)}
+      on_click={disabled ? undefined : (_e, clickCx) => nav.act(row, clickCx)}
+    >
+      <svg path={row.icon as string} size={iconSizePx} flex_none text_color={t.muted} />
       <div
         flex_1
         min_w={0}
@@ -282,9 +281,10 @@ function renderFilterRow(
         font_medium
       >
         {row.label as string}
-      </div>,
-    )
-    .child(filterSwitch(checked, track, knob));
+      </div>
+      {filterSwitch(checked, track, knob)}
+    </h_flex>
+  );
 }
 
 function renderOptionRow(
@@ -292,53 +292,71 @@ function renderOptionRow(
   row: Row,
   i: number,
   t: NavTheme,
-  { markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX }: { markWidthPx?: number } = {},
+  {
+    markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+    rowHeightPx = WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX,
+  }: { markWidthPx?: number; rowHeightPx?: number } = {},
 ): NativeElement {
-  const disabled = row.kind === SETTINGS_ROW_KIND.gap || Boolean(row.disabled);
-  return h_flex()
-    .when(row.kind !== SETTINGS_ROW_KIND.gap, (el) =>
-      el
-        .id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)
-        .role("menu_item")
-        .accessibility_label(row.label ?? ""),
-    )
-    .h(WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX)
-    .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)
-    .gap(WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX)
-    .items_center()
-    .rounded(WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX)
-    .text_size(WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX)
-    .line_height(`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`)
-    .text_color(disabled ? t.muted : t.foreground)
-    .when(disabled, (el) =>
-      el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note as string),
-    )
-    .when(nav.at === i && !disabled, (el) => el.bg(t.selected))
-    .when(!disabled, (el) =>
-      el
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_hover((isHovered, hoverCx) => {
-          if (isHovered && nav.at !== i) {
-            nav.at = i;
-            hoverCx.notify();
-          }
-        })
-        .on_click((_e, clickCx) => nav.act(row, clickCx)),
-    )
-    .when(CHECK_KINDS.has(row.kind), (el) =>
-      el.child(
+  if (row.kind === SETTINGS_ROW_KIND.gap || row.disabled)
+    return (
+      <h_flex
+        h={rowHeightPx}
+        px={WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX}
+        gap={WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX}
+        items_center
+        rounded={WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX}
+        text_size={WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX}
+        line_height={`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`}
+        text_color={t.muted}
+        opacity={WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY}
+        tooltip={row.note as string}
+      >
+        {optionRowContent(row, t, markWidthPx)}
+      </h_flex>
+    );
+  return (
+    <h_flex
+      id={`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`}
+      role="menu_item"
+      accessibility_label={row.label ?? ""}
+      h={rowHeightPx}
+      px={WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX}
+      gap={WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX}
+      items_center
+      rounded={WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX}
+      text_size={WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX}
+      line_height={`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`}
+      text_color={t.foreground}
+      bg={nav.at === i ? t.selected : undefined}
+      cursor_pointer
+      hover={(s) => s.bg(t.hover)}
+      on_hover={(isHovered, hoverCx) => {
+        if (isHovered && nav.at !== i) {
+          nav.at = i;
+          hoverCx.notify();
+        }
+      }}
+      on_click={(_e, clickCx) => nav.act(row, clickCx)}
+    >
+      {optionRowContent(row, t, markWidthPx)}
+    </h_flex>
+  );
+}
+
+function optionRowContent(row: Row, t: NavTheme, markWidthPx: number): NativeElement {
+  return (
+    <>
+      {CHECK_KINDS.has(row.kind) && (
         <div w={markWidthPx} flex_none text_size={WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX}>
           {checkMark(row)}
-        </div>,
-      ),
-    )
-    .child(
+        </div>
+      )}
       <div flex_1 min_w={0} truncate>
         {row.label as string}
-      </div>,
-    )
-    .child(renderOptionValue(row, t));
+      </div>
+      {renderOptionValue(row, t)}
+    </>
+  );
 }
 
 function renderOptionValue(

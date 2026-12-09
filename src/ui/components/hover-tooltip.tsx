@@ -5,7 +5,6 @@ import {
   type NativeElement,
   type Window as GpuiWindow,
 } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
 import { settings, theme, window as appWindow } from "herdr";
 import {
   HOVER_TOOLTIP__ARROW_HEIGHT_PX,
@@ -249,29 +248,29 @@ function tooltipBox(
       ))}
     </h_flex>
   );
-  return v_flex()
-    .px(HOVER_TOOLTIP__PADDING_X_PX)
-    .py(HOVER_TOOLTIP__PADDING_Y_PX)
-    .rounded(HOVER_TOOLTIP__RADIUS_PX)
-    .bg(colors.background)
-    .when(options.surface === true, (el) =>
-      el.border_1().border_color(themeColor(colors.theme.border)),
-    )
-    .text_color(colors.foreground)
-    .text_size(HOVER_TOOLTIP__FONT_SIZE_PX)
-    .whitespace_normal()
-    .when(options.maxWidth !== undefined, (el) => el.max_w(options.maxWidth!))
-    .children(
-      caps.length
-        ? [
-            h_flex()
-              .gap(HOVER_TOOLTIP__KEY_ROW_GAP_PX)
-              .items_center()
-              .child(v_flex().children(rows))
-              .child(keyCaps),
-          ]
-        : rows,
-    );
+  return (
+    <v_flex
+      px={HOVER_TOOLTIP__PADDING_X_PX}
+      py={HOVER_TOOLTIP__PADDING_Y_PX}
+      rounded={HOVER_TOOLTIP__RADIUS_PX}
+      bg={colors.background}
+      border_1={options.surface === true}
+      border_color={options.surface === true ? themeColor(colors.theme.border) : undefined}
+      text_color={colors.foreground}
+      text_size={HOVER_TOOLTIP__FONT_SIZE_PX}
+      whitespace_normal
+      max_w={options.maxWidth}
+    >
+      {caps.length > 0 ? (
+        <h_flex gap={HOVER_TOOLTIP__KEY_ROW_GAP_PX} items_center>
+          <v_flex>{rows}</v_flex>
+          {keyCaps}
+        </h_flex>
+      ) : (
+        rows
+      )}
+    </v_flex>
+  );
 }
 
 function measuredTrigger(trigger: NativeElement, options: HoverTooltipOptions): NativeElement {

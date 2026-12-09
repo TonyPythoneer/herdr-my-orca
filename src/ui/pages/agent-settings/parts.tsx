@@ -205,15 +205,15 @@ export function backButton(
   onActivate: unknown,
   { iconSizePx = AGENT_SETTINGS__BACK_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
-  return IconButton({
-    id: AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID,
-    label: "Back to terminals",
-    icon: <svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={iconSizePx} />,
-    ...({
-      t,
-      size: AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,
-      tooltip: "Back to terminals",
-      onActivate,
-    } as unknown as Omit<IconButtonProps, "id" | "label" | "icon">),
-  });
+  return (
+    <IconButton
+      id={AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID}
+      label="Back to terminals"
+      icon={<svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={iconSizePx} />}
+      t={t}
+      size={AGENT_SETTINGS__BACK_BUTTON_SIZE_PX}
+      tooltip="Back to terminals"
+      onActivate={onActivate as IconButtonProps["onActivate"]}
+    />
+  );
 }

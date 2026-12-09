@@ -210,23 +210,19 @@ export function ResourceManagerActionConfirmDialog({
       <div font_semibold>{title}</div>
       <div text_color={themeColor(t.muted)}>{body}</div>
       <h_flex justify_end gap={8}>
-        {DialogButton({
-          id: RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
-          label: "Cancel",
-          ...{
-            t: { foreground: themeColor(t.foreground) },
-            onActivate: onCancel,
-          },
-        })}
-        {DialogButton({
-          id: RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
-          label: confirmLabel,
-          ...{
-            t: { foreground: destructive ? "#ffffff" : themeColor(t.foreground) },
-            bg: destructive ? destructiveColor() : themeColor(t.accent),
-            onActivate: onConfirm,
-          },
-        })}
+        <DialogButton
+          id={RESOURCE_MANAGER__CANCEL_END_BUTTON_ID}
+          label="Cancel"
+          t={{ foreground: themeColor(t.foreground) }}
+          onActivate={onCancel}
+        />
+        <DialogButton
+          id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
+          label={confirmLabel}
+          t={{ foreground: destructive ? "#ffffff" : themeColor(t.foreground) }}
+          bg={destructive ? destructiveColor() : themeColor(t.accent)}
+          onActivate={onConfirm}
+        />
       </h_flex>
     </v_flex>
   );

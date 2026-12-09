@@ -1,8 +1,9 @@
 import type { EditorState, InputState, ItemRange, TextViewSelection, TextareaState } from "gpui-base";
-import type { AbsoluteLength, ActionEvent, Anchor, Axis, ClickEvent, Color, Context, DefiniteLength, Element, FocusHandle, KeyEvent, Length, ModifiersChangedEvent, MouseButton, MouseButtonEvent, MouseMoveEvent, NativeElement, PinchEvent, Role, ScrollWheelEvent } from "gpui-kit";
+import type { AbsoluteLength, ActionEvent, Anchor, Axis, ClickEvent, Color, Context, DefiniteLength, Element, Entity, FocusHandle, KeyEvent, Length, ModifiersChangedEvent, MouseButton, MouseButtonEvent, MouseMoveEvent, NativeElement, PinchEvent, Role, ScrollWheelEvent } from "gpui-kit";
 
 export type NativeChild =
   | NativeElement
+  | Entity
   | string
   | number
   | boolean
