@@ -151,34 +151,34 @@ test("the Components tab starts from the real layout rows", () => {
     aot: aotFixture(),
   });
   expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
-    ["root", 0],
-    ["header-tab-bar", 1],
-    ["body", 1],
-    ["left-sidebar", 2],
-    ["main-content", 2],
-    ["terminal-page", 3],
-    ["pane-header", 4],
-    ["welcome-page", 3],
-    ["agent-settings-page", 3],
-    ["model-providers-page", 3],
-    ["tasks-page", 3],
-    ["right-sidebar", 2],
-    ["floating-workspace", 2],
-    ["footer", 1],
+    ["Root", 0],
+    ["HeaderTabBar", 1],
+    ["Body", 1],
+    ["LeftSidebar", 2],
+    ["MainContent", 2],
+    ["TerminalPage", 3],
+    ["PaneHeader", 4],
+    ["WelcomePage", 3],
+    ["AgentSettingsPage", 3],
+    ["ModelProvidersPage", 3],
+    ["TasksPage", 3],
+    ["RightSidebar", 2],
+    ["FloatingWorkspace", 2],
+    ["Footer", 1],
   ]);
   const collapsed = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
     query: "",
-    expanded: new Set(["root@0/body@0"]),
+    expanded: new Set(["Root@0/Body@0"]),
     aot: aotFixture(),
   });
   expect(collapsed.rows.map(({ label }) => label)).toEqual([
-    "root",
-    "header-tab-bar",
-    "body",
-    "footer",
+    "Root",
+    "HeaderTabBar",
+    "Body",
+    "Footer",
   ]);
 });
 
@@ -654,13 +654,13 @@ test.each([
   }));
   try {
     const initial = Reflect.apply(model, inspector, []) as DevtoolsViewModel;
-    expect(initial.rows.find((row) => row.label === "sidebar")?.description).toBe(
+    expect(initial.rows.find((row) => row.label === "Sidebar")?.description).toBe(
       "layout sidebar · block",
     );
     layout = changed;
     const rows = (Reflect.apply(model, inspector, []) as DevtoolsViewModel).rows;
-    expect(rows.map((row) => row.label)).toContain("other-page");
-    expect(rows.find((row) => row.label === "sidebar")?.description).toContain(changed.state);
+    expect(rows.map((row) => row.label)).toContain("OtherPage");
+    expect(rows.find((row) => row.label === "Sidebar")?.description).toContain(changed.state);
   } finally {
     vi.unstubAllGlobals();
   }

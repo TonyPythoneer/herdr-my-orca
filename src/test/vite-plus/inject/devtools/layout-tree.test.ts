@@ -6,6 +6,7 @@ import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
 import {
   aotLayoutTree,
+  componentLabel,
   layoutComponentRows,
   layoutSkeletonRows,
   roleLabel,
@@ -69,7 +70,7 @@ function rowsFor(
 test("the layout rows follow the AOT layout one to one", () => {
   const rows = layoutSkeletonRows(aotLayoutTree(aotFixture(), MAIN_LAYOUT));
   const layoutRows = rows.filter((row) => row.selection.kind === "layout");
-  expect(layoutRows.map((row) => row.label)).toEqual(preorderIds(MAIN_LAYOUT));
+  expect(layoutRows.map((row) => row.label)).toEqual(preorderIds(MAIN_LAYOUT).map(componentLabel));
 });
 
 test("a missing AOT tree is reported instead of guessed", () => {
@@ -92,17 +93,27 @@ test.for([
   expect(roleLabel(role)).toBe(expected);
 });
 
+test.for([
+  ["root", "Root"],
+  ["header-tab-bar", "HeaderTabBar"],
+  ["outside-layout", "OutsideLayout"],
+  ["bottom-keep-awake", "BottomKeepAwake"],
+  ["already-pascal", "AlreadyPascal"],
+] as const)("componentLabel(%s) is %s", ([id, expected]) => {
+  expect(componentLabel(id)).toBe(expected);
+});
+
 const header: [string, number, string][] = [
-  ["root", 0, "layout root · column · aot build test-build"],
-  ["bar", 1, "layout bar · row"],
-  ["slot", 2, "layout slot · block"],
+  ["Root", 0, "layout root · column · aot build test-build"],
+  ["Bar", 1, "layout bar · row"],
+  ["Slot", 2, "layout slot · block"],
 ];
 
 const tail: [string, number, string][] = [
-  ["pages", 1, "layout pages · stack"],
-  ["a", 2, "layout a · block"],
-  ["b", 2, "layout b · block · inactive"],
-  ["gone", 1, "layout gone · block · hidden"],
+  ["Pages", 1, "layout pages · stack"],
+  ["A", 2, "layout a · block"],
+  ["B", 2, "layout b · block · inactive"],
+  ["Gone", 1, "layout gone · block · hidden"],
 ];
 
 test.for([
@@ -115,10 +126,10 @@ test.for([
     live: fixture,
     expected: [
       ...header,
-      ["bottom-keep-awake", 3, "orca-bottom-keep-awake · View 1"],
+      ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
       ...tail,
-      ["outside-layout", 0, "views not placed in the layout"],
-      ["bottom-keep-awake", 1, "orca-bottom-keep-awake · View 2"],
+      ["OutsideLayout", 0, "views not placed in the layout"],
+      ["BottomKeepAwake", 1, "orca-bottom-keep-awake · View 2"],
     ],
   },
   {
@@ -131,11 +142,11 @@ test.for([
     },
     expected: [
       ...header,
-      ["bottom-keep-awake", 3, "orca-bottom-keep-awake · View 1"],
-      ["pages", 1, "layout pages · stack"],
-      ["a", 2, "layout a · block"],
-      ["b", 2, "layout b · block · missing-in-live"],
-      ["gone", 1, "layout gone · block · hidden"],
+      ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
+      ["Pages", 1, "layout pages · stack"],
+      ["A", 2, "layout a · block"],
+      ["B", 2, "layout b · block · missing-in-live"],
+      ["Gone", 1, "layout gone · block · hidden"],
     ],
   },
   {
@@ -152,8 +163,8 @@ test.for([
     },
     expected: [
       ...header,
-      ["bottom-keep-awake", 3, "orca-bottom-keep-awake · View 1"],
-      ["extra", 2, "layout extra · block · only-in-live"],
+      ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
+      ["Extra", 2, "layout extra · block · only-in-live"],
       ...tail,
     ],
   },
@@ -196,16 +207,16 @@ test("component rows missing from the AOT callsites are marked", () => {
 test("the skeleton lists every mount as pending and never drops a hidden node", () => {
   const rows = layoutSkeletonRows(aotLayoutTree(aotFixture(fixture), fixture));
   expect(rows.map(({ label, depth, coverage }) => [label, depth, coverage])).toEqual([
-    ["root", 0, "layout"],
-    ["bar", 1, "layout"],
-    ["slot", 2, "layout"],
-    ["bottom-keep-awake", 3, "pending"],
-    ["pages", 1, "layout"],
-    ["a", 2, "layout"],
-    ["b", 2, "layout"],
-    ["gone", 1, "layout"],
+    ["Root", 0, "layout"],
+    ["Bar", 1, "layout"],
+    ["Slot", 2, "layout"],
+    ["BottomKeepAwake", 3, "pending"],
+    ["Pages", 1, "layout"],
+    ["A", 2, "layout"],
+    ["B", 2, "layout"],
+    ["Gone", 1, "layout"],
   ]);
-  expect(rows.filter((row) => row.label === "bottom-keep-awake")[0]).toMatchObject({
+  expect(rows.filter((row) => row.label === "BottomKeepAwake")[0]).toMatchObject({
     description: "orca-bottom-keep-awake · not rendered",
     toggleOnly: true,
   });
@@ -214,7 +225,7 @@ test("the skeleton lists every mount as pending and never drops a hidden node", 
 test("layout rows collect the view ids below them", () => {
   const tree = aotLayoutTree(aotFixture(fixture), fixture);
   const rows = layoutComponentRows([view("orca-bottom-keep-awake", 1)], () => [], tree, {});
-  expect(rows.find((row) => row.label === "root")?.viewIds).toEqual([1]);
-  expect(rows.find((row) => row.label === "slot")?.viewIds).toEqual([1]);
-  expect(rows.find((row) => row.label === "pages")?.viewIds).toEqual([]);
+  expect(rows.find((row) => row.label === "Root")?.viewIds).toEqual([1]);
+  expect(rows.find((row) => row.label === "Slot")?.viewIds).toEqual([1]);
+  expect(rows.find((row) => row.label === "Pages")?.viewIds).toEqual([]);
 });

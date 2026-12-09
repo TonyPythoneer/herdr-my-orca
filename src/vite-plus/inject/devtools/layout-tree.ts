@@ -42,6 +42,14 @@ export function roleLabel(roleId: string): string {
   return roleId.startsWith(prefix) ? roleId.slice(prefix.length) : roleId;
 }
 
+export function componentLabel(id: string): string {
+  return id
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+}
+
 function mountOf(value: object): LayoutMount | undefined {
   const props: unknown = Reflect.get(value, "props");
   if (typeof props !== "object" || props === null) return;
@@ -257,7 +265,7 @@ function containerRow(
       nodeId: 0,
     },
     group: "",
-    label: node.id,
+    label: componentLabel(node.id),
     description: nodeDescription(node),
     depth,
     coverage: "layout",
@@ -273,7 +281,7 @@ function pendingViewRow(node: LayoutTreeNode, mount: LayoutMount, depth: number,
     selection: NO_SELECTION,
     toggleOnly: true,
     id: `${DEVTOOLS__COMPONENT_ROW_ID_PREFIX}layout-${node.id}-${index}`,
-    label: roleLabel(mount.role),
+    label: componentLabel(roleLabel(mount.role)),
     description: `${mount.role} · not rendered`,
     coverage: "pending",
   };
@@ -313,7 +321,7 @@ function viewRows(
         : {}),
     },
     group: "",
-    label: roleLabel(view.roleId),
+    label: componentLabel(roleLabel(view.roleId)),
     description: `${view.roleId} · View ${view.runtimeInstanceId}`,
     depth,
     coverage: "view",
@@ -397,7 +405,7 @@ function outsideLayoutRows(
         nodeId: 0,
       },
       group: "",
-      label: OUTSIDE_LAYOUT_ID,
+      label: componentLabel(OUTSIDE_LAYOUT_ID),
       description: "views not placed in the layout",
       depth: 0,
       coverage: "layout",

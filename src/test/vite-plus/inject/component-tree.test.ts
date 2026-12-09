@@ -581,8 +581,8 @@ test("the DevTools view is listed outside the layout in the Components tab", () 
       query: "",
     });
     expect(model.rows.slice(-2).map(({ label, depth }) => ({ label, depth }))).toEqual([
-      { label: "outside-layout", depth: 0 },
-      { label: "devtools", depth: 1 },
+      { label: "OutsideLayout", depth: 0 },
+      { label: "Devtools", depth: 1 },
     ]);
   } finally {
     view.close(asyncCx);
