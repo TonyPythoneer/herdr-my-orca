@@ -22589,10 +22589,13 @@ declare module "herdr" {
 
 
   export function updates(): {
-    app: { version: string; ready: string | null; updates: boolean };
+    app: { version: string; available: string | null; ready: string | null; updates: boolean; downloading: boolean; error: string | null };
     notes: { version: string; date: string; items: { headline: string; detail: string; fixed: boolean; media: { path: string; width: number; height: number }[] }[]; spotlight: boolean }[];
     core: { version: string | null; managed: string | null; ready: string | null; updating: boolean; error: string | null };
+    mode: "auto" | "notify" | "off";
+    off_because: "HERDR_APP_NO_UPDATE" | null;
     checked: number | null;
+    check_failed: boolean;
     checks: boolean;
     checking: boolean;
   };
@@ -22627,6 +22630,7 @@ declare module "herdr" {
 
   export function feedbackClearImages(): null;
   export function sendFeedback(body: import("gpui-kit").HostValue, images?: string[]): Promise<string | null>;
+
 
 
 
