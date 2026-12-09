@@ -23,6 +23,7 @@ const LEGACY_LAYOUT_ID = {
   ports: "right-sidebar-ports",
   "status-indicators": "bottom-status-bar",
   "ports-button": "bottom-ports",
+  "bottom-bar": "footer",
 } as const;
 
 const LEGACY_CHILD_ID = LEGACY_LAYOUT_ID;
