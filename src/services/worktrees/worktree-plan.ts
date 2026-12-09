@@ -256,9 +256,6 @@ export function otherTabs(row: PlanRow, agents: AgentInfo[]): Tab[] {
   return [...new Map(tabs.filter((t) => !withAgent.has(t.id)).map((t) => [t.id, t])).values()];
 }
 
-export const otherTabCount = (row: PlanRow, agents: AgentInfo[]): number =>
-  otherTabs(row, agents).length;
-
 export function recentOf(r: PlanRow): number {
   return Math.max(0, ...(r.w.tabs ?? []).map((tab) => tab.changed_at ?? 0));
 }

@@ -187,15 +187,6 @@ export function readPermission(
   return "custom";
 }
 
-export function effectiveChoice(
-  permissions: Partial<Permissions> | null | undefined,
-  key: string,
-): PermissionChoice {
-  const stored = permissions?.overrides?.[key];
-  if (isChoice(stored)) return stored;
-  return isChoice(permissions?.default) ? permissions.default : "own";
-}
-
 export function normalizePermissions(value: unknown): PermissionsResult {
   if (value === undefined || value === null) return { default: "own", overrides: {} };
   if (typeof value !== "object" || Array.isArray(value)) {

@@ -1,5 +1,3 @@
-import type { Run } from "@/services/source-control/create-pr";
-
 export type Section = "conflicts" | "changes" | "staged";
 export type Resolution = "mark_resolved" | "keep_file" | "keep_deletion";
 export type Stats = { add: number; del: number; binary?: boolean };
@@ -31,12 +29,6 @@ export function parseNumstat(stdout: string): Record<string, Stats> {
     stats[parts.join("\t")] = { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" };
   }
   return stats;
-}
-
-export async function readNumstat(git: Run, args: string[]): Promise<Record<string, Stats>> {
-  const r = await git(args);
-  if (r.code !== 0) throw new Error(r.stderr);
-  return parseNumstat(r.stdout);
 }
 
 const rowStatus = (letter: string): string => (letter === "A" || letter === "D" ? letter : "M");

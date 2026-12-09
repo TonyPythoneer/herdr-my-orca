@@ -105,21 +105,6 @@ export function npmManaged(
   return under(realTarget ?? executable, `${norm(npmRoot)}/${packageName}`);
 }
 
-export function resolveLinkTarget(linkPath: unknown, target: unknown): string | null {
-  const text = String(target ?? "").trim();
-  if (!text) return null;
-  const absolute = text.startsWith("/")
-    ? text
-    : `${String(linkPath ?? "").replace(/[^/]*$/, "")}${text}`;
-  const parts: string[] = [];
-  for (const part of absolute.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") parts.pop();
-    else parts.push(part);
-  }
-  return `/${parts.join("/")}`;
-}
-
 export type NpmStatus =
   | { method: null; managed: false; path?: null; npm?: undefined; root?: null; real?: null }
   | {
@@ -174,21 +159,6 @@ export async function commandPathsAndRealsOf(
     const paths = parseCommandPaths(result.stdout, commands.length);
     const reals = parseCommandReals(result.stdout);
     return paths.map((path, index) => (path === null ? null : { path, real: reals[index] ?? "" }));
-  } catch {
-    return commands.map(() => null);
-  }
-}
-
-export async function commandPathsOf(
-  commands: readonly string[],
-  shell: string,
-): Promise<(string | null)[]> {
-  try {
-    const result = await exec(shell, checkArgs(shell, commandPathsScript(shell), commands), {
-      timeout: AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
-    });
-    if (result.code !== 0) return commands.map(() => null);
-    return parseCommandPaths(result.stdout, commands.length);
   } catch {
     return commands.map(() => null);
   }

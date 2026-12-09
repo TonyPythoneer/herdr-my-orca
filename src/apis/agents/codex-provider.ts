@@ -63,8 +63,6 @@ export const LAUNCH_KEY_DIR = "launch-keys";
 const LAUNCH_KEY_ERROR = "Provider key is not available for this launch.";
 
 const KEY_FROM_LAUNCH_FILE = `key="$(cat -- "$1" 2>/dev/null)"; rm -f -- "$1"; [ -n "$key" ] || exit 1;`;
-export const WRAPPER = `${KEY_FROM_LAUNCH_FILE} export OMLX_API_KEY="$key"; unset key; shift 3; exec "$@"`;
-
 const KEY_FROM_ENV = `port="$(sed -n -e 's/^[[:space:]]*LITELLM_PORT=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$port" ] || port=4000; case "$port" in ''|*[!0-9]*) exit 1;; esac; host="$(printf %s "$3" | sed -e 's:/*$::')"; [ "$host" = "http://127.0.0.1:$port" ] || [ "$host" = "http://127.0.0.1:$port/v1" ] || exit 1; key="$(sed -n -e 's/^[[:space:]]*LITELLM_MASTER_KEY=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$key" ] || exit 1;`;
 
 export function wrapperFor(

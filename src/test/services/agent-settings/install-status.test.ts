@@ -4,7 +4,6 @@ import {
   checkArgs,
   commandCheckScript,
   commandPathsAndRealsOf,
-  commandPathsOf,
   commandPathsScript,
   commandPathScript,
   isFish,
@@ -16,7 +15,6 @@ import {
   parseCommandPath,
   parseCommandReals,
   realPathOf,
-  resolveLinkTarget,
 } from "@/stores/agent/install-status";
 
 type FakeExec = (
@@ -103,21 +101,6 @@ test("npm-managed executables are recognized by their real path under npm's root
     ),
     false,
   );
-});
-
-test("a relative readlink target resolves to the npm package path", () => {
-  assert.equal(
-    resolveLinkTarget(
-      "/opt/homebrew/bin/claude",
-      "../lib/node_modules/@anthropic-ai/claude-code/cli.js",
-    ),
-    "/opt/homebrew/lib/node_modules/@anthropic-ai/claude-code/cli.js",
-  );
-  assert.equal(
-    resolveLinkTarget("/opt/homebrew/bin/claude", "/usr/local/bin/claude"),
-    "/usr/local/bin/claude",
-  );
-  assert.equal(resolveLinkTarget("/opt/homebrew/bin/claude", ""), null);
 });
 
 test("fish gets no extra $0 argument and POSIX keeps its placeholder", () => {
@@ -270,39 +253,6 @@ test("an unresolved executable or npm leaves the install unmanaged", async () =>
   );
 });
 
-test("path probes answer null when the shell fails or throws", async () => {
-  await withExec(
-    async () => ({ code: 1 }),
-    async () => {
-      assert.deepEqual(await commandPathsAndRealsOf(["a"], "/bin/zsh"), [null]);
-      assert.deepEqual(await commandPathsOf(["a"], "/bin/zsh"), [null]);
-    },
-  );
-  await withExec(
-    async () => {
-      throw new Error("no shell");
-    },
-    async () => {
-      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [null, null]);
-      assert.deepEqual(await commandPathsOf(["a"], "/bin/zsh"), [null]);
-    },
-  );
-});
-
-test("path probes pair each command with the real path the shell reported", async () => {
-  await withExec(
-    async () => ({ code: 0, stdout: "HERDRAM:/a\nHERDRAMR:/real/a\nHERDRAM:/b\n" }),
-    async () => {
-      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [
-        { path: "/a", real: "/real/a" },
-        { path: "/b", real: "" },
-      ]);
-      assert.deepEqual(await commandPathsOf(["a", "b"], "/bin/zsh"), ["/a", "/b"]);
-    },
-  );
-  assert.deepEqual(parseCommandReals("HERDRAMR: /x \nHERDRAM:/y\nbanner"), ["/x"]);
-});
-
 test("real paths are only probed for absolute targets", async () => {
   await withExec(
     async () => ({ code: 1 }),
@@ -357,4 +307,34 @@ test("a failing global npm root leaves the install unmanaged", async () => {
       assert.equal(status.managed, false);
     },
   );
+});
+
+test("path probes answer null when the shell fails or throws", async () => {
+  await withExec(
+    async () => ({ code: 1 }),
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a"], "/bin/zsh"), [null]);
+    },
+  );
+  await withExec(
+    async () => {
+      throw new Error("no shell");
+    },
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [null, null]);
+    },
+  );
+});
+
+test("path probes pair each command with the real path the shell reported", async () => {
+  await withExec(
+    async () => ({ code: 0, stdout: "HERDRAM:/a\nHERDRAMR:/real/a\nHERDRAM:/b\n" }),
+    async () => {
+      assert.deepEqual(await commandPathsAndRealsOf(["a", "b"], "/bin/zsh"), [
+        { path: "/a", real: "/real/a" },
+        { path: "/b", real: "" },
+      ]);
+    },
+  );
+  assert.deepEqual(parseCommandReals("HERDRAMR: /x \nHERDRAM:/y\nbanner"), ["/x"]);
 });

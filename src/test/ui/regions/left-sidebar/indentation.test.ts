@@ -1,7 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  WORKTREE_HIERARCHY_CHILDREN_INLINE_OFFSET,
   WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP,
   PROJECT_GROUP_HEADER_BASE_PADDING,
   getEdgeAlignedWorktreeCardPaddingLeft,
@@ -15,7 +14,6 @@ import {
 
 test("worktree hierarchy constants derive from the tree indent and card surface offset", () => {
   assert.equal(WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP, 20);
-  assert.equal(WORKTREE_HIERARCHY_CHILDREN_INLINE_OFFSET, 14);
   assert.equal(PROJECT_GROUP_HEADER_BASE_PADDING, 10);
 });
 

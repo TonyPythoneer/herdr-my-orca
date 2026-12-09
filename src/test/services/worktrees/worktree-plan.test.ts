@@ -104,21 +104,6 @@ it("agents are grouped by card while preserving agent order and merged tabs", as
   );
 });
 
-it("other tabs counts tabs without an agent once, across merged spaces", async () => {
-  const { otherTabCount } = await import("@/services/worktrees/worktree-plan");
-  const row = {
-    w: { tabs: [{ id: "a" }, { id: "b" }, { id: "b" }] },
-    also: [{ w: { tabs: [{ id: "c" }, { id: "d" }] } }],
-  };
-  assert.equal(otherTabCount(row, [{ tab: "a" }, { tab: "a" }, { tab: "d" }]), 2);
-  assert.equal(otherTabCount({ w: {} }, []), 0);
-  const { otherTabs } = await import("@/services/worktrees/worktree-plan");
-  assert.deepEqual(
-    otherTabs(row, [{ tab: "a" }, { tab: "d" }]).map((t) => t.id),
-    ["b", "c"],
-  );
-});
-
 it("pruning git cache drops only inactive negative entries and preserves projects", async () => {
   const { pruneGitCache } = await import("@/services/worktrees/worktree-plan");
   const active = { id: "open", folder: "/open" };
@@ -742,4 +727,16 @@ it("forgetting a project removes only live-matched cache entries", () => {
   assert.equal(forgetProject(cache, null), 0);
   assert.equal(forgetProject(cache, "r1", ["a"]), 1);
   assert.deepEqual(Object.keys(cache), ["a", "c"]);
+});
+
+it("other tabs lists tabs without an agent once, across merged spaces", async () => {
+  const { otherTabs } = await import("@/services/worktrees/worktree-plan");
+  const row = {
+    w: { tabs: [{ id: "a" }, { id: "b" }, { id: "b" }] },
+    also: [{ w: { tabs: [{ id: "c" }, { id: "d" }] } }],
+  };
+  assert.deepEqual(
+    otherTabs(row, [{ tab: "a" }, { tab: "d" }]).map((t) => t.id),
+    ["b", "c"],
+  );
 });
