@@ -69,7 +69,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 test("static delivery assets have one src owner per delivered path", () => {
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 216);
+  assert.equal(sources.size, 200);
   assert.equal(
     sources.get(PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG),
     join(root, "node_modules/lucide-static/icons/house.svg"),
