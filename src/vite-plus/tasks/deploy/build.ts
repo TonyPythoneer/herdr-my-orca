@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { profileFromArgs, type BuildProfile } from "@/vite-plus/config/build-profile";
@@ -25,12 +35,25 @@ export function deliveryPaths(workspaceRoot: string, profile: BuildProfile): Del
   };
 }
 
-function pack(profile: BuildProfile): void {
+function writeAotLayout(): string {
+  const file = join(root, ".vite", "debug", "aot-layout.json");
+  const layout = staticConfigFiles().get(`layouts/${MAIN_LAYOUT_FILE_NAME}.json`);
+  assert.ok(layout, "the AOT layout must be part of the static config files");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, layout);
+  return file;
+}
+
+function pack(profile: BuildProfile, aotLayoutFile: string | undefined): void {
   const args = ["exec", "vp", "pack"];
   const result = spawnSync("pnpm", args, {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, ORCA_BUILD_PROFILE: profile },
+    env: {
+      ...process.env,
+      ORCA_BUILD_PROFILE: profile,
+      ...(aotLayoutFile === undefined ? {} : { ORCA_AOT_LAYOUT_FILE: aotLayoutFile }),
+    },
   });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, `pnpm ${args.join(" ")} failed`);
@@ -66,7 +89,7 @@ function checkQuickJs(candidate: string): void {
 export async function build(profile: BuildProfile): Promise<void> {
   const paths = deliveryPaths(root, profile);
   rmSync(paths.typedDir, { recursive: true, force: true });
-  pack(profile);
+  pack(profile, profile === "debug" ? writeAotLayout() : undefined);
   const entries = loadBuildEntries(root);
   const installed = await deliverVerified(
     {
