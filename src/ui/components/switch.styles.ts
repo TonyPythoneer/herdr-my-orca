@@ -50,16 +50,21 @@ export const switchStyles = defineStyles<SwitchSlot, SwitchVariantTable>("switch
   defaultVariants: { size: "md", state: "off" },
 });
 
+const switchSmWidthPx = TOGGLE_SWITCH__WIDTH_PX;
+const switchSmHeightPx = TOGGLE_SWITCH__HEIGHT_PX;
+const switchMdWidthPx = SETTINGS_TOGGLE_SWITCH__WIDTH_PX;
+const switchMdHeightPx = SETTINGS_TOGGLE_SWITCH__HEIGHT_PX;
+
 export const SWITCH_GEOMETRY = {
   sm: {
-    widthPx: TOGGLE_SWITCH__WIDTH_PX,
-    heightPx: TOGGLE_SWITCH__HEIGHT_PX,
+    widthPx: switchSmWidthPx,
+    heightPx: switchSmHeightPx,
     thumbSizePx: TOGGLE_SWITCH_THUMB__SIZE_PX,
     thumbInsetPx: TOGGLE_SWITCH_THUMB__INSET_PX,
   },
   md: {
-    widthPx: SETTINGS_TOGGLE_SWITCH__WIDTH_PX,
-    heightPx: SETTINGS_TOGGLE_SWITCH__HEIGHT_PX,
+    widthPx: switchMdWidthPx,
+    heightPx: switchMdHeightPx,
     thumbSizePx: SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX,
     thumbInsetPx: SETTINGS_TOGGLE_SWITCH__PADDING_PX,
   },

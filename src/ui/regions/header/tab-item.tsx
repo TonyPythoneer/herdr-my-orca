@@ -54,23 +54,24 @@ import {
   TAB_BAR__DROP_LINE_WIDTH_PX,
   TAB_BAR__HOVER_FADE_MS,
   TAB_BAR__HOVER_LAYER_OFFSET_PX,
-  TAB_BAR__HOVER_LAYER_RADIUS_PX,
   TAB_BAR__IDLE_STATUS_DOT_SIZE_PX,
   TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY,
   TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX,
   TAB_BAR__SLIDE_MS,
-  TAB_BAR__TAB_BUTTON_RADIUS_PX,
   TAB_BAR__TAB_BUTTON_SIZE_PX,
-  TAB_BAR__TAB_CONTENT_GAP_PX,
-  TAB_BAR__TAB_CONTENT_PADDING_X_PX,
   TAB_BAR__TAB_ICON_SIZE_PX,
   TAB_BAR__TAB_MAX_WIDTH_PX,
   TAB_BAR__TAB_MIN_WIDTH_PX,
   TAB_BAR__TAB_ROOT_PADDING_X_PX,
   TAB_BAR__TAB_STATUS_SLOT_SIZE_PX,
-  TAB_BAR__TAB_TEXT_SIZE_PX,
 } from "@/config/ui-settings/header/tab-bar";
 import type { HeaderTheme, Tabs } from "@/ui/regions/header/types";
+import {
+  TAB_ITEM_BUTTON_RADIUS_PX,
+  TAB_ITEM_HOVER_LAYER_RADIUS_PX,
+  tabItemStyles,
+} from "@/ui/regions/header/tab-item.styles";
+import { resolveStyles } from "@/ui/runtime/styles";
 
 export function tint(hex: Color, alpha: number): Color {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
@@ -228,7 +229,7 @@ function hoverTabLayer(
       right={0}
       opacity={!tab.active && view.hoveredTabId === tab.id ? 1 : 0}
       transition={["opacity", fade]}
-      rounded={TAB_BAR__HOVER_LAYER_RADIUS_PX}
+      rounded={TAB_ITEM_HOVER_LAYER_RADIUS_PX}
       bg={tint(t.foreground, 0.08)}
     />
   );
@@ -242,19 +243,16 @@ function tabSurface(
 ): NativeElement {
   const flush = flushable(tab, index);
   const flare = flush ? Math.min(1, gapToCard / 14) : 1;
+  const surface = tab.active ? "active" : "inactive";
   const activeLayer = activeTabLayer(tab, t, sticky, { flush, gapToCard, flare });
   return (
     <h_flex
       w_full
       h_full
       min_w={0}
-      px={TAB_BAR__TAB_CONTENT_PADDING_X_PX}
-      gap={TAB_BAR__TAB_CONTENT_GAP_PX}
       relative
       items_center
-      text_size={TAB_BAR__TAB_TEXT_SIZE_PX}
-      text_color={tab.active ? t.foreground : t.muted}
-      hover={tab.active ? undefined : (s) => s.text_color(t.foreground)}
+      style={resolveStyles(tabItemStyles, { surface }).tabSurface}
     >
       {hoverLayer}
       {activeLayer}
@@ -318,7 +316,7 @@ function dropLine(
       w={lineWidthPx}
       left={view.dropTargetSide === "left" ? 0 : undefined}
       right={view.dropTargetSide === "right" ? 0 : undefined}
-      bg="#3b82f6"
+      style={tabItemStyles.slots.dropLine}
     />
   );
 }
@@ -375,8 +373,8 @@ function statusMark(
           path={PRODUCT_ASSET__SPINNER_SVG}
           size={iconSizePx}
           flex_none
-          text_color="#eab308"
           spin={1000}
+          style={resolveStyles(tabItemStyles, { status: "working" }).statusSpinner}
         />
       );
     case "done":
@@ -385,7 +383,7 @@ function statusMark(
           path={PRODUCT_ASSET__CIRCLE_CHECK_SVG}
           size={iconSizePx}
           flex_none
-          text_color="#10b981"
+          style={resolveStyles(tabItemStyles, { status: "done" }).statusCheck}
         />
       );
     case "blocked":
@@ -394,13 +392,16 @@ function statusMark(
           path={PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG}
           size={iconSizePx}
           flex_none
-          text_color="#ea580c"
+          style={resolveStyles(tabItemStyles, { status: "blocked" }).statusQuestion}
         />
       );
     case "idle":
       return (
         <div size={slotSizePx} flex_none flex items_center justify_center>
-          <div size={dotSizePx} rounded={4} bg="#73737366" />
+          <div
+            size={dotSizePx}
+            style={resolveStyles(tabItemStyles, { status: "idle" }).statusDot}
+          />
         </div>
       );
   }
@@ -460,7 +461,7 @@ function collapseButton(
       label="Collapse pane"
       icon={<svg path={PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG} size={iconSizePx} />}
       boxSizePx={buttonSizePx}
-      boxRadiusPx={TAB_BAR__TAB_BUTTON_RADIUS_PX}
+      boxRadiusPx={TAB_ITEM_BUTTON_RADIUS_PX}
       tooltip="Collapse pane"
       boxColor={tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim}
       boxHoverBackground={tint(t.foreground, 0.14)}
@@ -492,7 +493,7 @@ function closeButton(
       flex
       items_center
       justify_center
-      rounded={TAB_BAR__TAB_BUTTON_RADIUS_PX}
+      rounded={TAB_ITEM_BUTTON_RADIUS_PX}
       text_color={color}
       hover={(s) => s.text_color(t.foreground).bg(tint(t.foreground, 0.14))}
       on_mouse_down={["left", handleMouseDown]}

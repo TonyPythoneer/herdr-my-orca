@@ -1,6 +1,10 @@
 import type { ClickEvent, Color, Context, NativeElement } from "gpui-kit";
 import { theme } from "herdr";
-import { TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS } from "@/config/ui-settings/primitives/toggle-switch-geometry";
+import {
+  TOGGLE_SWITCH__HEIGHT_PX,
+  TOGGLE_SWITCH__WIDTH_PX,
+  TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
+} from "@/config/ui-settings/primitives/toggle-switch-geometry";
 import type { Style } from "@/ui/runtime/style-properties";
 import { resolveStyles } from "@/ui/runtime/styles";
 import {
@@ -48,8 +52,22 @@ function handleClick(props: OSwitchProps): ((event: ClickEvent, cx: Context) => 
   };
 }
 
-function smallSwitch(props: OSwitchProps): NativeElement {
-  const geometry = SWITCH_GEOMETRY.sm;
+function smallSwitch(
+  props: OSwitchProps,
+  {
+    widthPx = TOGGLE_SWITCH__WIDTH_PX,
+    heightPx = TOGGLE_SWITCH__HEIGHT_PX,
+  }: {
+    widthPx?: number;
+    heightPx?: number;
+  } = {},
+): NativeElement {
+  const geometry = {
+    widthPx,
+    heightPx,
+    thumbSizePx: SWITCH_GEOMETRY.sm.thumbSizePx,
+    thumbInsetPx: SWITCH_GEOMETRY.sm.thumbInsetPx,
+  };
   const trackColor = props.checked ? token("accent") : token("ring");
   const thumbLeft = props.checked
     ? geometry.widthPx - geometry.thumbSizePx - 4

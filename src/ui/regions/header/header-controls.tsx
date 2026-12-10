@@ -42,6 +42,7 @@ import {
   type TabBarFrame,
 } from "@/ui/regions/header/tab-item";
 import type { HeaderTheme, Tabs } from "@/ui/regions/header/types";
+import { headerControlsStyles } from "@/ui/regions/header/header-controls.styles";
 import type { LayoutNode, WindowState } from "@/models/layout";
 
 function sharedAsset(path: string): string {
@@ -341,10 +342,9 @@ function dropIndicator(
       justify_center
       rounded={6}
       border_2
-      border_color="#3b82f6"
-      bg="#3b82f626"
+      style={headerControlsStyles.slots.dropIndicator}
     >
-      <div text_size={12} font_medium text_color={t.foreground}>
+      <div text_color={t.foreground} style={headerControlsStyles.slots.dropIndicatorLabel}>
         + Move to Tab
       </div>
     </h_flex>
