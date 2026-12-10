@@ -91,7 +91,6 @@ type KeycapSizes = { heightPx?: number; minWidthPx?: number };
 
 function keyboardShortcutKey(
   label: string,
-  t: WelcomePageTheme,
   {
     heightPx = WELCOME_PAGE__KEYCAP_HEIGHT_PX,
     minWidthPx = WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX,
@@ -109,29 +108,29 @@ function keyboardShortcutKey(
       justify_center
       rounded={WELCOME_PAGE__KEYCAP_RADIUS_PX}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       bg={KEYCAP_BACKGROUND}
       text_size={WELCOME_PAGE__TEXT_SMALL_PX}
       font_medium
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {label}
     </div>
   );
 }
 
-function combo(caps: string[], t: WelcomePageTheme) {
+function combo(caps: string[]) {
   return (
     <h_flex items_center gap={WELCOME_PAGE__KEYCAP_ROW_GAP_PX}>
       {caps.flatMap((key, i) => [
         ...(i
           ? [
-              <div text_size={WELCOME_PAGE__TEXT_SMALL_PX} text_color={t.muted}>
+              <div text_size={WELCOME_PAGE__TEXT_SMALL_PX} text_color={$theme.muted}>
                 {KEY_SEPARATOR}
               </div>,
             ]
           : []),
-        keyboardShortcutKey(key, t),
+        keyboardShortcutKey(key),
       ])}
     </h_flex>
   );
@@ -180,7 +179,6 @@ type ActionButtonSizes = { heightPx?: number; textBodyPx?: number; iconSizePx?: 
 
 export function actionButton(
   { id, icon, label, onActivate }: WelcomeActionButton,
-  t: WelcomePageTheme,
   {
     heightPx = WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
     textBodyPx = WELCOME_PAGE__TEXT_BODY_PX,
@@ -198,9 +196,9 @@ export function actionButton(
       boxRadiusPx={WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX}
       boxFontSizePx={textBodyPx}
       boxMedium
-      boxBorderColor={t.border}
+      boxBorderColor={$theme.border}
       boxBackground={BUTTON_BACKGROUND}
-      boxColor={t.foreground}
+      boxColor={$theme.foreground}
       boxHoverBackground={BUTTON_HOVER_BACKGROUND}
       icon={
         <svg
@@ -214,41 +212,35 @@ export function actionButton(
   );
 }
 
-function actionRow(t: WelcomePageTheme) {
+function actionRow() {
   return (
     <h_flex items_center justify_center gap={WELCOME_PAGE__ACTION_ROW_GAP_PX}>
-      {actionButton(
-        {
-          id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
-          icon: "folder-plus",
-          label: "Add project",
-          onActivate: () =>
-            openOverlay({
-              mod: MOD__WORKSPACE_SETTINGS_ID,
-              kind: "popup",
-              width: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
-              height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
-              at: "pointer",
-              props: { addProjectMenu: true },
-            }),
-        },
-        t,
-      )}
-      {actionButton(
-        {
-          id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-          icon: "git-branch-plus",
-          label: CREATE_WORKSPACE,
-          onActivate: () =>
-            openOverlay({
-              mod: MOD__NEW_TAB_MENU_ID,
-              kind: "window",
-              frame: "none",
-              width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
-            }),
-        },
-        t,
-      )}
+      {actionButton({
+        id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+        icon: "folder-plus",
+        label: "Add project",
+        onActivate: () =>
+          openOverlay({
+            mod: MOD__WORKSPACE_SETTINGS_ID,
+            kind: "popup",
+            width: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
+            height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
+            at: "pointer",
+            props: { addProjectMenu: true },
+          }),
+      })}
+      {actionButton({
+        id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+        icon: "git-branch-plus",
+        label: CREATE_WORKSPACE,
+        onActivate: () =>
+          openOverlay({
+            mod: MOD__NEW_TAB_MENU_ID,
+            kind: "window",
+            frame: "none",
+            width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
+          }),
+      })}
     </h_flex>
   );
 }
@@ -256,66 +248,65 @@ function actionRow(t: WelcomePageTheme) {
 function shortcutRow(
   label: string,
   action: string,
-  t: WelcomePageTheme,
   { widthPx = WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX }: { widthPx?: number } = {},
 ) {
   const ks = keysFor(action);
   return (
     <h_flex w={widthPx} items_center justify_between gap={WELCOME_PAGE__SHORTCUT_ROW_GAP_PX}>
-      <div text_size={WELCOME_PAGE__TEXT_BODY_PX} text_color={t.muted}>
+      <div text_size={WELCOME_PAGE__TEXT_BODY_PX} text_color={$theme.muted}>
         {label}
       </div>
-      {ks.length ? combo(ks, t) : <div />}
+      {ks.length ? combo(ks) : <div />}
     </h_flex>
   );
 }
 
-function shortcutList(t: WelcomePageTheme) {
+function shortcutList() {
   return (
     <v_flex
       mt={WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX}
       gap={WELCOME_PAGE__SHORTCUT_LIST_GAP_PX}
       items_center
     >
-      {shortcutRow(CREATE_WORKSPACE, ACTION.newSpace, t)}
-      {shortcutRow("Move up workspace", ACTION.previousSpace, t)}
-      {shortcutRow("Move down workspace", ACTION.nextSpace, t)}
+      {shortcutRow(CREATE_WORKSPACE, ACTION.newSpace)}
+      {shortcutRow("Move up workspace", ACTION.previousSpace)}
+      {shortcutRow("Move down workspace", ACTION.nextSpace)}
     </v_flex>
   );
 }
 
-function column(t: WelcomePageTheme, hasProjects: boolean) {
+function column(hasProjects: boolean) {
   return (
     <v_flex items_center gap={WELCOME_PAGE__COLUMN_GAP_PX} py={WELCOME_PAGE__COLUMN_PADDING_Y_PX}>
       {welcomePageLogoIcon()}
-      <div text_size={WELCOME_PAGE__HEADING_TEXT_SIZE_PX} font_bold text_color={t.foreground}>
+      <div text_size={WELCOME_PAGE__HEADING_TEXT_SIZE_PX} font_bold text_color={$theme.foreground}>
         {`Herdr ${APP_NAME}`}
       </div>
-      <div text_size={WELCOME_PAGE__TEXT_BODY_PX} text_center text_color={t.muted}>
+      <div text_size={WELCOME_PAGE__TEXT_BODY_PX} text_center text_color={$theme.muted}>
         {hasProjects
           ? "Select a project from the sidebar to begin."
           : "Add a project to get started."}
       </div>
-      {actionRow(t)}
-      {shortcutList(t)}
+      {actionRow()}
+      {shortcutList()}
     </v_flex>
   );
 }
 
-type WelcomePageModel = { t: WelcomePageTheme; hasProjects: boolean };
+type WelcomePageModel = { hasProjects: boolean };
 
 export function welcomePageModel(): WelcomePageModel {
-  return { t: welcomePageTheme(readTheme()), hasProjects: readUserProjects().length > 0 };
+  return { hasProjects: readUserProjects().length > 0 };
 }
 
 export function welcomePageView(
-  { t, hasProjects }: WelcomePageModel,
+  { hasProjects }: WelcomePageModel,
   { columnWidthPx = WELCOME_PAGE__COLUMN_WIDTH_PX }: { columnWidthPx?: number } = {},
 ): NativeElement {
   return (
-    <v_flex size_full min_h={0} items_center justify_center bg={t.appBackground}>
+    <v_flex size_full min_h={0} items_center justify_center bg={$theme.canvas}>
       <v_flex w={columnWidthPx} px={WELCOME_PAGE__COLUMN_PADDING_X_PX} items_center>
-        {column(t, hasProjects)}
+        {column(hasProjects)}
       </v_flex>
     </v_flex>
   );

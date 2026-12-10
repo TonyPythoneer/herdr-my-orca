@@ -1700,14 +1700,13 @@ export default class AgentManager {
   button(
     id: string,
     label: string,
-    t: PartsTheme,
     onActivate: (event: unknown, cx: Context) => void,
     options?: AgentButtonOptions,
   ) {
-    return agentButton(id, label, t, onActivate, options);
+    return agentButton(id, label, onActivate, options);
   }
 
-  toggle(row: AgentToggleRow, t: PartsTheme): NativeElement {
+  toggle(row: AgentToggleRow): NativeElement {
     const installed = Boolean(row.installed);
     const on = installed && row.enabled;
     const verb = on ? "Disable" : "Enable";
@@ -1729,11 +1728,7 @@ export default class AgentManager {
     });
   }
 
-  catalog(
-    rows: AgentSettingRow[],
-    t: PartsTheme,
-    listName: "installed" | "available",
-  ): NativeElement {
+  catalog(rows: AgentSettingRow[], listName: "installed" | "available"): NativeElement {
     const viewport = listViewportHeight(
       rows.length,
       rows.some((row) => this.expanded.has(row.key)),
@@ -1741,37 +1736,36 @@ export default class AgentManager {
     const id = `${AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX}${listName}`;
     return agentCatalog({
       id,
-      t,
       viewport,
       scroll: listName === "installed" ? this.installedScroll : this.availableScroll,
-      rows: rows.map((row, index) => this.row(row, t, index === rows.length - 1)),
+      rows: rows.map((row, index) => this.row(row, index === rows.length - 1)),
     });
   }
 
-  unofficialRow(t: PartsTheme, installed: boolean): NativeElement {
+  unofficialRow(installed: boolean): NativeElement {
     const enabled = Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID);
     const row = { key: FREEBUFF__APP_ID, name: FREEBUFF__AGENT_NAME, installed, enabled };
-    return unofficialAgentRow(t, this.toggle(row, t));
+    return unofficialAgentRow(this.toggle(row));
   }
 
-  commandLine(row: AgentSettingRow, t: PartsTheme, quiet: boolean): NativeElement {
-    return agentCommandLine(row, t, quiet);
+  commandLine(row: AgentSettingRow, quiet: boolean): NativeElement {
+    return agentCommandLine(row, quiet);
   }
 
-  row(row: AgentSettingRow, t: PartsTheme, last = false): NativeElement {
-    return agentSettingsListItem(this, row, t, last);
+  row(row: AgentSettingRow, last = false): NativeElement {
+    return agentSettingsListItem(this, row, last);
   }
 
   providersView(): NativeElement {
     return providersPageView(this);
   }
 
-  providerCard(card: ProviderCard, t: PartsTheme): NativeElement {
-    return providerCardView(this, card, t);
+  providerCard(card: ProviderCard): NativeElement {
+    return providerCardView(this, card);
   }
 
-  modelProvidersCard(t: PartsTheme): NativeElement {
-    return modelProvidersView(this, t);
+  modelProvidersCard(): NativeElement {
+    return modelProvidersView(this);
   }
 
   async readLiteLLMStatus(): Promise<void> {
@@ -1964,16 +1958,16 @@ export default class AgentManager {
     });
   }
 
-  permissionsCard(rows: AgentSettingRow[], t: PartsTheme): NativeElement {
-    return permissionsCardView(this, rows, t);
+  permissionsCard(rows: AgentSettingRow[]): NativeElement {
+    return permissionsCardView(this, rows);
   }
 
-  editor(row: AgentSettingRow, editor: AgentEditor, t: PartsTheme): NativeElement {
-    return agentCommandEditorForm(this, row, editor, t);
+  editor(row: AgentSettingRow, editor: AgentEditor): NativeElement {
+    return agentCommandEditorForm(this, row, editor);
   }
 
-  uninstallSection(row: AgentSettingRow, t: PartsTheme): NativeElement {
-    return agentUninstallSection(this, row, t);
+  uninstallSection(row: AgentSettingRow): NativeElement {
+    return agentUninstallSection(this, row);
   }
 
   unofficialRows(): UnofficialAgentRow[] {
@@ -2038,18 +2032,18 @@ export default class AgentManager {
     return null;
   }
 
-  agentDetail(row: AgentSettingRow, t: PartsTheme, cx: Context): NativeElement {
-    return agentDetailView(this, row, t, cx);
+  agentDetail(row: AgentSettingRow, cx: Context): NativeElement {
+    return agentDetailView(this, row, cx);
   }
 
-  harnessView(row: AgentSettingRow, t: PartsTheme, cx: Context): NativeElement {
+  harnessView(row: AgentSettingRow, cx: Context): NativeElement {
     const harness = this.harnessFor(row, cx);
-    if (!harness) return empty("Loading harness settings…", t);
-    if ("initError" in harness) return empty(harness.initError, t);
+    if (!harness) return empty("Loading harness settings…");
+    if ("initError" in harness) return empty(harness.initError);
     const settingsContext = harness.settingsContext;
-    if (!settingsContext) return empty("Harness settings are unavailable.", t);
+    if (!settingsContext) return empty("Harness settings are unavailable.");
     settingsContext.herdrEnv = this.herdrEnv;
-    return harness.renderSettings(t, cx, {
+    return harness.renderSettings(cx, {
       argv: row.run,
       format: formatArgv,
       copy: copyText,
@@ -2154,6 +2148,6 @@ export default class AgentManager {
     const toggle = agentToggleState.get();
     if (toggle) this.toggleRequestedAgent(toggle.key, cx);
     this.syncSharedState();
-    return settingsPageView(this, readTheme() as unknown as PartsTheme, cx);
+    return settingsPageView(this, cx);
   }
 }

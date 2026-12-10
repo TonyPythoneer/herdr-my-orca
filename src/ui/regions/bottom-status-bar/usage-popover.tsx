@@ -180,7 +180,6 @@ function segmentedControl(
   state: SharedState<UsageDensity>,
   { heightPx = RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const t = readTheme();
   const choose = (value: string, cx: Cx) => {
     if (value === selected) return;
     state.set(value as UsageDensity);
@@ -204,9 +203,9 @@ function segmentedControl(
           justify_center
           font_medium
           text_size={12}
-          text_color={selected === value ? t.foreground : t.muted}
-          bg={selected === value ? (t.selected ?? t.hover) : undefined}
-          hover={(style) => style.text_color(t.foreground)}
+          text_color={selected === value ? $theme.foreground : $theme.muted}
+          bg={selected === value ? ($theme.selected ?? $theme.hover) : undefined}
+          hover={(style) => style.text_color($theme.foreground)}
           cursor_pointer
           on_click={(_event, cx) => choose(value, cx)}
           on_key_down={(event, cx) => {
@@ -302,7 +301,7 @@ function refreshButtonView(
       <svg
         path={PRODUCT_ASSET__REFRESH_CW_SVG}
         size={iconSizePx}
-        text_color={t.muted}
+        text_color={$theme.muted}
         spin={refresh?.active === true ? 1000 : undefined}
       />
     </Button>
@@ -406,7 +405,6 @@ export class UsagePopover {
   }
 
   private metric(bucket: UsageBucket, remaining: boolean): NativeElement {
-    const t = readTheme();
     const percent = remaining ? 100 - bucket.usedPercent : bucket.usedPercent;
     const label = bucket.label || bucket.name || bucket.group || copy.usage;
     return (
@@ -415,11 +413,11 @@ export class UsagePopover {
         gap={RosterUI.USAGE_ROSTER__METRIC_GAP_PX}
         tooltip={usageBucketDetail(bucket)}
       >
-        <div text_color={t.muted} text_size={RosterUI.USAGE_ROSTER__METRIC_LABEL_SIZE_PX}>
+        <div text_color={$theme.muted} text_size={RosterUI.USAGE_ROSTER__METRIC_LABEL_SIZE_PX}>
           {label}
         </div>
         {usageBar(
-          { muted: t.muted, raised: t.raised },
+          { muted: $theme.muted, raised: $theme.raised },
           percent,
           RosterUI.USAGE_ROSTER__METRIC_WIDTH_PX,
           RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
@@ -858,7 +856,7 @@ export class UsagePopover {
         <div font_semibold text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX}>
           {copy.title}
         </div>
-        <div min_w={0} text_color={t.muted} text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}>
+        <div min_w={0} text_color={$theme.muted} text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}>
           {copy.allAgents}
         </div>
         {refresh !== undefined && refreshButtonView(t, refresh)}
@@ -884,8 +882,8 @@ export class UsagePopover {
           p={2}
           rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
           border_1
-          border_color={t.border}
-          bg={t.canvas ?? t.popover}
+          border_color={$theme.border}
+          bg={$theme.canvas ?? $theme.popover}
         >
           {segmentedControl(
             selected,
@@ -906,7 +904,7 @@ export class UsagePopover {
     t: ReturnType<typeof readTheme>,
   ): NativeElement {
     return (
-      <v_flex flex_none border_t={1} border_color={t.border}>
+      <v_flex flex_none border_t={1} border_color={$theme.border}>
         {readings.map((reading) => this.row(reading, width))}
       </v_flex>
     );
@@ -929,11 +927,11 @@ export class UsagePopover {
         max_h={height}
         flex_none
         overflow_y_scrollbar
-        bg={t.popover}
+        bg={$theme.popover}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         rounded_md
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {this.rosterHeader(t, refresh)}
         {this.densityControl(t)}
@@ -950,8 +948,7 @@ export class UsagePopover {
       viewport.height - BOTTOM_STATUS_BAR__HEIGHT_PX - 2 * USAGE_POPOVER__MARGIN_PX,
     );
     const width = rosterWidth(viewport.width);
-    const t = readTheme();
-    const roster = this.roster(readings, refresh, width, height, t);
+    const roster = this.roster(readings, refresh, width, height);
     const measurementWidth = this.measurementWidth ?? this.detailPosition().width;
     return (
       <h_flex

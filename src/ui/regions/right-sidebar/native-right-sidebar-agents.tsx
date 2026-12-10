@@ -54,9 +54,9 @@ type AgentsTheme = {
 };
 const ROLE = { user: "user", assistant: "assistant" } as const;
 
-function scopeTextColor(active: boolean, available: boolean, t: AgentsTheme): Color {
-  if (active) return t.foreground;
-  return available ? t.muted : t.dim;
+function scopeTextColor(active: boolean, available: boolean): Color {
+  if (active) return $theme.foreground;
+  return available ? $theme.muted : $theme.dim;
 }
 
 const TRANSPARENT: Color = "#00000000";
@@ -118,7 +118,6 @@ type StateSizes = { statusIconSizePx?: number; idleDotSizePx?: number };
 
 function stateIndicator(
   status: Status,
-  t: AgentsTheme,
   {
     statusIconSizePx = layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX,
     idleDotSizePx = layout.RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX,
@@ -130,43 +129,44 @@ function stateIndicator(
         path={ICON.spinner}
         size={statusIconSizePx}
         flex_none
-        text_color={t.working}
+        text_color={$theme.working}
         spin={layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS}
       />
     );
   }
   if (status === "blocked") {
-    return <svg path={ICON.blocked} size={statusIconSizePx} flex_none text_color={t.blocked} />;
+    return (
+      <svg path={ICON.blocked} size={statusIconSizePx} flex_none text_color={$theme.blocked} />
+    );
   }
   if (status === "done") {
-    return <svg path={ICON.done} size={statusIconSizePx} flex_none text_color={t.done} />;
+    return <svg path={ICON.done} size={statusIconSizePx} flex_none text_color={$theme.done} />;
   }
-  return <div size={idleDotSizePx} rounded_full flex_none bg={`${t.idle}66`} />;
+  return <div size={idleDotSizePx} rounded_full flex_none bg={`${$theme.idle}66`} />;
 }
 
 function stateDot(
   status: Status,
-  t: AgentsTheme,
   {
     statusIconSizePx = layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX,
   }: { statusIconSizePx?: number } = {},
 ): NativeElement {
   return (
     <div size={statusIconSizePx} flex_none flex items_center justify_center>
-      {stateIndicator(status, t)}
+      {stateIndicator(status)}
     </div>
   );
 }
 
-function separator(t: AgentsTheme): NativeElement {
+function separator(): NativeElement {
   return (
-    <div flex_none text_color={t.dim}>
+    <div flex_none text_color={$theme.dim}>
       {SEPARATOR}
     </div>
   );
 }
 
-function rowTitle(text: string, t: AgentsTheme): NativeElement {
+function rowTitle(text: string): NativeElement {
   return (
     <div
       min_w={0}
@@ -174,7 +174,7 @@ function rowTitle(text: string, t: AgentsTheme): NativeElement {
       text_size={layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_FONT_SIZE_PX}
       font_medium
       line_height={`${layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_LINE_HEIGHT_PX}px`}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
     >
       {text}
     </div>
@@ -183,7 +183,6 @@ function rowTitle(text: string, t: AgentsTheme): NativeElement {
 
 function agentMeta(
   a: AgentInfo,
-  t: AgentsTheme,
   {
     programIconFrameSizePx = layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX,
   }: { programIconFrameSizePx?: number } = {},
@@ -195,26 +194,26 @@ function agentMeta(
       items_center
       text_size={layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX}
       line_height={`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       <h_flex size={programIconFrameSizePx} flex_none items_center justify_center>
         {
           icon(
             a.program,
             layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_SIZE_PX,
-            t.muted,
+            $theme.muted,
           ) as NativeElement
         }
       </h_flex>
-      {stateDot(a.status, t)}
+      {stateDot(a.status)}
       <div min_w={0} truncate>
         {a.app || a.program?.name || "agent"}
       </div>
-      {separator(t)}
+      {separator()}
       <div min_w={0} truncate>
         {a.space_name || a.space}
       </div>
-      {separator(t)}
+      {separator()}
       <div min_w={0} truncate>
         {a.tab_name || `tab ${a.tab_index}`}
       </div>
@@ -222,7 +221,7 @@ function agentMeta(
   );
 }
 
-function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
+function previewRow(preview: Preview | null): NativeElement {
   return (
     <h_flex
       mt={layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_MARGIN_TOP_PX}
@@ -230,13 +229,13 @@ function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
       min_w={0}
       text_size={layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_FONT_SIZE_PX}
       line_height={`${layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_LINE_HEIGHT_PX}px`}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {preview ? (
         <div
           flex_none
           font_medium
-          text_color={fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY)}
+          text_color={fade($theme.foreground, layout.RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY)}
         >
           {preview.role === ROLE.user ? "You" : AGENT_LABEL}
         </div>
@@ -254,7 +253,7 @@ function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
   );
 }
 
-function sessionMeta(s: Session, t: AgentsTheme): NativeElement {
+function sessionMeta(s: Session): NativeElement {
   return (
     <h_flex
       mt={layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX}
@@ -262,18 +261,18 @@ function sessionMeta(s: Session, t: AgentsTheme): NativeElement {
       items_center
       text_size={layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX}
       line_height={`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       <div flex_none>{OMP_LABEL}</div>
-      {separator(t)}
+      {separator()}
       <div flex_none>{ago(s.updatedAt)}</div>
-      {s.model ? separator(t) : null}
+      {s.model ? separator() : null}
       {s.model ? (
         <div min_w={0} truncate>
           {s.model}
         </div>
       ) : null}
-      {separator(t)}
+      {separator()}
       <div min_w={0} truncate>
         {s.cwd || UNKNOWN_FOLDER}
       </div>
@@ -304,7 +303,6 @@ function countLabel(shown: number, loaded: number): string {
 function countBar(
   shown: number,
   loaded: number,
-  t: AgentsTheme,
   { barHeightPx = layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX }: { barHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -315,8 +313,8 @@ function countBar(
       pl={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX}
       pr={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_RIGHT_PX}
       border_b={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BORDER_WIDTH_PX}
-      border_color={t.border}
-      bg={fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY)}
+      border_color={$theme.border}
+      bg={fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY)}
     >
       <div
         flex_1
@@ -331,36 +329,35 @@ function countBar(
   );
 }
 
-function noLiveAgentsLine(t: AgentsTheme): NativeElement {
+function noLiveAgentsLine(): NativeElement {
   return (
     <h_flex
       px={layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_X_PX}
       py={layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_Y_PX}
       text_size={layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_FONT_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       No live agents
     </h_flex>
   );
 }
 
-function errorLine(message: string, t: AgentsTheme): NativeElement {
+function errorLine(message: string): NativeElement {
   return (
     <v_flex
       px={layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_X_PX}
       py={layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_Y_PX}
       text_size={layout.RIGHT_SIDEBAR_AGENTS__ERROR_FONT_SIZE_PX}
-      text_color={t.blocked}
+      text_color={$theme.blocked}
     >
       {message}
     </v_flex>
   );
 }
 
-function loadingLine(
-  t: AgentsTheme,
-  { iconSizePx = layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX }: { iconSizePx?: number } = {},
-): NativeElement {
+function loadingLine({
+  iconSizePx = layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}): NativeElement {
   return (
     <h_flex
       px={layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX}
@@ -368,13 +365,13 @@ function loadingLine(
       gap={layout.RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX}
       items_center
       text_size={layout.RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       <svg
         path={ICON.spinner}
         size={iconSizePx}
         flex_none
-        text_color={t.working}
+        text_color={$theme.working}
         spin={layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS}
       />
       Scanning sessions
@@ -397,7 +394,7 @@ export default class RightSidebarAgents {
     resumeOmpSession(session);
   }
 
-  row(a: AgentInfo, t: AgentsTheme): NativeElement {
+  row(a: AgentInfo): NativeElement {
     return (
       <h_flex
         id={`${AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX}${a.address}`}
@@ -409,22 +406,22 @@ export default class RightSidebarAgents {
         gap={layout.RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX}
         items_start
         border_b={layout.RIGHT_SIDEBAR_AGENTS__LIVE_AGENT_ROW_BORDER_WIDTH_PX}
-        border_color={t.border}
+        border_color={$theme.border}
         cursor_pointer
-        hover={(s: ReturnType<typeof h_flex>) => s.bg(t.hover)}
+        hover={(s: ReturnType<typeof h_flex>) => s.bg($theme.hover)}
         role="button"
         accessibility_label={`${title(a)} — ${a.status}`}
         on_click={() => focusLiveAgent(a.address)}
       >
         <v_flex flex_1 min_w={0}>
-          {rowTitle(title(a), t)}
-          {agentMeta(a, t)}
+          {rowTitle(title(a))}
+          {agentMeta(a)}
         </v_flex>
       </h_flex>
     );
   }
 
-  historyRow(s: Session, t: AgentsTheme): NativeElement {
+  historyRow(s: Session): NativeElement {
     return (
       <h_flex
         id={`${AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX}${s.path}`}
@@ -436,23 +433,23 @@ export default class RightSidebarAgents {
         gap={layout.RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX}
         items_start
         border_b={layout.RIGHT_SIDEBAR_AGENTS__SESSION_ROW_BORDER_WIDTH_PX}
-        border_color={t.border}
+        border_color={$theme.border}
         cursor_pointer
-        hover={(st: ReturnType<typeof h_flex>) => st.bg(t.hover)}
+        hover={(st: ReturnType<typeof h_flex>) => st.bg($theme.hover)}
         role="button"
         accessibility_label={`Resume ${s.title}`}
         on_click={() => this.resume(s)}
       >
         <v_flex flex_1 min_w={0}>
-          {rowTitle(s.title, t)}
-          {previewRow(s.preview, t)}
-          {sessionMeta(s, t)}
+          {rowTitle(s.title)}
+          {previewRow(s.preview)}
+          {sessionMeta(s)}
         </v_flex>
       </h_flex>
     );
   }
 
-  groupHeader(label: string, count: number, t: AgentsTheme): NativeElement {
+  groupHeader(label: string, count: number): NativeElement {
     return (
       <h_flex
         w_full
@@ -463,8 +460,8 @@ export default class RightSidebarAgents {
         px={layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_PADDING_X_PX}
         border_t={layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX}
         border_b={layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX}
-        border_color={t.border}
-        bg={fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY)}
+        border_color={$theme.border}
+        bg={fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY)}
       >
         <div
           flex_1
@@ -481,8 +478,8 @@ export default class RightSidebarAgents {
           py={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_Y_PX}
           rounded={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_RADIUS_PX}
           border_1
-          border_color={t.border}
-          bg={t.background}
+          border_color={$theme.border}
+          bg={$theme.background}
           text_size={layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_FONT_SIZE_PX}
           font_semibold
         >
@@ -496,7 +493,6 @@ export default class RightSidebarAgents {
     scope: string,
     workspaceAvailable: boolean,
     projectAvailable: boolean,
-    t: AgentsTheme,
   ): NativeElement {
     const seg = (key: string, label: string, available: boolean): NativeElement => {
       const active = scope === key;
@@ -515,14 +511,21 @@ export default class RightSidebarAgents {
           font_medium
           bg={
             active
-              ? fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY)
+              ? fade(
+                  $theme.foreground,
+                  layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY,
+                )
               : undefined
           }
-          text_color={scopeTextColor(active, available, t)}
+          text_color={scopeTextColor(active, available)}
           border_1={active}
-          border_color={active ? t.border : undefined}
+          border_color={active ? $theme.border : undefined}
           cursor_pointer={!active && available}
-          hover={!active && available ? (s) => s.bg(t.hover).text_color(t.foreground) : undefined}
+          hover={
+            !active && available
+              ? (s) => s.bg($theme.hover).text_color($theme.foreground)
+              : undefined
+          }
           opacity={available ? undefined : layout.RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY}
           on_click={(_e: unknown, clickCx: Context) => {
             if (!available || this.scope === key) return;
@@ -542,8 +545,8 @@ export default class RightSidebarAgents {
         gap={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX}
         rounded={layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX}
         border_1
-        border_color={t.border}
-        bg={fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY)}
+        border_color={$theme.border}
+        bg={fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY)}
       >
         {seg(SCOPE.workspace, "Workspace", workspaceAvailable)}
         {seg(SCOPE.project, "Project", projectAvailable)}
@@ -552,7 +555,7 @@ export default class RightSidebarAgents {
     );
   }
 
-  searchBar(t: AgentsTheme): NativeElement {
+  searchBar(): NativeElement {
     const q = this.search.value();
     return (
       <h_flex
@@ -563,21 +566,21 @@ export default class RightSidebarAgents {
         items_center
         rounded={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX}
         border_1
-        border_color={t.border}
-        bg={fade(t.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY)}
+        border_color={$theme.border}
+        bg={fade($theme.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY)}
       >
         <svg
           path={ICON.search}
           size={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_ICON_SIZE_PX}
           flex_none
-          text_color={t.muted}
+          text_color={$theme.muted}
         />
         <OInput
           model={this.search}
           boxFlex1
           boxMinWidthPx={0}
           boxTextSizePx={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX}
-          boxTextColor={t.foreground}
+          boxTextColor={$theme.foreground}
           boxBackground={TRANSPARENT}
         />
         {q ? (
@@ -590,8 +593,10 @@ export default class RightSidebarAgents {
             justify_center
             rounded={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX}
             cursor_pointer
-            text_color={t.muted}
-            hover={(s: ReturnType<typeof h_flex>) => s.text_color(t.foreground).bg(t.hover)}
+            text_color={$theme.muted}
+            hover={(s: ReturnType<typeof h_flex>) =>
+              s.text_color($theme.foreground).bg($theme.hover)
+            }
             on_click={(_e: unknown, clickCx: Context) => {
               this.search.set("");
               clickCx.notify();
@@ -604,12 +609,7 @@ export default class RightSidebarAgents {
     );
   }
 
-  controls(
-    t: AgentsTheme,
-    scope: string,
-    workspaceAvailable: boolean,
-    projectAvailable: boolean,
-  ): NativeElement {
+  controls(scope: string, workspaceAvailable: boolean, projectAvailable: boolean): NativeElement {
     return (
       <v_flex
         flex_none
@@ -617,7 +617,7 @@ export default class RightSidebarAgents {
         py={layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_Y_PX}
         gap={layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_GAP_PX}
         border_b={layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_BORDER_WIDTH_PX}
-        border_color={t.border}
+        border_color={$theme.border}
       >
         <v_flex w_full min_w={0}>
           <div
@@ -630,13 +630,13 @@ export default class RightSidebarAgents {
           <div
             truncate
             text_size={layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_DESCRIPTION_FONT_SIZE_PX}
-            text_color={t.muted}
+            text_color={$theme.muted}
           >
             Resume past sessions
           </div>
         </v_flex>
-        {this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t)}
-        {this.searchBar(t)}
+        {this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable)}
+        {this.searchBar()}
       </v_flex>
     );
   }
@@ -650,7 +650,6 @@ export default class RightSidebarAgents {
   }
 
   renderBody(): NativeElement {
-    const t = agentsTheme();
     const sp = discoverSpaces();
     const activeSpace = sp.find((s) => s.active);
     const workspaceAvailable = Boolean(activeSpace);
@@ -680,23 +679,23 @@ export default class RightSidebarAgents {
         size_full
         min_h={0}
         overflow_hidden
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
-        {this.controls(t, effectiveScope, workspaceAvailable, projectAvailable)}
-        {countBar(history.length, this.coordination.history.length, t)}
-        {this.sessionList(t, filtered, history)}
+        {this.controls(effectiveScope, workspaceAvailable, projectAvailable)}
+        {countBar(history.length, this.coordination.history.length)}
+        {this.sessionList(filtered, history)}
       </v_flex>
     );
   }
 
-  emptyState(t: AgentsTheme): NativeElement {
+  emptyState(): NativeElement {
     return (
       <v_flex
         size_full
         items_center
         justify_center
         px={layout.RIGHT_SIDEBAR_AGENTS__EMPTY_STATE_PADDING_X_PX}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         <div
           mb={layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_MARGIN_BOTTOM_PX}
@@ -717,19 +716,19 @@ export default class RightSidebarAgents {
     );
   }
 
-  sessionList(t: AgentsTheme, filtered: AgentInfo[], history: Session[]): NativeElement {
+  sessionList(filtered: AgentInfo[], history: Session[]): NativeElement {
     return (
       <v_flex id={AGENT_SESSIONS__LIVE_AGENTS_LIST_ID} flex_1 min_h={0} overflow_y_scrollbar>
-        {this.groupHeader("Live agents", filtered.length, t)}
-        {filtered.map((a) => this.row(a, t))}
-        {!filtered.length ? noLiveAgentsLine(t) : null}
-        {this.groupHeader("Past sessions", history.length, t)}
-        {this.coordination.historyError ? errorLine(this.coordination.historyError ?? "", t) : null}
+        {this.groupHeader("Live agents", filtered.length)}
+        {filtered.map((a) => this.row(a))}
+        {!filtered.length ? noLiveAgentsLine() : null}
+        {this.groupHeader("Past sessions", history.length)}
+        {this.coordination.historyError ? errorLine(this.coordination.historyError ?? "") : null}
         {this.coordination.historyLoading && !this.coordination.history.length
-          ? loadingLine(t)
+          ? loadingLine()
           : null}
-        {history.map((s) => this.historyRow(s, t))}
-        {!this.coordination.historyLoading && !history.length ? this.emptyState(t) : null}
+        {history.map((s) => this.historyRow(s))}
+        {!this.coordination.historyLoading && !history.length ? this.emptyState() : null}
       </v_flex>
     );
   }

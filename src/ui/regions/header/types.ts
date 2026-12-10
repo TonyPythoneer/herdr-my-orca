@@ -28,7 +28,6 @@ export type TabGeometry = {
 };
 
 export type TabBarFrame = {
-  t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
   tabPanes: Map<string, PaneInfo>;

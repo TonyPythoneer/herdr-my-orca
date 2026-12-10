@@ -55,7 +55,6 @@ export default class RightSidebarPlaceholders {
   }
 
   renderBody(): NativeElement {
-    const t = readTheme();
     const tab: unknown = props()?.tab;
     const gap = gapFor(tab);
     return (
@@ -65,7 +64,7 @@ export default class RightSidebarPlaceholders {
         items_center
         justify_center
         px={16}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         <div mb={12} opacity={0.5}>
           <svg path={iconAsset(gap.icon)} size={32} />
@@ -73,7 +72,7 @@ export default class RightSidebarPlaceholders {
         <div
           text_size={RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX}
           font_medium
-          text_color={t.foreground}
+          text_color={$theme.foreground}
         >
           {gap.title}
         </div>

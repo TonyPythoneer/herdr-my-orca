@@ -126,7 +126,7 @@ function argvOf(runs: Run[]): string[] | undefined {
 afterEach(() => resetHost());
 
 const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
-  providerList(view.providers, view.providerId, t, view.litellmEnabled, {
+  providerList(view.providers, view.providerId, view.litellmEnabled, {
     setProvider: () => {},
     openProviders: () => {},
   });
@@ -255,13 +255,13 @@ const t = THEME;
 
 test("zero providers: the row shows Origin source and still opens, for Add More; on another machine it is greyed out", () => {
   const { view } = agentLaunchOptions({ providers: {} });
-  const row = text(view.providerRow(t));
+  const row = text(view.providerRow());
   assert.ok(row.includes("Model source: Codex"));
   assert.ok(row.includes('"Codex"'));
   assert.equal(row.includes('["opacity",[0.5]]'), false);
   assert.ok(row.includes("on_click"));
   const remote = agentLaunchOptions({ providers: {}, machine: "m1" }).view;
-  const dim = text(remote.providerRow(t));
+  const dim = text(remote.providerRow());
   assert.ok(dim.includes('["opacity",[0.5]]'), "the row is dimmed");
   assert.equal(dim.includes("on_click"), false, "a remote space has nothing to choose");
 });
@@ -285,11 +285,11 @@ test("a saved provider is selectable, and a model without efforts shows no effor
     model: OMLX_MODEL,
     effort: "",
   });
-  assert.ok(text(view.providerRow(t)).includes("oMLX"));
-  assert.ok(text(view.providerRow(t)).includes("on_click"));
+  assert.ok(text(view.providerRow()).includes("oMLX"));
+  assert.ok(text(view.providerRow()).includes("on_click"));
   const args = sectionsOf(SPECS.codex).find((section) => section.title === "HARNESS CLI ARGUMENTS");
   assert.ok(args);
-  const picker = text(view.sectionBody(args, t));
+  const picker = text(view.sectionBody(args));
   assert.ok(picker.includes('"Model"'));
   assert.ok(picker.includes('"Effort"'));
   assert.ok(picker.includes("Fast:"));

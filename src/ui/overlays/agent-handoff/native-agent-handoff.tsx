@@ -253,9 +253,9 @@ export default class HandoffDialog {
         w_full
         p={16}
         gap={12}
-        bg={t.popover}
+        bg={$theme.popover}
         border={1}
-        border_color={t.border}
+        border_color={$theme.border}
         rounded={12}
         text_size={13}
         on_key_down={(e, cx) => {
@@ -266,11 +266,11 @@ export default class HandoffDialog {
           }
         }}
       >
-        {this.headerView(t, isFork)}
-        {this.metadataCard(t)}
-        {!isFork && this.agentPicker(t)}
-        {Boolean(this.statusMessage) && this.statusBanner(t)}
-        {this.actionFooter(t, isFork)}
+        {this.headerView(isFork)}
+        {this.metadataCard()}
+        {!isFork && this.agentPicker()}
+        {Boolean(this.statusMessage) && this.statusBanner()}
+        {this.actionFooter(isFork)}
       </v_flex>
     );
   }
@@ -280,7 +280,7 @@ export default class HandoffDialog {
     else void this.executeHandoff(cx);
   }
 
-  headerView(t: HandoffTheme, isFork: boolean): NativeElement {
+  headerView(isFork: boolean): NativeElement {
     const title = isFork ? "Fork Agent Session" : "Hand off to another agent";
     const description = isFork
       ? "Create an independent session fork with captured context from this terminal."
@@ -294,13 +294,13 @@ export default class HandoffDialog {
             <svg
               path={sharedAsset(`${PRODUCT_ASSET_PREFIX__HANDOFF}${iconName}.svg`)}
               size={16}
-              text_color={t.foreground}
+              text_color={$theme.foreground}
             />
-            <div font_semibold text_size={14} text_color={t.foreground}>
+            <div font_semibold text_size={14} text_color={$theme.foreground}>
               {title}
             </div>
           </h_flex>
-          <div text_size={11} text_color={t.muted}>
+          <div text_size={11} text_color={$theme.muted}>
             {description}
           </div>
         </v_flex>
@@ -312,16 +312,16 @@ export default class HandoffDialog {
           items_center
           justify_center
           cursor_pointer
-          hover={(s) => s.bg(t.hover)}
+          hover={(s) => s.bg($theme.hover)}
           on_click={() => closeOverlay(overlayId())}
         >
-          <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={12} text_color={t.muted} />
+          <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={12} text_color={$theme.muted} />
         </div>
       </h_flex>
     );
   }
 
-  metadataCard(t: HandoffTheme): NativeElement {
+  metadataCard(): NativeElement {
     return (
       <v_flex
         w_full
@@ -329,33 +329,33 @@ export default class HandoffDialog {
         gap={4}
         rounded={6}
         border={1}
-        border_color={t.border}
-        bg={t.background}
+        border_color={$theme.border}
+        bg={$theme.background}
       >
         <h_flex w_full justify_between items_center>
           <h_flex gap={6} items_center>
-            <div font_medium text_size={12} text_color={t.foreground}>
+            <div font_medium text_size={12} text_color={$theme.foreground}>
               {this.paneTitle || "Active Terminal"}
             </div>
-            <div text_size={11} text_color={t.muted}>
+            <div text_size={11} text_color={$theme.muted}>
               {`· ${this.sourceAgent}`}
             </div>
           </h_flex>
-          <div text_size={11} text_color={t.muted}>
+          <div text_size={11} text_color={$theme.muted}>
             {this.loading ? "Capturing transcript…" : `${this.capturedText.length} chars`}
           </div>
         </h_flex>
-        <div text_size={11} text_color={t.muted} truncate>
+        <div text_size={11} text_color={$theme.muted} truncate>
           {this.cwd || "Working directory: (not set)"}
         </div>
       </v_flex>
     );
   }
 
-  agentPicker(t: HandoffTheme): NativeElement {
+  agentPicker(): NativeElement {
     return (
       <v_flex gap={6}>
-        <div text_size={11} font_medium text_color={t.muted}>
+        <div text_size={11} font_medium text_color={$theme.muted}>
           Target Agent
         </div>
         <h_flex w_full gap={6} flex_wrap>
@@ -368,11 +368,11 @@ export default class HandoffDialog {
                 py={4}
                 rounded={5}
                 border={1}
-                border_color={selected ? t.foreground : t.border}
-                bg={selected ? t.selected : t.background}
-                text_color={selected ? t.foreground : t.muted}
+                border_color={selected ? $theme.foreground : $theme.border}
+                bg={selected ? $theme.selected : $theme.background}
+                text_color={selected ? $theme.foreground : $theme.muted}
                 cursor_pointer
-                hover={(s) => s.bg(t.hover)}
+                hover={(s) => s.bg($theme.hover)}
                 on_click={(_e, cx) => {
                   this.selectedAgentIndex = i;
                   cx.notify();
@@ -389,9 +389,16 @@ export default class HandoffDialog {
     );
   }
 
-  statusBanner(t: HandoffTheme): NativeElement {
+  statusBanner(): NativeElement {
     return (
-      <div px={8} py={4} rounded={4} bg={t.selected} text_size={11} text_color={t.foreground}>
+      <div
+        px={8}
+        py={4}
+        rounded={4}
+        bg={$theme.selected}
+        text_size={11}
+        text_color={$theme.foreground}
+      >
         {this.statusMessage}
       </div>
     );
@@ -402,7 +409,7 @@ export default class HandoffDialog {
     return isFork ? "Start Fork" : "Start Session";
   }
 
-  actionFooter(t: HandoffTheme, isFork: boolean): NativeElement {
+  actionFooter(isFork: boolean): NativeElement {
     return (
       <h_flex w_full mt={8} items_center justify_end gap={8}>
         <OButton
@@ -411,10 +418,10 @@ export default class HandoffDialog {
           label={this.copied ? "Copied!" : "Copy Prompt"}
           boxHeightPx={28}
           boxPaddingXPx={10}
-          boxBorderColor={t.border}
-          boxHoverBackground={t.hover}
+          boxBorderColor={$theme.border}
+          boxHoverBackground={$theme.hover}
           accessibilityName="Copy prompt"
-          icon={<svg path={PRODUCT_ASSET__COPY_SVG} size={12} text_color={t.foreground} />}
+          icon={<svg path={PRODUCT_ASSET__COPY_SVG} size={12} text_color={$theme.foreground} />}
           onClick={(_e, cx) => void this.copyCurrentPrompt(cx)}
         />
         <OButton
@@ -423,8 +430,8 @@ export default class HandoffDialog {
           label={this.startLabel(isFork)}
           boxHeightPx={28}
           boxPaddingXPx={12}
-          boxBackground={t.foreground}
-          boxColor={t.background}
+          boxBackground={$theme.foreground}
+          boxColor={$theme.background}
           boxMedium
           boxHoverOpacity={0.9}
           onClick={(_e, cx) => this.startAction(isFork, cx)}

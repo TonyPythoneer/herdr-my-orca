@@ -40,17 +40,24 @@ export class FooterSegmentFit {
   }
 
   render(content: NativeElement | null): NativeElement {
-    const t = readTheme();
     const edge = this.edge();
 
     if (!content) {
       this.resize(edge);
-      return <h_flex size_full items_center bg={t.surface} border_t={1} border_color={t.border} />;
+      return (
+        <h_flex
+          size_full
+          items_center
+          bg={$theme.surface}
+          border_t={1}
+          border_color={$theme.border}
+        />
+      );
     }
     const inner = this.right ? this.gap : edge;
     const outer = this.right ? edge : this.gap;
     return (
-      <h_flex size_full items_center bg={t.surface} border_t={1} border_color={t.border}>
+      <h_flex size_full items_center bg={$theme.surface} border_t={1} border_color={$theme.border}>
         <h_flex
           id={`${BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX}${this.slotId}`}
           flex_none
@@ -78,6 +85,7 @@ export class FooterSegmentFit {
 }
 
 export function footerControlHover(style: NativeElement): NativeElement {
-  const t = readTheme();
-  return style.bg(fadeColor(t.hover, FOOTER_CONTROL__HOVER_ALPHA)).text_color(t.foreground);
+  return style
+    .bg(fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA))
+    .text_color($theme.foreground);
 }

@@ -19,7 +19,6 @@ export type AgentButtonOptions = {
 export function agentButton(
   id: string,
   label: string,
-  t: PartsTheme,
   onActivate: (event: unknown, cx: Context) => void,
   options: AgentButtonOptions = {},
 ) {
@@ -35,13 +34,15 @@ export function agentButton(
       justify_center
       rounded={6}
       border_1
-      border_color={options.primary ? t.accent : t.border}
-      bg={options.primary ? t.solid : "#00000000"}
+      border_color={options.primary ? $theme.accent : $theme.border}
+      bg={options.primary ? $theme.solid : "#00000000"}
       text_size={options.size ?? 12}
       font_medium
-      text_color={options.primary ? t.solid_foreground : (options.color ?? t.foreground)}
+      text_color={options.primary ? $theme.solid_foreground : (options.color ?? $theme.foreground)}
       cursor_pointer={!options.disabled}
-      hover={options.disabled ? undefined : (s) => s.bg(options.primary ? t.solid : t.hover)}
+      hover={
+        options.disabled ? undefined : (s) => s.bg(options.primary ? $theme.solid : $theme.hover)
+      }
       opacity={options.disabled ? 0.45 : undefined}
       role="button"
       accessibility_label={label}
@@ -55,7 +56,6 @@ export function agentButton(
 
 type AgentCatalogProps = {
   id: string;
-  t: PartsTheme;
   viewport: number | null;
   scroll: ScrollHandle;
   rows: NativeElement[];
@@ -63,7 +63,7 @@ type AgentCatalogProps = {
 
 const stopScrollWheel = (_event: unknown, cx: Context) => cx.stop_propagation();
 
-export function agentCatalog({ id, t, viewport, scroll, rows }: AgentCatalogProps): NativeElement {
+export function agentCatalog({ id, viewport, scroll, rows }: AgentCatalogProps): NativeElement {
   const scrolling = viewport !== null;
   return (
     <div
@@ -72,8 +72,8 @@ export function agentCatalog({ id, t, viewport, scroll, rows }: AgentCatalogProp
       relative
       rounded={10}
       border_1
-      border_color={t.border}
-      bg={t.surface}
+      border_color={$theme.border}
+      bg={$theme.surface}
       overflow_hidden
       h={viewport ?? undefined}
       on_scroll_wheel={scrolling ? stopScrollWheel : undefined}
@@ -96,13 +96,12 @@ export function agentCatalog({ id, t, viewport, scroll, rows }: AgentCatalogProp
 }
 
 export function unofficialAgentRow(
-  t: PartsTheme,
   toggle: NativeElement,
   { logoBoxSizePx = 32 }: { logoBoxSizePx?: number } = {},
 ): NativeElement {
   const mono = monoFont();
   return (
-    <div w_full flex_none rounded={10} border_1 border_color={t.border} bg={t.surface}>
+    <div w_full flex_none rounded={10} border_1 border_color={$theme.border} bg={$theme.surface}>
       <h_flex
         w_full
         h={AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12}
@@ -119,15 +118,15 @@ export function unofficialAgentRow(
           justify_center
           rounded={8}
           border_1
-          border_color={t.border}
+          border_color={$theme.border}
         >
-          {logoIcon({ name: FREEBUFF__TERMINAL_LABEL, icon: FREEBUFF__ICON_PATH }, 18, t)}
+          {logoIcon({ name: FREEBUFF__TERMINAL_LABEL, icon: FREEBUFF__ICON_PATH }, 18)}
         </h_flex>
         <v_flex flex_1 min_w={0} gap={3}>
-          <div text_size={13} font_medium text_color={t.foreground}>
+          <div text_size={13} font_medium text_color={$theme.foreground}>
             {FREEBUFF__TERMINAL_LABEL}
           </div>
-          <div min_w={0} truncate font_family={mono} text_size={11} text_color={t.muted}>
+          <div min_w={0} truncate font_family={mono} text_size={11} text_color={$theme.muted}>
             {FREEBUFF__TERMINAL_LABEL}
           </div>
         </v_flex>
@@ -137,11 +136,7 @@ export function unofficialAgentRow(
   );
 }
 
-export function agentCommandLine(
-  row: AgentSettingRow,
-  t: PartsTheme,
-  quiet: boolean,
-): NativeElement {
+export function agentCommandLine(row: AgentSettingRow, quiet: boolean): NativeElement {
   const mono = monoFont();
   const effective = formatArgv(row.run);
   const commandText = (text: string) => (
@@ -150,7 +145,7 @@ export function agentCommandLine(
       truncate
       font_family={mono}
       text_size={11}
-      text_color={t.muted}
+      text_color={$theme.muted}
       opacity={quiet ? 0.45 : undefined}
     >
       {text}
@@ -159,12 +154,12 @@ export function agentCommandLine(
   if (!row.customized || !row.defaultCmd) return commandText(effective);
   return (
     <h_flex min_w={0} gap={6} opacity={quiet ? 0.45 : undefined}>
-      <div flex_none font_family={mono} text_size={11} text_color={t.dim} line_through>
+      <div flex_none font_family={mono} text_size={11} text_color={$theme.dim} line_through>
         {formatArgv(row.defaultCmd)}
       </div>
       {row.override && (
         <>
-          <div flex_none text_size={11} text_color={t.dim}>
+          <div flex_none text_size={11} text_color={$theme.dim}>
             →
           </div>
           {commandText(effective)}

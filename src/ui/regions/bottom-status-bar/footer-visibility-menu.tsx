@@ -39,7 +39,6 @@ function option(
   checked: boolean,
   { icon, toggle, rowHeightPx = 28 }: OptionParts,
 ): NativeElement {
-  const t = readTheme();
   return (
     <h_flex
       id={id}
@@ -53,8 +52,8 @@ function option(
       accessibility_label={label}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(t.hover)}
-      focus={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
+      focus={(style) => style.bg($theme.hover)}
       on_click={toggle}
       on_key_down={(event) => {
         if (event.key === "enter" || event.key === "space") toggle();
@@ -70,10 +69,9 @@ export function StatusBarVisibilityDropdownMenu(
   overlay: string,
   { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
 ): NativeElement {
-  const t = readTheme();
   const usage = usageVisibilityState.get();
   const segments = segmentVisibilityState.get();
-  const icon = { muted: t.muted };
+  const icon = { muted: $theme.muted };
   const providers = PROVIDER_ORDER.map((provider) => {
     const label = `${providerName(provider)} Usage`;
     return option(
@@ -98,9 +96,9 @@ export function StatusBarVisibilityDropdownMenu(
       w={menuWidthPx}
       p={4}
       gap={2}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded_md
     >
       {providers}

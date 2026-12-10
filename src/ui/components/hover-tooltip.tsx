@@ -216,8 +216,8 @@ function tooltipColors(options: HoverTooltipOptions): {
     ? HOVER_TOOLTIP__DARK_FOREGROUND
     : HOVER_TOOLTIP__LIGHT_FOREGROUND;
   if (options.surface) {
-    backgroundValue = t.surface;
-    foregroundValue = t.foreground;
+    backgroundValue = $theme.surface;
+    foregroundValue = $theme.foreground;
   }
   const background = backgroundValue;
   const foreground = foregroundValue;

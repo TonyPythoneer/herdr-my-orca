@@ -92,7 +92,7 @@ const metric = (row: Rec, op: string): string =>
   JSON.stringify(row.c.find(([name]) => name === op)?.[1]);
 
 const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
-  providerList(view.providers, view.providerId, t, view.litellmEnabled, {
+  providerList(view.providers, view.providerId, view.litellmEnabled, {
     setProvider: () => {},
     openProviders: () => {},
   });
@@ -116,20 +116,20 @@ test("the model list", () => {
   const rows = (count: number) =>
     n(count).map((i) => ({ id: `m${i}`, label: `M${i}`, efforts: [], fallbackEffort: "" }));
   const five = agentLaunchOptions("codex", { models: rows(5) });
-  assert.equal(hasScroll(five.modelList(t)), false);
+  assert.equal(hasScroll(five.modelList()), false);
   const six = agentLaunchOptions("codex", { models: rows(6) });
-  assert.equal(hasScroll(six.modelList(t)), true);
-  assert.ok(text(six.modelList(t)).includes('["h",[175]]'));
+  assert.equal(hasScroll(six.modelList()), true);
+  assert.ok(text(six.modelList()).includes('["h",[175]]'));
   const hidden = agentLaunchOptions("codex", { models: rows(6), hidden: new Set(["m5"]) });
-  assert.ok(text(hidden.modelList(t)).includes('["h",[175]]'));
+  assert.ok(text(hidden.modelList()).includes('["h",[175]]'));
 });
 
 test("the effort list", () => {
   const levels = (count: number) => [
     { id: "m0", label: "M", efforts: n(count).map((i) => `e${i}`), fallbackEffort: "e0" },
   ];
-  assert.equal(hasScroll(agentLaunchOptions("pi", { models: levels(5) }).effortList(t)), false);
-  const six = agentLaunchOptions("pi", { models: levels(6) }).effortList(t);
+  assert.equal(hasScroll(agentLaunchOptions("pi", { models: levels(5) }).effortList()), false);
+  const six = agentLaunchOptions("pi", { models: levels(6) }).effortList();
   assert.equal(hasScroll(six), true);
   assert.ok(text(six).includes('["h",[175]]'));
 });
@@ -137,8 +137,8 @@ test("the effort list", () => {
 test("a choice list, such as the output styles", () => {
   const view = agentLaunchOptions("claude");
   const names = (count: number) => n(count).map((i) => `s${i}`);
-  assert.equal(hasScroll(view.selectList("outputStyle", names(5), "s0", () => {}, t)), false);
-  const six = view.selectList("outputStyle", names(6), "s0", () => {}, t);
+  assert.equal(hasScroll(view.selectList("outputStyle", names(5), "s0", () => {})), false);
+  const six = view.selectList("outputStyle", names(6), "s0", () => {});
   assert.equal(hasScroll(six), true);
   assert.ok(text(six).includes('["h",[175]]'));
 });
@@ -160,9 +160,9 @@ test("a checklist scrolls when it has more than five items", () => {
   const codex = agentLaunchOptions("codex", {
     values: { ...defaultValues(SPECS.codex), codexOff: [] },
   });
-  assert.ok(text(codex.checkboxGroup("codexOff", t)).includes('["h",[175]]'), "twelve items");
+  assert.ok(text(codex.checkboxGroup("codexOff")).includes('["h",[175]]'), "twelve items");
   const pi = agentLaunchOptions("pi", { values: { ...defaultValues(SPECS.pi), off: [] } });
-  assert.ok(text(pi.checkboxGroup("off", t)).includes('["h",[175]]'), "eight items");
+  assert.ok(text(pi.checkboxGroup("off")).includes('["h",[175]]'), "eight items");
   assert.equal(
     "list" in SPECS.codex.options.codexOff,
     false,
@@ -176,7 +176,7 @@ test("the OpenCode group list has four entries, so it is as tall as its rows", (
     modelGroup: "free",
     groupOpen: true,
   });
-  assert.equal(hasScroll(view.modelList(t)), false);
+  assert.equal(hasScroll(view.modelList()), false);
   assert.ok(sectionsOf(SPECS.opencode).length > 0);
 });
 
@@ -193,11 +193,11 @@ test("a chosen row is marked by its check only: no list gives it a background, s
     agentLaunchOptions("pi", {
       models,
       values: { ...defaultValues(SPECS.pi), model: "m0", effort },
-    }).effortList(t);
+    }).effortList();
   assert.equal(bgs(chosen("a")), bgs(chosen("b")));
   const view = agentLaunchOptions("claude");
   const choice = (current: string) =>
-    view.selectList("outputStyle", ["s0", "s1"], current, () => {}, t);
+    view.selectList("outputStyle", ["s0", "s1"], current, () => {});
   assert.equal(bgs(choice("s0")), bgs(choice("s1")));
   const rows = (id: string) =>
     agentLaunchOptions("codex", {
@@ -206,7 +206,7 @@ test("a chosen row is marked by its check only: no list gives it a background, s
         { id: "m1", label: "N", efforts: [], fallbackEffort: "" },
       ],
       values: { ...defaultValues(SPECS.codex), model: id, effort: "" },
-    }).modelList(t);
+    }).modelList();
   assert.equal(bgs(rows("m0")), bgs(rows("m1")));
 });
 
@@ -217,25 +217,24 @@ test("every list row has the same look, whichever list it is in", () => {
     { id: "m1", label: "N", efforts: [], fallbackEffort: "" },
   ];
   const lists = {
-    model: agentLaunchOptions("codex", { models }).modelList(t),
+    model: agentLaunchOptions("codex", { models }).modelList(),
     effort: agentLaunchOptions("pi", {
       models,
       values: { ...defaultValues(SPECS.pi), model: "m0", effort: "a" },
-    }).effortList(t),
+    }).effortList(),
     choice: agentLaunchOptions("claude").selectList(
       "outputStyle",
       ["default", "eli5"],
       "default",
       () => {},
-      t,
     ),
     provider: providerListOf(agentLaunchOptions("codex", { providers: { p0: record } })),
-    checklist: agentLaunchOptions("codex").checkboxGroup("codexOff", t),
+    checklist: agentLaunchOptions("codex").checkboxGroup("codexOff"),
     group: agentLaunchOptions("opencode", {
       models,
       modelGroup: "free",
       groupOpen: true,
-    }).modelList(t),
+    }).modelList(),
   };
   const rowPaddingPx: Record<string, number[]> = { model: [6], group: [LIST_ITEM.padX, 6] };
   for (const [kind, node] of Object.entries(lists)) {

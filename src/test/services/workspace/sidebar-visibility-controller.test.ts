@@ -97,7 +97,7 @@ it("a stale stepped motion stops quietly when a newer move started", async () =>
 
 it("the clock driven toggle publishes through the same after hook", () => {
   const t = rig(false);
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   expect(t.panel.busy).toBe(true);
   expect(t.panel.goal).toBe(0);
   expect(t.jobs).toHaveLength(1);

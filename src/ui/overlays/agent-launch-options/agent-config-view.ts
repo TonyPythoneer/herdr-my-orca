@@ -697,7 +697,7 @@ export class AgentConfigCore {
     return filterModelsByGroup(this.models ?? [], this.modelGroup);
   }
 
-  modelListOptions(t: ThemeTokens): Parameters<typeof modelList>[0] {
+  modelListOptions(): Parameters<typeof modelList>[0] {
     return {
       models: this.shownModels(),
       selectedModel: this.model,
@@ -707,8 +707,7 @@ export class AgentConfigCore {
       hotTip: this.hotTip,
       refreshing: this.refreshing,
       isSettingsSurface: this.settingsContext !== undefined,
-      theme: t,
-      groupFilter: this.groupFilterView(t),
+      groupFilter: this.groupFilterView(),
       scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
       onHoverTip: (optionId, hovered, cx) => {
         if (hovered) this.hotTip = optionId;

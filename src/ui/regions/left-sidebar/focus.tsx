@@ -167,7 +167,7 @@ export function stop(
     .when(s.keyboard && h.is_focused(), (e) =>
       e
         .relative()
-        .child(<div absolute inset_0 rounded={radius} border={2} border_color={t.accent} />),
+        .child(<div absolute inset_0 rounded={radius} border={2} border_color={$theme.accent} />),
     );
 }
 

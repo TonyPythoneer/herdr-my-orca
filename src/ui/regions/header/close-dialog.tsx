@@ -85,7 +85,6 @@ type CheckboxSizes = { boxSizePx?: number; checkSizePx?: number };
 
 function confirmCheckbox(
   view: DialogView,
-  t: HeaderTheme,
   isPinned: boolean,
   { boxSizePx = 16, checkSizePx = 12 }: CheckboxSizes = {},
 ) {
@@ -111,29 +110,28 @@ function confirmCheckbox(
         flex_none
         rounded={4}
         border_1
-        border_color={checked ? t.solid : t.input}
-        bg={checked ? t.solid : "#00000000"}
+        border_color={checked ? $theme.solid : $theme.input}
+        bg={checked ? $theme.solid : "#00000000"}
         flex
         items_center
         justify_center
       >
         {checked ? (
-          <svg path={PRODUCT_ASSET__CHECK_SVG} size={checkSizePx} text_color={t.solid_foreground} />
+          <svg
+            path={PRODUCT_ASSET__CHECK_SVG}
+            size={checkSizePx}
+            text_color={$theme.solid_foreground}
+          />
         ) : null}
       </div>
-      <div text_size={12} text_color={t.muted}>
+      <div text_size={12} text_color={$theme.muted}>
         {checkboxLabel}
       </div>
     </h_flex>
   );
 }
 
-function dialogFooter(
-  t: HeaderTheme,
-  confirmLabel: string,
-  cancel: () => void,
-  confirm: () => void,
-) {
+function dialogFooter(confirmLabel: string, cancel: () => void, confirm: () => void) {
   return (
     <h_flex justify_end gap={8}>
       <OButton
@@ -141,10 +139,10 @@ function dialogFooter(
         id={HEADER__CLOSE_TAB_CANCEL_BUTTON_ID}
         label="Cancel"
         boxMedium
-        boxBackground={t.raised}
-        boxColor={t.foreground}
-        boxBorderColor={t.border}
-        boxHoverBackground={t.hover}
+        boxBackground={$theme.raised}
+        boxColor={$theme.foreground}
+        boxBorderColor={$theme.border}
+        boxHoverBackground={$theme.hover}
         onClick={() => cancel()}
       />
       <OButton
@@ -161,17 +159,17 @@ function dialogFooter(
   );
 }
 
-function dialogHeader(t: HeaderTheme, copy: DialogCopy, cfg: ConfirmClose) {
+function dialogHeader(copy: DialogCopy, cfg: ConfirmClose) {
   return (
     <v_flex gap={4}>
-      <div text_size={14} font_semibold text_color={t.foreground}>
+      <div text_size={14} font_semibold text_color={$theme.foreground}>
         {copy.title}
       </div>
-      <div text_size={12} text_color={t.muted}>
+      <div text_size={12} text_color={$theme.muted}>
         {copy.desc}
       </div>
       {cfg.detail ? (
-        <div text_size={12} text_color={t.muted}>
+        <div text_size={12} text_color={$theme.muted}>
           {cfg.detail as string}
         </div>
       ) : null}
@@ -180,7 +178,6 @@ function dialogHeader(t: HeaderTheme, copy: DialogCopy, cfg: ConfirmClose) {
 }
 
 export function renderCloseDialog(view: DialogView, cx: AsyncContext) {
-  const t = headerTheme();
   const p: HeaderProps = props() ?? {};
   const cfg: ConfirmClose = p.confirmClose ?? {};
   const kind = cfg.kind ?? "command";
@@ -217,25 +214,25 @@ export function renderCloseDialog(view: DialogView, cx: AsyncContext) {
       p={24}
       gap={16}
       rounded={8}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
     >
-      {dialogHeader(t, copy, cfg)}
+      {dialogHeader(copy, cfg)}
       {isAgent ? (
-        <div text_size={12} text_color={t.muted}>
+        <div text_size={12} text_color={$theme.muted}>
           {
             "This terminal will not resume automatically. Cancel and put the workspace to sleep to resume it later."
           }
         </div>
       ) : null}
       {cfg.tabLabel ? (
-        <div truncate text_size={12} font_medium text_color={t.foreground}>
+        <div truncate text_size={12} font_medium text_color={$theme.foreground}>
           {cfg.tabLabel as string}
         </div>
       ) : null}
-      {isBulk ? null : confirmCheckbox(view, t, isPinned)}
-      {dialogFooter(t, copy.confirmLabel, cancel, confirm)}
+      {isBulk ? null : confirmCheckbox(view, isPinned)}
+      {dialogFooter(copy.confirmLabel, cancel, confirm)}
     </v_flex>
   );
 }

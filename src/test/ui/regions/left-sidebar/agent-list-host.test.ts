@@ -79,7 +79,7 @@ const childrenOf = (node: RecordedNode): RecordedNode[] =>
 
 const draw = (values: Record<string, unknown>) => {
   host.__herdrShared = (key) => values[key];
-  return JSON.stringify(nodeOf(leftSidebarAgentList({ agentList: agentListOwner() }, t)));
+  return JSON.stringify(nodeOf(leftSidebarAgentList({ agentList: agentListOwner() })));
 };
 
 beforeEach(() => {
@@ -149,7 +149,7 @@ it("until the agent settings has published, the agent list shows Global alone", 
 it("the logo button keeps the same rounded square while its hover colour fades", () => {
   const [row] = inventory.agents;
   for (const over of [{}, { hoveredAgentId: row.key }, { agentListSelection: row.key }]) {
-    const [indicator, logoButton] = childrenOf(nodeOf(agentListItem(agentList(over), row, t)));
+    const [indicator, logoButton] = childrenOf(nodeOf(agentListItem(agentList(over), row)));
     const [indicatorBar] = childrenOf(indicator);
     const [fill] = childrenOf(logoButton);
     assert.ok(logoButton.c.some(([name, args]) => name === "rounded" && args[0] === 13));
@@ -161,7 +161,7 @@ it("the logo button keeps the same rounded square while its hover colour fades",
 
 it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   const render = (row: AgentListRow, selected = row.key) =>
-    JSON.stringify(nodeOf(agentListItem(agentList({ agentListSelection: selected }), row, t)));
+    JSON.stringify(nodeOf(agentListItem(agentList({ agentListSelection: selected }), row)));
   const global = render({ key: "global" });
   assert.ok(global.includes(`mods/${APP_PREFIX}/assets/bot.svg`));
   assert.ok(global.includes(`mods/${APP_PREFIX}/assets/settings.svg`));

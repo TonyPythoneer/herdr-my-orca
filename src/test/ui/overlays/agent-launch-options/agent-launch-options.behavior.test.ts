@@ -603,7 +603,7 @@ describe("fast mode on both consuming surfaces", () => {
       );
       harness.menu.models = FAST_CATALOG;
       harness.menu.model = "fast-model";
-      const element = harness.menu.fastModeToggle(themeFor(harness.menu));
+      const element = harness.menu.fastModeToggle();
       assert.equal(clicksFor(harness, surface.fastId).length, 1);
       assert.ok(recordOf(element).includes('"Fast: off"'));
       assert.equal(
@@ -619,7 +619,7 @@ describe("fast mode on both consuming surfaces", () => {
       );
       harness.menu.models = FAST_CATALOG;
       harness.menu.model = "plain-model";
-      const element = harness.menu.fastModeToggle(themeFor(harness.menu));
+      const element = harness.menu.fastModeToggle();
       assert.equal(clicksFor(harness, surface.fastId).length, 0);
       assert.ok(recordOf(element).includes('"Fast: off"'));
       assert.ok(recordOf(element).includes('"opacity"'));
@@ -627,7 +627,7 @@ describe("fast mode on both consuming surfaces", () => {
 
     test(`${surface.name}: an agent without a Fast option renders neither Fast ID`, async () => {
       const harness = await openedOn(world("pi, no cache"), surface.settingsPage);
-      const form = harness.menu.launchArgumentsForm(themeFor(harness.menu));
+      const form = harness.menu.launchArgumentsForm();
       const text = recordOf(form);
       assert.equal(text.includes(surface.fastId), false);
       assert.equal(text.includes(LAUNCH_FAST_ID), false);
@@ -667,10 +667,10 @@ describe("fast mode on both consuming surfaces", () => {
       const visibility = VISIBILITY_PREFIX[scope];
       menu.models = CATALOG_ITEMS;
       menu.model = "alpha-model";
-      assert.ok(recordOf(menu.modelList(themeFor(menu))).includes(`"${item}gamma-model"`));
+      assert.ok(recordOf(menu.modelList()).includes(`"${item}gamma-model"`));
 
       menu.models = [CATALOG_ITEMS[2], CATALOG_ITEMS[0], CATALOG_ITEMS[1]];
-      const moved = recordOf(menu.modelList(themeFor(menu)));
+      const moved = recordOf(menu.modelList());
       for (const model of CATALOG_ITEMS) assert.ok(moved.includes(`"${item}${model.id}"`));
       assert.equal(moved.includes(`"${item}0"`) || moved.includes(`"${item}1"`), false);
 

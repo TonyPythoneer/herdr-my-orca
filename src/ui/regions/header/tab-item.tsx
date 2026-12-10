@@ -107,7 +107,6 @@ export type TabGeometry = {
 };
 
 export type TabBarFrame = {
-  t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
   tabPanes: Map<string, PaneInfo>;
@@ -143,11 +142,11 @@ export function tabAgentIcon(
     return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app ?? "") || !logoIcon.endsWith(".svg") ? (
       <img path={logoIcon} size={iconSizePx} />
     ) : (
-      <svg path={logoIcon} size={iconSizePx} text_color={t.muted} />
+      <svg path={logoIcon} size={iconSizePx} text_color={$theme.muted} />
     );
   if (!program?.icon) return null;
   return program.tint ? (
-    <svg path={program.icon} size={iconSizePx} text_color={t.muted} />
+    <svg path={program.icon} size={iconSizePx} text_color={$theme.muted} />
   ) : (
     <img path={program.icon} size={iconSizePx} />
   );
@@ -157,7 +156,6 @@ type BottomCurveSizes = { curveSizePx?: number; circleTopPx?: number; circleSize
 
 function ActiveTabBottomCurve(
   side: "left" | "right",
-  t: HeaderTheme,
   flare: number,
   { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
 ): NativeElement {
@@ -181,7 +179,7 @@ function ActiveTabBottomCurve(
         size={circleSizePx}
         rounded_full
         border={14}
-        border_color={t.background}
+        border_color={$theme.background}
       />
     </div>
   );
@@ -189,7 +187,6 @@ function ActiveTabBottomCurve(
 
 function activeTabLayer(
   tab: TabInfo,
-  t: HeaderTheme,
   sticky: boolean,
   { flush, gapToCard, flare }: { flush: boolean; gapToCard: number; flare: number },
 ): NativeElement {
@@ -203,10 +200,10 @@ function activeTabLayer(
       left={flush && gapToCard <= 0 ? -2 : 0}
       opacity={tab.active ? 1 : 0}
       rounded_t={14}
-      bg={t.background}
+      bg={$theme.background}
     >
-      {ActiveTabBottomCurve("left", t, flare)}
-      {ActiveTabBottomCurve("right", t, flare)}
+      {ActiveTabBottomCurve("left", flare)}
+      {ActiveTabBottomCurve("right", flare)}
     </div>
   );
 }
@@ -214,7 +211,6 @@ function activeTabLayer(
 function hoverTabLayer(
   view: Tabs,
   tab: TabInfo,
-  t: HeaderTheme,
   sticky: boolean,
   { hoverLayerOffsetPx = TAB_BAR__HOVER_LAYER_OFFSET_PX }: { hoverLayerOffsetPx?: number } = {},
 ): NativeElement {
@@ -230,21 +226,21 @@ function hoverTabLayer(
       opacity={!tab.active && view.hoveredTabId === tab.id ? 1 : 0}
       transition={["opacity", fade]}
       rounded={TAB_ITEM_HOVER_LAYER_RADIUS_PX}
-      bg={tint(t.foreground, 0.08)}
+      bg={tint($theme.foreground, 0.08)}
     />
   );
 }
 
 function tabSurface(
   view: Tabs,
-  { t, gapToCard, flushable }: TabBarFrame,
+  { gapToCard, flushable }: TabBarFrame,
   { tab, index, sticky }: TabItem,
   hoverLayer: NativeElement,
 ): NativeElement {
   const flush = flushable(tab, index);
   const flare = flush ? Math.min(1, gapToCard / 14) : 1;
   const surface = tab.active ? "active" : "inactive";
-  const activeLayer = activeTabLayer(tab, t, sticky, { flush, gapToCard, flare });
+  const activeLayer = activeTabLayer(tab, sticky, { flush, gapToCard, flare });
   return (
     <h_flex
       w_full
@@ -410,7 +406,6 @@ function statusMark(
 function tabContent(
   tabRoot: NativeElement,
   view: Tabs,
-  t: HeaderTheme,
   item: TabItem,
   { iconSizePx = TAB_BAR__TAB_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
@@ -429,7 +424,7 @@ function tabContent(
           size={iconSizePx}
           flex_none
           mr={TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX}
-          text_color={t.muted}
+          text_color={$theme.muted}
         />,
       ),
     )
@@ -446,7 +441,6 @@ type TabButtonSizes = { buttonSizePx?: number; iconSizePx?: number };
 
 function collapseButton(
   view: Tabs,
-  t: HeaderTheme,
   tab: TabInfo,
   sticky: boolean,
   {
@@ -463,8 +457,8 @@ function collapseButton(
       boxSizePx={buttonSizePx}
       boxRadiusPx={TAB_ITEM_BUTTON_RADIUS_PX}
       tooltip="Collapse pane"
-      boxColor={tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim}
-      boxHoverBackground={tint(t.foreground, 0.14)}
+      boxColor={tab.active || view.hoveredTabId === tab.id ? $theme.muted : $theme.dim}
+      boxHoverBackground={tint($theme.foreground, 0.14)}
       onClick={(_e, cx) => {
         cx.stop_propagation();
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
@@ -476,7 +470,6 @@ function collapseButton(
 
 function closeButton(
   view: Tabs,
-  t: HeaderTheme,
   tab: TabInfo,
   sticky: boolean,
   {
@@ -484,7 +477,7 @@ function closeButton(
     iconSizePx = TAB_BAR__TAB_ICON_SIZE_PX,
   }: TabButtonSizes = {},
 ): NativeElement {
-  const color = tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim;
+  const color = tab.active || view.hoveredTabId === tab.id ? $theme.muted : $theme.dim;
   return (
     <div
       id={`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`}
@@ -495,7 +488,7 @@ function closeButton(
       justify_center
       rounded={TAB_ITEM_BUTTON_RADIUS_PX}
       text_color={color}
-      hover={(s) => s.text_color(t.foreground).bg(tint(t.foreground, 0.14))}
+      hover={(s) => s.text_color($theme.foreground).bg(tint($theme.foreground, 0.14))}
       on_mouse_down={["left", handleMouseDown]}
       accessibility_label="Close"
       tooltip="Close"
@@ -523,13 +516,13 @@ function showsDivider(
 
 type DividerSizes = { widthPx?: number; heightPx?: number };
 
-function divider(
-  t: HeaderTheme,
-  { widthPx = TAB_BAR__DIVIDER_WIDTH_PX, heightPx = TAB_BAR__DIVIDER_HEIGHT_PX }: DividerSizes = {},
-): NativeElement {
+function divider({
+  widthPx = TAB_BAR__DIVIDER_WIDTH_PX,
+  heightPx = TAB_BAR__DIVIDER_HEIGHT_PX,
+}: DividerSizes = {}): NativeElement {
   return (
     <div absolute right={0} top={0} bottom={0} flex items_center>
-      <div w={widthPx} h={heightPx} bg={tint(t.foreground, 0.14)} />
+      <div w={widthPx} h={heightPx} bg={tint($theme.foreground, 0.14)} />
     </div>
   );
 }
@@ -583,7 +576,7 @@ export function renderTabItem(
   index: number,
   mode: TabMode,
 ): NativeElement {
-  const { t, shown, tabPanes, unofficialPanes } = tabBar;
+  const { shown, tabPanes, unofficialPanes } = tabBar;
   const pane = tabPanes.get(tab.id) ?? null;
   const program = pane?.program;
   const unofficial = view.unofficialApp(pane, unofficialPanes);
@@ -591,10 +584,10 @@ export function renderTabItem(
   const sticky = Boolean(mode.overlay);
   const identity = tabAgentIcon(unofficial?.key ?? pane?.app, program, t);
   const item: TabItem = { tab, index, pane, sticky, identity, label };
-  const surface = tabSurface(view, tabBar, item, hoverTabLayer(view, tab, t, sticky));
+  const surface = tabSurface(view, tabBar, item, hoverTabLayer(view, tab, sticky));
   const interactive = tabEvents(surface, view, tabBar, item);
-  const tabRoot = tabContent(interactive, view, t, item);
-  const dividerChild = showsDivider(view, shown, tab, index, mode) ? divider(t) : null;
+  const tabRoot = tabContent(interactive, view, item);
+  const dividerChild = showsDivider(view, shown, tab, index, mode) ? divider() : null;
   const overlay = mode.overlay;
   return tabRootElement({
     sticky,
