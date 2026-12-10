@@ -158,6 +158,16 @@ describe("native-jsx diagnostics channel", () => {
     expect(read(harnessed.root, "production")).toEqual([]);
   });
 
+  test("fails the build on a non-static style without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() =>
+      harnessed.transform("const view = () => <div style={styles.slots.base} />;"),
+    ).toThrow("use dynamic(...) for runtime styles");
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
   test("fails the build on a spread prop without recording it", () => {
     const harnessed = harness("production");
     harnessed.buildStart();

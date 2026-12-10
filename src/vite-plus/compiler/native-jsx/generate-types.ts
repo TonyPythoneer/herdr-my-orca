@@ -214,7 +214,7 @@ function collectProps(
       located.push(locateTypeNames(entry.module, variant.type));
   interfaces.set(propsName, {
     extendsNames: entry.extendsNames.map((base) => `${base}Props`),
-    lines: propLines(methods),
+    lines: name === ROOT_ELEMENT ? [...propLines(methods), "  style?: Style;"] : propLines(methods),
   });
 }
 
@@ -333,6 +333,7 @@ export function generateNativeJsxTypes(
     }
   }
   imports.set("gpui-kit", (imports.get("gpui-kit") ?? new Set()).add(ROOT_ELEMENT).add("Entity"));
+  imports.set("@/ui/runtime/style-properties", new Set(["Style"]));
   return renderFile(withoutDuplicateNames(imports), propsInterfaces, tagTypes);
 }
 

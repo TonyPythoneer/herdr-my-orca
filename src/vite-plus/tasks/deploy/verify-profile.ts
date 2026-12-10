@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseSync } from "vite-plus";
 import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
@@ -113,6 +114,82 @@ function checkThemeMacro(profile: BuildProfile, outputs: readonly CandidateOutpu
     );
 }
 
+function sourceFiles(directory: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...sourceFiles(path));
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) files.push(path);
+  }
+  return files;
+}
+
+type StyleCallCounts = { dynamic: number; resolveWithUi: number };
+
+function styleCallKind(node: Record<string, any>): keyof StyleCallCounts | undefined {
+  if (node.type !== "CallExpression") return undefined;
+  const name = node.callee?.name;
+  if (name === "dynamic") return "dynamic";
+  if (name === "resolveStyles" && (node.arguments?.length ?? 0) >= 3) return "resolveWithUi";
+  return undefined;
+}
+
+function countStyleCalls(node: unknown, counts: StyleCallCounts): void {
+  if (Array.isArray(node)) {
+    for (const item of node) countStyleCalls(item, counts);
+    return;
+  }
+  if (typeof node !== "object" || node === null) return;
+  const value = node as Record<string, any>;
+  const kind = styleCallKind(value);
+  if (kind) counts[kind] += 1;
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "loc") continue;
+    countStyleCalls(child, counts);
+  }
+}
+
+function expectedApplyStyleCalls(): number {
+  const counts = { dynamic: 0, resolveWithUi: 0 };
+  for (const file of sourceFiles("src")) {
+    const parsed = parseSync(file, readFileSync(file, "utf8"), {
+      lang: file.endsWith(".tsx") ? "tsx" : "ts",
+      sourceType: "module",
+    });
+    countStyleCalls(parsed.program, counts);
+  }
+  return counts.dynamic + counts.resolveWithUi;
+}
+
+function checkStyleLowering(profile: BuildProfile, outputs: readonly CandidateOutput[]): void {
+  if (profile !== "production") return;
+  const expected = expectedApplyStyleCalls();
+  for (const output of outputs) {
+    assert.equal(
+      output.content.includes("STYLE_PROPERTIES"),
+      false,
+      `production output ${output.output} contains the styles property table`,
+    );
+    for (const match of output.content.matchAll(/resolveStyles\(/g)) {
+      const before = output.content.slice(Math.max(0, match.index - 80), match.index);
+      assert.match(
+        before,
+        /applyStyle\(/,
+        `production output ${output.output} resolves styles outside applyStyle`,
+      );
+    }
+  }
+  let calls = 0;
+  for (const output of outputs) {
+    calls += output.content.split("applyStyle(").length - 1;
+    calls -= output.content.split("function applyStyle(").length - 1;
+  }
+  assert.ok(
+    calls <= expected,
+    `production output has ${calls} runtime style applications for ${expected} source sites`,
+  );
+}
+
 function checkDebugComponentTree(main: CandidateOutput): void {
   assert.match(
     main.content,
@@ -136,5 +213,6 @@ export function verifyProfileArtifact(
   checkObservabilityProfile(profile, outputs, main);
   checkInspectorProfile(profile, outputs);
   checkThemeMacro(profile, outputs);
+  checkStyleLowering(profile, outputs);
   if (profile === "debug") checkDebugComponentTree(main);
 }

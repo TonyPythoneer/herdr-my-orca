@@ -8,6 +8,7 @@ import {
   compileNativeJsx,
   type NativeJsxDiagnostic,
 } from "@/vite-plus/compiler/native-jsx/compile";
+import type { StyleModule, StyleReader } from "@/vite-plus/compiler/native-jsx/style-lowering";
 
 export type NativeJsxPluginOptions = { root: string; profile: BuildProfile };
 
@@ -54,6 +55,17 @@ function diagnosticsFile(root: string, profile: BuildProfile): string {
   return join(root, base, "native-jsx-diagnostics.json");
 }
 
+function styleReader(root: string): StyleReader {
+  return (file: string): StyleModule | undefined => {
+    if (!file.startsWith("src/")) return undefined;
+    try {
+      return { file, code: readFileSync(join(root, file), "utf8") };
+    } catch {
+      return undefined;
+    }
+  };
+}
+
 function diagnosticKey(diagnostic: NativeJsxDiagnostic): string {
   return [
     diagnostic.rule,
@@ -86,9 +98,13 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
           profile: observedProfile(path, profile),
           layout: isLayoutPath(path),
           arity: methodArity(),
+          readStyleFile: styleReader(root),
         });
         const blocking = result.diagnostics.find(
-          (diagnostic) => diagnostic.rule === "spread" || diagnostic.rule === "theme-token",
+          (diagnostic) =>
+            diagnostic.rule === "spread" ||
+            diagnostic.rule === "theme-token" ||
+            diagnostic.rule === "style-static",
         );
         if (blocking) return this.error(blocking.message);
         for (const diagnostic of result.diagnostics)
