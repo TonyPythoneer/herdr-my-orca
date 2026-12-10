@@ -89,7 +89,12 @@ vi.mock("@/test/stubs/herdr.ts", async () => ({
   watchFolder: async () => [],
   terminals: () => [],
   agents: () => [],
-  updates: () => ({ available: false, agents: [] }),
+  updates: () => ({
+    available: false,
+    app: { ready: false, updating: false, version: null },
+    core: { updating: false },
+    agents: [],
+  }),
   keys: () => [],
   knownAgents: () => [],
   machines: () => [],
@@ -123,21 +128,21 @@ export const ROLE_FIXTURES: Record<string, RoleFixture> = {
   [MOD__BOTTOM_KEEP_AWAKE_ID]: { props: {}, host: {}, minNodes: 13 },
   [MOD__BOTTOM_RESOURCE_MANAGER_ID]: { props: {}, host: {}, minNodes: 17 },
   [MOD__BOTTOM_WORKSPACE_CLEANUP_ID]: { props: {}, host: {}, minNodes: 1 },
-  [MOD__SIDEBAR_PROJECTS_ID]: { uncovered: "gpui-base stub lacks ScrollHandle" },
-  [MOD__WELCOME_PAGE_ID]: { uncovered: "host keys must be a list of known agents" },
-  [MOD__FLOATING_WORKSPACE_ID]: { uncovered: "host keys must be a list of known agents" },
-  [MOD__RIGHT_SIDEBAR_AGENTS_ID]: { uncovered: "gpui-base stub lacks InputState" },
-  [MOD__WORKTREE_ID]: { uncovered: "gpui-base stub lacks InputState" },
-  [MOD__CONTEXT_MENU_ID]: { uncovered: "window.appearance is not stubbed" },
-  [MOD__NEW_TAB_MENU_ID]: { uncovered: "gpui-base stub lacks InputState" },
-  [MOD__BOTTOM_ATTENTION_ID]: { uncovered: "agent update state is not stubbed" },
-  [MOD__BOTTOM_FLOATING_WORKSPACE_ID]: { uncovered: "host keys must be a list of known agents" },
-  [MOD__AGENT_SETTINGS_ID]: { uncovered: "gpui-base stub lacks ScrollHandle" },
-  [MOD__FILES_ID]: { uncovered: "gpui-base stub lacks VirtualListScrollHandle" },
-  [MOD__BOTTOM_STATUS_BAR_ID]: { uncovered: "provider usage state is not stubbed" },
-  [MOD__CHANGES_ID]: { uncovered: "gpui-base stub lacks TextareaState" },
-  [MOD__HEADER_ID]: { uncovered: "cx.timer.after is not stubbed" },
-  [MOD__AGENT_LAUNCH_OPTIONS_ID]: { uncovered: "gpui-base stub lacks InputState" },
+  [MOD__SIDEBAR_PROJECTS_ID]: { props: {}, host: {}, minNodes: 8 },
+  [MOD__WELCOME_PAGE_ID]: { props: {}, host: {}, minNodes: 25 },
+  [MOD__FLOATING_WORKSPACE_ID]: { props: {}, host: {}, minNodes: 1 },
+  [MOD__RIGHT_SIDEBAR_AGENTS_ID]: { props: {}, host: {}, minNodes: 24 },
+  [MOD__WORKTREE_ID]: { props: {}, host: {}, minNodes: 5 },
+  [MOD__CONTEXT_MENU_ID]: { props: {}, host: {}, minNodes: 45 },
+  [MOD__NEW_TAB_MENU_ID]: { props: {}, host: {}, minNodes: 10 },
+  [MOD__BOTTOM_ATTENTION_ID]: { props: {}, host: {}, minNodes: 1 },
+  [MOD__BOTTOM_FLOATING_WORKSPACE_ID]: { props: {}, host: {}, minNodes: 12 },
+  [MOD__AGENT_SETTINGS_ID]: { props: {}, host: {}, minNodes: 12 },
+  [MOD__FILES_ID]: { props: {}, host: {}, minNodes: 41 },
+  [MOD__BOTTOM_STATUS_BAR_ID]: { props: {}, host: {}, minNodes: 20 },
+  [MOD__CHANGES_ID]: { props: {}, host: {}, minNodes: 13 },
+  [MOD__HEADER_ID]: { props: {}, host: {}, minNodes: 25 },
+  [MOD__AGENT_LAUNCH_OPTIONS_ID]: { props: {}, host: {}, minNodes: 12 },
 };
 
 const VIEWS: Record<string, RoleView> = {
@@ -173,6 +178,38 @@ const VIEWS: Record<string, RoleView> = {
 };
 
 const MISSING_ROLE = "Orca: missing or unknown View role";
+
+const THEME_TOKENS = [
+  "background",
+  "canvas",
+  "chrome",
+  "surface",
+  "popover",
+  "raised",
+  "hover",
+  "selected",
+  "border",
+  "input",
+  "foreground",
+  "muted",
+  "dim",
+  "accent",
+  "accent_foreground",
+  "solid",
+  "solid_foreground",
+  "selection",
+  "working",
+  "blocked",
+  "done",
+  "idle",
+  "unknown",
+  "ring",
+  ...Array.from({ length: 16 }, (_value, index) => `ansi${index}`),
+];
+
+const THEME = Object.fromEntries(
+  THEME_TOKENS.map((token, index) => [token, `#${(index + 16).toString(16).padStart(6, "0")}`]),
+);
 
 function cx(): never {
   return {
@@ -223,8 +260,10 @@ beforeEach(() => {
   vi.stubGlobal("window", {
     viewport_size: () => ({ width: 1280, height: 800 }),
     paint_path: () => recordedElement("tooltip-arrow"),
+    appearance: () => "dark",
   });
   resetHostState();
+  hostState.theme = () => THEME;
   setAgentConfigRuntime({ key: "render-trees", argv: [] });
 });
 

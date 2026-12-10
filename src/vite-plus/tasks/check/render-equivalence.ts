@@ -57,6 +57,7 @@ export function diffTrees(base: TreeJson, head: TreeJson): TreeDiff[] {
 export type TreeJson = Record<string, unknown>;
 
 const TEST_FILE = "src/test/ui/role-render-trees.test.ts";
+const SHARED_FIXTURE_FILES = [TEST_FILE, "src/test/support/header-test-host.ts"];
 const VP = "node_modules/.bin/vp";
 
 function run(command: string, args: string[], cwd: string): void {
@@ -108,7 +109,7 @@ function main(): void {
   const worktree = mkdtempSync(join(tmpdir(), "orca-base-"));
   try {
     run("git", ["worktree", "add", "--detach", worktree, baseRef], root);
-    copyFileSync(join(root, TEST_FILE), join(worktree, TEST_FILE));
+    for (const file of SHARED_FIXTURE_FILES) copyFileSync(join(root, file), join(worktree, file));
     run(join(root, VP), ["install", "--frozen-lockfile"], worktree);
     const base = renderTrees(root, worktree);
     const expected = new Set(expectedRoles());
