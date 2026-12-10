@@ -13,7 +13,7 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
 import { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
-import { defineModel, defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
 import { focused, panes, setShared, shared, watchFolder } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { commitAndPush, commitArgs } from "@/services/source-control/commit-push";
@@ -82,7 +82,7 @@ import {
   tooManyBanner,
 } from "@/ui/regions/source-control/change-list-view";
 import { entryMenuView } from "@/ui/regions/source-control/entry-menu-view";
-import { createPrDialog } from "@/ui/regions/source-control/create-pr-dialog";
+import { createPrDialog, createPrFields } from "@/ui/regions/source-control/create-pr-dialog";
 import {
   getMainChangesView,
   setMainChangesView,
@@ -568,14 +568,11 @@ export default class Changes {
   }
 
   showCreatePrDialog(target: CapturedTarget, snapshot: PrSnapshot): void {
-    const title = defineModel({ placeholder: "Title" });
-    title.set(this.message.trim() || snapshot.branch);
-    const body = defineModel({ placeholder: "Description (optional)" });
-    const draft = { value: false };
-    const t = readTheme();
-    windowHandle().open_dialog(() =>
-      createPrDialog(this, t, target, snapshot, { title, body, draft }),
+    const form = createPrFields(this.message.trim() || snapshot.branch, (fields, cx) =>
+      this.submitCreatePr(target, snapshot, fields, cx),
     );
+    const t = readTheme();
+    windowHandle().open_dialog(() => createPrDialog(this, t, target, snapshot, form));
   }
 
   submitCreatePr(

@@ -13,6 +13,7 @@ import {
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
 import { OButton } from "@/ui/components/button";
+import { defineForm, type Form } from "@/ui/runtime/form";
 import type { PrSnapshot } from "@/services/source-control/create-pr";
 import type { CapturedTarget } from "@/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
@@ -27,24 +28,40 @@ export type CreatePrSubmitter = {
   ): void;
 };
 
-export type PrFields = { title: Model; body: Model; draft: { value: boolean } };
+export type PrState = { title: string; body: string; draft: boolean };
+
+export type PrForm = Form<PrState>;
+
+export function createPrFields(
+  initialTitle: string,
+  onSubmit: (fields: PrState, cx: Context) => void,
+): PrForm {
+  return defineForm<PrState>({
+    state: { title: initialTitle, body: "", draft: false },
+    validate: (state) =>
+      state.title.trim() ? [] : [{ name: "title", message: "Title is required" }],
+    onSubmit: (state, cx) => {
+      windowHandle().close_dialog();
+      onSubmit({ title: state.title.trim(), body: state.body, draft: state.draft }, cx);
+    },
+  });
+}
 
 export function createPrDialog(
   view: CreatePrSubmitter,
   t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
-  fields: PrFields,
+  form: PrForm,
 ): NativeElement {
-  const { title, body, draft } = fields;
   return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
     <div text_size={11} text_color={t.muted}>
       {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
     </div>,
-    prTitleInput(t, title),
-    prBodyInput(t, body),
-    draftToggle(t, draft),
-    createPrButtons(view, t, target, snapshot, fields),
+    prTitleInput(t, form.model("title", { placeholder: "Title" })),
+    prBodyInput(t, form.model("body", { placeholder: "Description (optional)" })),
+    draftToggle(t, form),
+    createPrButtons(view, t, target, snapshot, form),
   ]);
 }
 
@@ -78,9 +95,10 @@ function prBodyInput(
 
 function draftToggle(
   t: Palette,
-  draft: { value: boolean },
+  form: PrForm,
   { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
+  const draft = form.state().draft;
   return (
     <h_flex
       id={SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID}
@@ -89,16 +107,11 @@ function draftToggle(
       gap={6}
       cursor_pointer
       on_click={(_e, eventCx) => {
-        draft.value = !draft.value;
+        form.set("draft", !form.state().draft);
         eventCx.notify();
       }}
     >
-      <div
-        size={iconSizePx}
-        border_1
-        border_color={t.border}
-        bg={draft.value ? t.accent : t.popover}
-      />
+      <div size={iconSizePx} border_1 border_color={t.border} bg={draft ? t.accent : t.popover} />
       <div text_size={11} text_color={t.muted}>
         Create as draft PR
       </div>
@@ -111,9 +124,8 @@ function createPrButtons(
   t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
-  fields: PrFields,
+  form: PrForm,
 ): NativeElement {
-  const { title, body, draft } = fields;
   return (
     <h_flex justify_end gap={8}>
       <OButton
@@ -138,15 +150,7 @@ function createPrButtons(
         boxBackground={t.done}
         boxColor={t.canvas}
         onClick={(_e, eventCx) => {
-          const text = title.value().trim();
-          if (!text) return;
-          windowHandle().close_dialog();
-          view.submitCreatePr(
-            target,
-            snapshot,
-            { title: text, body: body.value(), draft: draft.value },
-            eventCx,
-          );
+          void form.submit(eventCx);
         }}
       />
     </h_flex>
