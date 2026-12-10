@@ -26,7 +26,7 @@ import {
   SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
   readOptions,
 } from "@/stores/workspace/options";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import {
   COLOR,
   ICON,
@@ -86,13 +86,13 @@ export function projectsHeaderView(
     >
       {projectsTitleView(model, t, handlers.hovered)}
       <h_flex flex_none items_center gap={WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX}>
-        <IconButton
+        <OButton
+          shape="icon"
           id={WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID}
           label={activity ? "Turn off activity view" : "View activity"}
           icon={<svg path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG} size={optionsIconSizePx} />}
-          t={t}
           active={activity}
-          onActivate={(_e, cx) => {
+          onClick={(_e, cx) => {
             setShared(SIDEBAR_PROJECTS_ACTIVITY_KEY, !activity);
             cx.notify();
           }}

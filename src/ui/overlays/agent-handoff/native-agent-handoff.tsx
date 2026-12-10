@@ -21,7 +21,7 @@ import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "
 import { props, closeOverlay, panes, agents, knownAgents, spaces, hc } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { copyText } from "@/apis/system/clipboard";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
@@ -405,29 +405,29 @@ export default class HandoffDialog {
   actionFooter(t: HandoffTheme, isFork: boolean): NativeElement {
     return (
       <h_flex w_full mt={8} items_center justify_end gap={8}>
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={HANDOFF__COPY_PROMPT_BUTTON_ID}
           label={this.copied ? "Copied!" : "Copy Prompt"}
-          t={t}
-          h={28}
-          px={10}
-          border={t.border}
-          hoverBg={t.hover}
-          name="Copy prompt"
+          boxHeightPx={28}
+          boxPaddingXPx={10}
+          boxBorderColor={t.border}
+          boxHoverBackground={t.hover}
+          accessibilityName="Copy prompt"
           icon={<svg path={PRODUCT_ASSET__COPY_SVG} size={12} text_color={t.foreground} />}
-          onActivate={(_e, cx) => void this.copyCurrentPrompt(cx)}
+          onClick={(_e, cx) => void this.copyCurrentPrompt(cx)}
         />
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={HANDOFF__START_ACTION_BUTTON_ID}
           label={this.startLabel(isFork)}
-          t={t}
-          h={28}
-          px={12}
-          bg={t.foreground}
-          color={t.background}
-          medium
-          hoverOpacity={0.9}
-          onActivate={(_e, cx) => this.startAction(isFork, cx)}
+          boxHeightPx={28}
+          boxPaddingXPx={12}
+          boxBackground={t.foreground}
+          boxColor={t.background}
+          boxMedium
+          boxHoverOpacity={0.9}
+          onClick={(_e, cx) => this.startAction(isFork, cx)}
         />
       </h_flex>
     );

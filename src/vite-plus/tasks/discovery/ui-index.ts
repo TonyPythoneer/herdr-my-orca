@@ -108,21 +108,15 @@ const DECL =
   /^(export\s+)?(?:(?:default|async)\s+)*(function|class|const|let|var)\s+([A-Za-z_$][\w$]*)?/;
 const METHOD = /^  (?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]*)\s*\(/;
 const UI_CALL =
-  /\b(?:div|h_flex|v_flex|svg|image|Button|IconButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
+  /\b(?:div|h_flex|v_flex|svg|image|Button|OButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
 const COMPONENT_TAG = /<\s*[A-Z][A-Za-z0-9_$]*\b/;
 const CLICK = /(?:\.on_click\s*\(|\bon_click\s*=)/;
 const NATIVE_EVENT = /(?:\.on_([a-z][a-z0-9_]*)\s*\(|\bon_([a-z][a-z0-9_]*)\s*=)/g;
 
-export const SHARED_CONTROLS = [
-  "IconButton",
-  "DialogButton",
-  "ToggleSwitch",
-  "SettingsToggleSwitch",
-];
+export const SHARED_CONTROLS = ["OButton", "ToggleSwitch", "SettingsToggleSwitch"];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/ui/components/icon-button.tsx",
-  "src/ui/components/dialog-button.tsx",
+  "src/ui/components/button.tsx",
   "src/ui/components/switch/toggle-switch.tsx",
   "src/ui/components/switch/settings-toggle-switch.tsx",
 ]);

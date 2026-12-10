@@ -11,7 +11,7 @@ import type { AsyncContext, Context, FocusHandle, ClickEvent } from "gpui-kit";
 import { closeOverlay, props, spaces } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { closePlan } from "@/services/tabs/close-plan";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import type { HeaderTheme } from "@/ui/regions/header/types";
 import type { ConfirmClose, HeaderProps } from "@/models/layout";
 import { headerTheme } from "@/ui/regions/header/theme";
@@ -136,26 +136,26 @@ function dialogFooter(
 ) {
   return (
     <h_flex justify_end gap={8}>
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={HEADER__CLOSE_TAB_CANCEL_BUTTON_ID}
         label="Cancel"
-        t={t}
-        medium
-        bg={t.raised}
-        color={t.foreground}
-        border={t.border}
-        hoverBg={t.hover}
-        onActivate={() => cancel()}
+        boxMedium
+        boxBackground={t.raised}
+        boxColor={t.foreground}
+        boxBorderColor={t.border}
+        boxHoverBackground={t.hover}
+        onClick={() => cancel()}
       />
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID}
         label={confirmLabel}
-        t={t}
-        medium
-        bg="#dc2626"
-        color="#ffffff"
-        hoverBg="#b91c1c"
-        onActivate={() => confirm()}
+        boxMedium
+        boxBackground="#dc2626"
+        boxColor="#ffffff"
+        boxHoverBackground="#b91c1c"
+        onClick={() => confirm()}
       />
     </h_flex>
   );

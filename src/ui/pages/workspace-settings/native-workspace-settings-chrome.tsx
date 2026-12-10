@@ -45,7 +45,7 @@ import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/
 import { Color, MouseButtonEvent, NativeElement } from "gpui-kit";
 import { layout, shared } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme } from "@/ui/runtime/theme-color";
 import {
   activeFilterCount,
@@ -144,14 +144,14 @@ export function collapseAllButton(
   { iconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID}
       label={allCollapsed ? "Expand all projects" : "Collapse all projects"}
       icon={
         <svg path={allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp} size={iconSizePx} />
       }
-      t={t}
-      onActivate={() =>
+      onClick={() =>
         run(
           allCollapsed
             ? `${MOD__SIDEBAR_PROJECTS_ID}.expand-all`
@@ -204,7 +204,8 @@ export function optionsButton(
     ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)})`
     : WORKSPACE_OPTIONS_LABEL;
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID}
       label={
         filters
@@ -212,9 +213,8 @@ export function optionsButton(
           : WORKSPACE_OPTIONS_LABEL
       }
       icon={<svg path={ICON.slidersHorizontal} size={iconSizePx} flex_none />}
-      t={t}
       tooltip={summary}
-      onActivate={() =>
+      onClick={() =>
         openOverlay({
           mod: SELF_MOD,
           kind: "popup",
@@ -226,7 +226,7 @@ export function optionsButton(
       }
     >
       {filters > 0 ? badge(t, filters) : null}
-    </IconButton>
+    </OButton>
   ).relative();
 }
 
@@ -236,13 +236,13 @@ export function addProjectButton(
 ): NativeElement {
   let anchor: MouseButtonEvent["bounds"];
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID}
       label="Add project"
       icon={<svg path={ICON.folderPlus} size={iconSizePx} />}
-      t={t}
       tooltip="Add project"
-      onActivate={() =>
+      onClick={() =>
         openOverlay({
           mod: SELF_MOD,
           kind: "popup",

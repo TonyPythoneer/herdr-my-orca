@@ -56,7 +56,7 @@ import {
 import { loadRepositoryStatus } from "@/stores/workspace/repository-status";
 import { beginOperation, endOperation } from "@/ui/regions/source-control/operation-state";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import {
   SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
   SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
@@ -101,16 +101,16 @@ function DiscardCancelButton({
   buttonHeightPx?: number;
 }) {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID}
       label="Cancel"
-      t={{ foreground: t.foreground }}
-      h={buttonHeightPx}
-      size={labelSizePx}
-      color={t.muted}
-      border={t.border}
-      hoverBg={t.hover}
-      onActivate={() => {
+      boxHeightPx={buttonHeightPx}
+      boxFontSizePx={labelSizePx}
+      boxColor={t.muted}
+      boxBorderColor={t.border}
+      boxHoverBackground={t.hover}
+      onClick={() => {
         windowHandle().close_dialog();
       }}
     />
@@ -474,23 +474,23 @@ export default class Changes {
           {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
         </div>,
         <h_flex justify_end gap={8}>
-          <DialogButton
+          <OButton
+            shape="dialog"
             id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
             label="Cancel"
-            t={{ foreground: t.foreground }}
-            h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            border={t.border}
-            color={t.muted}
-            onActivate={() => windowHandle().close_dialog()}
+            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            boxBorderColor={t.border}
+            boxColor={t.muted}
+            onClick={() => windowHandle().close_dialog()}
           />
-          <DialogButton
+          <OButton
+            shape="dialog"
             id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
             label="Force Push"
-            t={{ foreground: t.foreground }}
-            h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            bg={t.blocked}
-            color={t.canvas}
-            onActivate={(_e, eventCx) => {
+            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            boxBackground={t.blocked}
+            boxColor={t.canvas}
+            onClick={(_e, eventCx) => {
               windowHandle().close_dialog();
               this.confirmForcePush(captured, target, eventCx);
             }}
@@ -794,15 +794,15 @@ export default class Changes {
           </div>,
           <h_flex justify_end gap={8}>
             <DiscardCancelButton t={t} />
-            <DialogButton
+            <OButton
+              shape="dialog"
               id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
               label={copy.label}
-              t={{ foreground: t.foreground }}
-              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-              size={11}
-              bg={deleting ? t.blocked : t.done}
-              color={t.canvas}
-              onActivate={(_e, eventCx) => {
+              boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+              boxFontSizePx={11}
+              boxBackground={deleting ? t.blocked : t.done}
+              boxColor={t.canvas}
+              onClick={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
                   this.apply(command, callbackCx, null, target),
@@ -838,15 +838,15 @@ export default class Changes {
           </div>,
           <h_flex justify_end gap={8}>
             <DiscardCancelButton t={t} />
-            <DialogButton
+            <OButton
+              shape="dialog"
               id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
               label="Discard all"
-              t={{ foreground: t.foreground }}
-              h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-              size={11}
-              bg={t.blocked}
-              color={t.canvas}
-              onActivate={(_e, eventCx) => {
+              boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+              boxFontSizePx={11}
+              boxBackground={t.blocked}
+              boxColor={t.canvas}
+              onClick={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
                   this.discardPaths(paths, area, callbackCx, target),

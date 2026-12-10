@@ -64,7 +64,7 @@ import {
 } from "@/ui/regions/bottom-navigation/usage-stats-refresh";
 import { sharedEnabledAgents } from "@/stores/agent/switches";
 import { readTheme as readHostTheme, fadeColor } from "@/ui/runtime/theme-color";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { logoIcon } from "@/ui/components/logo-icon";
 import { usageChart, type ChartTheme } from "@/ui/regions/bottom-navigation/usage-stats-chart";
 
@@ -282,20 +282,20 @@ export class StatsDialog {
   }
 
   private refreshButton(t: StatsTheme): NativeElement {
-    return IconButton({
-      id: USAGE_STATS__REFRESH_BUTTON_ID,
-      label: "Check for new usage",
-      icon: refreshIcon(),
-      ...{
-        t,
-        size: 28,
-        tooltip: "Check for new usage",
-        disabled: this.scanning,
-        onActivate: (_event, cx) => {
+    return (
+      <OButton
+        shape="icon"
+        id={USAGE_STATS__REFRESH_BUTTON_ID}
+        label="Check for new usage"
+        icon={refreshIcon()}
+        boxSizePx={28}
+        tooltip="Check for new usage"
+        disabled={this.scanning}
+        onClick={(_event, cx) => {
           cx.spawn(async (jobCx: Context) => this.refresh(jobCx));
-        },
-      },
-    });
+        }}
+      />
+    );
   }
 
   private choose(menu: Menu, value: string, cx: Context): void {

@@ -20,7 +20,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import {
   FooterSegmentFit,
@@ -258,7 +258,7 @@ export default class KeepComputerAwakeButton {
       )
       .cursor_pointer()
       .text_color(active ? t.foreground : t.muted)
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
       .when(!expanded, (el) => el.hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { bounds: event.bounds, position: event.position };

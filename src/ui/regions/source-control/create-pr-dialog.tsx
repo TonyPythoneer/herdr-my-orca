@@ -11,7 +11,7 @@ import {
   SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import type { PrSnapshot } from "@/services/source-control/create-pr";
 import type { CapturedTarget } from "@/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
@@ -116,28 +116,28 @@ function createPrButtons(
   const { title, body, draft } = fields;
   return (
     <h_flex justify_end gap={8}>
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID}
         label="Cancel"
-        t={{ foreground: t.foreground }}
-        h={null}
-        px={12}
-        py={5}
-        rounded={null}
-        color={t.muted}
-        onActivate={() => windowHandle().close_dialog()}
+        boxHeightPx={null}
+        boxPaddingXPx={12}
+        boxPaddingYPx={5}
+        boxRadiusPx={null}
+        boxColor={t.muted}
+        onClick={() => windowHandle().close_dialog()}
       />
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID}
         label="Create PR"
-        t={{ foreground: t.foreground }}
-        h={null}
-        px={12}
-        py={5}
-        rounded={4}
-        bg={t.done}
-        color={t.canvas}
-        onActivate={(_e, eventCx) => {
+        boxHeightPx={null}
+        boxPaddingXPx={12}
+        boxPaddingYPx={5}
+        boxRadiusPx={4}
+        boxBackground={t.done}
+        boxColor={t.canvas}
+        onClick={(_e, eventCx) => {
           const text = title.value().trim();
           if (!text) return;
           windowHandle().close_dialog();

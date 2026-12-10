@@ -34,7 +34,7 @@ import { h_flex } from "gpui-base";
 import { agents, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
-import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
+import { OButton, type OButtonProps } from "@/ui/components/button";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { layoutTree, find } from "@/ui/regions/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
@@ -153,7 +153,7 @@ type FloatTheme = {
   dim: Color;
 };
 
-type IconButtonOptions = Omit<IconButtonProps, "id" | "label" | "icon">;
+type HeaderButtonOptions = Omit<OButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
 type ClickHandler = (event: ClickEvent, cx: Context) => void;
 type Hide = (cx: Context) => void;
 type ViewportSize = { width: number; height: number };
@@ -442,14 +442,13 @@ function emptyState(
   );
 }
 
-function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
+function headerButton(t: FloatTheme): Omit<HeaderButtonOptions, "onClick"> {
   return {
-    t,
-    size: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
-    radius: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
-    border: t.border,
-    bg: t.raised,
-    color: t.foreground,
+    boxSizePx: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+    boxRadiusPx: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
+    boxBorderColor: t.border,
+    boxBackground: t.raised,
+    boxColor: t.foreground,
   };
 }
 
@@ -483,12 +482,13 @@ function header(
           Live agent sessions
         </div>
       </v_flex>
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__START_AGENT_BUTTON_ID}
         label="Start an agent"
         icon={<svg path={PLUS_ICON} size={iconSizePx} flex_none />}
         {...headerButton(t)}
-        onActivate={() =>
+        onClick={() =>
           openOverlay({
             mod: NEW_TAB_MENU_MOD,
             kind: "window",
@@ -497,13 +497,14 @@ function header(
           })
         }
       />
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__HIDE_BUTTON_ID}
         label="Hide floating workspace"
         icon="×"
         {...headerButton(t)}
-        textSize={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
-        onActivate={(_e, cx) => hide(cx)}
+        boxFontSizePx={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
+        onClick={(_e, cx) => hide(cx)}
       />
     </h_flex>
   );

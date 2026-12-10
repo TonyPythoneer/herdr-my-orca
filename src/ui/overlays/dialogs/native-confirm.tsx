@@ -9,7 +9,7 @@ import {
 } from "gpui-kit";
 import { props, closeOverlay, setShared } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/config/definitions/ui-ids/confirm-dialog-ids";
 import {
@@ -114,19 +114,19 @@ export function confirmButton(
   onActivate: () => void,
 ): Element {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={id}
       label={label}
-      t={{ foreground: style.fg }}
-      h={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
-      px={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
-      rounded={CONFIRM_DIALOG__RADIUS_PX}
-      size={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
-      border={style.border}
-      bg={style.bg}
-      color={style.fg}
-      hoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
-      onActivate={onActivate}
+      boxHeightPx={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
+      boxPaddingXPx={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
+      boxRadiusPx={CONFIRM_DIALOG__RADIUS_PX}
+      boxFontSizePx={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
+      boxBorderColor={style.border}
+      boxBackground={style.bg}
+      boxColor={style.fg}
+      boxHoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
+      onClick={onActivate}
     />
   );
 }

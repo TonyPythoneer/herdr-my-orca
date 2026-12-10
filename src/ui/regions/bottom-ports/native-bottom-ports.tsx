@@ -105,12 +105,8 @@ import {
   type Port,
 } from "@/services/workspace/ports";
 import { startPortRefresh } from "@/ui/regions/bottom-ports/port-refresh";
-import {
-  activeIconButtonStyle,
-  IconButton,
-  type IconButtonTheme,
-} from "@/ui/components/icon-button";
-import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
+import { activeButtonStyle, OButton } from "@/ui/components/button";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
@@ -173,31 +169,31 @@ function buttonIcon(
   );
 }
 
-type PortIconButtonSizes = { iconSizePx?: number; buttonSizePx?: number };
+type PortButtonSizes = { iconSizePx?: number; buttonSizePx?: number };
 
-type PortIconButtonOptions = {
+type PortButtonOptions = {
   id: string;
   icon: string;
   label: string;
   onActivate: (event: ClickEvent, cx: Context) => void;
 };
 
-function portIconButton(
-  { id, icon, label, onActivate }: PortIconButtonOptions,
+function portButton(
+  { id, icon, label, onActivate }: PortButtonOptions,
   {
     iconSizePx = BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
     buttonSizePx = BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
-  }: PortIconButtonSizes = {},
+  }: PortButtonSizes = {},
 ) {
   return hoverTooltip(
-    <IconButton
+    <OButton
+      shape="icon"
       id={id}
       label={label}
       icon={<svg path={`${ICON}${icon}.svg`} size={iconSizePx} flex_none />}
-      t={readTheme() as unknown as IconButtonTheme}
-      size={buttonSizePx}
-      radius={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
-      onActivate={onActivate}
+      boxSizePx={buttonSizePx}
+      boxRadiusPx={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
+      onClick={onActivate}
     />,
     label,
     { offset: 4 },
@@ -258,18 +254,18 @@ function panelHeaderActions(
         })}
       </div>
       {hoverTooltip(
-        <IconButton
+        <OButton
+          shape="icon"
           id={BOTTOM_PORTS__CLOSE_BUTTON_ID}
           label={COPY.close}
           icon="×"
-          t={readTheme() as unknown as IconButtonTheme}
-          size={closeButtonSizePx}
-          radius={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
-          border={$theme.border}
-          bg={$theme.raised}
-          color={$theme.foreground}
-          textSize={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX}
-          onActivate={onClose}
+          boxSizePx={closeButtonSizePx}
+          boxRadiusPx={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
+          boxBorderColor={$theme.border}
+          boxBackground={$theme.raised}
+          boxColor={$theme.foreground}
+          boxFontSizePx={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX}
+          onClick={onClose}
         />,
         COPY.close,
         { offset: 4 },
@@ -609,7 +605,7 @@ export default class PortsButton {
         }),
       )
       .when(Boolean(buttonFocusHandle), (element) => element.track_focus(buttonFocusHandle!))
-      .when(expanded, (el) => activeIconButtonStyle(el, $theme.foreground, $theme.background))
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
       .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
@@ -677,7 +673,7 @@ export default class PortsButton {
     label: string,
     onActivate: (event: ClickEvent, cx: Context) => void,
   ) {
-    return portIconButton({ id, icon, label, onActivate });
+    return portButton({ id, icon, label, onActivate });
   }
 
   header(view: PortSections) {

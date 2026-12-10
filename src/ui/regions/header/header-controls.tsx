@@ -32,7 +32,7 @@ import {
 import type { ClickEvent, Context, NativeElement } from "gpui-kit";
 import { panes, type TabInfo } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { find, layoutTree, toggleLeft, zoomOf } from "@/ui/regions/header/header-layout";
 import { TAB_BAR__SLIDE_MS } from "@/config/ui-settings/header/tab-bar";
 import {
@@ -86,17 +86,17 @@ export function addSidebarToggle(
     />
   );
   const toggle = (
-    <IconButton
+    <OButton
+      shape="icon"
       id={HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID}
       label={label}
       icon={icon}
-      t={t}
-      w={buttonWidthPx}
-      h={buttonHeightPx}
-      radius={8}
+      boxWidthPx={buttonWidthPx}
+      boxHeightPx={buttonHeightPx}
+      boxRadiusPx={8}
       tooltip={label}
-      hoverBg={tint(t.foreground, 0.1)}
-      onActivate={(_e: ClickEvent, ecx: Context) => {
+      boxHoverBackground={tint(t.foreground, 0.1)}
+      onClick={(_e: ClickEvent, ecx: Context) => {
         view.wantToggle = (view.wantToggle ?? 0) + 1;
         ecx.notify();
       }}
@@ -127,7 +127,8 @@ function tabScrollButton(
     `${PRODUCT_ASSET_PREFIX__HEADER}chevron-${direction === "start" ? "left" : "right"}.svg`,
   );
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={
         direction === "start"
           ? HEADER__TAB_SCROLL_START_BUTTON_ID
@@ -135,14 +136,13 @@ function tabScrollButton(
       }
       label={label}
       icon={<svg path={icon} size={iconSizePx} flex_none />}
-      t={t}
-      w={widthPx}
-      h={heightPx}
-      radius={8}
+      boxWidthPx={widthPx}
+      boxHeightPx={heightPx}
+      boxRadiusPx={8}
       tooltip={label}
       disabled={disabled}
-      hoverBg={tint(t.foreground, 0.1)}
-      onActivate={(_e, cx) => {
+      boxHoverBackground={tint(t.foreground, 0.1)}
+      onClick={(_e, cx) => {
         if (!disabled) view.scrollTabBar(direction, cx);
       }}
     />
@@ -291,16 +291,16 @@ export function addEndControls(
 ): NativeElement {
   const tabNew = (action: () => void) =>
     (
-      <IconButton
+      <OButton
+        shape="icon"
         id={HEADER__NEW_TAB_MENU_TRIGGER_ID}
         label="New tab"
         icon={<svg path={PRODUCT_ASSET__PLUS_HEADER_SVG} size={newTabIconSizePx} flex_none />}
-        t={t}
-        size={newTabButtonSizePx}
-        radius="full"
+        boxSizePx={newTabButtonSizePx}
+        boxRadiusPx="full"
         tooltip="New tab"
-        hoverBg={tint(t.foreground, 0.1)}
-        onActivate={action}
+        boxHoverBackground={tint(t.foreground, 0.1)}
+        onClick={action}
       />
     )
       .ml(8)
@@ -359,16 +359,16 @@ function collapseButton(
   { iconSizePx = 14, buttonSizePx = 22 }: CollapseButtonSizes = {},
 ): NativeElement {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`}
       label="Collapse pane"
       icon={<svg path={PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG} size={iconSizePx} />}
-      t={t}
-      size={buttonSizePx}
-      radius="full"
+      boxSizePx={buttonSizePx}
+      boxRadiusPx="full"
       tooltip="Collapse pane"
-      hoverBg={tint(t.foreground, 0.1)}
-      onActivate={() => {
+      boxHoverBackground={tint(t.foreground, 0.1)}
+      onClick={() => {
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
         if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
       }}
@@ -388,7 +388,8 @@ function rightSidebarToggle(
   const rightSidebarHidden = Boolean(find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID)?.hidden);
   const rightSidebarLabel = rightSidebarHidden ? "Expand right sidebar" : "Collapse right sidebar";
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID}
       label={rightSidebarLabel}
       icon={
@@ -401,13 +402,12 @@ function rightSidebarToggle(
           size={iconSizePx}
         />
       }
-      t={t}
-      w={widthPx}
-      h={heightPx}
-      radius={8}
+      boxWidthPx={widthPx}
+      boxHeightPx={heightPx}
+      boxRadiusPx={8}
       tooltip={rightSidebarLabel}
-      hoverBg={tint(t.foreground, 0.1)}
-      onActivate={(_e, cx) => {
+      boxHoverBackground={tint(t.foreground, 0.1)}
+      onClick={(_e, cx) => {
         view.wantRightSidebarToggle = (view.wantRightSidebarToggle ?? 0) + 1;
         cx.notify();
       }}
@@ -466,18 +466,18 @@ function windowControls(
     (row, { id, label, icon, action, close }) =>
       row.child(
         (
-          <IconButton
+          <OButton
+            shape="icon"
             id={id}
             label={label}
             icon={icon}
-            t={t}
-            w={buttonWidthPx}
-            h="full"
-            radius={null}
+            boxWidthPx={buttonWidthPx}
+            boxHeightPx="full"
+            boxRadiusPx={null}
             tooltip={label}
-            hoverBg={close ? "#c42b1c" : tint(t.foreground, 0.1)}
-            hoverFg={close ? "#ffffff" : t.foreground}
-            onActivate={action}
+            boxHoverBackground={close ? "#c42b1c" : tint(t.foreground, 0.1)}
+            boxHoverColor={close ? "#ffffff" : t.foreground}
+            onClick={action}
           />
         ).on_mouse_down("left", handleMouseDown),
       ),

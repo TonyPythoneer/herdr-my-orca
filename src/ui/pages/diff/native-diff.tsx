@@ -19,7 +19,7 @@ import {
 } from "@/config/ui-settings/diff-viewer";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/config/system-settings/diff-viewer";
 import { diffBody, type DiffBodyTheme } from "@/ui/pages/diff/diff-body";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { loadDiff, SECTION, UNTRACKED_STATUS, type DiffTarget } from "@/apis/system/git/diff-data";
 
@@ -88,15 +88,15 @@ function diffCloseButton(
   { sizePx = DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX }: { sizePx?: number } = {},
 ): NativeElement {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={DIFF__CLOSE_BUTTON_ID}
       label={CLOSE_LABEL}
       icon="×"
-      t={t}
-      size={sizePx}
+      boxSizePx={sizePx}
       tooltip={CLOSE_LABEL}
-      hoverFg={t.muted}
-      onActivate={onClose}
+      boxHoverColor={t.muted}
+      onClick={onClose}
     />
   );
 }

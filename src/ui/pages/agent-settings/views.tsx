@@ -28,7 +28,7 @@ import { sameRun } from "@/models/agent-settings";
 import { permissionRow } from "@/ui/pages/agent-settings/permission-menu";
 import { badge, monoFont, permissionBadge, type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { logoIcon } from "@/ui/components/logo-icon";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "@/config/definitions/agent-settings-assets";
 import type {
   AgentEditor,
@@ -241,7 +241,8 @@ function agentCommandEditorTrigger(
 ): NativeElement {
   const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`}
       label={accessibleName}
       icon={
@@ -254,10 +255,9 @@ function agentCommandEditorTrigger(
           size={chevronSizePx}
         />
       }
-      t={t}
-      size={AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX}
+      boxSizePx={AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX}
       tooltip={open ? "Hide command editor" : "Edit command and arguments"}
-      onActivate={(_event: unknown, cx: Context) => {
+      onClick={(_event: unknown, cx: Context) => {
         cx.stop_propagation();
         owner.toggleExpand(row, cx);
       }}

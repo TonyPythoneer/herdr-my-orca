@@ -35,7 +35,7 @@ import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-so
 import { Cx } from "@/apis/native/herdr/follow-terminal";
 import { readTheme } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
 
@@ -338,27 +338,30 @@ function resetButton(
   colors: DetailColors,
   { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
-  return DialogButton({
-    id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
-    label: liveReset.busy
-      ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-      : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-    ...{
-      t: { foreground: colors.foreground },
-      size: 12,
-      py: 2,
-      px: 8,
-      rounded: 6,
-      border: readTheme().border,
-      icon: liveReset.busy ? (
-        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
-      ) : null,
-      disabled: liveReset.busy,
-      onActivate: (_event, cx) => {
+  return (
+    <OButton
+      shape="dialog"
+      id={PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID}
+      label={
+        liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow
+      }
+      boxColor={colors.foreground}
+      boxFontSizePx={12}
+      boxPaddingYPx={2}
+      boxPaddingXPx={8}
+      boxRadiusPx={6}
+      boxBorderColor={readTheme().border}
+      icon={
+        liveReset.busy ? (
+          <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
+        ) : null
+      }
+      disabled={liveReset.busy}
+      onClick={(_event, cx) => {
         cx.spawn(async () => openResetConfirmation(provider, reading, cx));
-      },
-    },
-  });
+      }}
+    />
+  );
 }
 
 async function openResetConfirmation(
@@ -471,31 +474,36 @@ function confirmationActions(
 ): NativeElement {
   return (
     <h_flex justify_end gap={8}>
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID,
-        label: PROVIDER_USAGE_DETAIL_COPY.cancel,
-        ...{ t: { foreground }, onActivate: () => closeOverlay(currentOverlay()) },
-      })}
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID,
-        label: liveReset.busy
-          ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-          : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-        ...{
-          t: { foreground },
-          medium: true,
-          bg: accent,
-          icon: liveReset.busy ? (
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID}
+        label={PROVIDER_USAGE_DETAIL_COPY.cancel}
+        boxColor={foreground}
+        onClick={() => closeOverlay(currentOverlay())}
+      />
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID}
+        label={
+          liveReset.busy
+            ? PROVIDER_USAGE_DETAIL_COPY.usingReset
+            : PROVIDER_USAGE_DETAIL_COPY.resetNow
+        }
+        boxColor={foreground}
+        boxMedium={true}
+        boxBackground={accent}
+        icon={
+          liveReset.busy ? (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
-          ),
-          disabled: liveReset.busy,
-          onActivate: (_event, cx) => {
-            if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
-          },
-        },
-      })}
+          )
+        }
+        disabled={liveReset.busy}
+        onClick={(_event, cx) => {
+          if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
+        }}
+      />
     </h_flex>
   );
 }

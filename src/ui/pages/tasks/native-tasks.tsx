@@ -36,9 +36,8 @@ import {
   LAYOUT__TASKS_PAGE_ID,
   LAYOUT__TERMINAL_PAGE_ID,
 } from "@/config/definitions/layout-ids";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { TASKS_VERSION } from "@/config/definitions/tasks-storage";
-import { IconButton } from "@/ui/components/icon-button";
 import {
   addDefaultTask,
   hasNoFiveHourLimit,
@@ -419,15 +418,15 @@ function pageHeader(
       items_center
       gap={TASKS__HEADER_GAP_PX}
     >
-      <IconButton
+      <OButton
+        shape="icon"
         id={TASKS__BACK_BUTTON_ID}
         label="Back to terminals"
         icon={<svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={backIconSizePx} />}
-        t={t}
-        size={backButtonSizePx}
-        radius={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
+        boxSizePx={backButtonSizePx}
+        boxRadiusPx={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
         tooltip="Back to terminals"
-        onActivate={() =>
+        onClick={() =>
           run(HERDR__COMMAND_ID.layoutSelect, {
             stack: LAYOUT__MAIN_CONTENT_ID,
             child: LAYOUT__TERMINAL_PAGE_ID,
@@ -628,21 +627,21 @@ export default class Tasks {
     options: ButtonOptions = {},
   ): NativeElement {
     return (
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={id}
         label={label}
-        t={t}
-        name={options.label ?? label}
+        accessibilityName={options.label ?? label}
         tooltip={options.label ?? label}
-        h={options.height ?? TASKS__BUTTON_HEIGHT_PX}
-        px={options.px ?? TASKS__BUTTON_PX_PX}
-        size={options.size ?? TASKS__BUTTON_TEXT_SIZE_PX}
-        color={options.color ?? t.muted}
-        border={options.border ?? t.border}
-        hoverBg={t.hover}
-        hoverFg={t.foreground}
+        boxHeightPx={options.height ?? TASKS__BUTTON_HEIGHT_PX}
+        boxPaddingXPx={options.px ?? TASKS__BUTTON_PX_PX}
+        boxFontSizePx={options.size ?? TASKS__BUTTON_TEXT_SIZE_PX}
+        boxColor={options.color ?? t.muted}
+        boxBorderColor={options.border ?? t.border}
+        boxHoverBackground={t.hover}
+        boxHoverColor={t.foreground}
         disabled={Boolean(options.disabled)}
-        onActivate={action}
+        onClick={action}
       />
     );
   }

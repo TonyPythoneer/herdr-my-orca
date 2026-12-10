@@ -46,7 +46,7 @@ import {
   RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX,
   RESOURCE_MANAGER__SWATCH_SIZE_PX,
 } from "@/config/ui-settings/bottom-resource-manager-layout";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { closeOverlay, props } from "herdr";
@@ -848,18 +848,18 @@ export function ResourceManagerEndTerminalsDialog(
       <div text_color={t.muted}>{COPY.endAllWarning}</div>
       <div text_color={t.muted}>{COPY.endCount.replace("{{count}}", String(terminals.length))}</div>
       <h_flex justify_end gap={8}>
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CANCEL_END_BUTTON_ID}
           label={COPY.cancel}
-          t={{ foreground: t.foreground }}
-          onActivate={onCancel}
+          onClick={onCancel}
         />
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
           label={COPY.endAll}
-          t={{ foreground: t.foreground }}
-          bg={t.accent}
-          onActivate={onConfirm}
+          boxBackground={t.accent}
+          onClick={onConfirm}
         />
       </h_flex>
     </v_flex>

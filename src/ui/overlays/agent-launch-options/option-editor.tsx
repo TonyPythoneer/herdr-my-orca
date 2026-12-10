@@ -2,7 +2,7 @@ import { PRODUCT_ASSET__SAVE_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type Element } from "gpui-kit";
 import { TextareaState } from "gpui-base";
 import { settings } from "herdr";
-import { IconButton, type IconButtonTheme } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/agent-settings-ids";
 import type { AgentSpec } from "@/services/agent/agent-launch";
@@ -76,7 +76,8 @@ export function saveOptionEditorButton(
   iconSizePx = 14,
 ): Element {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={`${
         menu.settingsContext
           ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
@@ -84,14 +85,13 @@ export function saveOptionEditorButton(
       }${id}`}
       label="Save"
       icon={<svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />}
-      t={t as unknown as IconButtonTheme}
-      size={22}
-      radius={5}
-      color={t.accent_foreground}
-      bg={t.accent}
+      boxSizePx={22}
+      boxRadiusPx={5}
+      boxColor={t.accent_foreground}
+      boxBackground={t.accent}
       tooltip="Save"
-      hover={false}
-      onActivate={(_e, cx) => menu.saveOptionEditor(id, cx)}
+      boxHover={false}
+      onClick={(_e, cx) => menu.saveOptionEditor(id, cx)}
     />
   );
 }

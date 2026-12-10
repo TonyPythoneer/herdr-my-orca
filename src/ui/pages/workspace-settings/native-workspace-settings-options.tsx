@@ -30,7 +30,7 @@ import {
   WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import type { Color, NativeElement } from "gpui-kit";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { readOptions, readProjectChoices, type Options } from "@/stores/workspace/options";
 import type Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
 import {
@@ -145,7 +145,8 @@ function renderSelectedProjectFilters(
       overflow_y_scroll
     >
       {selected.map(({ id, label }) => (
-        <IconButton
+        <OButton
+          shape="icon"
           id={`${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`}
           label={`Remove ${label} filter`}
           icon={
@@ -154,13 +155,12 @@ function renderSelectedProjectFilters(
               <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={removeIconSizePx} flex_none />
             </h_flex>
           }
-          t={t}
-          w="auto"
-          h={20}
-          px={6}
-          border={t.border}
-          textSize={11}
-          onActivate={(_e, cx) =>
+          boxWidthPx="auto"
+          boxHeightPx={20}
+          boxPaddingXPx={6}
+          boxBorderColor={t.border}
+          boxFontSizePx={11}
+          onClick={(_e, cx) =>
             nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx)
           }
         />

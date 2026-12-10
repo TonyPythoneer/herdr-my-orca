@@ -1,7 +1,7 @@
 import type { AbsoluteLength, Color, Length } from "gpui-kit";
 
 export type ThemeToken = keyof ThemeColorTokens;
-export type ColorValue = ThemeToken | Color;
+export type ColorValue = ThemeToken | Color | "transparent" | "primary" | "error";
 
 export type Style = {
   readonly width?: Length | "full";
@@ -31,6 +31,7 @@ export type Style = {
   readonly background?: ColorValue;
   readonly color?: ColorValue;
   readonly fontSize?: AbsoluteLength;
+  readonly fontWeight?: 400 | 500 | 600 | 700;
   readonly opacity?: number;
   readonly overflow?: "hidden";
   readonly cursor?: "pointer";
@@ -45,6 +46,9 @@ export type StyleProperty = {
 };
 
 function resolveColor(value: ColorValue, theme: Readonly<Record<string, string>>): Color {
+  if (value === "transparent") return "#00000000" as Color;
+  if (value === "primary") return (theme.accent ?? value) as Color;
+  if (value === "error") return (theme.blocked ?? value) as Color;
   return (value.startsWith("#") ? value : (theme[value] ?? value)) as Color;
 }
 
@@ -108,6 +112,15 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { name: "background", lower: paint("bg") },
   { name: "color", lower: paint("text_color") },
   { name: "fontSize", lower: direct("text_size") },
+  {
+    name: "fontWeight",
+    lower: mapped({
+      400: "font_normal",
+      500: "font_medium",
+      600: "font_semibold",
+      700: "font_bold",
+    }),
+  },
   { name: "opacity", lower: direct("opacity") },
   { name: "overflow", lower: flag("overflow_hidden") },
   { name: "cursor", lower: flag("cursor_pointer") },

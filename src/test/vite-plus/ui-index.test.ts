@@ -101,36 +101,32 @@ it("mod test discovery includes tests for shared manifest sources", () => {
   }
 });
 
-it("an IconButton's tooltip option is indexed", () => {
+it("an OButton tooltip option is indexed", () => {
   const back = index.components.find((item) => item.name === "backButton");
   assert.ok(back.tooltips.includes("Back to terminals"), "tooltip option not indexed");
 });
 
-it("audit skips the IconButton helper but still counts other shared controls", () => {
+it("audit skips the OButton helper but still counts other shared controls", () => {
   const report = audit(index);
-  assert.ok(report.missingIds.every((item) => item.name !== "IconButton"));
-  assert.ok(report.missingLabels.every((item) => item.name !== "IconButton"));
+  assert.ok(report.missingIds.every((item) => item.name !== "OButton"));
+  assert.ok(report.missingLabels.every((item) => item.name !== "OButton"));
   assert.ok(
     report.missingIds.some((item) => item.mod === "shared"),
     "shared controls must still be audited",
   );
   assert.ok(
-    report.missingIds.every(
-      (item) =>
-        !item.file.startsWith("src/ui/components/icon-button.tsx") &&
-        !item.file.startsWith("src/ui/components/dialog-button.tsx"),
-    ),
+    report.missingIds.every((item) => !item.file.startsWith("src/ui/components/button.tsx")),
     "helper internals are not screen controls",
   );
 });
 
-it("a DialogButton call site names its id and label for the index", () => {
+it("an OButton call site names its id and label for the index", () => {
   const source = [
-    "function cancelButton(t) {",
-    '  return DialogButton("demo--cancel-button", "Cancel", { t });',
+    "function cancelButton(onClick) {",
+    '  return <OButton id="demo--cancel-button" label="Cancel" onClick={onClick} />;',
     "}",
-    "function confirmButton(t, label) {",
-    '  return DialogButton("demo--confirm-button", label, { t });',
+    "function confirmButton(onClick, label) {",
+    '  return <OButton id="demo--confirm-button" label={label} onClick={onClick} />;',
     "}",
   ].join("\n");
   const found = parseComponents(source, "demo", "mods/demo/dialog.js");
@@ -141,15 +137,10 @@ it("a DialogButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, [
-    "IconButton",
-    "DialogButton",
-    "ToggleSwitch",
-    "SettingsToggleSwitch",
-  ]);
+  assert.deepEqual(SHARED_CONTROLS, ["OButton", "ToggleSwitch", "SettingsToggleSwitch"]);
 });
 
-it("the removed new-workspace IconButton is absent from the index", () => {
+it("the removed new-workspace button is absent from the index", () => {
   assert.equal(findEntity(index, "proj-new"), null);
 });
 
@@ -683,9 +674,9 @@ it("a source no build entry imports has no consumer, and an imported one names i
 });
 
 it("the shared control helper internals are not screen controls", () => {
-  const file = "src/ui/components/icon-button.tsx";
+  const file = "src/ui/components/button.tsx";
   assert.ok(
-    !SHARED_CONTROL_FILES.has(file.replace("icon-button.tsx", "button.tsx")),
+    !SHARED_CONTROL_FILES.has(file.replace("button.tsx", "other.tsx")),
     "the helper's own file must not be in the shared control file list",
   );
   const report = audit(index);

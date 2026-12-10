@@ -43,7 +43,7 @@ import {
   type TabInfo,
 } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import type { UnofficialApp } from "@/config/definitions/unofficial-apps";
 import type { TabArrows, TabSlot } from "@/ui/regions/header/tab-bar-scroll";
@@ -454,17 +454,17 @@ function collapseButton(
   }: TabButtonSizes = {},
 ): NativeElement {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={`${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`}
       label="Collapse pane"
       icon={<svg path={PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG} size={iconSizePx} />}
-      t={t}
-      size={buttonSizePx}
-      radius={TAB_BAR__TAB_BUTTON_RADIUS_PX}
+      boxSizePx={buttonSizePx}
+      boxRadiusPx={TAB_BAR__TAB_BUTTON_RADIUS_PX}
       tooltip="Collapse pane"
-      color={tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim}
-      hoverBg={tint(t.foreground, 0.14)}
-      onActivate={(_e, cx) => {
+      boxColor={tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim}
+      boxHoverBackground={tint(t.foreground, 0.14)}
+      onClick={(_e, cx) => {
         cx.stop_propagation();
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
         if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });

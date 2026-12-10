@@ -26,7 +26,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import { readTheme } from "@/ui/runtime/theme-color";
 import {
@@ -282,7 +282,7 @@ export default class ResourceManagerButton {
       .role("button")
       .accessibility_label(lines.join(", "))
       .cursor_pointer()
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
       .when(!expanded, (el) => el.text_color(t.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };

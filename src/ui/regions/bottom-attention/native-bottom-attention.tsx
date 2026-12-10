@@ -15,7 +15,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
@@ -135,7 +135,7 @@ export default class AgentsAndUpdatesButton {
       .accessibility_label(attentionLabel(count, failures))
       .cursor_pointer()
       .relative()
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
       .when(!expanded, (el) =>
         el
           .text_color(t.muted)
