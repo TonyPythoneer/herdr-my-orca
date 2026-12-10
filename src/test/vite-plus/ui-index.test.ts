@@ -680,3 +680,12 @@ it("a source no build entry imports has no consumer, and an imported one names i
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("the shared control helper internals are not screen controls", () => {
+  const file = "src/ui/components/icon-button.tsx";
+  const report = audit(index);
+  for (const item of report.missingIds)
+    assert.ok(!item.file.startsWith(file), `${item.name} is still reported from ${file}`);
+  for (const item of report.missingLabels)
+    assert.ok(!item.file.startsWith(file), `${item.name} is still reported from ${file}`);
+});
