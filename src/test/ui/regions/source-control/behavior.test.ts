@@ -278,7 +278,14 @@ async function setup(options: SetupOptions = {}): Promise<Env> {
     TextareaState: {
       new: () => ({
         set_auto_grow() {},
-        on() {},
+        on() {
+          return true;
+        },
+        focus() {},
+        blur() {},
+        release() {
+          return true;
+        },
         value: () => state.text ?? "",
         set_value(value: string) {
           log.exec.push(["set_value", value]);
@@ -288,6 +295,14 @@ async function setup(options: SetupOptions = {}): Promise<Env> {
     },
     InputState: {
       new: () => ({
+        on() {
+          return true;
+        },
+        focus() {},
+        blur() {},
+        release() {
+          return true;
+        },
         set_value() {},
         value: () => state.inputText ?? "",
       }),

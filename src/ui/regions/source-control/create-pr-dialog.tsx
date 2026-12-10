@@ -4,7 +4,8 @@ import {
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "@/config/ui-settings/source-control-layout";
 import type { Context, NativeElement } from "gpui-kit";
-import type { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "@/config/ui-settings/source-control-dialogs";
 import {
   SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
@@ -26,7 +27,7 @@ export type CreatePrSubmitter = {
   ): void;
 };
 
-export type PrFields = { title: InputState; body: InputState; draft: { value: boolean } };
+export type PrFields = { title: Model; body: Model; draft: { value: boolean } };
 
 export function createPrDialog(
   view: CreatePrSubmitter,
@@ -47,22 +48,21 @@ export function createPrDialog(
   ]);
 }
 
-function prInput(state: InputState, t: Palette, heightPx: number): NativeElement {
+function prInput(state: Model, t: Palette, heightPx: number): NativeElement {
   return (
-    <Input
-      state={state}
-      h={heightPx}
-      px={8}
-      border_1
-      border_color={t.input}
-      text_color={t.foreground}
+    <OInput
+      model={state}
+      boxHeightPx={heightPx}
+      boxPaddingXPx={8}
+      boxBorderColor={t.input}
+      boxTextColor={t.foreground}
     />
   );
 }
 
 function prTitleInput(
   t: Palette,
-  state: InputState,
+  state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
   return prInput(state, t, heightPx);
@@ -70,7 +70,7 @@ function prTitleInput(
 
 function prBodyInput(
   t: Palette,
-  state: InputState,
+  state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
   return prInput(state, t, heightPx);

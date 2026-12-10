@@ -423,7 +423,7 @@ test("ensureEditor tracks dirty drafts and other dirty rows", () => {
   const editor = m.ensureEditor(row);
   assert.equal(m.ensureEditor(row), editor);
   assert.equal(m.anyDirty(), false);
-  editor.command.set_value("/bin/claude");
+  editor.command.set("/bin/claude");
   assert.equal(editor.dirty, true);
   assert.equal(m.anyDirty(), true);
   assert.equal(m.anyOtherDirty("claude"), false);
@@ -699,10 +699,10 @@ test("readCardInput validates host, key, link and derives a name", () => {
   const { manager: m } = manager();
   const card = m.makeCard(null, null);
   assert.match(String((m.readCardInput(card) as { error: string }).error), /host/i);
-  card.host.set_value("http://127.0.0.1:8000/v1");
+  card.host.set("http://127.0.0.1:8000/v1");
   assert.equal((m.readCardInput(card) as { error: string }).error, "Enter the API key.");
-  card.key.set_value("secret");
-  card.link.set_value("https://github.com/owner/repo");
+  card.key.set("secret");
+  card.link.set("https://github.com/owner/repo");
   const input = m.readCardInput(card) as { name: string; host: string };
   assert.equal(input.host, "http://127.0.0.1:8000/v1");
   assert.equal(input.name, "P1".length ? input.name : "");
@@ -737,12 +737,12 @@ test("applyProviderMutation stores the serialized provider file", () => {
 test("remoteInputs reports missing values and accepts saved keys", () => {
   const { manager: m } = manager();
   assert.notEqual(m.remoteInputs().problem, null);
-  m.litellmHost.set_value("https://litellm.example.com");
+  m.litellmHost.set("https://litellm.example.com");
   m.litellmHasApiKey = true;
   assert.equal(m.remoteInputs().problem, null);
   m.litellmReplaceKey = true;
   assert.notEqual(m.remoteInputs().problem, null);
-  m.litellmApiKey.set_value("key");
+  m.litellmApiKey.set("key");
   assert.equal(m.remoteInputs().apiKey, "key");
 });
 
@@ -768,7 +768,7 @@ test("remoteEnableError and quickstartEnableError explain every failure", () => 
 
 test("applyRemoteStatus stores the status and clears the draft key", () => {
   const { manager: m } = manager();
-  m.litellmApiKey.set_value("draft");
+  m.litellmApiKey.set("draft");
   m.litellmReplaceKey = true;
   m.applyRemoteStatus({ enabled: true, mode: "remote", hasApiKey: true } as never);
   assert.equal(m.litellmMode, "remote");
@@ -1181,9 +1181,9 @@ const savedMutation = (id: string) => ({
 
 const cardWithInput = (m: InstanceType<typeof AgentManager>) => {
   const card = m.makeCard(null, null);
-  card.host.set_value("http://127.0.0.1:8000/v1");
-  card.key.set_value("secret");
-  card.link.set_value("https://github.com/owner/repo");
+  card.host.set("http://127.0.0.1:8000/v1");
+  card.key.set("secret");
+  card.link.set("https://github.com/owner/repo");
   return card;
 };
 
@@ -1210,10 +1210,10 @@ test("refreshProviderHealth records healthy and unhealthy verdicts", async () =>
 test("linkChanged validates, adopts the name and clears the icon status", async () => {
   const { manager: m, cx } = manager();
   const card = m.makeCard(null, null);
-  card.link.set_value("http://example.com");
+  card.link.set("http://example.com");
   await m.linkChanged(card, cx);
   assert.equal(card.status?.tone, "blocked");
-  card.link.set_value("https://github.com/owner/repo");
+  card.link.set("https://github.com/owner/repo");
   prov.iconUrl = "https://example.com/i.png";
   prov.iconPath = "/icon.png";
   await m.linkChanged(card, cx);
@@ -1349,7 +1349,7 @@ test("saveRemoteLiteLLM validates input and records save errors", async () => {
   const { manager: m, cx } = manager();
   await m.saveRemoteLiteLLM(cx);
   assert.match(String(m.litellmError), /existing LiteLLM host/);
-  m.litellmHost.set_value("https://litellm.example.com");
+  m.litellmHost.set("https://litellm.example.com");
   m.litellmHasApiKey = true;
   status.saved = { enabled: true, mode: "remote", hasApiKey: true };
   await m.saveRemoteLiteLLM(cx);
@@ -1448,10 +1448,10 @@ test("save validates drafts, skips clean editors and writes programs", async () 
   const row = settingsRow();
   await m.save(row, cx);
   const editor = m.ensureEditor({ ...row, builtin: false, defaultCmd: null } as never);
-  editor.command.set_value("");
+  editor.command.set("");
   await m.save(row, cx);
   assert.notEqual(editor.error, null);
-  editor.command.set_value("claude");
+  editor.command.set("claude");
   editor.error = null;
   await m.save(row, cx);
   store.programs = '{"programs":{}}';
@@ -1508,14 +1508,14 @@ test("reloadRow applies a pending file and returns without an editor", () => {
 test("provider card inputs track typing, submit, link blur and fillCard", () => {
   const { manager: m, cx } = manager();
   const card = m.makeCard("p1", { ...provider("p1"), name: "P1", iconPath: "/i.png" } as never);
-  card.name.emit("focus", cx);
+  card.name.state.emit("focus", cx);
   assert.equal(m.typing, true);
-  card.name.emit("blur", cx);
+  card.name.state.emit("blur", cx);
   assert.equal(m.typing, false);
-  card.host.emit("change", cx);
+  card.host.state.emit("change", cx);
   assert.equal(card.touched, true);
-  card.host.emit("submit", cx);
-  card.link.emit("blur", cx);
+  card.host.state.emit("submit", cx);
+  card.link.state.emit("blur", cx);
   assert.equal(m.makeCard(null, null).name.value(), "");
 });
 
@@ -1534,18 +1534,18 @@ test("permission actions stop on dirty edits and invalid writes", async () => {
 test("the LiteLLM host and key inputs track typing and remote edits", () => {
   const { manager: m, cx } = manager();
   m.litellmLoadingHost = false;
-  m.litellmHost.emit("focus", cx);
+  m.litellmHost.state.emit("focus", cx);
   assert.equal(m.typing, true);
-  m.litellmHost.emit("blur", cx);
+  m.litellmHost.state.emit("blur", cx);
   assert.equal(m.typing, false);
   m.litellmRemoteDirty = false;
   m.litellmError = "old";
-  m.litellmApiKey.set_value("key");
+  m.litellmApiKey.set("key");
   assert.equal(m.litellmRemoteDirty, true);
   assert.equal(m.litellmError, null);
   m.litellmLoadingHost = true;
   m.litellmRemoteDirty = false;
-  m.litellmApiKey.set_value("other");
+  m.litellmApiKey.set("other");
   assert.equal(m.litellmRemoteDirty, false);
 });
 
@@ -1555,10 +1555,10 @@ test("save and writeRun skip missing editors, empty commands and clean drafts", 
   await m.writeRun(settingsRow(), ["other"], cx);
   const row = settingsRow();
   const editor = m.ensureEditor(row);
-  editor.command.set_value("");
+  editor.command.set("");
   await m.save(row, cx);
   assert.ok(editor.error);
-  editor.command.set_value("claude");
+  editor.command.set("claude");
   editor.dirty = false;
   await m.save(row, cx);
   assert.equal(m.savedKey, null);
@@ -1570,7 +1570,7 @@ test("a saved command shows a notice that a timer clears", async () => {
   m.programsText = store.programs;
   const row = settingsRow();
   const editor = m.ensureEditor(row);
-  editor.command.set_value("/bin/claude");
+  editor.command.set("/bin/claude");
   assert.equal(editor.dirty, true);
   await m.save(row, cx);
   await Promise.all(pending);
@@ -1749,9 +1749,9 @@ test("editor dirty tracking follows a rejected or unchanged command", () => {
   const { manager: m } = manager();
   m.agents = [known("claude")] as never;
   const editor = m.ensureEditor(settingsRow());
-  editor.command.set_value("");
+  editor.command.set("");
   assert.equal(editor.dirty, true);
-  editor.command.set_value("claude");
+  editor.command.set("claude");
   assert.equal(editor.dirty, false);
 });
 
@@ -1759,7 +1759,7 @@ test("writeRun writes against a missing file and falls back to the row run", asy
   const { manager: m, cx } = manager();
   const row = settingsRow({ key: "custom", run: ["custom"] });
   const editor = m.ensureEditor(row);
-  editor.command.set_value("/bin/custom");
+  editor.command.set("/bin/custom");
   store.programs = undefined;
   m.programsText = undefined;
   await m.writeRun(row, null, cx);
@@ -1954,9 +1954,9 @@ test("a provider save that throws shows the fallback message", async () => {
 test("readCardInput rejects an invalid link", () => {
   const { manager: m } = manager();
   const card = m.makeCard(null, null);
-  card.host.set_value("http://127.0.0.1:8000/v1");
-  card.key.set_value("secret");
-  card.link.set_value("http://example.com");
+  card.host.set("http://127.0.0.1:8000/v1");
+  card.key.set("secret");
+  card.link.set("http://example.com");
   assert.match(String((m.readCardInput(card) as { error: string }).error), /github/i);
 });
 
@@ -2106,12 +2106,12 @@ test("a shared toggle request toggles the matching row", () => {
 test("command editor inputs save, track focus and clean empty runs", async () => {
   const { manager: m, cx, pending } = manager();
   const editor = m.ensureEditor(settingsRow());
-  editor.command.set_value("/bin/claude");
-  editor.command.emit("submit", cx);
+  editor.command.set("/bin/claude");
+  editor.command.state.emit("submit", cx);
   await Promise.all(pending);
-  editor.args.emit("focus", cx);
+  editor.args.state.emit("focus", cx);
   assert.equal(m.typing, true);
-  editor.args.emit("blur", cx);
+  editor.args.state.emit("blur", cx);
   assert.equal(m.typing, false);
   m.reloadAllFromDisk([{ key: "claude", run: [] } as never], cx);
   assert.equal(editor.command.value(), "");
@@ -2174,9 +2174,9 @@ test("provider details fall back when records lack models or links", async () =>
 
   const info = linkInfo("https://github.com/owner/repo");
   const icon = m.makeCard(null, null);
-  icon.name.set_value("repo");
+  icon.name.set("repo");
   icon.autoName = "repo";
-  icon.link.set_value("https://github.com/owner/repo");
+  icon.link.set("https://github.com/owner/repo");
   prov.iconUrl = null;
   prov.iconPath = null;
   await m.linkChanged(icon, cx);
@@ -2218,7 +2218,7 @@ test("LiteLLM status falls back to quickstart for an unknown mode", async () => 
   await m.toggleLiteLLM(cx);
   assert.equal(m.litellmMode, "quickstart");
   m.litellmHasApiKey = true;
-  m.litellmHost.set_value("https://litellm.example.com");
+  m.litellmHost.set("https://litellm.example.com");
   status.saved = Promise.reject(new Error(""));
   await m.saveRemoteLiteLLM(cx);
   assert.equal(m.litellmError, "Could not save existing LiteLLM settings.");

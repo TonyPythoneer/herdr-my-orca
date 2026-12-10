@@ -33,7 +33,7 @@ import {
   MouseMoveEvent,
   NativeElement,
 } from "gpui-kit";
-import { InputState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import {
   checking,
   spaces,
@@ -211,7 +211,7 @@ export default class NewTabMenu {
   agentAt = 0;
   tipHot: string | null = null;
   handle!: FocusHandle;
-  input!: InputState;
+  input!: Model;
   machine: string | null = null;
   disabled = new Set<string>();
   disabledReady = false;
@@ -243,14 +243,15 @@ export default class NewTabMenu {
     this.focusedTarget = "menu";
     this.handle.focus();
     this.closeAgentLaunchOptions();
-    this.input = InputState.new({ placeholder: "Search models…" });
-    this.input.on("change", (_e, eventCx) => {
-      this.modelSelection.state.filter = this.input.value();
-      this.at = 0;
-      this.cursorVisible = true;
-      eventCx.notify();
+    this.input = defineModel({
+      placeholder: "Search models…",
+      onUpdateValue: (value) => {
+        this.modelSelection.state.filter = value;
+        this.at = 0;
+        this.cursorVisible = true;
+      },
+      onSubmit: (_value, eventCx) => this.choose(this.at, eventCx),
     });
-    this.input.on("submit", (_e, eventCx) => this.choose(this.at, eventCx));
 
     const machine = spaces().find((s) => s.active)?.machine ?? null;
     this.machine = machine;
@@ -484,7 +485,7 @@ export default class NewTabMenu {
     const request = this.modelSelection.select(agent, this.at);
     this.at = 0;
     this.cursorVisible = false;
-    this.input.set_value("");
+    this.input.set("");
     this.focusedTarget = "filter";
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());

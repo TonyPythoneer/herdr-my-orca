@@ -13,7 +13,7 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
 import { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
-import { InputState, TextareaState } from "gpui-base";
+import { defineModel, defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
 import { focused, panes, setShared, shared, watchFolder } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { commitAndPush, commitArgs } from "@/services/source-control/commit-push";
@@ -179,7 +179,7 @@ export default class Changes {
   declare busyReason: string | null;
   declare isCommitMessageFocused: boolean;
   declare isCommitMenuOpen: boolean;
-  declare input: TextareaState;
+  declare input: TextareaModel;
   declare context: string | undefined;
   declare root: string | null;
   declare on: string | null | undefined;
@@ -208,21 +208,20 @@ export default class Changes {
     endOperation(this);
     this.isCommitMessageFocused = false;
     this.isCommitMenuOpen = false;
-    this.input = TextareaState.new({ placeholder: "Message", rows: 2 });
-    this.input.set_auto_grow(2, 12);
-    this.input.on("change", (_e, eventCx) => {
-      const hadMessage = Boolean(this.message.trim());
-      this.message = this.input.value();
-      if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
+    this.input = defineTextareaModel({
+      placeholder: "Message",
+      rows: 2,
+      onUpdateValue: (value) => {
+        this.message = value;
+      },
+      onFocus: () => {
+        this.isCommitMessageFocused = true;
+      },
+      onBlur: () => {
+        this.isCommitMessageFocused = false;
+      },
     });
-    this.input.on("focus", (_e, eventCx) => {
-      this.isCommitMessageFocused = true;
-      eventCx.notify();
-    });
-    this.input.on("blur", (_e, eventCx) => {
-      this.isCommitMessageFocused = false;
-      eventCx.notify();
-    });
+    this.input.state.set_auto_grow(2, 12);
     this.refresh(cx);
     this.refreshTimer = cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => {
       if (!this.closed) this.refresh(timerCx);
@@ -300,7 +299,7 @@ export default class Changes {
     this.files = [];
     this.hiddenSections = undefined;
     this.message = "";
-    this.input.set_value("");
+    this.input.set("");
     this.error = null;
     this.note = null;
     this.watched = null;
@@ -361,7 +360,7 @@ export default class Changes {
     else
       this.apply([commitArgs(this.message.trim())], cx, () => {
         this.message = "";
-        this.input.set_value("");
+        this.input.set("");
       });
   }
 
@@ -393,7 +392,7 @@ export default class Changes {
           () => {
             if (this.message.trim() === message) {
               this.message = "";
-              this.input.set_value("");
+              this.input.set("");
             }
             this.busyReason = "Push in progress…";
             taskCx.notify();
@@ -569,9 +568,9 @@ export default class Changes {
   }
 
   showCreatePrDialog(target: CapturedTarget, snapshot: PrSnapshot): void {
-    const title = InputState.new({ placeholder: "Title" });
-    title.set_value(this.message.trim() || snapshot.branch);
-    const body = InputState.new({ placeholder: "Description (optional)" });
+    const title = defineModel({ placeholder: "Title" });
+    title.set(this.message.trim() || snapshot.branch);
+    const body = defineModel({ placeholder: "Description (optional)" });
     const draft = { value: false };
     const t = readTheme();
     windowHandle().open_dialog(() =>

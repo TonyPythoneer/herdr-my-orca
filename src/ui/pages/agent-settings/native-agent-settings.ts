@@ -22,7 +22,8 @@ import {
 } from "@/config/definitions/agent-settings-selection";
 import { type Context, type NativeElement, type Task } from "gpui-kit";
 
-import { InputState, TextareaState, ScrollHandle } from "gpui-base";
+import { ScrollHandle } from "gpui-base";
+import { defineModel, defineTextareaModel } from "@/ui/runtime/model";
 import { checking, props, shared, setShared, terminals } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
@@ -327,25 +328,30 @@ export default class AgentManager {
     this.litellmHasApiKey = false;
     this.litellmReplaceKey = false;
     this.litellmRemoteDirty = false;
-    this.litellmHost = InputState.new({ placeholder: "https://litellm.example.com" });
-    this.litellmApiKey = InputState.new({ placeholder: "LiteLLM API key" });
-    this.litellmApiKey.set_masked(true);
-    for (const input of [this.litellmHost, this.litellmApiKey]) {
-      input.on("change", (_event, inputCx) => {
-        if (this.litellmLoadingHost) return;
-        this.litellmRemoteDirty = true;
-        this.litellmError = null;
-        inputCx.notify();
-      });
-      input.on("focus", (_event, inputCx) => {
+    const litellmChange = () => {
+      if (this.litellmLoadingHost) return;
+      this.litellmRemoteDirty = true;
+      this.litellmError = null;
+    };
+    const typingHandlers = {
+      onFocus: () => {
         this.typing = true;
-        inputCx.notify();
-      });
-      input.on("blur", (_event, inputCx) => {
+      },
+      onBlur: () => {
         this.typing = false;
-        inputCx.notify();
-      });
-    }
+      },
+    };
+    this.litellmHost = defineModel({
+      placeholder: "https://litellm.example.com",
+      onUpdateValue: litellmChange,
+      ...typingHandlers,
+    });
+    this.litellmApiKey = defineModel({
+      placeholder: "LiteLLM API key",
+      onUpdateValue: litellmChange,
+      ...typingHandlers,
+    });
+    this.litellmApiKey.state.set_masked(true);
   }
 
   initProviderState(routeProps: typeof props, cx: Context): void {
@@ -648,8 +654,8 @@ export default class AgentManager {
 
   loadEditorRun(editor: AgentEditor, command: readonly string[]): void {
     editor.originalArgs = command.slice(1);
-    editor.command.set_value(command[0] ?? "");
-    editor.args.set_value(argsToText(command.slice(1)));
+    editor.command.set(command[0] ?? "");
+    editor.args.set(argsToText(command.slice(1)));
   }
 
   syncEditorsSafely(): void {
@@ -666,12 +672,35 @@ export default class AgentManager {
   ensureEditor(row: AgentSettingRow): AgentEditor {
     const found = this.editors.get(row.key);
     if (found) return found;
-    const command = InputState.new({
+    const changed = () => {
+      const draft = draftRun(command.value(), args.value(), editor.originalArgs);
+      const current = this.agents?.find((candidate) => candidate.key === row.key);
+      const effective = current ? this.rowInfo(current).run : row.run;
+      editor.dirty = "error" in draft || !sameRun("run" in draft ? draft.run : [], effective);
+      editor.error = null;
+    };
+    const typingHandlers = {
+      onFocus: () => {
+        this.typing = true;
+      },
+      onBlur: () => {
+        this.typing = false;
+      },
+    };
+    const command = defineModel({
       value: row.run[0] ?? "",
       placeholder: "claude, or /full/path/to/claude",
+      onUpdateValue: changed,
+      onSubmit: (_value, eventCx) => this.save(row, eventCx),
+      ...typingHandlers,
     });
-    const args = TextareaState.new({ value: argsToText(row.run.slice(1)), rows: 3 });
-    args.set_soft_wrap(false);
+    const args = defineTextareaModel({
+      value: argsToText(row.run.slice(1)),
+      rows: 3,
+      onUpdateValue: changed,
+      ...typingHandlers,
+    });
+    args.state.set_soft_wrap(false);
     const editor = {
       command,
       args,
@@ -681,29 +710,6 @@ export default class AgentManager {
       conflict: false,
       force: false,
     };
-    const changed = (_event: unknown, eventCx: Context) => {
-      const draft = draftRun(command.value(), args.value(), editor.originalArgs);
-      const current = this.agents?.find((candidate) => candidate.key === row.key);
-      const effective = current ? this.rowInfo(current).run : row.run;
-      editor.dirty = "error" in draft || !sameRun("run" in draft ? draft.run : [], effective);
-      editor.error = null;
-      eventCx.notify();
-    };
-    command.on("change", changed);
-    args.on("change", changed);
-    command.on("submit", (_event, eventCx) => this.save(row, eventCx));
-    const typing = (_event: unknown, eventCx: Context) => {
-      this.typing = true;
-      eventCx.notify();
-    };
-    const stopped = (_event: unknown, eventCx: Context) => {
-      this.typing = false;
-      eventCx.notify();
-    };
-    command.on("focus", typing);
-    command.on("blur", stopped);
-    args.on("focus", typing);
-    args.on("blur", stopped);
     this.editors.set(row.key, editor);
     return editor;
   }
@@ -748,8 +754,8 @@ export default class AgentManager {
       editor.error = null;
       const row = rows.find((candidate) => candidate.key === key);
       if (row) {
-        editor.command.set_value(row.run[0] ?? "");
-        editor.args.set_value(argsToText(row.run.slice(1)));
+        editor.command.set(row.run[0] ?? "");
+        editor.args.set(argsToText(row.run.slice(1)));
       }
     }
     this.writeError = null;
@@ -1340,6 +1346,19 @@ export default class AgentManager {
   }
 
   makeCard(id: string | null, record: ProviderRecord | null): ProviderCard {
+    const cardHandlers = {
+      onUpdateValue: () => {
+        card.touched = true;
+        card.status = null;
+      },
+      onFocus: () => {
+        this.typing = true;
+      },
+      onBlur: () => {
+        this.typing = false;
+      },
+      onSubmit: (_value: string, cx: Context) => this.saveCard(card, cx),
+    };
     const card = {
       id,
       retired: false,
@@ -1351,41 +1370,32 @@ export default class AgentManager {
       reveal: false,
       autoName: "",
       iconWork: Promise.resolve(),
-      name: InputState.new({ placeholder: "Name" }),
-      host: InputState.new({ placeholder: "http://127.0.0.1:8000/v1" }),
-      key: InputState.new({ placeholder: "API key" }),
-      link: InputState.new({ placeholder: "https://github.com/owner/repo" }),
+      name: defineModel({ placeholder: "Name", ...cardHandlers }),
+      host: defineModel({ placeholder: "http://127.0.0.1:8000/v1", ...cardHandlers }),
+      key: defineModel({ placeholder: "API key", ...cardHandlers }),
+      link: defineModel({
+        placeholder: "https://github.com/owner/repo",
+        onUpdateValue: cardHandlers.onUpdateValue,
+        onSubmit: cardHandlers.onSubmit,
+        onFocus: cardHandlers.onFocus,
+        onBlur: (cx) => {
+          cardHandlers.onBlur?.();
+          this.linkChanged(card, cx);
+        },
+      }),
       fetched: { link: "", path: "" },
     };
-    card.key.set_masked(true);
+    card.key.state.set_masked(true);
     this.fillCard(card, record);
-    for (const input of [card.name, card.host, card.key, card.link]) {
-      input.on("change", (_event, cx) => {
-        card.touched = true;
-        card.status = null;
-        cx.notify();
-      });
-      input.on("focus", (_event, cx) => {
-        this.typing = true;
-        cx.notify();
-      });
-      input.on("blur", (_event, cx) => {
-        this.typing = false;
-        cx.notify();
-      });
-      input.on("submit", (_event, cx) => this.saveCard(card, cx));
-    }
-
-    card.link.on("blur", (_event, cx) => this.linkChanged(card, cx));
     return card;
   }
 
   fillCard(card: ProviderCard, record: ProviderRecord | null): void {
-    card.name.set_value(record?.name ?? "");
-    card.host.set_value(record?.host ?? "");
-    card.key.set_value("");
+    card.name.set(record?.name ?? "");
+    card.host.set(record?.host ?? "");
+    card.key.set("");
     const link = recordLink(record);
-    card.link.set_value(link);
+    card.link.set(link);
     const info = linkInfo(link);
 
     card.fetched = { link: "error" in info ? "" : info.link, path: record?.iconPath ?? "" };
@@ -1473,7 +1483,7 @@ export default class AgentManager {
     if ("error" in info) return this.showCardStatus(card, cx, "blocked", info.error);
     const name = card.name.value().trim();
     if (info.name && (name === "" || name === card.autoName)) {
-      card.name.set_value(info.name);
+      card.name.set(info.name);
       card.autoName = info.name;
     }
     card.status = info.iconUrl ? { tone: "muted", text: "Finding the icon…" } : null;
@@ -1547,8 +1557,8 @@ export default class AgentManager {
     card.touched = false;
     card.replacing = false;
     card.reveal = false;
-    card.key.set_masked(true);
-    card.key.set_value("");
+    card.key.state.set_masked(true);
+    card.key.set("");
     card.status = saved.error
       ? { tone: "blocked", text: saved.error }
       : { tone: "done", text: `Saved · ${saved.record.models.length} models` };
@@ -1773,7 +1783,7 @@ export default class AgentManager {
       this.litellmHasApiKey = status.mode === "remote" && status.hasApiKey === true;
       if (!this.litellmRemoteDirty && status.mode === "remote") {
         this.litellmLoadingHost = true;
-        this.litellmHost.set_value(status.host ?? "");
+        this.litellmHost.set(status.host ?? "");
         this.litellmLoadingHost = false;
       }
     } catch {
@@ -1853,7 +1863,7 @@ export default class AgentManager {
     this.litellmStatus = status;
     this.litellmHasApiKey = status.hasApiKey === true;
     this.litellmReplaceKey = false;
-    this.litellmApiKey.set_value("");
+    this.litellmApiKey.set("");
     this.litellmRemoteDirty = false;
   }
   async toggleLiteLLM(cx: Context): Promise<void> {

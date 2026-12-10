@@ -14,7 +14,9 @@ import {
   type FocusHandle,
   type NativeElement,
 } from "gpui-kit";
-import { InputState, Scrollbar } from "gpui-base";
+import { Scrollbar } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import { props, closeOverlay, spaces, panes, agents, home } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
@@ -52,7 +54,6 @@ import {
   WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX,
   WORKTREE_DIALOG__DISABLED_ROW_OPACITY,
   WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX,
-  WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX,
   WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX,
   WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX,
   WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX,
@@ -168,7 +169,7 @@ export default class Worktree {
   current!: string | null;
   blocker!: string;
   selected!: string | null;
-  input!: InputState;
+  input!: Model;
   inputFocused!: boolean;
   handle!: FocusHandle;
   busy!: boolean;
@@ -190,25 +191,22 @@ export default class Worktree {
     this.current = null;
     this.blocker = "";
     this.selected = null;
-    this.input = InputState.new({
+    this.inputFocused = true;
+    this.input = defineModel({
       value: this.text,
       placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name",
-    });
-    this.input.on("change", (_e, eventCx) => {
-      this.text = this.input.value();
-      this.error = "";
-      this.selected = null;
-      eventCx.notify();
-    });
-    this.input.on("submit", (_e, eventCx) => this.go(eventCx));
-    this.inputFocused = true;
-    this.input.on("focus", (_e, eventCx) => {
-      this.inputFocused = true;
-      eventCx.notify();
-    });
-    this.input.on("blur", (_e, eventCx) => {
-      this.inputFocused = false;
-      eventCx.notify();
+      onUpdateValue: (value) => {
+        this.text = value;
+        this.error = "";
+        this.selected = null;
+      },
+      onSubmit: (_value, eventCx) => this.go(eventCx),
+      onFocus: () => {
+        this.inputFocused = true;
+      },
+      onBlur: () => {
+        this.inputFocused = false;
+      },
     });
     this.handle = cx.focus_handle();
     this.handle.focus();
@@ -437,16 +435,15 @@ export default class Worktree {
 
   filterInput(t: WorktreeTheme): NativeElement {
     return (
-      <Input
-        state={this.input}
-        h={WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX}
-        px={WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX}
-        items_center
-        rounded={WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX}
-        border={WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX}
-        border_color={this.inputFocused ? t.accent : t.input}
-        bg={t.background}
-        text_color={t.foreground}
+      <OInput
+        model={this.input}
+        boxHeightPx={WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX}
+        boxItemsCenter
+        boxPaddingXPx={WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX}
+        boxRadiusPx={WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX}
+        boxBorderColor={this.inputFocused ? t.accent : t.input}
+        boxBackground={t.background}
+        boxTextColor={t.foreground}
       />
     );
   }

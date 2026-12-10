@@ -1,3 +1,4 @@
+import { OInput, OTextarea } from "@/ui/components/input";
 import {
   PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
   PRODUCT_ASSET_PREFIX__ASSETS,
@@ -21,7 +22,7 @@ import {
   AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-settings-ids";
-import type { InputState, TextareaState } from "gpui-base";
+import type { Model, TextareaModel } from "@/ui/runtime/model";
 import { argsEditable, draftRun, formatArgv } from "@/stores/agent/state";
 import { installMethodFor } from "@/services/agent/install";
 import { sameRun } from "@/models/agent-settings";
@@ -348,11 +349,11 @@ function editorFieldNodes(view: EditorView): (NativeElement | null)[] {
     !(row.installed as boolean) ? notInstalledNotice(row, t) : null,
     row.supports ? permissionRow(owner.permissions, row, t) : null,
     label("EXECUTABLE", t),
-    executableField(editor as { command: InputState }, mono, t),
+    executableField(editor as { command: Model }, mono, t),
     note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal."),
     label("LAUNCH ARGUMENTS", t),
     unsafeArgs ? unsafeArgsBox(editor as { originalArgs: unknown }, mono, t) : null,
-    !unsafeArgs ? argsField(editor as { args: TextareaState }, mono, t) : null,
+    !unsafeArgs ? argsField(editor as { args: TextareaModel }, mono, t) : null,
   ];
 }
 
@@ -498,7 +499,7 @@ function notInstalledNotice(row: ViewRow, t: PartsTheme): NativeElement {
 }
 
 function executableField(
-  editor: { command: InputState },
+  editor: { command: Model },
   mono: string,
   t: PartsTheme,
   { inputHeightPx = 30 }: { inputHeightPx?: number } = {},
@@ -513,13 +514,13 @@ function executableField(
       border_color={t.input}
       bg={t.background}
     >
-      <Input
-        state={editor.command}
-        w_full
-        font_family={mono}
-        text_size={12}
-        text_color={t.foreground}
-        bg="#00000000"
+      <OInput
+        model={editor.command}
+        boxWidthFull
+        boxFontFamily={mono}
+        boxTextSizePx={12}
+        boxTextColor={t.foreground}
+        boxBackground={"#00000000" as never}
       />
     </h_flex>
   );
@@ -544,7 +545,7 @@ function unsafeArgsBox(
 }
 
 function argsField(
-  editor: { args: TextareaState },
+  editor: { args: TextareaModel },
   mono: string,
   t: PartsTheme,
   { textareaHeightPx = 76 }: { textareaHeightPx?: number } = {},
@@ -560,13 +561,13 @@ function argsField(
       border_color={t.input}
       bg={t.background}
     >
-      <Textarea
-        state={editor.args}
-        size_full
-        font_family={mono}
-        text_size={11}
-        text_color={t.foreground}
-        bg="#00000000"
+      <OTextarea
+        model={editor.args}
+        boxSizeFull
+        boxFontFamily={mono}
+        boxTextSizePx={11}
+        boxTextColor={t.foreground}
+        boxBackground={"#00000000" as never}
       />
     </v_flex>
   );

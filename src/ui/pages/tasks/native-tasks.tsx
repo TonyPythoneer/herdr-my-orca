@@ -27,7 +27,8 @@ import {
   type NativeElement,
   type Task as HostTask,
 } from "gpui-kit";
-import { TextareaState } from "gpui-base";
+import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { OTextarea } from "@/ui/components/input";
 import { layout, settings } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { AGENT } from "@/config/definitions/agent-catalog";
@@ -534,7 +535,7 @@ function pageCard(
 export default class Tasks {
   timers: HostTask[] = [];
   editing = false;
-  editor: TextareaState | null = null;
+  editor: TextareaModel | null = null;
   error = "";
   saved = false;
 
@@ -592,15 +593,14 @@ export default class Tasks {
 
   openEditor(cx: Context): void {
     this.error = "";
-    this.editor = TextareaState.new({
+    this.editor = defineTextareaModel({
       value: sharedText(),
       rows: TASKS__EDITOR_ROWS,
+      onUpdateValue: () => {
+        this.saved = false;
+      },
     });
-    this.editor.set_soft_wrap(false);
-    this.editor.on("change", (_event, changeCx) => {
-      this.saved = false;
-      changeCx.notify();
-    });
+    this.editor.state.set_soft_wrap(false);
     this.editing = true;
     cx.notify();
   }
@@ -868,13 +868,13 @@ export default class Tasks {
           px={TASKS__EDITOR_WRAPPER_PX_PX}
           py={TASKS__EDITOR_WRAPPER_PY_PX}
         >
-          <Textarea
-            state={this.editor as TextareaState}
-            w_full
-            font_family={monoFamily()}
-            text_size={TASKS__EDITOR_TEXT_SIZE_PX}
-            text_color={t.foreground}
-            bg={TRANSPARENT}
+          <OTextarea
+            model={this.editor!}
+            boxWidthFull
+            boxFontFamily={monoFamily()}
+            boxTextSizePx={TASKS__EDITOR_TEXT_SIZE_PX}
+            boxTextColor={t.foreground}
+            boxBackground={TRANSPARENT}
           />
         </div>
         <h_flex w_full gap={TASKS__EDITOR_ACTIONS_GAP_PX} items_center>

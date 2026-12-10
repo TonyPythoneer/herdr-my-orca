@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import { coreModRef } from "@/config/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,
@@ -37,7 +38,8 @@ import {
   type Task,
   type Color,
 } from "gpui-kit";
-import { Scrollbar, VirtualListScrollHandle, InputState, EditorState } from "gpui-base";
+import { Scrollbar, VirtualListScrollHandle, EditorState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import {
   spaces,
   exec,
@@ -65,7 +67,7 @@ import {
   listWorkspacePaths,
   readGitDecorations,
 } from "@/apis/system/files/workspace-files";
-import { ContentSearch } from "@/apis/system/files/search";
+import { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 import {
   contentSearchFiltersRow,
   contentSearchInputRow,
@@ -408,9 +410,9 @@ export default class Files {
   nfMap!: Map<string, FileEntry[]> | null;
   nfCollapsed!: Set<string>;
   nfLoading!: boolean;
-  name!: ReturnType<typeof InputState.new>;
+  name!: Model;
   nameFocused = false;
-  input!: ReturnType<typeof InputState.new>;
+  input!: Model;
   nfTimer!: Task | null;
   refreshTimer!: Task | null;
   context!: FileContext | null;
@@ -475,33 +477,32 @@ export default class Files {
   }
 
   initSearchInputs(): void {
-    this.name = InputState.new({ placeholder: "Find files" });
-    this.name.on("focus", (_event, cx) => {
-      this.nameFocused = true;
-      cx.notify();
-    });
-    this.name.on("blur", (_event, cx) => {
-      this.nameFocused = false;
-      cx.notify();
-    });
-    this.name.on("change", (_e, eventCx) => {
-      if (this.name.value().trim()) {
-        this.nfMap = null;
-        this.nfLoading = true;
-      }
-      eventCx.notify();
-      this.scheduleName(eventCx);
+    this.name = defineModel({
+      placeholder: "Find files",
+      onUpdateValue: (value, eventCx) => {
+        if (value.trim()) {
+          this.nfMap = null;
+          this.nfLoading = true;
+        }
+        this.scheduleName(eventCx);
+      },
+      onFocus: () => {
+        this.nameFocused = true;
+      },
+      onBlur: () => {
+        this.nameFocused = false;
+      },
     });
     this.contentSearch = new ContentSearch();
     this.contentSearch.init((eventCx) => this.rerun(eventCx));
   }
 
   initPromptInput(): void {
-    this.input = InputState.new({ placeholder: "Name" });
-    this.input.on("change", (_e, eventCx) => eventCx.notify());
-    this.input.on("submit", (_e, eventCx) => {
-      void this.apply(this.input.value(), eventCx);
-      eventCx.notify();
+    this.input = defineModel({
+      placeholder: "Name",
+      onSubmit: (value, eventCx) => {
+        void this.apply(value, eventCx);
+      },
     });
   }
 
@@ -1092,8 +1093,8 @@ export default class Files {
     cx: UiContext,
   ): void {
     this.prompt = { mode, title, full, overlay, value: value ?? "", ...where };
-    this.input.set_value(value || "");
-    if (value) this.input.set_selected_range({ start: 0, end: value.length });
+    this.input.set(value || "");
+    if (value) this.input.state.set_selected_range({ start: 0, end: value.length });
     this.input.focus();
     cx.notify();
   }
@@ -1359,8 +1360,8 @@ export default class Files {
       on: loc.on,
       space: loc.space,
     };
-    this.input.set_value(row.name);
-    this.input.set_selected_range({ start: 0, end: row.name.length });
+    this.input.set(row.name);
+    this.input.state.set_selected_range({ start: 0, end: row.name.length });
     this.input.focus();
     cx.notify();
   }
@@ -1584,17 +1585,16 @@ export default class Files {
 
   promptInput(t: FileTheme): NativeElement {
     return (
-      <Input
-        state={this.input}
-        h={FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX}
-        px={FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX}
-        rounded={FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX}
-        border_1
-        border_color={t.input}
-        bg={t.surface}
-        text_size={FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX}
-        text_color={t.foreground}
-        on_key_down={(e, cx) => {
+      <OInput
+        model={this.input}
+        boxHeightPx={FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX}
+        boxPaddingXPx={FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX}
+        boxRadiusPx={FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX}
+        boxBorderColor={t.input}
+        boxBackground={t.surface}
+        boxTextSizePx={FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX}
+        boxTextColor={t.foreground}
+        onKeyDown={(e, cx) => {
           if (e.key === "enter") {
             void this.apply(this.input.value(), cx);
             cx.stop_propagation();
@@ -1984,7 +1984,7 @@ export default class Files {
       active,
       busy,
     }: {
-      state: ReturnType<typeof InputState.new>;
+      state: Model;
       id: string;
       active: boolean;
       busy: boolean;
@@ -2007,14 +2007,14 @@ export default class Files {
         hidden={!active}
       >
         <svg path={PRODUCT_ASSET__LIST_FILTER_SVG} size={14} flex_none text_color={t.muted} />
-        <Input
-          state={state}
-          flex_1
-          min_w={0}
-          text_size={12}
-          text_color={t.foreground}
-          bg={"#00000000"}
-          accessibility_label="Search file names"
+        <OInput
+          model={state}
+          boxFlex1
+          boxMinWidthPx={0}
+          boxTextSizePx={12}
+          boxTextColor={t.foreground}
+          boxBackground={"#00000000" as never}
+          accessibilityLabel="Search file names"
         />
         {busy ? (
           <svg
@@ -2030,7 +2030,7 @@ export default class Files {
     );
   }
 
-  nameSearchClearButton(id: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
+  nameSearchClearButton(id: string, state: Model, t: FileTheme) {
     return (
       <div
         id={`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`}
@@ -2044,7 +2044,7 @@ export default class Files {
         text_color={t.muted}
         hover={(s) => s.text_color(t.foreground)}
         on_click={(_e, cx) => {
-          state.set_value("");
+          state.set("");
           this.nfMap = null;
           this.nfCollapsed = new Set();
           this.nfLoading = false;
@@ -2053,7 +2053,7 @@ export default class Files {
         on_key_down={(event, cx) => {
           if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
           cx.stop_propagation();
-          state.set_value("");
+          state.set("");
           this.nfMap = null;
           this.nfCollapsed = new Set();
           this.nfLoading = false;

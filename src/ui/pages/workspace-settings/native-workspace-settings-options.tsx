@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/config/definitions/product-assets";
 import {
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
@@ -194,16 +195,15 @@ function renderProjectFilterInput(
 ): NativeElement {
   if (!nav.projectQuery) return <div />;
   return (
-    <Input
-      state={nav.projectQuery}
+    <OInput
+      model={nav.projectQuery}
       id={WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID}
-      accessibility_label="Filter projects"
-      h={fieldHeightPx}
-      px={8}
-      rounded={7}
-      border_1
-      border_color={t.border}
-      on_key_down={(e, cx) => {
+      accessibilityLabel="Filter projects"
+      boxHeightPx={fieldHeightPx}
+      boxPaddingXPx={8}
+      boxRadiusPx={7}
+      boxBorderColor={t.border}
+      onKeyDown={(e, cx) => {
         if (e.key === "backspace" && nav.projectQuery?.value() === "") {
           const project = readProjectChoices()
             .filter(({ id }) => readOptions().filterRepoIds.includes(id))

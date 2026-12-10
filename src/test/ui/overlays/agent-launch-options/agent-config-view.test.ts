@@ -65,13 +65,15 @@ const isHandlerMap = (value: unknown): value is HandlerMap =>
   typeof value === "object" &&
   value !== null &&
   Object.values(value).every((item) => item === undefined || typeof item === "function");
-const handlersOf = (state: object): HandlerMap => {
-  const fns: unknown = Reflect.get(state, "fns");
+const handlersOf = (model: object): HandlerMap => {
+  const state: unknown = Reflect.get(model, "state") ?? model;
+  const fns: unknown = Reflect.get(state as object, "fns");
   if (!isHandlerMap(fns)) throw new TypeError("state has no handler map");
   return fns;
 };
-const setMockValue = (state: object, value: string): void => {
-  Object.assign(state, { __v: value });
+const setMockValue = (model: object, value: string): void => {
+  const state: unknown = Reflect.get(model, "state") ?? model;
+  Object.assign(state as object, { __v: value });
 };
 
 const nodeOf = (element: Element): unknown => Reflect.get(element, "__node");
@@ -175,7 +177,7 @@ it("rejects malformed persisted settings without throwing out of the view loader
 
 it("blocks a launch preview when an editor contains malformed JSON and records its line", () => {
   const subject = subjectFor();
-  subject.editors.agents.input.set_value('{"broken": }');
+  subject.editors.agents.input.set('{"broken": }');
 
   assert.equal(subject.readAndValidateOptionEditors({ ...subject.values }), true);
   assert.equal(subject.editors.agents.error?.line, 1);
@@ -742,7 +744,7 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   await settle(claude);
   claude.menu.settingsLoaded = true;
   claude.menu.model = "haiku";
-  claude.menu.editors.agents.input.set_value("{bad");
+  claude.menu.editors.agents.input.set("{bad");
   const invalid = await claude.menu.buildLaunchCommandPreview(["claude"]);
   assert.deepEqual(invalid, { error: "Fix invalid JSON to preview the command." });
   claude.menu.settingsSaveError = "This agent changed on disk.";
@@ -976,7 +978,7 @@ it("reports save conflicts and write failures and clears the error after a succe
 it("validates style names and cancels naming from the selector and the Escape key", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
-  menu.styleInput.set_value("bad name");
+  menu.styleInput.set("bad name");
   menu.naming = true;
   handlersOf(menu.styleInput).submit?.({}, asContext(harness.cx));
   assert.equal(menu.nameError, true);
@@ -1361,12 +1363,12 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
   optionEditorElements(menu, "agents", themeFixture());
   const save = handlerNamed(harness, "agent-launch-options--save-option-editor-button-agents");
 
-  menu.editors.agents.input.set_value("{bad");
+  menu.editors.agents.input.set("{bad");
   save({}, asContext(harness.cx));
   assert.equal(menu.editors.agents.error?.line, 1);
   assert.equal(menu.editors.agents.dirty, true);
 
-  menu.editors.agents.input.set_value('{"b":2}');
+  menu.editors.agents.input.set('{"b":2}');
   save({}, asContext(harness.cx));
   assert.equal(menu.values.agents, '{\n  "b": 2\n}');
   assert.equal(menu.editors.agents.dirty, false);

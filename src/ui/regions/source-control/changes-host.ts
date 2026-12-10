@@ -1,5 +1,5 @@
 import type { Context, FocusHandle } from "gpui-kit";
-import type { TextareaState } from "gpui-base";
+import type { TextareaModel } from "@/ui/runtime/model";
 import type { Entry, Resolution, Section } from "@/models/source-control/change-status";
 import type { CommitAction } from "@/services/source-control/commit-action";
 import type { CapturedTarget, OperationTarget } from "@/models/source-control/operation-target";
@@ -31,7 +31,7 @@ export type ChangesHost = {
   busyReason: string | null;
   isCommitMessageFocused: boolean;
   isCommitMenuOpen: boolean;
-  input: TextareaState;
+  input: TextareaModel;
   context: string | undefined;
   root: string | null;
   on: string | null | undefined;

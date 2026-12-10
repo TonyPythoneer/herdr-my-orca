@@ -40,7 +40,7 @@ it("every build entry mod is indexed with its canonical source files", () => {
 });
 
 it("indexes feature UI, owner, runtime delivery and colocated behavior tests", () => {
-  const search = "src/apis/system/files/search.ts";
+  const search = "src/ui/regions/right-sidebar/file-explorer/content-search.ts";
   const view = "src/ui/regions/right-sidebar/file-explorer/search-view.tsx";
   assert.equal(findEntity(index, "contentSearchInputRow").file, view);
   assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));

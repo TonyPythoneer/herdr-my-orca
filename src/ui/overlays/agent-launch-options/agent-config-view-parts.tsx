@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__BOT_SVG,
@@ -506,7 +507,7 @@ export const agentConfigViewParts = {
           }
         }}
       >
-        <Input state={this.styleInput} />
+        <OInput model={this.styleInput} />
       </div>
     );
   },

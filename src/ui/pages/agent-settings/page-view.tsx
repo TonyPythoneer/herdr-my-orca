@@ -1,7 +1,8 @@
+import { OInput } from "@/ui/components/input";
 import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
 import { OSwitch } from "@/ui/components/switch";
-import type { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
 import { layout, settings, shared } from "herdr";
 import { PERMISSION_LABELS, type Permissions } from "@/services/agent/permissions";
 import {
@@ -140,7 +141,7 @@ function gatewayField(
   t: PartsTheme,
   id: string,
   label: string,
-  state: InputState,
+  state: Model,
   { inputHeightPx = 32 }: { inputHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -157,13 +158,13 @@ function gatewayField(
         border_color={t.input}
         bg={t.background}
       >
-        <Input
-          state={state}
-          flex_1
-          min_w={0}
-          text_size={12}
-          text_color={t.foreground}
-          bg="#00000000"
+        <OInput
+          model={state}
+          boxFlex1
+          boxMinWidthPx={0}
+          boxTextSizePx={12}
+          boxTextColor={t.foreground}
+          boxBackground={"#00000000" as never}
         />
       </h_flex>
     </v_flex>

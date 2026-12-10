@@ -53,7 +53,7 @@ import {
   setCatalogEntry,
 } from "@/services/agent/agent-configuration";
 import type { Context, KeyEvent, MouseButtonEvent, ViewClass } from "gpui-kit";
-import { TextareaState, InputState } from "gpui-base";
+import { defineModel, defineTextareaModel, type Model } from "@/ui/runtime/model";
 import { checking, props, closeOverlay, shared, setShared, spaces } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { type ModelInfo } from "@/apis/agents/codex-provider";
@@ -151,7 +151,7 @@ export class AgentConfigCore {
   declare naming: boolean;
   declare nameFocused: boolean;
   declare nameError: boolean;
-  declare styleInput: InputState;
+  declare styleInput: Model;
   declare editors: Record<string, EditorState>;
   declare launched: boolean;
   declare launching: boolean;
@@ -209,18 +209,18 @@ export class AgentConfigCore {
   }
 
   setupStyleInput(): void {
-    this.styleInput = InputState.new({ placeholder: "style name" });
-    this.styleInput.on("submit", (_e, eventCx) => this.createOutputStyle(eventCx));
-    this.styleInput.on("change", (_e, eventCx) => {
-      this.nameError = false;
-      eventCx.notify();
-    });
-    this.styleInput.on("focus", () => {
-      this.nameFocused = true;
-    });
-
-    this.styleInput.on("blur", (_e, eventCx) => {
-      if (this.nameFocused) this.cancelOutputStyleCreation(eventCx);
+    this.styleInput = defineModel({
+      placeholder: "style name",
+      onUpdateValue: () => {
+        this.nameError = false;
+      },
+      onSubmit: (_value, eventCx) => this.createOutputStyle(eventCx),
+      onFocus: () => {
+        this.nameFocused = true;
+      },
+      onBlur: (_cx) => {
+        if (this.nameFocused) this.cancelOutputStyleCreation(_cx);
+      },
     });
   }
 
@@ -229,15 +229,17 @@ export class AgentConfigCore {
     for (const [id, option] of Object.entries(this.spec.options)) {
       if (option.type !== "editor") continue;
       const editor = {
-        input: TextareaState.new({ value: (option.default ?? "") as string, rows: 3 }),
+        input: defineTextareaModel({
+          value: (option.default ?? "") as string,
+          rows: 3,
+          onUpdateValue: (value) => {
+            editor.dirty = value !== this.values[id];
+          },
+        }),
         dirty: false,
         error: null,
       };
-      if (option.language === "json") editor.input.set_soft_wrap(false);
-      editor.input.on("change", (_e, eventCx) => {
-        editor.dirty = editor.input.value() !== this.values[id];
-        eventCx.notify();
-      });
+      if (option.language === "json") editor.input.state.set_soft_wrap(false);
       this.editors[id] = editor;
     }
   }
@@ -276,7 +278,7 @@ export class AgentConfigCore {
           this.values[id] as string,
           this.spec.options[id].default as string,
         );
-      editor.input.set_value(this.values[id] as string);
+      editor.input.set(this.values[id] as string);
     }
     if (this.hasSource("claudeOutputStyles")) this.loadOutputStyles(cx);
     this.hidden = new Set(saved.hidden ?? []);
@@ -458,7 +460,7 @@ export class AgentConfigCore {
     const raw = editor.input.value();
     try {
       const text = option.language === "json" ? formatJson(raw) : raw;
-      if (text !== raw) editor.input.set_value(text);
+      if (text !== raw) editor.input.set(text);
       this.values[id] = text;
       editor.dirty = false;
       editor.error = null;
@@ -476,7 +478,7 @@ export class AgentConfigCore {
       this.values[id] = fresh[id];
       const editor = this.editors[id];
       if (editor) {
-        editor.input.set_value(fresh[id] as string);
+        editor.input.set(fresh[id] as string);
         editor.dirty = false;
         editor.error = null;
       }
@@ -516,7 +518,7 @@ export class AgentConfigCore {
     this.naming = false;
     this.nameFocused = false;
     this.nameError = false;
-    this.styleInput.set_value("");
+    this.styleInput.set("");
     cx.notify();
   }
 
@@ -530,7 +532,7 @@ export class AgentConfigCore {
     }
     this.naming = false;
     this.nameFocused = false;
-    this.styleInput.set_value("");
+    this.styleInput.set("");
     const id = Object.keys(this.spec.options).find(
       (key) => this.spec.options[key].source === "claudeOutputStyles",
     );

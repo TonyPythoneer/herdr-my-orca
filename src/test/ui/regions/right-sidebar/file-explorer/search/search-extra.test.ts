@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ContentSearch } from "@/apis/system/files/search";
+import { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 
 type ExecResult = { code: number; stdout?: string; stderr?: string };
 type Timer = { cancel: () => void; cancelled: boolean };
@@ -17,7 +17,7 @@ function prepareHost(exec: (...args: unknown[]) => Promise<ExecResult>): void {
 function searchState(query: string): ContentSearch {
   const input = (initial: string) => {
     let value = initial;
-    return { value: () => value, set_value: (next: string) => (value = next) };
+    return { value: () => value, set: (next: string) => (value = next) };
   };
   return Object.assign(new ContentSearch(), {
     query: input(query),
@@ -56,14 +56,14 @@ test("init wires the search inputs to the surface", () => {
   search.init(() => {
     changes++;
   });
-  search.query.set_value("hello");
+  search.query.set("hello");
   assert.equal(changes, 1);
-  search.include.set_value("*.ts");
-  search.exclude.set_value("dist/**");
+  search.include.set("*.ts");
+  search.exclude.set("dist/**");
   assert.equal(changes, 3);
   search.query.focus();
   assert.equal(search.focused, true);
-  (search.query as unknown as { emit(event: string): void }).emit("blur");
+  (search.query.state as unknown as { emit(event: string): void }).emit("blur");
   assert.equal(search.focused, false);
 });
 
@@ -72,7 +72,7 @@ test("an empty query clears a pending search", () => {
   const search = searchState("word");
   const run = runSearch(search, { root: "/repo", isCurrent: () => true });
   run.fire();
-  search.query.set_value("");
+  search.query.set("");
   search.rerun({ notify() {} } as never, { root: "/repo", isCurrent: () => true });
   assert.equal(search.hits, null);
   assert.equal(search.searching, false);
@@ -99,8 +99,8 @@ test("the search flags follow the toggles and the glob filters", async () => {
   search.caseSensitive = true;
   search.wholeWord = true;
   search.useRegex = true;
-  search.include.set_value("src/**/*.ts");
-  search.exclude.set_value("dist/**");
+  search.include.set("src/**/*.ts");
+  search.exclude.set("dist/**");
   const run = runSearch(search, { root: "/repo", isCurrent: () => true });
   run.fire();
   await run.done();

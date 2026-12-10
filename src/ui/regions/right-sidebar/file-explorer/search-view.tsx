@@ -13,9 +13,10 @@ import {
   PRODUCT_ASSET__X_FILES_SVG,
 } from "@/config/definitions/product-assets";
 import { SPINNER__PERIOD_MS } from "@/config/ui-settings/primitives/ui-settings";
-import { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import type { Color, NativeElement } from "gpui-kit";
-import type { ContentSearch } from "@/apis/system/files/search";
+import type { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 
 type FileTheme = Record<string, Color>;
 type SearchToggleOptions = {
@@ -73,14 +74,14 @@ function searchInputParts(
   { spinnerSizePx = 12 }: { spinnerSizePx?: number } = {},
 ): NativeElement[] {
   return [
-    <Input
-      state={search.query}
-      flex_1
-      min_w={0}
-      text_size={12}
-      text_color={theme.foreground}
-      bg={"#00000000"}
-      accessibility_label="Search file contents"
+    <OInput
+      model={search.query}
+      boxFlex1
+      boxMinWidthPx={0}
+      boxTextSizePx={12}
+      boxTextColor={theme.foreground}
+      boxBackground={"#00000000" as never}
+      accessibilityLabel="Search file contents"
     />,
     ...(search.searching
       ? [
@@ -275,7 +276,7 @@ function searchFilterFields(search: ContentSearch, theme: FileTheme): NativeElem
 function searchFilterField(
   id: string,
   label: string,
-  state: ReturnType<typeof InputState.new>,
+  state: Model,
   theme: FileTheme,
   { inputHeightPx = 26 }: { inputHeightPx?: number } = {},
 ): NativeElement {
@@ -284,17 +285,16 @@ function searchFilterField(
       <div text_size={10} text_color={theme.muted}>
         {label}
       </div>
-      <Input
-        state={state}
-        h={inputHeightPx}
-        px={6}
-        rounded={6}
-        border_1
-        border_color={theme.input}
-        bg={theme.surface}
-        text_size={12}
-        text_color={theme.foreground}
-        accessibility_label={label}
+      <OInput
+        model={state}
+        boxHeightPx={inputHeightPx}
+        boxPaddingXPx={6}
+        boxRadiusPx={6}
+        boxBorderColor={theme.input}
+        boxBackground={theme.surface}
+        boxTextSizePx={12}
+        boxTextColor={theme.foreground}
+        accessibilityLabel={label}
       />
     </v_flex>
   );

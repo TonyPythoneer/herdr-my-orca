@@ -95,7 +95,7 @@ it("knownSources returns mod files and shared helper sources", () => {
   const sources = knownSources(index);
   assert.ok(Array.isArray(sources));
   assert.ok(sources.length > 0);
-  assert.ok(sources.includes("src/apis/system/files/search.ts"));
+  assert.ok(sources.includes("src/ui/regions/right-sidebar/file-explorer/content-search.ts"));
 });
 
 it("references finds lines containing a needle in indexed sources", () => {
@@ -127,9 +127,12 @@ it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
 });
 
 it("sourceImpact resolves feature owners with their focused tests and direct config", () => {
-  const result = sourceImpact(index, "src/apis/system/files/search.ts");
+  const result = sourceImpact(
+    index,
+    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+  );
   assert.ok(result);
-  assert.equal(result.file, "src/apis/system/files/search.ts");
+  assert.equal(result.file, "src/ui/regions/right-sidebar/file-explorer/content-search.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-files`));
   assert.ok(
     result.tests.includes("src/test/ui/regions/right-sidebar/file-explorer/search/search.test.ts"),
@@ -292,7 +295,10 @@ it("getIndex memoizes the built index", async () => {
 });
 
 it("sourceImpact resolves path suffixes, entity names and exported declarations", () => {
-  assert.equal(sourceImpact(index, "search.ts")?.file, "src/apis/system/files/search.ts");
+  assert.equal(
+    sourceImpact(index, "content-search.ts")?.file,
+    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+  );
   assert.equal(
     sourceImpact(index, "Menu")?.file,
     "src/ui/overlays/context-menu/native-context-menu.tsx",
@@ -321,15 +327,21 @@ it("cmdImpact requires a term and reports unknown terms", () => {
 
 it("cmdImpact prints owners and tests as text and as JSON", () => {
   captureLog();
-  cmdImpact(index, { _: ["src/apis/system/files/search.ts"] });
+  cmdImpact(index, { _: ["src/ui/regions/right-sidebar/file-explorer/content-search.ts"] });
   releaseLog();
   assert.ok(getLog().some((line) => line.startsWith("  owners:")));
   assert.ok(getLog().some((line) => line.startsWith("  tests:")));
 
   captureLog();
-  cmdImpact(index, { _: ["src/apis/system/files/search.ts"], json: true });
+  cmdImpact(index, {
+    _: ["src/ui/regions/right-sidebar/file-explorer/content-search.ts"],
+    json: true,
+  });
   releaseLog();
-  assert.equal(JSON.parse(getLog()[0]!).file, "src/apis/system/files/search.ts");
+  assert.equal(
+    JSON.parse(getLog()[0]!).file,
+    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+  );
 });
 
 it("cmdFind reports an empty result and the shared canonical source", () => {
@@ -346,15 +358,21 @@ it("cmdFind reports an empty result and the shared canonical source", () => {
 
 it("cmdWhere resolves a source term to its impact report", () => {
   captureLog();
-  cmdWhere(index, { _: ["search.ts"] });
+  cmdWhere(index, { _: ["content-search.ts"] });
   releaseLog();
-  assert.equal(getLog()[0], "search.ts → src/apis/system/files/search.ts");
+  assert.equal(
+    getLog()[0],
+    "content-search.ts → src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+  );
   assert.ok(getLog().some((line) => line.startsWith("  owner:")));
 
   captureLog();
-  cmdWhere(index, { _: ["search.ts"], json: true });
+  cmdWhere(index, { _: ["content-search.ts"], json: true });
   releaseLog();
-  assert.equal(JSON.parse(getLog()[0]!).file, "src/apis/system/files/search.ts");
+  assert.equal(
+    JSON.parse(getLog()[0]!).file,
+    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+  );
 });
 
 it("cmdWhere lists the closest matches when nothing matches exactly", () => {
