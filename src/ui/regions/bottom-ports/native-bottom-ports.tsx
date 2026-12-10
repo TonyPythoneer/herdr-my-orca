@@ -80,7 +80,6 @@ import {
   div,
   type AsyncContext,
   type ClickEvent,
-  type Color,
   type Context,
   type FocusHandle,
   type MouseButtonEvent,
@@ -106,8 +105,12 @@ import {
   type Port,
 } from "@/services/workspace/ports";
 import { startPortRefresh } from "@/ui/regions/bottom-ports/port-refresh";
-import { activeIconButtonStyle, IconButton } from "@/ui/components/icon-button";
-import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import {
+  activeIconButtonStyle,
+  IconButton,
+  type IconButtonTheme,
+} from "@/ui/components/icon-button";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
@@ -133,39 +136,10 @@ type PanelProps = {
   panelWidth?: number;
 };
 type PortSections = ReturnType<typeof sections>;
-type PortTheme = {
-  surface: Color;
-  border: Color;
-  hover: Color;
-  muted: Color;
-  foreground: Color;
-  raised: Color;
-  dim: Color;
-  popover: Color;
-  background: Color;
-  accent: Color;
-};
-
 let buttonFocusHandle: FocusHandle | null = null;
 
 function panelProps(): PanelProps | null | undefined {
   return props() as PanelProps | null | undefined;
-}
-
-function portTheme(): PortTheme {
-  const raw = theme();
-  return {
-    surface: themeColor(raw.surface),
-    border: themeColor(raw.border),
-    hover: themeColor(raw.hover),
-    muted: themeColor(raw.muted),
-    foreground: themeColor(raw.foreground),
-    raised: themeColor(raw.raised),
-    dim: themeColor(raw.dim),
-    popover: themeColor(raw.popover),
-    background: themeColor(raw.background),
-    accent: themeColor(raw.accent ?? raw.hover),
-  };
 }
 
 const fade = fadeColor;
@@ -209,7 +183,6 @@ type PortIconButtonOptions = {
 };
 
 function portIconButton(
-  t: PortTheme,
   { id, icon, label, onActivate }: PortIconButtonOptions,
   {
     iconSizePx = BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
@@ -221,7 +194,7 @@ function portIconButton(
       id={id}
       label={label}
       icon={<svg path={`${ICON}${icon}.svg`} size={iconSizePx} flex_none />}
-      t={t}
+      t={theme() as unknown as IconButtonTheme}
       size={buttonSizePx}
       radius={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
       onActivate={onActivate}
@@ -234,7 +207,6 @@ function portIconButton(
 type PanelHeaderSizes = { heightPx?: number; titleIconSizePx?: number };
 
 function panelHeader(
-  t: PortTheme,
   actions: NativeElement,
   {
     heightPx = BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
@@ -251,16 +223,16 @@ function panelHeader(
       gap={BOTTOM_PORTS__PANEL_HEADER_GAP_PX}
       px={BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX}
       border_b={1}
-      border_color={t.border}
+      border_color={$theme.border}
     >
       <h_flex items_center gap={BOTTOM_PORTS__PANEL_TITLE_GAP_PX} min_w={0}>
-        <svg path={PLUG_ICON} size={titleIconSizePx} flex_none text_color={t.muted} />
+        <svg path={PLUG_ICON} size={titleIconSizePx} flex_none text_color={$theme.muted} />
         <div
           min_w={0}
           truncate
           text_size={BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX}
           font_medium
-          text_color={t.foreground}
+          text_color={$theme.foreground}
         >
           {COPY.title}
         </div>
@@ -271,7 +243,6 @@ function panelHeader(
 }
 
 function panelHeaderActions(
-  t: PortTheme,
   view: PortSections,
   onClose: () => void,
   {
@@ -280,7 +251,7 @@ function panelHeaderActions(
 ) {
   return (
     <h_flex flex_none items_center gap={BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX}>
-      <div text_size={BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX} text_color={t.muted}>
+      <div text_size={BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX} text_color={$theme.muted}>
         {fillPortsCopy(COPY.panelCount, {
           value0: view.workspaceCount,
           value1: view.externalCount,
@@ -291,12 +262,12 @@ function panelHeaderActions(
           id={BOTTOM_PORTS__CLOSE_BUTTON_ID}
           label={COPY.close}
           icon="×"
-          t={t}
+          t={theme() as unknown as IconButtonTheme}
           size={closeButtonSizePx}
           radius={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
-          border={t.border}
-          bg={t.raised}
-          color={t.foreground}
+          border={$theme.border}
+          bg={$theme.raised}
+          color={$theme.foreground}
           textSize={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX}
           onActivate={onClose}
         />,
@@ -310,7 +281,6 @@ function panelHeaderActions(
 type GroupHeaderOptions = { first: boolean; goToWorktreeButton: NativeElement; monoFont: string };
 
 function groupHeader(
-  t: PortTheme,
   group: PortSections["groups"][number],
   { first, goToWorktreeButton, monoFont }: GroupHeaderOptions,
   { heightPx = BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX }: { heightPx?: number } = {},
@@ -325,7 +295,7 @@ function groupHeader(
       gap={BOTTOM_PORTS__PANEL_GROUP_GAP_PX}
       px={BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX}
       border_b={1}
-      border_color={fade(t.border, 0.4)}
+      border_color={fade($theme.border, 0.4)}
       border_t={first ? undefined : 1}
     >
       <div
@@ -333,7 +303,7 @@ function groupHeader(
         truncate
         text_size={BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX}
         font_medium
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {group.displayName || COPY.unnamedWorkspace}
       </div>
@@ -342,7 +312,7 @@ function groupHeader(
         <div
           font_family={monoFont}
           text_size={BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX}
-          text_color={t.dim}
+          text_color={$theme.dim}
         >
           {String(group.ports.length)}
         </div>
@@ -360,7 +330,6 @@ type ExternalTriggerOptions = {
 };
 
 function externalPortsTrigger(
-  t: PortTheme,
   view: PortSections,
   { externalOpen, monoFont, onToggle }: ExternalTriggerOptions,
   {
@@ -381,12 +350,12 @@ function externalPortsTrigger(
       gap={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX}
       px={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX}
       border_t={1}
-      border_color={fade(t.border, 0.4)}
+      border_color={fade($theme.border, 0.4)}
       role="button"
       accessibility_label={COPY.externalPorts}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_click={(_event, cx) => onToggle(cx)}
       on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space") return;
@@ -394,11 +363,11 @@ function externalPortsTrigger(
         cx.stop_propagation();
       }}
     >
-      <svg path={chevron} size={iconSizePx} flex_none text_color={t.muted} />
+      <svg path={chevron} size={iconSizePx} flex_none text_color={$theme.muted} />
       <div
         text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX}
         font_medium
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {COPY.externalPorts}
       </div>
@@ -407,7 +376,7 @@ function externalPortsTrigger(
         flex_none
         font_family={monoFont}
         text_size={BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX}
-        text_color={t.dim}
+        text_color={$theme.dim}
       >
         {String(view.externalCount)}
       </div>
@@ -416,7 +385,6 @@ function externalPortsTrigger(
 }
 
 function portNumberCell(
-  t: PortTheme,
   port: Port,
   monoFont: string,
   { widthPx = BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX }: { widthPx?: number } = {},
@@ -429,7 +397,7 @@ function portNumberCell(
       font_family={monoFont}
       text_size={BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX}
       font_semibold
-      text_color={t.foreground}
+      text_color={$theme.foreground}
     >
       {String(port.port)}
     </div>
@@ -443,7 +411,6 @@ type PortDetailsOptions = {
 };
 
 function portDetails(
-  t: PortTheme,
   port: Port,
   { external, actions, focus }: PortDetailsOptions,
   { nameHeightPx = BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX }: { nameHeightPx?: number } = {},
@@ -457,7 +424,7 @@ function portDetails(
             .min_w(0)
             .truncate()
             .text_size(BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX)
-            .text_color(t.muted)
+            .text_color($theme.muted)
             .when(Boolean(focus), (element) => element.track_focus(focus!).tab_index(0))
             .child(name),
           name,
@@ -469,7 +436,7 @@ function portDetails(
         min_w={0}
         truncate
         text_size={BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX}
-        text_color={t.dim}
+        text_color={$theme.dim}
       >
         {external ? port.kind : addressForPort(port)}
       </div>
@@ -478,7 +445,6 @@ function portDetails(
 }
 
 type PortsDropdownMenuProps = Readonly<{
-  t: PortTheme;
   overlay: string;
   panelWidth: number | undefined;
   focusHandle: FocusHandle | undefined;
@@ -492,7 +458,6 @@ type PortsDropdownMenuProps = Readonly<{
 }>;
 
 export function PortsDropdownMenu({
-  t,
   overlay,
   panelWidth,
   focusHandle,
@@ -511,9 +476,9 @@ export function PortsDropdownMenu({
       role="dialog"
       accessibility_label={COPY.title}
       w={panelWidth ?? BOTTOM_PORTS__PANEL_WIDTH_PX}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded={BOTTOM_PORTS__PANEL_RADIUS_PX}
       overflow_hidden
       track_focus={focusHandle}
@@ -626,7 +591,6 @@ export default class PortsButton {
   }
 
   renderButton(cx: Context) {
-    const t = portTheme();
     const view = sections(this.ports);
     const label = buttonTooltip(view);
     const expanded = footerPanelIsOpen(MOD);
@@ -645,8 +609,8 @@ export default class PortsButton {
         }),
       )
       .when(Boolean(buttonFocusHandle), (element) => element.track_focus(buttonFocusHandle!))
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
-      .when(!expanded, (el) => el.text_color(t.muted).hover(footerControlHover))
+      .when(expanded, (el) => activeIconButtonStyle(el, $theme.foreground, $theme.background))
+      .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
       })
@@ -713,19 +677,19 @@ export default class PortsButton {
     label: string,
     onActivate: (event: ClickEvent, cx: Context) => void,
   ) {
-    return portIconButton(portTheme(), { id, icon, label, onActivate });
+    return portIconButton({ id, icon, label, onActivate });
   }
 
-  header(t: PortTheme, view: PortSections) {
-    return panelHeader(t, this.headerActions(t, view));
+  header(view: PortSections) {
+    return panelHeader(this.headerActions(view));
   }
 
-  private headerActions(t: PortTheme, view: PortSections) {
-    return panelHeaderActions(t, view, () => this.closePanel());
+  private headerActions(view: PortSections) {
+    return panelHeaderActions(view, () => this.closePanel());
   }
 
-  groupHeader(t: PortTheme, group: PortSections["groups"][number], first: boolean) {
-    return groupHeader(t, group, {
+  groupHeader(group: PortSections["groups"][number], first: boolean) {
+    return groupHeader(group, {
       first,
       goToWorktreeButton: this.iconButton(
         `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
@@ -737,15 +701,15 @@ export default class PortsButton {
     });
   }
 
-  ExternalPortsCollapsibleTrigger(t: PortTheme, view: PortSections) {
-    return externalPortsTrigger(t, view, {
+  ExternalPortsCollapsibleTrigger(view: PortSections) {
+    return externalPortsTrigger(view, {
       externalOpen: this.externalOpen,
       monoFont: this.mono(),
       onToggle: (cx) => this.toggleExternal(cx),
     });
   }
 
-  portListItem(t: PortTheme, port: Port, external: boolean) {
+  portListItem(port: Port, external: boolean) {
     const hovered = this.hoveredPortId === port.id;
     const focus = this.rowFocusHandles.get(port.id);
     const actionsVisible = hovered || Boolean(focus?.is_focused());
@@ -760,7 +724,7 @@ export default class PortsButton {
         px={BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX}
         py={BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX}
         rounded={BOTTOM_PORTS__PANEL_ROW_RADIUS_PX}
-        bg={hovered ? t.hover : undefined}
+        bg={hovered ? $theme.hover : undefined}
         track_focus={focus}
         on_hover={(isHovered, cx) => {
           let next = this.hoveredPortId;
@@ -772,17 +736,17 @@ export default class PortsButton {
           }
         }}
       >
-        {portNumberCell(t, port, this.mono())}
-        {portDetails(t, port, {
+        {portNumberCell(port, this.mono())}
+        {portDetails(port, {
           external,
-          actions: actionsVisible && this.rowActions(t, port),
+          actions: actionsVisible && this.rowActions(port),
           focus,
         })}
       </h_flex>
     );
   }
 
-  rowActions(t: PortTheme, port: Port) {
+  rowActions(port: Port) {
     const actions = [
       this.iconButton(
         `${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`,
@@ -825,22 +789,22 @@ export default class PortsButton {
         px={BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX}
         rounded={BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX}
         border_1
-        border_color={fade(t.border, 0.4)}
-        bg={t.popover}
+        border_color={fade($theme.border, 0.4)}
+        bg={$theme.popover}
       >
         {actions}
       </h_flex>
     );
   }
 
-  emptyBody(t: PortTheme, view: PortSections) {
+  emptyBody(view: PortSections) {
     if (this.scanError && this.ports.length === 0) {
       return (
         <div
           px={BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX}
           py={BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX}
           text_size={BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX}
-          text_color={t.muted}
+          text_color={$theme.muted}
         >
           {fillPortsCopy(COPY.scanUnavailable, { value0: "Local", value1: this.scanError })}
         </div>
@@ -854,14 +818,14 @@ export default class PortsButton {
         w_full
         text_size={BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX}
         text_center
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {this.scanning || this.scanned === null ? COPY.scanning : COPY.noWorkspacePorts}
       </div>
     );
   }
 
-  externalRows(t: PortTheme, view: PortSections): NativeElement[] {
+  externalRows(view: PortSections): NativeElement[] {
     if (!this.externalOpen) return [];
     if (view.external.length === 0)
       return [
@@ -869,22 +833,21 @@ export default class PortsButton {
           px={BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX}
           py={BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX}
           text_size={BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX}
-          text_color={t.muted}
+          text_color={$theme.muted}
         >
           {COPY.noExternalPorts}
         </div>,
       ];
-    return view.external.map((port) => this.portListItem(t, port, true));
+    return view.external.map((port) => this.portListItem(port, true));
   }
 
   renderPanel() {
-    const t = portTheme();
     const view = sections(this.ports);
-    const empty = this.emptyBody(t, view);
+    const empty = this.emptyBody(view);
     const rows: NativeElement[] = [];
     for (const [index, group] of view.groups.entries()) {
-      rows.push(this.groupHeader(t, group, index === 0));
-      for (const port of group.ports) rows.push(this.portListItem(t, port, false));
+      rows.push(this.groupHeader(group, index === 0));
+      for (const port of group.ports) rows.push(this.portListItem(port, false));
     }
     const workspacePorts = view.groups.reduce((count, group) => count + group.ports.length, 0);
     const externalRowsCount = this.externalOpen ? Math.max(1, view.external.length) : 0;
@@ -899,15 +862,14 @@ export default class PortsButton {
         );
     return (
       <PortsDropdownMenu
-        t={t}
         overlay={String(panelProps()?.overlay ?? "")}
         panelWidth={panelProps()?.panelWidth}
         focusHandle={this.focusHandle}
         empty={empty}
         rows={rows}
-        externalTrigger={this.ExternalPortsCollapsibleTrigger(t, view)}
-        externalRows={this.externalRows(t, view)}
-        header={this.header(t, view)}
+        externalTrigger={this.ExternalPortsCollapsibleTrigger(view)}
+        externalRows={this.externalRows(view)}
+        header={this.header(view)}
         bodyHeight={bodyHeight}
         closePanel={() => this.closePanel()}
       />

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -11,29 +11,40 @@ function joinPath(path: string, key: string): string {
   return path === "" ? key : `${path}.${key}`;
 }
 
+function pushDiff(role: string, path: string, base: unknown, head: unknown, out: TreeDiff[]): void {
+  out.push({ role, path, base, head });
+}
+
+function walkArray(
+  role: string,
+  path: string,
+  base: unknown[],
+  head: unknown[],
+  out: TreeDiff[],
+): void {
+  const length = Math.max(base.length, head.length);
+  for (let index = 0; index < length; index += 1)
+    walk(role, `${path}[${index}]`, base[index], head[index], out);
+}
+
+function walkObject(role: string, path: string, base: Json, head: Json, out: TreeDiff[]): void {
+  for (const key of new Set([...Object.keys(base), ...Object.keys(head)]))
+    walk(role, joinPath(path, key), base[key], head[key], out);
+}
+
 function walk(role: string, path: string, base: unknown, head: unknown, out: TreeDiff[]): void {
   if (Object.is(base, head)) return;
-  if (base === undefined || head === undefined || base === null || head === null) {
-    out.push({ role, path, base, head });
+  if (base === undefined || head === undefined || base === null || head === null)
+    return pushDiff(role, path, base, head, out);
+  if (Array.isArray(base)) {
+    if (Array.isArray(head)) walkArray(role, path, base, head, out);
+    else pushDiff(role, path, base, head, out);
     return;
   }
-  if (Array.isArray(base) || Array.isArray(head)) {
-    if (!Array.isArray(base) || !Array.isArray(head)) {
-      out.push({ role, path, base, head });
-      return;
-    }
-    const length = Math.max(base.length, head.length);
-    for (let index = 0; index < length; index += 1)
-      walk(role, `${path}[${index}]`, base[index], head[index], out);
-    return;
-  }
-  if (typeof base === "object" && typeof head === "object") {
-    const keys = new Set([...Object.keys(base as Json), ...Object.keys(head as Json)]);
-    for (const key of keys)
-      walk(role, joinPath(path, key), (base as Json)[key], (head as Json)[key], out);
-    return;
-  }
-  out.push({ role, path, base, head });
+  if (Array.isArray(head)) return pushDiff(role, path, base, head, out);
+  if (typeof base === "object" && typeof head === "object")
+    return walkObject(role, path, base as Json, head as Json, out);
+  pushDiff(role, path, base, head, out);
 }
 
 export function diffTrees(base: TreeJson, head: TreeJson): TreeDiff[] {
@@ -59,7 +70,7 @@ function run(command: string, args: string[], cwd: string): void {
 function renderTrees(root: string, cwd: string): TreeJson {
   const file = join(mkdtempSync(join(tmpdir(), "orca-render-")), "trees.json");
   try {
-    const result = spawnSync(join(cwd, VP), ["test", "run", TEST_FILE], {
+    const result = spawnSync(join(cwd, VP), ["test", "run", TEST_FILE, "--fsModuleCache=false"], {
       cwd,
       encoding: "utf8",
       env: { ...process.env, ORCA_RENDER_TREES_OUT: file },

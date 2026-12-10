@@ -103,6 +103,16 @@ function checkInspectorProfile(profile: BuildProfile, outputs: readonly Candidat
   }
 }
 
+function checkThemeMacro(profile: BuildProfile, outputs: readonly CandidateOutput[]): void {
+  if (profile !== "production") return;
+  for (const output of outputs)
+    assert.equal(
+      output.content.includes("$theme"),
+      false,
+      `production output ${output.output} contains $theme`,
+    );
+}
+
 function checkDebugComponentTree(main: CandidateOutput): void {
   assert.match(
     main.content,
@@ -125,5 +135,6 @@ export function verifyProfileArtifact(
   checkManifestProfile(candidate, profile);
   checkObservabilityProfile(profile, outputs, main);
   checkInspectorProfile(profile, outputs);
+  checkThemeMacro(profile, outputs);
   if (profile === "debug") checkDebugComponentTree(main);
 }
