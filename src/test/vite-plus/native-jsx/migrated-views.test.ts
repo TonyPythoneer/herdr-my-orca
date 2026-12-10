@@ -18,7 +18,7 @@ const CASES: readonly MigratedViewCase[] = [
     chains: [
       "v_flex().gap(4).flex_1().min_h(0).overflow_y_scroll()",
       "h_flex().gap(8).items_center().justify_end()",
-      'div().p(8).text_size(12).when(theme.muted !== undefined, (el) => el.text_color(theme.muted)).role("paragraph").child("No Git repositories found. Open this folder as a folder project?")',
+      'withProp(div().p(8).text_size(12), "text_color", theme.muted).role("paragraph").child("No Git repositories found. Open this folder as a folder project?")',
     ],
   },
   {

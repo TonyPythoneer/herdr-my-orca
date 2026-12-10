@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
 import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
-import { appendChild, applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime";
+import { appendChild, applyNativeProps, withProp } from "@/vite-plus/compiler/native-jsx/runtime";
 import {
   clearDevtoolsOverrides,
   overrideJsxProps,
@@ -56,21 +56,27 @@ const ROWS: CompileRow[] = [
     name: "evaluates a computed prop once and keeps its precedence",
     source: "const el = <div opacity={a ? undefined : x} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.opacity(value)))(div(), a ? undefined : x);',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
     rules: [],
   },
   {
     name: "evaluates a called prop value once",
     source: "const el = <div px={f()} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.px(value)))(div(), f());',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
     rules: [],
   },
   {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().when(v !== undefined, (el) => el.px(v));',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
+    rules: [],
+  },
+  {
+    name: "keeps a literal prop on the builder",
+    source: "const el = <div px={4} />;",
+    output: 'import { div } from "gpui-kit"; const el = div().px(4);',
     rules: [],
   },
   {
@@ -317,7 +323,7 @@ const ROWS: CompileRow[] = [
     name: "keeps prop order around dynamic props",
     source: "const el = <div gap={8} px={v} mt={2} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().gap(8).when(v !== undefined, (el) => el.px(v)).mt(2);',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
     rules: [],
   },
   {
@@ -513,6 +519,30 @@ describe("native-jsx source maps", () => {
 const elementFn = Object.assign(() => undefined, { kind: "element" });
 
 describe("native-jsx runtime helper", () => {
+  test("withProp passes null through to the builder", () => {
+    const calls: unknown[][] = [];
+    const builder = {
+      px(value: unknown) {
+        calls.push([value]);
+        return this;
+      },
+    };
+    expect(withProp(builder, "px", null)).toBe(builder);
+    expect(calls).toEqual([[null]]);
+  });
+
+  test("withProp skips undefined", () => {
+    const calls: unknown[][] = [];
+    const builder = {
+      px(value: unknown) {
+        calls.push([value]);
+        return this;
+      },
+    };
+    expect(withProp(builder, "px", undefined)).toBe(builder);
+    expect(calls).toEqual([]);
+  });
+
   test.each([
     { name: "null", value: null, calls: [] },
     { name: "undefined", value: undefined, calls: [] },

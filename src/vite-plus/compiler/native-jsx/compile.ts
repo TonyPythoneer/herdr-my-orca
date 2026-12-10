@@ -38,16 +38,6 @@ const LAYOUT_RUNTIME_MODULE = "@/config/layouts/jsx-runtime";
 const LAYOUT_TAGS = new Set(["block", "column", "row", "stack"]);
 const COMPONENT_TAG = /^[A-Z]/;
 const FLAG_ARITY = 1;
-const DYNAMIC_TYPES = new Set([
-  "Identifier",
-  "CallExpression",
-  "MemberExpression",
-  "ChainExpression",
-  "ConditionalExpression",
-  "LogicalExpression",
-  "AwaitExpression",
-]);
-
 const READ_TYPES = new Set(["Identifier", "MemberExpression"]);
 
 const LAYOUT_SIZE_PROPS = new Set([
@@ -192,10 +182,6 @@ function isNull(node: AstNode): boolean {
   return node.type === "Literal" && node.value === null;
 }
 
-function isDynamic(node: AstNode): boolean {
-  return DYNAMIC_TYPES.has(node.type);
-}
-
 function isArrayProducer(node: AstNode): boolean {
   if (node.type !== "CallExpression") return false;
   const callee = node.callee;
@@ -238,16 +224,16 @@ function attributeValue(ctx: CompileContext, attribute: AstNode): string {
 }
 
 function applyValueProp(
+  ctx: CompileContext,
   expression: string,
   method: string,
   inner: AstNode,
   argument: string,
 ): string {
-  if (READ_TYPES.has(inner.type))
-    return `${expression}.when(${argument} !== undefined, (el) => el.${method}(${argument}))`;
-  if (isDynamic(inner))
-    return `((el, value) => (value === undefined ? el : el.${method}(value)))(${expression}, ${argument})`;
-  return `${expression}.${method}(${argument})`;
+  if (inner.type === "ArrayExpression")
+    return `${expression}.${method}(${renderArgument(ctx, inner)})`;
+  addImport(ctx, RUNTIME_MODULE, "withProp");
+  return `withProp(${expression}, "${method}", ${argument})`;
 }
 
 function applyProp(ctx: CompileContext, expression: string, attribute: AstNode): string {
@@ -267,7 +253,7 @@ function applyProp(ctx: CompileContext, expression: string, attribute: AstNode):
       return `${expression}.${method}(${ctx.code.slice(inner.start, inner.end)})`;
     }
     if (flag) return `${expression}.when(${renderRaw(ctx, inner)}, (el) => el.${method}())`;
-    return applyValueProp(expression, method, inner, renderArgument(ctx, inner));
+    return applyValueProp(ctx, expression, method, inner, renderArgument(ctx, inner));
   }
   return `${expression}.${method}(${renderRaw(ctx, value)})`;
 }
