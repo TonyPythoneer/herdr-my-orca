@@ -340,7 +340,7 @@ it("accepts injected prefixes bound to canonical values and rejects other bindin
     new Map([
       [
         "src/ui/x/main.ts",
-        "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = SelectionListItem(`${itemIdPrefix}${model.id}`);",
+        "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = renderMenuItem(`${itemIdPrefix}${model.id}`);",
       ],
     ]),
   );
@@ -370,13 +370,13 @@ it("selection list and toggle switch builders are checked for hardcoded first-ar
     new Map([
       [
         "src/ui/x/main.ts",
-        'const a = SelectionScrollArea("provider-list", rows);\nconst b = SelectionListItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = SelectionListItem(`${PREFIX}${id}`, t);',
+        'const a = selectionScrollArea("provider-list", rows);\nconst b = renderMenuItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = renderMenuItem(`${PREFIX}${id}`, t);',
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    'src/ui/x/main.ts: SelectionScrollArea("provider-list")',
-    "src/ui/x/main.ts: SelectionListItem(`provider-${id}`",
+    'src/ui/x/main.ts: selectionScrollArea("provider-list")',
+    "src/ui/x/main.ts: renderMenuItem(`provider-${id}`",
     'src/ui/x/main.ts: this.scrollArea("models")',
   ]);
 });

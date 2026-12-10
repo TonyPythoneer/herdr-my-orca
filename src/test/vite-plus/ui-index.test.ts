@@ -137,7 +137,7 @@ it("an OButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, ["OButton", "OSwitch"]);
+  assert.deepEqual(SHARED_CONTROLS, ["OButton", "OSwitch", "ODropdownMenu", "OSelectMenu"]);
 });
 
 it("the removed new-workspace button is absent from the index", () => {

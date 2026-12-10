@@ -12,7 +12,7 @@ const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
 const genericSemanticNames =
   /--(?:items|element|elements|entry|entries|node|nodes|value|values|cell|cells|id|ids)-?$/;
 const idArgument =
-  /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bOButton(?:\.new)?|\bowner\.button|\bgatewayField|\bSelection(?:ListItem|ScrollArea)|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
+  /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\b(?:OButton|ODropdownMenu|OSelectMenu|renderMenuItem|SelectTrigger|SelectList|selectionScrollArea)(?:\.new)?|\bowner\.button|\bgatewayField|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
 const scannedDirs = ["src/ui/"];
 
