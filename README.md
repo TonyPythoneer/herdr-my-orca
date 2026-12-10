@@ -71,6 +71,8 @@ captured; it cannot inspect host-owned terminal internals or arbitrary native hi
 Profiling keeps recording without the
 inspector; production includes neither.
 
+`vp run dev` watches `src/`, rebuilds the debug profile and applies it after each burst of changes; set `HERDR_APP_HOME` to install into an isolated home while iterating.
+
 Use `vp run discovery find <term>` and related commands to inspect the static UI index, source ownership, IDs, tests and delivery impact. Use `vp run discovery where '<UI ID>'` to find the source for a native control without a visual picker.
 
 Profiling and debug builds keep a bounded local recording of View lifecycles, component renders, tasks, `herdr.exec`/`herdr.run` calls, invalidations and named actions. It never stores command arguments or output, settings contents, prompts, tokens or exception messages. Inspect it with `vp run discovery recording <path>`, filtered by `--kind`, `--role`, `--symbol`, `--action` or `--trace`; add `--json` for scripts.

@@ -102,6 +102,10 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/check/render-equivalence.ts",
         cache: false,
       },
+      dev: {
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/dev.ts",
+        cache: false,
+      },
       build: {
         command:
           "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile production",
