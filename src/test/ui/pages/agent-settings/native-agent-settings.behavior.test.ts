@@ -36,11 +36,14 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   settings: () => ({}),
   exec: async () => ({ code: 0, stdout: un.execOutput, stderr: "" }),
 }));
-type ToggleProps = { onActivate: (event: unknown, cx: unknown) => void };
-vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
-  SettingsToggleSwitch: (props: ToggleProps) => {
+type ToggleProps = {
+  onClick?: (event: unknown, cx: unknown) => void;
+  onUpdateChecked?: (checked: boolean, cx: unknown) => void;
+};
+vi.mock("@/ui/components/switch.tsx", () => ({
+  OSwitch: (props: ToggleProps) => {
     toggle.props = props;
-    return recordedElement("SettingsToggleSwitch");
+    return recordedElement("OSwitch");
   },
 }));
 vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
@@ -580,15 +583,15 @@ test("toggle shows installed and unavailable labels", () => {
   const { manager: m } = manager();
   assert.equal(
     m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T).name,
-    "SettingsToggleSwitch",
+    "OSwitch",
   );
   assert.equal(
     m.toggle({ key: "claude", name: "Claude", installed: false, enabled: false }, T).name,
-    "SettingsToggleSwitch",
+    "OSwitch",
   );
   assert.equal(
     m.toggle({ key: "claude", name: "Claude", installed: undefined, enabled: false }, T).name,
-    "SettingsToggleSwitch",
+    "OSwitch",
   );
 });
 
@@ -2030,7 +2033,7 @@ test("the availability switch stops the click from reaching the row", () => {
   m.toggleEnabled = ((row: unknown) => toggled.push(row)) as never;
   const cx = { notify: () => undefined, stop_propagation: () => stopped.push("stop") } as never;
   m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T);
-  toggle.props?.onActivate({}, cx);
+  toggle.props?.onClick?.({}, cx);
   assert.deepEqual(stopped, ["stop"]);
   assert.equal(toggled.length, 1);
 });

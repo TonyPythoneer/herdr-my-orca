@@ -14,7 +14,7 @@ import {
 } from "@/config/definitions/layout-ids";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "@/config/system-settings/agent-settings-timeouts";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
-import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
+import { OSwitch } from "@/ui/components/switch";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
@@ -1699,17 +1699,17 @@ export default class AgentManager {
     const installed = Boolean(row.installed);
     const on = installed && row.enabled;
     const verb = on ? "Disable" : "Enable";
-    return SettingsToggleSwitch({
+    return OSwitch({
       id: `${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`,
       label: installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
       ...{
-        t,
         checked: on,
         disabled: !installed,
         tooltip: installed
           ? `${verb} ${row.name}`
           : `Install ${row.name} first; this switch is unavailable until its CLI is installed`,
-        onActivate: (_event, cx) => {
+        onUpdateChecked: () => undefined,
+        onClick: (_event, cx) => {
           cx.stop_propagation();
           this.toggleEnabled(row, cx);
         },

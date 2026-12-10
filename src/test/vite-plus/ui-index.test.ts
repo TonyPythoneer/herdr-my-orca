@@ -137,7 +137,7 @@ it("an OButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, ["OButton", "ToggleSwitch", "SettingsToggleSwitch"]);
+  assert.deepEqual(SHARED_CONTROLS, ["OButton", "OSwitch"]);
 });
 
 it("the removed new-workspace button is absent from the index", () => {
@@ -452,7 +452,7 @@ it("a fully expanded runtime id resolves to the control that builds its template
   assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
 });
 
-it("the sidebar enable switch is indexed as a control through the shared ToggleSwitch", () => {
+it("the sidebar enable switch is indexed as a control through the shared OSwitch", () => {
   const item = index.components.find((entry) => entry.name === "AgentAvailabilitySwitch");
   assert.equal(item?.kind, "control");
   assert.deepEqual(item?.roles, ["switch"]);

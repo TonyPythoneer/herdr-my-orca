@@ -1,6 +1,6 @@
 import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
+import { OSwitch } from "@/ui/components/switch";
 import type { InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
 import { PERMISSION_LABELS, type Permissions } from "@/services/agent/permissions";
@@ -79,14 +79,14 @@ function environmentSwitch(
 ): NativeElement {
   const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
   return (
-    <SettingsToggleSwitch
+    <OSwitch
       id={AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID}
       label="Add HERDR_ENV=1 to new agent commands"
-      t={t}
       checked={on}
       disabled={disabled}
       tooltip={owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands"}
-      onActivate={(_event, cx) => owner.setHerdrEnv(!on, cx)}
+      onUpdateChecked={() => undefined}
+      onClick={(_event, cx) => owner.setHerdrEnv(!on, cx)}
     />
   );
 }

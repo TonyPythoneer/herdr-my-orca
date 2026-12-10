@@ -113,20 +113,15 @@ const COMPONENT_TAG = /<\s*[A-Z][A-Za-z0-9_$]*\b/;
 const CLICK = /(?:\.on_click\s*\(|\bon_click\s*=)/;
 const NATIVE_EVENT = /(?:\.on_([a-z][a-z0-9_]*)\s*\(|\bon_([a-z][a-z0-9_]*)\s*=)/g;
 
-export const SHARED_CONTROLS = ["OButton", "ToggleSwitch", "SettingsToggleSwitch"];
+export const SHARED_CONTROLS = ["OButton", "OSwitch"];
 
 export const SHARED_CONTROL_FILES = new Set([
   "src/ui/components/button.tsx",
-  "src/ui/components/switch/toggle-switch.tsx",
-  "src/ui/components/switch/settings-toggle-switch.tsx",
+  "src/ui/components/switch.tsx",
 ]);
 function sharedControlRoles(body: string): string[] {
   if (!CONTROL_CALL.test(body) && !SHARED_CONTROL_TAG.test(body)) return [];
-  return /(?<!function\s+)\b(?:Settings)?ToggleSwitch\s*\(|<\s*(?:Settings)?ToggleSwitch\b/.test(
-    body,
-  )
-    ? ["switch"]
-    : ["button"];
+  return /<\s*OSwitch\b|\bOSwitch\s*\(/.test(body) ? ["switch"] : ["button"];
 }
 
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
