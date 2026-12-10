@@ -1,6 +1,6 @@
 import { Button as ButtonBuilder } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, hc, props, shared, theme } from "herdr";
+import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, hc, props, shared } from "herdr";
 import { nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
@@ -28,7 +28,7 @@ import {
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
 import { activeIconButtonStyle } from "@/ui/components/icon-button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   FooterSegmentFit,
   footerControlHover,
@@ -254,7 +254,7 @@ export default class ResourceManagerButton {
     const count = terminalCount();
     const scanReady = workspaceSpaceScanReady();
     const lines = triggerTooltip(count, scanReady);
-    const t = theme();
+    const t = readTheme();
     const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
     const trigger = this.triggerButton(lines, count, expanded, t);
     return this.fit.render(
@@ -272,7 +272,7 @@ export default class ResourceManagerButton {
     lines: string[],
     count: number | null,
     expanded: boolean,
-    t: ReturnType<typeof theme>,
+    t: ReturnType<typeof readTheme>,
   ): NativeElement {
     return ButtonBuilder.new(RESOURCE_MANAGER__TRIGGER_ID)
       .h_full()
@@ -283,7 +283,7 @@ export default class ResourceManagerButton {
       .accessibility_label(lines.join(", "))
       .cursor_pointer()
       .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
-      .when(!expanded, (el) => el.text_color(themeColor(t.muted)).hover(footerControlHover))
+      .when(!expanded, (el) => el.text_color(t.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
       })

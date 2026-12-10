@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   PRODUCT_ASSET__EYE_OFF_SVG,
   PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
@@ -22,8 +23,8 @@ import {
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import type { InputState } from "gpui-base";
-import { appHome, theme } from "herdr";
+import { InputState } from "gpui-base";
+import { appHome } from "herdr";
 import { keyHint, linkInfo, presetFor } from "@/apis/agents/codex-provider";
 import { backButton, type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { logoIcon } from "@/ui/components/logo-icon";
@@ -41,7 +42,7 @@ import {
   AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
   AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
 } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
-import type {
+import {
   AgentSettingsViewOwner,
   ProviderCard,
   ProviderHealth,
@@ -73,7 +74,7 @@ export function providersPageView(
     contentMaxWidthPx = AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX,
   }: ProvidersPageSizes = {},
 ): NativeElement {
-  const t: PartsTheme = theme() as PartsTheme;
+  const t: PartsTheme = readTheme() as unknown as PartsTheme;
   return (
     <v_flex
       id={AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID}

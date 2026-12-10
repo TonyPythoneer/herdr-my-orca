@@ -86,7 +86,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, props, settings, shared, theme, window as appWindow } from "herdr";
+import { checking, closeOverlay, props, settings, shared, window as appWindow } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   cachePorts,
@@ -110,7 +110,7 @@ import {
   IconButton,
   type IconButtonTheme,
 } from "@/ui/components/icon-button";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
@@ -194,7 +194,7 @@ function portIconButton(
       id={id}
       label={label}
       icon={<svg path={`${ICON}${icon}.svg`} size={iconSizePx} flex_none />}
-      t={theme() as unknown as IconButtonTheme}
+      t={readTheme() as unknown as IconButtonTheme}
       size={buttonSizePx}
       radius={BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX}
       onActivate={onActivate}
@@ -262,7 +262,7 @@ function panelHeaderActions(
           id={BOTTOM_PORTS__CLOSE_BUTTON_ID}
           label={COPY.close}
           icon="×"
-          t={theme() as unknown as IconButtonTheme}
+          t={readTheme() as unknown as IconButtonTheme}
           size={closeButtonSizePx}
           radius={BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX}
           border={$theme.border}

@@ -3,7 +3,7 @@ import {
   PRODUCT_ASSET_PREFIX__ASSETS,
 } from "@/config/definitions/product-assets";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
-import { type Context, type NativeElement } from "gpui-kit";
+import { type Context, type NativeElement, type Color } from "gpui-kit";
 import {
   AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX,
@@ -29,7 +29,6 @@ import { permissionRow } from "@/ui/pages/agent-settings/permission-menu";
 import { badge, monoFont, permissionBadge, type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { logoIcon } from "@/ui/components/logo-icon";
 import { IconButton } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "@/config/definitions/agent-settings-assets";
 import type {
   AgentEditor,
@@ -54,7 +53,7 @@ type EditorLike = AgentEditor;
 type ButtonOptions = {
   height?: number;
   px?: number;
-  color?: unknown;
+  color?: Color;
   primary?: boolean;
   disabled?: boolean;
 };
@@ -66,8 +65,8 @@ type SettingsButton = (
   opts?: ButtonOptions,
 ) => NativeElement;
 
-const note = (color: unknown, text: string): NativeElement => (
-  <div text_size={11} text_color={themeColor(color)}>
+const note = (color: Color, text: string): NativeElement => (
+  <div text_size={11} text_color={color}>
     {text}
   </div>
 );
@@ -83,7 +82,7 @@ const guideLink = (id: string, text: string, row: ViewRow, t: PartsTheme): Nativ
     id={id}
     href={row.homepage ?? ""}
     text_size={11}
-    text_color={themeColor(t.accent)}
+    text_color={t.accent}
     underline
     tooltip={row.homepage ?? ""}
   >
@@ -573,13 +572,9 @@ function argsField(
   );
 }
 
-function previewColor(
-  draft: DraftResult,
-  preview: string,
-  t: PartsTheme,
-): ReturnType<typeof themeColor> {
+function previewColor(draft: DraftResult, preview: string, t: PartsTheme): Color {
   if (preview) return t.muted;
-  return themeColor("error" in draft ? t.blocked : t.dim);
+  return "error" in draft ? t.blocked : t.dim;
 }
 
 function previewText(draft: DraftResult, preview: string): string {

@@ -1,7 +1,7 @@
 import { Button, h_flex, TextView, v_flex } from "gpui-base";
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
-import { theme } from "herdr";
-import { themeColor } from "@/ui/runtime/theme-color";
+
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   DEVTOOLS__BUILDERS_TAB_BUTTON_ID,
   DEVTOOLS__CLOSE_BUTTON_ID,
@@ -19,7 +19,7 @@ import {
   DEVTOOLS__TREE_PAGE_ID_PREFIX,
   DEVTOOLS__TREE_PREVIOUS_ID,
 } from "@/config/definitions/ui-ids/devtools-ids";
-import type { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
+import { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
 
 export type DevtoolsMode = "components" | "builders" | "events" | "console";
 
@@ -152,8 +152,8 @@ const TOOLBAR_HEIGHT_PX = 32;
 export const TREE_ROWS_PER_PAGE = 100;
 
 function palette(): Palette {
-  const tokens = theme();
-  const pick = (key: string, fallback: string): Color => themeColor(tokens[key] ?? fallback);
+  const tokens = readTheme();
+  const pick = (key: string, fallback: Color): Color => (tokens[key] ?? fallback) as Color;
   return {
     background: pick("background", "#1e1e1e"),
     surface: pick("surface", "#252526"),

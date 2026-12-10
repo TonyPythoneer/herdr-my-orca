@@ -28,7 +28,7 @@ import {
   type Task as HostTask,
 } from "gpui-kit";
 import { TextareaState } from "gpui-base";
-import { layout, theme, settings } from "herdr";
+import { layout, settings } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { AGENT } from "@/config/definitions/agent-catalog";
 import {
@@ -138,7 +138,7 @@ import {
   TASKS__TOGGLE_PX_PX,
   TASKS__TOGGLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/task-layout";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 
 type TasksTheme = {
   background: Color;
@@ -281,21 +281,21 @@ function hasTaskAgentLogoIcon(agent: string): agent is keyof typeof TASK_AGENT_L
 }
 
 function tasksTheme(): TasksTheme {
-  const palette = theme();
+  const palette = readTheme();
   return {
-    background: themeColor(palette.background),
-    surface: themeColor(palette.surface),
-    border: themeColor(palette.border),
-    dim: themeColor(palette.dim),
-    muted: themeColor(palette.muted),
-    foreground: themeColor(palette.foreground),
-    hover: themeColor(palette.hover),
-    accent: themeColor(palette.accent),
-    input: themeColor(palette.input),
-    done: themeColor(palette.done),
-    blocked: themeColor(palette.blocked),
-    raised: themeColor(palette.raised),
-    accent_foreground: themeColor(palette.accent_foreground),
+    background: palette.background,
+    surface: palette.surface,
+    border: palette.border,
+    dim: palette.dim,
+    muted: palette.muted,
+    foreground: palette.foreground,
+    hover: palette.hover,
+    accent: palette.accent,
+    input: palette.input,
+    done: palette.done,
+    blocked: palette.blocked,
+    raised: palette.raised,
+    accent_foreground: palette.accent_foreground,
   };
 }
 

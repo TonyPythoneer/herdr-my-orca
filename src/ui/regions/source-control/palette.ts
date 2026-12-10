@@ -1,1 +1,3 @@
-export type Palette = Record<string, string | boolean>;
+import type { ThemeColors } from "@/ui/runtime/theme-color";
+
+export type Palette = ThemeColors;

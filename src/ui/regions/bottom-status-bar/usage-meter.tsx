@@ -6,7 +6,6 @@ import {
 } from "@/config/definitions/product-assets";
 import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "@/config/definitions/status-bar-provider-logo-icons";
 import * as BottomStatusBarUI from "@/config/ui-settings/bottom-status-bar-layout";
-import { themeColor } from "@/ui/runtime/theme-color";
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
 
@@ -41,7 +40,7 @@ export function providerLogoIcon(
         flex_none
         text_color={
           provider === "claude" || provider === "anthropic"
-            ? themeColor(BottomStatusBarUI.PROVIDER_LOGO_ICON__CLAUDE_COLOR)
+            ? BottomStatusBarUI.PROVIDER_LOGO_ICON__CLAUDE_COLOR
             : undefined
         }
       />

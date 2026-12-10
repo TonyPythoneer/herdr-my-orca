@@ -9,7 +9,6 @@ import {
   SOURCE_CONTROL__MODIFIED_COLOR,
   SOURCE_CONTROL__RENAMED_COLOR,
 } from "@/config/ui-settings/source-control-status-colors";
-import { themeColor } from "@/ui/runtime/theme-color";
 import type { Resolution } from "@/models/source-control/change-status";
 import { windowValue } from "@/ui/regions/source-control/dialog-shell";
 import type { Palette } from "@/ui/regions/source-control/palette";
@@ -36,7 +35,7 @@ export function changeStatusColor(statusCode: string, t: Palette): Color {
     case "!":
       return SOURCE_CONTROL__CONFLICT_COLOR;
     default:
-      return themeColor(t.dim);
+      return t.dim;
   }
 }
 export const RESOLUTION: Record<Resolution, [string, string]> = {

@@ -23,7 +23,6 @@ import {
 import type { Palette } from "@/ui/regions/source-control/palette";
 import { copyText, reveal } from "@/apis/system/clipboard";
 import { type OperationTarget } from "@/models/source-control/operation-target";
-import { themeColor } from "@/ui/runtime/theme-color";
 
 import { hostProps, location } from "@/ui/regions/source-control/workspace-location";
 import { getMainChangesView } from "@/ui/regions/source-control/main-changes-view";
@@ -52,7 +51,7 @@ function overlayCloser(overlay: string | undefined): () => void {
 
 function entryPathCaption(t: Palette, path: string): NativeElement {
   return (
-    <div px={8} py={4} text_size={11} text_color={themeColor(t.dim)}>
+    <div px={8} py={4} text_size={11} text_color={t.dim}>
       {path}
     </div>
   );
@@ -71,7 +70,7 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
 }
 
 function menuSeparator(t: Palette, { heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
-  return <div h={heightPx} my={3} mx={4} bg={themeColor(t.border)} />;
+  return <div h={heightPx} my={3} mx={4} bg={t.border} />;
 }
 
 function entryMenuItem(
@@ -96,7 +95,7 @@ function entryMenuItem(
       rounded={6}
       opacity={opacity}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(themeColor(t.hover)) : undefined}
+      hover={enabled ? (x) => x.bg(t.hover) : undefined}
       on_click={
         enabled
           ? (_e, clickCx) => {
@@ -110,7 +109,7 @@ function entryMenuItem(
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`)}
         size={iconSizePx}
         flex_none
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       />
       <div>{item.label}</div>
     </h_flex>
@@ -132,9 +131,9 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
       w_full
       min_h={0}
       p={5}
-      bg={themeColor(t.popover)}
+      bg={t.popover}
       text_size={SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX}
-      text_color={themeColor(t.foreground)}
+      text_color={t.foreground}
     >
       {entryPathCaption(t, entry.path)}
       {item({ id: 0, label: "View", icon: "eye", onActivate: () => viewEntryDiff(target, entry) })}

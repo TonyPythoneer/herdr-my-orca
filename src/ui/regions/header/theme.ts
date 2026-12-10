@@ -1,21 +1,20 @@
-import { theme } from "herdr";
-import { themeColor } from "@/ui/runtime/theme-color";
-import type { HeaderTheme } from "@/ui/regions/header/types";
+import { readTheme } from "@/ui/runtime/theme-color";
+import { HeaderTheme } from "@/ui/regions/header/types";
 
 export function headerTheme(): HeaderTheme {
-  const raw = theme();
+  const raw = readTheme();
   return {
-    surface: themeColor(raw.surface),
-    background: themeColor(raw.background),
-    foreground: themeColor(raw.foreground),
-    muted: themeColor(raw.muted),
-    dim: themeColor(raw.dim),
-    popover: themeColor(raw.popover),
-    border: themeColor(raw.border),
-    solid: themeColor(raw.solid),
-    solid_foreground: themeColor(raw.solid_foreground),
-    input: themeColor(raw.input),
-    raised: themeColor(raw.raised),
-    hover: themeColor(raw.hover),
+    surface: raw.surface,
+    background: raw.background,
+    foreground: raw.foreground,
+    muted: raw.muted,
+    dim: raw.dim,
+    popover: raw.popover,
+    border: raw.border,
+    solid: raw.solid,
+    solid_foreground: raw.solid_foreground,
+    input: raw.input,
+    raised: raw.raised,
+    hover: raw.hover,
   };
 }

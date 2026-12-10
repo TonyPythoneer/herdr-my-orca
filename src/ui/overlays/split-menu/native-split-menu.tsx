@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SPLIT_MENU,
@@ -48,7 +49,7 @@ import {
   type KeyEvent,
   type NativeElement,
 } from "gpui-kit";
-import { panes, closeOverlay, theme, props, pickFolder, type PaneInfo } from "herdr";
+import { panes, closeOverlay, props, pickFolder, type PaneInfo } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 
 type SplitTheme = {
@@ -81,7 +82,7 @@ type Row = Omit<SplitSpec, "direction" | "swap" | "mod"> & {
 };
 
 function destructiveColor(): Color {
-  const t = theme();
+  const t = readTheme();
   return (t.appearance === "dark" ? "#ff6568" : "#e40014") as Color;
 }
 
@@ -396,7 +397,7 @@ export default class SplitMenu {
   }
 
   render() {
-    const t = theme() as unknown as SplitTheme;
+    const t = readTheme() as unknown as SplitTheme;
     const list = this.items();
     if (this.at >= list.length) this.at = Math.max(0, list.length - 1);
     const look = { t, bad: destructiveColor() };

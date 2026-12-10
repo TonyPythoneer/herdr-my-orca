@@ -35,7 +35,6 @@ import {
   closeOverlay,
   setShared,
   shared,
-  theme,
   keys,
   spaces,
   panes,
@@ -46,7 +45,7 @@ import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { copyText } from "@/apis/system/clipboard";
 import { classifyCheckout, type GitKind } from "@/models/source-control/checkout-kind";
 import { closeSideTabs, type CloseSide } from "@/services/tabs/close-sides";
-import type { MenuProps, Row, RowArgs } from "@/services/tabs/context-menu-types";
+import { MenuProps, Row, RowArgs } from "@/services/tabs/context-menu-types";
 import { itemIdentity, section } from "@/ui/overlays/context-menu/context-menu";
 import {
   closeOthersTabIds,
@@ -63,7 +62,7 @@ import {
 import { hoverCardPopup } from "@/ui/overlays/agent-launch-options/hover-card-popup";
 import { items } from "@/ui/overlays/context-menu/context-menu-items";
 
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
   CONTEXT_MENU__FORK_DIALOG_SIZE_PX,
@@ -155,13 +154,13 @@ function menuProps(): MenuProps | undefined {
 }
 
 function menuTheme(): MenuTheme {
-  const raw = theme();
+  const raw = readTheme();
   return {
-    foreground: themeColor(raw.foreground),
-    popover: themeColor(raw.popover),
-    selected: themeColor(raw.selected),
-    muted: themeColor(raw.muted),
-    border: themeColor(raw.border),
+    foreground: raw.foreground,
+    popover: raw.popover,
+    selected: raw.selected,
+    muted: raw.muted,
+    border: raw.border,
   };
 }
 

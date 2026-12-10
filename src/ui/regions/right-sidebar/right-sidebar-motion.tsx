@@ -1,6 +1,6 @@
 import { type Color, type NativeElement } from "gpui-kit";
-import { theme, layout, props, shared } from "herdr";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { layout, props, shared } from "herdr";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/sidebar-animation";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
 
@@ -65,7 +65,7 @@ export function rightSidebarFrame(inner: NativeElement): NativeElement {
         left={0}
         right={0}
         bottom={0}
-        bg={contentOverlayColor(themeColor(theme().surface), contentOverlayAlpha(k))}
+        bg={contentOverlayColor(readTheme().surface, contentOverlayAlpha(k))}
       />
     </div>
   );

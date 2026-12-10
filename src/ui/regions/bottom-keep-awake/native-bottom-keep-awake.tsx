@@ -1,6 +1,6 @@
 import { Button } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, props, setShared, shared } from "herdr";
 import { nextCommand } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
@@ -15,7 +15,7 @@ import {
 import * as UI from "@/config/ui-settings/bottom-keep-awake-layout";
 import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/config/system-settings/keep-awake-policy";
 import { showFooterSegment } from "@/ui/regions/bottom-status-bar/footer-segment-slots";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
@@ -50,21 +50,21 @@ function triggerIcon({
 type KeepAwakeMenuSizes = { menuWidthPx?: number; dividerHeightPx?: number };
 
 function keepAwakeMenu(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   details: string,
   rows: NativeElement[],
   { menuWidthPx = UI.KEEP_AWAKE__MENU_WIDTH_PX, dividerHeightPx = 1 }: KeepAwakeMenuSizes = {},
 ): NativeElement {
-  const muted = themeColor(t.muted);
+  const muted = t.muted;
   return (
     <v_flex
       id={BOTTOM_KEEP_AWAKE__MENU_ID}
       w={menuWidthPx}
       p={UI.KEEP_AWAKE__MENU_PADDING_PX}
-      bg={themeColor(t.popover)}
-      text_color={themeColor(t.foreground)}
+      bg={t.popover}
+      text_color={t.foreground}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={t.border}
       rounded={UI.KEEP_AWAKE__MENU_RADIUS_PX}
       shadow_lg
     >
@@ -85,7 +85,7 @@ function keepAwakeMenu(
         h={dividerHeightPx}
         mx={-UI.KEEP_AWAKE__MENU_PADDING_PX}
         my={UI.KEEP_AWAKE__MENU_PADDING_PX}
-        bg={themeColor(t.border)}
+        bg={t.border}
       />
       <v_flex id={BOTTOM_KEEP_AWAKE__TOGGLE_ID} role="radio_group" accessibility_label={COPY.title}>
         {rows}
@@ -107,7 +107,7 @@ function modeRow(
     dotSizePx = UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX,
   }: ModeRowSizes = {},
 ): NativeElement {
-  const t = theme();
+  const t = readTheme();
   return (
     <h_flex
       id={`${BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX}${mode}`}
@@ -123,8 +123,8 @@ function modeRow(
       accessibility_label={`${label}, ${description}`}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(themeColor(t.hover))}
-      focus={(style) => style.bg(themeColor(t.hover))}
+      hover={(style) => style.bg(t.hover)}
+      focus={(style) => style.bg(t.hover)}
       on_click={() => onChoose(mode)}
       on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space") return;
@@ -134,12 +134,12 @@ function modeRow(
     >
       {checked && (
         <h_flex absolute left={indicatorLeftPx} size={indicatorBoxPx} items_center justify_center>
-          <div size={dotSizePx} rounded_full bg={themeColor(t.foreground)} />
+          <div size={dotSizePx} rounded_full bg={t.foreground} />
         </h_flex>
       )}
       <v_flex>
         <div>{label}</div>
-        <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={themeColor(t.muted)}>
+        <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={t.muted}>
           {description}
         </div>
       </v_flex>
@@ -149,7 +149,7 @@ function modeRow(
 
 export function KeepComputerAwakeDropdownMenu(
   overlay: string,
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   status: KeepAwakeStatus,
   rowForMode: (
     mode: KeepAwakeMode,
@@ -244,7 +244,7 @@ export default class KeepComputerAwakeButton {
       mode: "off",
       active: false,
     }) as KeepAwakeStatus;
-    const t = theme();
+    const t = readTheme();
     const active = status.active;
     const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
     const trigger = Button.new(BOTTOM_KEEP_AWAKE__SEGMENT_ID)
@@ -257,7 +257,7 @@ export default class KeepComputerAwakeButton {
         `${COPY.title}, ${modeLabel(status.mode)} · ${active ? COPY.active : COPY.inactive}`,
       )
       .cursor_pointer()
-      .text_color(themeColor(active ? t.foreground : t.muted))
+      .text_color(active ? t.foreground : t.muted)
       .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
       .when(!expanded, (el) => el.hover(footerControlHover))
       .on_mouse_down("left", (event) => {
@@ -293,7 +293,7 @@ export default class KeepComputerAwakeButton {
     }) as KeepAwakeStatus;
     return KeepComputerAwakeDropdownMenu(
       this.menu!,
-      theme(),
+      readTheme(),
       status,
       (mode, label, description, checked) => this.modeRow(mode, label, description, checked),
     );

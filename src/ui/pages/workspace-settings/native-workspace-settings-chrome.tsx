@@ -42,11 +42,11 @@ import {
   WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/sidebar-animation";
-import type { Color, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { layout, shared, theme } from "herdr";
+import { Color, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { layout, shared } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { IconButton } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   activeFilterCount,
   readOptions,
@@ -91,7 +91,7 @@ export function sidebarFrame(inner: NativeElement): NativeElement {
   const px = find(layout() as NavNode, LEFT_SIDEBAR_ID)?.size?.px as number;
   if (!(open > 0) || !(px > 0) || px >= open - 0.5) return inner;
   const k = px / open;
-  const surface = themeColor(theme().surface);
+  const surface = readTheme().surface;
   const cover = Math.max(0, Math.min(1, 1 - (k - 0.15) / 0.85));
   const alpha = Math.round(cover * 255)
     .toString(16)

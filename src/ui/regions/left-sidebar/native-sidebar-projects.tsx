@@ -26,7 +26,6 @@ import {
   agents,
   hc,
   notify,
-  theme,
   shared,
   setShared,
   watchFolder,
@@ -110,9 +109,9 @@ import {
   BRANCH_PR_LOOKUP_PAGE_SIZE,
   type ReviewCache,
 } from "@/stores/workspace/review-store";
-import type { AgentListOwner } from "@/ui/regions/left-sidebar/agent-list-view";
-import { themeColor } from "@/ui/runtime/theme-color";
-import type {
+import { AgentListOwner } from "@/ui/regions/left-sidebar/agent-list-view";
+import { readTheme } from "@/ui/runtime/theme-color";
+import {
   Review,
   SidebarCardOwner,
   SidebarHeldRow,
@@ -168,22 +167,22 @@ type StatusSnapshot = SidebarStatusSnapshot;
 type ReconnectingStates = Record<string, MachineRuntimeState>;
 
 function readSidebarTheme(): SidebarTheme {
-  const colors = theme();
+  const colors = readTheme();
   return {
-    accent: themeColor(colors.accent),
-    ansi2: themeColor(colors.ansi2),
-    ansi3: themeColor(colors.ansi3),
-    blocked: themeColor(colors.blocked),
-    border: themeColor(colors.border),
-    chrome: themeColor(colors.chrome),
-    dim: themeColor(colors.dim),
-    done: themeColor(colors.done),
-    foreground: themeColor(colors.foreground),
-    hover: themeColor(colors.hover),
-    muted: themeColor(colors.muted),
-    raised: themeColor(colors.raised),
-    ring: themeColor(colors.ring),
-    surface: themeColor(colors.surface),
+    accent: colors.accent,
+    ansi2: colors.ansi2,
+    ansi3: colors.ansi3,
+    blocked: colors.blocked,
+    border: colors.border,
+    chrome: colors.chrome,
+    dim: colors.dim,
+    done: colors.done,
+    foreground: colors.foreground,
+    hover: colors.hover,
+    muted: colors.muted,
+    raised: colors.raised,
+    ring: colors.ring,
+    surface: colors.surface,
   };
 }
 
@@ -203,7 +202,7 @@ function sidebarFrame(inner: Element): NativeElement {
   if (!(open > 0) || !(px! > 0) || px! >= open - 0.5) return inner;
   const k = px! / open;
 
-  const bg = theme().surface;
+  const bg = readTheme().surface;
   const cover = Math.max(0, Math.min(1, 1 - (k - 0.15) / 0.85));
   const alpha = Math.round(cover * 255)
     .toString(16)
@@ -219,7 +218,7 @@ function sidebarFrame(inner: Element): NativeElement {
         left={0}
         right={0}
         bottom={0}
-        bg={themeColor(/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg)}
+        bg={/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg}
       />
     </div>
   );

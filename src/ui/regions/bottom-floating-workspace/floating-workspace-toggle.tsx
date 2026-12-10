@@ -1,5 +1,5 @@
-import type { MouseButtonEvent, NativeElement } from "gpui-kit";
-import { theme } from "herdr";
+import { MouseButtonEvent, NativeElement } from "gpui-kit";
+
 import { PRODUCT_ASSET__PANELS_TOP_LEFT_SVG } from "@/config/definitions/product-assets";
 import {
   FLOATING_WORKSPACE_TOGGLE__BUTTON_ID,
@@ -7,7 +7,7 @@ import {
 } from "@/config/definitions/ui-ids/floating-workspace-toggle-ids";
 import * as UI from "@/config/ui-settings/bottom-floating-workspace-layout";
 import { type HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 
 export const FLOATING_WORKSPACE_TOGGLE_COPY = {
   show: "Show Floating Workspace",
@@ -18,7 +18,7 @@ export const FLOATING_WORKSPACE_TOGGLE_COPY = {
 type AttentionBadgeSizes = { insetPx?: number; badgeSizePx?: number };
 
 function attentionBadge(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   {
     insetPx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX,
     badgeSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX,
@@ -34,7 +34,7 @@ function attentionBadge(
       flex_none
       bg={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_COLOR}
       border={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_RING_PX}
-      border_color={themeColor(t.raised)}
+      border_color={t.raised}
     />
   );
 }
@@ -51,7 +51,7 @@ function floatingWorkspaceButton(
     iconSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ICON_SIZE_PX,
   }: ButtonSizes = {},
 ): NativeElement {
-  const t = theme();
+  const t = readTheme();
   const label = open
     ? FLOATING_WORKSPACE_TOGGLE_COPY.minimize
     : FLOATING_WORKSPACE_TOGGLE_COPY.show;
@@ -66,12 +66,12 @@ function floatingWorkspaceButton(
       justify_center
       rounded={UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX}
       border_1
-      border_color={themeColor(t.border)}
-      bg={themeColor(t.raised)}
-      text_color={themeColor(t.foreground)}
+      border_color={t.border}
+      bg={t.raised}
+      text_color={t.foreground}
       shadow_sm
       cursor_pointer
-      hover={(style) => style.bg(themeColor(t.hover)).text_color(themeColor(t.foreground))}
+      hover={(style) => style.bg(t.hover).text_color(t.foreground)}
       role="button"
       accessibility_label={
         attention ? `${label}${FLOATING_WORKSPACE_TOGGLE_COPY.newActivity}` : label

@@ -7,7 +7,6 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
-import { themeColor } from "@/ui/runtime/theme-color";
 import {
   ICON_BUTTON__HOVER_ENABLED,
   ICON_BUTTON__RADIUS_PX,
@@ -95,10 +94,10 @@ type ResolvedIconButtonOptions = Omit<
 
 export function activeIconButtonStyle(
   button: NativeElement,
-  foreground: string,
-  background: string,
+  foreground: Color,
+  background: Color,
 ): NativeElement {
-  return button.bg(themeColor(foreground)).text_color(themeColor(background));
+  return button.bg(foreground).text_color(background);
 }
 
 export function IconButton({
@@ -192,10 +191,10 @@ function resolveIconButtonOptions(
     t,
     active: false,
     disabled: false,
-    color: themeColor(t.muted),
+    color: t.muted,
     hover: ICON_BUTTON__HOVER_ENABLED,
-    hoverBg: themeColor(t.hover),
-    hoverFg: themeColor(t.foreground),
+    hoverBg: t.hover,
+    hoverFg: t.foreground,
     radius: ICON_BUTTON__RADIUS_PX,
     border: null,
     bg: null,
@@ -245,12 +244,8 @@ function hasBorder(border: Color | null): boolean {
   return border !== null;
 }
 
-function buttonBackground(
-  active: boolean,
-  foreground: string,
-  bg: Color | null,
-): Color | undefined {
-  return active ? themeColor(foreground) : optionalValue(bg);
+function buttonBackground(active: boolean, foreground: Color, bg: Color | null): Color | undefined {
+  return active ? foreground : optionalValue(bg);
 }
 
 function buttonForeground(
@@ -259,8 +254,8 @@ function buttonForeground(
   t: IconButtonTheme,
   color: Color,
 ): Color {
-  if (active) return themeColor(t.background);
-  if (disabled) return themeColor(t.dim);
+  if (active) return t.background;
+  if (disabled) return t.dim;
   return color;
 }
 

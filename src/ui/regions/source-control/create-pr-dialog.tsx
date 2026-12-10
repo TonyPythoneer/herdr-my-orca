@@ -12,7 +12,6 @@ import {
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
 import { DialogButton } from "@/ui/components/dialog-button";
-import { themeColor } from "@/ui/runtime/theme-color";
 import type { PrSnapshot } from "@/services/source-control/create-pr";
 import type { CapturedTarget } from "@/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
@@ -38,7 +37,7 @@ export function createPrDialog(
 ): NativeElement {
   const { title, body, draft } = fields;
   return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
-    <div text_size={11} text_color={themeColor(t.muted)}>
+    <div text_size={11} text_color={t.muted}>
       {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
     </div>,
     prTitleInput(t, title),
@@ -55,8 +54,8 @@ function prInput(state: InputState, t: Palette, heightPx: number): NativeElement
       h={heightPx}
       px={8}
       border_1
-      border_color={themeColor(t.input)}
-      text_color={themeColor(t.foreground)}
+      border_color={t.input}
+      text_color={t.foreground}
     />
   );
 }
@@ -97,10 +96,10 @@ function draftToggle(
       <div
         size={iconSizePx}
         border_1
-        border_color={themeColor(t.border)}
-        bg={themeColor(draft.value ? t.accent : t.popover)}
+        border_color={t.border}
+        bg={draft.value ? t.accent : t.popover}
       />
-      <div text_size={11} text_color={themeColor(t.muted)}>
+      <div text_size={11} text_color={t.muted}>
         Create as draft PR
       </div>
     </h_flex>
@@ -120,24 +119,24 @@ function createPrButtons(
       <DialogButton
         id={SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID}
         label="Cancel"
-        t={{ foreground: themeColor(t.foreground) }}
+        t={{ foreground: t.foreground }}
         h={null}
         px={12}
         py={5}
         rounded={null}
-        color={themeColor(t.muted)}
+        color={t.muted}
         onActivate={() => windowHandle().close_dialog()}
       />
       <DialogButton
         id={SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID}
         label="Create PR"
-        t={{ foreground: themeColor(t.foreground) }}
+        t={{ foreground: t.foreground }}
         h={null}
         px={12}
         py={5}
         rounded={4}
-        bg={themeColor(t.done)}
-        color={themeColor(t.canvas)}
+        bg={t.done}
+        color={t.canvas}
         onActivate={(_e, eventCx) => {
           const text = title.value().trim();
           if (!text) return;

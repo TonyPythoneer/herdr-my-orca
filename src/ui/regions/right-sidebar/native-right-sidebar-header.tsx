@@ -1,3 +1,4 @@
+import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER,
@@ -9,7 +10,7 @@ import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/config/definitions/ui-ids/rig
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/right-sidebar-header-ids";
 import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "@/config/definitions/layout-ids";
 import { type AsyncContext, type Color, type NativeElement } from "gpui-kit";
-import { theme, layout, panes, spaces, focused, type SpaceInfo } from "herdr";
+import { layout, panes, spaces, focused, type SpaceInfo } from "herdr";
 import { run, nextCommand } from "@/apis/native/herdr/core-routing";
 import {
   visibleTools,
@@ -145,7 +146,7 @@ function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): voi
 }
 
 function sidebarViewTrigger(
-  t: Record<string, string>,
+  t: ThemeColors,
   { id, icon, title }: Tool,
   isActive: boolean,
   { heightPx = 24, iconSizePx = 16 }: { heightPx?: number; iconSizePx?: number } = {},
@@ -190,11 +191,7 @@ function sidebarViewTrigger(
   );
 }
 
-function sidebarViewSwitcher(
-  t: Record<string, string>,
-  tools: Tool[],
-  active: string,
-): NativeElement {
+function sidebarViewSwitcher(t: ThemeColors, tools: Tool[], active: string): NativeElement {
   return (
     <div
       id={RIGHT_SIDEBAR__VIEW_SWITCHER_ID}
@@ -234,7 +231,7 @@ export default class RightSidebarHeader {
   }
 
   render(cx: AsyncContext): NativeElement {
-    const t = theme();
+    const t = readTheme();
     const stack = findNode(layout() as LayoutNode, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID);
     const active = viewForLayoutChild(stack?.active) ?? "files";
     const currentLocation = location();

@@ -15,7 +15,6 @@ import {
 import { SPINNER__PERIOD_MS } from "@/config/ui-settings/primitives/ui-settings";
 import { InputState } from "gpui-base";
 import type { Color, NativeElement } from "gpui-kit";
-import { themeColor } from "@/ui/runtime/theme-color";
 import type { ContentSearch } from "@/apis/system/files/search";
 
 type FileTheme = Record<string, Color>;
@@ -52,7 +51,7 @@ export function contentSearchInputRow(
       overflow_hidden
       border_1
       border_color={search.focused ? theme.ring : theme.border}
-      bg={themeColor("#00000000")}
+      bg={"#00000000"}
       hidden={!active}
     >
       <svg
@@ -80,7 +79,7 @@ function searchInputParts(
       min_w={0}
       text_size={12}
       text_color={theme.foreground}
-      bg={themeColor("#00000000")}
+      bg={"#00000000"}
       accessibility_label="Search file contents"
     />,
     ...(search.searching

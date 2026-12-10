@@ -27,7 +27,6 @@ import {
   AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX,
   AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/agent-settings/agent-settings-parts-layout";
-import { themeColor } from "@/ui/runtime/theme-color";
 import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import { PERMISSION_SHORT_LABELS, type StoredPermission } from "@/services/agent/permissions";
 import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
@@ -54,7 +53,7 @@ export function badge(
   options: { color?: Color; bg?: string | null; border?: boolean },
   { heightPx = AGENT_SETTINGS__BADGE_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const color = options!.color ?? themeColor(t.muted);
+  const color = options!.color ?? t.muted;
   const bg = options.bg ?? null;
   return (
     <div
@@ -64,9 +63,9 @@ export function badge(
       flex
       items_center
       rounded={AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX}
-      bg={bg === null ? themeColor(t.muted) : themeColor(bg as Color)}
+      bg={bg === null ? t.muted : (bg as Color)}
       border_1={options.border === true}
-      border_color={options.border === true ? themeColor(t.border) : undefined}
+      border_color={options.border === true ? t.border : undefined}
       text_size={AGENT_SETTINGS__BADGE_TEXT_SIZE_PX}
       font_medium
       text_color={color}
@@ -78,7 +77,7 @@ export function badge(
 
 export function permissionBadge(choice: string, t: PartsTheme): NativeElement {
   return badge(PERMISSION_SHORT_LABELS[choice as StoredPermission] ?? "Custom", t, {
-    color: choice === "full-access" ? themeColor(t.blocked) : themeColor(t.muted),
+    color: choice === "full-access" ? t.blocked : t.muted,
     border: true,
   });
 }
@@ -105,16 +104,16 @@ export function section(
       <div
         text_size={AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={muted ? themeColor(t.muted) : themeColor(t.foreground)}
+        text_color={muted ? t.muted : t.foreground}
       >
         {title}
       </div>
       {badge(String(count), t, {
         border: true,
-        color: muted ? themeColor(t.muted) : themeColor(t.accent),
+        color: muted ? t.muted : t.accent,
       })}
       {note !== undefined && (
-        <div text_size={AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX} text_color={themeColor(t.dim)}>
+        <div text_size={AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX} text_color={t.dim}>
           {note as string}
         </div>
       )}
@@ -128,8 +127,8 @@ export function banner(
   t: PartsTheme,
   options?: { border?: Color | null; bg?: string | null; color?: Color | null; actions?: unknown },
 ): NativeElement {
-  const borderColor = options!.border ?? themeColor(t.blocked);
-  const bgColor = options!.bg === null ? themeColor(t.muted) : themeColor(options!.bg as Color);
+  const borderColor = options!.border ?? t.blocked;
+  const bgColor = options!.bg === null ? t.muted : (options!.bg as Color);
   return (
     <h_flex
       w_full
@@ -144,14 +143,14 @@ export function banner(
       <div
         flex_none
         text_size={AGENT_SETTINGS__BANNER_TEXT_SIZE_PX}
-        text_color={options!.color ?? themeColor(t.blocked)}
+        text_color={options!.color ?? t.blocked}
       >
         !
       </div>
       <v_flex flex_1 min_w={0} gap={AGENT_SETTINGS__BANNER_BODY_GAP_PX}>
         <div
           text_size={AGENT_SETTINGS__BANNER_TEXT_SIZE_PX}
-          text_color={options!.color ?? themeColor(t.blocked)}
+          text_color={options!.color ?? t.blocked}
         >
           {text}
         </div>
@@ -168,10 +167,10 @@ export function empty(text: string, t: PartsTheme): NativeElement {
       p={AGENT_SETTINGS__EMPTY_STATE_PADDING_PX}
       rounded={AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={t.border}
       border_dashed
       text_size={AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX}
-      text_color={themeColor(t.muted)}
+      text_color={t.muted}
     >
       {text}
     </div>
@@ -189,11 +188,11 @@ export function group(title: string, note: string, t: PartsTheme): NativeElement
       <div
         text_size={AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={themeColor(t.foreground)}
+        text_color={t.foreground}
       >
         {title}
       </div>
-      <div text_size={AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX} text_color={themeColor(t.dim)}>
+      <div text_size={AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX} text_color={t.dim}>
         {note}
       </div>
     </v_flex>

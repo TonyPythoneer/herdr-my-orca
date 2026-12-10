@@ -3,7 +3,6 @@ import {
   REPOSITORY_LOGO_ICON__BADGE_COLOR,
   REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX,
 } from "@/config/ui-settings/repository-logo-icon-style";
-import { themeColor } from "@/ui/runtime/theme-color";
 import { tint } from "@/models/project";
 import { avatarFile } from "@/services/workspace/project-avatar";
 import type { NativeElement } from "gpui-kit";
@@ -25,8 +24,8 @@ function logoElement(
         flex
         items_center
         justify_center
-        bg={themeColor(`${tint(repositoryName, false)}54`)}
-        text_color={themeColor(tint(repositoryName, true))}
+        bg={`${tint(repositoryName, false)}54`}
+        text_color={tint(repositoryName, true)}
         text_size={10}
         font_semibold
       >

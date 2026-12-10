@@ -28,7 +28,6 @@ import {
   closeOverlay,
   spaces,
   terminals,
-  theme,
   type OverlaySpec,
   type PaneInfo,
 } from "herdr";
@@ -48,7 +47,7 @@ import { closePaneOrTab, focusPane, splitPane } from "@/apis/native/herdr/pane-a
 import { focusLiveAgent } from "@/services/agent/live-agent-discovery";
 import { agentGroupCard, agentGroupChip } from "@/ui/regions/pane-header/agent-group-card";
 import { ASSET_DIR, type StatusPalette } from "@/ui/regions/pane-header/status";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
   PANE_HEADER__ACTION_BUTTON_RADIUS_PX,
@@ -145,19 +144,19 @@ type PaneTheme = StatusPalette & {
 type IconStyle = { id: string; size: Length; radius: AbsoluteLength; icon: Length };
 const paneProps = (): PaneProps => props() ?? {};
 const themeColors = (): PaneTheme => {
-  const t = theme();
+  const t = readTheme();
   return {
-    blocked: themeColor(t.blocked),
-    working: themeColor(t.working),
-    done: themeColor(t.done),
-    idle: themeColor(t.idle),
-    surface: themeColor(t.surface),
-    background: themeColor(t.background),
-    foreground: themeColor(t.foreground),
-    border: themeColor(t.border),
-    hover: themeColor(t.hover),
-    dim: themeColor(t.dim),
-    muted: themeColor(t.muted),
+    blocked: t.blocked,
+    working: t.working,
+    done: t.done,
+    idle: t.idle,
+    surface: t.surface,
+    background: t.background,
+    foreground: t.foreground,
+    border: t.border,
+    hover: t.hover,
+    dim: t.dim,
+    muted: t.muted,
   };
 };
 

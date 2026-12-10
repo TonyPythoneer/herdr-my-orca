@@ -7,7 +7,7 @@ import {
   type NativeElement,
   type Task,
 } from "gpui-kit";
-import { exec, focused, panes, props, settings, shared, theme } from "herdr";
+import { exec, focused, panes, props, settings, shared } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { DIFF__CLOSE_BUTTON_ID } from "@/config/definitions/ui-ids/diff-ids";
 import { diffRows, DIFF_ROW_KIND, type DiffRow } from "@/models/source-control/diff-rows";
@@ -20,7 +20,7 @@ import {
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/config/system-settings/diff-viewer";
 import { diffBody, type DiffBodyTheme } from "@/ui/pages/diff/diff-body";
 import { IconButton } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { loadDiff, SECTION, UNTRACKED_STATUS, type DiffTarget } from "@/apis/system/git/diff-data";
 
 const MOD = MOD__DIFF_ID;
@@ -49,18 +49,18 @@ export type DiffTheme = DiffBodyTheme & {
 
 const isPresent = (value: unknown): value is DiffTarget => value !== undefined && value !== null;
 
-function diffTheme(source: Record<string, string>): DiffTheme {
+function diffTheme(source: ThemeColors): DiffTheme {
   return {
-    background: themeColor(source.background),
-    foreground: themeColor(source.foreground),
-    raised: themeColor(source.raised),
-    selected: themeColor(source.selected),
-    border: themeColor(source.border),
-    muted: themeColor(source.muted),
-    dim: themeColor(source.dim),
-    hover: themeColor(source.hover),
-    ansi1: themeColor(source.ansi1),
-    ansi2: themeColor(source.ansi2),
+    background: source.background,
+    foreground: source.foreground,
+    raised: source.raised,
+    selected: source.selected,
+    border: source.border,
+    muted: source.muted,
+    dim: source.dim,
+    hover: source.hover,
+    ansi1: source.ansi1,
+    ansi2: source.ansi2,
   };
 }
 
@@ -237,7 +237,7 @@ export default class Diff {
   }
 
   render(_cx: Context): NativeElement {
-    const t = diffTheme(theme()),
+    const t = diffTheme(readTheme()),
       target = this.target;
     if (!target) return this.empty(t);
     return (

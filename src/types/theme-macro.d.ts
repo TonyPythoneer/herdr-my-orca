@@ -43,6 +43,7 @@ type ThemeToken =
 
 declare global {
   const $theme: Readonly<Record<ThemeToken, Color>>;
+  type ThemeColorTokens = Readonly<Record<ThemeToken, Color>>;
 }
 
 export {};

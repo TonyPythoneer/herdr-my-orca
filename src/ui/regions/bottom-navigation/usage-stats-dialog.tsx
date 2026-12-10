@@ -1,5 +1,5 @@
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { props, setShared, shared, theme } from "herdr";
+import { props, setShared, shared } from "herdr";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
@@ -63,7 +63,7 @@ import {
   type UsageAgent,
 } from "@/ui/regions/bottom-navigation/usage-stats-refresh";
 import { sharedEnabledAgents } from "@/stores/agent/switches";
-import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import { readTheme as readHostTheme, fadeColor } from "@/ui/runtime/theme-color";
 import { IconButton } from "@/ui/components/icon-button";
 import { logoIcon } from "@/ui/components/logo-icon";
 import { usageChart, type ChartTheme } from "@/ui/regions/bottom-navigation/usage-stats-chart";
@@ -433,11 +433,11 @@ export class StatsDialog {
   }
 }
 
-const readTheme = (): StatsTheme => theme() as StatsTheme;
+const readTheme = (): StatsTheme => readHostTheme() as StatsTheme;
 
 function providerColor(agent: string, t: StatsTheme): Color {
   const value = USAGE_STATS__PROVIDER_COLORS[agent] ?? "muted";
-  return value.startsWith("#") ? (value as Color) : themeColor((t as Record<string, Color>)[value]);
+  return value.startsWith("#") ? (value as Color) : (t as Record<string, Color>)[value];
 }
 
 function agentIcon(agent: UsageAgent | undefined, key: string, t: StatsTheme): NativeElement {
@@ -595,7 +595,7 @@ function typesSection(
   ).map(([label, value], i) => ({
     label,
     value,
-    color: fadeColor(themeColor(t.foreground), USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
+    color: fadeColor(t.foreground, USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
   }));
 
   const shown = parts.filter((part) => part.value > 0);

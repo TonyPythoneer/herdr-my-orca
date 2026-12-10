@@ -1,6 +1,5 @@
 import type { AbsoluteLength, ClickEvent, Color, Context, Length, NativeElement } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
-import { themeColor } from "@/ui/runtime/theme-color";
 import {
   DIALOG_BUTTON__DISABLED_OPACITY,
   DIALOG_BUTTON__HEIGHT_PX,
@@ -112,7 +111,7 @@ function resolveDialogButtonOptions(
     size: options.size ?? DIALOG_BUTTON__TEXT_SIZE_PX,
     medium: options.medium ?? false,
     bg: nullable(options.bg),
-    color: options.color ?? themeColor(options.t.foreground),
+    color: options.color ?? options.t.foreground,
     border: nullable(options.border),
     hoverBg: nullable(options.hoverBg),
     hoverFg: nullable(options.hoverFg),

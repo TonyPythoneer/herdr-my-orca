@@ -1,6 +1,6 @@
 import { Button as ButtonBuilder, InputState } from "gpui-base";
-import { svg, type Context, type NativeElement } from "gpui-kit";
-import { closeOverlay, spaces, theme } from "herdr";
+import { svg, type Context, type NativeElement, type Color } from "gpui-kit";
+import { closeOverlay, spaces } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   PRODUCT_ASSET__CLOSE_HEADER_SVG,
@@ -23,7 +23,7 @@ import {
   type WorkspaceReviewGroup,
   type WorkspaceSpaceSnapshot,
 } from "@/stores/workspace/workspace-space";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { destructiveColor } from "@/ui/regions/bottom-resource-manager/resource-manager-actions-menu";
 import { formatSpaceSize } from "@/ui/regions/bottom-resource-manager/workspace-space-row";
 
@@ -42,7 +42,7 @@ type Step =
   | { kind: "run"; result: string | null };
 
 function dialogHeader(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   title: string,
   refreshButton: NativeElement | false,
   closeButton: NativeElement,
@@ -56,7 +56,7 @@ function dialogHeader(
       items_center
       flex_none
       border_b={1}
-      border_color={themeColor(t.border)}
+      border_color={t.border}
     >
       <div flex_1 font_semibold>
         {title}
@@ -68,7 +68,7 @@ function dialogHeader(
 }
 
 function emptyList(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   message: string,
   { heightPx = 192 }: { heightPx?: number } = {},
 ): NativeElement {
@@ -80,7 +80,7 @@ function emptyList(
       justify_center
       rounded={10}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={t.border}
     >
       {message}
     </div>
@@ -88,7 +88,7 @@ function emptyList(
 }
 
 function footerBar(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   selectedCount: number,
   deleteButton: NativeElement,
   { heightPx = 60 }: { heightPx?: number } = {},
@@ -102,9 +102,9 @@ function footerBar(
       justify_between
       flex_none
       border_t={1}
-      border_color={themeColor(t.border)}
+      border_color={t.border}
     >
-      <div text_color={themeColor(t.muted)}>{`${selectedCount} selected`}</div>
+      <div text_color={t.muted}>{`${selectedCount} selected`}</div>
       {deleteButton}
     </h_flex>
   );
@@ -113,7 +113,7 @@ function footerBar(
 type SearchRowSizes = { maxWidthPx?: number; heightPx?: number; iconSizePx?: number };
 
 function searchRow(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   searchInput: NativeElement,
   filtersButton: NativeElement,
   { maxWidthPx = 448, heightPx = 32, iconSizePx = 14 }: SearchRowSizes = {},
@@ -128,14 +128,10 @@ function searchRow(
       items_center
       rounded={8}
       border_1
-      border_color={themeColor(t.border)}
-      bg={themeColor(t.background)}
+      border_color={t.border}
+      bg={t.background}
     >
-      <svg
-        path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG}
-        size={iconSizePx}
-        text_color={themeColor(t.muted)}
-      />
+      <svg path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG} size={iconSizePx} text_color={t.muted} />
       {searchInput}
       {filtersButton}
     </h_flex>
@@ -144,7 +140,7 @@ function searchRow(
 
 function selectAllBar(
   label: string,
-  borderColor: ReturnType<typeof themeColor>,
+  borderColor: Color,
   checkbox: NativeElement,
   { heightPx = 40 }: { heightPx?: number } = {},
 ): NativeElement {
@@ -246,13 +242,13 @@ export class WorkspaceCleanupDialog {
   }
 
   private button(id: string, label: string, activate: (cx: Context) => void) {
-    const t = theme();
+    const t = readTheme();
     return ButtonBuilder.new(id)
       .role("button")
       .tab_index(0)
       .accessibility_label(label)
       .rounded(6)
-      .hover((style) => style.bg(themeColor(t.hover)))
+      .hover((style) => style.bg(t.hover))
       .on_click((_event, cx) => {
         activate(cx);
         cx.notify();
@@ -285,7 +281,7 @@ export class WorkspaceCleanupDialog {
   }
 
   render(): NativeElement {
-    const t = theme();
+    const t = readTheme();
     const snapshot = workspaceSpaceScan.snapshot;
     const reviewing = this.step.kind === "review";
     return (
@@ -297,8 +293,8 @@ export class WorkspaceCleanupDialog {
         min_h={0}
         overflow_hidden
         text_size={14}
-        bg={themeColor(t.popover)}
-        text_color={themeColor(t.foreground)}
+        bg={t.popover}
+        text_color={t.foreground}
         on_mouse_down_out={() => this.close()}
         on_key_down={(event, cx) => {
           if (event.key !== "escape") return;
@@ -378,7 +374,7 @@ export class WorkspaceCleanupDialog {
 
   private reviewError(error: string | null): NativeElement {
     return (
-      <div role="alert" px={16} py={8} text_color={themeColor(theme().blocked)}>
+      <div role="alert" px={16} py={8} text_color={readTheme().blocked}>
         {error ?? ""}
       </div>
     );
@@ -388,7 +384,7 @@ export class WorkspaceCleanupDialog {
     rows: SpaceMeasurement[],
     state: WorkspaceSpaceSnapshot["state"],
   ): NativeElement {
-    const t = theme();
+    const t = readTheme();
     return (
       <v_flex
         id={ids.WORKSPACE_SPACE__REVIEW_LIST_ID}
@@ -407,7 +403,7 @@ export class WorkspaceCleanupDialog {
     selected: SpaceMeasurement[],
     state: WorkspaceSpaceSnapshot["state"],
   ): NativeElement {
-    const t = theme();
+    const t = readTheme();
     return footerBar(
       t,
       selected.length,
@@ -422,7 +418,7 @@ export class WorkspaceCleanupDialog {
   }
 
   private groupCards(groups: ReadonlyMap<WorkspaceReviewGroup, SpaceMeasurement[]>): NativeElement {
-    const t = theme();
+    const t = readTheme();
     return (
       <h_flex
         role="tab_list"
@@ -431,7 +427,7 @@ export class WorkspaceCleanupDialog {
         py={12}
         gap={8}
         border_b={1}
-        border_color={themeColor(t.border)}
+        border_color={t.border}
       >
         {WORKSPACE_REVIEW_GROUPS.map((group) => this.groupCard(group, groups.get(group) ?? [], t))}
       </h_flex>
@@ -441,7 +437,7 @@ export class WorkspaceCleanupDialog {
   private groupCard(
     group: WorkspaceReviewGroup,
     rows: SpaceMeasurement[],
-    t: ReturnType<typeof theme>,
+    t: ReturnType<typeof readTheme>,
   ): NativeElement {
     const selectedCount = rows.filter((row) => this.selected.has(workspaceIdentity(row))).length;
     const active = this.group === group;
@@ -461,7 +457,7 @@ export class WorkspaceCleanupDialog {
       .px(12)
       .rounded(10)
       .border(active ? 2 : 1)
-      .border_color(themeColor(active ? accent : t.border))
+      .border_color(active ? accent : t.border)
       .on_key_down((event, cx) => this.moveGroupFocus(event.key, cx))
       .child(this.groupCardContent(group, rows.length, selectedCount, accent));
   }
@@ -495,18 +491,18 @@ export class WorkspaceCleanupDialog {
     group: WorkspaceReviewGroup,
     total: number,
     selected: number,
-    accent: string,
+    accent: Color,
   ): NativeElement {
     return (
       <v_flex w_full min_w={0}>
         <h_flex justify_between gap={4}>
-          <div min_w={0} truncate text_color={themeColor(accent)}>
+          <div min_w={0} truncate text_color={accent}>
             {GROUP_LABELS[group]}
           </div>
           <div font_semibold>{String(total)}</div>
         </h_flex>
         {selected > 0 && (
-          <div text_size={11} text_color={themeColor(theme().muted)}>
+          <div text_size={11} text_color={readTheme().muted}>
             {`${selected} selected`}
           </div>
         )}
@@ -515,10 +511,10 @@ export class WorkspaceCleanupDialog {
   }
 
   private toolbar(): NativeElement {
-    const t = theme();
+    const t = readTheme();
     const order = { activity: "name", name: "size", size: "activity" } as const;
     return (
-      <v_flex border_b={1} border_color={themeColor(t.border)} px={16} py={10} gap={6}>
+      <v_flex border_b={1} border_color={t.border} px={16} py={10} gap={6}>
         {searchRow(
           t,
           this.search ? (
@@ -591,7 +587,7 @@ export class WorkspaceCleanupDialog {
     const label = selected ? `${selected} of ${rows.length} selected` : `Select all ${rows.length}`;
     return selectAllBar(
       label,
-      themeColor(theme().border),
+      readTheme().border,
       <Checkbox
         id={ids.WORKSPACE_SPACE__REVIEW_SELECT_ALL_ID}
         role="check_box"
@@ -613,7 +609,7 @@ export class WorkspaceCleanupDialog {
   }
 
   private row(row: SpaceMeasurement): NativeElement {
-    const t = theme();
+    const t = readTheme();
     const id = workspaceIdentity(row);
     const open = this.expanded.has(id);
     const group = workspaceReviewGroup(row);
@@ -621,7 +617,7 @@ export class WorkspaceCleanupDialog {
       (space) => space.folder === row.path && space.machine === row.on,
     );
     return (
-      <v_flex border_b={1} border_color={themeColor(t.border)}>
+      <v_flex border_b={1} border_color={t.border}>
         {this.rowHeader(row, id, group, open, t)}
         {open && this.rowDetails(row, id, location, t.muted)}
       </v_flex>
@@ -633,13 +629,13 @@ export class WorkspaceCleanupDialog {
     id: string,
     group: WorkspaceReviewGroup,
     open: boolean,
-    t: ReturnType<typeof theme>,
+    t: ReturnType<typeof readTheme>,
   ): NativeElement {
     return rowHeaderBar(
       group !== "cannot-delete" && this.rowSelection(row, id),
       this.rowName(row, id, open, t.muted),
       row.sizeBytes !== null && (
-        <div text_color={themeColor(t.muted)}>{formatSpaceSize(row.sizeBytes ?? 0)}</div>
+        <div text_color={t.muted}>{formatSpaceSize(row.sizeBytes ?? 0)}</div>
       ),
       group !== "cannot-delete" && this.rowDelete(row, id),
     );
@@ -661,7 +657,7 @@ export class WorkspaceCleanupDialog {
     );
   }
 
-  private rowName(row: SpaceMeasurement, id: string, open: boolean, muted: string): NativeElement {
+  private rowName(row: SpaceMeasurement, id: string, open: boolean, muted: Color): NativeElement {
     const metadata = [row.repo.name, row.branch, row.on].filter(Boolean).join(" · ");
     return this.button(
       `${ids.WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX}${id}`,
@@ -679,7 +675,7 @@ export class WorkspaceCleanupDialog {
           <div truncate font_medium>
             {row.name}
           </div>
-          <div truncate text_size={12} text_color={themeColor(muted)}>
+          <div truncate text_size={12} text_color={muted}>
             {metadata}
           </div>
         </v_flex>,
@@ -702,13 +698,13 @@ export class WorkspaceCleanupDialog {
     row: SpaceMeasurement,
     id: string,
     location: ReturnType<typeof spaces>[number] | undefined,
-    muted: string,
+    muted: Color,
   ): NativeElement {
     return (
       <v_flex px={16} pb={10} gap={4} text_size={12}>
         <div>{row.path}</div>
         {this.evidence(row).map((line) => (
-          <div text_color={themeColor(muted)}>{line}</div>
+          <div text_color={muted}>{line}</div>
         ))}
         {Boolean(location) &&
           this.button(

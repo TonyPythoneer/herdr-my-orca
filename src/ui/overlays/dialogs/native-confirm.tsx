@@ -7,10 +7,10 @@ import {
   type FocusHandle,
   type KeyEvent,
 } from "gpui-kit";
-import { props, closeOverlay, theme, setShared } from "herdr";
+import { props, closeOverlay, setShared } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { DialogButton } from "@/ui/components/dialog-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/config/definitions/ui-ids/confirm-dialog-ids";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
@@ -62,16 +62,16 @@ const dismiss = (): void => {
 };
 
 function readTheme(): ConfirmTheme {
-  const t = theme();
+  const t = readHostTheme();
   return {
-    input: themeColor(t.input),
-    raised: themeColor(t.raised),
-    foreground: themeColor(t.foreground),
-    solid: themeColor(t.solid),
-    solid_foreground: themeColor(t.solid_foreground),
-    popover: themeColor(t.popover),
-    dim: themeColor(t.dim),
-    muted: themeColor(t.muted),
+    input: t.input,
+    raised: t.raised,
+    foreground: t.foreground,
+    solid: t.solid,
+    solid_foreground: t.solid_foreground,
+    popover: t.popover,
+    dim: t.dim,
+    muted: t.muted,
   };
 }
 
