@@ -74,10 +74,10 @@ import {
 import { providerIcon } from "@/ui/overlays/agent-launch-options/provider-list";
 import { renderMenuItem } from "@/ui/components/dropdown-menu";
 import {
-  SelectList,
-  SelectTrigger,
+  OSelectMenuList,
+  OSelectMenuTrigger,
   selectionScrollArea,
-  type SelectTriggerProps,
+  type SelectMenuTriggerProps,
 } from "@/ui/components/select-menu";
 import { LIST_ITEM } from "@/ui/components/list-viewport";
 import { selectionMark } from "@/ui/components/selection-ui";
@@ -427,8 +427,8 @@ export const agentConfigViewParts = {
     return selectionScrollArea(id, rows, fixedHeight);
   },
 
-  selectTrigger(options: SelectTriggerProps): Element {
-    return SelectTrigger(options);
+  selectTrigger(options: SelectMenuTriggerProps): Element {
+    return OSelectMenuTrigger(options);
   },
 
   selectTriggerId(id: string): string {
@@ -451,7 +451,7 @@ export const agentConfigViewParts = {
     onPick: (name: string, cx: Context) => void,
     t: ThemeTokens,
   ): Element {
-    return SelectList({ listId, options, current: current as string, onPick });
+    return OSelectMenuList({ listId, options, current: current as string, onPick });
   },
 
   renderOptionField(id: string, t: ThemeTokens): Element | null {
@@ -476,10 +476,10 @@ export const agentConfigViewParts = {
       });
     }
     if (option.type === "toggle") return this.booleanOptionToggle(id, option, t);
-    return this.optionSelectTrigger(id, option, t);
+    return this.optionMenuTrigger(id, option, t);
   },
 
-  optionSelectTrigger(id: string, option: OptionSpec, t: ThemeTokens): Element {
+  optionMenuTrigger(id: string, option: OptionSpec, t: ThemeTokens): Element {
     const styles = option.source === "claudeOutputStyles";
     return this.selectTrigger({
       id: this.selectTriggerId(id),

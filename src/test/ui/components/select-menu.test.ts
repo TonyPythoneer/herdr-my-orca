@@ -5,7 +5,7 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { OSelectMenu, SelectTrigger, selectionScrollArea } from "@/ui/components/select-menu";
+import { OSelectMenu, OSelectMenuTrigger, selectionScrollArea } from "@/ui/components/select-menu";
 import { renderMenuItem } from "@/ui/components/dropdown-menu";
 
 const theme = {
@@ -168,7 +168,7 @@ describe("OSelectMenu", () => {
   });
 
   it("uses open-state border colors and keeps disabled triggers inert", () => {
-    const trigger = SelectTrigger({
+    const trigger = OSelectMenuTrigger({
       id: "model-select",
       label: "Model",
       value: "Alpha",
@@ -176,7 +176,7 @@ describe("OSelectMenu", () => {
       onToggle: () => undefined,
     });
     const selectedValue = div().id("selected-value");
-    const disabled = SelectTrigger({
+    const disabled = OSelectMenuTrigger({
       id: "model-select-disabled",
       label: "Model",
       value: "Alpha",

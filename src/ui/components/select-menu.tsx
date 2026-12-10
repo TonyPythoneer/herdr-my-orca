@@ -12,7 +12,7 @@ import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
 import { selectTriggerStyles, type MenuTriggerSlot } from "@/ui/components/dropdown-menu.styles";
 import { renderMenuItem, type MenuItem, type MenuSlots } from "@/ui/components/dropdown-menu";
 
-export type SelectTriggerProps = {
+export type SelectMenuTriggerProps = {
   id: string;
   label: string;
   value: string;
@@ -25,12 +25,12 @@ export type SelectTriggerProps = {
   ui?: Partial<Record<MenuTriggerSlot, Style>>;
 };
 
-export type SelectListItem<T = string> = MenuItem & { value: T };
+export type SelectMenuItem<T = string> = MenuItem & { value: T };
 
 export type OSelectMenuProps<T = string> = {
   id: string;
   label: string;
-  items: SelectListItem<T>[];
+  items: SelectMenuItem<T>[];
   value: T;
   onUpdateValue: (value: T, cx: Context) => void;
   size?: "sm" | "md";
@@ -43,7 +43,7 @@ export type OSelectMenuProps<T = string> = {
   disabled?: boolean;
   triggerHeightPx?: number;
   fixedHeight?: boolean;
-  slots?: MenuSlots<SelectListItem<T>>;
+  slots?: MenuSlots<SelectMenuItem<T>>;
   ui?: Partial<Record<MenuTriggerSlot, Style>>;
 };
 
@@ -55,7 +55,7 @@ function token(key: string): Color {
   return themeValues()[key] as Color;
 }
 
-export function SelectTrigger(props: SelectTriggerProps): NativeElement {
+export function OSelectMenuTrigger(props: SelectMenuTriggerProps): NativeElement {
   const disabled = props.disabled ?? false;
   const resolved = resolveStyles(
     selectTriggerStyles,
@@ -141,10 +141,10 @@ export function selectionScrollArea(id: string, rows: Element[], fixedHeight = f
 }
 
 function renderSelectOptions<T>(
-  items: SelectListItem<T>[],
+  items: SelectMenuItem<T>[],
   value: T,
-  slots: MenuSlots<SelectListItem<T>> | undefined,
-  onPick: (item: SelectListItem<T>, event: ClickEvent, cx: Context) => void,
+  slots: MenuSlots<SelectMenuItem<T>> | undefined,
+  onPick: (item: SelectMenuItem<T>, event: ClickEvent, cx: Context) => void,
 ): NativeElement[] {
   return items.map((item, index) => {
     const active = item.value === value;
@@ -170,7 +170,7 @@ export function OSelectMenu<T>(props: OSelectMenuProps<T>): NativeElement {
   const list = selectionScrollArea(listId, rows as Element[], props.fixedHeight ?? false);
   if (props.triggerId === undefined && props.open === undefined && !props.onToggle)
     return list as NativeElement;
-  const trigger = SelectTrigger({
+  const trigger = OSelectMenuTrigger({
     id: props.triggerId ?? props.id,
     label: props.label,
     value: String(props.value ?? ""),
@@ -190,13 +190,13 @@ export function OSelectMenu<T>(props: OSelectMenuProps<T>): NativeElement {
   );
 }
 
-export function SelectList<T = string>(props: {
+export function OSelectMenuList<T = string>(props: {
   listId: string;
-  options: SelectListItem<T>[];
+  options: SelectMenuItem<T>[];
   current: T;
   onPick: (value: T, cx: Context) => void;
   fixedHeight?: boolean;
-  slots?: MenuSlots<SelectListItem<T>>;
+  slots?: MenuSlots<SelectMenuItem<T>>;
 }): NativeElement {
   return OSelectMenu({
     id: props.listId,

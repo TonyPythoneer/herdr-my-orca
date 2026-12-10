@@ -989,7 +989,7 @@ it("validates style names and cancels naming from the selector and the Escape ke
 
   const theme = themeFixture();
   const clickFrom = harness.runtime.handlers.length;
-  menu.optionSelectTrigger("outputStyle", menu.spec.options.outputStyle, theme);
+  menu.optionMenuTrigger("outputStyle", menu.spec.options.outputStyle, theme);
   const toggle = harness.runtime.handlers
     .slice(clickFrom)
     .find(
@@ -1315,7 +1315,7 @@ it("uses Agent Settings scoped IDs for its option selectors", () => {
   handlerNamed(harness, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "effort");
   harness.runtime.handlers.length = 0;
-  harness.menu.optionSelectTrigger(
+  harness.menu.optionMenuTrigger(
     "outputStyle",
     harness.menu.spec.options.outputStyle,
     themeFixture(),

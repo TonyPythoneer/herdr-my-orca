@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
-import type { SelectTriggerProps } from "@/ui/components/select-menu";
+import type { SelectMenuTriggerProps } from "@/ui/components/select-menu";
 import { SPECS } from "@/config/definitions/agent-launch-specs";
 
 const CLAUDE_DEFAULT_PROMPT = [
@@ -167,7 +167,7 @@ it("names the agent, the position and the foreign option when a reference is not
 });
 
 it("rejects a wrong select callback and a wrong select slot and accepts the declared types", () => {
-  type SelectProps = SelectTriggerProps;
+  type SelectProps = SelectMenuTriggerProps;
   // @ts-expect-error onToggle receives a Context, not a string
   const wrongCallback: SelectProps["onToggle"] = (cx: string) => void cx;
   const declaredCallback: SelectProps["onToggle"] = (cx: Context) => void cx;
