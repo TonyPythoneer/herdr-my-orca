@@ -93,11 +93,9 @@ import { Palette } from "@/ui/regions/source-control/palette";
 import { hostProps, key, location } from "@/ui/regions/source-control/workspace-location";
 
 function DiscardCancelButton({
-  t,
   labelSizePx = 11,
   buttonHeightPx = SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
 }: {
-  t: Palette;
   labelSizePx?: number;
   buttonHeightPx?: number;
 }) {
@@ -108,9 +106,9 @@ function DiscardCancelButton({
       label="Cancel"
       boxHeightPx={buttonHeightPx}
       boxFontSizePx={labelSizePx}
-      boxColor={t.muted}
-      boxBorderColor={t.border}
-      boxHoverBackground={t.hover}
+      boxColor={$theme.muted}
+      boxBorderColor={$theme.border}
+      boxHoverBackground={$theme.hover}
       onClick={() => {
         windowHandle().close_dialog();
       }}
@@ -466,11 +464,10 @@ export default class Changes {
   }
 
   forcePushDialog(captured: CapturedTarget, target: ForcePushTarget): () => NativeElement {
-    const t = readTheme();
     const destination = displayPushDestination(target.destination);
     return () =>
-      dialogShell(t, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?", [
-        <div text_size={12} text_color={t.muted}>
+      dialogShell(SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?", [
+        <div text_size={12} text_color={$theme.muted}>
           {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
         </div>,
         <h_flex justify_end gap={8}>
@@ -479,8 +476,8 @@ export default class Changes {
             id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
             label="Cancel"
             boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            boxBorderColor={t.border}
-            boxColor={t.muted}
+            boxBorderColor={$theme.border}
+            boxColor={$theme.muted}
             onClick={() => windowHandle().close_dialog()}
           />
           <OButton
@@ -488,8 +485,8 @@ export default class Changes {
             id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
             label="Force Push"
             boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            boxBackground={t.blocked}
-            boxColor={t.canvas}
+            boxBackground={$theme.blocked}
+            boxColor={$theme.canvas}
             onClick={(_e, eventCx) => {
               windowHandle().close_dialog();
               this.confirmForcePush(captured, target, eventCx);
@@ -572,8 +569,7 @@ export default class Changes {
     const form = createPrFields(this.message.trim() || snapshot.branch, (fields, cx) =>
       this.submitCreatePr(target, snapshot, fields, cx),
     );
-    const t = readTheme();
-    windowHandle().open_dialog(() => createPrDialog(this, t, target, snapshot, form));
+    windowHandle().open_dialog(() => createPrDialog(this, target, snapshot, form));
   }
 
   submitCreatePr(
@@ -785,20 +781,20 @@ export default class Changes {
     const command = discardFileCommands(f.path, deleting);
     this.prepareDiscard(target, [f.path], cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name), [
-          <div text_size={12} text_color={t.muted}>
+        dialogShell(SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name), [
+          <div text_size={12} text_color={$theme.muted}>
             {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
           </div>,
           <h_flex justify_end gap={8}>
-            <DiscardCancelButton t={t} />
+            <DiscardCancelButton />
             <OButton
               shape="dialog"
               id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
               label={copy.label}
               boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
               boxFontSizePx={11}
-              boxBackground={deleting ? t.blocked : t.done}
-              boxColor={t.canvas}
+              boxBackground={deleting ? $theme.blocked : $theme.done}
+              boxColor={$theme.canvas}
               onClick={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
@@ -820,13 +816,13 @@ export default class Changes {
     const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
     this.prepareDiscard(target, paths, cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?", [
+        dialogShell(SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?", [
           <div
             id={SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID}
             max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
             overflow_y_scrollbar
             text_size={12}
-            text_color={t.muted}
+            text_color={$theme.muted}
           >
             {(area === "staged"
               ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
@@ -834,15 +830,15 @@ export default class Changes {
               `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`}
           </div>,
           <h_flex justify_end gap={8}>
-            <DiscardCancelButton t={t} />
+            <DiscardCancelButton />
             <OButton
               shape="dialog"
               id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
               label="Discard all"
               boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
               boxFontSizePx={11}
-              boxBackground={t.blocked}
-              boxColor={t.canvas}
+              boxBackground={$theme.blocked}
+              boxColor={$theme.canvas}
               onClick={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
@@ -895,22 +891,22 @@ export default class Changes {
     this.openTarget = (diffTargetState.get() as OpenTarget | null) ?? undefined;
     const t = readTheme(),
       action = this.primaryAction();
-    if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);
+    if (hostProps()?.tab === "entry-menu") return entryMenuView(this, cx);
     return (
       <v_flex
         id={SOURCE_CONTROL__CHANGES_SECTION_ID}
         size_full
         min_h={0}
         overflow_hidden
-        text_color={t.foreground}
+        text_color={$theme.foreground}
         text_size={13}
         track_focus={this.handle}
         on_key_down={rootKeyDown(this)}
       >
-        {commitForm(this, t, action, cx)}
-        {this.limited && tooManyBanner(this, t, cx)}
+        {commitForm(this, action, cx)}
+        {this.limited && tooManyBanner(this, cx)}
         <v_flex id={SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID} flex_1 min_h={0} overflow_y_scrollbar>
-          {sectionNodes(this, t, cx)}
+          {sectionNodes(this, cx)}
           {!this.files.length && emptyState(this, t)}
         </v_flex>
         {Boolean(this.note) && (
@@ -918,7 +914,7 @@ export default class Changes {
             px={SOURCE_CONTROL__NOTE_PADDING_X_PX}
             pb={SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX}
             text_size={SOURCE_CONTROL__NOTE_TEXT_SIZE_PX}
-            text_color={this.note === "Push completed." ? t.ansi2 : t.ansi1}
+            text_color={this.note === "Push completed." ? $theme.ansi2 : $theme.ansi1}
           >
             {this.note as string}
           </div>

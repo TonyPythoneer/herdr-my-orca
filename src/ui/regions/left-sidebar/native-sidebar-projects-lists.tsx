@@ -30,7 +30,6 @@ import type { SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-ty
 
 export function activityList(
   owner: Spaces,
-  t: SidebarTheme,
   rows: PlanRow[],
   runtime: ProjectRuntimeSnapshot = owner.projectRuntime(),
 ): NativeElement {
@@ -45,12 +44,12 @@ export function activityList(
   const rowAgents = agentsByRow(active, runtime.agents);
   const ps = runtime.panes;
   return (
-    <v_flex size_full min_h={0} overflow_y_scroll bg={t.surface} pr={12}>
+    <v_flex size_full min_h={0} overflow_y_scroll bg={$theme.surface} pr={12}>
       {active.map((row, pos) =>
-        owner.card({ ...row, pos, count: 0, activity: true }, t, ps, rowAgents.get(row) ?? []),
+        owner.card({ ...row, pos, count: 0, activity: true }, ps, rowAgents.get(row) ?? []),
       )}
       {active.length === 0 && (
-        <div p={12} text_size={11} text_color={t.muted}>
+        <div p={12} text_size={11} text_color={$theme.muted}>
           No workspace activity
         </div>
       )}
@@ -60,21 +59,19 @@ export function activityList(
 
 export function workspaceList(
   owner: Spaces,
-  t: SidebarTheme,
   cx: Context,
   rows: PlanRow[],
   savedRows: NativeElement[],
 ): NativeElement {
   return (
-    <v_flex size_full min_h={0} bg={t.surface} text_size={13}>
-      {workspaceListViewport(owner, t, cx, rows, savedRows)}
+    <v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
+      {workspaceListViewport(owner, cx, rows, savedRows)}
     </v_flex>
   );
 }
 
 function workspaceListViewport(
   owner: Spaces,
-  t: SidebarTheme,
   cx: Context,
   rows: PlanRow[],
   savedRows: NativeElement[],
@@ -103,7 +100,7 @@ function workspaceListViewport(
           owner.notify(hoverCx);
         }}
       >
-        {workspaceListContent(owner, t, cx, rows, savedRows)}
+        {workspaceListContent(owner, cx, rows, savedRows)}
       </v_flex>
       {Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID)
         .mode(owner.listHover ? "always" : "hover")
@@ -115,7 +112,6 @@ function workspaceListViewport(
 
 function workspaceListContent(
   owner: Spaces,
-  t: SidebarTheme,
   cx: Context,
   rows: PlanRow[],
   savedRows: NativeElement[],
@@ -128,11 +124,11 @@ function workspaceListContent(
       px={WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX}
       pb={8}
     >
-      {(!owner.loaded || owner.refreshingAll) && workspaceLoadingRow(owner, t)}
-      {owner.loaded && rows.length === 0 && savedRows.length === 0 && workspaceEmptyState(t)}
+      {(!owner.loaded || owner.refreshingAll) && workspaceLoadingRow(owner)}
+      {owner.loaded && rows.length === 0 && savedRows.length === 0 && workspaceEmptyState()}
       {workspaceOptions().groupBy !== "repo" &&
-        (owner.plan?.groups ?? []).flatMap((group) => owner.discoveredNotice(group.key, t))}
-      {rows.length ? owner.grouped(t, cx, rows) : []}
+        (owner.plan?.groups ?? []).flatMap((group) => owner.discoveredNotice(group.key))}
+      {rows.length ? owner.grouped(cx, rows) : []}
       {savedRows.length > 0 && savedProjectsSection(savedRows)}
     </v_flex>
   );
@@ -140,18 +136,17 @@ function workspaceListContent(
 
 function workspaceLoadingRow(
   owner: Spaces,
-  t: SidebarTheme,
   { spinnerSizePx = 16 }: { spinnerSizePx?: number } = {},
 ): NativeElement {
   return (
-    <h_flex flex_none mx={12} mb={8} gap={8} items_center text_size={12} text_color={t.muted}>
+    <h_flex flex_none mx={12} mb={8} gap={8} items_center text_size={12} text_color={$theme.muted}>
       <svg path={PRODUCT_ASSET__LOADER_CIRCLE_SVG} size={spinnerSizePx} flex_none spin={1000} />
       <div>{owner.loaded ? "Refreshing workspaces…" : "Loading workspaces…"}</div>
     </h_flex>
   );
 }
 
-function workspaceEmptyState(t: SidebarTheme): NativeElement {
+function workspaceEmptyState(): NativeElement {
   return (
     <div
       flex
@@ -163,7 +158,7 @@ function workspaceEmptyState(t: SidebarTheme): NativeElement {
       w_full
       text_size={11}
       text_center
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       No workspaces found
     </div>
@@ -186,7 +181,6 @@ type SavedRowSizes = { rowHeightPx?: number; iconSizePx?: number };
 export function savedProjectRow(
   owner: Spaces,
   { folder, machine }: UserProject,
-  t: SidebarTheme,
   { rowHeightPx = 24, iconSizePx = 14 }: SavedRowSizes = {},
 ): NativeElement {
   const basename = folder.split(/[\\/]/).filter(Boolean).at(-1) || folder;
@@ -204,8 +198,8 @@ export function savedProjectRow(
       gap={6}
       px={8}
       rounded={4}
-      text_color={missing ? t.dim : t.muted}
-      hover={(s) => s.bg(t.hover).text_color(missing ? t.dim : t.foreground)}
+      text_color={missing ? $theme.dim : $theme.muted}
+      hover={(s) => s.bg($theme.hover).text_color(missing ? $theme.dim : $theme.foreground)}
       cursor_pointer
       role="button"
       accessibility_label={
@@ -226,11 +220,11 @@ export function savedProjectRow(
         {label}
       </div>
       {missing && (
-        <div flex_none text_size={11} text_color={t.dim}>
+        <div flex_none text_size={11} text_color={$theme.dim}>
           missing
         </div>
       )}
-      {savedProjectRemoveControl(owner, { folder, machine }, { label, id, t })}
+      {savedProjectRemoveControl(owner, { folder, machine }, { label, id })}
     </div>
   );
 }
@@ -241,10 +235,9 @@ function savedProjectRemoveControl(
   {
     label,
     id,
-    t,
     buttonSizePx = 20,
     iconSizePx = 10,
-  }: { label: string; id: string; t: SidebarTheme; buttonSizePx?: number; iconSizePx?: number },
+  }: { label: string; id: string; buttonSizePx?: number; iconSizePx?: number },
 ): NativeElement {
   return (
     <div
@@ -255,9 +248,11 @@ function savedProjectRemoveControl(
       items_center
       justify_center
       rounded={4}
-      text_color={t.dim}
+      text_color={$theme.dim}
       hover={(style) =>
-        style.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground)
+        style
+          .bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+          .text_color($theme.foreground)
       }
       cursor_pointer
       role="button"

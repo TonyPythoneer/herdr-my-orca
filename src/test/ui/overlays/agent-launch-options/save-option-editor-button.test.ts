@@ -31,7 +31,7 @@ describe("save option editor button", () => {
     { surface: "agent-settings", settingsContext: {} },
   ])("renders a square save action in the $surface surface", ({ settingsContext }) => {
     const state = menu(settingsContext);
-    const node = saveOptionEditorButton(state, "option", t);
+    const node = saveOptionEditorButton(state, "option");
 
     expect(calls(node, "id")).toEqual([[`${idPrefix(state)}--save-option-editor-button-option`]]);
     expect(calls(node, "items_center")).toHaveLength(1);

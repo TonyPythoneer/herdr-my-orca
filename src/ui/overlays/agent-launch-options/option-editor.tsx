@@ -27,7 +27,6 @@ type JsonEditor = { error: { line: number } | null; dirty: boolean };
 function jsonValidationBadge(
   editor: JsonEditor,
   danger: Color,
-  t: ThemeTokens,
 ): { text: string; color: Color; bg: Color; border: Color } {
   if (editor.error)
     return {
@@ -37,13 +36,12 @@ function jsonValidationBadge(
       border: "#ef444440",
     };
   if (editor.dirty)
-    return { text: "Unsaved changes", color: t.working, bg: "#eab30814", border: "#eab30840" };
-  return { text: "Valid JSON", color: t.done, bg: "#10b98114", border: "#10b98138" };
+    return { text: "Unsaved changes", color: $theme.working, bg: "#eab30814", border: "#eab30840" };
+  return { text: "Valid JSON", color: $theme.done, bg: "#10b98114", border: "#10b98138" };
 }
 
 function optionEditorInput(
   editor: EditorState,
-  t: ThemeTokens,
   json: boolean,
   mono: string,
   danger: Color,
@@ -53,8 +51,8 @@ function optionEditorInput(
       mx={6}
       rounded={8}
       border_1
-      border_color={editor.error ? danger : t.border}
-      bg={t.raised}
+      border_color={editor.error ? danger : $theme.border}
+      bg={$theme.raised}
     >
       <div px={8} py={6} font_family={json ? mono : undefined}>
         <OTextarea
@@ -62,7 +60,7 @@ function optionEditorInput(
           boxWidthFull
           boxFontFamily={json ? mono : undefined}
           boxTextSizePx={json ? 11 : 12}
-          boxTextColor={t.foreground}
+          boxTextColor={$theme.foreground}
           boxBackground={"#00000000" as never}
         />
       </div>
@@ -73,7 +71,6 @@ function optionEditorInput(
 export function saveOptionEditorButton(
   menu: Pick<OptionEditorOwner, "settingsContext" | "saveOptionEditor">,
   id: string,
-  t: ThemeTokens,
   iconSizePx = 14,
 ): Element {
   return (
@@ -88,8 +85,8 @@ export function saveOptionEditorButton(
       icon={<svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />}
       boxSizePx={22}
       boxRadiusPx={5}
-      boxColor={t.accent_foreground}
-      boxBackground={t.accent}
+      boxColor={$theme.accent_foreground}
+      boxBackground={$theme.accent}
       tooltip="Save"
       boxHover={false}
       onClick={(_e, cx) => menu.saveOptionEditor(id, cx)}
@@ -100,7 +97,6 @@ export function saveOptionEditorButton(
 export function optionEditorElements(
   owner: OptionEditorOwner,
   id: string,
-  t: ThemeTokens,
   jsonBadgeHeightPx = 22,
 ): Element[] {
   const option = owner.spec.options[id];
@@ -108,10 +104,10 @@ export function optionEditorElements(
   const json = option.language === "json";
   const mono = (settings()?.font_family ?? "JetBrains Mono") as string;
   const danger = dangerColor();
-  const badge = jsonValidationBadge(editor, danger, t);
+  const badge = jsonValidationBadge(editor, danger);
   const head = (
     <h_flex mx={6} mt={2} gap={8} items_center>
-      <div text_size={12} font_medium text_color={t.foreground}>
+      <div text_size={12} font_medium text_color={$theme.foreground}>
         {option.label}
       </div>
       <div flex_1 />
@@ -132,17 +128,17 @@ export function optionEditorElements(
         </h_flex>
       )}
       {!json && (
-        <div text_size={10} text_color={editor.dirty ? t.working : t.done}>
+        <div text_size={10} text_color={editor.dirty ? $theme.working : $theme.done}>
           {editor.dirty ? "Unsaved changes" : "Saved"}
         </div>
       )}
       {!json && (
-        <div text_size={10} text_color={t.muted}>
+        <div text_size={10} text_color={$theme.muted}>
           {`${editor.input.value().length} chars`}
         </div>
       )}
-      {saveOptionEditorButton(owner, id, t)}
+      {saveOptionEditorButton(owner, id)}
     </h_flex>
   );
-  return [head, optionEditorInput(editor, t, json, mono, danger)];
+  return [head, optionEditorInput(editor, json, mono, danger)];
 }

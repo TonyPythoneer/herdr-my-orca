@@ -139,7 +139,6 @@ export function SearchWorktreesTrigger({
 }
 
 export function collapseAllButton(
-  t: NavTheme,
   allCollapsed: boolean,
   { iconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
@@ -165,7 +164,6 @@ export function collapseAllButton(
 type BadgeSizes = { topPx?: number; rightPx?: number; sizePx?: number };
 
 function badge(
-  t: NavTheme,
   filters: number,
   {
     topPx = WORKSPACE_SETTINGS__BADGE_TOP_PX,
@@ -182,23 +180,22 @@ function badge(
       min_w={sizePx}
       px={WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX}
       rounded_full
-      bg={t.accent}
+      bg={$theme.accent}
       flex
       items_center
       justify_center
       text_size={WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX}
       line_height={`${WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX}px`}
-      text_color={t.accent_foreground}
+      text_color={$theme.accent_foreground}
     >
       {filters > WORKSPACE_SETTINGS__BADGE_MAX_COUNT ? BADGE_OVERFLOW_TEXT : String(filters)}
     </div>
   );
 }
 
-export function optionsButton(
-  t: NavTheme,
-  { iconSizePx = WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX }: { iconSizePx?: number } = {},
-): NativeElement {
+export function optionsButton({
+  iconSizePx = WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}): NativeElement {
   const filters = activeFilterCount(readOptions());
   const summary = filters
     ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)})`
@@ -225,15 +222,14 @@ export function optionsButton(
         })
       }
     >
-      {filters > 0 ? badge(t, filters) : null}
+      {filters > 0 ? badge(filters) : null}
     </OButton>
   ).relative();
 }
 
-export function addProjectButton(
-  t: NavTheme,
-  { iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX }: { iconSizePx?: number } = {},
-): NativeElement {
+export function addProjectButton({
+  iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}): NativeElement {
   let anchor: MouseButtonEvent["bounds"];
   return (
     <OButton
@@ -262,7 +258,6 @@ export function groupToggleItem(
   value: string,
   label: string,
   o: Options,
-  t: NavTheme,
   {
     itemHeightPx = WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX,
   }: { itemHeightPx?: number } = {},
@@ -281,8 +276,8 @@ export function groupToggleItem(
       cursor_pointer
       bg={selected ? COLOR.groupSelectedBg : undefined}
       font_semibold={selected}
-      text_color={selected ? t.foreground : t.muted}
-      hover={selected ? undefined : (s) => s.text_color(t.foreground)}
+      text_color={selected ? $theme.foreground : $theme.muted}
+      hover={selected ? undefined : (s) => s.text_color($theme.foreground)}
       on_click={(_e, clickCx) => {
         writeOptions({ groupBy: value });
         clickCx.notify();
@@ -295,7 +290,6 @@ export function groupToggleItem(
 
 export function staticRow(
   row: Row,
-  t: NavTheme,
   {
     separatorHeightPx = WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX,
   }: { separatorHeightPx?: number } = {},
@@ -306,7 +300,7 @@ export function staticRow(
         mx={WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX}
         my={WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX}
         h={separatorHeightPx}
-        bg={t.border}
+        bg={$theme.border}
       />
     );
   if (row.kind === SETTINGS_ROW_KIND.label)
@@ -315,7 +309,7 @@ export function staticRow(
         px={WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX}
         pt={WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX}
         text_size={WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX}
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {row.text as string}
       </div>
@@ -328,7 +322,7 @@ export function staticRow(
         pb={WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX}
         text_size={WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX}
         font_semibold
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {row.text as string}
       </div>

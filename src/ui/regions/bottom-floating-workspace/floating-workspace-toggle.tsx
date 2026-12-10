@@ -17,13 +17,10 @@ export const FLOATING_WORKSPACE_TOGGLE_COPY = {
 
 type AttentionBadgeSizes = { insetPx?: number; badgeSizePx?: number };
 
-function attentionBadge(
-  t: ReturnType<typeof readTheme>,
-  {
-    insetPx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX,
-    badgeSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX,
-  }: AttentionBadgeSizes = {},
-): NativeElement {
+function attentionBadge({
+  insetPx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX,
+  badgeSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX,
+}: AttentionBadgeSizes = {}): NativeElement {
   return (
     <div
       absolute
@@ -34,7 +31,7 @@ function attentionBadge(
       flex_none
       bg={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_COLOR}
       border={UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_RING_PX}
-      border_color={t.raised}
+      border_color={$theme.raised}
     />
   );
 }
@@ -51,7 +48,6 @@ function floatingWorkspaceButton(
     iconSizePx = UI.FLOATING_WORKSPACE_TOGGLE__ICON_SIZE_PX,
   }: ButtonSizes = {},
 ): NativeElement {
-  const t = readTheme();
   const label = open
     ? FLOATING_WORKSPACE_TOGGLE_COPY.minimize
     : FLOATING_WORKSPACE_TOGGLE_COPY.show;
@@ -66,12 +62,12 @@ function floatingWorkspaceButton(
       justify_center
       rounded={UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX}
       border_1
-      border_color={t.border}
-      bg={t.raised}
-      text_color={t.foreground}
+      border_color={$theme.border}
+      bg={$theme.raised}
+      text_color={$theme.foreground}
       shadow_sm
       cursor_pointer
-      hover={(style) => style.bg(t.hover).text_color(t.foreground)}
+      hover={(style) => style.bg($theme.hover).text_color($theme.foreground)}
       role="button"
       accessibility_label={
         attention ? `${label}${FLOATING_WORKSPACE_TOGGLE_COPY.newActivity}` : label
@@ -86,7 +82,7 @@ function floatingWorkspaceButton(
       on_click={onClick}
     >
       <svg path={PRODUCT_ASSET__PANELS_TOP_LEFT_SVG} size={iconSizePx} flex_none />
-      {attention && attentionBadge(t)}
+      {attention && attentionBadge()}
     </Button>
   );
 }

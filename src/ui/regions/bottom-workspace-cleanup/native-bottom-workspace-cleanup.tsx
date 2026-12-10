@@ -160,7 +160,15 @@ function cleanupCard(
   { widthPx = UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX }: { widthPx?: number } = {},
 ): NativeElement {
   return (
-    <v_flex w={widthPx} p={12} gap={8} rounded_md bg={t.popover} border_1 border_color={t.border}>
+    <v_flex
+      w={widthPx}
+      p={12}
+      gap={8}
+      rounded_md
+      bg={$theme.popover}
+      border_1
+      border_color={$theme.border}
+    >
       <div font_medium>{title}</div>
       {progress}
       {minimizeButton}
@@ -179,11 +187,9 @@ export function WorkspaceCleanupDropdownMenu({
   title: string;
   dismiss: () => void;
 }): NativeElement {
-  const t = readTheme();
   return footerPanelFrame(
     overlay,
     cleanupCard(
-      t,
       title,
       progressText(snapshot),
       <Button

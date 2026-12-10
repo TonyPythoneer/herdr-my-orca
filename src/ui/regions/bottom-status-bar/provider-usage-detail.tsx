@@ -419,8 +419,7 @@ function confirmation(
     dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
   }: { dialogWidthPx?: number } = {},
 ): NativeElement {
-  const t = readTheme();
-  const foreground = t.foreground;
+  const foreground = $theme.foreground;
   const skip = skipCodexResetConfirmState.get() === true;
   return (
     <v_flex
@@ -428,17 +427,17 @@ function confirmation(
       w={dialogWidthPx}
       p={16}
       gap={12}
-      bg={t.popover}
+      bg={$theme.popover}
       text_color={foreground}
     >
       <div font_semibold text_size={16}>
         {PROVIDER_USAGE_DETAIL_COPY.resetTitle}
       </div>
-      <div text_size={12} text_color={t.muted}>
+      <div text_size={12} text_color={$theme.muted}>
         {PROVIDER_USAGE_DETAIL_COPY.resetDescription}
       </div>
       {skipResetOption(skip)}
-      {confirmationActions(reading, foreground, t.accent)}
+      {confirmationActions(reading, foreground, $theme.accent)}
     </v_flex>
   );
 }
@@ -564,13 +563,12 @@ export function providerUsagePanel(
   reading: UsageReading,
   panelId = PROVIDER_USAGE_DETAIL__PANEL_ID,
 ): NativeElement {
-  const t = readTheme();
-  const foreground = t.foreground;
-  const muted = t.muted;
+  const foreground = $theme.foreground;
+  const muted = $theme.muted;
   const colors: DetailColors = {
     foreground,
-    background: t.raised,
-    dark: darkTheme(t.popover),
+    background: $theme.raised,
+    dark: darkTheme($theme.popover),
   };
   const remaining = usageDisplayState.get() === "left";
   const { width, height } = panelSize();
@@ -589,7 +587,7 @@ export function providerUsagePanel(
       p={UI.PROVIDER_USAGE_DETAIL__PADDING_PX}
       gap={UI.PROVIDER_USAGE_DETAIL__SECTION_GAP_PX}
       overflow_y_scrollbar
-      bg={t.popover}
+      bg={$theme.popover}
       text_color={foreground}
       font_normal
       text_size={UI.PROVIDER_USAGE_DETAIL__BODY_TEXT_SIZE_PX}

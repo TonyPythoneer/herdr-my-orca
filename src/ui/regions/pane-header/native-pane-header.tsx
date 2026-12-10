@@ -144,19 +144,18 @@ type PaneTheme = StatusPalette & {
 type IconStyle = { id: string; size: Length; radius: AbsoluteLength; icon: Length };
 const paneProps = (): PaneProps => props() ?? {};
 const themeColors = (): PaneTheme => {
-  const t = readTheme();
   return {
-    blocked: t.blocked,
-    working: t.working,
-    done: t.done,
-    idle: t.idle,
-    surface: t.surface,
-    background: t.background,
-    foreground: t.foreground,
-    border: t.border,
-    hover: t.hover,
-    dim: t.dim,
-    muted: t.muted,
+    blocked: $theme.blocked,
+    working: $theme.working,
+    done: $theme.done,
+    idle: $theme.idle,
+    surface: $theme.surface,
+    background: $theme.background,
+    foreground: $theme.foreground,
+    border: $theme.border,
+    hover: $theme.hover,
+    dim: $theme.dim,
+    muted: $theme.muted,
   };
 };
 
@@ -262,7 +261,6 @@ export default class Pane {
     return agentGroupChip({
       pane,
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onOpen: () =>
         openOverlay({
@@ -282,7 +280,6 @@ export default class Pane {
     }
     return agentGroupCard({
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onSelectMember: (address) => {
         focusLiveAgent(address);

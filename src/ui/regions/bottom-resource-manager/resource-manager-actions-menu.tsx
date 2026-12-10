@@ -126,7 +126,6 @@ export function ResourceManagerActionsDropdownMenu(
     rowHeightPx = MENU_ROW_HEIGHT_PX,
   }: ActionsMenuSizes = {},
 ): NativeElement {
-  const t = readTheme();
   const red = destructiveColor();
   const redHover = destructiveHoverColor(red);
   return (
@@ -135,9 +134,9 @@ export function ResourceManagerActionsDropdownMenu(
       w={menuWidthPx}
       p={MENU_PADDING_PX}
       gap={0}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded={12}
       text_size={13}
       line_height="16px"
@@ -156,8 +155,8 @@ export function ResourceManagerActionsDropdownMenu(
           gap={8}
           rounded={6}
           cursor_pointer
-          text_color={item.destructive ? red : t.foreground}
-          hover={(style) => style.bg(item.destructive ? redHover : t.hover)}
+          text_color={item.destructive ? red : $theme.foreground}
+          hover={(style) => style.bg(item.destructive ? redHover : $theme.hover)}
           on_click={(_event, cx) => {
             cx.notify();
             onSelect(item.action);
@@ -167,7 +166,7 @@ export function ResourceManagerActionsDropdownMenu(
             path={item.icon}
             size={itemIconSizePx}
             flex_none
-            text_color={item.destructive ? red : t.muted}
+            text_color={item.destructive ? red : $theme.muted}
           />
           <div min_w={0} truncate>
             {item.label}
@@ -195,20 +194,19 @@ export function ResourceManagerActionConfirmDialog({
   destructive?: boolean;
   widthPx?: number;
 }): NativeElement {
-  const t = readTheme();
   return (
     <v_flex
       role="alert_dialog"
       p={16}
       gap={12}
       w={widthPx}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded_md
     >
       <div font_semibold>{title}</div>
-      <div text_color={t.muted}>{body}</div>
+      <div text_color={$theme.muted}>{body}</div>
       <h_flex justify_end gap={8}>
         <OButton
           shape="dialog"
@@ -220,7 +218,7 @@ export function ResourceManagerActionConfirmDialog({
           shape="dialog"
           id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
           label={confirmLabel}
-          boxBackground={destructive ? destructiveColor() : t.accent}
+          boxBackground={destructive ? destructiveColor() : $theme.accent}
           onClick={onConfirm}
         />
       </h_flex>

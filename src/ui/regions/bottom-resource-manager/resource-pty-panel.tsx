@@ -123,7 +123,7 @@ function groupToggle(
         }
         size={chevronSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </h_flex>
   );
@@ -144,8 +144,8 @@ function endGroupButton(
       px={6}
       rounded={4}
       text_size={10}
-      text_color={t.muted}
-      hover={(style) => style.bg(t.hover)}
+      text_color={$theme.muted}
+      hover={(style) => style.bg($theme.hover)}
       tooltip={COPY.endAll}
       on_click={(_event, cx) => {
         props.endGroup(group.terminals);
@@ -176,7 +176,7 @@ function ptyGroupHeader(
       gap={6}
       items_center
       rounded={4}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_hover={(hovered, cx) => {
         props.onHoverGroup(hovered ? group.id : null);
         cx.notify();
@@ -225,19 +225,18 @@ function ptyGroup(
 
 export function resourcePtyPanel(props: ResourcePtyPanelProps): NativeElement {
   const { snapshot } = props;
-  const t = readTheme();
   if (snapshot?.stale) return stalePtyState(snapshot);
   if (!snapshot) return <div p={12}>{COPY.loadingTerminals}</div>;
   const sessions = snapshot.terminals;
   if (sessions.length === 0)
     return (
-      <div p={12} text_color={t.muted}>
+      <div p={12} text_color={$theme.muted}>
         {COPY.noLocalPtys.replace("{{app}}", APP_RESOURCE_NAME)}
       </div>
     );
   return (
     <v_flex gap={0} p={4}>
-      {groupsOf(sessions).map((group) => ptyGroup(group, props, t))}
+      {groupsOf(sessions).map((group) => ptyGroup(group, props))}
     </v_flex>
   );
 }
@@ -253,7 +252,7 @@ function terminalIdentity(
       path={PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG}
       size={iconSizePx}
       flex_none
-      text_color={t.muted}
+      text_color={$theme.muted}
     />
   );
   return (
@@ -286,8 +285,8 @@ function terminalActions(
         min_w={focusButtonMinWidthPx}
         rounded={4}
         text_size={11}
-        text_color={t.muted}
-        hover={(style) => style.bg(t.hover)}
+        text_color={$theme.muted}
+        hover={(style) => style.bg($theme.hover)}
         tooltip={COPY.goToTerminal}
         on_click={(_event, cx) => {
           focus(terminal);
@@ -304,8 +303,8 @@ function terminalActions(
         px={6}
         rounded={4}
         text_size={10}
-        text_color={t.blocked}
-        hover={(style) => style.bg(fadeColor(t.blocked, 0.12))}
+        text_color={$theme.blocked}
+        hover={(style) => style.bg(fadeColor($theme.blocked, 0.12))}
         tooltip={COPY.endThis}
         on_click={(_event, cx) => {
           end(terminal);
@@ -331,12 +330,11 @@ function terminalRow(
     onHoverTerminal,
     onFocusTerminalRow,
   } = props;
-  const t = readTheme();
   const pending = ending.has(terminal.id);
   const name = terminal.name || COPY.thisSession;
   const actionsVisible = hoveredTerminalId === terminal.id || focusedTerminalRowId === terminal.id;
   const icon = tabAgentIcon(terminal.app, terminal.program ?? undefined, {
-    muted: t.muted,
+    muted: $theme.muted,
   });
   return (
     <h_flex
@@ -350,7 +348,7 @@ function terminalRow(
       items_center
       justify_between
       rounded={4}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_hover={(hovered, cx) => {
         onHoverTerminal(hovered ? terminal.id : null);
         cx.notify();
@@ -365,8 +363,8 @@ function terminalRow(
         cx.notify();
       }}
     >
-      {terminalIdentity(name, icon, t)}
-      {actionsVisible && terminalActions(props, name, pending, t)}
+      {terminalIdentity(name, icon)}
+      {actionsVisible && terminalActions(props, name, pending)}
     </h_flex>
   );
 }

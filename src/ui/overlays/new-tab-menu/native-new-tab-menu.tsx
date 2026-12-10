@@ -632,7 +632,7 @@ export default class NewTabMenu {
     };
   }
 
-  iconButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
+  iconButton(row: MenuRow, i: number): NativeElement {
     let id: string;
     if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
     else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
@@ -646,8 +646,8 @@ export default class NewTabMenu {
         justify_center
         rounded={NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX}
         cursor_pointer
-        bg={this.cursorVisible && i === this.at ? t.selected : undefined}
-        hover={(s) => s.bg(t.hover)}
+        bg={this.cursorVisible && i === this.at ? $theme.selected : undefined}
+        hover={(s) => s.bg($theme.hover)}
         role="button"
         accessibility_label={row.label}
         tooltip={iconTooltip(row)}
@@ -681,18 +681,18 @@ export default class NewTabMenu {
         }}
         on_click={(_e, cx) => this.choose(i, cx)}
       >
-        <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} t={t} />
+        <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} />
       </h_flex>
     );
   }
 
-  operationBar(t: MenuTheme): NativeElement {
+  operationBar(): NativeElement {
     const row = this.createRows()[0];
-    return <h_flex items_center>{this.tipButton(row, 0, t)}</h_flex>;
+    return <h_flex items_center>{this.tipButton(row, 0)}</h_flex>;
   }
 
-  tipButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
-    const button = this.iconButton(row, i, t);
+  tipButton(row: MenuRow, i: number): NativeElement {
+    const button = this.iconButton(row, i);
     if (!row.tip) return button;
     return (
       <HoverCard
@@ -716,7 +716,7 @@ export default class NewTabMenu {
     };
   }
 
-  agentBar(t: MenuTheme): NativeElement {
+  agentBar(): NativeElement {
     const groups = this.agentGroups();
     const rows = [
       ...groups.official,
@@ -738,7 +738,7 @@ export default class NewTabMenu {
           { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" },
         ]}
       >
-        {rows.map((row, n) => this.tipButton(row, 1 + n, t))}
+        {rows.map((row, n) => this.tipButton(row, 1 + n))}
       </h_flex>
     );
     const viewport = (
@@ -760,12 +760,12 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={at > 0} t={t} />}
+        {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={at > 0} />}
         {overflow && viewport}
-        {overflow && <MenuAgentArrow menu={this} dir={1} enabled={at < last} t={t} />}
+        {overflow && <MenuAgentArrow menu={this} dir={1} enabled={at < last} />}
         {!overflow && (
           <h_flex items_center gap={NEW_TAB_MENU__AGENT_GAP_PX}>
-            {rows.map((row, n) => this.tipButton(row, 1 + n, t))}
+            {rows.map((row, n) => this.tipButton(row, 1 + n))}
           </h_flex>
         )}
       </h_flex>
@@ -791,12 +791,12 @@ export default class NewTabMenu {
 
   render(): NativeElement {
     const t = readTheme() as unknown as MenuTheme;
-    return this.modelSelection.state.agent ? this.renderPicker(t) : this.renderPalette(t);
+    return this.modelSelection.state.agent ? this.renderPicker() : this.renderPalette();
   }
 
   // The popup is frame "none" and fixed at 288px, so this panel draws its own box and sizes
   // itself to its rows. A press outside the panel closes the menu.
-  renderPalette(t: MenuTheme): NativeElement {
+  renderPalette(): NativeElement {
     return (
       <v_flex
         id={NEW_TAB_MENU__POPUP_ID}
@@ -804,10 +804,10 @@ export default class NewTabMenu {
         w={menuWidth(this.agentRows().length)}
         p={NEW_TAB_MENU__PADDING_PX}
         gap={NEW_TAB_MENU__PANEL_GAP_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
@@ -820,14 +820,14 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        {this.operationBar(t)}
-        <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={t.border} />
-        {this.agentBar(t)}
+        {this.operationBar()}
+        <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={$theme.border} />
+        {this.agentBar()}
       </v_flex>
     );
   }
 
-  renderPicker(t: MenuTheme): NativeElement {
+  renderPicker(): NativeElement {
     const picking = this.modelSelection.state.agent;
     const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
     return (
@@ -837,10 +837,10 @@ export default class NewTabMenu {
         w_full
         min_h={0}
         p={NEW_TAB_MENU__PICKER_PADDING_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
@@ -853,16 +853,15 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        <MenuHeading label={picking?.name ?? ""} t={t} />
-        <MenuFilterRow menu={this} t={t} />
+        <MenuHeading label={picking?.name ?? ""} />
+        <MenuFilterRow menu={this} />
         {page.rows.map((row, j) => (
-          <MenuItemRow menu={this} row={row} index={page.start + j} t={t} />
+          <MenuItemRow menu={this} row={row} index={page.start + j} />
         ))}
         <MenuItemRow
           menu={this}
           row={{ label: "Back", icon: "chevron-left", sep: true, id: "back" }}
           index={-1}
-          t={t}
           onActivate={(clickCx) => {
             this.back();
             clickCx.notify();

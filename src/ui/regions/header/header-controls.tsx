@@ -53,7 +53,6 @@ function sharedAsset(path: string): string {
 }
 
 export type SidebarFrame = {
-  t: HeaderTheme;
   sidebar: LayoutNode | null | undefined;
   w: WindowState;
   leftPad: number;
@@ -69,7 +68,7 @@ type SidebarToggleSizes = {
 export function addSidebarToggle(
   row: NativeElement,
   view: Tabs,
-  { t, sidebar, w, leftPad }: SidebarFrame,
+  { sidebar, w, leftPad }: SidebarFrame,
   {
     iconSizePx = 16,
     buttonWidthPx = 32,
@@ -96,7 +95,7 @@ export function addSidebarToggle(
       boxHeightPx={buttonHeightPx}
       boxRadiusPx={8}
       tooltip={label}
-      boxHoverBackground={tint(t.foreground, 0.1)}
+      boxHoverBackground={tint($theme.foreground, 0.1)}
       onClick={(_e: ClickEvent, ecx: Context) => {
         view.wantToggle = (view.wantToggle ?? 0) + 1;
         ecx.notify();
@@ -118,7 +117,6 @@ type ScrollButtonSizes = { iconSizePx?: number; widthPx?: number; heightPx?: num
 
 function tabScrollButton(
   view: Tabs,
-  t: HeaderTheme,
   direction: "start" | "end",
   disabled: boolean,
   { iconSizePx = 14, widthPx = 20, heightPx = 24 }: ScrollButtonSizes = {},
@@ -142,7 +140,7 @@ function tabScrollButton(
       boxRadiusPx={8}
       tooltip={label}
       disabled={disabled}
-      boxHoverBackground={tint(t.foreground, 0.1)}
+      boxHoverBackground={tint($theme.foreground, 0.1)}
       onClick={(_e, cx) => {
         if (!disabled) view.scrollTabBar(direction, cx);
       }}
@@ -214,7 +212,6 @@ type BottomCurveSizes = { curveSizePx?: number; circleTopPx?: number; circleSize
 function activeTabBottomCurve(
   side: "left" | "right",
   tab: TabInfo,
-  t: HeaderTheme,
   { curveSizePx = 14, circleTopPx = -28, circleSizePx = 56 }: BottomCurveSizes = {},
 ): NativeElement {
   return (
@@ -235,7 +232,7 @@ function activeTabBottomCurve(
           size={circleSizePx}
           rounded_full
           border={14}
-          border_color={t.background}
+          border_color={$theme.background}
         />
       </div>
     </div>
@@ -245,7 +242,7 @@ function activeTabBottomCurve(
 export type TabTrackFrame = TabBarFrame;
 
 export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame): NativeElement {
-  const { t, geometry } = frame;
+  const { geometry } = frame;
   const hasLeftActiveTabBottomCurve =
     geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
   const hasRightActiveTabBottomCurve =
@@ -254,21 +251,21 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
   return row
     .when(geometry.arrows.hasOverflow, (el) =>
       el.child(
-        tabScrollButton(view, t, "start", geometry.arrows.leftDisabled)
+        tabScrollButton(view, "start", geometry.arrows.leftDisabled)
           .id(HEADER__TAB_SCROLL_START_BUTTON_ID)
           .relative(),
       ),
     )
     .when(hasLeftActiveTabBottomCurve, (el) =>
-      el.child(activeTabBottomCurve("left", geometry.activeTab as TabInfo, t)),
+      el.child(activeTabBottomCurve("left", geometry.activeTab as TabInfo)),
     )
     .child(tabBarViewport(view, frame))
     .when(hasRightActiveTabBottomCurve, (el) =>
-      el.child(activeTabBottomCurve("right", geometry.activeTab as TabInfo, t)),
+      el.child(activeTabBottomCurve("right", geometry.activeTab as TabInfo)),
     )
     .when(geometry.arrows.hasOverflow, (el) =>
       el.child(
-        tabScrollButton(view, t, "end", geometry.arrows.rightDisabled)
+        tabScrollButton(view, "end", geometry.arrows.rightDisabled)
           .id(HEADER__TAB_SCROLL_END_BUTTON_ID)
           .relative(),
       ),
@@ -276,7 +273,6 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
 }
 
 export type EndFrame = {
-  t: HeaderTheme;
   paneDrag: { inTabBar?: boolean } | undefined;
   shown: TabInfo[];
   w: WindowState;
@@ -287,7 +283,7 @@ type EndControlSizes = { newTabIconSizePx?: number; newTabButtonSizePx?: number 
 export function addEndControls(
   row: NativeElement,
   view: Tabs,
-  { t, paneDrag, shown, w }: EndFrame,
+  { paneDrag, shown, w }: EndFrame,
   { newTabIconSizePx = 14, newTabButtonSizePx = 28 }: EndControlSizes = {},
 ): NativeElement {
   const tabNew = (action: () => void) =>
@@ -300,7 +296,7 @@ export function addEndControls(
         boxSizePx={newTabButtonSizePx}
         boxRadiusPx="full"
         tooltip="New tab"
-        boxHoverBackground={tint(t.foreground, 0.1)}
+        boxHoverBackground={tint($theme.foreground, 0.1)}
         onClick={action}
       />
     )
@@ -310,7 +306,7 @@ export function addEndControls(
         handleMouseDown(e, cx);
       });
   return row
-    .when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t)))
+    .when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator()))
     .child(
       tabNew(() =>
         openOverlay({
@@ -323,15 +319,12 @@ export function addEndControls(
       ).relative(),
     )
     .child(<div flex_1 />)
-    .when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0])))
-    .child(rightSidebarToggle(view, t))
-    .when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
+    .when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(shown[0])))
+    .child(rightSidebarToggle(view))
+    .when(w.platform !== "macos", (el) => el.child(windowControls(w)));
 }
 
-function dropIndicator(
-  t: HeaderTheme,
-  { heightPx = 28 }: { heightPx?: number } = {},
-): NativeElement {
+function dropIndicator({ heightPx = 28 }: { heightPx?: number } = {}): NativeElement {
   return (
     <h_flex
       id={HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID}
@@ -344,7 +337,7 @@ function dropIndicator(
       border_2
       style={headerControlsStyles.slots.dropIndicator}
     >
-      <div text_color={t.foreground} style={headerControlsStyles.slots.dropIndicatorLabel}>
+      <div text_color={$theme.foreground} style={headerControlsStyles.slots.dropIndicatorLabel}>
         + Move to Tab
       </div>
     </h_flex>
@@ -354,7 +347,6 @@ function dropIndicator(
 type CollapseButtonSizes = { iconSizePx?: number; buttonSizePx?: number };
 
 function collapseButton(
-  t: HeaderTheme,
   tab: TabInfo,
   { iconSizePx = 14, buttonSizePx = 22 }: CollapseButtonSizes = {},
 ): NativeElement {
@@ -367,7 +359,7 @@ function collapseButton(
       boxSizePx={buttonSizePx}
       boxRadiusPx="full"
       tooltip="Collapse pane"
-      boxHoverBackground={tint(t.foreground, 0.1)}
+      boxHoverBackground={tint($theme.foreground, 0.1)}
       onClick={() => {
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
         if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
@@ -382,7 +374,6 @@ type RightSidebarToggleSizes = { iconSizePx?: number; widthPx?: number; heightPx
 
 function rightSidebarToggle(
   view: Tabs,
-  t: HeaderTheme,
   { iconSizePx = 16, widthPx = 32, heightPx = 24 }: RightSidebarToggleSizes = {},
 ): NativeElement {
   const rightSidebarHidden = Boolean(find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID)?.hidden);
@@ -406,7 +397,7 @@ function rightSidebarToggle(
       boxHeightPx={heightPx}
       boxRadiusPx={8}
       tooltip={rightSidebarLabel}
-      boxHoverBackground={tint(t.foreground, 0.1)}
+      boxHoverBackground={tint($theme.foreground, 0.1)}
       onClick={(_e, cx) => {
         view.wantRightSidebarToggle = (view.wantRightSidebarToggle ?? 0) + 1;
         cx.notify();
@@ -428,7 +419,6 @@ type WindowControl = {
 type WindowControlSizes = { iconSizePx?: number; buttonWidthPx?: number };
 
 function windowControls(
-  t: HeaderTheme,
   w: WindowState,
   { iconSizePx = 10, buttonWidthPx = 46 }: WindowControlSizes = {},
 ): NativeElement {
@@ -475,8 +465,8 @@ function windowControls(
             boxHeightPx="full"
             boxRadiusPx={null}
             tooltip={label}
-            boxHoverBackground={close ? "#c42b1c" : tint(t.foreground, 0.1)}
-            boxHoverColor={close ? "#ffffff" : t.foreground}
+            boxHoverBackground={close ? "#c42b1c" : tint($theme.foreground, 0.1)}
+            boxHoverColor={close ? "#ffffff" : $theme.foreground}
             onClick={action}
           />
         ).on_mouse_down("left", handleMouseDown),

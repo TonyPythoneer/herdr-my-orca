@@ -76,7 +76,7 @@ function rig(options: RigOptions = {}) {
 
 it("a clock-driven expand from hidden resizes to one pixel, shows and grows to full width", async () => {
   const t = rig({ hidden: true });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   expect(t.panel.goal).toBe(1);
   await t.jobs[0](t.cx);
   expect(t.log.slice(0, 2)).toEqual([
@@ -92,9 +92,9 @@ it("a clock-driven expand from hidden resizes to one pixel, shows and grows to f
 
 it("a busy toggle inverts the pending goal and orphans the earlier job", async () => {
   const t = rig({ hidden: false });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   expect(t.panel.nextGoal(t.node)).toBe(1);
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   expect(t.panel.goal).toBe(1);
   await t.jobs[0](t.cx);
   expect(t.log).toEqual([]);
@@ -107,7 +107,7 @@ it("a stale token during prepare stops before showing the sidebar", async () => 
       if (clock() > 0) t.panel.token++;
     },
   });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   expect(t.jobs).toHaveLength(1);
   expect(t.panel.active).toBe(false);
@@ -122,14 +122,14 @@ it("a stale token during show stabilization stops the prepare", async () => {
       if (fired === 3) t.panel.token++;
     },
   });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   expect(t.jobs).toHaveLength(1);
 });
 
 it("a clock-driven collapse hides the node and restores the open width", async () => {
   const t = rig({ hidden: false });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   expect(t.panel.goal).toBe(0);
   await t.jobs[0](t.cx);
   await t.jobs[1](t.cx);
@@ -141,7 +141,7 @@ it("a clock-driven collapse hides the node and restores the open width", async (
 
 it("a configured pin holds the width through the move", async () => {
   const t = rig({ hidden: false, specPin: true, pin: () => 120 });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   expect(t.pinned).toEqual([120]);
   await t.jobs[1](t.cx);
@@ -151,7 +151,7 @@ it("a configured pin holds the width through the move", async () => {
 
 it("the default pin and after hooks keep the move silent", async () => {
   const t = rig({ hidden: false });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   expect(t.pinned).toEqual([]);
   await t.jobs[1](t.cx);
@@ -161,7 +161,7 @@ it("the default pin and after hooks keep the move silent", async () => {
 
 it("a stale finish leaves the move busy", async () => {
   const t = rig({ hidden: false });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   await t.jobs[1](t.cx);
   t.panel.token++;
@@ -250,7 +250,7 @@ it("a failing clock-driven sample writer is ignored", async () => {
       throw new Error("tmpfs full");
     },
   });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   await t.jobs[1](t.cx);
   await t.jobs.at(-1)?.(t.cx);
@@ -259,7 +259,7 @@ it("a failing clock-driven sample writer is ignored", async () => {
 
 it("a zoomed step keeps the physical width inside bounds", async () => {
   const t = rig({ hidden: true, zoom: 2 });
-  t.panel.toggle(t.cx, t.env);
+  t.panel.toggle(t.cx);
   await t.jobs[0](t.cx);
   await t.jobs[1](t.cx);
   await t.jobs.at(-1)?.(t.cx);

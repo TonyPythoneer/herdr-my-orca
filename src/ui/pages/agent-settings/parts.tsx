@@ -49,11 +49,10 @@ export const monoFont = (): string => String(settings()?.font_family ?? "JetBrai
 
 export function badge(
   text: string,
-  t: PartsTheme,
   options: { color?: Color; bg?: string | null; border?: boolean },
   { heightPx = AGENT_SETTINGS__BADGE_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const color = options!.color ?? t.muted;
+  const color = options!.color ?? $theme.muted;
   const bg = options.bg ?? null;
   return (
     <div
@@ -63,9 +62,9 @@ export function badge(
       flex
       items_center
       rounded={AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX}
-      bg={bg === null ? t.muted : (bg as Color)}
+      bg={bg === null ? $theme.muted : (bg as Color)}
       border_1={options.border === true}
-      border_color={options.border === true ? t.border : undefined}
+      border_color={options.border === true ? $theme.border : undefined}
       text_size={AGENT_SETTINGS__BADGE_TEXT_SIZE_PX}
       font_medium
       text_color={color}
@@ -75,9 +74,9 @@ export function badge(
   );
 }
 
-export function permissionBadge(choice: string, t: PartsTheme): NativeElement {
-  return badge(PERMISSION_SHORT_LABELS[choice as StoredPermission] ?? "Custom", t, {
-    color: choice === "full-access" ? t.blocked : t.muted,
+export function permissionBadge(choice: string): NativeElement {
+  return badge(PERMISSION_SHORT_LABELS[choice as StoredPermission] ?? "Custom", {
+    color: choice === "full-access" ? $theme.blocked : $theme.muted,
     border: true,
   });
 }
@@ -85,7 +84,6 @@ export function permissionBadge(choice: string, t: PartsTheme): NativeElement {
 export function section(
   title: string,
   count: number | string,
-  t: PartsTheme,
   note?: string | null,
   {
     muted = false,
@@ -104,16 +102,16 @@ export function section(
       <div
         text_size={AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={muted ? t.muted : t.foreground}
+        text_color={muted ? $theme.muted : $theme.foreground}
       >
         {title}
       </div>
-      {badge(String(count), t, {
+      {badge(String(count), {
         border: true,
-        color: muted ? t.muted : t.accent,
+        color: muted ? $theme.muted : $theme.accent,
       })}
       {note !== undefined && (
-        <div text_size={AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX} text_color={t.dim}>
+        <div text_size={AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX} text_color={$theme.dim}>
           {note as string}
         </div>
       )}
@@ -124,11 +122,10 @@ export function section(
 
 export function banner(
   text: string,
-  t: PartsTheme,
   options?: { border?: Color | null; bg?: string | null; color?: Color | null; actions?: unknown },
 ): NativeElement {
-  const borderColor = options!.border ?? t.blocked;
-  const bgColor = options!.bg === null ? t.muted : (options!.bg as Color);
+  const borderColor = options!.border ?? $theme.blocked;
+  const bgColor = options!.bg === null ? $theme.muted : (options!.bg as Color);
   return (
     <h_flex
       w_full
@@ -143,14 +140,14 @@ export function banner(
       <div
         flex_none
         text_size={AGENT_SETTINGS__BANNER_TEXT_SIZE_PX}
-        text_color={options!.color ?? t.blocked}
+        text_color={options!.color ?? $theme.blocked}
       >
         !
       </div>
       <v_flex flex_1 min_w={0} gap={AGENT_SETTINGS__BANNER_BODY_GAP_PX}>
         <div
           text_size={AGENT_SETTINGS__BANNER_TEXT_SIZE_PX}
-          text_color={options!.color ?? t.blocked}
+          text_color={options!.color ?? $theme.blocked}
         >
           {text}
         </div>
@@ -160,24 +157,24 @@ export function banner(
   );
 }
 
-export function empty(text: string, t: PartsTheme): NativeElement {
+export function empty(text: string): NativeElement {
   return (
     <div
       w_full
       p={AGENT_SETTINGS__EMPTY_STATE_PADDING_PX}
       rounded={AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       border_dashed
       text_size={AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {text}
     </div>
   );
 }
 
-export function group(title: string, note: string, t: PartsTheme): NativeElement {
+export function group(title: string, note: string): NativeElement {
   return (
     <v_flex
       w_full
@@ -188,11 +185,11 @@ export function group(title: string, note: string, t: PartsTheme): NativeElement
       <div
         text_size={AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {title}
       </div>
-      <div text_size={AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX} text_color={t.dim}>
+      <div text_size={AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX} text_color={$theme.dim}>
         {note}
       </div>
     </v_flex>
@@ -200,7 +197,6 @@ export function group(title: string, note: string, t: PartsTheme): NativeElement
 }
 
 export function backButton(
-  t: PartsTheme,
   onActivate: unknown,
   { iconSizePx = AGENT_SETTINGS__BACK_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {

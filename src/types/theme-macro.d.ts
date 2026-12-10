@@ -7,6 +7,7 @@ type ThemeToken =
   | "surface"
   | "popover"
   | "raised"
+  | "ring"
   | "hover"
   | "selected"
   | "border"

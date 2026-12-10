@@ -20,7 +20,7 @@ export function relPath(from: string, to: string): string {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
-export function changeStatusColor(statusCode: string, t: Palette): Color {
+export function changeStatusColor(statusCode: string): Color {
   switch (statusCode) {
     case "A":
       return SOURCE_CONTROL__ADDED_COLOR;

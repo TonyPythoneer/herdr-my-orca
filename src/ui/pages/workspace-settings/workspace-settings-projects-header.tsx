@@ -65,7 +65,6 @@ type ProjectsHeaderSizes = { headerHeightPx?: number; optionsIconSizePx?: number
 
 export function projectsHeaderView(
   model: ProjectsHeaderModel,
-  t: NavTheme,
   handlers: ProjectsHeaderHandlers,
   {
     headerHeightPx = WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
@@ -83,7 +82,7 @@ export function projectsHeaderView(
       justify_between
       on_hover={handlers.onHover}
     >
-      {projectsTitleView(model, t, handlers.hovered)}
+      {projectsTitleView(model, handlers.hovered)}
       <h_flex flex_none items_center gap={WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX}>
         <OButton
           shape="icon"
@@ -96,8 +95,8 @@ export function projectsHeaderView(
             cx.notify();
           }}
         />
-        {!activity && optionsButton(t)}
-        {addProjectButton(t)}
+        {!activity && optionsButton()}
+        {addProjectButton()}
       </h_flex>
     </h_flex>
   );
@@ -105,7 +104,6 @@ export function projectsHeaderView(
 
 function projectsTitleView(
   { activity, allCollapsed, collapsed, label, projectCount }: ProjectsHeaderModel,
-  t: NavTheme,
   hovered: boolean | undefined,
   {
     collapseIconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
@@ -145,7 +143,7 @@ function projectsTitleView(
         projectCount > 0 &&
         hovered &&
         label === PROJECTS_LABEL &&
-        collapseAllButton(t, allCollapsed)}
+        collapseAllButton(allCollapsed)}
     </h_flex>
   );
 }

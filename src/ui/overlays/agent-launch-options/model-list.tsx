@@ -37,7 +37,6 @@ type ModelListOptions = {
   hotTip: string | null;
   refreshing: boolean;
   isSettingsSurface: boolean;
-  theme: ModelListTheme;
   groupFilter?: readonly (Element | null)[] | null;
   scrollArea: (id: string, rows: Element[], fixedHeight?: boolean) => Element;
   onHoverTip: (optionId: string, hovered: boolean, cx: Context) => void;
@@ -48,7 +47,7 @@ type ModelListOptions = {
 };
 
 function modelSelectionItem(model: CatalogModel, options: ModelListOptions): Element {
-  const { isSettingsSurface, selectedModel, effort, hidden, hotTip, theme } = options;
+  const { isSettingsSurface, selectedModel, effort, hidden, hotTip } = options;
   const ids = hoverCardIds("model", model.id, isSettingsSurface);
   const trigger = (
     <div
@@ -91,7 +90,7 @@ function modelSelectionItem(model: CatalogModel, options: ModelListOptions): Ele
 
 function hiddenRows(hiddenModels: CatalogModel[], options: ModelListOptions): Element[] {
   if (hiddenModels.length === 0) return [];
-  const { isSettingsSurface, showHidden, theme } = options;
+  const { isSettingsSurface, showHidden } = options;
   return [
     <div
       id={

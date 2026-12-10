@@ -49,9 +49,9 @@ function overlayCloser(overlay: string | undefined): () => void {
   };
 }
 
-function entryPathCaption(t: Palette, path: string): NativeElement {
+function entryPathCaption(path: string): NativeElement {
   return (
-    <div px={8} py={4} text_size={11} text_color={t.dim}>
+    <div px={8} py={4} text_size={11} text_color={$theme.dim}>
       {path}
     </div>
   );
@@ -69,12 +69,11 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
   run(HERDR__COMMAND_ID.tabNew, { mod: MOD__FILES_ID, props: { file } });
 }
 
-function menuSeparator(t: Palette, { heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
-  return <div h={heightPx} my={3} mx={4} bg={t.border} />;
+function menuSeparator({ heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
+  return <div h={heightPx} my={3} mx={4} bg={$theme.border} />;
 }
 
 function entryMenuItem(
-  t: Palette,
   close: () => void,
   item: EntryItem,
   {
@@ -95,7 +94,7 @@ function entryMenuItem(
       rounded={6}
       opacity={opacity}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(t.hover) : undefined}
+      hover={enabled ? (x) => x.bg($theme.hover) : undefined}
       on_click={
         enabled
           ? (_e, clickCx) => {
@@ -109,19 +108,19 @@ function entryMenuItem(
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`)}
         size={iconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
       <div>{item.label}</div>
     </h_flex>
   );
 }
 
-export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): NativeElement {
+export function entryMenuView(host: ChangesHost, cx: Context): NativeElement {
   const { entry, target } = hostProps() ?? {};
   if (!entry || !target) return <div />;
   const abs = absolutePath(target.root, entry.path);
   const close = overlayCloser(hostProps()?.overlay);
-  const item = (spec: EntryItem) => entryMenuItem(t, close, spec);
+  const item = (spec: EntryItem) => entryMenuItem(close, spec);
   const revealLabel = platformRevealLabel();
   const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
 
@@ -131,17 +130,17 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
       w_full
       min_h={0}
       p={5}
-      bg={t.popover}
+      bg={$theme.popover}
       text_size={SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
     >
-      {entryPathCaption(t, entry.path)}
+      {entryPathCaption(entry.path)}
       {item({ id: 0, label: "View", icon: "eye", onActivate: () => viewEntryDiff(target, entry) })}
       {resolutions.length > 0 && [
-        menuSeparator(t),
+        menuSeparator(),
         ...resolutionItems(host, item, entry, target, resolutions),
       ]}
-      {menuSeparator(t)}
+      {menuSeparator()}
       {item({
         id: 1,
         label: "Copy Path",
@@ -154,7 +153,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         icon: "copy",
         onActivate: (clickCx) => void copyText(entry.path, clickCx),
       })}
-      {menuSeparator(t)}
+      {menuSeparator()}
       {item({
         id: 3,
         label: revealLabel,
@@ -162,7 +161,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         onActivate: () => void reveal(abs, false),
         enabled: entry.status !== "D",
       })}
-      {menuSeparator(t)}
+      {menuSeparator()}
       {item({
         id: 4,
         label: "Open in File Explorer",

@@ -49,7 +49,6 @@ function keyOf(action: string): string {
 type TipTheme = { border: Color; chrome: Color; foreground: Color; muted: Color };
 type TipOptions = {
   hoveredTipId: string | null;
-  t: TipTheme;
   id: string;
   label: string;
   trigger: Element;
@@ -61,7 +60,7 @@ type TipOptions = {
 
 export function tip({
   hoveredTipId,
-  t,
+
   id,
   label,
   trigger,
@@ -83,14 +82,14 @@ export function tip({
         py={4}
         rounded={6}
         border={1}
-        border_color={t.border}
-        bg={t.chrome}
+        border_color={$theme.border}
+        bg={$theme.chrome}
         shadow_md
         text_size={12}
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         <div>{key ? `${label} (${key})` : label}</div>
-        {Boolean(hint) && <div text_color={t.muted}>{hint ?? ""}</div>}
+        {Boolean(hint) && <div text_color={$theme.muted}>{hint ?? ""}</div>}
       </v_flex>
     );
   return (
@@ -108,7 +107,6 @@ export function tip({
 // An icon with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
 export function tipIcon(
   view: { hoveredTipId: string | null },
-  t: TipTheme,
   {
     id,
     triggerId = id,
@@ -142,7 +140,6 @@ export function tipIcon(
   );
   return tip({
     hoveredTipId: view.hoveredTipId,
-    t,
     id,
     label,
     trigger: lit,

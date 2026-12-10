@@ -54,7 +54,7 @@ import {
   staticRow,
 } from "@/ui/pages/workspace-settings/native-workspace-settings-chrome";
 
-export function renderOptionsView(nav: Nav, t: NavTheme): NativeElement {
+export function renderOptionsView(nav: Nav): NativeElement {
   if (nav.page === PAGE.projects && nav.projectQuery) {
     return (
       <v_flex
@@ -62,12 +62,12 @@ export function renderOptionsView(nav: Nav, t: NavTheme): NativeElement {
         track_focus={nav.handle}
         w_full
         p={WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX}
-        bg={t.popover}
-        text_color={t.foreground}
+        bg={$theme.popover}
+        text_color={$theme.foreground}
         on_key_down={(e, eventCx) => nav.projectFilterKey(e, eventCx)}
       >
-        {renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.back, label: BACK_LABEL }, -2, t)}
-        {renderProjectFilterView(nav, t)}
+        {renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.back, label: BACK_LABEL }, -2)}
+        {renderProjectFilterView(nav)}
       </v_flex>
     );
   }
@@ -81,24 +81,23 @@ export function renderOptionsView(nav: Nav, t: NavTheme): NativeElement {
       w_full
       min_h={0}
       p={WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX}
-      bg={t.popover}
+      bg={$theme.popover}
       text_size={WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX}
       on_key_down={(e, eventCx) => nav.optionsKey(e, eventCx, rows, selectable)}
     >
-      {rows.map((row, i) => renderMenuRow(nav, row, i, t))}
+      {rows.map((row, i) => renderMenuRow(nav, row, i))}
     </v_flex>
   );
 }
 
-export function renderMenuRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElement {
-  if (row.kind === SETTINGS_ROW_KIND.groupby) return renderGroupToggle(readOptions(), t);
-  if (row.kind === SETTINGS_ROW_KIND.filter) return renderFilterRow(nav, row, t);
-  return staticRow(row, t) ?? renderOptionRow(nav, row, i, t);
+export function renderMenuRow(nav: Nav, row: Row, i: number): NativeElement {
+  if (row.kind === SETTINGS_ROW_KIND.groupby) return renderGroupToggle(readOptions());
+  if (row.kind === SETTINGS_ROW_KIND.filter) return renderFilterRow(nav, row);
+  return staticRow(row) ?? renderOptionRow(nav, row, i);
 }
 
 export function renderProjectFilterView(
   nav: Nav,
-  t: NavTheme,
   {
     resultsMaxHeightPx = WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX,
   }: { resultsMaxHeightPx?: number } = {},
@@ -108,17 +107,17 @@ export function renderProjectFilterView(
   const rows = nav.availableProjects();
   return (
     <v_flex gap={4}>
-      {renderProjectFilterHeading(nav, selected.length, t)}
-      {selected.length > 0 && renderSelectedProjectFilters(nav, selected, t)}
-      {renderProjectFilterInput(nav, t)}
+      {renderProjectFilterHeading(nav, selected.length)}
+      {selected.length > 0 && renderSelectedProjectFilters(nav, selected)}
+      {renderProjectFilterInput(nav)}
       <v_flex max_h={resultsMaxHeightPx} overflow_y_scroll>
         {rows.length === 0 && (
-          <div p={8} text_size={11} text_color={t.muted}>
+          <div p={8} text_size={11} text_color={$theme.muted}>
             {selected.length ? "No unselected projects match" : "No projects match"}
           </div>
         )}
         {rows.map(({ id, label }, i) =>
-          renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.project, project: id, label }, i, t),
+          renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.project, project: id, label }, i),
         )}
       </v_flex>
     </v_flex>
@@ -128,7 +127,6 @@ export function renderProjectFilterView(
 function renderSelectedProjectFilters(
   nav: Nav,
   selected: ReturnType<typeof readProjectChoices>,
-  t: NavTheme,
   {
     removeIconSizePx = 10,
     selectionMaxHeightPx = WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
@@ -141,7 +139,7 @@ function renderSelectedProjectFilters(
       p={4}
       rounded={7}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       max_h={selectionMaxHeightPx}
       overflow_y_scroll
     >
@@ -159,7 +157,7 @@ function renderSelectedProjectFilters(
           boxWidthPx="auto"
           boxHeightPx={20}
           boxPaddingXPx={6}
-          boxBorderColor={t.border}
+          boxBorderColor={$theme.border}
           boxFontSizePx={11}
           onClick={(_e, cx) =>
             nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx)
@@ -170,17 +168,16 @@ function renderSelectedProjectFilters(
   );
 }
 
-function renderProjectFilterHeading(nav: Nav, count: number, t: NavTheme): NativeElement {
+function renderProjectFilterHeading(nav: Nav, count: number): NativeElement {
   return (
     <h_flex items_center justify_between px={8}>
-      <div font_semibold text_size={11} text_color={t.muted}>
+      <div font_semibold text_size={11} text_color={$theme.muted}>
         {count ? `Projects · ${count}` : PROJECTS_LABEL}
       </div>
       {renderOptionRow(
         nav,
         { kind: SETTINGS_ROW_KIND.projectClear, label: "Clear", disabled: count === 0 },
         -2,
-        t,
       )}
     </h_flex>
   );
@@ -188,7 +185,6 @@ function renderProjectFilterHeading(nav: Nav, count: number, t: NavTheme): Nativ
 
 function renderProjectFilterInput(
   nav: Nav,
-  t: NavTheme,
   {
     fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
   }: { fieldHeightPx?: number } = {},
@@ -202,7 +198,7 @@ function renderProjectFilterInput(
       boxHeightPx={fieldHeightPx}
       boxPaddingXPx={8}
       boxRadiusPx={7}
-      boxBorderColor={t.border}
+      boxBorderColor={$theme.border}
       onKeyDown={(e, cx) => {
         if (e.key === "backspace" && nav.projectQuery?.value() === "") {
           const project = readProjectChoices()
@@ -245,7 +241,6 @@ function filterSwitch(
 function renderFilterRow(
   nav: Nav,
   row: Row,
-  t: NavTheme,
   {
     iconSizePx = 14,
     rowHeightPx = WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX,
@@ -253,8 +248,8 @@ function renderFilterRow(
 ): NativeElement {
   const checked = Boolean(!row.disabled && row.key && readOptions()[row.key]);
   const disabled = Boolean(row.disabled);
-  const track = checked ? t.foreground : t.border;
-  const knob = checked ? t.background : t.muted;
+  const track = checked ? $theme.foreground : $theme.border;
+  const knob = checked ? $theme.background : $theme.muted;
   return (
     <h_flex
       id={`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`}
@@ -269,10 +264,10 @@ function renderFilterRow(
       opacity={disabled ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined}
       tooltip={disabled ? (row.note as string) : undefined}
       cursor_pointer={!disabled}
-      hover={disabled ? undefined : (s) => s.bg(t.hover)}
+      hover={disabled ? undefined : (s) => s.bg($theme.hover)}
       on_click={disabled ? undefined : (_e, clickCx) => nav.act(row, clickCx)}
     >
-      <svg path={row.icon as string} size={iconSizePx} flex_none text_color={t.muted} />
+      <svg path={row.icon as string} size={iconSizePx} flex_none text_color={$theme.muted} />
       <div
         flex_1
         min_w={0}
@@ -291,7 +286,6 @@ function renderOptionRow(
   nav: Nav,
   row: Row,
   i: number,
-  t: NavTheme,
   {
     markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
     rowHeightPx = WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX,
@@ -307,11 +301,11 @@ function renderOptionRow(
         rounded={WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX}
         text_size={WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX}
         line_height={`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`}
-        text_color={t.muted}
+        text_color={$theme.muted}
         opacity={WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY}
         tooltip={row.note as string}
       >
-        {optionRowContent(row, t, markWidthPx)}
+        {optionRowContent(row, markWidthPx)}
       </h_flex>
     );
   return (
@@ -326,10 +320,10 @@ function renderOptionRow(
       rounded={WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX}
       text_size={WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX}
       line_height={`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`}
-      text_color={t.foreground}
-      bg={nav.at === i ? t.selected : undefined}
+      text_color={$theme.foreground}
+      bg={nav.at === i ? $theme.selected : undefined}
       cursor_pointer
-      hover={(s) => s.bg(t.hover)}
+      hover={(s) => s.bg($theme.hover)}
       on_hover={(isHovered, hoverCx) => {
         if (isHovered && nav.at !== i) {
           nav.at = i;
@@ -338,12 +332,12 @@ function renderOptionRow(
       }}
       on_click={(_e, clickCx) => nav.act(row, clickCx)}
     >
-      {optionRowContent(row, t, markWidthPx)}
+      {optionRowContent(row, markWidthPx)}
     </h_flex>
   );
 }
 
-function optionRowContent(row: Row, t: NavTheme, markWidthPx: number): NativeElement {
+function optionRowContent(row: Row, markWidthPx: number): NativeElement {
   return (
     <>
       {CHECK_KINDS.has(row.kind) && (
@@ -354,14 +348,13 @@ function optionRowContent(row: Row, t: NavTheme, markWidthPx: number): NativeEle
       <div flex_1 min_w={0} truncate>
         {row.label as string}
       </div>
-      {renderOptionValue(row, t)}
+      {renderOptionValue(row)}
     </>
   );
 }
 
 function renderOptionValue(
   row: Row,
-  t: NavTheme,
   {
     valueMaxWidthPx = WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX,
   }: { valueMaxWidthPx?: number } = {},
@@ -373,7 +366,7 @@ function renderOptionValue(
       truncate
       text_size={WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX}
       font_medium
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {valueText(row)}
     </div>
@@ -382,7 +375,6 @@ function renderOptionValue(
 
 function renderGroupToggle(
   o: Options,
-  t: NavTheme,
   { toggleHeightPx = WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX }: { toggleHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -393,9 +385,9 @@ function renderGroupToggle(
       h={toggleHeightPx}
       rounded={WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
     >
-      {GROUP_BY_CHOICES.map(([value, label]) => groupToggleItem(value, label, o, t))}
+      {GROUP_BY_CHOICES.map(([value, label]) => groupToggleItem(value, label, o))}
     </h_flex>
   );
 }
