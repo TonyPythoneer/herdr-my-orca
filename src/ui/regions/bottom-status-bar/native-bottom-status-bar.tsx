@@ -1,10 +1,10 @@
 import {
-  BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  refreshRequestState,
+  usageDensityState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import {
   providerLogoIcon,
   sharedAsset,
@@ -25,7 +25,7 @@ import {
 } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import { Color, NativeElement } from "gpui-kit";
 import { Popover } from "gpui-base";
-import { machines, props, setShared, shared, updates } from "herdr";
+import { machines, props, updates } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { readTheme } from "@/ui/runtime/theme-color";
 import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
@@ -225,12 +225,11 @@ function usageDetailChip({
   );
 }
 
-function shownUsageReadings(readings: UsageReading[] | null): UsageReading[] {
-  const visibility = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-    string,
-    boolean
-  >;
-  return visibleUsageReadings(readings).filter((reading) => visibility[reading.provider] !== false);
+function shownUsageReadings(readings: UsageReading[] | null | undefined): UsageReading[] {
+  const visibility = usageVisibilityState.get();
+  return visibleUsageReadings(readings ?? null).filter(
+    (reading) => visibility[reading.provider] !== false,
+  );
 }
 
 function pendingUsageChips(t: StatusTheme): NativeElement[] {
@@ -580,10 +579,10 @@ export default class StatusBarButton {
   render(): NativeElement {
     if (this.popover) return this.popover.render();
     if (this.visibilityMenu) return this.visibilityMenu;
-    if (shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) === undefined && this.usage.readings !== null)
-      setShared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY, this.usage.readings);
+    if (usageSnapshotState.get() === undefined && this.usage.readings !== null)
+      usageSnapshotState.set(this.usage.readings);
     const t = statusTheme();
-    const readings = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) as UsageReading[] | null;
+    const readings = usageSnapshotState.get();
     const drawn = shownUsageReadings(readings);
     this.updateResetClock(drawn);
 
@@ -617,12 +616,12 @@ export default class StatusBarButton {
         this.resetCountdown.start(
           cx,
           () =>
-            (shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) as UsageReading[] | null)?.flatMap(
-              (reading) => [
+            usageSnapshotState
+              .get()
+              ?.flatMap((reading) => [
                 reading.resetTime,
                 ...reading.buckets.map((bucket) => bucket.resetTime),
-              ],
-            ) ?? [],
+              ]) ?? [],
           () => cx.notify(),
         );
       });
@@ -649,8 +648,8 @@ export default class StatusBarButton {
 
   private measurementRow(t: StatusTheme, drawn: UsageReading[]): NativeElement {
     if (drawn.length === 0) return <div />;
-    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
-    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const remaining = usageDisplayState.get() === "left";
+    const compact = usageDensityState.get() === "compact";
     const unit = usageUnitLabel(t, remaining, compact).on_size_change(({ width }, cx) =>
       this.measureUsagePart("unit", width, cx),
     );
@@ -723,7 +722,7 @@ export default class StatusBarButton {
 
   private usageControl(
     t: StatusTheme,
-    readings: UsageReading[] | null,
+    readings: UsageReading[] | null | undefined,
     drawn: UsageReading[],
     remaining: boolean,
     compactDensity: boolean,
@@ -760,7 +759,9 @@ export default class StatusBarButton {
         el.child(usageUnitLabel(t, remaining, compactDensity)),
       )
       .when(
-        drawn.length === 0 && readings !== null && visibleUsageReadings(readings).length === 0,
+        drawn.length === 0 &&
+          readings !== null &&
+          visibleUsageReadings(readings ?? null).length === 0,
         (el) => el.child(usageEmptyStateCard()),
       )
       .when(readings === null, (el) => el.children(pendingUsageChips(t)))
@@ -782,11 +783,11 @@ export default class StatusBarButton {
 
   usageCluster(
     t: StatusTheme,
-    readings: UsageReading[] | null,
+    readings: UsageReading[] | null | undefined,
     drawn: UsageReading[],
   ): NativeElement {
-    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
-    const compactDensity = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const remaining = usageDisplayState.get() === "left";
+    const compactDensity = usageDensityState.get() === "compact";
     const trigger = this.usageControl(t, readings, drawn, remaining, compactDensity);
     const control = drawn.length
       ? Popover.new(USAGE_ROSTER__ANCHOR_ID)
@@ -848,10 +849,7 @@ export default class StatusBarButton {
         cursor_pointer
         hover={footerControlHover}
         on_click={(_event, clickCx) => {
-          setShared(
-            BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
-            Number(shared(BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY) ?? 0) + 1,
-          );
+          refreshRequestState.update((request) => request + 1);
           this.usage.consumeRefreshRequest(clickCx);
         }}
       >

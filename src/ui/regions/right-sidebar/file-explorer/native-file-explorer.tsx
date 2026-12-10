@@ -49,12 +49,17 @@ import {
   settings,
   props,
   closeOverlay,
-  shared,
-  setShared,
 } from "herdr";
+import {
+  fileDeleteTargetState,
+  fileFiltersState,
+  fileOpenInState,
+  fileViewFileState,
+  type FileFilter,
+} from "@/stores/files/file-explorer-state";
 import { run, openOverlay, nextCommand } from "@/apis/native/herdr/core-routing";
 import { copyText, reveal } from "@/apis/system/clipboard";
-import { deleteTarget, type DeleteTarget } from "@/apis/system/files/delete-target";
+import { deleteTarget } from "@/apis/system/files/delete-target";
 import { mutateFile } from "@/apis/system/files/file-mutation";
 import { queueSave } from "@/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/apis/system/files/editor-path";
@@ -169,8 +174,6 @@ type FilePrompt = Omit<FileLocation, "cwd" | "space"> & {
   busy?: boolean;
   error?: string;
 };
-type FileFilter = { dotfiles: boolean; ignored: boolean };
-type FileFilterMap = Record<string, Partial<FileFilter>>;
 type FileNameCache = { key: string; paths: string[] };
 export type FileTheme = Record<string, Color>;
 
@@ -217,28 +220,6 @@ type MoreActions = {
   close: () => void;
   theme: FileTheme;
 };
-
-function isDeleteTarget(value: unknown): value is DeleteTarget {
-  return (
-    isRecord(value) &&
-    typeof value.cwd === "string" &&
-    "space" in value &&
-    typeof value.path === "string" &&
-    (value.on === undefined || value.on === null || typeof value.on === "string")
-  );
-}
-
-function isFileFilterMap(value: unknown): value is FileFilterMap {
-  return (
-    isRecord(value) &&
-    Object.values(value).every(
-      (filter) =>
-        isRecord(filter) &&
-        (filter.dotfiles === undefined || typeof filter.dotfiles === "boolean") &&
-        (filter.ignored === undefined || typeof filter.ignored === "boolean"),
-    )
-  );
-}
 
 const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
@@ -318,18 +299,16 @@ function gitStatusColor(statusCode: string, t: FileTheme): Color {
 }
 
 function filters(root: string | null): FileFilter {
-  const all: unknown = shared(`${MOD__FILES_ID}.filters`);
-  const filter = isFileFilterMap(all) ? all[String(root)] : undefined;
+  const all = fileFiltersState.get();
+  const filter = all[String(root)];
   return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
 }
 function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
-  const valueFromHost: unknown = shared(`${MOD__FILES_ID}.filters`);
-  const all = isFileFilterMap(valueFromHost) ? valueFromHost : {};
   const key = String(root);
-  setShared(`${MOD__FILES_ID}.filters`, {
+  fileFiltersState.update((all) => ({
     ...all,
     [key]: { ...(all[key] ?? {}), [name]: value },
-  });
+  }));
 }
 
 const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "New Folder"] };
@@ -341,7 +320,7 @@ function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
       confirmShared: {
-        key: `${MOD__FILES_ID}.target.${token}`,
+        stateKey: fileDeleteTargetState(token).key,
         value: { ...loc, path: full },
       },
       command: { name: `${MOD__FILES_ID}.remove-${token}` },
@@ -1122,7 +1101,7 @@ export default class Files {
         return close();
 
       case "view-file": {
-        setShared(`${MOD__FILES_ID}.viewFile`, path);
+        fileViewFileState.set(path);
         run(`${MOD__FILES_ID}.view`);
         if (mainFilesView) mainFilesView.show(path, cx);
         return close();
@@ -1182,11 +1161,10 @@ export default class Files {
   }
 
   async remove(token: string, cx: AsyncContext): Promise<void> {
-    const targetKey = `${MOD__FILES_ID}.target.${token}`;
-    const value: unknown = shared(targetKey);
-    const target = isDeleteTarget(value) ? value : undefined;
+    const targetState = fileDeleteTargetState(token);
+    const target = targetState.get() ?? undefined;
     if (!target) return;
-    setShared(targetKey, null);
+    targetState.set(null);
     try {
       await deleteTarget(target, location(), fileShellExec);
       this.operationError = null;
@@ -1222,8 +1200,8 @@ export default class Files {
 
     if (c === "filters") return this.scheduleName(cx);
     if (c === "view") {
-      const file: unknown = shared(`${MOD__FILES_ID}.viewFile`);
-      setShared(`${MOD__FILES_ID}.viewFile`, null);
+      const file = fileViewFileState.get();
+      fileViewFileState.set(null);
       if (typeof file === "string") this.show(file, cx);
     }
   }
@@ -1669,8 +1647,7 @@ export default class Files {
       if (vp && at.x + width > vp.width - margin)
         at.x = Math.max(margin, vp.width - width - margin);
     }
-    setShared(
-      `${MOD__FILES_ID}.openIn`,
+    fileOpenInState.set(
       openOverlay({
         mod: MOD__FILES_ID,
         kind: "popup",
@@ -1682,17 +1659,17 @@ export default class Files {
   }
 
   closeOpenIn(): void {
-    const open = shared(`${MOD__FILES_ID}.openIn`);
+    const open = fileOpenInState.get();
     if (typeof open !== "string") return;
     closeOverlay(open);
-    setShared(`${MOD__FILES_ID}.openIn`, null);
+    fileOpenInState.set(null);
   }
 
   closeOpenInPopup(menu: string | undefined): void {
     const overlay: unknown = props()?.overlay;
     if (typeof overlay === "string") closeOverlay(overlay);
     if (menu) closeOverlay(menu);
-    setShared(`${MOD__FILES_ID}.openIn`, null);
+    fileOpenInState.set(null);
   }
 
   openInView(t: FileTheme, cx: UiContext): NativeElement {

@@ -1,9 +1,8 @@
-import { setShared, settings } from "herdr";
+import { settings } from "herdr";
+import { headerActionState, paneDragState } from "@/stores/workspace/header-state";
 import type { AsyncContext, Context, Point, Task } from "gpui-kit";
 import {
-  PANE_HEADER__ACTION_SHARED_KEY,
   PANE_HEADER__DRAG_POLL_INTERVAL_MS,
-  PANE_HEADER__DRAG_SHARED_KEY,
   PANE_HEADER__UNSPLIT_TO_TAB_ACTION_KIND,
 } from "@/config/system-settings/pane-header-policy";
 import {
@@ -67,7 +66,7 @@ export class PaneDrag {
   cancel(): void {
     this.abandon();
     this.reset();
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, null);
+    paneDragState.set(null);
   }
 
   poll(cx: Context): void {
@@ -81,7 +80,7 @@ export class PaneDrag {
     if (!this.isDragging && dist >= PANE_HEADER__DRAG_START_DISTANCE_PX) this.isDragging = true;
     if (!this.isDragging) return;
 
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, {
+    paneDragState.set({
       active: true,
       pane: this.dragStart.pane,
       terminal: this.dragStart.terminal,
@@ -104,12 +103,12 @@ export class PaneDrag {
     this.still = 0;
     this.lastPos = null;
     this.stopPolling();
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, null);
+    paneDragState.set(null);
 
     if (!drag) return;
 
     if (at.y <= tabBarBottom()) {
-      setShared(PANE_HEADER__ACTION_SHARED_KEY, {
+      headerActionState.set({
         kind: PANE_HEADER__UNSPLIT_TO_TAB_ACTION_KIND,
         terminal: drag.terminal,
         pane: drag.pane,

@@ -1,11 +1,7 @@
 import { readTheme } from "@/ui/runtime/theme-color";
 import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
-import {
-  MOD__AGENT_LAUNCH_OPTIONS_ID,
-  MOD__HEADER_ID,
-  MOD__NEW_TAB_MENU_ID,
-} from "@/config/definitions/mod-ids";
+import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -34,17 +30,13 @@ import {
   NativeElement,
 } from "gpui-kit";
 import { defineModel, type Model } from "@/ui/runtime/model";
+import { checking, spaces, props, closeOverlay, keys, window as appWindow, exec } from "herdr";
 import {
-  checking,
-  spaces,
-  props,
-  closeOverlay,
-  keys,
-  window as appWindow,
-  shared,
-  setShared,
-  exec,
-} from "herdr";
+  agentInventoryState,
+  agentLaunchOptionsState,
+  newTabMenuBoundsState,
+  railOrderState,
+} from "@/stores/agents/agent-manager-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/config/definitions/new-tab-models";
 import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
@@ -120,11 +112,8 @@ type MenuState = {
   ready: boolean;
 };
 
-const INVENTORY_KEY = "agent-manager.inventory";
-
 let disabledAgents = new Set<string>();
 
-const MENU_BOUNDS_KEY = `${MOD__NEW_TAB_MENU_ID}.bounds`;
 const AGENT_VIEW =
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
@@ -160,7 +149,7 @@ function menuWidth(n: number): number {
 }
 
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
-  const saved = shared("rail.order") as { unofficial?: unknown } | null;
+  const saved = railOrderState.get();
   const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
   const rank = (row: MenuRow): number => {
     const i = order.indexOf(row.tip ?? "");
@@ -258,7 +247,7 @@ export default class NewTabMenu {
     const remembered = cachedAgentBar(machine);
     const restored = this.catalog.restore(
       machine,
-      machine ? null : shared(INVENTORY_KEY),
+      machine ? null : agentInventoryState.get(),
       remembered,
     );
     const inventory = restored.inventory;
@@ -326,7 +315,7 @@ export default class NewTabMenu {
   }
 
   currentState(): MenuState {
-    const inventoryValue = this.machine ? null : shared(INVENTORY_KEY);
+    const inventoryValue = this.machine ? null : agentInventoryState.get();
     const inventory = this.catalog.inventory(inventoryValue);
     const agents = this.catalog.current(inventoryValue);
     const disabled = new Set<string>(
@@ -541,7 +530,7 @@ export default class NewTabMenu {
 
   hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void {
     if (!hovered) return;
-    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string; key?: string } | null;
+    const open = agentLaunchOptionsState.get();
     if (open?.key === agent.key && !launchNow) return;
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
@@ -560,21 +549,21 @@ export default class NewTabMenu {
         launchNow,
       },
     });
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, { id, key: agent.key });
+    agentLaunchOptionsState.set({ id, key: agent.key });
   }
 
   closeAgentLaunchOptions(): void {
-    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string } | null;
+    const open = agentLaunchOptionsState.get();
     if (!open) return;
     if (open.id) closeOverlay(open.id);
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    agentLaunchOptionsState.set(null);
   }
 
   closeMenu(): void {
     this.closeAgentLaunchOptions();
     const overlay = (props() as { overlay?: string } | null)?.overlay;
     if (overlay) closeOverlay(overlay);
-    setShared(MENU_BOUNDS_KEY, null);
+    newTabMenuBoundsState.set(null);
   }
 
   trackBounds(e: MouseMoveEvent): void {
@@ -587,7 +576,7 @@ export default class NewTabMenu {
       right: left + e.bounds.width,
       bottom: top + e.bounds.height,
     };
-    const previous = shared(MENU_BOUNDS_KEY) as typeof bounds | null;
+    const previous = newTabMenuBoundsState.get();
     if (
       previous?.left === bounds.left &&
       previous.top === bounds.top &&
@@ -595,7 +584,7 @@ export default class NewTabMenu {
       previous.bottom === bounds.bottom
     )
       return;
-    setShared(MENU_BOUNDS_KEY, bounds);
+    newTabMenuBoundsState.set(bounds);
   }
 
   trackMenu(e: MouseMoveEvent): void {
@@ -784,7 +773,7 @@ export default class NewTabMenu {
   }
 
   handleMouseDownOut(): void {
-    if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
+    if (!agentLaunchOptionsState.get()) this.closeMenu();
   }
 
   handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {

@@ -14,7 +14,8 @@ import {
 } from "@/config/definitions/ui-ids/source-control-ids";
 import { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
 import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
-import { focused, panes, setShared, shared, watchFolder } from "herdr";
+import { focused, panes, watchFolder } from "herdr";
+import { diffTargetState } from "@/stores/workspace/diff-target-state";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { commitAndPush, commitArgs } from "@/services/source-control/commit-push";
 import { prepareCreatePr, createPr, type PrSnapshot } from "@/services/source-control/create-pr";
@@ -724,7 +725,7 @@ export default class Changes {
       section: f.section,
       status: f.status,
     };
-    setShared(`${MOD__DIFF_ID}.target`, target);
+    diffTargetState.set(target);
     const tab = focused()?.tab,
       inTab = panes().filter((p) => p.tab === tab);
     if (inTab.some((p) => p.mod === MOD__DIFF_ID)) {
@@ -891,7 +892,7 @@ export default class Changes {
 
   renderBody(cx: Context): NativeElement {
     if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
-    this.openTarget = shared(`${MOD__DIFF_ID}.target`) as OpenTarget | undefined;
+    this.openTarget = (diffTargetState.get() as OpenTarget | null) ?? undefined;
     const t = readTheme(),
       action = this.primaryAction();
     if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);

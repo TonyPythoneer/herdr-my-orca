@@ -12,9 +12,7 @@ import {
   type KeyEvent,
   type Task,
 } from "gpui-kit";
-import { shared, setShared } from "herdr";
-
-const MODE = "t3-focus";
+import { focusModeState } from "@/stores/workspace/header-state";
 const POOL = 64;
 
 export type Notifier = { notify?: (cx: Context) => void };
@@ -48,7 +46,7 @@ export function stopsInit(view: FocusHost, cx: Context, kind: "modal" | "entry")
     last: null,
     hold: null,
   };
-  if (kind === "entry" && shared(MODE)) setShared(MODE, null);
+  if (kind === "entry" && focusModeState.get()) focusModeState.set(null);
 }
 
 function handleOf(s: FocusState, id: string): FocusHandle | undefined {
@@ -94,7 +92,7 @@ function watch(view: Hosted, cx: Context): void {
     s.watch?.cancel();
     s.watch = null;
     s.keyboard = false;
-    if (shared(MODE) === s.me) setShared(MODE, null);
+    if (focusModeState.get() === s.me) focusModeState.set(null);
     notify(view, tickCx);
   });
 }
@@ -104,7 +102,7 @@ export function enter(view: Hosted, cx: Context, first: string): void {
   const h = handleOf(s, s.last ?? first);
   s.last = null;
   s.keyboard = true;
-  setShared(MODE, s.me);
+  focusModeState.set(s.me);
   h?.focus();
   watch(view, cx);
   notify(view, cx);
@@ -112,7 +110,7 @@ export function enter(view: Hosted, cx: Context, first: string): void {
 
 export function focusRoot(view: Hosted, el: Element): Element {
   const s = view.fs;
-  if (!s.modal && !shared(MODE)) {
+  if (!s.modal && !focusModeState.get()) {
     s.free.push(...s.handles.values());
     s.handles.clear();
     return el;
@@ -128,7 +126,7 @@ export function focusRoot(view: Hosted, el: Element): Element {
       }
       s.last = id;
       while (s.free.length < POOL / 4) s.free.push(cx.focus_handle());
-      if (!s.modal) setShared(MODE, s.me);
+      if (!s.modal) focusModeState.set(s.me);
       watch(view, cx);
       notify(view, cx);
     })
@@ -150,7 +148,7 @@ export function stop(
   }: { radius?: number; enter?: () => void; handle?: FocusHandle } = {},
 ): Element {
   const s = view.fs;
-  if (!s.modal && !shared(MODE)) return el;
+  if (!s.modal && !focusModeState.get()) return el;
   if (handle) s.handles.set(id, handle);
   const h = handleOf(s, id);
   if (!h) return el;

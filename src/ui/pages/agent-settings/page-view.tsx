@@ -3,7 +3,8 @@ import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/config/definition
 import { type Color, type Context, type NativeElement } from "gpui-kit";
 import { OSwitch } from "@/ui/components/switch";
 import type { Model } from "@/ui/runtime/model";
-import { layout, settings, shared } from "herdr";
+import { layout, settings } from "herdr";
+import { settingsAnchorState, type SettingsAnchor } from "@/stores/workspace/header-state";
 import { PERMISSION_LABELS, type Permissions } from "@/services/agent/permissions";
 import {
   defaultPermissionItems,
@@ -638,22 +639,9 @@ type SidebarNodeData = {
   size?: { px?: number };
   children?: SidebarNodeData[];
 };
-type SettingsAnchor = { left: number; width: number };
-
 function isSidebarNode(value: unknown): value is SidebarNodeData {
   return Boolean(
     value && typeof value === "object" && !("id" in value && typeof value.id !== "string"),
-  );
-}
-
-function isSettingsAnchor(value: unknown): value is SettingsAnchor {
-  return Boolean(
-    value &&
-    typeof value === "object" &&
-    "left" in value &&
-    typeof value.left === "number" &&
-    "width" in value &&
-    typeof value.width === "number",
   );
 }
 
@@ -928,8 +916,7 @@ function settingsViewport(owner: AgentSettingsViewOwner): SettingsViewport {
 }
 
 function settingsAnchor(): SettingsAnchor | null {
-  const sharedAnchor: unknown = shared("left-sidebar.settingsAnchor");
-  return isSettingsAnchor(sharedAnchor) ? sharedAnchor : null;
+  return settingsAnchorState.get();
 }
 
 function sidebarLeft(anchor: SettingsAnchor | null): number {

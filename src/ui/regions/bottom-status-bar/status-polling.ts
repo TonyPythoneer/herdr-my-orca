@@ -1,13 +1,13 @@
 import { CLI_UPDATES__CHECK_INTERVAL_MS } from "@/config/system-settings/cli-update-policy";
 import { checkCliUpdate, CLI_UPDATE_AGENTS, type CliUpdate } from "@/services/system/cli-updates";
-import { shared, setShared, window as appWindow } from "herdr";
+import { window as appWindow } from "herdr";
 import { nextCommand } from "@/apis/native/herdr/core-routing";
 import {
-  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
-  BOTTOM_STATUS_BAR__CLI_UPDATES_KEY,
-  BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  cliUpdatesState,
+  codexResetSyncState,
+  refreshRequestState,
+  usageSnapshotState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { USAGE__AGENT_SWITCH_POLL_INTERVAL_MS } from "@/config/system-settings/usage-policy";
 import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
 import {
@@ -138,7 +138,7 @@ export class StatusUsageCoordinator {
     this.local = [];
     this.extendedStarted = false;
     this.codexResetReconciled = false;
-    this.lastRefreshRequest = Number(shared(BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY) ?? 0);
+    this.lastRefreshRequest = refreshRequestState.get();
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
       this.switchState = await readAgentSwitchState(true);
@@ -184,8 +184,8 @@ export class StatusUsageCoordinator {
     const readings = [...(this.local ?? []), ...(this.extended ?? [])];
     this.readings = readings.filter((reading) => providerEnabled(reading.provider, enabled));
     this.cliUpdates = this.cliUpdates.filter((offer) => isAgentEnabled(offer.agent));
-    setShared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY, this.readings);
-    setShared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY, this.cliUpdates);
+    usageSnapshotState.set(this.readings);
+    cliUpdatesState.set(this.cliUpdates);
   }
 
   private async refreshAgentSwitches(cx: Cx): Promise<void> {
@@ -215,7 +215,7 @@ export class StatusUsageCoordinator {
   }
 
   consumeRefreshRequest(cx: Cx): void {
-    const request = Number(shared(BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY) ?? 0);
+    const request = refreshRequestState.get();
     if (Number.isFinite(request) && request > this.lastRefreshRequest) {
       this.lastRefreshRequest = request;
       this.refreshUsage(cx, true);
@@ -223,9 +223,9 @@ export class StatusUsageCoordinator {
   }
 
   private syncCodexReset(cx: Cx): void {
-    const reading = shared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY) as UsageReading | null;
+    const reading = codexResetSyncState.get();
     if (reading?.provider !== "codex" || reading.status !== "ok") return;
-    setShared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY, null);
+    codexResetSyncState.set(null);
     this.codexResetRevision++;
     this.local = [...this.local.filter((entry) => entry.provider !== "codex"), reading];
     this.publish();

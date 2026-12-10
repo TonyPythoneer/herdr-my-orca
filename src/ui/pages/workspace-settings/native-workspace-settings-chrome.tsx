@@ -43,7 +43,8 @@ import {
 } from "@/config/ui-settings/workspace-settings-layout";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/sidebar-animation";
 import { Color, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { layout, shared } from "herdr";
+import { layout } from "herdr";
+import { leftSidebarOpenPxState } from "@/stores/workspace/header-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { OButton } from "@/ui/components/button";
 import { readTheme } from "@/ui/runtime/theme-color";
@@ -68,7 +69,6 @@ import {
 type NavNode = { id?: string; children?: NavNode[]; size?: { px?: number } };
 
 const LEFT_SIDEBAR_ID = "left-sidebar";
-const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const BADGE_OVERFLOW_TEXT = "9+";
 const HEX6 = /^#[0-9a-f]{6}$/i;
@@ -87,7 +87,7 @@ function withAlpha(color: Color, alpha: string): Color {
 }
 
 export function sidebarFrame(inner: NativeElement): NativeElement {
-  const open = shared(LEFT_SIDEBAR_OPEN_PX_KEY) as number;
+  const open = leftSidebarOpenPxState.get();
   const px = find(layout() as NavNode, LEFT_SIDEBAR_ID)?.size?.px as number;
   if (!(open > 0) || !(px > 0) || px >= open - 0.5) return inner;
   const k = px / open;

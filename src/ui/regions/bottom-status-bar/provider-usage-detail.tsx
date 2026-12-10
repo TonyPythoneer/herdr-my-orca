@@ -1,13 +1,13 @@
 import { Color, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared } from "herdr";
+import { closeOverlay, props } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
-  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
-  BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  codexResetSyncState,
+  skipCodexResetConfirmState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/config/definitions/product-assets";
 import {
@@ -99,15 +99,11 @@ const currentOverlay = (): string =>
   String((props() as { overlay?: string } | null)?.overlay ?? "");
 
 const readings = (): UsageReading[] => {
-  const value = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY);
-  return Array.isArray(value) ? (value as UsageReading[]) : [];
+  return usageSnapshotState.get() ?? [];
 };
 
 function visible(reading: UsageReading): boolean {
-  const choices = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-    string,
-    boolean
-  >;
+  const choices = usageVisibilityState.get();
   return choices[reading.provider] !== false;
 }
 
@@ -117,8 +113,7 @@ function readReading(provider: string): UsageReading | null {
 
 function updateCodexReading(changes: Partial<UsageReading>): void {
   const current = readings();
-  setShared(
-    BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
+  usageSnapshotState.set(
     current.map((item) => (item.provider === "codex" ? { ...item, ...changes } : item)),
   );
 }
@@ -372,7 +367,7 @@ async function openResetConfirmation(
   const offer = liveReset.offer ?? (await readCodexResetOffer());
   if (!offer) return;
   liveReset.offer = offer;
-  if (shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true) {
+  if (skipCodexResetConfirmState.get() === true) {
     void redeem(cx, offer, reading);
   } else {
     openOverlay({
@@ -401,7 +396,7 @@ async function redeem(cx: Cx, offer: CodexResetOffer, previous: UsageReading): P
     const result = await redeemAndSyncCodexUsage(offer, previous, (ms) => cx.sleep(ms));
     liveReset.message = result.message;
     if (result.reading) {
-      setShared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY, { ...result.reading, detail: true });
+      codexResetSyncState.set({ ...result.reading, detail: true });
       updateCodexReading(result.reading);
       run(`${MOD__BOTTOM_STATUS_BAR_ID}.sync-codex-reset`);
     }
@@ -426,7 +421,7 @@ function confirmation(
 ): NativeElement {
   const t = readTheme();
   const foreground = t.foreground;
-  const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
+  const skip = skipCodexResetConfirmState.get() === true;
   return (
     <v_flex
       id={PROVIDER_USAGE_DETAIL__PANEL_ID}
@@ -457,7 +452,7 @@ function skipResetOption(skip: boolean): NativeElement {
         checked={skip}
         accessibility_label={PROVIDER_USAGE_DETAIL_COPY.dontAskAgain}
         on_click={(_event, cx) => {
-          setShared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY, !skip);
+          skipCodexResetConfirmState.set(!skip);
           cx.notify();
         }}
       />
@@ -577,7 +572,7 @@ export function providerUsagePanel(
     background: t.raised,
     dark: darkTheme(t.popover),
   };
-  const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+  const remaining = usageDisplayState.get() === "left";
   const { width, height } = panelSize();
   const updated = updatedLabel(reading.updatedAt);
   const creditCount = reading.resetCreditCount ?? liveReset.offer?.count;
@@ -696,7 +691,7 @@ function accountLine(
 ): NativeElement {
   const display = usageDisplay(remaining);
   const activate = (cx: Cx) => {
-    setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
+    usageDisplayState.set(remaining ? "used" : "left");
     cx.notify();
   };
   return (

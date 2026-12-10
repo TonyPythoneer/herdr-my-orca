@@ -7,7 +7,8 @@ import {
   type FocusHandle,
   type KeyEvent,
 } from "gpui-kit";
-import { props, closeOverlay, setShared } from "herdr";
+import { props, closeOverlay } from "herdr";
+import { sharedStateByKey } from "@/stores/shared-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import { OButton } from "@/ui/components/button";
 import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
@@ -29,7 +30,7 @@ import {
 type ConfirmProps = {
   overlay: string;
   command: { name: string; args?: Record<string, unknown> };
-  confirmShared?: { key: string; value: unknown };
+  confirmShared?: { stateKey: string; value: unknown };
   title?: string;
   detail?: string;
 };
@@ -164,7 +165,7 @@ export default class Confirm {
 
   yes(): void {
     const p = readConfirm();
-    if (p.confirmShared) setShared(p.confirmShared.key, p.confirmShared.value);
+    if (p.confirmShared) sharedStateByKey(p.confirmShared.stateKey)?.set(p.confirmShared.value);
     closeOverlay(p.overlay);
     run(p.command.name, p.command.args ?? {});
   }

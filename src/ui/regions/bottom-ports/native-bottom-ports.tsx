@@ -86,7 +86,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, props, settings, shared, window as appWindow } from "herdr";
+import { checking, closeOverlay, props, settings, window as appWindow } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   cachePorts,
@@ -112,7 +112,7 @@ import {
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { segmentVisibilityState } from "@/stores/usage/bottom-status-bar-state";
 import { LAYOUT__BOTTOM_PORTS_ID } from "@/config/definitions/layout-ids";
 import {
   FooterSegmentFit,
@@ -880,9 +880,7 @@ export default class PortsButton {
 
   render(cx: Context) {
     if (this.isPanel()) return this.renderPanel();
-    const visibility = (shared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY) ?? {}) as {
-      ports?: boolean;
-    };
+    const visibility = segmentVisibilityState.get();
     if (visibility.ports === false) return this.fit.render(null);
     return this.fit.render(
       this.renderButton(cx).on_mouse_down("right", (_event, eventCx) => eventCx.stop_propagation()),

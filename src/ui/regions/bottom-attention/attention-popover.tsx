@@ -1,10 +1,12 @@
 import { NativeElement } from "gpui-kit";
-import { closeOverlay, setShared, shared, updates } from "herdr";
+import { closeOverlay, updates } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import { APP_NAME } from "@/config/definitions/app";
 import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "@/config/definitions/product-assets";
 import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { cliUpdatesState, failedCliUpdatesState } from "@/stores/usage/bottom-status-bar-state";
+
+export const FAILED_KEY = failedCliUpdatesState.key;
 import {
   ATTENTION__APP_UPDATE_ID,
   ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX,
@@ -56,7 +58,6 @@ export const ATTENTION_COPY = {
 } as const;
 const COPY = ATTENTION_COPY;
 
-export const FAILED_KEY = `${MOD__BOTTOM_ATTENTION_ID}.failed-cli-updates`;
 const isManualCommand = (value: string) =>
   /^(?:brew |npm |winget |https?:\/\/|[a-z][\w-]* update)/i.test(value);
 type CliUpdateState = "queued" | "updating" | "failed" | "manual";
@@ -250,9 +251,7 @@ export function AgentsAndUpdatesUpdateFailedDialog(
         label={COPY.tryAgain}
         boxBorderColor={t.border}
         onClick={() => {
-          const offer = (
-            shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
-          )?.find((row) => row.agent === agent);
+          const offer = cliUpdatesState.get().find((row) => row.agent === agent);
           if (offer)
             void updateCli(offer).then(() => run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`));
           closeOverlay(overlay);
@@ -293,8 +292,7 @@ export class CliUpdatesPopover {
   constructor(private overlay: string) {}
 
   private get offers(): CliUpdate[] {
-    const value = shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY);
-    return Array.isArray(value) ? (value as CliUpdate[]) : [];
+    return cliUpdatesState.get();
   }
 
   close(): void {
@@ -327,21 +325,21 @@ export class CliUpdatesPopover {
         this.commands.set(offer.agent, result);
         this.states.set(offer.agent, "manual");
 
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.delete(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       } else if (result) {
         this.errors.set(offer.agent, result);
         this.states.set(offer.agent, "failed");
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.add(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       } else {
         this.states.delete(offer.agent);
         this.errors.delete(offer.agent);
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.delete(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       }
       this.running = null;
       jobCx.notify();

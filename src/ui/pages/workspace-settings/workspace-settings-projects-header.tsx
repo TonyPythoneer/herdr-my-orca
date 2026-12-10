@@ -18,14 +18,13 @@ import {
   WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import type { Context, NativeElement } from "gpui-kit";
-import { setShared, shared } from "herdr";
 import {
-  SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY,
-  SIDEBAR_PROJECTS_ACTIVITY_KEY,
-  SIDEBAR_PROJECTS_COUNT_KEY,
-  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
-  readOptions,
-} from "@/stores/workspace/options";
+  sidebarProjectsActivityState,
+  sidebarProjectsAllCollapsedState,
+  sidebarProjectsCountState,
+  sidebarProjectsSectionCollapsedState,
+} from "@/stores/workspace/sidebar-projects-state";
+import { readOptions } from "@/stores/workspace/options";
 import { OButton } from "@/ui/components/button";
 import {
   COLOR,
@@ -54,11 +53,11 @@ export type ProjectsHeaderHandlers = {
 
 export function projectsHeaderModel(): ProjectsHeaderModel {
   return {
-    activity: Boolean(shared(SIDEBAR_PROJECTS_ACTIVITY_KEY)),
-    allCollapsed: Boolean(shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY)),
-    collapsed: Boolean(shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY)),
+    activity: sidebarProjectsActivityState.get(),
+    allCollapsed: sidebarProjectsAllCollapsedState.get(),
+    collapsed: sidebarProjectsSectionCollapsedState.get(),
     label: readOptions().groupBy === "repo" ? PROJECTS_LABEL : "Workspaces",
-    projectCount: Number(shared(SIDEBAR_PROJECTS_COUNT_KEY) ?? 0),
+    projectCount: sidebarProjectsCountState.get(),
   };
 }
 
@@ -93,7 +92,7 @@ export function projectsHeaderView(
           icon={<svg path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG} size={optionsIconSizePx} />}
           active={activity}
           onClick={(_e, cx) => {
-            setShared(SIDEBAR_PROJECTS_ACTIVITY_KEY, !activity);
+            sidebarProjectsActivityState.set(!activity);
             cx.notify();
           }}
         />
@@ -130,7 +129,7 @@ function projectsTitleView(
           role="button"
           accessibility_label={`${collapsed ? "Expand" : "Collapse"} ${label}`}
           on_click={(_e, cx) => {
-            setShared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY, !collapsed);
+            sidebarProjectsSectionCollapsedState.set(!collapsed);
             cx.notify();
           }}
         >

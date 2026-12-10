@@ -1,6 +1,6 @@
 import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import { NativeElement } from "gpui-kit";
-import { closeOverlay, keys, props, setShared, shared } from "herdr";
+import { closeOverlay, keys, props } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { MOD__FLOATING_WORKSPACE_ID } from "@/config/definitions/mod-ids";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
@@ -17,14 +17,18 @@ import {
   showFooterSegment,
 } from "@/ui/regions/bottom-status-bar/footer-segment-slots";
 import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
+import {
+  floatingWorkspaceAttentionState,
+  floatingWorkspaceHiddenState,
+  floatingWorkspaceLayoutState,
+  floatingWorkspaceLocationChangedState,
+  floatingWorkspaceOpenState,
+} from "@/stores/workspace/floating-workspace-state";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 
 import { readTheme } from "@/ui/runtime/theme-color";
 import { floatingWorkspaceToggle } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
 import { openFloatingWorkspaceMenu } from "@/ui/regions/bottom-floating-workspace/floating-workspace-menu";
-
-const LOCATION_CHANGED_KEY = `${MOD__FLOATING_WORKSPACE_ID}.trigger-location-changed`;
-const HIDDEN_KEY = `${MOD__FLOATING_WORKSPACE_ID}.hidden`;
 
 export const FLOATING_WORKSPACE_MENU_COPY = {
   moveToFloating: "Move to Floating Button",
@@ -65,7 +69,7 @@ function moveToggle(): void {
   const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
   if (slot?.hidden) showFooterSegment(LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
   else hideFooterSegment(LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
-  setShared(LOCATION_CHANGED_KEY, Number(shared(LOCATION_CHANGED_KEY) ?? 0) + 1);
+  floatingWorkspaceLocationChangedState.update((version) => version + 1);
 }
 
 export function FloatingWorkspaceDropdownMenu(
@@ -98,14 +102,13 @@ export function FloatingWorkspaceDropdownMenu(
         FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID,
         FLOATING_WORKSPACE_MENU_COPY.reset,
         () => {
-          setShared(`${MOD__FLOATING_WORKSPACE_ID}.layout`, null);
+          floatingWorkspaceLayoutState.set(null);
           closeMenu();
         },
       )}
       {menuItem(FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID, FLOATING_WORKSPACE_MENU_COPY.hide, () => {
-        setShared(HIDDEN_KEY, true);
-        if (shared(`${MOD__FLOATING_WORKSPACE_ID}.open`) === true)
-          run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+        floatingWorkspaceHiddenState.set(true);
+        if (floatingWorkspaceOpenState.get() === true) run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
         closeMenu();
       })}
     </v_flex>
@@ -134,9 +137,9 @@ export default class FloatingWorkspaceButton {
     if (this.overlay) return FloatingWorkspaceDropdownMenu(this.overlay);
     const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
     if (slot?.hidden) return <div />;
-    if (shared(HIDDEN_KEY) === true) return this.fit.render(null);
-    const labelOpen = shared(`${MOD__FLOATING_WORKSPACE_ID}.open`) === true;
-    const attention = !labelOpen && shared(`${MOD__FLOATING_WORKSPACE_ID}.attention`) === true;
+    if (floatingWorkspaceHiddenState.get() === true) return this.fit.render(null);
+    const labelOpen = floatingWorkspaceOpenState.get() === true;
+    const attention = !labelOpen && floatingWorkspaceAttentionState.get() === true;
     const chord =
       (keys() ?? []).find((key) =>
         shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
@@ -144,7 +147,7 @@ export default class FloatingWorkspaceButton {
     return this.fit.render(
       floatingWorkspaceToggle(labelOpen, attention, chord, {
         onClick: () => {
-          setShared(HIDDEN_KEY, false);
+          floatingWorkspaceHiddenState.set(false);
           run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
         },
         onContextMenu: openFloatingWorkspaceMenu,

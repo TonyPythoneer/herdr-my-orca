@@ -1,9 +1,9 @@
 import { NativeElement } from "gpui-kit";
-import { shared } from "herdr";
+
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/config/definitions/product-assets";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
-import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "@/config/definitions/workspace-cleanup-state";
+import { workspaceCleanupScanReadyState } from "@/stores/workspace/workspace-cleanup-state";
 import {
   WORKSPACE_SPACE__ROW_ID,
   WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX,
@@ -137,7 +137,7 @@ function spaceTooltipLines(snapshot: WorkspaceSpaceSnapshot, label: string): Hov
 }
 
 export function workspaceSpaceScanReady(): boolean {
-  return shared(WORKSPACE_CLEANUP__SCAN_READY_KEY) === true;
+  return workspaceCleanupScanReadyState.get() === true;
 }
 
 export function openSpaceManager(): void {

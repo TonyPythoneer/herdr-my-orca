@@ -1,13 +1,13 @@
-import { setShared, shared } from "herdr";
+import { footerPanelState } from "@/stores/workspace/sidebar-projects-state";
 
 export function footerPanelIsOpen(mod: string): boolean {
-  return typeof shared(`${mod}.open-panel`) === "string";
+  return typeof footerPanelState(mod).get() === "string";
 }
 
 export function trackFooterPanel(mod: string, overlay: string): () => void {
-  const key = `${mod}.open-panel`;
-  setShared(key, overlay);
+  const state = footerPanelState(mod);
+  state.set(overlay);
   return () => {
-    if (shared(key) === overlay) setShared(key, null);
+    if (state.get() === overlay) state.set(null);
   };
 }

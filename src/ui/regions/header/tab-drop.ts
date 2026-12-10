@@ -4,7 +4,8 @@ import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { LAYOUT__FOOTER_ID, LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
 import type { AsyncContext, Task } from "gpui-kit";
-import { closeOverlay, panes, shared, setShared, spaces, type PaneInfo } from "herdr";
+import { closeOverlay, panes, spaces, type PaneInfo } from "herdr";
+import { dropRecordState, type DropRecord, type DropTabBar } from "@/stores/workspace/header-state";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import { edgeZone, type Box, type Zone } from "@/ui/regions/header/drop-zone";
 import {
@@ -25,25 +26,7 @@ import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "@/config/ui-settings/hea
 
 export const DROP_KEY = `${MOD__HEADER_ID}.drop`;
 
-export type DropTabBar = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  tabBarHeight: number;
-};
-
-export type DropRecord = {
-  tab?: string | null;
-  terminal?: string | null;
-  pane?: string | null;
-  tabBar?: DropTabBar;
-  overlay?: string;
-  zone?: Zone | null;
-  released?: Zone;
-  still?: number;
-  lastPos?: Point;
-};
+export type { DropRecord, DropTabBar };
 
 export type GlobalWindow = {
   viewport_size(): { width: number; height: number };
@@ -59,7 +42,7 @@ export function globalWindow(): GlobalWindow | undefined {
 }
 
 export function dragRecord(): DropRecord | null {
-  const s = shared(DROP_KEY) as DropRecord | undefined;
+  const s = dropRecordState.get();
   return dropDrag ?? (s?.tab ? s : null);
 }
 
@@ -78,7 +61,7 @@ function stopDropPoll(): void {
 export function setDragRecord(value: DropRecord | null): void {
   dropDrag = value;
   if (!value) stopDropPoll();
-  setShared(DROP_KEY, value ?? null);
+  dropRecordState.set(value);
 }
 
 export function dropHalf(
@@ -121,12 +104,12 @@ export function pollDrop(cx: AsyncContext): void {
   stopDropPoll();
   pollTimer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, (tickCx) => {
     const record = dropDrag;
-    if (!record || !shared(DROP_KEY)) {
+    if (!record || dropRecordState.get() === null) {
       dropDrag = null;
       stopDropPoll();
       return;
     }
-    const sharedDrag = shared(DROP_KEY) as DropRecord | undefined;
+    const sharedDrag = dropRecordState.get();
     const releasedZone = record.released || sharedDrag?.released;
     if (releasedZone) {
       dropResolve(releasedZone, tickCx);
@@ -156,7 +139,7 @@ function sampleDrop(
   if (zone !== poll.lastZone) {
     poll.lastZone = zone;
     record.zone = zone;
-    setShared(DROP_KEY, { ...record });
+    dropRecordState.set({ ...record });
   }
   return zone;
 }
@@ -247,7 +230,7 @@ export function unsplitPaneToTab(
 }
 
 export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | undefined): void {
-  const drag = dropDrag ?? (shared(DROP_KEY) as DropRecord | undefined);
+  const drag = dropDrag ?? dropRecordState.get() ?? undefined;
   if (!drag) return;
   const overlay = drag.overlay;
   const fromTabId = drag.tab;
@@ -315,6 +298,6 @@ export function handOffToDropOverlay(
     height: bodyHeight,
     props: { drop: true },
   });
-  setShared(DROP_KEY, { ...record });
+  dropRecordState.set({ ...record });
   pollDrop(cx);
 }

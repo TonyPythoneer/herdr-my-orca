@@ -7,7 +7,8 @@ import {
   type NativeElement,
   type Task,
 } from "gpui-kit";
-import { exec, focused, panes, props, settings, shared } from "herdr";
+import { exec, focused, panes, props, settings } from "herdr";
+import { diffTargetState } from "@/stores/workspace/diff-target-state";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { DIFF__CLOSE_BUTTON_ID } from "@/config/definitions/ui-ids/diff-ids";
 import { diffRows, DIFF_ROW_KIND, type DiffRow } from "@/models/source-control/diff-rows";
@@ -34,7 +35,6 @@ export function diffWidth(rows: DiffRow[]): number {
     ),
   );
 }
-const TARGET_SHARED_KEY = `${MOD}.target`;
 const DEFAULT_FONT = "JetBrains Mono";
 const CLOSE_LABEL = "Close diff";
 const STAGED_LABEL = "Staged";
@@ -46,8 +46,6 @@ export type DiffTheme = DiffBodyTheme & {
   muted: Color;
   hover: Color;
 };
-
-const isPresent = (value: unknown): value is DiffTarget => value !== undefined && value !== null;
 
 function diffTheme(source: ThemeColors): DiffTheme {
   return {
@@ -182,8 +180,8 @@ export default class Diff {
         const command = await nextCommand();
         if (this.closed) return;
         if (command === "show") {
-          const sharedTarget: unknown = shared(TARGET_SHARED_KEY);
-          this.target = isPresent(sharedTarget) ? sharedTarget : this.target;
+          const sharedTarget = diffTargetState.get();
+          this.target = sharedTarget !== null ? sharedTarget : this.target;
           this.load(taskCx);
         }
         taskCx.notify();

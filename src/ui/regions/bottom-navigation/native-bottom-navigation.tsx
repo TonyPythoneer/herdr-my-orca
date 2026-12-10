@@ -4,12 +4,10 @@ import {
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { type AsyncContext, type Color, type NativeElement } from "gpui-kit";
-import { layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
+import { layout, spaces, closeOverlay, props, checking } from "herdr";
+import { usageStatsOverlayState } from "@/stores/usage/usage-stats-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
-import {
-  USAGE_STATS__OVERLAY_KEY,
-  USAGE_STATS__ROUTE,
-} from "@/config/definitions/usage-stats-storage";
+import { USAGE_STATS__ROUTE } from "@/config/definitions/usage-stats-storage";
 import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
@@ -115,15 +113,14 @@ function toggleTasksPage(): void {
 const overlayRoute = (): string | undefined => (props() as { route?: string } | null)?.route;
 
 const openStatsDialog = (): string | null => {
-  const id = shared(USAGE_STATS__OVERLAY_KEY);
-  return typeof id === "string" && id ? id : null;
+  return usageStatsOverlayState.get();
 };
 
 function toggleStatsDialog(): void {
   const open = openStatsDialog();
   if (open) {
     closeOverlay(open);
-    setShared(USAGE_STATS__OVERLAY_KEY, null);
+    usageStatsOverlayState.set(null);
     return;
   }
   openOverlay({
@@ -293,7 +290,7 @@ export default class Navigation {
       return;
     }
 
-    setShared(USAGE_STATS__OVERLAY_KEY, null);
+    usageStatsOverlayState.set(null);
 
     if (!checking()) void refreshUsage().catch(() => null);
     this.stopTaskRunner = startTaskRunner(cx);

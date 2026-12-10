@@ -1,10 +1,5 @@
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
-import {
-  MOD__FILES_ID,
-  MOD__AGENT_LAUNCH_OPTIONS_ID,
-  MOD__HEADER_ID,
-  MOD__NEW_TAB_MENU_ID,
-} from "@/config/definitions/mod-ids";
+import { MOD__FILES_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   LAYOUT__MAIN_CONTENT_ID,
@@ -54,7 +49,12 @@ import {
 } from "@/services/agent/agent-configuration";
 import type { Context, KeyEvent, MouseButtonEvent, ViewClass } from "gpui-kit";
 import { defineModel, defineTextareaModel, type Model } from "@/ui/runtime/model";
-import { checking, props, closeOverlay, shared, setShared, spaces } from "herdr";
+import { checking, props, closeOverlay, spaces } from "herdr";
+import {
+  agentLaunchOptionsState,
+  agentOpenState,
+  newTabMenuBoundsState,
+} from "@/stores/agents/agent-manager-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import { type ModelInfo } from "@/apis/agents/codex-provider";
 import type { ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
@@ -680,8 +680,8 @@ export class AgentConfigCore {
       });
       cx?.notify();
     } else {
-      setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
-      setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+      agentLaunchOptionsState.set(null);
+      newTabMenuBoundsState.set(null);
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
     }
@@ -751,8 +751,8 @@ export class AgentConfigCore {
       stack: LAYOUT__MAIN_CONTENT_ID,
       child: LAYOUT__MODEL_PROVIDERS_PAGE_ID,
     });
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    agentLaunchOptionsState.set(null);
+    newTabMenuBoundsState.set(null);
     if (!this.settingsContext) {
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
@@ -761,10 +761,10 @@ export class AgentConfigCore {
 
   openAgentSettings(): void {
     const p = this.context();
-    setShared("agent-manager.open-agent", { key: this.key });
+    agentOpenState.set({ key: this.key });
     run(`${MOD__HEADER_ID}.agent-settings`);
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    agentLaunchOptionsState.set(null);
+    newTabMenuBoundsState.set(null);
     closeOverlay(p.overlay as string);
     closeOverlay(p.menu as string);
   }
@@ -824,19 +824,14 @@ export class AgentConfigCore {
 
   closeAgentLaunchOptionsOverlays(): void {
     const p = props() as { overlay?: string; menu?: string } | null;
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
+    agentLaunchOptionsState.set(null);
+    newTabMenuBoundsState.set(null);
     if (p?.overlay) closeOverlay(p.overlay);
     if (p?.menu) closeOverlay(p.menu);
   }
 
   handleMouseDownOut(e: MouseButtonEvent, cx: Context): void {
-    const bounds = shared(`${MOD__NEW_TAB_MENU_ID}.bounds`) as {
-      left: number;
-      top: number;
-      right: number;
-      bottom: number;
-    } | null;
+    const bounds = newTabMenuBoundsState.get();
     if (
       bounds &&
       e.position.x >= bounds.left &&

@@ -1,17 +1,19 @@
 import {
-  BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  usageDensityState,
+  usageDetailOverlayState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+  type UsageDensity,
+} from "@/stores/usage/bottom-status-bar-state";
+import type { SharedState } from "@/stores/shared-state";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
 } from "@/config/definitions/product-assets";
 import { NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, settings, shared } from "herdr";
+import { closeOverlay, props, settings } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import {
   USAGE_ROSTER__POPOVER_ID,
@@ -175,13 +177,13 @@ function detailX({
 function segmentedControl(
   selected: string,
   options: Array<[id: string, label: string, tooltip: string, value: string]>,
-  stateKey: string,
+  state: SharedState<UsageDensity>,
   { heightPx = RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
   const t = readTheme();
   const choose = (value: string, cx: Cx) => {
     if (value === selected) return;
-    setShared(stateKey, value);
+    state.set(value as UsageDensity);
     cx.notify();
   };
   return (
@@ -324,7 +326,7 @@ export class UsagePopover {
   ) {}
 
   private get readings(): UsageReading[] {
-    const value = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY);
+    const value = usageSnapshotState.get();
     return Array.isArray(value) ? (value as UsageReading[]) : [];
   }
 
@@ -332,7 +334,7 @@ export class UsagePopover {
     this.active = false;
     this.countdown.stop();
     if (this.route === "provider-detail" && this.detailOverlay()?.id === this.overlay) {
-      setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, null);
+      usageDetailOverlayState.set(null);
     }
     this.closeDetail();
   }
@@ -439,14 +441,14 @@ export class UsagePopover {
       topScoped.usedPercent >= RosterUI.USAGE_ROSTER__URGENT_PERCENT
         ? topScoped
         : undefined;
-    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const compact = usageDensityState.get() === "compact";
     return {
       reading,
       name:
         reading.provider === "claude"
           ? USAGE_LINE_COPY.claude
           : usageProviderLabel(reading.provider),
-      remaining: shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left",
+      remaining: usageDisplayState.get() === "left",
       compact,
       headline,
       topScoped,
@@ -658,7 +660,7 @@ export class UsagePopover {
   }
 
   private detailOverlay(): DetailOverlay | null {
-    return (shared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY) as DetailOverlay | null) ?? null;
+    return usageDetailOverlayState.get();
   }
 
   private closeDetail(): boolean {
@@ -667,7 +669,7 @@ export class UsagePopover {
     const id = this.detailOverlayId;
     this.detailOverlayId = null;
     if (!id || this.detailOverlay()?.id !== id) return pending;
-    setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, null);
+    usageDetailOverlayState.set(null);
     closeOverlay(id);
     return true;
   }
@@ -742,7 +744,7 @@ export class UsagePopover {
       props: { route: "provider-detail", provider, height },
     });
     this.detailOverlayId = id;
-    setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, { id, provider });
+    usageDetailOverlayState.set({ id, provider });
   }
 
   private measureDetail(reading: UsageReading, width: number): NativeElement {
@@ -778,15 +780,12 @@ export class UsagePopover {
   }
 
   private visibleReadings(): UsageReading[] {
-    const visibility = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-      string,
-      boolean
-    >;
+    const visibility = usageVisibilityState.get();
     return this.readings.filter((reading) => visibility[reading.provider] !== false);
   }
 
   private displayToggle(): NativeElement {
-    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+    const remaining = usageDisplayState.get() === "left";
     const label = remaining ? copy.displayLeft : copy.displayUsed;
     const description = remaining ? copy.showUsed : copy.showLeft;
     return (
@@ -800,7 +799,7 @@ export class UsagePopover {
         font_medium
         cursor_pointer
         on_click={(_event, cx) => {
-          setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
+          usageDisplayState.set(remaining ? "used" : "left");
           cx.notify();
         }}
         tooltip={description}
@@ -870,8 +869,7 @@ export class UsagePopover {
   }
 
   private densityControl(t: ReturnType<typeof readTheme>): NativeElement {
-    const selected =
-      shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact" ? "compact" : "detailed";
+    const selected = usageDensityState.get();
     return (
       <v_flex
         flex_none
@@ -895,7 +893,7 @@ export class UsagePopover {
               [USAGE_ROSTER__DENSITY_DETAILED_ID, copy.detailed, copy.detailedTooltip, "detailed"],
               [USAGE_ROSTER__DENSITY_COMPACT_ID, copy.compact, copy.compactTooltip, "compact"],
             ],
-            BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
+            usageDensityState,
           )}
         </h_flex>
       </v_flex>

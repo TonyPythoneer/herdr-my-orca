@@ -24,7 +24,15 @@ import { type Context, type NativeElement, type Task } from "gpui-kit";
 
 import { ScrollHandle } from "gpui-base";
 import { defineModel, defineTextareaModel } from "@/ui/runtime/model";
-import { checking, props, shared, setShared, terminals } from "herdr";
+import { checking, props, terminals } from "herdr";
+import {
+  agentInventoryState,
+  agentLitellmEnabledState,
+  agentOpenState,
+  agentProvidersState,
+  agentSelectedState,
+  agentToggleState,
+} from "@/stores/agents/agent-manager-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
@@ -190,12 +198,6 @@ function isListItemMove(key: string): key is keyof typeof LIST_ITEM_MOVES {
 
 const listItemMove = (key: string): ((at: number, count: number) => number) | null =>
   isListItemMove(key) ? LIST_ITEM_MOVES[key] : null;
-
-function hasStringKey(value: unknown): value is { key: string } {
-  return (
-    value !== null && typeof value === "object" && "key" in value && typeof value.key === "string"
-  );
-}
 
 export default class AgentManager {
   private timers: Task[] = [];
@@ -374,7 +376,7 @@ export default class AgentManager {
     this.providersPage = routeProps()?.page === "providers";
     if (this.providersPage) {
       if (!checking()) {
-        setShared("agent-manager.open-agent", { key: "providers" });
+        agentOpenState.set({ key: "providers" });
         run(HERDR__COMMAND_ID.layoutSelect, {
           stack: LAYOUT__MAIN_CONTENT_ID,
           child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
@@ -620,7 +622,7 @@ export default class AgentManager {
   shareInventory(): void {
     if (!this.agents) return;
     try {
-      setShared("agent-manager.inventory", {
+      agentInventoryState.set({
         at: Date.now(),
         agents: this.allRows().all,
         disabled: [...this.disabled],
@@ -2083,7 +2085,7 @@ export default class AgentManager {
       ("initError" in prior || !Object.values(prior.editors ?? {}).some((editor) => editor.dirty))
     )
       this.harnesses.delete(key);
-    setShared("agent-manager.open-agent", null);
+    agentOpenState.set(null);
   }
 
   openProviderAdd(): void {
@@ -2116,7 +2118,7 @@ export default class AgentManager {
   }
 
   toggleRequestedAgent(key: string, cx: Context): void {
-    setShared("agent-manager.toggle-agent", null);
+    agentToggleState.set(null);
     const row = [...this.allRows().all, ...this.unofficialRows()].find(
       (candidate) => candidate.key === key,
     );
@@ -2131,27 +2133,26 @@ export default class AgentManager {
           ? ADD_PROVIDER_SELECTION_KEY
           : `${PROVIDER_SELECTION_KEY_PREFIX}${this.selectedProviderId}`;
     }
-    const selected = shared("agent-manager.selected");
-    if (!hasStringKey(selected) || selected.key !== selectedKey)
-      setShared("agent-manager.selected", { key: selectedKey });
-    if (shared("agent-manager.litellm-enabled") !== this.litellmEnabled)
-      setShared("agent-manager.litellm-enabled", this.litellmEnabled);
+    const selected = agentSelectedState.get();
+    if (selected?.key !== selectedKey) agentSelectedState.set({ key: selectedKey });
+    if (agentLitellmEnabledState.get() !== this.litellmEnabled)
+      agentLitellmEnabledState.set(this.litellmEnabled);
     const providerRows = Object.entries(this.providers).map(([id, record]) => ({
       id,
       name: record.name,
       iconPath: record.iconPath,
       health: this.providerHealthState(id).state,
     }));
-    if (JSON.stringify(shared("agent-manager.providers") ?? []) !== JSON.stringify(providerRows))
-      setShared("agent-manager.providers", providerRows);
+    if (JSON.stringify(agentProvidersState.get() ?? []) !== JSON.stringify(providerRows))
+      agentProvidersState.set(providerRows);
   }
 
   render(cx: Context): NativeElement {
     if (this.providersPage) return this.providersView();
-    const requestedAgent = shared("agent-manager.open-agent");
-    if (hasStringKey(requestedAgent)) this.openRequestedAgent(requestedAgent.key, cx);
-    const toggle = shared("agent-manager.toggle-agent");
-    if (hasStringKey(toggle)) this.toggleRequestedAgent(toggle.key, cx);
+    const requestedAgent = agentOpenState.get();
+    if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
+    const toggle = agentToggleState.get();
+    if (toggle) this.toggleRequestedAgent(toggle.key, cx);
     this.syncSharedState();
     return settingsPageView(this, readTheme() as unknown as PartsTheme, cx);
   }

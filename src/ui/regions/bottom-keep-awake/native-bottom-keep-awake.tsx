@@ -1,6 +1,6 @@
 import { Button } from "gpui-base";
 import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared } from "herdr";
+import { closeOverlay, props } from "herdr";
 import { nextCommand } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
@@ -29,9 +29,11 @@ import {
 import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
 import {
+  keepAwakeModeRequestState,
+  keepAwakeStatusState,
+} from "@/stores/workspace/keep-awake-state";
+import {
   keepAwake,
-  KEEP_AWAKE__STATUS_KEY,
-  KEEP_AWAKE__MODE_REQUEST_KEY,
   type KeepAwakeMode,
   type KeepAwakeStatus,
 } from "@/services/workspace/keep-awake";
@@ -216,10 +218,10 @@ export default class KeepComputerAwakeButton {
     });
     this.timer = cx.timer.every(KEEP_AWAKE__POLL_INTERVAL_MS, async () => {
       if (this.updating) return;
-      const mode = shared(KEEP_AWAKE__MODE_REQUEST_KEY);
+      const mode = keepAwakeModeRequestState.get();
       if (mode === "on" || mode === "agent" || mode === "off") {
         this.updating = true;
-        setShared(KEEP_AWAKE__MODE_REQUEST_KEY, null);
+        keepAwakeModeRequestState.set(null);
         try {
           await keepAwake.setMode(mode);
         } finally {
@@ -240,10 +242,7 @@ export default class KeepComputerAwakeButton {
 
   render(): NativeElement {
     if (this.menu) return this.renderMenu();
-    const status = (shared(KEEP_AWAKE__STATUS_KEY) ?? {
-      mode: "off",
-      active: false,
-    }) as KeepAwakeStatus;
+    const status = keepAwakeStatusState.get();
     const t = readTheme();
     const active = status.active;
     const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
@@ -287,10 +286,7 @@ export default class KeepComputerAwakeButton {
   }
 
   private renderMenu(): NativeElement {
-    const status = (shared(KEEP_AWAKE__STATUS_KEY) ?? {
-      mode: "off",
-      active: false,
-    }) as KeepAwakeStatus;
+    const status = keepAwakeStatusState.get();
     return KeepComputerAwakeDropdownMenu(
       this.menu!,
       readTheme(),
@@ -309,7 +305,7 @@ export default class KeepComputerAwakeButton {
   }
 
   private choose(mode: KeepAwakeMode): void {
-    setShared(KEEP_AWAKE__MODE_REQUEST_KEY, mode);
+    keepAwakeModeRequestState.set(mode);
     if (this.menu) closeOverlay(this.menu);
   }
 }

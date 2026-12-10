@@ -1,6 +1,14 @@
 import { ScrollHandle } from "gpui-base";
 import { type Context } from "gpui-kit";
-import { layout, shared, setShared } from "herdr";
+import { layout } from "herdr";
+import {
+  agentInventoryState,
+  agentLitellmEnabledState,
+  agentOpenState,
+  agentProvidersState,
+  agentSelectedState,
+  agentToggleState,
+} from "@/stores/agents/agent-manager-state";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID,
@@ -69,13 +77,8 @@ export function agentListOwner(): AgentListOwner {
     agentListDrag: null,
     agentListDisplayed: {},
     get agentListSelection() {
-      const selected: unknown = shared("agent-manager.selected");
-      return typeof selected === "object" &&
-        selected !== null &&
-        "key" in selected &&
-        typeof selected.key === "string"
-        ? selected.key
-        : GLOBAL_SELECTION_KEY;
+      const selected = agentSelectedState.get();
+      return selected?.key ?? GLOBAL_SELECTION_KEY;
     },
     officialAgentListOpen: true,
     unofficialAgentListOpen: true,
@@ -84,25 +87,25 @@ export function agentListOwner(): AgentListOwner {
     unofficialAgentListScroll: ScrollHandle.new(),
     providerAgentListScroll: ScrollHandle.new(),
     get litellmEnabled() {
-      return shared("agent-manager.litellm-enabled") === true;
+      return agentLitellmEnabledState.get();
     },
     selectAgentList(key: string, _cx: Context) {
-      setShared("agent-manager.open-agent", { key });
+      agentOpenState.set({ key });
     },
     toggleEnabled(row: AgentListRow, _cx: Context) {
-      setShared("agent-manager.toggle-agent", { key: row.key });
+      agentToggleState.set({ key: row.key });
     },
   };
 }
 
 export function leftSidebarAgentList(host: { agentList: AgentListOwner }, t: AgentListTheme) {
-  const inventory: unknown = shared("agent-manager.inventory");
-  const inventoryRecord = typeof inventory === "object" && inventory !== null ? inventory : {};
+  const inventory = agentInventoryState.get();
+  const inventoryRecord = inventory !== null ? inventory : {};
   const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : undefined);
   const unofficial = agentRows(
     "unofficial" in inventoryRecord ? inventoryRecord.unofficial : undefined,
   );
-  const providerValue: unknown = shared("agent-manager.providers");
+  const providerValue: unknown = agentProvidersState.get();
   const providers = providerRows(providerValue);
   return agentListView(host.agentList, official, unofficial, providers, t).h_full();
 }

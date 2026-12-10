@@ -1,9 +1,9 @@
 import { Button } from "gpui-base";
 import { Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { props, setShared, shared, updates } from "herdr";
+import { props, updates } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { cliUpdatesState, failedCliUpdatesState } from "@/stores/usage/bottom-status-bar-state";
 import {
   ATTENTION__PILL_ID,
   ATTENTION__PILL_TOOLTIP_ID,
@@ -25,9 +25,7 @@ import {
   attentionLabel,
   ATTENTION_COPY,
   CliUpdatesPopover,
-  FAILED_KEY,
 } from "@/ui/regions/bottom-attention/attention-popover";
-import { CliUpdate } from "@/services/system/cli-updates";
 
 type PillIconSizes = { iconSizePx?: number; badgeSizePx?: number; badgeOffsetPx?: number };
 
@@ -88,7 +86,7 @@ export default class AgentsAndUpdatesButton {
   }
 
   private startFooter(cx?: Context): void {
-    setShared(FAILED_KEY, []);
+    failedCliUpdatesState.set([]);
 
     cx?.spawn(async () => {
       while (!this.closed) {
@@ -111,11 +109,11 @@ export default class AgentsAndUpdatesButton {
         this.failure.overlay,
       );
     if (this.popover) return this.popover.render();
-    const offers = (shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) ?? []) as CliUpdate[];
+    const offers = cliUpdatesState.get();
     const appReady = updates().app.ready;
     const count = offers.length + Number(Boolean(appReady));
     if (!count) return this.fit.render(null);
-    const failures = ((shared(FAILED_KEY) ?? []) as string[]).length;
+    const failures = failedCliUpdatesState.get().length;
     return this.renderPill(count, failures);
   }
 

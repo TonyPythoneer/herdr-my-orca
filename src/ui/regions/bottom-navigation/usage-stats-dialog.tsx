@@ -1,12 +1,12 @@
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { props, setShared, shared } from "herdr";
+import { props } from "herdr";
+import { usageStatsOverlayState } from "@/stores/usage/usage-stats-state";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
 } from "@/config/definitions/product-assets";
 import {
   USAGE_STATS__DEFAULT_RANGE,
-  USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__RANGE_LABELS,
   USAGE_STATS__RANGES,
   type UsageStatsRange,
@@ -152,13 +152,13 @@ export class StatsDialog {
   private memo: { key: string; summary: UsageSummary } | null = null;
 
   init(cx: Context): void {
-    setShared(USAGE_STATS__OVERLAY_KEY, overlayId());
+    usageStatsOverlayState.set(overlayId());
     cx.spawn(async (jobCx: Context) => this.load(jobCx));
   }
 
   close(): void {
     this.closed = true;
-    if (shared(USAGE_STATS__OVERLAY_KEY) === overlayId()) setShared(USAGE_STATS__OVERLAY_KEY, null);
+    if (usageStatsOverlayState.get() === overlayId()) usageStatsOverlayState.set(null);
   }
 
   private async load(cx: Context): Promise<void> {
