@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/config/definitions/app";
 
-export const PRODUCT_ASSET__LICENSE_LUCIDE = `mods/${APP_PREFIX}/assets/LICENSE-LUCIDE`;
-export const PRODUCT_ASSET__LUCIDE_ASSETS_TXT = `mods/${APP_PREFIX}/assets/LUCIDE-ASSETS.txt`;
+export const PRODUCT_ASSET__LICENSE_TABLER = `mods/${APP_PREFIX}/assets/LICENSE-TABLER`;
+export const PRODUCT_ASSET__TABLER_ASSETS_TXT = `mods/${APP_PREFIX}/assets/TABLER-ASSETS.txt`;
 export const PRODUCT_ASSET__AGENT_SESSION_HISTORY_SVG = `mods/${APP_PREFIX}/assets/agent-session-history.svg`;
 export const PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG = `mods/${APP_PREFIX}/assets/agent-working-spinner.svg`;
 export const PRODUCT_ASSET__AIDER_SVG = `mods/${APP_PREFIX}/assets/aider.svg`;
