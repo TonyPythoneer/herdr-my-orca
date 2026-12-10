@@ -14,7 +14,9 @@ test("every canonical visual asset has one complete product path export", () => 
     .map(([, path]) => path);
 
   assert.equal(new Set(exported).size, exported.length);
-  const sourceAssets = readdirSync("src/assets").filter((name) => VISUAL_ASSET_PATTERN.test(name));
+  const sourceAssets = readdirSync("src/ui/icons").filter((name) =>
+    VISUAL_ASSET_PATTERN.test(name),
+  );
   for (const name of sourceAssets) {
     assert.ok(
       exported.includes(`${productAssets.PRODUCT_ASSET_PREFIX__ASSETS}${name}`),
