@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  SHARED_CONTROL_FILES,
   audit,
   buildIndex,
   canonicalModEntry,
@@ -683,6 +684,10 @@ it("a source no build entry imports has no consumer, and an imported one names i
 
 it("the shared control helper internals are not screen controls", () => {
   const file = "src/ui/components/icon-button.tsx";
+  assert.ok(
+    !SHARED_CONTROL_FILES.has(file.replace("icon-button.tsx", "button.tsx")),
+    "the helper's own file must not be in the shared control file list",
+  );
   const report = audit(index);
   for (const item of report.missingIds)
     assert.ok(!item.file.startsWith(file), `${item.name} is still reported from ${file}`);
