@@ -4,7 +4,7 @@ import {
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { type AsyncContext, type Color, type NativeElement } from "gpui-kit";
-import { theme, layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
+import { layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import {
   USAGE_STATS__OVERLAY_KEY,
@@ -20,7 +20,7 @@ import { startTaskRunner } from "@/ui/regions/bottom-navigation/scheduler";
 import { settingsReturnPage } from "@/ui/pages/agent-settings/agent-settings-route";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import { IconButton } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
@@ -50,7 +50,7 @@ import {
   BOTTOM_NAVIGATION__TEXT_PX,
 } from "@/config/ui-settings/bottom-navigation-layout";
 import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import type { LayoutNode } from "@/models/layout";
+import { LayoutNode } from "@/models/layout";
 
 type BottomNavigationTheme = {
   surface: Color;
@@ -229,7 +229,7 @@ function Divider(
   t: BottomNavigationTheme,
   { widthPx = 1, heightPx = BOTTOM_NAVIGATION__DIVIDER_PX }: DividerSizes = {},
 ): NativeElement {
-  return <div w={widthPx} h={heightPx} flex_none bg={tint(themeColor(t.muted), 0.5)} />;
+  return <div w={widthPx} h={heightPx} flex_none bg={tint(t.muted, 0.5)} />;
 }
 
 function navItem(index: number): NavButton {
@@ -337,6 +337,6 @@ export default class Navigation {
 
   render(): NativeElement {
     if (this.stats) return this.stats.render();
-    return this.bottomNavigation(theme() as BottomNavigationTheme);
+    return this.bottomNavigation(readTheme() as BottomNavigationTheme);
   }
 }

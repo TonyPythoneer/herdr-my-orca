@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
@@ -20,9 +21,9 @@ import {
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "@/config/definitions/agent-settings-selection";
 import { type Context, type NativeElement, type Task } from "gpui-kit";
-import {} from "@/config/definitions/agent-launch-storage";
+
 import { InputState, TextareaState, ScrollHandle } from "gpui-base";
-import { checking, props, shared, setShared, terminals, theme } from "herdr";
+import { checking, props, shared, setShared, terminals } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
@@ -62,7 +63,7 @@ import {
   type PermissionChoice,
 } from "@/services/agent/permissions";
 import { defaultPermissionNotice, planDefaultPermission } from "@/services/agent/permission-plan";
-import {} from "@/config/system-settings/agent-settings-timeouts";
+
 import {
   addProviderRecord,
   deleteProviderRecord,
@@ -2142,6 +2143,6 @@ export default class AgentManager {
     const toggle = shared("agent-manager.toggle-agent");
     if (hasStringKey(toggle)) this.toggleRequestedAgent(toggle.key, cx);
     this.syncSharedState();
-    return settingsPageView(this, theme() as PartsTheme, cx);
+    return settingsPageView(this, readTheme() as unknown as PartsTheme, cx);
   }
 }

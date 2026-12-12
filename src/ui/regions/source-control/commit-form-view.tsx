@@ -42,7 +42,6 @@ import {
   CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
   CHANGES__PULL_REQUEST_ASSET_PATH,
 } from "@/config/definitions/changes-assets";
-import { themeColor } from "@/ui/runtime/theme-color";
 
 import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 
@@ -79,8 +78,8 @@ export function commitBox(
       min_h={messageMinHeightPx}
       rounded={SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX}
       border_1
-      border_color={themeColor(host.isCommitMessageFocused ? t.accent : t.input)}
-      bg={themeColor(t.canvas)}
+      border_color={host.isCommitMessageFocused ? t.accent : t.input}
+      bg={t.canvas}
       px={SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX}
       py={SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX}
       cursor_text
@@ -90,7 +89,7 @@ export function commitBox(
         state={host.input}
         w_full
         text_size={SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX}
-        text_color={themeColor(t.foreground)}
+        text_color={t.foreground}
       />
     </div>
   );
@@ -110,14 +109,14 @@ export function commitActionGroup(
       <h_flex
         rounded={SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX}
         border_1
-        border_color={themeColor(t.border)}
+        border_color={t.border}
         items_stretch
       >
         {commitPrimaryActionButton(host, t, action)}
         {commitActionsMenuTrigger(host, t)}
       </h_flex>
       {Boolean(action.reason) && (
-        <div text_size={SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX} text_color={themeColor(t.dim)}>
+        <div text_size={SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX} text_color={t.dim}>
           {action.reason as string}
         </div>
       )}
@@ -141,9 +140,9 @@ export function commitPrimaryActionButton(
       items_center
       rounded_l={SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX}
       text_size={SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX}
-      text_color={themeColor(action.disabled ? t.dim : t.foreground)}
+      text_color={action.disabled ? t.dim : t.foreground}
       cursor_pointer={!action.disabled}
-      hover={action.disabled ? undefined : (s) => s.bg(themeColor(t.hover))}
+      hover={action.disabled ? undefined : (s) => s.bg(t.hover)}
       on_click={(_e, eventCx) => {
         if (!action.disabled) host.runPrimary(eventCx);
       }}
@@ -175,19 +174,15 @@ export function commitActionsMenuTrigger(
       justify_center
       rounded_r={SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX}
       border_l={1}
-      border_color={themeColor(t.border)}
+      border_color={t.border}
       cursor_pointer
-      hover={(s) => s.bg(themeColor(t.hover))}
+      hover={(s) => s.bg(t.hover)}
       on_click={(_e, eventCx) => {
         host.isCommitMenuOpen = !host.isCommitMenuOpen;
         eventCx.notify();
       }}
     >
-      <svg
-        path={CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH}
-        size={iconSizePx}
-        text_color={themeColor(t.muted)}
-      />
+      <svg path={CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH} size={iconSizePx} text_color={t.muted} />
     </div>
   );
 }
@@ -247,15 +242,15 @@ export function commitActionMenuList(
       gap={SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX}
       rounded={SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX}
       border_1
-      border_color={themeColor(t.border)}
-      bg={themeColor(t.popover)}
+      border_color={t.border}
+      bg={t.popover}
     >
       {commitMenuSpecs(host, canCommit).map((spec) =>
         spec === "separator" ? (
           <div
             h={separatorHeightPx}
             my={SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX}
-            bg={themeColor(t.border)}
+            bg={t.border}
           />
         ) : (
           actionMenuItem(host, t, spec)
@@ -292,9 +287,9 @@ export function actionMenuItem(
       gap={SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX}
       rounded={SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX}
       text_size={SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX}
-      text_color={themeColor(enabled ? t.foreground : t.dim)}
+      text_color={enabled ? t.foreground : t.dim}
       cursor_pointer={enabled}
-      hover={enabled ? (s) => s.bg(themeColor(t.hover)) : undefined}
+      hover={enabled ? (s) => s.bg(t.hover) : undefined}
       on_click={(_e, eventCx) => {
         if (!enabled) return;
         host.isCommitMenuOpen = false;
@@ -302,11 +297,7 @@ export function actionMenuItem(
       }}
     >
       {Boolean(icon) && (
-        <svg
-          path={icon as string}
-          size={iconSizePx}
-          text_color={themeColor(enabled ? t.muted : t.dim)}
-        />
+        <svg path={icon as string} size={iconSizePx} text_color={enabled ? t.muted : t.dim} />
       )}
       {label}
     </div>

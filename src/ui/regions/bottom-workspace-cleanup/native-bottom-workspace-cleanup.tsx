@@ -1,7 +1,7 @@
 import { coreModRef } from "@/config/definitions/core-mod-roles";
 import { Button as ButtonBuilder } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { type Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, props, setShared, shared } from "herdr";
 import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/mod-ids";
 import {
@@ -21,7 +21,7 @@ import {
 } from "@/config/definitions/workspace-cleanup-state";
 import * as UI from "@/config/ui-settings/bottom-workspace-cleanup-layout";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
@@ -30,6 +30,8 @@ import {
   finishedTitle,
   progressText,
 } from "@/ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
+
+const TRANSPARENT = "transparent" as unknown as Color;
 
 type PopupEvent = Pick<MouseButtonEvent, "position"> & Partial<Pick<MouseButtonEvent, "bounds">>;
 
@@ -105,7 +107,7 @@ function chipRing(isMinimized: boolean): NativeElement {
       inset_0
       rounded_full
       border_1
-      border_color={themeColor(theme().foreground)}
+      border_color={readTheme().foreground}
       opacity={isMinimized ? 0 : 0.15}
     />
   );
@@ -127,14 +129,14 @@ function cleanupChipButton(
     .items_center()
     .rounded_full()
     .border_1()
-    .border_color(themeColor("transparent"))
-    .bg(themeColor("transparent"))
+    .border_color(TRANSPARENT)
+    .bg(TRANSPARENT)
     .relative()
     .role("check_box")
     .checked(!isMinimized)
     .accessibility_label(running ? `${COPY.deleting} ${amount}` : finishedTitle(snapshot))
     .cursor_pointer()
-    .hover((style) => style.text_color(themeColor(theme().foreground)))
+    .hover((style) => style.text_color(readTheme().foreground))
     .on_mouse_down("left", (event) => onPointer({ position: event.position, bounds: event.bounds }))
     .on_click((_event, _cx) =>
       triggerCleanupProgress(snapshot, pointer() ?? { position: { x: 0, y: 0 } }),
@@ -145,7 +147,7 @@ function cleanupChipButton(
         absolute
         inset_0
         rounded_full
-        bg={themeColor(theme().foreground)}
+        bg={readTheme().foreground}
         opacity={isMinimized ? 0.06 : 0.12}
         hover={(style) => style.opacity(isMinimized ? 0.1 : 0.16)}
       />,
@@ -155,7 +157,7 @@ function cleanupChipButton(
       <div
         id={WORKSPACE_CLEANUP_CHIP__PROGRESS_ID}
         text_size={11}
-        text_color={themeColor(theme().foreground)}
+        text_color={readTheme().foreground}
       >
         {amount}
       </div>,
@@ -164,22 +166,14 @@ function cleanupChipButton(
 }
 
 function cleanupCard(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   title: string,
   progress: string,
   minimizeButton: NativeElement,
   { widthPx = UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX }: { widthPx?: number } = {},
 ): NativeElement {
   return (
-    <v_flex
-      w={widthPx}
-      p={12}
-      gap={8}
-      rounded_md
-      bg={themeColor(t.popover)}
-      border_1
-      border_color={themeColor(t.border)}
-    >
+    <v_flex w={widthPx} p={12} gap={8} rounded_md bg={t.popover} border_1 border_color={t.border}>
       <div font_medium>{title}</div>
       {progress}
       {minimizeButton}
@@ -198,7 +192,7 @@ export function WorkspaceCleanupDropdownMenu({
   title: string;
   dismiss: () => void;
 }): NativeElement {
-  const t = theme();
+  const t = readTheme();
   return footerPanelFrame(
     overlay,
     cleanupCard(

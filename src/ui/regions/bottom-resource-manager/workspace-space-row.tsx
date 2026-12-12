@@ -1,5 +1,5 @@
-import type { NativeElement } from "gpui-kit";
-import { shared, theme } from "herdr";
+import { NativeElement } from "gpui-kit";
+import { shared } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/config/definitions/product-assets";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
@@ -19,7 +19,7 @@ import {
   WORKSPACE_SPACE__ROW_PADDING_Y_PX,
 } from "@/config/ui-settings/workspace-space-layout";
 import { hoverTooltip, type HoverTooltipLine } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   workspaceSpaceScan,
   type WorkspaceSpaceSnapshot,
@@ -55,7 +55,7 @@ export function buildWorkspaceSpaceRow(
   const label = spaceRowLabel(snapshot);
   const action = spaceRowAction(snapshot);
   const lines = spaceTooltipLines(snapshot, label);
-  const t = theme();
+  const t = readTheme();
   return (
     <h_flex
       items_center
@@ -66,7 +66,7 @@ export function buildWorkspaceSpaceRow(
       <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={iconSizePx} flex_none />
       <div flex_none>{WORKSPACE_SPACE_COPY.label}</div>
       {hoverTooltip(
-        <div flex_1 min_w={0} truncate text_color={themeColor(t.muted)}>
+        <div flex_1 min_w={0} truncate text_color={t.muted}>
           {label}
         </div>,
         lines,

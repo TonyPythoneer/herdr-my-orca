@@ -1,6 +1,6 @@
 import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
-import type { NativeElement } from "gpui-kit";
-import { closeOverlay, keys, props, setShared, shared, theme } from "herdr";
+import { NativeElement } from "gpui-kit";
+import { closeOverlay, keys, props, setShared, shared } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { MOD__FLOATING_WORKSPACE_ID } from "@/config/definitions/mod-ids";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
@@ -19,7 +19,7 @@ import {
 import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { floatingWorkspaceToggle } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
 import { openFloatingWorkspaceMenu } from "@/ui/regions/bottom-floating-workspace/floating-workspace-menu";
 
@@ -39,7 +39,7 @@ function menuItem(
   onClick: () => void,
   { heightPx = UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const t = theme();
+  const t = readTheme();
   return (
     <Button
       id={id}
@@ -52,8 +52,8 @@ function menuItem(
       role="menu_item"
       tab_index={0}
       accessibility_label={label}
-      text_color={themeColor(t.foreground)}
-      hover={(style) => style.bg(themeColor(t.hover))}
+      text_color={t.foreground}
+      hover={(style) => style.bg(t.hover)}
       on_click={onClick}
     >
       {label}
@@ -77,7 +77,7 @@ export function FloatingWorkspaceDropdownMenu(
   const locationLabel = slot?.hidden
     ? FLOATING_WORKSPACE_MENU_COPY.moveToStatus
     : FLOATING_WORKSPACE_MENU_COPY.moveToFloating;
-  const t = theme();
+  const t = readTheme();
   return (
     <v_flex
       id={FLOATING_WORKSPACE_TOGGLE__MENU_ID}
@@ -86,8 +86,8 @@ export function FloatingWorkspaceDropdownMenu(
       gap={2}
       rounded={6}
       border_1
-      border_color={themeColor(t.border)}
-      bg={themeColor(t.raised)}
+      border_color={t.border}
+      bg={t.raised}
       shadow_md
     >
       {menuItem(FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID, locationLabel, () => {

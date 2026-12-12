@@ -14,11 +14,11 @@ import {
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-sessions-ids";
-import type { Color, Context, NativeElement } from "gpui-kit";
+import { Color, Context, NativeElement } from "gpui-kit";
 import { h_flex, InputState } from "gpui-base";
-import { theme, type AgentInfo, type Program, type Status } from "herdr";
+import { type AgentInfo, type Program, type Status } from "herdr";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { resumeOmpSession, type Preview, type Session } from "@/apis/agents/omp-session-history";
 import {
   discoverLiveAgents,
@@ -73,32 +73,30 @@ const ICON = {
 } as const;
 
 function agentsTheme(): AgentsTheme {
-  const raw = theme();
+  const raw = readTheme();
   return {
-    foreground: themeColor(raw.foreground),
-    muted: themeColor(raw.muted),
-    dim: themeColor(raw.dim),
-    border: themeColor(raw.border),
-    hover: themeColor(raw.hover),
-    working: themeColor(raw.working),
-    blocked: themeColor(raw.blocked),
-    done: themeColor(raw.done),
-    idle: themeColor(raw.idle),
-    raised: themeColor(raw.raised),
-    background: themeColor(raw.background),
-    input: themeColor(raw.input),
+    foreground: raw.foreground,
+    muted: raw.muted,
+    dim: raw.dim,
+    border: raw.border,
+    hover: raw.hover,
+    working: raw.working,
+    blocked: raw.blocked,
+    done: raw.done,
+    idle: raw.idle,
+    raised: raw.raised,
+    background: raw.background,
+    input: raw.input,
   };
 }
 
 function fade(color: Color | string | null | undefined, factor: number): Color {
   if (!color || typeof color !== "string") return TRANSPARENT;
   const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
-  return themeColor(
-    color.slice(0, 7) +
-      Math.round(alpha * factor)
-        .toString(16)
-        .padStart(2, "0"),
-  );
+  return (color.slice(0, 7) +
+    Math.round(alpha * factor)
+      .toString(16)
+      .padStart(2, "0")) as Color;
 }
 
 function icon(p: Program | undefined, size: number, color: Color): NativeElement | null {
@@ -141,7 +139,7 @@ function stateIndicator(
   if (status === "done") {
     return <svg path={ICON.done} size={statusIconSizePx} flex_none text_color={t.done} />;
   }
-  return <div size={idleDotSizePx} rounded_full flex_none bg={themeColor(`${t.idle}66`)} />;
+  return <div size={idleDotSizePx} rounded_full flex_none bg={`${t.idle}66`} />;
 }
 
 function stateDot(

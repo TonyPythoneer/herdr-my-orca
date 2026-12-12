@@ -15,9 +15,9 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { InputState, Scrollbar } from "gpui-base";
-import { props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
+import { props, closeOverlay, spaces, panes, agents, home } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import {
   filterBranches,
   filterCheckouts,
@@ -136,18 +136,18 @@ const PLACEHOLDER = new Map<Action | undefined, string>([
 
 const dialogProps = (): WorktreeProps | null | undefined => props();
 
-const worktreeTheme = (colors: Record<string, string>): WorktreeTheme => ({
-  surface: themeColor(colors.surface),
-  popover: themeColor(colors.popover),
-  accent: themeColor(colors.accent),
-  input: themeColor(colors.input),
-  background: themeColor(colors.background),
-  foreground: themeColor(colors.foreground),
-  dim: themeColor(colors.dim),
-  selected: themeColor(colors.selected),
-  hover: themeColor(colors.hover),
-  muted: themeColor(colors.muted),
-  blocked: themeColor(colors.blocked),
+const worktreeTheme = (colors: ThemeColors): WorktreeTheme => ({
+  surface: colors.surface,
+  popover: colors.popover,
+  accent: colors.accent,
+  input: colors.input,
+  background: colors.background,
+  foreground: colors.foreground,
+  dim: colors.dim,
+  selected: colors.selected,
+  hover: colors.hover,
+  muted: colors.muted,
+  blocked: colors.blocked,
 });
 
 const notARepo = (folder: string, userHome: string): string =>
@@ -732,7 +732,7 @@ export default class Worktree {
   }
 
   render(_cx: Context): NativeElement {
-    const t = worktreeTheme(theme());
+    const t = worktreeTheme(readTheme());
     if (this.opening) return this.renderOpen(t);
     if (this.switching) return this.renderSwitch(t);
     const remove = dialogProps()?.action === ACTION.remove;

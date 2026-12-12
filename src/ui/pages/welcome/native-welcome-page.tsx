@@ -8,10 +8,10 @@ import {
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/config/definitions/mod-ids";
 import { type Color, type NativeElement } from "gpui-kit";
-import { theme, keys } from "herdr";
+import { keys } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { DialogButton } from "@/ui/components/dialog-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
@@ -78,12 +78,12 @@ function sharedAsset(path: string): string {
   );
 }
 
-function welcomePageTheme(raw: Record<string, string>): WelcomePageTheme {
+function welcomePageTheme(raw: ThemeColors): WelcomePageTheme {
   return {
-    border: themeColor(raw.border),
-    muted: themeColor(raw.muted),
-    foreground: themeColor(raw.foreground),
-    appBackground: themeColor(raw.canvas),
+    border: raw.border,
+    muted: raw.muted,
+    foreground: raw.foreground,
+    appBackground: raw.canvas,
   };
 }
 
@@ -305,7 +305,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
 type WelcomePageModel = { t: WelcomePageTheme; hasProjects: boolean };
 
 export function welcomePageModel(): WelcomePageModel {
-  return { t: welcomePageTheme(theme()), hasProjects: readUserProjects().length > 0 };
+  return { t: welcomePageTheme(readTheme()), hasProjects: readUserProjects().length > 0 };
 }
 
 export function welcomePageView(

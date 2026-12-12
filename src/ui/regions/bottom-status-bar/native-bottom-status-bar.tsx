@@ -23,11 +23,11 @@ import {
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
 } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
-import type { Color, NativeElement } from "gpui-kit";
+import { Color, NativeElement } from "gpui-kit";
 import { Popover } from "gpui-base";
-import { machines, props, setShared, shared, theme, updates } from "herdr";
+import { machines, props, setShared, shared, updates } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import {
@@ -39,7 +39,7 @@ import { SPINNER__PERIOD_MS } from "@/config/ui-settings/primitives/ui-settings"
 import { StatusUsageCoordinator } from "@/ui/regions/bottom-status-bar/status-polling";
 import { WorktreeFollow } from "@/ui/regions/bottom-status-bar/worktree-follow";
 import { ResetCountdownClock } from "@/ui/regions/bottom-status-bar/reset-countdown-clock";
-import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { Cx } from "@/apis/native/herdr/follow-terminal";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
@@ -98,16 +98,16 @@ type SegmentOptions = {
 };
 
 function statusTheme(): StatusTheme {
-  const t = theme();
+  const t = readTheme();
   return {
-    surface: themeColor(t.surface),
-    border: themeColor(t.border),
-    raised: themeColor(t.raised),
-    hover: themeColor(t.hover),
-    foreground: themeColor(t.foreground),
-    muted: themeColor(t.muted),
-    blocked: themeColor(t.blocked),
-    done: themeColor(t.done),
+    surface: t.surface,
+    border: t.border,
+    raised: t.raised,
+    hover: t.hover,
+    foreground: t.foreground,
+    muted: t.muted,
+    blocked: t.blocked,
+    done: t.done,
   };
 }
 

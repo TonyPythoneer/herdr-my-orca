@@ -14,7 +14,7 @@ import {
 
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { listDirectories, type FileEntry } from "@/apis/system/files/directory-listing";
-import type { FileOpenApp } from "@/apis/system/files/open-in-apps";
+import { FileOpenApp } from "@/apis/system/files/open-in-apps";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { MOD__CONFIRM_ID, MOD__FILES_ID } from "@/config/definitions/mod-ids";
 import {
@@ -44,7 +44,6 @@ import {
   readTextFile,
   writeTextFile,
   watchFolder,
-  theme,
   settings,
   props,
   closeOverlay,
@@ -57,7 +56,7 @@ import { deleteTarget, type DeleteTarget } from "@/apis/system/files/delete-targ
 import { mutateFile } from "@/apis/system/files/file-mutation";
 import { queueSave } from "@/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/apis/system/files/editor-path";
-import type { ShellExec, WorkspaceTarget } from "@/apis/system/files/workspace-path";
+import { ShellExec, WorkspaceTarget } from "@/apis/system/files/workspace-path";
 import { resolveTreeKey } from "@/ui/regions/right-sidebar/file-explorer/tree-nav";
 import { fade } from "@/ui/regions/right-sidebar/file-explorer/file-explorer-theme";
 import { fileIcon } from "@/ui/regions/right-sidebar/file-explorer/file-icons";
@@ -130,7 +129,7 @@ import {
   FILES__TREE_PANEL_ID,
   FILES__TREE_ROW_ID_PREFIX,
 } from "@/config/definitions/ui-ids/files-ids";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   byPlatform,
   fileActionRow,
@@ -175,8 +174,8 @@ export type FileTheme = Record<string, Color>;
 
 function fileTheme(): FileTheme {
   return Object.fromEntries(
-    Object.entries(theme()).map(([name, token]) => [name, themeColor(token)]),
-  );
+    Object.entries(readTheme()).map(([name, token]) => [name, token]),
+  ) as FileTheme;
 }
 type FileView = "files" | "search";
 type FilePreviewRequest = {
@@ -300,17 +299,17 @@ function rowBackground(
 function gitStatusColor(statusCode: string, t: FileTheme): Color {
   switch (statusCode) {
     case "A":
-      return themeColor("#81b88b");
+      return "#81b88b";
     case "D":
-      return themeColor("#c74e39");
+      return "#c74e39";
     case "M":
-      return themeColor("#e2c08d");
+      return "#e2c08d";
     case "R":
     case "U":
     case "C":
-      return themeColor("#73c991");
+      return "#73c991";
     case "!":
-      return themeColor("#808080");
+      return "#808080";
     default:
       return t.dim;
   }
@@ -2014,7 +2013,7 @@ export default class Files {
           min_w={0}
           text_size={12}
           text_color={t.foreground}
-          bg={themeColor("#00000000")}
+          bg={"#00000000"}
           accessibility_label="Search file names"
         />
         {busy ? (

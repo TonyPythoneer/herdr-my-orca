@@ -1,5 +1,5 @@
 import { type Color, type NativeElement, type Point } from "gpui-kit";
-import { closeOverlay, setShared, shared, theme } from "herdr";
+import { closeOverlay, setShared, shared } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
 import {
@@ -22,7 +22,7 @@ import {
 import * as UI from "@/config/ui-settings/bottom-status-bar-layout";
 import { usageProviderLabel } from "@/services/usage/usage-sources";
 import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 
 declare const window: { viewport_size(): { width: number; height: number } };
 
@@ -40,7 +40,7 @@ function option(
   checked: boolean,
   { icon, toggle, rowHeightPx = 28 }: OptionParts,
 ): NativeElement {
-  const t = theme();
+  const t = readTheme();
   return (
     <h_flex
       id={id}
@@ -54,8 +54,8 @@ function option(
       accessibility_label={label}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(themeColor(t.hover))}
-      focus={(style) => style.bg(themeColor(t.hover))}
+      hover={(style) => style.bg(t.hover)}
+      focus={(style) => style.bg(t.hover)}
       on_click={toggle}
       on_key_down={(event) => {
         if (event.key === "enter" || event.key === "space") toggle();
@@ -71,12 +71,12 @@ export function StatusBarVisibilityDropdownMenu(
   overlay: string,
   { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
 ): NativeElement {
-  const t = theme();
+  const t = readTheme();
   const usage = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ??
     {}) as BottomStatusBarUsageVisibility;
   const segments = (shared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY) ??
     {}) as Partial<BottomStatusBarSegmentVisibility>;
-  const icon = { muted: themeColor(t.muted) };
+  const icon = { muted: t.muted };
   const providers = PROVIDER_ORDER.map((provider) => {
     const label = `${providerName(provider)} Usage`;
     return option(
@@ -101,9 +101,9 @@ export function StatusBarVisibilityDropdownMenu(
       w={menuWidthPx}
       p={4}
       gap={2}
-      bg={themeColor(t.popover)}
+      bg={t.popover}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={t.border}
       rounded_md
     >
       {providers}

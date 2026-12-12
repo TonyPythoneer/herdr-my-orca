@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__HANDOFF,
@@ -16,8 +17,8 @@ import {
   HANDOFF__START_ACTION_BUTTON_ID,
   HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX,
 } from "@/config/definitions/ui-ids/handoff-ids";
-import type { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit";
-import { props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
+import { AsyncContext, Color, Context, FocusHandle, NativeElement, Task } from "gpui-kit";
+import { props, closeOverlay, panes, agents, knownAgents, spaces, hc } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { copyText } from "@/apis/system/clipboard";
 import { DialogButton } from "@/ui/components/dialog-button";
@@ -242,7 +243,7 @@ export default class HandoffDialog {
   }
 
   render(_cx: Context): NativeElement {
-    const t = theme() as unknown as HandoffTheme;
+    const t = readTheme() as unknown as HandoffTheme;
     const isFork = this.action === "fork";
 
     return (

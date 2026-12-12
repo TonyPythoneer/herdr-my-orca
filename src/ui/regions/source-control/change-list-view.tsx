@@ -42,7 +42,6 @@ import {
 } from "@/models/source-control/change-status";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/config/system-settings/source-control";
 import type { Palette } from "@/ui/regions/source-control/palette";
-import { themeColor } from "@/ui/runtime/theme-color";
 
 import { location } from "@/ui/regions/source-control/workspace-location";
 import { stageAllCommands } from "@/apis/system/git/operations";
@@ -67,11 +66,11 @@ function pathLabel(
 ): NativeElement {
   return (
     <h_flex flex_1 min_w={0} items_center>
-      <div flex_none max_w={maxWidthPx} truncate text_color={themeColor(t.foreground)}>
+      <div flex_none max_w={maxWidthPx} truncate text_color={t.foreground}>
         {name}
       </div>
       {parts.length > 0 && (
-        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={themeColor(t.muted)}>
+        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={t.muted}>
           {parts.join("/")}
         </div>
       )}
@@ -82,12 +81,8 @@ function pathLabel(
 function changeCounts(f: Entry, t: Palette): NativeElement {
   return (
     <h_flex flex_none gap={3}>
-      {f.add > 0 && (
-        <div text_size={10} text_color={themeColor(changeStatusColor("A", t))}>{`+${f.add}`}</div>
-      )}
-      {f.del > 0 && (
-        <div text_size={10} text_color={themeColor(changeStatusColor("D", t))}>{`-${f.del}`}</div>
-      )}
+      {f.add > 0 && <div text_size={10} text_color={changeStatusColor("A", t)}>{`+${f.add}`}</div>}
+      {f.del > 0 && <div text_size={10} text_color={changeStatusColor("D", t)}>{`-${f.del}`}</div>}
     </h_flex>
   );
 }
@@ -100,8 +95,8 @@ function unresolvedBadge(t: Palette): NativeElement {
       py={1}
       text_size={10}
       font_weight={600}
-      bg={themeColor(`${changeStatusColor("D", t)}1f`)}
-      text_color={themeColor(changeStatusColor("D", t))}
+      bg={`${changeStatusColor("D", t)}1f`}
+      text_color={changeStatusColor("D", t)}
     >
       Unresolved
     </div>
@@ -120,7 +115,7 @@ function statusLetter(
       text_center
       text_size={10}
       font_bold
-      text_color={themeColor(changeStatusColor(f.status, t))}
+      text_color={changeStatusColor(f.status, t)}
     >
       {f.status}
     </div>
@@ -137,7 +132,7 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
       flex_none
       items_center
       gap={6}
-      bg={themeColor(t.hover)}
+      bg={t.hover}
       pr={SOURCE_CONTROL__ROW_PADDING_RIGHT_PX}
       pl={8}
     >
@@ -169,11 +164,11 @@ function bannerButton(
       items_center
       rounded={6}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={t.border}
       text_size={11}
-      text_color={themeColor(enabled ? t.foreground : t.dim)}
+      text_color={enabled ? t.foreground : t.dim}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(themeColor(t.hover)) : undefined}
+      hover={enabled ? (x) => x.bg(t.hover) : undefined}
       on_click={enabled ? handleClick : undefined}
     >
       {label}
@@ -211,7 +206,7 @@ export function actionButton(
       disabled={!enabled}
       opacity={opacity}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(themeColor(t.chrome)) : undefined}
+      hover={enabled ? (x) => x.bg(t.chrome) : undefined}
       on_click={
         enabled
           ? (_e: ClickEvent, eventCx: Context) => {
@@ -224,7 +219,7 @@ export function actionButton(
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`)}
         size={iconSizePx}
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       />
     </div>
   );
@@ -294,7 +289,7 @@ function fileRowIcon(
       path={CHANGES__FILE_ASSET_PATH}
       size={iconSizePx}
       flex_none
-      text_color={themeColor(changeStatusColor(f.status, t))}
+      text_color={changeStatusColor(f.status, t)}
     />
   );
 }
@@ -326,8 +321,8 @@ export function fileRow(
       gap={4}
       items_center
       relative
-      hover={(s) => s.bg(themeColor(`${t.hover}66`))}
-      bg={selected ? themeColor(t.selected) : undefined}
+      hover={(s) => s.bg(`${t.hover}66`)}
+      bg={selected ? t.selected : undefined}
       on_hover={(on, eventCx) => {
         if (on !== isHovered) {
           host.hoveredFilePath = on ? id : null;
@@ -494,12 +489,12 @@ export function sectionToggle(
         )}
         size={iconSizePx}
         flex_none
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       />
-      <div truncate text_size={12} font_weight={600} text_color={themeColor(t.muted)}>
+      <div truncate text_size={12} font_weight={600} text_color={t.muted}>
         {label.toUpperCase()}
       </div>
-      <div flex_none text_size={11} text_color={themeColor(t.muted)}>
+      <div flex_none text_size={11} text_color={t.muted}>
         {String(count)}
       </div>
     </div>
@@ -526,15 +521,15 @@ export function viewAllButton(
       items_center
       rounded={4}
       text_size={11}
-      text_color={themeColor(t.muted)}
+      text_color={t.muted}
       cursor_pointer
       role="button"
       accessibility_label={`View all ${label}`}
       track_focus={host.sectionViewFocus[sectionKey]}
       tab_index={0}
       border_1={focused}
-      border_color={focused ? themeColor(t.accent) : undefined}
-      hover={(el) => el.bg(themeColor(t.hover))}
+      border_color={focused ? t.accent : undefined}
+      hover={(el) => el.bg(t.hover)}
       on_click={(_e, eventCx) => {
         eventCx.stop_propagation();
         viewAll();
@@ -600,7 +595,7 @@ export function tooManyBanner(
           flex_none
           text_color={accent}
         />
-        <div flex_1 min_w={0} text_size={12} text_color={themeColor(t.foreground)}>
+        <div flex_1 min_w={0} text_size={12} text_color={t.foreground}>
           {`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`}
         </div>
       </h_flex>
@@ -625,7 +620,7 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={24}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       >
         {host.error}
       </div>
@@ -636,7 +631,7 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       >
         Loading changes…
       </div>
@@ -647,7 +642,7 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={t.muted}
       >
         Select a workspace to view changes
       </div>
@@ -657,10 +652,10 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
       px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
       py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
     >
-      <div text_size={14} font_weight={500} text_color={themeColor(t.foreground)}>
+      <div text_size={14} font_weight={500} text_color={t.foreground}>
         No changes on this branch
       </div>
-      <div mt={4} text_size={12} text_color={themeColor(t.muted)}>
+      <div mt={4} text_size={12} text_color={t.muted}>
         This workspace is clean and this branch has no changes ahead of base
       </div>
     </div>

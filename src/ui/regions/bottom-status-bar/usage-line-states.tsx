@@ -1,5 +1,5 @@
-import type { NativeElement } from "gpui-kit";
-import { appHome, setShared, shared, theme } from "herdr";
+import { NativeElement, type Color } from "gpui-kit";
+import { appHome, setShared, shared } from "herdr";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
@@ -14,7 +14,7 @@ import { openAgentSettings } from "@/ui/regions/bottom-status-bar/open-agent-set
 import { usageProviderLabel } from "@/services/usage/usage-sources";
 import { formatPoolWindowName, shortenGroup, type UsageReading } from "@/stores/usage/usage";
 import { readSettingsText, writeSettingsText } from "@/stores/agent/settings";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { footerControlHover } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
 
@@ -148,7 +148,7 @@ export function usageErrorAlert(
       path={PRODUCT_ASSET__TRIANGLE_ALERT_SVG}
       size={iconSizePx}
       flex_none
-      text_color={themeColor(theme().muted)}
+      text_color={readTheme().muted}
       role="image"
       accessibility_label={`${usageProviderLabel(reading.provider)}: ${reading.label}`}
     />
@@ -175,7 +175,7 @@ export function usageOverflowChip(
       border_1
       text_size={UI.USAGE_OVERFLOW__TEXT_SIZE_PX}
       font_medium
-      text_color={themeColor(theme().foreground)}
+      text_color={readTheme().foreground}
       accessibility_label={hidden.map((reading) => usageProviderLabel(reading.provider)).join(", ")}
     >
       {`+${hidden.length}`}
@@ -207,15 +207,13 @@ export function usageGroupedPools(
     <h_flex items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
       {[...groups].flatMap(([group, groupBuckets], groupIndex) => [
         ...(groupIndex
-          ? [<div w={dividerWidthPx} h={dividerHeightPx} bg={themeColor(theme().border)} />]
+          ? [<div w={dividerWidthPx} h={dividerHeightPx} bg={readTheme().border} />]
           : []),
-        <div max_w={groupLabelMaxWidthPx} truncate text_color={themeColor(theme().muted)}>
+        <div max_w={groupLabelMaxWidthPx} truncate text_color={readTheme().muted}>
           {shortenGroup(group)}
         </div>,
         ...groupBuckets.flatMap((bucket, index) => [
-          ...(index
-            ? [<div text_color={themeColor(theme().muted)}>{USAGE_LINE_COPY.separator}</div>]
-            : []),
+          ...(index ? [<div text_color={readTheme().muted}>{USAGE_LINE_COPY.separator}</div>] : []),
           `${remaining ? 100 - bucket.usedPercent : bucket.usedPercent}% ${formatPoolWindowName(bucket)}`,
         ]),
       ])}
@@ -248,7 +246,7 @@ function usageEmptyHideButton(): NativeElement {
   );
 }
 
-function usageEmptySupportMarks(muted: ReturnType<typeof themeColor>): NativeElement {
+function usageEmptySupportMarks(muted: Color): NativeElement {
   return (
     <h_flex items_center gap={6} text_color={muted}>
       {USAGE_LINE_COPY.supports}
@@ -266,7 +264,7 @@ function usageEmptySupportMarks(muted: ReturnType<typeof themeColor>): NativeEle
 type EmptyContentSizes = { widthPx?: number; connectButtonHeightPx?: number };
 
 function usageEmptyContent(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   { widthPx = 260, connectButtonHeightPx = 28 }: EmptyContentSizes = {},
 ): NativeElement {
   return (
@@ -275,10 +273,10 @@ function usageEmptyContent(
         <div font_semibold>{USAGE_LINE_COPY.title}</div>
         {usageEmptyHideButton()}
       </h_flex>
-      <div mb={8} text_color={themeColor(t.muted)} line_height="17.4px">
+      <div mb={8} text_color={t.muted} line_height="17.4px">
         {USAGE_LINE_COPY.description}
       </div>
-      {usageEmptySupportMarks(themeColor(t.muted)).mb(2)}
+      {usageEmptySupportMarks(t.muted).mb(2)}
       <Button
         id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`}
         h={connectButtonHeightPx}
@@ -296,7 +294,7 @@ function usageEmptyContent(
 type EmptyTriggerSizes = { buttonHeightPx?: number; iconSizePx?: number };
 
 function usageEmptyTrigger(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   { buttonHeightPx = 20, iconSizePx = 14 }: EmptyTriggerSizes = {},
 ): NativeElement {
   return (
@@ -310,7 +308,7 @@ function usageEmptyTrigger(
       role="button"
       accessibility_label={USAGE_LINE_COPY.configure}
       cursor_pointer
-      text_color={themeColor(t.muted)}
+      text_color={t.muted}
       hover={footerControlHover}
       on_click={() => openAgentSettings()}
     >
@@ -322,7 +320,7 @@ function usageEmptyTrigger(
 
 export function usageEmptyStateCard(): NativeElement {
   if (emptyStateDismissed || shared(USAGE_EMPTY_DISMISSED_KEY) === true) return <div />;
-  const t = theme();
+  const t = readTheme();
   return (
     <HoverCard
       id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`}

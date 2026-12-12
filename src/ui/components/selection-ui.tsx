@@ -1,6 +1,5 @@
 import type { AbsoluteLength, Color, NativeElement } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
-import { themeColor } from "@/ui/runtime/theme-color";
 import { SELECTION__MARK_WIDTH_PX } from "@/config/ui-settings/primitives/selection-geometry";
 
 type SelectionColors = Pick<ColorTokens, "accent" | "surface"> & { hover: Color };
@@ -18,7 +17,7 @@ export function hoverHighlight(
       absolute
       inset_0
       rounded={radius}
-      bg={themeColor(t.hover)}
+      bg={t.hover}
       opacity={hovered ? 1 : 0}
       transition={["opacity", MOTION]}
     />
@@ -37,7 +36,7 @@ export function selectionMark(
       flex
       items_center
       justify_center
-      text_color={selected ? themeColor(t.accent) : undefined}
+      text_color={selected ? t.accent : undefined}
     >
       {selected && CHECK_MARK}
     </div>

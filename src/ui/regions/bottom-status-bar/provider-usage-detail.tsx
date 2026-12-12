@@ -1,5 +1,5 @@
-import type { Color, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { Color, NativeElement } from "gpui-kit";
+import { closeOverlay, props, setShared, shared } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
@@ -32,8 +32,8 @@ import {
   type UsageReading,
 } from "@/stores/usage/usage";
 import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-sources";
-import type { Cx } from "@/apis/native/herdr/follow-terminal";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { Cx } from "@/apis/native/herdr/follow-terminal";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { DialogButton } from "@/ui/components/dialog-button";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
@@ -292,7 +292,7 @@ function extraUsageBalance(extra: ExtraUsage, label: string, foreground: Color):
 function extraUsageTone(used: number, dark: boolean): Color {
   if (used >= 90) return "#ef4444";
   if (used >= 80) return dark ? "#eab308" : "#ca8a04";
-  return themeColor(theme().muted);
+  return readTheme().muted;
 }
 
 function expiryLabel(at: string | null | undefined, count: number): string {
@@ -349,7 +349,7 @@ function resetButton(
       py: 2,
       px: 8,
       rounded: 6,
-      border: themeColor(theme().border),
+      border: readTheme().border,
       icon: liveReset.busy ? (
         <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
       ) : null,
@@ -421,8 +421,8 @@ function confirmation(
     dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
   }: { dialogWidthPx?: number } = {},
 ): NativeElement {
-  const t = theme();
-  const foreground = themeColor(t.foreground);
+  const t = readTheme();
+  const foreground = t.foreground;
   const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
   return (
     <v_flex
@@ -430,13 +430,13 @@ function confirmation(
       w={dialogWidthPx}
       p={16}
       gap={12}
-      bg={themeColor(t.popover)}
+      bg={t.popover}
       text_color={foreground}
     >
       <div font_semibold text_size={16}>
         {PROVIDER_USAGE_DETAIL_COPY.resetTitle}
       </div>
-      <div text_size={12} text_color={themeColor(t.muted)}>
+      <div text_size={12} text_color={t.muted}>
         {PROVIDER_USAGE_DETAIL_COPY.resetDescription}
       </div>
       {skipResetOption(skip)}
@@ -466,7 +466,7 @@ function skipResetOption(skip: boolean): NativeElement {
 function confirmationActions(
   reading: UsageReading,
   foreground: Color,
-  accent: string,
+  accent: Color,
   { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
@@ -484,7 +484,7 @@ function confirmationActions(
         ...{
           t: { foreground },
           medium: true,
-          bg: themeColor(accent),
+          bg: accent,
           icon: liveReset.busy ? (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
@@ -561,13 +561,13 @@ export function providerUsagePanel(
   reading: UsageReading,
   panelId = PROVIDER_USAGE_DETAIL__PANEL_ID,
 ): NativeElement {
-  const t = theme();
-  const foreground = themeColor(t.foreground);
-  const muted = themeColor(t.muted);
+  const t = readTheme();
+  const foreground = t.foreground;
+  const muted = t.muted;
   const colors: DetailColors = {
     foreground,
-    background: themeColor(t.raised),
-    dark: darkTheme(themeColor(t.popover)),
+    background: t.raised,
+    dark: darkTheme(t.popover),
   };
   const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
   const { width, height } = panelSize();
@@ -586,7 +586,7 @@ export function providerUsagePanel(
       p={UI.PROVIDER_USAGE_DETAIL__PADDING_PX}
       gap={UI.PROVIDER_USAGE_DETAIL__SECTION_GAP_PX}
       overflow_y_scrollbar
-      bg={themeColor(t.popover)}
+      bg={t.popover}
       text_color={foreground}
       font_normal
       text_size={UI.PROVIDER_USAGE_DETAIL__BODY_TEXT_SIZE_PX}
@@ -662,7 +662,7 @@ function usageSections(
       p={UI.PROVIDER_USAGE_DETAIL__CARD_PADDING_PX}
       rounded_md
       border_1
-      border_color={themeColor(theme().border)}
+      border_color={readTheme().border}
     >
       {accountLine(provider, remaining)}
       {reading.status === "error" && errorBody(reading, muted)}

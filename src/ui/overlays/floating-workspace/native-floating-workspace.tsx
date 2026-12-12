@@ -31,11 +31,11 @@ import {
 } from "@/config/definitions/ui-ids/float-workspace-ids";
 import { type ClickEvent, type Color, type Context, type NativeElement, type Task } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
+import { agents, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { layoutTree, find } from "@/ui/regions/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
 import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
@@ -162,19 +162,19 @@ type Published = { open: boolean | null; attention: boolean | null };
 
 const withAlpha = (color: Color, alpha: string): Color => `${color}${alpha}`;
 
-function floatTheme(raw: Readonly<Record<string, unknown>>): FloatTheme {
+function floatTheme(raw: ThemeColors): FloatTheme {
   return {
-    foreground: themeColor(raw.foreground),
-    muted: themeColor(raw.muted),
-    border: themeColor(raw.border),
-    raised: themeColor(raw.raised),
-    hover: themeColor(raw.hover),
-    working: themeColor(raw.working),
-    blocked: themeColor(raw.blocked),
-    done: themeColor(raw.done),
-    idle: themeColor(raw.idle),
-    background: themeColor(raw.background),
-    dim: themeColor(raw.dim),
+    foreground: raw.foreground,
+    muted: raw.muted,
+    border: raw.border,
+    raised: raw.raised,
+    hover: raw.hover,
+    working: raw.working,
+    blocked: raw.blocked,
+    done: raw.done,
+    idle: raw.idle,
+    background: raw.background,
+    dim: raw.dim,
   };
 }
 
@@ -654,7 +654,7 @@ export default class FloatingWorkspace {
         <div />
       );
     if (!this.open) return trigger;
-    const t = floatTheme(theme());
+    const t = floatTheme(readTheme());
     const { width, height } = panelSize(window.viewport_size());
     const hide: Hide = (cx) => this.setOpen(false, cx);
     return (

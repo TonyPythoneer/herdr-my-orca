@@ -5,7 +5,7 @@ import {
   type NativeElement,
   type Window as GpuiWindow,
 } from "gpui-kit";
-import { settings, theme, window as appWindow } from "herdr";
+import { settings, window as appWindow } from "herdr";
 import {
   HOVER_TOOLTIP__ARROW_HEIGHT_PX,
   HOVER_TOOLTIP__ARROW_WIDTH_PX,
@@ -28,7 +28,7 @@ import {
   HOVER_TOOLTIP__RADIUS_PX,
 } from "@/config/ui-settings/primitives/hover-tooltip-geometry";
 import { formatShortcut, shortcutCaps } from "@/ui/components/shortcut-caps";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,
@@ -203,22 +203,24 @@ export function hoverTooltip(
 }
 
 function tooltipColors(options: HoverTooltipOptions): {
-  theme: ReturnType<typeof theme>;
+  theme: ReturnType<typeof readTheme>;
   background: Color;
   foreground: Color;
 } {
-  const t = theme();
+  const t = readTheme();
   const dark = (t.is_dark as unknown) !== false;
-  let backgroundValue: string | undefined = dark
+  let backgroundValue: Color | undefined = dark
     ? HOVER_TOOLTIP__DARK_BACKGROUND
     : HOVER_TOOLTIP__LIGHT_BACKGROUND;
-  let foregroundValue = dark ? HOVER_TOOLTIP__DARK_FOREGROUND : HOVER_TOOLTIP__LIGHT_FOREGROUND;
+  let foregroundValue: Color = dark
+    ? HOVER_TOOLTIP__DARK_FOREGROUND
+    : HOVER_TOOLTIP__LIGHT_FOREGROUND;
   if (options.surface) {
     backgroundValue = t.surface;
     foregroundValue = t.foreground;
   }
-  const background = themeColor(backgroundValue);
-  const foreground = themeColor(foregroundValue);
+  const background = backgroundValue;
+  const foreground = foregroundValue;
   return { theme: t, background, foreground };
 }
 
@@ -255,7 +257,7 @@ function tooltipBox(
       rounded={HOVER_TOOLTIP__RADIUS_PX}
       bg={colors.background}
       border_1={options.surface === true}
-      border_color={options.surface === true ? themeColor(colors.theme.border) : undefined}
+      border_color={options.surface === true ? colors.theme.border : undefined}
       text_color={colors.foreground}
       text_size={HOVER_TOOLTIP__FONT_SIZE_PX}
       whitespace_normal

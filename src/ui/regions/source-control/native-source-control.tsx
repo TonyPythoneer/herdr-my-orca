@@ -12,9 +12,9 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
-import type { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
+import { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
 import { InputState, TextareaState } from "gpui-base";
-import { focused, panes, setShared, shared, theme, watchFolder } from "herdr";
+import { focused, panes, setShared, shared, watchFolder } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { commitAndPush, commitArgs } from "@/services/source-control/commit-push";
 import { prepareCreatePr, createPr, type PrSnapshot } from "@/services/source-control/create-pr";
@@ -72,7 +72,7 @@ import {
   SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
   SOURCE_CONTROL__REFRESH_INTERVAL_MS,
 } from "@/config/system-settings/source-control";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
 import { relPath } from "@/ui/regions/source-control/change-presentation";
 import { commitForm } from "@/ui/regions/source-control/commit-form-view";
@@ -87,8 +87,8 @@ import {
   getMainChangesView,
   setMainChangesView,
 } from "@/ui/regions/source-control/main-changes-view";
-import type { OpenTarget, EntryLike } from "@/ui/regions/source-control/changes-host";
-import type { Palette } from "@/ui/regions/source-control/palette";
+import { OpenTarget, EntryLike } from "@/ui/regions/source-control/changes-host";
+import { Palette } from "@/ui/regions/source-control/palette";
 import { hostProps, key, location } from "@/ui/regions/source-control/workspace-location";
 
 function DiscardCancelButton({
@@ -104,12 +104,12 @@ function DiscardCancelButton({
     <DialogButton
       id={SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID}
       label="Cancel"
-      t={{ foreground: themeColor(t.foreground) }}
+      t={{ foreground: t.foreground }}
       h={buttonHeightPx}
       size={labelSizePx}
-      color={themeColor(t.muted)}
-      border={themeColor(t.border)}
-      hoverBg={themeColor(t.hover)}
+      color={t.muted}
+      border={t.border}
+      hoverBg={t.hover}
       onActivate={() => {
         windowHandle().close_dialog();
       }}
@@ -466,30 +466,30 @@ export default class Changes {
   }
 
   forcePushDialog(captured: CapturedTarget, target: ForcePushTarget): () => NativeElement {
-    const t = theme();
+    const t = readTheme();
     const destination = displayPushDestination(target.destination);
     return () =>
       dialogShell(t, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?", [
-        <div text_size={12} text_color={themeColor(t.muted)}>
+        <div text_size={12} text_color={t.muted}>
           {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
         </div>,
         <h_flex justify_end gap={8}>
           <DialogButton
             id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
             label="Cancel"
-            t={{ foreground: themeColor(t.foreground) }}
+            t={{ foreground: t.foreground }}
             h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            border={themeColor(t.border)}
-            color={themeColor(t.muted)}
+            border={t.border}
+            color={t.muted}
             onActivate={() => windowHandle().close_dialog()}
           />
           <DialogButton
             id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
             label="Force Push"
-            t={{ foreground: themeColor(t.foreground) }}
+            t={{ foreground: t.foreground }}
             h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            bg={themeColor(t.blocked)}
-            color={themeColor(t.canvas)}
+            bg={t.blocked}
+            color={t.canvas}
             onActivate={(_e, eventCx) => {
               windowHandle().close_dialog();
               this.confirmForcePush(captured, target, eventCx);
@@ -573,7 +573,7 @@ export default class Changes {
     title.set_value(this.message.trim() || snapshot.branch);
     const body = InputState.new({ placeholder: "Description (optional)" });
     const draft = { value: false };
-    const t = theme();
+    const t = readTheme();
     windowHandle().open_dialog(() =>
       createPrDialog(this, t, target, snapshot, { title, body, draft }),
     );
@@ -781,7 +781,7 @@ export default class Changes {
   }
 
   confirmDiscard(f: Entry, name: string, cx: Context): void {
-    const t = theme(),
+    const t = readTheme(),
       target = this.operationTarget(),
       deleting = f.fresh;
     const copy = DISCARD_COPY[discardKind(f)];
@@ -789,7 +789,7 @@ export default class Changes {
     this.prepareDiscard(target, [f.path], cx, (snapshot) =>
       windowHandle().open_dialog(() =>
         dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name), [
-          <div text_size={12} text_color={themeColor(t.muted)}>
+          <div text_size={12} text_color={t.muted}>
             {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
           </div>,
           <h_flex justify_end gap={8}>
@@ -797,11 +797,11 @@ export default class Changes {
             <DialogButton
               id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
               label={copy.label}
-              t={{ foreground: themeColor(t.foreground) }}
+              t={{ foreground: t.foreground }}
               h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
               size={11}
-              bg={themeColor(deleting ? t.blocked : t.done)}
-              color={themeColor(t.canvas)}
+              bg={deleting ? t.blocked : t.done}
+              color={t.canvas}
               onActivate={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
@@ -817,7 +817,7 @@ export default class Changes {
 
   confirmDiscardAll(sectionKey: string, paths: string[], cx: Context): void {
     if (!paths.length || this.busy) return;
-    const t = theme(),
+    const t = readTheme(),
       target = this.operationTarget(),
       area = sectionKey === "staged" ? "staged" : "changes";
     const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
@@ -829,7 +829,7 @@ export default class Changes {
             max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
             overflow_y_scrollbar
             text_size={12}
-            text_color={themeColor(t.muted)}
+            text_color={t.muted}
           >
             {(area === "staged"
               ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
@@ -841,11 +841,11 @@ export default class Changes {
             <DialogButton
               id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
               label="Discard all"
-              t={{ foreground: themeColor(t.foreground) }}
+              t={{ foreground: t.foreground }}
               h={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
               size={11}
-              bg={themeColor(t.blocked)}
-              color={themeColor(t.canvas)}
+              bg={t.blocked}
+              color={t.canvas}
               onActivate={(_e, eventCx) => {
                 windowHandle().close_dialog();
                 this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
@@ -896,7 +896,7 @@ export default class Changes {
   renderBody(cx: Context): NativeElement {
     if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
     this.openTarget = shared(`${MOD__DIFF_ID}.target`) as OpenTarget | undefined;
-    const t = theme(),
+    const t = readTheme(),
       action = this.primaryAction();
     if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);
     return (
@@ -905,7 +905,7 @@ export default class Changes {
         size_full
         min_h={0}
         overflow_hidden
-        text_color={themeColor(t.foreground)}
+        text_color={t.foreground}
         text_size={13}
         track_focus={this.handle}
         on_key_down={rootKeyDown(this)}
@@ -921,7 +921,7 @@ export default class Changes {
             px={SOURCE_CONTROL__NOTE_PADDING_X_PX}
             pb={SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX}
             text_size={SOURCE_CONTROL__NOTE_TEXT_SIZE_PX}
-            text_color={themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1)}
+            text_color={this.note === "Push completed." ? t.ansi2 : t.ansi1}
           >
             {this.note as string}
           </div>

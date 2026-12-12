@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
@@ -24,7 +25,7 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
 } from "@/config/definitions/layout-ids";
-import type {
+import {
   AsyncContext,
   Context,
   FocusHandle,
@@ -35,7 +36,6 @@ import type {
 import { InputState } from "gpui-base";
 import {
   checking,
-  theme,
   spaces,
   props,
   closeOverlay,
@@ -72,7 +72,7 @@ import {
   type AgentRow,
 } from "@/ui/overlays/new-tab-menu/rows";
 import { readManagerSettings } from "@/services/agent/manager-config";
-import type { ModelRow } from "@/stores/provider/model-cache";
+import { ModelRow } from "@/stores/provider/model-cache";
 import { cachedAgentBar, rememberAgentBar } from "@/stores/agent/agent-bar-cache";
 import { buildLaunchArgv } from "@/services/agent/launch-args";
 import { openNewTabInActiveSpace } from "@/services/tabs/new-tab";
@@ -800,7 +800,7 @@ export default class NewTabMenu {
   }
 
   render(): NativeElement {
-    const t = theme() as unknown as MenuTheme;
+    const t = readTheme() as unknown as MenuTheme;
     return this.modelSelection.state.agent ? this.renderPicker(t) : this.renderPalette(t);
   }
 

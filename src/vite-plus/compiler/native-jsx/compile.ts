@@ -7,9 +7,10 @@ import {
   RECORDER_RUNTIME,
 } from "@/vite-plus/config/instrumentation";
 import { NATIVE_TAGS, type NativeTagSpec } from "@/vite-plus/config/native-tags";
+import { THEME_TOKENS } from "@/vite-plus/compiler/native-jsx/theme-tokens";
 
 export type NativeJsxDiagnostic = {
-  rule: "R2" | "R3" | "R4" | "spread" | "unregistered";
+  rule: "R2" | "R3" | "R4" | "spread" | "unregistered" | "theme-token";
   file: string;
   line: number;
   column: number;
@@ -34,10 +35,19 @@ export type NativeJsxResult = {
 };
 
 const RUNTIME_MODULE = "@/vite-plus/compiler/native-jsx/runtime";
+const THEME_MACRO = "$theme";
+const THEME_ALIAS = "__theme";
+const THEME_IMPORT = "theme as __orcaTheme";
+const FUNCTION_TYPES = new Set([
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+]);
 const LAYOUT_RUNTIME_MODULE = "@/config/layouts/jsx-runtime";
 const LAYOUT_TAGS = new Set(["block", "column", "row", "stack"]);
 const COMPONENT_TAG = /^[A-Z]/;
 const FLAG_ARITY = 1;
+const READ_TYPES = new Set(["Identifier", "MemberExpression"]);
 const DYNAMIC_TYPES = new Set([
   "Identifier",
   "CallExpression",
@@ -47,8 +57,6 @@ const DYNAMIC_TYPES = new Set([
   "LogicalExpression",
   "AwaitExpression",
 ]);
-
-const READ_TYPES = new Set(["Identifier", "MemberExpression"]);
 
 const LAYOUT_SIZE_PROPS = new Set([
   "w",
@@ -84,6 +92,137 @@ type CompileContext = {
 };
 
 type SourceEdit = { start: number; end: number; text: string };
+
+type ThemeDiagnostic = { offset: number; message: string };
+
+type ThemePass = {
+  edits: SourceEdit[];
+  diagnostics: ThemeDiagnostic[];
+  used: boolean;
+};
+
+type ThemeState = ThemePass & { hoists: AstNode[] };
+
+function themeMemberMessage(
+  node: AstNode,
+  isTypeScript: boolean,
+  inFunction: boolean,
+): string | undefined {
+  if (isTypeScript) return "$theme is only available in .tsx files";
+  if (node.computed) return "$theme does not support computed access; use a token name";
+  const property = nameOf(node.property);
+  if (!property || !THEME_TOKENS.has(property)) return `unknown theme token "${property ?? ""}"`;
+  if (!inFunction) return "$theme can only be read inside a function";
+  return undefined;
+}
+
+function handleThemeMember(
+  node: AstNode,
+  state: ThemeState,
+  stack: AstNode[],
+  isTypeScript: boolean,
+): boolean {
+  const object = node.object;
+  if (!isNode(object) || object.type !== "Identifier" || object.name !== THEME_MACRO) return false;
+  state.used = true;
+  const message = themeMemberMessage(node, isTypeScript, stack.length > 0);
+  if (message) {
+    state.diagnostics.push({ offset: node.start, message });
+    return true;
+  }
+  state.edits.push({ start: object.start, end: object.end, text: THEME_ALIAS });
+  const fn = stack[stack.length - 1];
+  if (!state.hoists.includes(fn)) state.hoists.push(fn);
+  return true;
+}
+
+function visitTheme(
+  value: unknown,
+  state: ThemeState,
+  stack: AstNode[],
+  isTypeScript: boolean,
+): void {
+  if (Array.isArray(value)) {
+    for (const item of value) visitTheme(item, state, stack, isTypeScript);
+    return;
+  }
+  if (!isNode(value)) return;
+  if (handleThemeMember(value, state, stack, isTypeScript)) return;
+  if (handleBareTheme(value, state, isTypeScript)) return;
+  const isFunction = FUNCTION_TYPES.has(value.type) && isNode(value.body);
+  if (isFunction) stack.push(value);
+  visitChildren(value, state, stack, isTypeScript);
+  if (isFunction) stack.pop();
+}
+
+function handleBareTheme(value: AstNode, state: ThemeState, isTypeScript: boolean): boolean {
+  if (value.type !== "Identifier" || value.name !== THEME_MACRO) return false;
+  state.used = true;
+  state.diagnostics.push({
+    offset: value.start,
+    message: isTypeScript
+      ? "$theme is only available in .tsx files"
+      : "bare $theme is not supported; use $theme.<token>",
+  });
+  return true;
+}
+
+function visitChildren(
+  value: AstNode,
+  state: ThemeState,
+  stack: AstNode[],
+  isTypeScript: boolean,
+): void {
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "parent" || key === "loc" || key === "range") continue;
+    visitTheme(child, state, stack, isTypeScript);
+  }
+}
+
+function hoistEdits(hoists: AstNode[]): SourceEdit[] {
+  const edits: SourceEdit[] = [];
+  for (const fn of hoists) {
+    const body = fn.body as AstNode;
+    if (body.type === "BlockStatement") {
+      edits.push({
+        start: body.start + 1,
+        end: body.start + 1,
+        text: ` const ${THEME_ALIAS} = __orcaTheme();`,
+      });
+      continue;
+    }
+    edits.push({
+      start: body.start,
+      end: body.start,
+      text: `{ const ${THEME_ALIAS} = __orcaTheme(); return (`,
+    });
+    edits.push({ start: body.end, end: body.end, text: "); }" });
+  }
+  return edits;
+}
+
+function collectTheme(program: AstNode, isTypeScript: boolean): ThemePass {
+  const state: ThemeState = { edits: [], diagnostics: [], used: false, hoists: [] };
+  visitTheme(program.body, state, [], isTypeScript);
+  state.edits.push(...hoistEdits(state.hoists));
+  return state;
+}
+
+function prepareThemeSource(
+  code: string,
+  id: string,
+  isTypeScript: boolean,
+): { source: string; theme: ThemePass } {
+  const parsed = parseSync(id, code, { lang: isTypeScript ? "ts" : "tsx", sourceType: "module" });
+  const theme = collectTheme(parsed.program as unknown as AstNode, isTypeScript);
+  if (theme.edits.length === 0) return { source: code, theme };
+  const magic = new MagicString(code);
+  for (const edit of theme.edits) {
+    if (edit.start === edit.end) magic.appendLeft(edit.start, edit.text);
+    else magic.overwrite(edit.start, edit.end, edit.text);
+  }
+  return { source: magic.toString(), theme };
+}
 
 function isNode(value: unknown): value is AstNode {
   return (
@@ -192,10 +331,6 @@ function isNull(node: AstNode): boolean {
   return node.type === "Literal" && node.value === null;
 }
 
-function isDynamic(node: AstNode): boolean {
-  return DYNAMIC_TYPES.has(node.type);
-}
-
 function isArrayProducer(node: AstNode): boolean {
   if (node.type !== "CallExpression") return false;
   const callee = node.callee;
@@ -237,17 +372,23 @@ function attributeValue(ctx: CompileContext, attribute: AstNode): string {
   return renderRaw(ctx, value);
 }
 
+function isDynamic(node: AstNode): boolean {
+  return DYNAMIC_TYPES.has(node.type);
+}
+
 function applyValueProp(
+  ctx: CompileContext,
   expression: string,
   method: string,
   inner: AstNode,
   argument: string,
 ): string {
-  if (READ_TYPES.has(inner.type))
-    return `${expression}.when(${argument} !== undefined, (el) => el.${method}(${argument}))`;
-  if (isDynamic(inner))
-    return `((el, value) => (value === undefined ? el : el.${method}(value)))(${expression}, ${argument})`;
-  return `${expression}.${method}(${argument})`;
+  if (inner.type === "ArrayExpression")
+    return `${expression}.${method}(${renderArgument(ctx, inner)})`;
+  if (!READ_TYPES.has(inner.type) && !isDynamic(inner))
+    return `${expression}.${method}(${argument})`;
+  addImport(ctx, RUNTIME_MODULE, "withProp");
+  return `withProp(${expression}, "${method}", ${argument})`;
 }
 
 function applyProp(ctx: CompileContext, expression: string, attribute: AstNode): string {
@@ -267,7 +408,7 @@ function applyProp(ctx: CompileContext, expression: string, attribute: AstNode):
       return `${expression}.${method}(${ctx.code.slice(inner.start, inner.end)})`;
     }
     if (flag) return `${expression}.when(${renderRaw(ctx, inner)}, (el) => el.${method}())`;
-    return applyValueProp(expression, method, inner, renderArgument(ctx, inner));
+    return applyValueProp(ctx, expression, method, inner, renderArgument(ctx, inner));
   }
   return `${expression}.${method}(${renderRaw(ctx, value)})`;
 }
@@ -745,14 +886,45 @@ function applyImports(magic: MagicString, program: AstNode, ctx: CompileContext)
   magic.appendLeft(end, end > 0 ? `\n${lines.join("\n")}` : `${lines.join("\n")}\n`);
 }
 
+function buildDiagnostics(
+  theme: ThemePass,
+  ctx: CompileContext,
+  initialStarts: number[],
+): NativeJsxDiagnostic[] {
+  const themeDiagnostics = theme.diagnostics.map((diagnostic) => ({
+    rule: "theme-token" as const,
+    file: ctx.file,
+    ...positionAt(initialStarts, diagnostic.offset),
+    message: diagnostic.message,
+  }));
+  const jsxDiagnostics = ctx.diagnostics
+    .slice()
+    .sort((left, right) => left.offset - right.offset)
+    .map((diagnostic) => ({
+      rule: diagnostic.rule,
+      file: ctx.file,
+      ...positionAt(ctx.starts, diagnostic.offset),
+      message: diagnostic.message,
+    }));
+  return [...themeDiagnostics, ...jsxDiagnostics].sort(
+    (left, right) => left.line - right.line || left.column - right.column,
+  );
+}
+
 export function compileNativeJsx(
   code: string,
   id: string,
   options: NativeJsxOptions,
 ): NativeJsxResult {
-  const parsed = parseSync(id, code, { lang: "tsx", sourceType: "module" });
+  const isTypeScript = id.endsWith(".ts");
+  const initialStarts = lineStarts(code);
+  const { source: transformed, theme } = prepareThemeSource(code, id, isTypeScript);
+  const parsed = parseSync(id, transformed, {
+    lang: isTypeScript ? "ts" : "tsx",
+    sourceType: "module",
+  });
   const program = parsed.program as unknown as AstNode;
-  const starts = lineStarts(code);
+  const starts = lineStarts(transformed);
   const builderPlan =
     options.profile === "debug"
       ? planNativeBuilderInstrumentation(program, code, (offset) =>
@@ -760,7 +932,7 @@ export function compileNativeJsx(
         )
       : undefined;
   const ctx: CompileContext = {
-    code,
+    code: transformed,
     file: id,
     profile: options.profile,
     layout: options.layout,
@@ -775,23 +947,16 @@ export function compileNativeJsx(
   };
   for (const [helper, alias] of builderPlan?.bindings ?? [])
     addImport(ctx, DEBUG_RUNTIME, `${helper} as ${alias}`);
-  const magic = new MagicString(code);
+  const magic = new MagicString(transformed);
   const edits: SourceEdit[] = [];
   collectEdits(program.body, ctx, edits);
+  if (theme.used && !isTypeScript) addImport(ctx, "herdr", THEME_IMPORT);
   applyImports(magic, program, ctx);
   for (const { start, end, text } of edits) {
     if (start === end) magic.appendLeft(start, text);
     else magic.overwrite(start, end, text);
   }
-  const diagnostics = ctx.diagnostics
-    .slice()
-    .sort((left, right) => left.offset - right.offset)
-    .map((diagnostic) => ({
-      rule: diagnostic.rule,
-      file: ctx.file,
-      ...positionAt(ctx.starts, diagnostic.offset),
-      message: diagnostic.message,
-    }));
+  const diagnostics = buildDiagnostics(theme, ctx, initialStarts);
   const seen = new Set<number>();
   const sources = ctx.sources
     .slice()

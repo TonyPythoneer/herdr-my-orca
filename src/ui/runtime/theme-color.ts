@@ -1,7 +1,12 @@
 import type { Color } from "gpui-kit";
+import { theme } from "herdr";
 
-export function themeColor(token: unknown): Color {
-  return token as Color;
+export type ThemeColors = ThemeColorTokens &
+  Readonly<{ ring: Color }> &
+  Readonly<Record<string, string>>;
+
+export function readTheme(): ThemeColors {
+  return theme() as unknown as ThemeColors;
 }
 
 export function fadeColor(hex: Color | undefined, alpha: number): Color {

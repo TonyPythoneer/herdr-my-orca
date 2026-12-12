@@ -1,4 +1,5 @@
-const PALETTE: [string, string][] = [
+import type { Color } from "gpui-kit";
+const PALETTE: [Color, Color][] = [
   ["#9ca3af", "#4b5563"],
   ["#f87171", "#dc2626"],
   ["#fb923c", "#ea580c"],
@@ -19,7 +20,7 @@ const PALETTE: [string, string][] = [
   ["#fb7185", "#e11d48"],
 ];
 
-export function tint(name: string, dark: boolean): string {
+export function tint(name: string, dark: boolean): Color {
   const seed = name.normalize("NFKC").trim().toLocaleLowerCase("en-US") || "project";
   let i = 0;
   for (const g of seed) i = (i * 31 + (g.codePointAt(0) ?? 0)) % PALETTE.length;
