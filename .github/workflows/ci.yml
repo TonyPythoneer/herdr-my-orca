@@ -204,6 +204,87 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  size:
+    if: >-
+      inputs.rollback_commit == '' &&
+      ((github.event_name == 'pull_request' && github.base_ref == 'develop') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/develop'))
+    name: Dist size vs latest tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
+      - name: Install frozen toolchain
+        run: vp install --frozen-lockfile
+      - name: Build the production dist of this branch
+        run: vp run build
+      - name: Find the latest tag
+        id: tag
+        run: |
+          tag="$(git tag --sort=-creatordate | head -n 1)"
+          test -n "$tag"
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+      - name: Reuse the production dist of the latest tag
+        id: tag-dist
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/tag-dist
+          key: dist-size-tag-${{ steps.tag.outputs.sha }}
+      - name: Build the production dist of the latest tag
+        if: steps.tag-dist.outputs.cache-hit != 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/tag" "$TAG"
+          cd "$RUNNER_TEMP/tag"
+          vp install --frozen-lockfile
+          if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
+            vp run deploy
+          else
+            vp run build
+          fi
+          cp -R dist "$RUNNER_TEMP/tag-dist"
+      - name: Render the size table
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          vpx .github/scripts/dist-size-comment.ts dist "$RUNNER_TEMP/tag-dist" \
+            --tag "$TAG" \
+            --tag-url "https://github.com/$GITHUB_REPOSITORY/tree/$TAG" \
+            --head-url "https://github.com/$GITHUB_REPOSITORY/commit/$HEAD_SHA" > "$RUNNER_TEMP/dist-size.md"
+          cat "$RUNNER_TEMP/dist-size.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upsert one size comment on the PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const body = fs.readFileSync(process.env.RUNNER_TEMP + '/dist-size.md', 'utf8');
+            const marker = '<!-- herdr-dist-size-report -->';
+            const issue_number = context.issue.number;
+            const {owner, repo} = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
+            const old = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body});
+            else await github.rest.issues.createComment({owner, repo, issue_number, body});
+
   gate:
     name: CI
     needs: [check, test, build]
