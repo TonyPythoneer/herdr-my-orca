@@ -29,9 +29,13 @@
 | 9 `defineForm` | 完成 | `c775b1a1` |
 | 10 `defineState` | 完成 | `faaf9b6d` |
 | 11 移除 `t` | 完成 | `8d48d8b1`（`vp check` 0 錯誤 0 警告；368 檔、5478 測試全過，與合併前相同；`check:render-equivalence --base 65513db5` 0 筆差異） |
-| 12 DevTools 透視 | 完成，Step 7 未驗證 | 見 `git log`（`feat(devtools): inspect component props…`） |
-| 13–16 | 未開始 | |
-| 17、18 | 未開始，選配 | |
+| 12 DevTools 透視 | 完成；Step 7 手動驗收由 owner 明確略過（需要 computer use） | `134c7b69` |
+| 13 視覺整併 | 完成 | `51ff668a`（提案 4）、`4fb49e4f`（提案 5）；owner 只核准這兩項，其餘略過；差異見盤點檔 |
+| 14 prune-dead | 完成 | `ae3647ba`；實際縮減 0.08%，報告在盤點檔 |
+| 15 prune-complexity | 完成 | `728c6542`、`af104a3e`；轉型 26 → 6，報告在盤點檔 |
+| 16 收尾驗證 | 完成 | 全部檢查通過；PR 描述素材在盤點檔，沒有開 PR |
+| 17 測試瘦身 | owner 選 (A) 不做 | 盤點檔有分析 |
+| 18 加速 | 完成，沒有改程式碼；Step 3 實機量測由 owner 明確略過（需要 computer use） | 報告在盤點檔，起點 HEAD `c698387d`，沒有 commit |
 
 這張表是依 `git log` 整理的，我只確認 commit 存在，沒有逐步重跑 Task 1–10 的每個步驟。Task 1–10 的勾選框沒有更新（第 1 階段的計畫也沒勾），以這張表和 `git log` 為準，**不要重做 Task 1–10**。
 
@@ -427,7 +431,7 @@
 - [ ] **Step 7: 手動驗收。** 用 `HERDR_APP_HOME` 指向隔離的 home 執行 `vp run apply:debug`，開啟 DevTools，用 Pick 選一個 bottom-ports 的按鈕。確認 Props 面板有 `variant`、`size` 和來源標記；Styles 面板標出每個屬性來自哪一層；按「在編輯器開啟」會跳到呼叫處的行號。接著打開 worktree 對話框，確認 Form 面板顯示輸入的文字和驗證錯誤。 不能碰正式（live）的 layout，不能使用改過的 host（要用原版 Herdr.app），測試用的暫時 mod 用完要刪掉。如果這一步做不到（例如沒有 computer use），照實寫「未驗證」，不能勾選為通過。
 - [x] **Step 8: Commit** `feat(devtools): inspect component props, style layers, forms and shared state`
 
-**實作註記（Task 12）：** 只有 styles 需要 runtime hook（`setStyleObserver`），因為 variant 選擇和 `ui` 只在 `resolveStyles` 裡才看得到。form 和 shared state 不需要新增 `observe*` hook：debug 端直接從元件收到的 `form` prop 讀 `state()`／`errors()`／`submitting()`，並從 `SHARED_STATES` 讀共用狀態，所以 `form.ts` 沒有改，`shared-state.ts` 只新增 `accepts(value)`（`setSharedState` 用它驗證）。`openInEditor` 的編輯器和原始碼根目錄由 build 時的 `ORCA_DEVTOOLS_EDITOR`（預設 `code`）和 `root` 決定。Registry 分頁的檔案欄來自 build 時掃描 `src/ui/components` 的 `O*` 匯出（`aot-tree-plugin.ts`）。**Step 7 未驗證**：沒有用隔離的 `HERDR_APP_HOME` 開 DevTools 做手動驗收（需要 computer use 操作原版 Herdr.app），所以沒有勾選。
+**實作註記（Task 12）：** 只有 styles 需要 runtime hook（`setStyleObserver`），因為 variant 選擇和 `ui` 只在 `resolveStyles` 裡才看得到。form 和 shared state 不需要新增 `observe*` hook：debug 端直接從元件收到的 `form` prop 讀 `state()`／`errors()`／`submitting()`，並從 `SHARED_STATES` 讀共用狀態，所以 `form.ts` 沒有改，`shared-state.ts` 只新增 `accepts(value)`（`setSharedState` 用它驗證）。`openInEditor` 的編輯器和原始碼根目錄由 build 時的 `ORCA_DEVTOOLS_EDITOR`（預設 `code`）和 `root` 決定。Registry 分頁的檔案欄來自 build 時掃描 `src/ui/components` 的 `O*` 匯出（`aot-tree-plugin.ts`）。**Step 7 未驗證**：沒有用隔離的 `HERDR_APP_HOME` 開 DevTools 做手動驗收（需要 computer use 操作原版 Herdr.app），所以沒有勾選。**與計畫不同的地方：** 介面寫的是用 debug 設定 `devtools.editor` 覆寫編輯器，repo 裡沒有可讀取的 debug 設定檔（只有 build 時讀的 `.vite/logpoints.json`），所以改成 build 時的環境變數 `ORCA_DEVTOOLS_EDITOR`。
 
 ### Task 13: 視覺整併提案（需要 owner 決定）
 
@@ -435,9 +439,9 @@
 
 - Modify: `docs/superpowers/plans/2026-12-09-component-inventory.md`
 
-- [ ] **Step 1: 從盤點檔找出只差一點點的組合**，例如尺寸只差 1 px、圓角不同的幽靈按鈕。為每一組提出要合併到哪個 variant，並列出所有受影響的呼叫處。
-- [ ] **Step 2: 對每個提案執行** `check:render-equivalence --base HEAD --expect <role>`，把會產生的差異寫進盤點檔（`--expect` 參數已確認存在，見 `src/vite-plus/tasks/check/render-equivalence.ts`）。
-- [ ] **Step 3: 停下來交給 owner。** 只有 owner 核准的提案才實作，每個提案一個 commit，commit 訊息列出預期差異。Task 17 Step 2 的三選一在同一則訊息一起問。
+- [x] **Step 1: 從盤點檔找出只差一點點的組合**，例如尺寸只差 1 px、圓角不同的幽靈按鈕。為每一組提出要合併到哪個 variant，並列出所有受影響的呼叫處。
+- [x] **Step 2: 對每個提案執行** `check:render-equivalence --base HEAD --expect <role>`，把會產生的差異寫進盤點檔（`--expect` 參數已確認存在，見 `src/vite-plus/tasks/check/render-equivalence.ts`）。
+- [x] **Step 3: 停下來交給 owner。** 只有 owner 核准的提案才實作，每個提案一個 commit，commit 訊息列出預期差異。Task 17 Step 2 的三選一在同一則訊息一起問。
 
 ### Task 14: 刪除沒有活路徑的程式碼（`prune-dead`）
 
@@ -463,13 +467,13 @@
 - `vite.config.ts` 載入的所有模組（例如 `src/vite-plus/compiler/**`），以及它用字串指到的檔案。
 - `tsconfig.json` 的 `include` 納進來的所有 ambient `.d.ts`，例如 `src/types/theme-macro.d.ts`，它們不會被 import。
 
-- [ ] **Step 1: 開始條件和基線。** Task 13 已經完成（核准的項目已實作，或 owner 明確略過），而且 `git status` 是乾淨的。記錄：`vp test run src` 的通過數、`vp run build` 後的 `find dist -type f | sort` 和 `main.js` 的 bytes、`src/ui` 與 `src/vite-plus` 的檔案數和總行數、`check:render-equivalence --base HEAD` 的結果（預期 0 筆差異）。
-- [ ] **Step 2: 寫一個可達性腳本**（放 scratchpad，不進 repo，不新增 knip 這類依賴），用 `parseSync` 從入口建立 import 圖。入口是 `nativeOrcaEntries`、`src/build-entries.json` 的每個 mod、`vite.config.ts` 每個 `vp run` 任務會執行的檔案，以及 `vite.config.ts` 本身和它 import 的所有模組（編譯器外掛不是任何 `vp run` 任務執行的，只有從這裡才找得到）。測試檔另外標記，用來區分「只被測試用到」。產出三份清單：(a) 從任何入口都到不了的檔案；(b) 沒有任何 importer 的 export；(c) 只被測試用到的程式碼。
-- [ ] **Step 3: 用上面的保留清單過濾這三份清單**，過濾掉的項目和理由寫進報告。
-- [ ] **Step 4: 一批一批刪除 (a) 和 (b)。** 每一批刪完都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS 且 0 筆差異。(c) 只有在整個模組一起刪的時候，才連同它專屬的測試檔一起刪，commit 訊息列出被刪的測試檔；不刪測試檔裡的單一案例。沒有任何 import 的 `package.json` 依賴只列在報告裡，由 owner 決定是否移除。
-- [ ] **Step 5: 完整驗證。** 執行 `node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期都 PASS；`find dist -type f | sort` 跟 Step 1 的結果逐項相同（`dist` 的檔名沒有雜湊）。只有報告裡點名、而且 owner 同意移除的資產可以從清單消失。
-- [ ] **Step 6: 在報告裡寫前後表**（檔案數、行數、export 數、`main.js` bytes）和實際縮減的百分比。沒達到 skill 的 15% 就照實寫，不為了湊數去動保留清單裡的東西。
-- [ ] **Step 7: Commit**，每一批一個，`chore: remove code with no live path from an entry point`
+- [x] **Step 1: 開始條件和基線。** Task 13 已經完成（核准的項目已實作，或 owner 明確略過），而且 `git status` 是乾淨的。記錄：`vp test run src` 的通過數、`vp run build` 後的 `find dist -type f | sort` 和 `main.js` 的 bytes、`src/ui` 與 `src/vite-plus` 的檔案數和總行數、`check:render-equivalence --base HEAD` 的結果（預期 0 筆差異）。
+- [x] **Step 2: 寫一個可達性腳本**（放 scratchpad，不進 repo，不新增 knip 這類依賴），用 `parseSync` 從入口建立 import 圖。入口是 `nativeOrcaEntries`、`src/build-entries.json` 的每個 mod、`vite.config.ts` 每個 `vp run` 任務會執行的檔案，以及 `vite.config.ts` 本身和它 import 的所有模組（編譯器外掛不是任何 `vp run` 任務執行的，只有從這裡才找得到）。測試檔另外標記，用來區分「只被測試用到」。產出三份清單：(a) 從任何入口都到不了的檔案；(b) 沒有任何 importer 的 export；(c) 只被測試用到的程式碼。
+- [x] **Step 3: 用上面的保留清單過濾這三份清單**，過濾掉的項目和理由寫進報告。
+- [x] **Step 4: 一批一批刪除 (a) 和 (b)。** 每一批刪完都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS 且 0 筆差異。(c) 只有在整個模組一起刪的時候，才連同它專屬的測試檔一起刪，commit 訊息列出被刪的測試檔；不刪測試檔裡的單一案例。沒有任何 import 的 `package.json` 依賴只列在報告裡，由 owner 決定是否移除。
+- [x] **Step 5: 完整驗證。** 執行 `node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期都 PASS；`find dist -type f | sort` 跟 Step 1 的結果逐項相同（`dist` 的檔名沒有雜湊）。只有報告裡點名、而且 owner 同意移除的資產可以從清單消失。
+- [x] **Step 6: 在報告裡寫前後表**（檔案數、行數、export 數、`main.js` bytes）和實際縮減的百分比。沒達到 skill 的 15% 就照實寫，不為了湊數去動保留清單裡的東西。
+- [x] **Step 7: Commit**，每一批一個，`chore: remove code with no live path from an entry point`
 
 ### Task 15: 收緊 `src/ui` 的型別（`prune-complexity`，限 `src/ui`）
 
@@ -482,18 +486,18 @@
 
 `/prune-complexity 依 docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md 的 Task 15 執行，範圍只有 src/ui；Global Constraints 優先於本 skill 的目標，不要新增 lint 規則，不要刪或改任何既有測試的預期值`
 
-- [ ] **Step 1: 開始條件和基線。** Task 11 和 Task 14 已經 commit，而且 `git status` 是乾淨的（不能疊在別人未 commit 的變更上）。用 scratchpad 腳本量測並記錄：`any` 型別、`as any` 和 `as unknown`（Task 11 commit 前量到 30 個，分布在 18 個檔案，以這一步的數字為準）、對字串聯集做的 `switch` 而且沒有窮盡檢查的（`src/ui` 有 15 個 `switch`，逐一確認）、cyclomatic complexity 最高的 20 個函式。
-- [ ] **Step 2: 只做行為不變的重構。** `any` 和 `as any|unknown` 換成精確的型別，或在邊界 parse 一次；對聯集的 `switch` 加上編譯期的窮盡檢查，寫法沿用 repo 現有的 `const exhaustive: never = <值>;`（見 `src/stores/workspace/options.ts:439`）。不動：匯出的 View 函式簽名、`items` 和 slots 的 API、ID、事件順序、`<surface>Model` 的讀取方式。不新增 lint 規則，也不改 `vite.config.ts`。
-- [ ] **Step 3: 一個畫面（資料夾）一個 commit。** 每個 commit 之後都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS 且 0 筆差異。既有測試的預期值一個都不改；型別收緊讓測試需要改型別時，只改型別，並在 commit 訊息說明。
-- [ ] **Step 4: 在報告裡寫每個區域的前後數字**（`any`、cast、沒有窮盡檢查的 `switch`、行數）。達不到 skill 的 3 倍時，寫出阻礙（例如本質上的複雜度，或外部呼叫端依賴的公開 API），不勉強。
-- [ ] **Step 5: Commit** `refactor(ui): replace casts and open switches with precise types`
+- [x] **Step 1: 開始條件和基線。** Task 11 和 Task 14 已經 commit，而且 `git status` 是乾淨的（不能疊在別人未 commit 的變更上）。用 scratchpad 腳本量測並記錄：`any` 型別、`as any` 和 `as unknown`（Task 11 commit 前量到 30 個，分布在 18 個檔案，以這一步的數字為準）、對字串聯集做的 `switch` 而且沒有窮盡檢查的（`src/ui` 有 15 個 `switch`，逐一確認）、cyclomatic complexity 最高的 20 個函式。
+- [x] **Step 2: 只做行為不變的重構。** `any` 和 `as any|unknown` 換成精確的型別，或在邊界 parse 一次；對聯集的 `switch` 加上編譯期的窮盡檢查，寫法沿用 repo 現有的 `const exhaustive: never = <值>;`（見 `src/stores/workspace/options.ts:439`）。不動：匯出的 View 函式簽名、`items` 和 slots 的 API、ID、事件順序、`<surface>Model` 的讀取方式。不新增 lint 規則，也不改 `vite.config.ts`。
+- [x] **Step 3: 一個畫面（資料夾）一個 commit。** 每個 commit 之後都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base HEAD`，預期都 PASS 且 0 筆差異。既有測試的預期值一個都不改；型別收緊讓測試需要改型別時，只改型別，並在 commit 訊息說明。
+- [x] **Step 4: 在報告裡寫每個區域的前後數字**（`any`、cast、沒有窮盡檢查的 `switch`、行數）。達不到 skill 的 3 倍時，寫出阻礙（例如本質上的複雜度，或外部呼叫端依賴的公開 API），不勉強。
+- [x] **Step 5: Commit** `refactor(ui): replace casts and open switches with precise types`
 
 ### Task 16: 收尾驗證
 
 Task 16 結束第 2 階段，到這裡可以開 PR。Task 17、18 是選配後續（Task 17 需要 owner 決定）：略過或延後都不影響第 2 階段完成；有做的話，各自結束時重跑本任務的 Step 1，並把前後表補進 PR 描述。
 
-- [ ] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base 13394c74`（預期 0 筆差異，Task 13 核准的項目除外）。`13394c74` 是第 2 階段開始前的最後一個 commit，也就是 Task 2 的 `e2472406` 的前一個。
-- [ ] **Step 2: 在 PR 描述記錄** `main.js` 在第 2 階段前後的 bytes、`src/ui` 的總行數、import 總行數，以及被刪掉的元件 API 數量。另外附上 Task 14 和 Task 15 報告裡的前後表。第 2 階段之前的 `main.js` bytes 要在 `13394c74` 的乾淨 worktree 上 `vp run build` 才量得到：`git worktree add <暫存路徑> 13394c74`，量完就移除。
+- [x] **Step 1: 執行完整檢查**，每一項都要 PASS：`node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp run check:config`、`node_modules/.bin/vp run check:ui-ids`、`node_modules/.bin/vp run check:architecture`、`node_modules/.bin/vp run check:herdr-types`、`node_modules/.bin/vp test run src --coverage`、`node_modules/.bin/vp test run .github/scripts`、`node_modules/.bin/vp run build`、`node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，以及 `node_modules/.bin/vp run check:render-equivalence --base 13394c74`（預期 0 筆差異，Task 13 核准的項目除外）。`13394c74` 是第 2 階段開始前的最後一個 commit，也就是 Task 2 的 `e2472406` 的前一個。
+- [x] **Step 2: 在 PR 描述記錄** `main.js` 在第 2 階段前後的 bytes、`src/ui` 的總行數、import 總行數，以及被刪掉的元件 API 數量。另外附上 Task 14 和 Task 15 報告裡的前後表。第 2 階段之前的 `main.js` bytes 要在 `13394c74` 的乾淨 worktree 上 `vp run build` 才量得到：`git worktree add <暫存路徑> 13394c74`，量完就移除。
 
 ### Task 17: 測試瘦身提案（`prune-tests`，需要 owner 決定，選配）
 
@@ -525,10 +529,10 @@ Task 16 結束第 2 階段，到這裡可以開 PR。Task 17、18 是選配後�
 
 `/go-faster 依 docs/superpowers/plans/2026-12-09-nuxt-dx-phase-2.md 的 Task 18 執行，改法自由發揮，但只處理在本地量過基線的路徑；行為不變、render 等價差異為零；不要新增依賴；benchmark 只留在本地，不要新增 benchmark 檔、vp run 任務、測試或 CI 檢查；Global Constraints 優先於本 skill 的目標`
 
-- [ ] **Step 1: 開始條件。** Task 16 的 Step 1 全部 PASS（Task 17 若有做，也已經重跑過），而且 `git status` 是乾淨的。記下目前的 HEAD，之後每個路徑的 `check:render-equivalence --base` 都以它為準。
-- [ ] **Step 2: 在本地量基線。** 在 scratchpad 寫量測腳本，量法自己決定。可以量：用測試用的 recording proxy 當 host，量代表性畫面（200 個 `OButton`、200 筆 `items` 的 `ODropdownMenu`、檔案總管的 1000 列、agent 清單）的元素樹建構時間；現有的 `vp run benchmark:git-status` 和 `vp run benchmark:host-calls`（照原樣執行，不修改）；用 `vp run build:profiling` 加上 `src/vite-plus/inject/observability/profile.ts` 找出熱點；`main.js` 的 bytes。每個量測至少跑 11 次取中位數，連跑兩輪，兩輪的差異一起記下來。
+- [x] **Step 1: 開始條件。** Task 16 的 Step 1 全部 PASS（Task 17 若有做，也已經重跑過），而且 `git status` 是乾淨的。記下目前的 HEAD，之後每個路徑的 `check:render-equivalence --base` 都以它為準。
+- [x] **Step 2: 在本地量基線。** 在 scratchpad 寫量測腳本，量法自己決定。可以量：用測試用的 recording proxy 當 host，量代表性畫面（200 個 `OButton`、200 筆 `items` 的 `ODropdownMenu`、檔案總管的 1000 列、agent 清單）的元素樹建構時間；現有的 `vp run benchmark:git-status` 和 `vp run benchmark:host-calls`（照原樣執行，不修改）；用 `vp run build:profiling` 加上 `src/vite-plus/inject/observability/profile.ts` 找出熱點；`main.js` 的 bytes。每個量測至少跑 11 次取中位數，連跑兩輪，兩輪的差異一起記下來。
 - [ ] **Step 3: native 實機的路徑。** 啟動、開啟 overlay、捲動大清單這類只有實機才量得到的路徑，用 computer use 對實際操作計時，不寫 native 測試案例，只在 macOS 上量。
-- [ ] **Step 4: 自己挑路徑。** 依基線和熱點挑最值得動的路徑，報告裡寫挑選和不動的理由。如果某個改法需要改公開 API、ID、persisted key，或需要新依賴，停下來交給 owner。
-- [ ] **Step 5: 一個路徑一個 commit。** 每個 commit 之後都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base <Step 1 的 HEAD>`（預期 0 筆差異），再用同一支本地腳本重量該路徑，把前後數字記進報告。不能放寬任何既有的斷言。每個路徑最多 10 輪「量測 → 修正」，到了還沒改善就停下來回報。
-- [ ] **Step 6: 確認 benchmark 沒有進 repo，並重跑完整檢查。** `git diff --name-status <Step 1 的 HEAD>..HEAD` 不能出現新增的 benchmark 檔，也不能出現 `vite.config.ts` 或 `.github/**` 的變更；然後重跑 Task 16 Step 1 的每一項，預期都 PASS。
-- [ ] **Step 7: 報告前後表。** 沒變快就照實寫，不為了數字去改行為；到不了目標的路徑，寫出它目前的 p99 和擋住它的硬限制。Commit 訊息用 `perf(<範圍>): <改了什麼>`，並列出改前改後的數字。
+- [x] **Step 4: 自己挑路徑。** 依基線和熱點挑最值得動的路徑，報告裡寫挑選和不動的理由。如果某個改法需要改公開 API、ID、persisted key，或需要新依賴，停下來交給 owner。
+- [x] **Step 5: 一個路徑一個 commit。** 每個 commit 之後都執行 `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base <Step 1 的 HEAD>`（預期 0 筆差異），再用同一支本地腳本重量該路徑，把前後數字記進報告。不能放寬任何既有的斷言。每個路徑最多 10 輪「量測 → 修正」，到了還沒改善就停下來回報。
+- [x] **Step 6: 確認 benchmark 沒有進 repo，並重跑完整檢查。** `git diff --name-status <Step 1 的 HEAD>..HEAD` 不能出現新增的 benchmark 檔，也不能出現 `vite.config.ts` 或 `.github/**` 的變更；然後重跑 Task 16 Step 1 的每一項，預期都 PASS。
+- [x] **Step 7: 報告前後表。** 沒變快就照實寫，不為了數字去改行為；到不了目標的路徑，寫出它目前的 p99 和擋住它的硬限制。Commit 訊息用 `perf(<範圍>): <改了什麼>`，並列出改前改後的數字。
