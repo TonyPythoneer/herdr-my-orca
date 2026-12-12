@@ -19,3 +19,4 @@ jsconfig.json
 # Vitest coverage output (CI uploads json-summary as an artifact)
 /coverage/
 artifacts
+.vitest/

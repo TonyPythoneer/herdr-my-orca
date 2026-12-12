@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import {
   HEADER__NEW_TAB_MENU_TRIGGER_ID,

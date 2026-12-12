@@ -288,6 +288,12 @@ function checkResolvedImport(
   return 1;
 }
 
+function checkBareVitestImport(path: string, modules: Module[], errors: string[]): void {
+  for (const { specifier } of modules)
+    if (/^vitest(?:\/.*)?$/.test(specifier))
+      errors.push(`bare-vitest-import: ${path}: imports ${specifier}`);
+}
+
 function checkSourceFile(
   path: string,
   text: string,
@@ -295,7 +301,6 @@ function checkSourceFile(
   errors: string[],
   dependencies: ArchitectureDependencies,
 ): number {
-  if (isTestFile(path)) return 0;
   let modules: Module[];
   try {
     modules = modulesOf(text, true);
@@ -303,6 +308,8 @@ function checkSourceFile(
     errors.push(`unparseable: ${path}: ${errorText(error)}`);
     return 0;
   }
+  checkBareVitestImport(path, modules, errors);
+  if (isTestFile(path)) return 0;
   checkUiTsElements(path, modules, errors);
   const layer = layerOf(path);
   let runtimeEdges = 0;
@@ -396,7 +403,11 @@ function checkUiTsElements(path: string, modules: readonly Module[], errors: str
 }
 
 function isTestFile(path: string): boolean {
-  return path.startsWith("src/test/") || /\.test\.(?:ts|tsx|js|mjs)$/.test(path);
+  return (
+    path.startsWith("src/test/") ||
+    path.startsWith(".github/scripts/") ||
+    /\.test\.(?:ts|tsx|js|mjs)$/.test(path)
+  );
 }
 
 export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
@@ -421,7 +432,7 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
     if (path.startsWith("src/") && path.endsWith(".py"))
       errors.push(`python-source-forbidden: ${path}`);
     checkPythonRuntimeDependency(path, text, errors);
-    if (path.startsWith("src/") && /\.tsx?$/.test(path))
+    if ((path.startsWith("src/") || path.startsWith(".github/scripts/")) && /\.tsx?$/.test(path))
       runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
   }
   checkIndirectNonUiImports(files, dependencies, errors);
@@ -433,7 +444,7 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
 function loadFiles(): Map<string, string> {
   const sourceFiles = execFileSync(
     "git",
-    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src", ".github/scripts"],
     {
       cwd: root,
       encoding: "utf8",

@@ -28,9 +28,22 @@ export function buildManifest(options: {
   };
 }
 
+function vitePlusVersion(): string {
+  const { devDependencies } = JSON.parse(readFileSync("package.json", "utf8"));
+  const specifier: string = devDependencies["vite-plus"];
+  if (!specifier.startsWith("catalog:")) return specifier;
+  const name = specifier.slice("catalog:".length) || "vite-plus";
+  const workspace = readFileSync("pnpm-workspace.yaml", "utf8");
+  const catalogBlock = workspace.split(/^catalog:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const version = catalogBlock.match(new RegExp("^  " + escaped + ":\\s*(\\S+)", "m"))?.[1];
+  if (!version) throw new Error(`vite-plus catalog entry not found: ${specifier}`);
+  return version.replace(/^npm:@voidzero-dev\/vite-plus-core@/, "");
+}
+
 function main(directory: string): void {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const { devDependencies, packageManager } = JSON.parse(readFileSync("package.json", "utf8"));
+  const { packageManager } = JSON.parse(readFileSync("package.json", "utf8"));
   const host = JSON.parse(readFileSync("src/types/herdr/release.json", "utf8"));
   const manifest = buildManifest({
     zipPath: join(directory, ZIP_NAME),
@@ -41,7 +54,7 @@ function main(directory: string): void {
     runAttempt: process.env.GITHUB_RUN_ATTEMPT,
     versions: {
       node: process.version,
-      vite_plus: devDependencies["vite-plus"],
+      vite_plus: vitePlusVersion(),
       pnpm: packageManager,
       herdr_app: host.version,
     },
