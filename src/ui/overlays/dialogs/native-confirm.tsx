@@ -95,7 +95,7 @@ export function confirmButton(
       label={label}
       boxHeightPx={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
       boxPaddingXPx={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
-      boxRadiusPx={CONFIRM_DIALOG__RADIUS_PX}
+      boxRadiusPx={6}
       boxFontSizePx={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
       boxBorderColor={style.border}
       boxBackground={style.bg}

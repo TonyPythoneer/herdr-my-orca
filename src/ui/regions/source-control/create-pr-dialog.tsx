@@ -145,7 +145,7 @@ function createPrButtons(
         boxHeightPx={null}
         boxPaddingXPx={12}
         boxPaddingYPx={5}
-        boxRadiusPx={4}
+        boxRadiusPx={6}
         boxBackground={$theme.done}
         boxColor={$theme.canvas}
         onClick={(_e, eventCx) => {

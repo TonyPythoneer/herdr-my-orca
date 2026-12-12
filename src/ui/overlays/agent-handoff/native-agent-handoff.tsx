@@ -405,7 +405,7 @@ export default class HandoffDialog {
           id={HANDOFF__COPY_PROMPT_BUTTON_ID}
           label={this.copied ? "Copied!" : "Copy Prompt"}
           boxHeightPx={28}
-          boxPaddingXPx={10}
+          boxPaddingXPx={12}
           boxBorderColor={$theme.border}
           boxHoverBackground={$theme.hover}
           accessibilityName="Copy prompt"
