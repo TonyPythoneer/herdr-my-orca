@@ -6,6 +6,7 @@ import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
 import type { Style } from "@/ui/runtime/style-properties";
 
 const SETTINGS = `
+export const BUTTON__WIDTH_PX = 99;
 export const BUTTON__HEIGHT_PX = 30;
 `;
 

@@ -55,7 +55,8 @@ type LowerContext = {
 
 const PARSED = new Map<string, ParsedModule>();
 const CONSTANT = /^[A-Z][A-Z0-9_]*$/;
-const CONSTANT_ASSIGNMENT = /^export const\s+([A-Za-z_$][\w$]*)\s*=\s*(.+);?\s*$/m;
+const constantAssignment = (name: string): RegExp =>
+  new RegExp(`^export const\\s+${name}\\s*=\\s*(.+?);?\\s*$`, "m");
 
 class StaticError extends Error {}
 
@@ -287,10 +288,12 @@ function evaluateIdentifier(name: string, module: ParsedModule, source: StyleSou
     throw new StaticError(`"${imported.imported}" is not exported by ${imported.source}`);
   if (!/^@\/config\/ui-settings\//.test(imported.source))
     return evaluate(exported, external, source);
-  const match = external.code.match(CONSTANT_ASSIGNMENT);
-  if (!match || !CONSTANT.test(match[1]))
+  const match = CONSTANT.test(imported.imported)
+    ? external.code.match(constantAssignment(imported.imported))
+    : null;
+  if (!match)
     throw new StaticError(`ui-settings constant "${imported.imported}" must be a literal`);
-  return evaluate(parseExpression(match[2], external.file), external, source);
+  return evaluate(parseExpression(match[1], external.file), external, source);
 }
 
 function parseExpression(code: string, file: string): Node {
