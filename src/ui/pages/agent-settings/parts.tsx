@@ -23,11 +23,7 @@ import {
   AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX,
   AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX,
   AGENT_SETTINGS__GROUP_TOP_PADDING_PX,
-  AGENT_SETTINGS__SECTION_GAP_PX,
-  AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX,
-  AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/agent-settings/agent-settings-parts-layout";
-import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import { PERMISSION_SHORT_LABELS, type StoredPermission } from "@/services/agent/permissions";
 import { OButton, type OButtonProps } from "@/ui/components/button";
 
@@ -79,45 +75,6 @@ export function permissionBadge(choice: string): NativeElement {
     color: choice === "full-access" ? $theme.blocked : $theme.muted,
     border: true,
   });
-}
-
-export function section(
-  title: string,
-  count: number | string,
-  note?: string | null,
-  {
-    muted = false,
-    headerHeightPx = AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX,
-  }: { muted?: boolean; headerHeightPx?: number } = {},
-): NativeElement {
-  return (
-    <h_flex
-      w_full
-      items_center
-      h={headerHeightPx}
-      gap={AGENT_SETTINGS__SECTION_GAP_PX}
-      pt={0}
-      pb={0}
-    >
-      <div
-        text_size={AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX}
-        font_semibold
-        text_color={muted ? $theme.muted : $theme.foreground}
-      >
-        {title}
-      </div>
-      {badge(String(count), {
-        border: true,
-        color: muted ? $theme.muted : $theme.accent,
-      })}
-      {note !== undefined && (
-        <div text_size={AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX} text_color={$theme.dim}>
-          {note as string}
-        </div>
-      )}
-      <div flex_1 />
-    </h_flex>
-  );
 }
 
 export function banner(

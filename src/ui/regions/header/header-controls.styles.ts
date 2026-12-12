@@ -4,9 +4,7 @@ import {
   TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX,
   TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX,
   TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX,
-  TAB_BAR__SETTINGS_BACK_GAP_PX,
 } from "@/config/ui-settings/header/tab-bar";
-import type { Style } from "@/ui/runtime/style-properties";
 import { defineStyles } from "@/ui/runtime/styles";
 
 export type HeaderControlsSlot =
@@ -20,8 +18,6 @@ export type HeaderControlsSlot =
 type HeaderControlsVariantTable = {
   tone: { drop: true; split: true; settings: true };
 };
-
-const empty: Style = {};
 
 export const headerControlsStyles = defineStyles<HeaderControlsSlot, HeaderControlsVariantTable>(
   "header-controls",
@@ -69,6 +65,3 @@ export const headerControlsStyles = defineStyles<HeaderControlsSlot, HeaderContr
     defaultVariants: { tone: "drop" },
   },
 );
-
-export const HEADER_CONTROLS_SETTINGS_BACK_GAP_PX = TAB_BAR__SETTINGS_BACK_GAP_PX;
-export const headerControlsEmpty = empty;

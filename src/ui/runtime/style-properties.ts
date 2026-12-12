@@ -67,7 +67,7 @@ const mapped =
 
 const paint =
   (method: string): StyleProperty["lower"] =>
-  (value, theme) => [[method, [resolveColor(value as unknown as ColorValue, theme)]]];
+  (value, theme) => [[method, [resolveColor(value as ColorValue, theme)]]];
 
 const flag =
   (method: string): StyleProperty["lower"] =>

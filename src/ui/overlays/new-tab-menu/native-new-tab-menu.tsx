@@ -612,9 +612,7 @@ export default class NewTabMenu {
     if (!r || r.key !== agent.key) return "pointer";
     const vp =
       (
-        globalThis.window as unknown as
-          | { viewport_size?(): { width: number; height: number } }
-          | undefined
+        globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
       )?.viewport_size?.() ?? null;
     const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
     if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };

@@ -77,15 +77,15 @@ function buildModel<S extends TextState>(
     focused: () => focused,
     focus: () => state.focus(),
     release: () => state.release(),
-  } as unknown as Model & { readonly state: S };
+  } as Model & { readonly state: S };
 }
 
 export function defineModel(options: ModelOptions = {}): Model {
   const state = InputStateFactory.new({
     value: options.value,
     placeholder: options.placeholder,
-  }) as unknown as InputState;
-  return buildModel(state as unknown as TextState, options) as unknown as Model;
+  }) as InputState;
+  return buildModel(state as TextState, options) as Model;
 }
 
 export function defineTextareaModel(options: ModelOptions = {}): TextareaModel {
@@ -93,6 +93,6 @@ export function defineTextareaModel(options: ModelOptions = {}): TextareaModel {
     value: options.value,
     placeholder: options.placeholder,
     rows: options.rows,
-  }) as unknown as TextareaState;
+  }) as TextareaState;
   return buildModel(state as unknown as TextState, options) as unknown as TextareaModel;
 }

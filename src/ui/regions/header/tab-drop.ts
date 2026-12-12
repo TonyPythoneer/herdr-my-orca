@@ -24,8 +24,6 @@ import {
 } from "@/config/system-settings/tab-drag-policy";
 import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "@/config/ui-settings/header/tab-bar";
 
-export const DROP_KEY = `${MOD__HEADER_ID}.drop`;
-
 export type { DropRecord, DropTabBar };
 
 export type GlobalWindow = {

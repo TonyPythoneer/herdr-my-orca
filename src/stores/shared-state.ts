@@ -52,10 +52,6 @@ export function sharedStateFor(key: string): SharedState<unknown> {
   return state;
 }
 
-export function sharedStates(): readonly SharedState<unknown>[] {
-  return SHARED_STATES;
-}
-
 export function sharedStateByKey(key: string): SharedState<unknown> | undefined {
   return registry.get(key);
 }

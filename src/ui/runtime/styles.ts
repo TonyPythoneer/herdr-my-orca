@@ -143,7 +143,7 @@ export function resolveStyles<S extends string, V extends Record<string, Record<
 ): Readonly<Record<S, Style>> {
   const resolved = resolveUnobserved(styles, selection, ui);
   styleObserver?.(
-    styles as unknown as AnyStyles,
+    styles as AnyStyles,
     selection,
     ui as Partial<Record<string, Style>> | undefined,
     resolved,
@@ -184,7 +184,7 @@ export function applyStyle<T extends NativeElement>(
     if (value === undefined) continue;
     for (const [method, args] of property.lower(value as never, theme)) {
       if (method === "hover") {
-        const hover = node as unknown as {
+        const hover = node as {
           hover: (handler: (inner: NativeElement) => NativeElement) => NativeElement;
         };
         node = hover.hover((inner) => applyStyle(inner, args[0] as Style, theme));

@@ -36,7 +36,7 @@ export type OInputProps = {
 export type OTextareaProps = Omit<OInputProps, "model"> & { model: TextareaModel };
 
 function themeValues(): Readonly<Record<string, string>> {
-  return theme() as unknown as Record<string, string>;
+  return theme();
 }
 
 function token(key: string): Color {

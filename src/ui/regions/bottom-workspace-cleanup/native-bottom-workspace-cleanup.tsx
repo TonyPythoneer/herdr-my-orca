@@ -31,7 +31,7 @@ import {
   progressText,
 } from "@/ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
 
-const TRANSPARENT = "transparent" as unknown as Color;
+const TRANSPARENT = "transparent" as Color;
 
 type PopupEvent = Pick<MouseButtonEvent, "position"> & Partial<Pick<MouseButtonEvent, "bounds">>;
 

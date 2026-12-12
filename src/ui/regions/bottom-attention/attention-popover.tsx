@@ -379,7 +379,7 @@ export class CliUpdatesPopover {
         {...outlineButton()}
         accessibilityName={label + " " + name}
         disabled={state === "updating" || state === "queued"}
-        onClick={(_event, cx) => this.start(offer, cx as unknown as Cx)}
+        onClick={(_event, cx) => this.start(offer, cx as Cx)}
       />
     );
   }
@@ -522,9 +522,7 @@ export class CliUpdatesPopover {
               id={ATTENTION__UPDATE_ALL_BUTTON_ID}
               label={COPY.updateAll}
               {...outlineButton()}
-              onClick={(_event, cx) =>
-                startable.forEach((offer) => this.start(offer, cx as unknown as Cx))
-              }
+              onClick={(_event, cx) => startable.forEach((offer) => this.start(offer, cx as Cx))}
             />
           ) : null,
         )}

@@ -78,7 +78,7 @@ function destructiveColor(): Color {
 }
 
 function resolveFocusedPane(): PaneInfo | undefined {
-  const p = props() as unknown as SplitProps | undefined;
+  const p = props() as SplitProps | undefined;
   const allPanes = panes() ?? [];
   if (p?.target?.pane) {
     const target = allPanes.find((x) => x.pane === p.target?.pane);
@@ -283,7 +283,7 @@ function matchesShortcut(shortcut: string, e: KeyEvent): boolean {
 
 export default class SplitMenu {
   at = 0;
-  handle = { focus: () => {} } as unknown as FocusHandle;
+  handle = { focus: () => {} } as FocusHandle;
 
   init(_props: unknown, cx: Context) {
     this.at = 0;
@@ -305,7 +305,7 @@ export default class SplitMenu {
   choose(i: number, cx: Context): void {
     const it = this.items()[i];
     if (!it) return;
-    it.action(cx, (props() as unknown as SplitProps | undefined)?.overlay);
+    it.action(cx, (props() as SplitProps | undefined)?.overlay);
   }
 
   handleKeyDown(e: KeyEvent, cx: Context, list: Row[]): void {
@@ -316,7 +316,7 @@ export default class SplitMenu {
     } else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
       this.choose(this.at, cx);
     } else if (e.key === KEYBOARD__ESCAPE_KEY) {
-      closeOverlay((props() as unknown as SplitProps | undefined)?.overlay!);
+      closeOverlay((props() as SplitProps | undefined)?.overlay!);
     } else {
       const targetIdx = list.findIndex((it) => it.keys?.some((k) => matchesShortcut(k, e)));
       if (targetIdx === -1) return;

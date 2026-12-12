@@ -1,10 +1,8 @@
 import {
   DIALOG_BUTTON__HEIGHT_PX,
-  DIALOG_BUTTON__ICON_GAP_PX,
   DIALOG_BUTTON__PADDING_X_PX,
   DIALOG_BUTTON__RADIUS_PX,
   DIALOG_BUTTON__TEXT_SIZE_PX,
-  DIALOG_BUTTON__DISABLED_OPACITY,
 } from "@/config/ui-settings/primitives/dialog-button-geometry";
 import {
   ICON_BUTTON__RADIUS_PX,
@@ -23,9 +21,6 @@ type VariantTable = {
 
 const iconSlot: Style = {};
 const labelSlot: Style = {};
-
-export const DIALOG_BUTTON_ICON_GAP_PX = DIALOG_BUTTON__ICON_GAP_PX;
-export const DIALOG_BUTTON_DISABLED_OPACITY_VAL = DIALOG_BUTTON__DISABLED_OPACITY;
 
 const buttonVariants = {
   color: {
@@ -47,17 +42,6 @@ const buttonVariants = {
     lg: { base: {} },
   },
 } as const;
-
-export const buttonStyles = defineStyles<"base" | "icon" | "label", VariantTable>("button", {
-  slots: {
-    base: { display: "flex", flex: 1, alignItems: "center", justifyContent: "center" },
-    icon: iconSlot,
-    label: labelSlot,
-  },
-  variants: buttonVariants,
-  compoundVariants: [{ variant: "solid", ui: { label: { color: "accent_foreground" } } }],
-  defaultVariants: { color: "neutral", variant: "solid", size: "md" },
-});
 
 export const iconButtonStyles = defineStyles<"base" | "icon" | "label", VariantTable>(
   "icon-button",

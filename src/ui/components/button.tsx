@@ -69,7 +69,7 @@ type HoverSpec = { bg: Color | null; fg: Color | null; opacity: number | null };
 type Resolved = Readonly<Record<ButtonSlot, Style>>;
 
 function themeValues(): Readonly<Record<string, string>> {
-  return theme() as unknown as Record<string, string>;
+  return theme();
 }
 
 function tokenColor(key: string): Color {

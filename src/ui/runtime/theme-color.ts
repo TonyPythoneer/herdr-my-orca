@@ -6,7 +6,7 @@ export type ThemeColors = ThemeColorTokens &
   Readonly<Record<string, string>>;
 
 export function readTheme(): ThemeColors {
-  return theme() as unknown as ThemeColors;
+  return theme() as ThemeColors;
 }
 
 export function fadeColor(hex: Color | undefined, alpha: number): Color {

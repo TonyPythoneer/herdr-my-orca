@@ -6,7 +6,6 @@ import {
   TAB_BAR__TAB_CONTENT_PADDING_X_PX,
   TAB_BAR__TAB_TEXT_SIZE_PX,
 } from "@/config/ui-settings/header/tab-bar";
-import type { Style } from "@/ui/runtime/style-properties";
 import { defineStyles } from "@/ui/runtime/styles";
 
 export type TabItemSlot =
@@ -22,8 +21,6 @@ type TabItemVariantTable = {
   status: { working: true; done: true; blocked: true; idle: true };
   surface: { active: true; inactive: true };
 };
-
-const empty: Style = {};
 
 export const tabItemStyles = defineStyles<TabItemSlot, TabItemVariantTable>("tab-item", {
   slots: {
@@ -58,4 +55,3 @@ export const tabItemStyles = defineStyles<TabItemSlot, TabItemVariantTable>("tab
 
 export const TAB_ITEM_HOVER_LAYER_RADIUS_PX = TAB_BAR__HOVER_LAYER_RADIUS_PX;
 export const TAB_ITEM_BUTTON_RADIUS_PX = TAB_BAR__TAB_BUTTON_RADIUS_PX;
-export const tabItemEmpty = empty;
