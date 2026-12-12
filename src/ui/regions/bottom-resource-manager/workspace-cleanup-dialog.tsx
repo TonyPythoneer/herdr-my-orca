@@ -1,4 +1,6 @@
-import { Button as ButtonBuilder, InputState } from "gpui-base";
+import { OInput } from "@/ui/components/input";
+import { Button as ButtonBuilder } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import { svg, type Context, type NativeElement, type Color } from "gpui-kit";
 import { closeOverlay, spaces } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
@@ -179,7 +181,7 @@ function rowHeaderBar(
 }
 
 export class WorkspaceCleanupDialog {
-  private search?: InputState;
+  private search?: Model;
   private overlay = "";
   private disposed = false;
   private group: WorkspaceReviewGroup = "nothing-local";
@@ -192,10 +194,9 @@ export class WorkspaceCleanupDialog {
 
   init(overlay: string, cx: Context): void {
     this.overlay = overlay;
-    const search = InputState.new({ placeholder: SEARCH_LABEL });
-    search.on("change", (_event, eventCx) => {
-      this.deselectHiddenRows();
-      eventCx.notify();
+    const search = defineModel({
+      placeholder: SEARCH_LABEL,
+      onUpdateValue: () => this.deselectHiddenRows(),
     });
     this.search = search;
     search.focus();
@@ -518,13 +519,13 @@ export class WorkspaceCleanupDialog {
         {searchRow(
           t,
           this.search ? (
-            <Input
-              state={this.search}
+            <OInput
+              model={this.search}
               id={ids.WORKSPACE_SPACE__REVIEW_SEARCH_ID}
               role="search_input"
-              accessibility_label={SEARCH_LABEL}
-              flex_1
-              min_w={0}
+              accessibilityLabel={SEARCH_LABEL}
+              boxFlex1
+              boxMinWidthPx={0}
             />
           ) : (
             <div flex_1 />

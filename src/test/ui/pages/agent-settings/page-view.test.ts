@@ -28,8 +28,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   settings: () => ({ zoom: 1 }),
   shared: () => null,
 }));
-vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
-  SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
+vi.mock("@/ui/components/switch.tsx", () => ({
+  OSwitch: () => recordedElement("OSwitch"),
 }));
 
 afterEach(clearAgentConfigRuntime);

@@ -1,5 +1,5 @@
+import { defineModel, type Model } from "@/ui/runtime/model";
 import type { Context } from "gpui-kit";
-import { InputState } from "@/test/stubs/gpui-base";
 import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
 import { SPECS, defaultValues } from "@/services/agent/agent-launch";
 
@@ -86,7 +86,7 @@ export function defaults(
   return { ...defaultValues(SPECS[key]), ...state };
 }
 
-export const input = (value = ""): InputState => InputState.new({ value });
+export const input = (value = ""): Model => defineModel({ value });
 
 export const THEME: Theme = (() => {
   const target: Theme = { accent: "#accent", surface: "#surface", hover: "#hover" };

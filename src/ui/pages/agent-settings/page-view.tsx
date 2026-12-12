@@ -1,8 +1,10 @@
+import { OInput } from "@/ui/components/input";
 import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
-import type { InputState } from "gpui-base";
-import { layout, settings, shared } from "herdr";
+import { OSwitch } from "@/ui/components/switch";
+import type { Model } from "@/ui/runtime/model";
+import { layout, settings } from "herdr";
+import { settingsAnchorState, type SettingsAnchor } from "@/stores/workspace/header-state";
 import { PERMISSION_LABELS, type Permissions } from "@/services/agent/permissions";
 import {
   defaultPermissionItems,
@@ -79,14 +81,14 @@ function environmentSwitch(
 ): NativeElement {
   const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
   return (
-    <SettingsToggleSwitch
+    <OSwitch
       id={AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID}
       label="Add HERDR_ENV=1 to new agent commands"
-      t={t}
       checked={on}
       disabled={disabled}
       tooltip={owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands"}
-      onActivate={(_event, cx) => owner.setHerdrEnv(!on, cx)}
+      onUpdateChecked={() => undefined}
+      onClick={(_event, cx) => owner.setHerdrEnv(!on, cx)}
     />
   );
 }
@@ -140,7 +142,7 @@ function gatewayField(
   t: PartsTheme,
   id: string,
   label: string,
-  state: InputState,
+  state: Model,
   { inputHeightPx = 32 }: { inputHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -157,13 +159,13 @@ function gatewayField(
         border_color={t.input}
         bg={t.background}
       >
-        <Input
-          state={state}
-          flex_1
-          min_w={0}
-          text_size={12}
-          text_color={t.foreground}
-          bg="#00000000"
+        <OInput
+          model={state}
+          boxFlex1
+          boxMinWidthPx={0}
+          boxTextSizePx={12}
+          boxTextColor={t.foreground}
+          boxBackground={"#00000000" as never}
         />
       </h_flex>
     </v_flex>
@@ -637,22 +639,9 @@ type SidebarNodeData = {
   size?: { px?: number };
   children?: SidebarNodeData[];
 };
-type SettingsAnchor = { left: number; width: number };
-
 function isSidebarNode(value: unknown): value is SidebarNodeData {
   return Boolean(
     value && typeof value === "object" && !("id" in value && typeof value.id !== "string"),
-  );
-}
-
-function isSettingsAnchor(value: unknown): value is SettingsAnchor {
-  return Boolean(
-    value &&
-    typeof value === "object" &&
-    "left" in value &&
-    typeof value.left === "number" &&
-    "width" in value &&
-    typeof value.width === "number",
   );
 }
 
@@ -927,8 +916,7 @@ function settingsViewport(owner: AgentSettingsViewOwner): SettingsViewport {
 }
 
 function settingsAnchor(): SettingsAnchor | null {
-  const sharedAnchor: unknown = shared("left-sidebar.settingsAnchor");
-  return isSettingsAnchor(sharedAnchor) ? sharedAnchor : null;
+  return settingsAnchorState.get();
 }
 
 function sidebarLeft(anchor: SettingsAnchor | null): number {

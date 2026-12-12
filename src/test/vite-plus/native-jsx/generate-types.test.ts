@@ -144,6 +144,14 @@ describe("generateNativeJsxTypes tags", () => {
       name: "referenced host types are imported",
       line: 'import type { Entity, Length, NativeElement } from "gpui-kit";',
     },
+    {
+      name: "root props accept a style",
+      line: "  style?: Style;",
+    },
+    {
+      name: "the style type is imported",
+      line: 'import type { Style } from "@/ui/runtime/style-properties";',
+    },
   ])("$name", ({ line }) => {
     expect(output.split("\n")).toContain(line);
   });

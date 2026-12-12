@@ -30,17 +30,8 @@ import {
   type MouseMoveEvent,
   type NativeElement,
 } from "gpui-kit";
-import {
-  props,
-  closeOverlay,
-  setShared,
-  shared,
-  keys,
-  spaces,
-  panes,
-  type PaneInfo,
-  type TabInfo,
-} from "herdr";
+import { props, closeOverlay, keys, spaces, panes, type PaneInfo, type TabInfo } from "herdr";
+import { contextSubmenuState } from "@/stores/workspace/header-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { copyText } from "@/apis/system/clipboard";
 import { classifyCheckout, type GitKind } from "@/models/source-control/checkout-kind";
@@ -96,7 +87,6 @@ import {
   CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX,
   CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX,
   CONTEXT_MENU__TAB_ROW_HEIGHT_PX,
-  CONTEXT_MENU__EXTERNAL_KEY,
   CONTEXT_MENU__SUBMENU_GAP_PX,
   CONTEXT_MENU__SUBMENU_KIND,
   CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX,
@@ -619,8 +609,7 @@ type OpenSubmenu = { id: string; kind: string };
 type RowEdge = { left: number; right: number; y: number };
 
 function openSubmenu(): OpenSubmenu | null {
-  const open = shared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay) as OpenSubmenu | null;
-  return open && typeof open.id === "string" ? open : null;
+  return contextSubmenuState.get();
 }
 
 function startSubmenu(p: MenuProps | undefined, handle: FocusHandle): void {
@@ -630,8 +619,7 @@ function startSubmenu(p: MenuProps | undefined, handle: FocusHandle): void {
 
 function releaseSubmenu(p: MenuProps | undefined): void {
   if (!p?.sub) closeSubmenu();
-  else if (openSubmenu()?.id === p.overlay)
-    setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+  else if (openSubmenu()?.id === p.overlay) contextSubmenuState.set(null);
 }
 
 function submenuKey(key: string, p: MenuProps | undefined, row: Row | undefined): boolean {
@@ -677,7 +665,7 @@ export function closeSubmenu(): void {
   const open = openSubmenu();
   if (!open) return;
   closeOverlay(open.id);
-  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+  contextSubmenuState.set(null);
 }
 
 export function submenuAt(edge: RowEdge | null): "pointer" | { x: number; y: number } {
@@ -709,7 +697,7 @@ function showSubmenu(
     at: submenuAt(edge),
     props: { tab: p?.tab, target: p?.target, sub: kind, parent: p?.overlay, focus },
   });
-  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, { id, kind });
+  contextSubmenuState.set({ id, kind });
 }
 
 function labelClips({ available, intrinsic }: { available: number; intrinsic: number }): boolean {

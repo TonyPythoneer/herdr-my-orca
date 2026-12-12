@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID,
@@ -25,7 +26,7 @@ import {
   WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
   WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import type { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
 import type { ClickEvent, Context, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, props } from "herdr";
 import {
@@ -270,13 +271,13 @@ function renderAddProjectFormFields(nav: Nav, clone: boolean, t: NavTheme): Nati
         renderAddProjectField(
           WORKSPACE_SETTINGS__CLONE_URL_INPUT_ID,
           "Git URL",
-          nav.urlInput as InputState,
+          nav.urlInput as Model,
           t,
         ),
         renderAddProjectField(
           WORKSPACE_SETTINGS__CLONE_DEST_INPUT_ID,
           "Destination",
-          nav.destInput as InputState,
+          nav.destInput as Model,
           t,
         ),
       ]
@@ -284,13 +285,13 @@ function renderAddProjectFormFields(nav: Nav, clone: boolean, t: NavTheme): Nati
         renderAddProjectField(
           WORKSPACE_SETTINGS__CREATE_NAME_INPUT_ID,
           "Name",
-          nav.nameInput as InputState,
+          nav.nameInput as Model,
           t,
         ),
         renderAddProjectField(
           WORKSPACE_SETTINGS__CREATE_DEST_INPUT_ID,
           "Parent folder",
-          nav.destInput as InputState,
+          nav.destInput as Model,
           t,
         ),
       ];
@@ -413,7 +414,7 @@ function renderAddProjectFormFooter(
 function renderAddProjectField(
   id: string,
   label: string,
-  input: InputState,
+  input: Model,
   t: NavTheme,
   {
     fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
@@ -424,17 +425,16 @@ function renderAddProjectField(
       <div text_size={11} text_color={t.muted}>
         {label}
       </div>
-      <Input
-        state={input}
+      <OInput
+        model={input}
         id={id}
-        accessibility_label={label}
-        h={fieldHeightPx}
-        px={8}
-        rounded={6}
-        border_1
-        border_color={t.border}
-        bg={t.background}
-        text_color={t.foreground}
+        accessibilityLabel={label}
+        boxHeightPx={fieldHeightPx}
+        boxPaddingXPx={8}
+        boxRadiusPx={6}
+        boxBorderColor={t.border}
+        boxBackground={t.background}
+        boxTextColor={t.foreground}
       />
     </v_flex>
   );

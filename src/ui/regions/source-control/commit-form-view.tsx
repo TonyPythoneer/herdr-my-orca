@@ -1,3 +1,4 @@
+import { OTextarea } from "@/ui/components/input";
 import {
   SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX,
   SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX,
@@ -85,11 +86,11 @@ export function commitBox(
       cursor_text
       on_mouse_down={["left", (_e, eventCx) => eventCx.stop_propagation()]}
     >
-      <Textarea
-        state={host.input}
-        w_full
-        text_size={SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX}
-        text_color={t.foreground}
+      <OTextarea
+        model={host.input}
+        boxWidthFull
+        boxTextSizePx={SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX}
+        boxTextColor={t.foreground}
       />
     </div>
   );

@@ -7,9 +7,10 @@ import {
   type FocusHandle,
   type KeyEvent,
 } from "gpui-kit";
-import { props, closeOverlay, setShared } from "herdr";
+import { props, closeOverlay } from "herdr";
+import { sharedStateByKey } from "@/stores/shared-state";
 import { run } from "@/apis/native/herdr/core-routing";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/config/definitions/ui-ids/confirm-dialog-ids";
 import {
@@ -29,7 +30,7 @@ import {
 type ConfirmProps = {
   overlay: string;
   command: { name: string; args?: Record<string, unknown> };
-  confirmShared?: { key: string; value: unknown };
+  confirmShared?: { stateKey: string; value: unknown };
   title?: string;
   detail?: string;
 };
@@ -114,19 +115,19 @@ export function confirmButton(
   onActivate: () => void,
 ): Element {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={id}
       label={label}
-      t={{ foreground: style.fg }}
-      h={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
-      px={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
-      rounded={CONFIRM_DIALOG__RADIUS_PX}
-      size={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
-      border={style.border}
-      bg={style.bg}
-      color={style.fg}
-      hoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
-      onActivate={onActivate}
+      boxHeightPx={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
+      boxPaddingXPx={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
+      boxRadiusPx={CONFIRM_DIALOG__RADIUS_PX}
+      boxFontSizePx={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
+      boxBorderColor={style.border}
+      boxBackground={style.bg}
+      boxColor={style.fg}
+      boxHoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
+      onClick={onActivate}
     />
   );
 }
@@ -164,7 +165,7 @@ export default class Confirm {
 
   yes(): void {
     const p = readConfirm();
-    if (p.confirmShared) setShared(p.confirmShared.key, p.confirmShared.value);
+    if (p.confirmShared) sharedStateByKey(p.confirmShared.stateKey)?.set(p.confirmShared.value);
     closeOverlay(p.overlay);
     run(p.command.name, p.command.args ?? {});
   }

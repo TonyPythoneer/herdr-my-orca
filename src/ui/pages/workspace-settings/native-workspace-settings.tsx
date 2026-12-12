@@ -9,7 +9,7 @@ import {
   WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
   WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import { InputState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, home, pickFolder, props, window as appWindow } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
@@ -80,11 +80,11 @@ export default class Nav {
   headerHover: boolean | undefined;
   addHost: string | null = null;
   addHostPage = false;
-  projectQuery?: InputState;
+  projectQuery?: Model;
   addProjectIndex = 0;
-  urlInput?: InputState;
-  destInput?: InputState;
-  nameInput?: InputState;
+  urlInput?: Model;
+  destInput?: Model;
+  nameInput?: Model;
   selectedProjectPaths = new Set<string>();
   formBusy = false;
   formError = "";
@@ -121,19 +121,18 @@ export default class Nav {
     windowId: string | undefined,
   ): void {
     this.addHost = host;
-    this.urlInput = InputState.new({ placeholder: "https://github.com/owner/repo.git" });
-    const folder = host ? "/home/user/projects" : home();
-    this.destInput = InputState.new(
-      form === "browse" || host ? { placeholder: folder } : { value: folder },
-    );
-    this.nameInput = InputState.new({ placeholder: "my-project" });
-    for (const input of [this.urlInput, this.destInput, this.nameInput]) {
-      input.on("change", (_e, cx) => {
+    const shared = {
+      onUpdateValue: () => {
         this.formError = "";
-        cx.notify();
-      });
-      input.on("submit", (_e, cx) => void this.submitAddProject(cx));
-    }
+      },
+      onSubmit: (_value: string, cx: Context) => void this.submitAddProject(cx),
+    };
+    this.urlInput = defineModel({ placeholder: "https://github.com/owner/repo.git", ...shared });
+    const folder = host ? "/home/user/projects" : home();
+    this.destInput = defineModel(
+      form === "browse" || host ? { placeholder: folder, ...shared } : { value: folder, ...shared },
+    );
+    this.nameInput = defineModel({ placeholder: "my-project", ...shared });
     this.handle.focus();
     const inputs = { browse: this.destInput, clone: this.urlInput, create: this.nameInput };
     inputs[form].focus();
@@ -310,7 +309,7 @@ export default class Nav {
     cx.notify();
     try {
       const folder = await pickFolder();
-      if (folder) this.destInput?.set_value(folder);
+      if (folder) this.destInput?.set(folder);
     } catch (error) {
       this.formError = String(error);
     } finally {
@@ -334,7 +333,7 @@ export default class Nav {
       closeOverlay(browseWindowId);
       return;
     }
-    this.destInput?.set_value(folder);
+    this.destInput?.set(folder);
     await this.submitFolderFromBrowseWindow(cx, browseWindowId);
   }
 
@@ -386,14 +385,13 @@ export default class Nav {
   }
 
   openProjectFilter(cx: Context): void {
-    this.projectQuery = InputState.new({
+    this.projectQuery = defineModel({
       placeholder: readOptions().filterRepoIds.length ? "Add project…" : "Filter projects…",
+      onUpdateValue: () => {
+        this.at = 0;
+      },
+      onSubmit: (_value, eventCx) => this.selectProjectFilter(eventCx),
     });
-    this.projectQuery.on("change", (_e, eventCx) => {
-      this.at = 0;
-      eventCx.notify();
-    });
-    this.projectQuery.on("submit", (_e, eventCx) => this.selectProjectFilter(eventCx));
     this.projectQuery.focus();
     cx.notify();
   }
@@ -416,7 +414,7 @@ export default class Nav {
     const { filterRepoIds } = readOptions();
     if (filterRepoIds.includes(id)) return;
     writeOptions({ filterRepoIds: [...filterRepoIds, id] });
-    this.projectQuery?.set_value("");
+    this.projectQuery?.set("");
     this.projectQuery?.focus();
     this.at = 0;
     cx.notify();

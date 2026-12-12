@@ -8,9 +8,10 @@ import {
 } from "@/vite-plus/config/instrumentation";
 import { NATIVE_TAGS, type NativeTagSpec } from "@/vite-plus/config/native-tags";
 import { THEME_TOKENS } from "@/vite-plus/compiler/native-jsx/theme-tokens";
+import { lowerStyle, type StyleReader } from "@/vite-plus/compiler/native-jsx/style-lowering";
 
 export type NativeJsxDiagnostic = {
-  rule: "R2" | "R3" | "R4" | "spread" | "unregistered" | "theme-token";
+  rule: "R2" | "R3" | "R4" | "spread" | "unregistered" | "theme-token" | "style-static";
   file: string;
   line: number;
   column: number;
@@ -25,6 +26,7 @@ export type NativeJsxOptions = {
   profile: BuildProfile;
   layout: boolean;
   arity: ReadonlyMap<string, number>;
+  readStyleFile?: StyleReader;
 };
 
 export type NativeJsxResult = {
@@ -88,6 +90,8 @@ type CompileContext = {
   starts: number[];
   methodDepth: number;
   moduleNames: Set<string>;
+  preludes: string[];
+  readStyleFile?: StyleReader;
   builderWrappers?: ReturnType<typeof planNativeBuilderInstrumentation>["wrappers"];
 };
 
@@ -147,6 +151,7 @@ function visitTheme(
     return;
   }
   if (!isNode(value)) return;
+  hoistStyleTheme(value, state, stack);
   if (handleThemeMember(value, state, stack, isTypeScript)) return;
   if (handleBareTheme(value, state, isTypeScript)) return;
   const isFunction = FUNCTION_TYPES.has(value.type) && isNode(value.body);
@@ -165,6 +170,13 @@ function handleBareTheme(value: AstNode, state: ThemeState, isTypeScript: boolea
       : "bare $theme is not supported; use $theme.<token>",
   });
   return true;
+}
+
+function hoistStyleTheme(value: AstNode, state: ThemeState, stack: AstNode[]): void {
+  if (value.type !== "JSXAttribute" || nameOf(value.name) !== "style" || stack.length === 0) return;
+  state.used = true;
+  const fn = stack[stack.length - 1];
+  if (!state.hoists.includes(fn)) state.hoists.push(fn);
 }
 
 function visitChildren(
@@ -719,13 +731,52 @@ function renderTag(
   const { args, consumed } = factoryArguments(ctx, spec, attributes);
   addImport(ctx, spec.from, factoryImport(spec.factory));
   const builder = `${spec.factory}(${args.join(", ")})`;
+  const styleAttribute = attributes.find(
+    (attribute) => attribute.type === "JSXAttribute" && nameOf(attribute.name) === "style",
+  );
+  if (styleAttribute) consumed.add(styleAttribute);
   const styled =
     ctx.profile === "debug"
       ? debugBuilder(ctx, node, { name, builder }, attributes, consumed)
       : styling(ctx, builder, attributes, consumed);
-  const expression = applyChildren(ctx, styled, children);
+  const applied = styleAttribute ? applyStyleAttribute(ctx, styled, styleAttribute) : styled;
+  const expression = applyChildren(ctx, applied, children);
   reportRedundantWrapper(ctx, node, name, attributes);
   return expression;
+}
+
+function applyStyleAttribute(ctx: CompileContext, expression: string, attribute: AstNode): string {
+  const value = attribute.value;
+  if (!isNode(value) || value.type !== "JSXExpressionContainer") {
+    report(ctx, "style-static", attribute.start, "style-static: style must be a {expression}");
+    return expression;
+  }
+  const lowered = lowerStyle(
+    {
+      file: ctx.file,
+      code: ctx.code,
+      read: ctx.readStyleFile ?? (() => undefined),
+      element: expression,
+    },
+    value.expression,
+  );
+  if ("diagnostic" in lowered) {
+    report(ctx, "style-static", attribute.start + lowered.offset, lowered.diagnostic);
+    return expression;
+  }
+  if ("chain" in lowered) return `${expression}${lowered.chain}`;
+  if ("runtime" in lowered) {
+    addImport(ctx, "@/ui/runtime/styles", "applyStyle");
+    return lowered.runtime;
+  }
+  const applicator = lowered.applicator;
+  ctx.preludes.push(applicator.code);
+  const args = [expression, ...applicator.params, "__theme"].join(", ");
+  if (applicator.ui && applicator.runtime) {
+    addImport(ctx, "@/ui/runtime/styles", "applyStyle");
+    return `${applicator.ui} === undefined ? ${applicator.name}(${args}) : ${applicator.runtime}`;
+  }
+  return `${applicator.name}(${args})`;
 }
 
 function componentChildren(ctx: CompileContext, children: AstNode[]): string[] {
@@ -886,6 +937,20 @@ function applyImports(magic: MagicString, program: AstNode, ctx: CompileContext)
   magic.appendLeft(end, end > 0 ? `\n${lines.join("\n")}` : `${lines.join("\n")}\n`);
 }
 
+function uniqueSources(sources: NativeJsxSource[]): NativeJsxSource[] {
+  const seen = new Set<number>();
+  return sources
+    .slice()
+    .sort((left, right) => left.start - right.start)
+    .filter((source) => !seen.has(source.start) && seen.add(source.start));
+}
+
+function applyPreludes(magic: MagicString, program: AstNode, ctx: CompileContext): void {
+  if (ctx.preludes.length === 0) return;
+  const { end } = importStatements(program);
+  magic.appendLeft(end, `\n${ctx.preludes.join("\n\n")}`);
+}
+
 function buildDiagnostics(
   theme: ThemePass,
   ctx: CompileContext,
@@ -943,6 +1008,8 @@ export function compileNativeJsx(
     starts,
     methodDepth: 0,
     moduleNames: boundNames(program),
+    preludes: [],
+    readStyleFile: options.readStyleFile,
     builderWrappers: builderPlan?.wrappers,
   };
   for (const [helper, alias] of builderPlan?.bindings ?? [])
@@ -952,20 +1019,15 @@ export function compileNativeJsx(
   collectEdits(program.body, ctx, edits);
   if (theme.used && !isTypeScript) addImport(ctx, "herdr", THEME_IMPORT);
   applyImports(magic, program, ctx);
+  applyPreludes(magic, program, ctx);
   for (const { start, end, text } of edits) {
     if (start === end) magic.appendLeft(start, text);
     else magic.overwrite(start, end, text);
   }
-  const diagnostics = buildDiagnostics(theme, ctx, initialStarts);
-  const seen = new Set<number>();
-  const sources = ctx.sources
-    .slice()
-    .sort((left, right) => left.start - right.start)
-    .filter((source) => !seen.has(source.start) && seen.add(source.start));
   return {
     code: magic.toString(),
     map: magic.generateMap({ source: id, hires: "boundary", includeContent: true }),
-    diagnostics,
-    sources,
+    diagnostics: buildDiagnostics(theme, ctx, initialStarts),
+    sources: uniqueSources(ctx.sources),
   };
 }

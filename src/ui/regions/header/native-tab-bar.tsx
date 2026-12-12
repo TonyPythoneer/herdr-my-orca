@@ -27,8 +27,6 @@ import {
   closeOverlay,
   panes,
   props,
-  setShared,
-  shared,
   spaces,
   terminals,
   window as herdrWindow,
@@ -103,7 +101,6 @@ import {
   handOffToDropOverlay,
   setDragRecord,
   unsplitPaneToTab,
-  DROP_KEY,
   type DropRecord,
 } from "@/ui/regions/header/tab-drop";
 import type { HeaderTheme, TabBarFrame, TabGeometry } from "@/ui/regions/header/types";
@@ -126,7 +123,18 @@ import {
 } from "@/config/ui-settings/header/tab-bar";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "@/config/ui-settings/sidebar-animation";
 import { settingsFrom, settingsStabilized, sidebarPlan } from "@/services/workspace/sidebar-plan";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import {
+  dropRecordState,
+  headerActionState,
+  leftSidebarCollapsedState,
+  leftSidebarOpenPxState,
+  paneDragState,
+  panelOpenPxState,
+  rightSidebarOpenPxState,
+  settingsAnchorState,
+  settingsPriorState,
+  workspacePanelsState,
+} from "@/stores/workspace/header-state";
 
 type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;
@@ -222,7 +230,7 @@ export default class Tabs {
           props()?.pinSidebarTerminal && !this.nativePinned && this.nativeHeaderWidth > 0
             ? this.nativeHeaderWidth / zoomOf()
             : null,
-        after: (target) => setShared("left-sidebar.collapsed", target === 0),
+        after: (target) => leftSidebarCollapsedState.set(target === 0),
       }),
       rightSidebar: new SidebarVisibilityController({
         id: LAYOUT__RIGHT_SIDEBAR_ID,
@@ -645,7 +653,7 @@ export default class Tabs {
     const drag = dragRecord();
     if (drag && zone) {
       drag.released = zone;
-      setShared(DROP_KEY, { ...drag });
+      dropRecordState.set({ ...drag });
     } else {
       setDragRecord(null);
       closeOverlay(props()?.overlay);
@@ -684,18 +692,9 @@ export default class Tabs {
   }
 
   applyTabAction(cx: AsyncContext): void {
-    const action = shared(`${MOD__HEADER_ID}.action`) as
-      | {
-          kind?: string;
-          tab?: string;
-          direction?: Zone;
-          terminal?: string | null;
-          pane?: string | null;
-        }
-      | null
-      | undefined;
-    if (action && typeof action === "object") {
-      setShared(`${MOD__HEADER_ID}.action`, null);
+    const action = headerActionState.get();
+    if (action) {
+      headerActionState.set(null);
       if (action.kind === "move-tab-split" && action.tab && action.direction) {
         moveTabToSplit(action.tab, action.direction, cx, undefined);
       } else if (action.kind === "unsplit-to-tab" && (action.terminal || action.pane)) {
@@ -726,7 +725,7 @@ export default class Tabs {
   }
 
   syncSidebarToggle(cx: AsyncContext, sidebar: LayoutNode | null | undefined): void {
-    if (shared("left-sidebar.settingsPrior")) return;
+    if (settingsPriorState.get()) return;
     if (takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
     const px = sidebar?.size?.px;
     const controller = this.visibilityControllers.sidebar;
@@ -738,7 +737,7 @@ export default class Tabs {
       controller.openPx !== px
     ) {
       controller.openPx = px;
-      setShared("left-sidebar.openPx", controller.openPx);
+      leftSidebarOpenPxState.set(controller.openPx);
     }
   }
 
@@ -749,8 +748,8 @@ export default class Tabs {
   ): void {
     if (takeToggle(this, "wantRightSidebarToggle")) this.toggleRightSidebar(cx);
     if (this.visibilityControllers.rightSidebar.busy) return;
-    if (shared("right-sidebar.openPx") === undefined && shared("panel.openPx") !== undefined)
-      setShared("right-sidebar.openPx", shared("panel.openPx") as number);
+    if (rightSidebarOpenPxState.get() === 0 && panelOpenPxState.get() !== 0)
+      rightSidebarOpenPxState.set(panelOpenPxState.get());
     this.rememberRightSidebarWidth(rightSidebar);
     this.visibilityControllers.rightSidebar.clockPx =
       (rightSidebar?.hidden
@@ -762,15 +761,13 @@ export default class Tabs {
     const px = rightSidebar?.size?.px;
     if (rightSidebar?.hidden || px === undefined || px < TAB_BAR__SIDEBAR_MIN_OPEN_PX) return;
     this.visibilityControllers.rightSidebar.openPx = px;
-    setShared("right-sidebar.openPx", this.visibilityControllers.rightSidebar.openPx);
+    rightSidebarOpenPxState.set(this.visibilityControllers.rightSidebar.openPx);
   }
 
   releaseTabBar(cx: AsyncContext): void {
-    const paneDrag = shared(`${MOD__HEADER_ID}.pane-drag`) as
-      | { active?: boolean; terminal?: string | null; pane?: string | null }
-      | undefined;
+    const paneDrag = paneDragState.get();
     if (paneDrag?.active) {
-      setShared(`${MOD__HEADER_ID}.pane-drag`, null);
+      paneDragState.set(null);
       unsplitPaneToTab(paneDrag.terminal, cx, paneDrag.pane);
       cx.notify();
       return;
@@ -919,19 +916,16 @@ export default class Tabs {
 
   finishSettings(open: boolean): void {
     if (open) this.showSettingsNav(false);
-    else setShared("left-sidebar.settingsPrior", null);
+    else settingsPriorState.set(null);
     this.selectRequestedSettingsPage();
-    if (shared("left-sidebar.settingsAnchor")) setShared("left-sidebar.settingsAnchor", null);
+    if (settingsAnchorState.get()) settingsAnchorState.set(null);
   }
 
   syncSettingsSidebar(cx: AsyncContext, open: boolean): void {
     const sidebar = find(layoutTree(), "left-sidebar");
-    const prior = shared("left-sidebar.settingsPrior") as Flag | null | undefined;
+    const prior = settingsPriorState.get();
     const controller = this.visibilityControllers.sidebar;
-    const wide =
-      (shared("left-sidebar.openPx") as number | undefined) ||
-      controller.openPx ||
-      controller.defaultOpen;
+    const wide = leftSidebarOpenPxState.get() || controller.openPx || controller.defaultOpen;
     const plan = settingsSidebarPlan({
       open,
       prior,
@@ -944,7 +938,7 @@ export default class Tabs {
       if (!controller.busy) this.idleSettingsSidebar(open, prior, sidebar);
       return;
     }
-    if (open && plan.flag !== prior) setShared("left-sidebar.settingsPrior", plan.flag);
+    if (open && plan.flag !== prior) settingsPriorState.set(plan.flag);
     const collapsed = isCollapsed(sidebar);
     if (!open || collapsed) this.showSettingsNav(!open);
     if (plan.resize == null) {
@@ -961,7 +955,7 @@ export default class Tabs {
   ): void {
     if (open && prior && !sidebar?.hidden) this.showSettingsNav(false);
     this.selectRequestedSettingsPage();
-    if (shared("left-sidebar.settingsAnchor")) setShared("left-sidebar.settingsAnchor", null);
+    if (settingsAnchorState.get()) settingsAnchorState.set(null);
   }
 
   moveSettingsSidebar(
@@ -977,7 +971,7 @@ export default class Tabs {
   ): void {
     const restore = (open ? plan.flag?.px : prior?.px) ?? wide;
     this.visibilityControllers.sidebar.openPx = restore;
-    if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
+    if (leftSidebarOpenPxState.get() !== restore) leftSidebarOpenPxState.set(restore);
     const from = settingsFrom(sidebar, restore);
     if (settingsStabilized(resize, sidebar, from)) return this.finishSettings(open);
     const target = resize / restore;
@@ -990,7 +984,7 @@ export default class Tabs {
       this.sidebarVisibilityEnv(),
       { open: restore, target, from: from / restore },
       () => {
-        setShared("left-sidebar.collapsed", target === 0);
+        leftSidebarCollapsedState.set(target === 0);
         this.finishSettings(open);
       },
     );
@@ -1013,7 +1007,7 @@ export default class Tabs {
     const current = visibleSize(sidebar, 0);
     const left = open ? resize : current;
     const width = settingsHoldPx({ full, sidebar: left });
-    if (width != null) setShared("left-sidebar.settingsAnchor", { left, width });
+    if (width != null) settingsAnchorState.set({ left, width });
     const hold =
       props()?.pinSidebarTerminal && !this.nativePinned
         ? settingsHoldPx({ full, sidebar: open ? left : Math.min(current, resize) })
@@ -1130,7 +1124,7 @@ export default class Tabs {
       rightSidebar,
       zoomK,
       w,
-      paneDrag: shared(`${MOD__HEADER_ID}.pane-drag`) as Frame["paneDrag"],
+      paneDrag: paneDragState.get() ?? undefined,
       shown,
       space: space as SpaceInfo,
       geometry,
@@ -1159,9 +1153,7 @@ export default class Tabs {
   ): void {
     this.syncSidebarToggle(cx, sidebar);
     this.syncRightSidebarToggle(cx, rightSidebar, zoomK);
-    const enabled = [
-      ...((shared("workspace.panels") as string[] | undefined) ?? ["files", "changes"]),
-    ];
+    const enabled = [...workspacePanelsState.get()];
     this.syncRightSidebar(space, rightSidebar, body, enabled);
     this.syncWelcomePage(cx);
     if (!this.visibilityControllers.sidebar.busy)

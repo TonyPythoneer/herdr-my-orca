@@ -33,7 +33,6 @@ import {
   PRODUCT_ASSET__SQUARE_PEN_FILES_SVG,
   PRODUCT_ASSET__X_FILES_SVG,
 } from "@/config/definitions/product-assets";
-import { MOD__FILES_ID } from "@/config/definitions/mod-ids";
 import {
   FILES__CONTEXT_MENU_ITEM_ID_PREFIX,
   FILES__MENU_ID,
@@ -43,7 +42,8 @@ import {
 import { FILE_EXPLORER__MENU_TEXT_SIZE_PX } from "@/config/ui-settings/file-explorer-layout";
 import { customizeApps, openInApps, openWithApp } from "@/apis/system/files/open-in-apps";
 import { type Context as UiContext, type MouseMoveEvent, type NativeElement } from "gpui-kit";
-import { props, shared, window } from "herdr";
+import { props, window } from "herdr";
+import { fileOpenInState } from "@/stores/files/file-explorer-state";
 
 type FileContextMenuItem = {
   identity: string;
@@ -161,7 +161,7 @@ function menuItemMouseMove(
   return (e) => {
     if (track) {
       track(e);
-      if (!shared(`${MOD__FILES_ID}.openIn`)) owner.openIn();
+      if (!fileOpenInState.get()) owner.openIn();
     } else owner.closeOpenIn();
   };
 }
@@ -281,7 +281,7 @@ export function renderMenuView(
         chevron: true,
         track: trackRowEdge(owner),
         onActivate: () => {
-          if (!shared(`${MOD__FILES_ID}.openIn`)) owner.openIn();
+          if (!fileOpenInState.get()) owner.openIn();
         },
       })}
       {item("reveal", revealLabel, "external-link", "reveal")}

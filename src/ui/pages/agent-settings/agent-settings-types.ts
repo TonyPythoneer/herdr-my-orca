@@ -1,4 +1,5 @@
-import type { InputState, ScrollHandle, TextareaState } from "gpui-base";
+import type { ScrollHandle } from "gpui-base";
+import type { Model, TextareaModel } from "@/ui/runtime/model";
 import type { Context, NativeElement } from "gpui-kit";
 import type { NpmStatus } from "@/stores/agent/install-status";
 import type { KnownAgent } from "@/stores/agent/inventory";
@@ -45,8 +46,8 @@ export type AgentRows = {
   all: AgentSettingRow[];
 };
 export type AgentEditor = {
-  command: InputState;
-  args: TextareaState;
+  command: Model;
+  args: TextareaModel;
   originalArgs: string[];
   dirty: boolean;
   error: string | null;
@@ -65,10 +66,10 @@ export type ProviderCard = {
   reveal: boolean;
   autoName: string;
   iconWork: Promise<void>;
-  name: InputState;
-  host: InputState;
-  key: InputState;
-  link: InputState;
+  name: Model;
+  host: Model;
+  key: Model;
+  link: Model;
   fetched: { link?: string; path: string };
 };
 export type ConfirmUninstallRequest = {
@@ -157,8 +158,8 @@ export type AgentSettingsState = {
   litellmHasApiKey: boolean;
   litellmReplaceKey: boolean;
   litellmRemoteDirty: boolean;
-  litellmHost: InputState;
-  litellmApiKey: InputState;
+  litellmHost: Model;
+  litellmApiKey: Model;
   litellmLoadingHost: boolean;
   cards: Map<string, ProviderCard>;
   selectedProviderId: string | null;

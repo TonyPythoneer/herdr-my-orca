@@ -22,7 +22,7 @@ import {
   RESOURCE_MANAGER__RESTART_DAEMON_ITEM_ID,
 } from "@/config/definitions/ui-ids/resource-manager-ids";
 import { readTheme } from "@/ui/runtime/theme-color";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 
 export type ResourceManagerAction = "restart-daemon" | "kill-all" | "kill-non-agents";
 
@@ -210,18 +210,18 @@ export function ResourceManagerActionConfirmDialog({
       <div font_semibold>{title}</div>
       <div text_color={t.muted}>{body}</div>
       <h_flex justify_end gap={8}>
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CANCEL_END_BUTTON_ID}
           label="Cancel"
-          t={{ foreground: t.foreground }}
-          onActivate={onCancel}
+          onClick={onCancel}
         />
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
           label={confirmLabel}
-          t={{ foreground: destructive ? "#ffffff" : t.foreground }}
-          bg={destructive ? destructiveColor() : t.accent}
-          onActivate={onConfirm}
+          boxBackground={destructive ? destructiveColor() : t.accent}
+          onClick={onConfirm}
         />
       </h_flex>
     </v_flex>

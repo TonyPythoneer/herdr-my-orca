@@ -1,6 +1,6 @@
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
-import { MOD__CONTEXT_MENU_ID, MOD__SIDEBAR_PROJECTS_ID } from "@/config/definitions/mod-ids";
+import { MOD__CONTEXT_MENU_ID } from "@/config/definitions/mod-ids";
 import {
   SIDEBAR_PROJECTS__ACTIVITY_AGE_REFRESH_INTERVAL_MS,
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
@@ -26,8 +26,6 @@ import {
   agents,
   hc,
   notify,
-  shared,
-  setShared,
   watchFolder,
   window,
   layout,
@@ -35,6 +33,20 @@ import {
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
+import { focusModeState, leftSidebarOpenPxState } from "@/stores/workspace/header-state";
+import {
+  EMPTY_PR_CACHE,
+  prActiveState,
+  prCacheState,
+  projectForgetState,
+  projectsAllCollapsedState,
+  projectsCountState,
+  projectsGitScopeState,
+  sidebarProjectsActivityState,
+  sidebarProjectsSectionCollapsedState,
+  spaceColorsState,
+  spacesUnreadState,
+} from "@/stores/workspace/sidebar-projects-state";
 import { openOverlay, nextCommand } from "@/apis/native/herdr/core-routing";
 import { tint } from "@/models/project";
 import { ensureAvatar, avatarFile } from "@/services/workspace/project-avatar";
@@ -86,11 +98,7 @@ import {
   agentListOwner,
   leftSidebarAgentList,
 } from "@/ui/regions/left-sidebar/agent-list-host";
-import {
-  SIDEBAR_PROJECTS_ACTIVITY_KEY,
-  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
-  readSavedProjectFolders,
-} from "@/stores/workspace/options";
+import { readSavedProjectFolders } from "@/stores/workspace/options";
 import {
   initializeSharedProjectCatalog,
   projectRuntimeSnapshot,
@@ -98,7 +106,6 @@ import {
   sameProjectFolder,
   type ProjectRuntimeSnapshot,
 } from "@/stores/workspace/project-catalog";
-import { PROJECTS__GIT_SCOPE_KEY } from "@/config/system-settings/projects-policy";
 import { stored, workspaceOptions } from "@/stores/workspace/persistence";
 import {
   loadReviewCache,
@@ -195,7 +202,7 @@ function sidebarFrame(inner: Element): NativeElement {
     }
     return null;
   };
-  const open = shared("left-sidebar.openPx") as number;
+  const open = leftSidebarOpenPxState.get();
   const px = find(layout() as SidebarLayoutNode | null, "left-sidebar")?.size?.px as
     | number
     | undefined;
@@ -456,7 +463,7 @@ export default class Spaces implements SidebarCardOwner {
 
   refreshRetained(): void {
     const focused = focusedStopId(this);
-    const keyboardMode = (this.retainedKeyboardMode = Boolean(shared("t3-focus")));
+    const keyboardMode = (this.retainedKeyboardMode = Boolean(focusModeState.get()));
     for (const data of this.retainedPending.values())
       data.signature = this.rowSignature(data, focused, keyboardMode);
     this.retainedSynced = null;
@@ -465,7 +472,7 @@ export default class Spaces implements SidebarCardOwner {
   rowSignature(
     data: RetainedData,
     focused = focusedStopId(this),
-    keyboardMode = Boolean(shared("t3-focus")),
+    keyboardMode = Boolean(focusModeState.get()),
   ): string {
     return JSON.stringify([
       ...this.rowSignatureBase(data),
@@ -548,7 +555,7 @@ export default class Spaces implements SidebarCardOwner {
   ): Array<NativeElement | Entity> {
     const key = r.w.id;
     const data: RetainedData = { r, t, ps, mine, groupBy, sortBy, signature: "" };
-    const keyboardMode = this.retainedKeyboardMode ?? Boolean(shared("t3-focus"));
+    const keyboardMode = this.retainedKeyboardMode ?? Boolean(focusModeState.get());
     const signature = (data.signature = this.rowSignature(data, this.retainedFocus, keyboardMode));
     this.retainedPending.set(key, data);
     const held = this.retainedRows.get(key);
@@ -921,8 +928,8 @@ export default class Spaces implements SidebarCardOwner {
   }
 
   reviewCache(): ReviewCache {
-    const sh = shared("pr.cache.v2");
-    if (sh && typeof sh === "object" && sh !== this.lastSharedPrCache) {
+    const sh = prCacheState.get();
+    if (sh !== EMPTY_PR_CACHE && sh !== this.lastSharedPrCache) {
       this.lastSharedPrCache = sh;
       this.prCache = { ...sh };
     }
@@ -1032,7 +1039,7 @@ export default class Spaces implements SidebarCardOwner {
     const signature = JSON.stringify(keys);
     if (signature !== this.activeReviewSignature) {
       this.activeReviewSignature = signature;
-      setShared("pr.active.v1", keys);
+      prActiveState.set(keys);
     }
 
     for (const r of out) {
@@ -1054,9 +1061,9 @@ export default class Spaces implements SidebarCardOwner {
 
   toggleUnread(id: string | undefined, cx: Context): void {
     this.unread.has(id) ? this.unread.delete(id) : this.unread.add(id);
-    const updated = [...this.unread];
+    const updated = [...this.unread].filter((entry): entry is string => typeof entry === "string");
     localStorage.setItem("spaces.unread.v1", JSON.stringify(updated));
-    setShared("spaces.unread.v1", updated);
+    spacesUnreadState.set(updated);
     this.notify(cx);
   }
 
@@ -1068,9 +1075,9 @@ export default class Spaces implements SidebarCardOwner {
   }
 
   forgetProject(cx: Context): void {
-    const ask = shared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`);
-    setShared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`, null);
-    const repo = (ask as { repo?: string } | null)?.repo;
+    const ask = projectForgetState.get();
+    projectForgetState.set(null);
+    const repo = ask?.repo;
     if (!repo) return;
     const live = this.projectRuntime().spaces.map((s) => where(s));
     const candidates = Object.keys(this.git).filter((key) => this.git[key]?.repo === repo);
@@ -1275,11 +1282,11 @@ export default class Spaces implements SidebarCardOwner {
   publishProjectState(cx: Context, savedCount: number): void {
     const keys = this.projectKeys(cx);
     const allCollapsed = keys.length > 0 && keys.every((k) => this.foldedRepos.has(k));
-    if (allCollapsed !== Boolean(shared("projects.allCollapsed")))
-      setShared("projects.allCollapsed", allCollapsed);
+    if (allCollapsed !== projectsAllCollapsedState.get())
+      projectsAllCollapsedState.set(allCollapsed);
 
     const count = keys.length + savedCount;
-    if (count !== shared("projects.count")) setShared("projects.count", count);
+    if (count !== projectsCountState.get()) projectsCountState.set(count);
   }
 
   publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
@@ -1301,8 +1308,7 @@ export default class Spaces implements SidebarCardOwner {
       ),
     );
     const json = JSON.stringify(scope);
-    if (json !== (shared(PROJECTS__GIT_SCOPE_KEY) ?? "{}"))
-      setShared(PROJECTS__GIT_SCOPE_KEY, json);
+    if (json !== projectsGitScopeState.get()) projectsGitScopeState.set(json);
   }
 
   render(cx: Context): Element {
@@ -1323,21 +1329,18 @@ export default class Spaces implements SidebarCardOwner {
     const runtime = this.projectRuntime();
     const sp = runtime.spaces;
 
-    const shUnread = shared("spaces.unread.v1");
-    if (Array.isArray(shUnread)) {
-      this.unread = new Set(shUnread);
-    }
+    this.unread = new Set(spacesUnreadState.get());
 
     const rows = this.ordered();
     this.retainedPending = new Map();
     this.retainedFocus = focusedStopId(this);
-    this.retainedKeyboardMode = Boolean(shared("t3-focus"));
+    this.retainedKeyboardMode = Boolean(focusModeState.get());
 
     const colors = Object.fromEntries(
       sp.filter((p) => p.name !== "~").map((p) => [p.id, tint(p.name, false)]),
     );
-    if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {}))
-      setShared("space.colors", colors);
+    if (JSON.stringify(colors) !== JSON.stringify(spaceColorsState.get()))
+      spaceColorsState.set(colors);
     const savedRows = this.savedProjectRows(rows, t);
     this.publishProjectState(cx, savedRows.length);
     this.publishProjectGitScope(runtime);
@@ -1345,9 +1348,9 @@ export default class Spaces implements SidebarCardOwner {
     for (const g of Object.values(this.trackedGitState(runtime)))
       if (g?.owner) ensureAvatar(g.owner, cx);
 
-    if (shared(SIDEBAR_PROJECTS_ACTIVITY_KEY))
+    if (sidebarProjectsActivityState.get())
       return focusRoot(this, activityList(this, t, rows, runtime));
-    if (shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY)) return <v_flex size_full bg={t.surface} />;
+    if (sidebarProjectsSectionCollapsedState.get()) return <v_flex size_full bg={t.surface} />;
     return focusRoot(this, workspaceList(this, t, cx, rows, savedRows));
   }
 

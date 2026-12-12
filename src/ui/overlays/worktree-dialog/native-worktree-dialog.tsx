@@ -14,7 +14,9 @@ import {
   type FocusHandle,
   type NativeElement,
 } from "gpui-kit";
-import { InputState, Scrollbar } from "gpui-base";
+import { Scrollbar } from "gpui-base";
+import { defineForm, type Form } from "@/ui/runtime/form";
+import { OInput } from "@/ui/components/input";
 import { props, closeOverlay, spaces, panes, agents, home } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
@@ -52,7 +54,6 @@ import {
   WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX,
   WORKTREE_DIALOG__DISABLED_ROW_OPACITY,
   WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX,
-  WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX,
   WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX,
   WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX,
   WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX,
@@ -162,17 +163,46 @@ export default class Worktree {
   userHome!: string | null;
   opening!: boolean;
   switching!: boolean;
-  text!: string;
+  form!: Form<{ text: string }>;
+  pendingText: string | undefined;
+  pendingBusy = false;
+  pendingError = "";
   list?: WorktreeCheckout[];
   branches?: BranchRow[];
   current!: string | null;
   blocker!: string;
   selected!: string | null;
-  input!: InputState;
   inputFocused!: boolean;
   handle!: FocusHandle;
-  busy!: boolean;
-  error!: string;
+
+  get text(): string {
+    return this.form ? this.form.state().text : (this.pendingText ?? "");
+  }
+
+  set text(value: string) {
+    if (this.form) this.form.set("text", value);
+    else this.pendingText = value;
+  }
+
+  get busy(): boolean {
+    return this.form ? this.form.submitting() : this.pendingBusy;
+  }
+
+  set busy(value: boolean) {
+    if (this.form) this.form.setSubmitting(value);
+    else this.pendingBusy = value;
+  }
+
+  get error(): string {
+    if (!this.form) return this.pendingError;
+    return this.form.error("$form") || this.form.errors("text")[0] || "";
+  }
+
+  set error(value: string) {
+    if (this.form) this.form.setError("$form", value);
+    else this.pendingError = value;
+  }
+
   repo?: WorktreeRepo | null;
   removal?: WorktreeRemoval | string;
   folder!: string;
@@ -184,40 +214,47 @@ export default class Worktree {
     this.opening = dialogProps()?.action === ACTION.open;
 
     this.switching = dialogProps()?.action === ACTION.switch;
-    this.text = dialogProps()?.branch ?? "";
+    const initialText = dialogProps()?.branch ?? "";
     this.list = undefined;
     this.branches = undefined;
     this.current = null;
     this.blocker = "";
     this.selected = null;
-    this.input = InputState.new({
-      value: this.text,
-      placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name",
-    });
-    this.input.on("change", (_e, eventCx) => {
-      this.text = this.input.value();
-      this.error = "";
-      this.selected = null;
-      eventCx.notify();
-    });
-    this.input.on("submit", (_e, eventCx) => this.go(eventCx));
     this.inputFocused = true;
-    this.input.on("focus", (_e, eventCx) => {
-      this.inputFocused = true;
-      eventCx.notify();
-    });
-    this.input.on("blur", (_e, eventCx) => {
-      this.inputFocused = false;
-      eventCx.notify();
+    this.form = this.buildForm(initialText);
+    this.form.model("text", {
+      placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name",
+      onUpdateValue: () => {
+        this.selected = null;
+      },
+      onFocus: () => {
+        this.inputFocused = true;
+      },
+      onBlur: () => {
+        this.inputFocused = false;
+      },
     });
     this.handle = cx.focus_handle();
     this.handle.focus();
-    if (dialogProps()?.action !== ACTION.remove) this.input.focus();
-    this.busy = false;
-    this.error = "";
+    if (dialogProps()?.action !== ACTION.remove) this.form.model("text").focus();
     this.repo = undefined;
     this.removal = undefined;
     cx.spawn((taskCx) => this.load(taskCx));
+  }
+
+  buildForm(initialText: string): Form<{ text: string }> {
+    const form = defineForm({
+      state: { text: initialText },
+      onSubmit: (_state, eventCx) => this.submitWork(eventCx),
+    });
+    this.applyPendingFormState(form);
+    return form;
+  }
+
+  applyPendingFormState(form: Form<{ text: string }>): void {
+    if (this.pendingText !== undefined) form.set("text", this.pendingText);
+    if (this.pendingBusy) form.setSubmitting(true);
+    if (this.pendingError) form.setError("$form", this.pendingError);
   }
 
   async load(cx: Context): Promise<void> {
@@ -230,7 +267,7 @@ export default class Worktree {
       this.handle.focus();
       const p = dialogProps() ?? {};
       if (p.action !== ACTION.remove)
-        cx.timer.after(WORKTREE__INPUT_FOCUS_DELAY_MS, () => this.input.focus());
+        cx.timer.after(WORKTREE__INPUT_FOCUS_DELAY_MS, () => this.form.model("text").focus());
       if (p.branch && p.action !== ACTION.remove) await this.work(cx);
     } catch (error) {
       this.repo = null;
@@ -286,19 +323,22 @@ export default class Worktree {
     cx.spawn((taskCx) => this.work(taskCx));
   }
 
-  async work(cx: Context): Promise<void> {
-    if (this.busy || !this.repo) return;
-    this.busy = true;
-    this.error = "";
-    cx.notify();
+  async submitWork(eventCx: Context): Promise<void> {
+    if (!this.repo) return;
+    this.form.setError("$form", "");
+    eventCx.notify();
     try {
-      this.error = props().action === ACTION.remove ? await this.remove() : await this.create();
+      const message = props().action === ACTION.remove ? await this.remove() : await this.create();
+      if (message) this.form.setError("$form", message);
     } catch (error) {
-      this.error = String(error);
+      this.form.setError("$form", String(error));
     }
-    this.busy = false;
-    if (!this.error) this.close();
-    cx.notify();
+    if (!this.form.error("$form")) this.close();
+    eventCx.notify();
+  }
+
+  async work(cx: Context): Promise<void> {
+    await this.form.submit(cx);
   }
 
   async create(): Promise<string> {
@@ -437,16 +477,15 @@ export default class Worktree {
 
   filterInput(t: WorktreeTheme): NativeElement {
     return (
-      <Input
-        state={this.input}
-        h={WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX}
-        px={WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX}
-        items_center
-        rounded={WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX}
-        border={WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX}
-        border_color={this.inputFocused ? t.accent : t.input}
-        bg={t.background}
-        text_color={t.foreground}
+      <OInput
+        model={this.form?.model("text") as never}
+        boxHeightPx={WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX}
+        boxItemsCenter
+        boxPaddingXPx={WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX}
+        boxRadiusPx={WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX}
+        boxBorderColor={this.inputFocused ? t.accent : t.input}
+        boxBackground={t.background}
+        boxTextColor={t.foreground}
       />
     );
   }

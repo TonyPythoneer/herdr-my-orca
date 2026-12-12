@@ -15,7 +15,9 @@ import {
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-sessions-ids";
 import { Color, Context, NativeElement } from "gpui-kit";
-import { h_flex, InputState } from "gpui-base";
+import { h_flex } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import { type AgentInfo, type Program, type Status } from "herdr";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
 import { readTheme } from "@/ui/runtime/theme-color";
@@ -383,12 +385,11 @@ function loadingLine(
 export default class RightSidebarAgents {
   coordination = new AgentSessionCoordination();
   scope: string = SCOPE.workspace;
-  search!: InputState;
+  search!: Model;
 
   init(_props: unknown, cx: Context): void {
     this.scope = SCOPE.workspace;
-    this.search = InputState.new({ placeholder: "Search sessions" });
-    this.search.on("change", (_e: unknown, changeCx: Context) => changeCx.notify());
+    this.search = defineModel({ placeholder: "Search sessions" });
     this.coordination.start(cx);
   }
 
@@ -571,13 +572,13 @@ export default class RightSidebarAgents {
           flex_none
           text_color={t.muted}
         />
-        <Input
-          state={this.search}
-          flex_1
-          min_w={0}
-          text_size={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX}
-          text_color={t.foreground}
-          bg={TRANSPARENT}
+        <OInput
+          model={this.search}
+          boxFlex1
+          boxMinWidthPx={0}
+          boxTextSizePx={layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX}
+          boxTextColor={t.foreground}
+          boxBackground={TRANSPARENT}
         />
         {q ? (
           <div
@@ -592,7 +593,7 @@ export default class RightSidebarAgents {
             text_color={t.muted}
             hover={(s: ReturnType<typeof h_flex>) => s.text_color(t.foreground).bg(t.hover)}
             on_click={(_e: unknown, clickCx: Context) => {
-              this.search.set_value("");
+              this.search.set("");
               clickCx.notify();
             }}
           >

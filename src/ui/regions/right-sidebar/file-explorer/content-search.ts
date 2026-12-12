@@ -1,5 +1,5 @@
 import { FILES__SEARCH_DEBOUNCE_MS } from "@/config/system-settings/files-policy";
-import { InputState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import type { Context as UiContext, Task } from "gpui-kit";
 import { searchResults, splitGlobs, type SearchResults } from "@/apis/system/files/text-search";
 import { searchWorkspaceText } from "@/apis/system/files/workspace-files";
@@ -11,9 +11,9 @@ type SearchRuntime = {
 };
 
 export class ContentSearch {
-  query!: ReturnType<typeof InputState.new>;
-  include!: ReturnType<typeof InputState.new>;
-  exclude!: ReturnType<typeof InputState.new>;
+  query!: Model;
+  include!: Model;
+  exclude!: Model;
   hits: SearchResults | null = null;
   error: string | null = null;
   searching = false;
@@ -29,20 +29,24 @@ export class ContentSearch {
 
   init(onChange: (cx: UiContext) => void): void {
     this.onChange = onChange;
-    this.query = InputState.new({ placeholder: "Search" });
-    this.include = InputState.new({ placeholder: "e.g. *.ts, src/**" });
-    this.exclude = InputState.new({ placeholder: "e.g. *.min.js, dist/**" });
-    this.query.on("change", (_event, cx) => onChange(cx));
-    this.query.on("focus", (_event, cx) => {
-      this.focused = true;
-      cx.notify();
+    this.query = defineModel({
+      placeholder: "Search",
+      onUpdateValue: (_value, cx) => onChange(cx),
+      onFocus: () => {
+        this.focused = true;
+      },
+      onBlur: () => {
+        this.focused = false;
+      },
     });
-    this.query.on("blur", (_event, cx) => {
-      this.focused = false;
-      cx.notify();
+    this.include = defineModel({
+      placeholder: "e.g. *.ts, src/**",
+      onUpdateValue: (_v, cx) => onChange(cx),
     });
-    this.include.on("change", (_event, cx) => onChange(cx));
-    this.exclude.on("change", (_event, cx) => onChange(cx));
+    this.exclude = defineModel({
+      placeholder: "e.g. *.min.js, dist/**",
+      onUpdateValue: (_v, cx) => onChange(cx),
+    });
   }
 
   resetForWorkspace(): void {
@@ -50,8 +54,8 @@ export class ContentSearch {
     this.caseSensitive = false;
     this.wholeWord = false;
     this.useRegex = false;
-    this.include.set_value("");
-    this.exclude.set_value("");
+    this.include.set("");
+    this.exclude.set("");
     this.filtersOpen = false;
     this.hits = null;
     this.error = null;
@@ -64,7 +68,7 @@ export class ContentSearch {
   }
 
   clear(cx: UiContext): void {
-    this.query.set_value("");
+    this.query.set("");
     this.requestRerun(cx);
     cx.notify();
   }

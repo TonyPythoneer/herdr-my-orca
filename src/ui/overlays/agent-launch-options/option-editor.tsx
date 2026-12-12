@@ -1,15 +1,16 @@
+import { OTextarea } from "@/ui/components/input";
 import { PRODUCT_ASSET__SAVE_SVG } from "@/config/definitions/product-assets";
 import { type Color, type Context, type Element } from "gpui-kit";
-import { TextareaState } from "gpui-base";
+import type { TextareaModel } from "@/ui/runtime/model";
 import { settings } from "herdr";
-import { IconButton, type IconButtonTheme } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/agent-settings-ids";
 import type { AgentSpec } from "@/services/agent/agent-launch";
 import { dangerColor, type ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
 
 export type EditorState = {
-  input: TextareaState;
+  input: TextareaModel;
   dirty: boolean;
   error: { message: string; line: number } | null;
 };
@@ -56,13 +57,13 @@ function optionEditorInput(
       bg={t.raised}
     >
       <div px={8} py={6} font_family={json ? mono : undefined}>
-        <Textarea
-          state={editor.input}
-          w_full
-          font_family={json ? mono : undefined}
-          text_size={json ? 11 : 12}
-          text_color={t.foreground}
-          bg="#00000000"
+        <OTextarea
+          model={editor.input}
+          boxWidthFull
+          boxFontFamily={json ? mono : undefined}
+          boxTextSizePx={json ? 11 : 12}
+          boxTextColor={t.foreground}
+          boxBackground={"#00000000" as never}
         />
       </div>
     </v_flex>
@@ -76,7 +77,8 @@ export function saveOptionEditorButton(
   iconSizePx = 14,
 ): Element {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={`${
         menu.settingsContext
           ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
@@ -84,14 +86,13 @@ export function saveOptionEditorButton(
       }${id}`}
       label="Save"
       icon={<svg path={PRODUCT_ASSET__SAVE_SVG} size={iconSizePx} />}
-      t={t as unknown as IconButtonTheme}
-      size={22}
-      radius={5}
-      color={t.accent_foreground}
-      bg={t.accent}
+      boxSizePx={22}
+      boxRadiusPx={5}
+      boxColor={t.accent_foreground}
+      boxBackground={t.accent}
       tooltip="Save"
-      hover={false}
-      onActivate={(_e, cx) => menu.saveOptionEditor(id, cx)}
+      boxHover={false}
+      onClick={(_e, cx) => menu.saveOptionEditor(id, cx)}
     />
   );
 }

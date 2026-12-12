@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ContentSearch } from "@/apis/system/files/search";
+import { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 
 type ExecResult = { code: number; stdout?: string; stderr?: string };
 type SearchState = ContentSearch & {
-  query: { value: () => string; set_value: (value: string) => void };
-  include: { value: () => string; set_value: (value: string) => void };
-  exclude: { value: () => string; set_value: (value: string) => void };
+  query: { value: () => string; set: (value: string) => void };
+  include: { value: () => string; set: (value: string) => void };
+  exclude: { value: () => string; set: (value: string) => void };
 };
 type Timer = { cancel: () => void; cancelled: boolean };
 type SearchRun = {
@@ -21,7 +21,7 @@ afterEach(() => vi.unstubAllGlobals());
 function searchState(query: string): SearchState {
   const input = (initial: string) => {
     let value = initial;
-    return { value: () => value, set_value: (next: string) => (value = next) };
+    return { value: () => value, set: (next: string) => (value = next) };
   };
   return Object.assign(new ContentSearch(), {
     query: input(query),
@@ -99,7 +99,7 @@ test("a newer query rejects an older in-flight result", async () => {
 
   const oldRun = startSearch(search);
   oldRun.fire();
-  search.query.set_value("current");
+  search.query.set("current");
   const currentRun = startSearch(search);
   currentRun.fire();
 
@@ -133,7 +133,7 @@ test("workspace reset cancels the debounce and invalidates running results", asy
   search.resetForWorkspace();
   assert.equal(pending.timer.cancelled, true);
 
-  search.query.set_value("next workspace");
+  search.query.set("next workspace");
   const running = startSearch(search);
   running.fire();
   search.resetForWorkspace();

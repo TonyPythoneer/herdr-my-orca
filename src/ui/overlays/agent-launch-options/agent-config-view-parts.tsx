@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__BOT_SVG,
@@ -71,13 +72,13 @@ import {
   type HoverCardIds,
 } from "@/ui/overlays/agent-launch-options/hover-card-popup";
 import { providerIcon } from "@/ui/overlays/agent-launch-options/provider-list";
+import { renderMenuItem } from "@/ui/components/dropdown-menu";
 import {
-  SelectionListItem,
-  SelectionScrollArea,
-  SelectTrigger,
-  SelectList,
-  type SelectTriggerOptions,
-} from "@/ui/components/select";
+  OSelectMenuList,
+  OSelectMenuTrigger,
+  selectionScrollArea,
+  type SelectMenuTriggerProps,
+} from "@/ui/components/select-menu";
 import { LIST_ITEM } from "@/ui/components/list-viewport";
 import { selectionMark } from "@/ui/components/selection-ui";
 import { dangerColor, type ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
@@ -151,24 +152,31 @@ export const agentConfigViewParts = {
             this.settingsContext
               ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID
               : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID,
-            option.groups.map((g) => (
-              <SelectionListItem
-                id={`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`}
-                t={t}
-                horizontalMargin={4}
-                on_click={(_e, cx) => {
-                  this.modelGroup = g.id;
-                  this.groupOpen = false;
-                  this.persistModelGroupSelection();
-                  cx.notify();
-                }}
-              >
-                <div flex_1 text_size={12} text_color={t.foreground}>
-                  {g.label}
-                </div>
-                {this.modelGroup === g.id && <div text_color={t.accent}>✓</div>}
-              </SelectionListItem>
-            )),
+            option.groups.map(
+              (g) =>
+                renderMenuItem(
+                  {
+                    id: `${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`,
+                    label: g.label,
+                    onSelect: (_e, cx) => {
+                      this.modelGroup = g.id;
+                      this.groupOpen = false;
+                      this.persistModelGroupSelection();
+                      cx.notify();
+                    },
+                    children: (
+                      <>
+                        <div flex_1 text_size={12} text_color={t.foreground}>
+                          {g.label}
+                        </div>
+                        {this.modelGroup === g.id && <div text_color={t.accent}>✓</div>}
+                      </>
+                    ),
+                  },
+                  0,
+                  { boxMarginXPx: 4 },
+                ) as Element,
+            ),
           )}
         </v_flex>
       ) : null,
@@ -270,6 +278,48 @@ export const agentConfigViewParts = {
     );
   },
 
+  modelSourceOptionRow(
+    option: { id: string; label: string; icon: Element },
+    t: ThemeTokens,
+    enabled: boolean,
+  ): Element {
+    const prefix = this.settingsContext
+      ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX
+      : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX;
+    return this.tip(
+      hoverCardIds("source", option.id, this.settingsContext !== undefined),
+      `${prefix}${option.id}`,
+      option.label,
+      renderMenuItem(
+        {
+          id: `${prefix}${option.id}`,
+          label: option.label,
+          accessibilityName: option.label,
+          onSelect: enabled ? (_e, cx) => this.setProvider(option.id, cx) : undefined,
+          disabled: !enabled,
+          children: (
+            <>
+              {option.icon}
+              <div flex_1 />
+              {selectionMark(this.providerId === option.id, t)}
+            </>
+          ),
+        },
+        0,
+        {
+          boxMarginXPx: 0,
+          boxWidthFull: true,
+          boxPaddingLeftPx: 8,
+          boxPaddingRightPx: 2,
+          boxGapPx: 4,
+          boxJustifyStart: true,
+          boxOpacity: enabled ? undefined : 0.5,
+        },
+      ) as Element,
+      true,
+    );
+  },
+
   modelSourceSelectionList(t: ThemeTokens, enabled: boolean): Element {
     const rows = [
       {
@@ -293,31 +343,7 @@ export const agentConfigViewParts = {
           this.settingsContext
             ? AGENT_SETTINGS__MODEL_SOURCE_LIST_ID
             : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID,
-          rows.map((option) =>
-            this.tip(
-              hoverCardIds("source", option.id, this.settingsContext !== undefined),
-              `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`,
-              option.label,
-              <SelectionListItem
-                id={`${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`}
-                t={t}
-                horizontalMargin={0}
-                wFull
-                pl={8}
-                pr={2}
-                gap={4}
-                justifyStart
-                accessibilityLabel={option.label}
-                opacity={enabled ? undefined : 0.5}
-                on_click={enabled ? (_e, cx) => this.setProvider(option.id, cx) : undefined}
-              >
-                {option.icon}
-                <div flex_1 />
-                {selectionMark(this.providerId === option.id, t)}
-              </SelectionListItem>,
-              true,
-            ),
-          ),
+          rows.map((option) => this.modelSourceOptionRow(option, t, enabled)),
           true,
         )}
       </v_flex>
@@ -364,35 +390,45 @@ export const agentConfigViewParts = {
   effortList(t: ThemeTokens): Element {
     return this.scrollArea(
       this.settingsContext ? AGENT_SETTINGS__EFFORT_LIST_ID : AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID,
-      (this.current()?.efforts ?? []).map((e) => (
-        <SelectionListItem
-          id={`${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`}
-          t={t}
-          on_click={(_e, cx) => {
-            this.effort = e;
-            this.open = null;
-            this.persistModelSelectionAndVisibility();
-            cx.notify();
-          }}
-        >
-          <div flex_1>{EFFORT_LABEL[e] ?? e}</div>
-          {selectionMark(this.effort === e, t)}
-        </SelectionListItem>
-      )),
+      (this.current()?.efforts ?? []).map(
+        (e) =>
+          renderMenuItem(
+            {
+              id: `${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`,
+              label: EFFORT_LABEL[e] ?? e,
+              onSelect: (_e, cx) => {
+                this.effort = e;
+                this.open = null;
+                this.persistModelSelectionAndVisibility();
+                cx.notify();
+              },
+              children: (
+                <>
+                  <div flex_1>{EFFORT_LABEL[e] ?? e}</div>
+                  {selectionMark(this.effort === e, t)}
+                </>
+              ),
+            },
+            0,
+            {},
+          ) as Element,
+      ),
       true,
     );
   },
 
   selectionListItem(id: string, t: ThemeTokens, horizontalMargin?: number): Element {
-    return <SelectionListItem id={id} t={t} horizontalMargin={horizontalMargin} />;
+    return renderMenuItem({ id, label: "", children: undefined }, 0, {
+      boxMarginXPx: horizontalMargin,
+    }) as Element;
   },
 
   scrollArea(id: string, rows: Element[], fixedHeight = false): Element {
-    return <SelectionScrollArea id={id} rows={rows} fixedHeight={fixedHeight} />;
+    return selectionScrollArea(id, rows, fixedHeight);
   },
 
-  selectTrigger(options: SelectTriggerOptions): Element {
-    return <SelectTrigger {...options} />;
+  selectTrigger(options: SelectMenuTriggerProps): Element {
+    return OSelectMenuTrigger(options);
   },
 
   selectTriggerId(id: string): string {
@@ -415,7 +451,7 @@ export const agentConfigViewParts = {
     onPick: (name: string, cx: Context) => void,
     t: ThemeTokens,
   ): Element {
-    return <SelectList listId={listId} options={options} current={current} onPick={onPick} t={t} />;
+    return OSelectMenuList({ listId, options, current: current as string, onPick });
   },
 
   renderOptionField(id: string, t: ThemeTokens): Element | null {
@@ -427,7 +463,6 @@ export const agentConfigViewParts = {
         value: this.current()?.label ?? "…",
         open: this.open === "model",
         onToggle: (cx) => this.toggleOptionSelect("model", cx),
-        t,
       });
     }
     if (option.type === "effort") {
@@ -438,14 +473,13 @@ export const agentConfigViewParts = {
         value: EFFORT_LABEL[this.effort as string] ?? this.effort ?? "…",
         open: this.open === "effort",
         onToggle: (cx) => this.toggleOptionSelect("effort", cx),
-        t,
       });
     }
     if (option.type === "toggle") return this.booleanOptionToggle(id, option, t);
-    return this.optionSelectTrigger(id, option, t);
+    return this.optionMenuTrigger(id, option, t);
   },
 
-  optionSelectTrigger(id: string, option: OptionSpec, t: ThemeTokens): Element {
+  optionMenuTrigger(id: string, option: OptionSpec, t: ThemeTokens): Element {
     const styles = option.source === "claudeOutputStyles";
     return this.selectTrigger({
       id: this.selectTriggerId(id),
@@ -456,7 +490,6 @@ export const agentConfigViewParts = {
         if (styles && this.naming) return;
         this.toggleOptionSelect(id, cx);
       },
-      t,
       valueEl: styles && this.naming ? this.outputStyleNameInput() : null,
       borderColor: styles && this.nameError ? dangerColor() : null,
     });
@@ -474,7 +507,7 @@ export const agentConfigViewParts = {
           }
         }}
       >
-        <Input state={this.styleInput} />
+        <OInput model={this.styleInput} />
       </div>
     );
   },
@@ -577,31 +610,34 @@ export const agentConfigViewParts = {
           `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX}${id}`,
           option.items!.map((item) => {
             const checked = on.has(item.id);
-            return (
-              <SelectionListItem
-                id={`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`}
-                t={t}
-                horizontalMargin={0}
-                flex_none
-                on_click={(_e, cx) => this.toggleCheckboxOption(id, item.id, cx)}
-              >
-                <div
-                  size={14}
-                  flex_none
-                  flex
-                  items_center
-                  justify_center
-                  rounded={3}
-                  border_1
-                  border_color={checked ? t.accent : t.muted}
-                  text_size={10}
-                  text_color={t.accent}
-                >
-                  {checked ? "✓" : ""}
-                </div>
-                {item.label ?? item.id}
-              </SelectionListItem>
-            );
+            return renderMenuItem(
+              {
+                id: `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`,
+                label: item.label ?? item.id,
+                onSelect: (_e, cx) => this.toggleCheckboxOption(id, item.id, cx),
+                children: (
+                  <>
+                    <div
+                      size={14}
+                      flex_none
+                      flex
+                      items_center
+                      justify_center
+                      rounded={3}
+                      border_1
+                      border_color={checked ? t.accent : t.muted}
+                      text_size={10}
+                      text_color={t.accent}
+                    >
+                      {checked ? "✓" : ""}
+                    </div>
+                    {item.label ?? item.id}
+                  </>
+                ),
+              },
+              0,
+              { boxMarginXPx: 0, boxFlexNone: true },
+            ) as Element;
           }),
         )}
       </v_flex>

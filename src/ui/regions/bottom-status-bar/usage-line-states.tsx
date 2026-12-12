@@ -1,6 +1,6 @@
 import { NativeElement, type Color } from "gpui-kit";
-import { appHome, setShared, shared } from "herdr";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
+import { appHome } from "herdr";
+import { usageEmptyDismissedState } from "@/stores/usage/bottom-status-bar-state";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
@@ -55,13 +55,12 @@ const STALE_LABEL_SLACK_PX = 8;
 const USAGE_EMPTY_HIDE_ID = "usage-empty-hide";
 const USAGE_EMPTY_CONNECT_ID = "usage-empty-connect";
 const USAGE_EMPTY_CARD_ID = "usage-empty-card";
-const USAGE_EMPTY_DISMISSED_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.usage-empty-dismissed`;
 const USAGE_EMPTY_SETTINGS_PATH = `${appHome()}/bottom-status-bar.json`;
 let emptyStateDismissed = false;
 
 void readSettingsText(USAGE_EMPTY_SETTINGS_PATH, null).then((text) => {
   emptyStateDismissed = usageEmptyDismissedFrom(text);
-  if (emptyStateDismissed) setShared(USAGE_EMPTY_DISMISSED_KEY, true);
+  if (emptyStateDismissed) usageEmptyDismissedState.set(true);
 });
 
 export function usageEmptyDismissedFrom(text: string | null | undefined): boolean {
@@ -235,7 +234,7 @@ function usageEmptyHideButton(): NativeElement {
             ).then((saved) => {
               if (!saved) return;
               emptyStateDismissed = true;
-              setShared(USAGE_EMPTY_DISMISSED_KEY, true);
+              usageEmptyDismissedState.set(true);
             });
           })
           .catch(() => {});
@@ -319,7 +318,7 @@ function usageEmptyTrigger(
 }
 
 export function usageEmptyStateCard(): NativeElement {
-  if (emptyStateDismissed || shared(USAGE_EMPTY_DISMISSED_KEY) === true) return <div />;
+  if (emptyStateDismissed || usageEmptyDismissedState.get() === true) return <div />;
   const t = readTheme();
   return (
     <HoverCard

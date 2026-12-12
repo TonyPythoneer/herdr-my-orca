@@ -47,7 +47,7 @@ import {
 } from "@/ui/regions/left-sidebar/agent-list";
 import * as SidebarUI from "@/config/ui-settings/agent-settings/sidebar";
 import { hoverHighlight } from "@/ui/components/selection-ui";
-import { ToggleSwitch } from "@/ui/components/switch/toggle-switch";
+import { OSwitch } from "@/ui/components/switch";
 import { TOGGLE_SWITCH__WIDTH_PX } from "@/config/ui-settings/primitives/toggle-switch-geometry";
 import {
   applyAgentListOrder,
@@ -548,19 +548,20 @@ function AgentAvailabilitySwitch(
   t: AgentListTheme,
   checked: boolean,
 ): NativeElement {
-  return ToggleSwitch({
-    id: `${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`,
-    label: "Enable " + row.name,
-    ...{
-      t,
-      checked,
-      onHoverChange: (hovered, cx) => controlHover(owner, row.key, hovered, cx),
-      onActivate: (_e, cx) => {
+  return (
+    <OSwitch
+      size="sm"
+      id={`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`}
+      label={"Enable " + row.name}
+      checked={checked}
+      onHoverChange={(hovered, cx) => controlHover(owner, row.key, hovered, cx)}
+      onUpdateChecked={() => undefined}
+      onClick={(_e, cx) => {
         cx.stop_propagation();
         owner.toggleEnabled(row, cx);
-      },
-    },
-  })
+      }}
+    />
+  )
     .absolute()
     .left(LOGO_BUTTON_RIGHT - TOGGLE_SWITCH__WIDTH_PX)
     .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX);

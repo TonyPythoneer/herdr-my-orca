@@ -23,7 +23,8 @@ import {
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import { appHome } from "herdr";
 import { keyHint, linkInfo, presetFor } from "@/apis/agents/codex-provider";
 import { backButton, type PartsTheme } from "@/ui/pages/agent-settings/parts";
@@ -412,7 +413,7 @@ type InputFieldExtras = { before?: unknown; after?: unknown; inputHeightPx?: num
 function inputField(
   id: string,
   label: string,
-  state: unknown,
+  state: Model,
   { before, after, inputHeightPx = 32 }: InputFieldExtras = {},
   t: PartsTheme,
 ): NativeElement {
@@ -432,13 +433,13 @@ function inputField(
       bg={t.background}
     >
       {before !== undefined ? (before as NativeElement) : null}
-      <Input
-        state={state as InputState}
-        flex_1
-        min_w={0}
-        text_size={12}
-        text_color={t.foreground}
-        bg={"#00000000" as Color}
+      <OInput
+        model={state}
+        boxFlex1
+        boxMinWidthPx={0}
+        boxTextSizePx={12}
+        boxTextColor={t.foreground}
+        boxBackground={"#00000000" as never}
       />
       {after !== undefined ? (after as NativeElement) : null}
     </h_flex>,
@@ -518,7 +519,7 @@ function toggleApiKeyVisibilityButton(
       tooltip={label}
       on_click={(_e: unknown, cx: ContextLike) => {
         card.reveal = !card.reveal;
-        card.key?.set_masked(!card.reveal);
+        card.key?.state.set_masked(!card.reveal);
         cx.notify();
       }}
     >
@@ -557,8 +558,8 @@ function presetOffer(
         cursor_pointer
         hover={(s) => s.bg(t.hover)}
         on_click={(_e: unknown, cx: ContextLike) => {
-          if (card.name?.value().trim() === "") card.name?.set_value(preset.name);
-          if (card.link?.value().trim() === "") card.link?.set_value(preset.link);
+          if (card.name?.value().trim() === "") card.name?.set(preset.name);
+          if (card.link?.value().trim() === "") card.link?.set(preset.link);
           owner.linkChanged(card, cx);
         }}
       >

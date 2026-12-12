@@ -18,7 +18,7 @@ import {
   AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID,
   AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
 } from "@/config/definitions/ui-ids/agent-settings-ids";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import { launchCommandPreview } from "@/ui/overlays/agent-launch-options/command-preview";
 import { themeTokens, type ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
 import { sectionsOf } from "@/services/agent/agent-launch";
@@ -76,7 +76,8 @@ export const agentConfigShellParts = {
         <div flex_1 />
         {Boolean(this.models && this.spec.ui?.reset) && this.resetDefaultsButton(t)}
         {this.showSettingsShortcut() && (
-          <IconButton
+          <OButton
+            shape="icon"
             id={
               this.settingsContext
                 ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
@@ -84,18 +85,11 @@ export const agentConfigShellParts = {
             }
             label={"Open " + this.spec.label + " settings"}
             icon={<svg path={PRODUCT_ASSET__BOT_SVG} size={19} />}
-            t={{
-              muted: t.muted,
-              foreground: t.foreground,
-              background: t.background,
-              hover: t.hover,
-              dim: t.dim,
-            }}
-            size={26}
-            radius={null}
-            hoverBg={null}
+            boxSizePx={26}
+            boxRadiusPx={null}
+            boxHoverBackground={null}
             tooltip="Open agent settings on this computer"
-            onActivate={(_e, cx) => {
+            onClick={(_e, cx) => {
               cx.stop_propagation();
               this.openAgentSettings();
             }}

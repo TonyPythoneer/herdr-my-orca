@@ -1,3 +1,4 @@
+import type { Style } from "@/ui/runtime/style-properties";
 import type { EditorState, InputState, ItemRange, TextViewSelection, TextareaState } from "gpui-base";
 import type { AbsoluteLength, ActionEvent, Anchor, Axis, ClickEvent, Color, Context, DefiniteLength, Element, Entity, FocusHandle, KeyEvent, Length, ModifiersChangedEvent, MouseButton, MouseButtonEvent, MouseMoveEvent, NativeElement, PinchEvent, Role, ScrollWheelEvent } from "gpui-kit";
 
@@ -3324,6 +3325,7 @@ export interface NativeElementProps {
   w_px?: boolean;
   whitespace_normal?: boolean;
   whitespace_nowrap?: boolean;
+  style?: Style;
 }
 
 export interface TextViewElementProps extends NativeElementProps {

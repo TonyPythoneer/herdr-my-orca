@@ -31,10 +31,10 @@ import {
 } from "@/config/definitions/ui-ids/float-workspace-ids";
 import { type ClickEvent, type Color, type Context, type NativeElement, type Task } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
+import { agents, keys, spaces, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
-import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
+import { OButton, type OButtonProps } from "@/ui/components/button";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { layoutTree, find } from "@/ui/regions/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
@@ -112,10 +112,13 @@ function trackedAgents(): AgentInfo[] {
 }
 const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = `${MOD__HEADER_ID}.new-tab`;
-const SHARED_OPEN = `${MOD}.open`;
-const SHARED_ATTENTION = `${MOD}.attention`;
-const SHARED_HIDDEN = `${MOD}.hidden`;
-const LOCATION_CHANGED_KEY = `${MOD}.trigger-location-changed`;
+import {
+  floatingWorkspaceAttentionState,
+  floatingWorkspaceHiddenState,
+  floatingWorkspaceLayoutState,
+  floatingWorkspaceLocationChangedState,
+  floatingWorkspaceOpenState,
+} from "@/stores/workspace/floating-workspace-state";
 const NEW_TAB_MENU_MOD = MOD__NEW_TAB_MENU_ID;
 const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
 const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG;
@@ -153,7 +156,7 @@ type FloatTheme = {
   dim: Color;
 };
 
-type IconButtonOptions = Omit<IconButtonProps, "id" | "label" | "icon">;
+type HeaderButtonOptions = Omit<OButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
 type ClickHandler = (event: ClickEvent, cx: Context) => void;
 type Hide = (cx: Context) => void;
 type ViewportSize = { width: number; height: number };
@@ -179,7 +182,7 @@ function floatTheme(raw: ThemeColors): FloatTheme {
 }
 
 function panelSize({ width, height }: ViewportSize): ViewportSize {
-  const saved = shared(`${MOD}.layout`);
+  const saved = floatingWorkspaceLayoutState.get();
   const preferredWidth =
     typeof saved === "object" &&
     saved !== null &&
@@ -442,14 +445,13 @@ function emptyState(
   );
 }
 
-function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
+function headerButton(t: FloatTheme): Omit<HeaderButtonOptions, "onClick"> {
   return {
-    t,
-    size: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
-    radius: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
-    border: t.border,
-    bg: t.raised,
-    color: t.foreground,
+    boxSizePx: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+    boxRadiusPx: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
+    boxBorderColor: t.border,
+    boxBackground: t.raised,
+    boxColor: t.foreground,
   };
 }
 
@@ -483,12 +485,13 @@ function header(
           Live agent sessions
         </div>
       </v_flex>
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__START_AGENT_BUTTON_ID}
         label="Start an agent"
         icon={<svg path={PLUS_ICON} size={iconSizePx} flex_none />}
         {...headerButton(t)}
-        onActivate={() =>
+        onClick={() =>
           openOverlay({
             mod: NEW_TAB_MENU_MOD,
             kind: "window",
@@ -497,13 +500,14 @@ function header(
           })
         }
       />
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__HIDE_BUTTON_ID}
         label="Hide floating workspace"
         icon="×"
         {...headerButton(t)}
-        textSize={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
-        onActivate={(_e, cx) => hide(cx)}
+        boxFontSizePx={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
+        onClick={(_e, cx) => hide(cx)}
       />
     </h_flex>
   );
@@ -553,7 +557,7 @@ export default class FloatingWorkspace {
         const cmd = await nextCommand();
         if (this.closed) return;
         if (cmd === COMMAND_TOGGLE) {
-          setShared(SHARED_HIDDEN, false);
+          floatingWorkspaceHiddenState.set(false);
           this.setOpen(!this.open, taskCx);
         }
         taskCx.notify();
@@ -590,8 +594,8 @@ export default class FloatingWorkspace {
     const attention = trackedAgents().some((a) => a.status === "blocked");
     if (this.published.open === this.open && this.published.attention === attention) return;
     this.published = { open: this.open, attention };
-    setShared(SHARED_OPEN, this.open);
-    setShared(SHARED_ATTENTION, attention);
+    floatingWorkspaceOpenState.set(this.open);
+    floatingWorkspaceAttentionState.set(attention);
   }
 
   row(a: AgentInfo, t: FloatTheme): NativeElement {
@@ -628,8 +632,8 @@ export default class FloatingWorkspace {
   render() {
     const triggerInFloatingButton =
       find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID)?.hidden === true;
-    const hidden = shared(SHARED_HIDDEN) === true;
-    const locationVersion = shared(LOCATION_CHANGED_KEY);
+    const hidden = floatingWorkspaceHiddenState.get() === true;
+    const locationVersion = floatingWorkspaceLocationChangedState.get();
     void locationVersion;
     const chords: Chords = {
       newTab: chordOf(CHORD_ACTION_NEW_TAB),
@@ -641,7 +645,7 @@ export default class FloatingWorkspace {
       triggerInFloatingButton && !hidden ? (
         floatingWorkspaceToggle(this.open, attention, chords.toggle, {
           onClick: () => {
-            setShared(SHARED_HIDDEN, false);
+            floatingWorkspaceHiddenState.set(false);
             run(ACTION_TOGGLE);
           },
           onContextMenu: openFloatingWorkspaceMenu,

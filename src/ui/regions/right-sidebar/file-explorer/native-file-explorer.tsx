@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import { coreModRef } from "@/config/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,
@@ -37,7 +38,8 @@ import {
   type Task,
   type Color,
 } from "gpui-kit";
-import { Scrollbar, VirtualListScrollHandle, InputState, EditorState } from "gpui-base";
+import { Scrollbar, VirtualListScrollHandle, EditorState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import {
   spaces,
   exec,
@@ -47,12 +49,17 @@ import {
   settings,
   props,
   closeOverlay,
-  shared,
-  setShared,
 } from "herdr";
+import {
+  fileDeleteTargetState,
+  fileFiltersState,
+  fileOpenInState,
+  fileViewFileState,
+  type FileFilter,
+} from "@/stores/files/file-explorer-state";
 import { run, openOverlay, nextCommand } from "@/apis/native/herdr/core-routing";
 import { copyText, reveal } from "@/apis/system/clipboard";
-import { deleteTarget, type DeleteTarget } from "@/apis/system/files/delete-target";
+import { deleteTarget } from "@/apis/system/files/delete-target";
 import { mutateFile } from "@/apis/system/files/file-mutation";
 import { queueSave } from "@/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/apis/system/files/editor-path";
@@ -65,7 +72,7 @@ import {
   listWorkspacePaths,
   readGitDecorations,
 } from "@/apis/system/files/workspace-files";
-import { ContentSearch } from "@/apis/system/files/search";
+import { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 import {
   contentSearchFiltersRow,
   contentSearchInputRow,
@@ -167,8 +174,6 @@ type FilePrompt = Omit<FileLocation, "cwd" | "space"> & {
   busy?: boolean;
   error?: string;
 };
-type FileFilter = { dotfiles: boolean; ignored: boolean };
-type FileFilterMap = Record<string, Partial<FileFilter>>;
 type FileNameCache = { key: string; paths: string[] };
 export type FileTheme = Record<string, Color>;
 
@@ -215,28 +220,6 @@ type MoreActions = {
   close: () => void;
   theme: FileTheme;
 };
-
-function isDeleteTarget(value: unknown): value is DeleteTarget {
-  return (
-    isRecord(value) &&
-    typeof value.cwd === "string" &&
-    "space" in value &&
-    typeof value.path === "string" &&
-    (value.on === undefined || value.on === null || typeof value.on === "string")
-  );
-}
-
-function isFileFilterMap(value: unknown): value is FileFilterMap {
-  return (
-    isRecord(value) &&
-    Object.values(value).every(
-      (filter) =>
-        isRecord(filter) &&
-        (filter.dotfiles === undefined || typeof filter.dotfiles === "boolean") &&
-        (filter.ignored === undefined || typeof filter.ignored === "boolean"),
-    )
-  );
-}
 
 const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
@@ -316,18 +299,16 @@ function gitStatusColor(statusCode: string, t: FileTheme): Color {
 }
 
 function filters(root: string | null): FileFilter {
-  const all: unknown = shared(`${MOD__FILES_ID}.filters`);
-  const filter = isFileFilterMap(all) ? all[String(root)] : undefined;
+  const all = fileFiltersState.get();
+  const filter = all[String(root)];
   return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
 }
 function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
-  const valueFromHost: unknown = shared(`${MOD__FILES_ID}.filters`);
-  const all = isFileFilterMap(valueFromHost) ? valueFromHost : {};
   const key = String(root);
-  setShared(`${MOD__FILES_ID}.filters`, {
+  fileFiltersState.update((all) => ({
     ...all,
     [key]: { ...(all[key] ?? {}), [name]: value },
-  });
+  }));
 }
 
 const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "New Folder"] };
@@ -339,7 +320,7 @@ function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
       confirmShared: {
-        key: `${MOD__FILES_ID}.target.${token}`,
+        stateKey: fileDeleteTargetState(token).key,
         value: { ...loc, path: full },
       },
       command: { name: `${MOD__FILES_ID}.remove-${token}` },
@@ -408,9 +389,9 @@ export default class Files {
   nfMap!: Map<string, FileEntry[]> | null;
   nfCollapsed!: Set<string>;
   nfLoading!: boolean;
-  name!: ReturnType<typeof InputState.new>;
+  name!: Model;
   nameFocused = false;
-  input!: ReturnType<typeof InputState.new>;
+  input!: Model;
   nfTimer!: Task | null;
   refreshTimer!: Task | null;
   context!: FileContext | null;
@@ -475,33 +456,32 @@ export default class Files {
   }
 
   initSearchInputs(): void {
-    this.name = InputState.new({ placeholder: "Find files" });
-    this.name.on("focus", (_event, cx) => {
-      this.nameFocused = true;
-      cx.notify();
-    });
-    this.name.on("blur", (_event, cx) => {
-      this.nameFocused = false;
-      cx.notify();
-    });
-    this.name.on("change", (_e, eventCx) => {
-      if (this.name.value().trim()) {
-        this.nfMap = null;
-        this.nfLoading = true;
-      }
-      eventCx.notify();
-      this.scheduleName(eventCx);
+    this.name = defineModel({
+      placeholder: "Find files",
+      onUpdateValue: (value, eventCx) => {
+        if (value.trim()) {
+          this.nfMap = null;
+          this.nfLoading = true;
+        }
+        this.scheduleName(eventCx);
+      },
+      onFocus: () => {
+        this.nameFocused = true;
+      },
+      onBlur: () => {
+        this.nameFocused = false;
+      },
     });
     this.contentSearch = new ContentSearch();
     this.contentSearch.init((eventCx) => this.rerun(eventCx));
   }
 
   initPromptInput(): void {
-    this.input = InputState.new({ placeholder: "Name" });
-    this.input.on("change", (_e, eventCx) => eventCx.notify());
-    this.input.on("submit", (_e, eventCx) => {
-      void this.apply(this.input.value(), eventCx);
-      eventCx.notify();
+    this.input = defineModel({
+      placeholder: "Name",
+      onSubmit: (value, eventCx) => {
+        void this.apply(value, eventCx);
+      },
     });
   }
 
@@ -1092,8 +1072,8 @@ export default class Files {
     cx: UiContext,
   ): void {
     this.prompt = { mode, title, full, overlay, value: value ?? "", ...where };
-    this.input.set_value(value || "");
-    if (value) this.input.set_selected_range({ start: 0, end: value.length });
+    this.input.set(value || "");
+    if (value) this.input.state.set_selected_range({ start: 0, end: value.length });
     this.input.focus();
     cx.notify();
   }
@@ -1121,7 +1101,7 @@ export default class Files {
         return close();
 
       case "view-file": {
-        setShared(`${MOD__FILES_ID}.viewFile`, path);
+        fileViewFileState.set(path);
         run(`${MOD__FILES_ID}.view`);
         if (mainFilesView) mainFilesView.show(path, cx);
         return close();
@@ -1181,11 +1161,10 @@ export default class Files {
   }
 
   async remove(token: string, cx: AsyncContext): Promise<void> {
-    const targetKey = `${MOD__FILES_ID}.target.${token}`;
-    const value: unknown = shared(targetKey);
-    const target = isDeleteTarget(value) ? value : undefined;
+    const targetState = fileDeleteTargetState(token);
+    const target = targetState.get() ?? undefined;
     if (!target) return;
-    setShared(targetKey, null);
+    targetState.set(null);
     try {
       await deleteTarget(target, location(), fileShellExec);
       this.operationError = null;
@@ -1221,8 +1200,8 @@ export default class Files {
 
     if (c === "filters") return this.scheduleName(cx);
     if (c === "view") {
-      const file: unknown = shared(`${MOD__FILES_ID}.viewFile`);
-      setShared(`${MOD__FILES_ID}.viewFile`, null);
+      const file = fileViewFileState.get();
+      fileViewFileState.set(null);
       if (typeof file === "string") this.show(file, cx);
     }
   }
@@ -1359,8 +1338,8 @@ export default class Files {
       on: loc.on,
       space: loc.space,
     };
-    this.input.set_value(row.name);
-    this.input.set_selected_range({ start: 0, end: row.name.length });
+    this.input.set(row.name);
+    this.input.state.set_selected_range({ start: 0, end: row.name.length });
     this.input.focus();
     cx.notify();
   }
@@ -1584,17 +1563,16 @@ export default class Files {
 
   promptInput(t: FileTheme): NativeElement {
     return (
-      <Input
-        state={this.input}
-        h={FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX}
-        px={FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX}
-        rounded={FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX}
-        border_1
-        border_color={t.input}
-        bg={t.surface}
-        text_size={FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX}
-        text_color={t.foreground}
-        on_key_down={(e, cx) => {
+      <OInput
+        model={this.input}
+        boxHeightPx={FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX}
+        boxPaddingXPx={FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX}
+        boxRadiusPx={FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX}
+        boxBorderColor={t.input}
+        boxBackground={t.surface}
+        boxTextSizePx={FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX}
+        boxTextColor={t.foreground}
+        onKeyDown={(e, cx) => {
           if (e.key === "enter") {
             void this.apply(this.input.value(), cx);
             cx.stop_propagation();
@@ -1669,8 +1647,7 @@ export default class Files {
       if (vp && at.x + width > vp.width - margin)
         at.x = Math.max(margin, vp.width - width - margin);
     }
-    setShared(
-      `${MOD__FILES_ID}.openIn`,
+    fileOpenInState.set(
       openOverlay({
         mod: MOD__FILES_ID,
         kind: "popup",
@@ -1682,17 +1659,17 @@ export default class Files {
   }
 
   closeOpenIn(): void {
-    const open = shared(`${MOD__FILES_ID}.openIn`);
+    const open = fileOpenInState.get();
     if (typeof open !== "string") return;
     closeOverlay(open);
-    setShared(`${MOD__FILES_ID}.openIn`, null);
+    fileOpenInState.set(null);
   }
 
   closeOpenInPopup(menu: string | undefined): void {
     const overlay: unknown = props()?.overlay;
     if (typeof overlay === "string") closeOverlay(overlay);
     if (menu) closeOverlay(menu);
-    setShared(`${MOD__FILES_ID}.openIn`, null);
+    fileOpenInState.set(null);
   }
 
   openInView(t: FileTheme, cx: UiContext): NativeElement {
@@ -1984,7 +1961,7 @@ export default class Files {
       active,
       busy,
     }: {
-      state: ReturnType<typeof InputState.new>;
+      state: Model;
       id: string;
       active: boolean;
       busy: boolean;
@@ -2007,14 +1984,14 @@ export default class Files {
         hidden={!active}
       >
         <svg path={PRODUCT_ASSET__LIST_FILTER_SVG} size={14} flex_none text_color={t.muted} />
-        <Input
-          state={state}
-          flex_1
-          min_w={0}
-          text_size={12}
-          text_color={t.foreground}
-          bg={"#00000000"}
-          accessibility_label="Search file names"
+        <OInput
+          model={state}
+          boxFlex1
+          boxMinWidthPx={0}
+          boxTextSizePx={12}
+          boxTextColor={t.foreground}
+          boxBackground={"#00000000" as never}
+          accessibilityLabel="Search file names"
         />
         {busy ? (
           <svg
@@ -2030,7 +2007,7 @@ export default class Files {
     );
   }
 
-  nameSearchClearButton(id: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
+  nameSearchClearButton(id: string, state: Model, t: FileTheme) {
     return (
       <div
         id={`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`}
@@ -2044,7 +2021,7 @@ export default class Files {
         text_color={t.muted}
         hover={(s) => s.text_color(t.foreground)}
         on_click={(_e, cx) => {
-          state.set_value("");
+          state.set("");
           this.nfMap = null;
           this.nfCollapsed = new Set();
           this.nfLoading = false;
@@ -2053,7 +2030,7 @@ export default class Files {
         on_key_down={(event, cx) => {
           if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
           cx.stop_propagation();
-          state.set_value("");
+          state.set("");
           this.nfMap = null;
           this.nfCollapsed = new Set();
           this.nfLoading = false;

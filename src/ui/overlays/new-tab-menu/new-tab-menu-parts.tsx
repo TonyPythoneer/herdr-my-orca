@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
@@ -237,13 +238,13 @@ export function MenuFilterRow({
         flex_none
         text_color={t.muted}
       />
-      <Input
-        state={menu.input}
-        flex_1
-        min_w={0}
-        text_size={NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX}
-        text_color={t.foreground}
-        bg="#00000000"
+      <OInput
+        model={menu.input}
+        boxFlex1
+        boxMinWidthPx={0}
+        boxTextSizePx={NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX}
+        boxTextColor={t.foreground}
+        boxBackground={"#00000000" as never}
       />
     </h_flex>
   );

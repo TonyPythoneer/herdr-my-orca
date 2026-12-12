@@ -7,7 +7,7 @@ type OverlayProps = {
   title?: string;
   detail?: string;
   command?: { name: string; args?: Record<string, unknown> };
-  confirmShared?: { key: string; value: unknown };
+  confirmShared?: { stateKey: string; value: unknown };
 };
 
 type State = {
@@ -55,6 +55,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 }));
 
 import Confirm from "@/ui/overlays/dialogs/native-confirm";
+import { sharedStateFor } from "@/stores/shared-state";
 
 const dialog = (props: OverlayProps | undefined): Confirm => {
   state.props = props;
@@ -93,6 +94,7 @@ test("the dialog renders with no props", () => {
 });
 
 test("confirming publishes shared value, closes dialog and runs command", () => {
+  sharedStateFor("k");
   dialog({ overlay: "o", command: { name: "do" } }).yes();
   assert.deepEqual(state.calls, [
     ["close", "o"],
@@ -106,7 +108,7 @@ test("confirming publishes shared value, closes dialog and runs command", () => 
   dialog({
     overlay: "o",
     command: { name: "do" },
-    confirmShared: { key: "k", value: { v: 1 } },
+    confirmShared: { stateKey: "k", value: { v: 1 } },
   }).yes();
   assert.deepEqual(state.calls, [
     ["shared", "k", { v: 1 }],
@@ -125,9 +127,10 @@ test("confirming passes command args", () => {
 });
 
 test("confirming publishes confirmShared value", () => {
+  sharedStateFor("k");
   const view = dialog({
     overlay: "o",
-    confirmShared: { key: "k", value: { v: 1 } },
+    confirmShared: { stateKey: "k", value: { v: 1 } },
     command: { name: "do" },
   });
   view.yes();

@@ -29,7 +29,7 @@ import {
 } from "@/config/ui-settings/agent-settings/agent-settings-parts-layout";
 import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import { PERMISSION_SHORT_LABELS, type StoredPermission } from "@/services/agent/permissions";
-import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
+import { OButton, type OButtonProps } from "@/ui/components/button";
 
 export type PartsTheme = Pick<
   ColorTokens,
@@ -205,14 +205,14 @@ export function backButton(
   { iconSizePx = AGENT_SETTINGS__BACK_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
-    <IconButton
+    <OButton
+      shape="icon"
       id={AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID}
       label="Back to terminals"
       icon={<svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={iconSizePx} />}
-      t={t}
-      size={AGENT_SETTINGS__BACK_BUTTON_SIZE_PX}
+      boxSizePx={AGENT_SETTINGS__BACK_BUTTON_SIZE_PX}
       tooltip="Back to terminals"
-      onActivate={onActivate as IconButtonProps["onActivate"]}
+      onClick={onActivate as OButtonProps["onClick"]}
     />
   );
 }

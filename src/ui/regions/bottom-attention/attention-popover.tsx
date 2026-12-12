@@ -1,10 +1,12 @@
 import { NativeElement } from "gpui-kit";
-import { closeOverlay, setShared, shared, updates } from "herdr";
+import { closeOverlay, updates } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import { APP_NAME } from "@/config/definitions/app";
 import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "@/config/definitions/product-assets";
 import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { cliUpdatesState, failedCliUpdatesState } from "@/stores/usage/bottom-status-bar-state";
+
+export const FAILED_KEY = failedCliUpdatesState.key;
 import {
   ATTENTION__APP_UPDATE_ID,
   ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX,
@@ -20,7 +22,7 @@ import { usageProviderLabel } from "@/services/usage/usage-sources";
 import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
 import { Cx } from "@/apis/native/herdr/follow-terminal";
 import { readTheme } from "@/ui/runtime/theme-color";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { footerPanelFrame } from "@/ui/regions/bottom-status-bar/footer-panel";
 
@@ -56,7 +58,6 @@ export const ATTENTION_COPY = {
 } as const;
 const COPY = ATTENTION_COPY;
 
-export const FAILED_KEY = `${MOD__BOTTOM_ATTENTION_ID}.failed-cli-updates`;
 const isManualCommand = (value: string) =>
   /^(?:brew |npm |winget |https?:\/\/|[a-z][\w-]* update)/i.test(value);
 type CliUpdateState = "queued" | "updating" | "failed" | "manual";
@@ -78,14 +79,14 @@ function updateButtonLabel(state: CliUpdateState | undefined): string {
 
 function outlineButton(t: ReturnType<typeof readTheme>) {
   return {
-    t: { foreground: t.foreground },
-    h: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_HEIGHT_PX,
-    px: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_PADDING_X_PX,
-    rounded: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_RADIUS_PX,
-    size: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_TEXT_SIZE_PX,
-    bg: t.background,
-    border: t.border,
-    hoverBg: t.hover,
+    boxHeightPx: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_HEIGHT_PX,
+    boxPaddingXPx: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_PADDING_X_PX,
+    boxRadiusPx: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_RADIUS_PX,
+    boxFontSizePx: AttentionUI.CLI_UPDATES_POPOVER__BUTTON_TEXT_SIZE_PX,
+    boxBackground: t.background,
+    boxBorderColor: t.border,
+    boxHoverBackground: t.hover,
+    boxColor: t.foreground,
   };
 }
 
@@ -244,15 +245,13 @@ export function AgentsAndUpdatesUpdateFailedDialog(
     <v_flex size_full p={16} gap={12} role="alert_dialog" accessibility_label={COPY.dialogTitle}>
       <div font_medium>{COPY.failedTitle.replace("{{value0}}", usageProviderLabel(agent))}</div>
       <div text_color={t.muted}>{error}</div>
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={ATTENTION__RETRY_BUTTON_ID}
         label={COPY.tryAgain}
-        t={{ foreground: t.foreground }}
-        border={t.border}
-        onActivate={() => {
-          const offer = (
-            shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) as CliUpdate[] | undefined
-          )?.find((row) => row.agent === agent);
+        boxBorderColor={t.border}
+        onClick={() => {
+          const offer = cliUpdatesState.get().find((row) => row.agent === agent);
           if (offer)
             void updateCli(offer).then(() => run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`));
           closeOverlay(overlay);
@@ -293,8 +292,7 @@ export class CliUpdatesPopover {
   constructor(private overlay: string) {}
 
   private get offers(): CliUpdate[] {
-    const value = shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY);
-    return Array.isArray(value) ? (value as CliUpdate[]) : [];
+    return cliUpdatesState.get();
   }
 
   close(): void {
@@ -327,21 +325,21 @@ export class CliUpdatesPopover {
         this.commands.set(offer.agent, result);
         this.states.set(offer.agent, "manual");
 
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.delete(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       } else if (result) {
         this.errors.set(offer.agent, result);
         this.states.set(offer.agent, "failed");
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.add(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       } else {
         this.states.delete(offer.agent);
         this.errors.delete(offer.agent);
-        const failed = new Set((shared(FAILED_KEY) ?? []) as string[]);
+        const failed = new Set(failedCliUpdatesState.get());
         failed.delete(offer.agent);
-        setShared(FAILED_KEY, [...failed]);
+        failedCliUpdatesState.set([...failed]);
       }
       this.running = null;
       jobCx.notify();
@@ -381,13 +379,14 @@ export class CliUpdatesPopover {
   ): NativeElement {
     const label = updateButtonLabel(state);
     return (
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent}
         label={label}
         {...outlineButton(t)}
-        name={label + " " + name}
+        accessibilityName={label + " " + name}
         disabled={state === "updating" || state === "queued"}
-        onActivate={(_event, cx) => this.start(offer, cx as unknown as Cx)}
+        onClick={(_event, cx) => this.start(offer, cx as unknown as Cx)}
       />
     );
   }
@@ -462,11 +461,12 @@ export class CliUpdatesPopover {
         >
           {COPY.manual + " " + command}
         </div>
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent}
           label={this.copyStatus || COPY.copy}
           {...outlineButton(t)}
-          onActivate={(_event, cx) => this.copyManualCommand(command, cx)}
+          onClick={(_event, cx) => this.copyManualCommand(command, cx)}
         />
       </h_flex>
     );
@@ -496,13 +496,14 @@ export class CliUpdatesPopover {
     return appUpdateSection(
       detail,
       t,
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={ATTENTION__APP_UPDATE_ID}
         label={COPY.open}
         {...outlineButton(t)}
-        name={`${COPY.open}, ${COPY.app}`}
+        accessibilityName={`${COPY.open}, ${COPY.app}`}
         tooltip={detail}
-        onActivate={() => {
+        onClick={() => {
           closeOverlay(this.overlay);
           run("app.settings", { section: "updates" });
         }}
@@ -536,11 +537,12 @@ export class CliUpdatesPopover {
           COPY.clis,
           t,
           startable.length > 1 ? (
-            <DialogButton
+            <OButton
+              shape="dialog"
               id={ATTENTION__UPDATE_ALL_BUTTON_ID}
               label={COPY.updateAll}
               {...outlineButton(t)}
-              onActivate={(_event, cx) =>
+              onClick={(_event, cx) =>
                 startable.forEach((offer) => this.start(offer, cx as unknown as Cx))
               }
             />

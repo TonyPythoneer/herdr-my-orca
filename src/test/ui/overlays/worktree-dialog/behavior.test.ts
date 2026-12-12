@@ -30,6 +30,7 @@ type Input = {
   handlers: Record<string, (event: unknown, cx: unknown) => void>;
   on(name: string, fn: (event: unknown, cx: unknown) => void): void;
   value(): string;
+  set_value(next: string): void;
   focus(): void;
 };
 type Log = {
@@ -186,6 +187,9 @@ function setup({
         handlers[name] = fn;
       },
       value: () => state.inputText ?? opts.value ?? "",
+      set_value(next: string) {
+        state.inputText = next;
+      },
       focus() {
         log.focus.push("input");
       },

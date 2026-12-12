@@ -170,7 +170,8 @@ async function initialized(scenario: AgentConfigWorld): Promise<Harness> {
 }
 
 function fieldOf(value: unknown): Field {
-  return value as Field;
+  const state: unknown = (value as { state?: unknown } | null)?.state;
+  return (state ?? value) as Field;
 }
 
 function setRaw(field: unknown, text: string): void {

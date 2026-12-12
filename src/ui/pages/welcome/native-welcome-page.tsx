@@ -10,7 +10,7 @@ import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/config/defin
 import { type Color, type NativeElement } from "gpui-kit";
 import { keys } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
@@ -188,20 +188,20 @@ export function actionButton(
   }: ActionButtonSizes = {},
 ) {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={id}
       label={label}
-      t={t}
-      h={heightPx}
-      px={WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX}
-      gap={WELCOME_PAGE__ACTION_BUTTON_GAP_PX}
-      rounded={WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX}
-      size={textBodyPx}
-      medium
-      border={t.border}
-      bg={BUTTON_BACKGROUND}
-      color={t.foreground}
-      hoverBg={BUTTON_HOVER_BACKGROUND}
+      boxHeightPx={heightPx}
+      boxPaddingXPx={WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX}
+      iconGapPx={WELCOME_PAGE__ACTION_BUTTON_GAP_PX}
+      boxRadiusPx={WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX}
+      boxFontSizePx={textBodyPx}
+      boxMedium
+      boxBorderColor={t.border}
+      boxBackground={BUTTON_BACKGROUND}
+      boxColor={t.foreground}
+      boxHoverBackground={BUTTON_HOVER_BACKGROUND}
       icon={
         <svg
           path={sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`)}
@@ -209,7 +209,7 @@ export function actionButton(
           flex_none
         />
       }
-      onActivate={onActivate}
+      onClick={onActivate}
     />
   );
 }

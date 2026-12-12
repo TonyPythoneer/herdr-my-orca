@@ -1,13 +1,10 @@
 import { Button as ButtonBuilder } from "gpui-base";
 import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, hc, props, shared } from "herdr";
+import { closeOverlay, hc, props } from "herdr";
 import { nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
-import {
-  BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-  type BottomStatusBarSegmentVisibility,
-} from "@/config/definitions/bottom-status-bar-state";
+import { segmentVisibilityState } from "@/stores/usage/bottom-status-bar-state";
 import {
   RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
   RESOURCE_MANAGER__POPOVER_WIDTH_PX,
@@ -26,7 +23,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import { readTheme } from "@/ui/runtime/theme-color";
 import {
@@ -244,12 +241,7 @@ export default class ResourceManagerButton {
   }
 
   private renderTrigger(): NativeElement {
-    const visible =
-      (
-        shared(
-          BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-        ) as Partial<BottomStatusBarSegmentVisibility> | null
-      )?.resourceManager !== false;
+    const visible = segmentVisibilityState.get().resourceManager !== false;
     if (!visible) return this.fit.render(null);
     const count = terminalCount();
     const scanReady = workspaceSpaceScanReady();
@@ -282,7 +274,7 @@ export default class ResourceManagerButton {
       .role("button")
       .accessibility_label(lines.join(", "))
       .cursor_pointer()
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
       .when(!expanded, (el) => el.text_color(t.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
@@ -444,9 +436,7 @@ export default class ResourceManagerButton {
 
   private async refresh(cx?: Context): Promise<void> {
     if (this.closed) return;
-    const visibility = shared(
-      BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-    ) as Partial<BottomStatusBarSegmentVisibility> | null;
+    const visibility = segmentVisibilityState.get();
     if (visibility?.resourceManager === false) {
       this.closed = true;
       this.timer?.cancel();

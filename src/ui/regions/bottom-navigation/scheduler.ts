@@ -1,15 +1,6 @@
 import type { AsyncContext } from "gpui-kit";
-import {
-  appHome,
-  checking,
-  exec,
-  home,
-  notify,
-  readTextFile,
-  setShared,
-  shared,
-  writeTextFile,
-} from "herdr";
+import { appHome, checking, exec, home, notify, readTextFile, writeTextFile } from "herdr";
+import { sharedStateFor } from "@/stores/shared-state";
 import { nextCommand } from "@/apis/native/herdr/core-routing";
 import {
   RESET_SCRIPT,
@@ -59,7 +50,8 @@ type AgentConfigFile = {
 type Thrown = { message?: unknown } | null | undefined;
 
 function publish(key: string, value: unknown): void {
-  if (JSON.stringify(shared(key)) !== JSON.stringify(value)) setShared(key, value);
+  const state = sharedStateFor(key);
+  if (JSON.stringify(state.get()) !== JSON.stringify(value)) state.set(value);
 }
 
 async function codexModel(): Promise<string | null> {
@@ -153,7 +145,7 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
 async function serveRunRequest(state: RunnerState): Promise<void> {
   const id = queuedTaskId();
   if (id === null || !state.config) return;
-  setShared(TASK_KEYS.request, null);
+  sharedStateFor(TASK_KEYS.request).set(null);
   const asked = state.config.tasks.find((task) => task.id === id);
   if (asked) await fire(state, asked);
   else notify({ title: "Queued task no longer exists", body: id, level: WARNING_LEVEL });

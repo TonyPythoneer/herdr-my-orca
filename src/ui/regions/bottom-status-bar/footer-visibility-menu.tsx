@@ -1,13 +1,12 @@
 import { type Color, type NativeElement, type Point } from "gpui-kit";
-import { closeOverlay, setShared, shared } from "herdr";
+import { closeOverlay } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
+import { type BottomStatusBarSegmentVisibility } from "@/config/definitions/bottom-status-bar-state";
 import {
-  BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-  type BottomStatusBarSegmentVisibility,
-  type BottomStatusBarUsageVisibility,
-} from "@/config/definitions/bottom-status-bar-state";
+  segmentVisibilityState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX,
@@ -72,10 +71,8 @@ export function StatusBarVisibilityDropdownMenu(
   { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
 ): NativeElement {
   const t = readTheme();
-  const usage = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ??
-    {}) as BottomStatusBarUsageVisibility;
-  const segments = (shared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY) ??
-    {}) as Partial<BottomStatusBarSegmentVisibility>;
+  const usage = usageVisibilityState.get();
+  const segments = segmentVisibilityState.get();
   const icon = { muted: t.muted };
   const providers = PROVIDER_ORDER.map((provider) => {
     const label = `${providerName(provider)} Usage`;
@@ -86,7 +83,7 @@ export function StatusBarVisibilityDropdownMenu(
       {
         icon: providerLogoIcon(icon, provider, UI.PROVIDER_LOGO_ICON__SIZE_PX + 2),
         toggle: () => {
-          setShared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY, {
+          usageVisibilityState.set({
             ...usage,
             [provider]: usage[provider] === false,
           });
@@ -139,7 +136,7 @@ function segmentOptions(
           />
         ),
         toggle: () => {
-          setShared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY, {
+          segmentVisibilityState.set({
             ...segments,
             [key]: segments[key as keyof BottomStatusBarSegmentVisibility] === false,
           });

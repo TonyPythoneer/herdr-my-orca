@@ -2,7 +2,7 @@ import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/config/de
 import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { settings } from "herdr";
 import { type Color, type Context, type Element } from "gpui-kit";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 
 export type CommandPreviewTheme = Record<string, Color> & { hover: Color };
 
@@ -23,20 +23,20 @@ export function copyLaunchCommandButton(
   { command, copy, isSettingsSurface, isPreviewCurrent }: LaunchCommandPreviewInput,
 ): Element {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={
         isSettingsSurface
           ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
           : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID
       }
       label="Copy"
-      t={{ foreground: t.foreground }}
-      name="Copy command"
-      h={24}
-      px={8}
-      rounded={6}
-      hoverBg={t.hover}
-      onActivate={(_e, eventCx) => {
+      accessibilityName="Copy command"
+      boxHeightPx={24}
+      boxPaddingXPx={8}
+      boxRadiusPx={6}
+      boxHoverBackground={t.hover}
+      onClick={(_e, eventCx) => {
         if (isPreviewCurrent()) copy(command as string, eventCx);
       }}
     />

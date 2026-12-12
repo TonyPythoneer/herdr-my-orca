@@ -1,13 +1,13 @@
 import { Color, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared } from "herdr";
+import { closeOverlay, props } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
-  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
-  BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  codexResetSyncState,
+  skipCodexResetConfirmState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/config/definitions/product-assets";
 import {
@@ -35,7 +35,7 @@ import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-so
 import { Cx } from "@/apis/native/herdr/follow-terminal";
 import { readTheme } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
 
@@ -99,15 +99,11 @@ const currentOverlay = (): string =>
   String((props() as { overlay?: string } | null)?.overlay ?? "");
 
 const readings = (): UsageReading[] => {
-  const value = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY);
-  return Array.isArray(value) ? (value as UsageReading[]) : [];
+  return usageSnapshotState.get() ?? [];
 };
 
 function visible(reading: UsageReading): boolean {
-  const choices = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-    string,
-    boolean
-  >;
+  const choices = usageVisibilityState.get();
   return choices[reading.provider] !== false;
 }
 
@@ -117,8 +113,7 @@ function readReading(provider: string): UsageReading | null {
 
 function updateCodexReading(changes: Partial<UsageReading>): void {
   const current = readings();
-  setShared(
-    BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
+  usageSnapshotState.set(
     current.map((item) => (item.provider === "codex" ? { ...item, ...changes } : item)),
   );
 }
@@ -338,27 +333,30 @@ function resetButton(
   colors: DetailColors,
   { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
-  return DialogButton({
-    id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
-    label: liveReset.busy
-      ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-      : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-    ...{
-      t: { foreground: colors.foreground },
-      size: 12,
-      py: 2,
-      px: 8,
-      rounded: 6,
-      border: readTheme().border,
-      icon: liveReset.busy ? (
-        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
-      ) : null,
-      disabled: liveReset.busy,
-      onActivate: (_event, cx) => {
+  return (
+    <OButton
+      shape="dialog"
+      id={PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID}
+      label={
+        liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow
+      }
+      boxColor={colors.foreground}
+      boxFontSizePx={12}
+      boxPaddingYPx={2}
+      boxPaddingXPx={8}
+      boxRadiusPx={6}
+      boxBorderColor={readTheme().border}
+      icon={
+        liveReset.busy ? (
+          <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
+        ) : null
+      }
+      disabled={liveReset.busy}
+      onClick={(_event, cx) => {
         cx.spawn(async () => openResetConfirmation(provider, reading, cx));
-      },
-    },
-  });
+      }}
+    />
+  );
 }
 
 async function openResetConfirmation(
@@ -369,7 +367,7 @@ async function openResetConfirmation(
   const offer = liveReset.offer ?? (await readCodexResetOffer());
   if (!offer) return;
   liveReset.offer = offer;
-  if (shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true) {
+  if (skipCodexResetConfirmState.get() === true) {
     void redeem(cx, offer, reading);
   } else {
     openOverlay({
@@ -398,7 +396,7 @@ async function redeem(cx: Cx, offer: CodexResetOffer, previous: UsageReading): P
     const result = await redeemAndSyncCodexUsage(offer, previous, (ms) => cx.sleep(ms));
     liveReset.message = result.message;
     if (result.reading) {
-      setShared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY, { ...result.reading, detail: true });
+      codexResetSyncState.set({ ...result.reading, detail: true });
       updateCodexReading(result.reading);
       run(`${MOD__BOTTOM_STATUS_BAR_ID}.sync-codex-reset`);
     }
@@ -423,7 +421,7 @@ function confirmation(
 ): NativeElement {
   const t = readTheme();
   const foreground = t.foreground;
-  const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
+  const skip = skipCodexResetConfirmState.get() === true;
   return (
     <v_flex
       id={PROVIDER_USAGE_DETAIL__PANEL_ID}
@@ -454,7 +452,7 @@ function skipResetOption(skip: boolean): NativeElement {
         checked={skip}
         accessibility_label={PROVIDER_USAGE_DETAIL_COPY.dontAskAgain}
         on_click={(_event, cx) => {
-          setShared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY, !skip);
+          skipCodexResetConfirmState.set(!skip);
           cx.notify();
         }}
       />
@@ -471,31 +469,36 @@ function confirmationActions(
 ): NativeElement {
   return (
     <h_flex justify_end gap={8}>
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID,
-        label: PROVIDER_USAGE_DETAIL_COPY.cancel,
-        ...{ t: { foreground }, onActivate: () => closeOverlay(currentOverlay()) },
-      })}
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID,
-        label: liveReset.busy
-          ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-          : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-        ...{
-          t: { foreground },
-          medium: true,
-          bg: accent,
-          icon: liveReset.busy ? (
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID}
+        label={PROVIDER_USAGE_DETAIL_COPY.cancel}
+        boxColor={foreground}
+        onClick={() => closeOverlay(currentOverlay())}
+      />
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID}
+        label={
+          liveReset.busy
+            ? PROVIDER_USAGE_DETAIL_COPY.usingReset
+            : PROVIDER_USAGE_DETAIL_COPY.resetNow
+        }
+        boxColor={foreground}
+        boxMedium={true}
+        boxBackground={accent}
+        icon={
+          liveReset.busy ? (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
-          ),
-          disabled: liveReset.busy,
-          onActivate: (_event, cx) => {
-            if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
-          },
-        },
-      })}
+          )
+        }
+        disabled={liveReset.busy}
+        onClick={(_event, cx) => {
+          if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
+        }}
+      />
     </h_flex>
   );
 }
@@ -569,7 +572,7 @@ export function providerUsagePanel(
     background: t.raised,
     dark: darkTheme(t.popover),
   };
-  const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+  const remaining = usageDisplayState.get() === "left";
   const { width, height } = panelSize();
   const updated = updatedLabel(reading.updatedAt);
   const creditCount = reading.resetCreditCount ?? liveReset.offer?.count;
@@ -688,7 +691,7 @@ function accountLine(
 ): NativeElement {
   const display = usageDisplay(remaining);
   const activate = (cx: Cx) => {
-    setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
+    usageDisplayState.set(remaining ? "used" : "left");
     cx.notify();
   };
   return (
