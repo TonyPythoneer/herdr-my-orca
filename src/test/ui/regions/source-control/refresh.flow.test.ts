@@ -18,6 +18,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args: string[], options?: unknown) => host.exec(command, args, options),
   spaces: () => host.spaces(),
   watchFolder: () => host.watchFolder(),
+  theme: () => ({}),
 }));
 
 function asContext(value: unknown): Context {
@@ -44,7 +45,7 @@ test("refresh separates index and worktree counts, preserves paths and caps porc
     return { code: 0, stdout, stderr: "" };
   };
   const view = new Changes();
-  Object.assign(view, { input: { set_value() {} } });
+  Object.assign(view, { input: { set() {} } });
   const cx = {
     task: Promise.resolve() as Promise<unknown>,
     spawn(fn: (value: Context) => unknown) {
@@ -117,7 +118,7 @@ test("commit actions include staged files and conflicts beyond the display limit
     stdout: args.includes("status") ? status : args.includes("rev-parse") ? "/repo\n" : "",
     stderr: "",
   });
-  const view = Object.assign(new Changes(), { input: { set_value() {} } });
+  const view = Object.assign(new Changes(), { input: { set() {} } });
   const cx = {
     task: Promise.resolve() as Promise<unknown>,
     spawn(fn: (value: Context) => unknown) {
@@ -160,7 +161,7 @@ test("switching during a load starts the new workspace refresh as soon as the ol
     await oldStatus;
     return { code: 0, stdout: "?? old.txt\0", stderr: "" };
   };
-  const view = Object.assign(new Changes(), { input: { set_value() {} } });
+  const view = Object.assign(new Changes(), { input: { set() {} } });
   const cx = {
     task: Promise.resolve() as Promise<unknown>,
     spawn(fn: (value: Context) => unknown) {

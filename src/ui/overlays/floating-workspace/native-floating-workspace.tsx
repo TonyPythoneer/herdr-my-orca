@@ -31,11 +31,10 @@ import {
 } from "@/config/definitions/ui-ids/float-workspace-ids";
 import { type ClickEvent, type Color, type Context, type NativeElement, type Task } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
+import { agents, keys, spaces, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
-import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { OButton, type OButtonProps } from "@/ui/components/button";
 import { layoutTree, find } from "@/ui/regions/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
 import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
@@ -112,10 +111,13 @@ function trackedAgents(): AgentInfo[] {
 }
 const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = `${MOD__HEADER_ID}.new-tab`;
-const SHARED_OPEN = `${MOD}.open`;
-const SHARED_ATTENTION = `${MOD}.attention`;
-const SHARED_HIDDEN = `${MOD}.hidden`;
-const LOCATION_CHANGED_KEY = `${MOD}.trigger-location-changed`;
+import {
+  floatingWorkspaceAttentionState,
+  floatingWorkspaceHiddenState,
+  floatingWorkspaceLayoutState,
+  floatingWorkspaceLocationChangedState,
+  floatingWorkspaceOpenState,
+} from "@/stores/workspace/floating-workspace-state";
 const NEW_TAB_MENU_MOD = MOD__NEW_TAB_MENU_ID;
 const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
 const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG;
@@ -139,21 +141,7 @@ const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS: Readonly<Partial<Record<string, 
   [AIDER]: PRODUCT_ASSET__AIDER_SVG,
 };
 
-type FloatTheme = {
-  foreground: Color;
-  muted: Color;
-  border: Color;
-  raised: Color;
-  hover: Color;
-  working: Color;
-  blocked: Color;
-  done: Color;
-  idle: Color;
-  background: Color;
-  dim: Color;
-};
-
-type IconButtonOptions = Omit<IconButtonProps, "id" | "label" | "icon">;
+type HeaderButtonOptions = Omit<OButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
 type ClickHandler = (event: ClickEvent, cx: Context) => void;
 type Hide = (cx: Context) => void;
 type ViewportSize = { width: number; height: number };
@@ -162,24 +150,8 @@ type Published = { open: boolean | null; attention: boolean | null };
 
 const withAlpha = (color: Color, alpha: string): Color => `${color}${alpha}`;
 
-function floatTheme(raw: Readonly<Record<string, unknown>>): FloatTheme {
-  return {
-    foreground: themeColor(raw.foreground),
-    muted: themeColor(raw.muted),
-    border: themeColor(raw.border),
-    raised: themeColor(raw.raised),
-    hover: themeColor(raw.hover),
-    working: themeColor(raw.working),
-    blocked: themeColor(raw.blocked),
-    done: themeColor(raw.done),
-    idle: themeColor(raw.idle),
-    background: themeColor(raw.background),
-    dim: themeColor(raw.dim),
-  };
-}
-
 function panelSize({ width, height }: ViewportSize): ViewportSize {
-  const saved = shared(`${MOD}.layout`);
+  const saved = floatingWorkspaceLayoutState.get();
   const preferredWidth =
     typeof saved === "object" &&
     saved !== null &&
@@ -220,7 +192,6 @@ type StateDotGlyphSizes = {
 
 function stateDotGlyph(
   status: Status,
-  t: FloatTheme,
   {
     spinnerSizePx = FLOATING_WORKSPACE__SPINNER_SIZE_PX,
     statusIconSizePx = FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX,
@@ -233,7 +204,7 @@ function stateDotGlyph(
         path={PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG}
         size={spinnerSizePx}
         flex_none
-        text_color={t.working}
+        text_color={$theme.working}
         spin={FLOATING_WORKSPACE__SPIN_INTERVAL_MS}
       />
     );
@@ -243,7 +214,7 @@ function stateDotGlyph(
         path={PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG}
         size={statusIconSizePx}
         flex_none
-        text_color={t.blocked}
+        text_color={$theme.blocked}
       />
     );
   if (status === "done")
@@ -252,32 +223,29 @@ function stateDotGlyph(
         path={PRODUCT_ASSET__CIRCLE_CHECK_SVG}
         size={statusIconSizePx}
         flex_none
-        text_color={t.done}
+        text_color={$theme.done}
       />
     );
-  return <div size={idleDotSizePx} rounded_full flex_none bg={withAlpha(t.idle, IDLE_ALPHA)} />;
+  return (
+    <div size={idleDotSizePx} rounded_full flex_none bg={withAlpha($theme.idle, IDLE_ALPHA)} />
+  );
 }
 
 function stateDot(
   status: Status,
-  t: FloatTheme,
   { dotSizePx = FLOATING_WORKSPACE__STATE_DOT_SIZE_PX }: { dotSizePx?: number } = {},
 ): NativeElement {
   return (
     <div size={dotSizePx} flex_none flex items_center justify_center>
-      {stateDotGlyph(status, t)}
+      {stateDotGlyph(status)}
     </div>
   );
 }
 
-function programLogoIcon(
-  program: AgentInfo["program"],
-  t: FloatTheme,
-  iconSizePx: number,
-): NativeElement | null {
+function programLogoIcon(program: AgentInfo["program"], iconSizePx: number): NativeElement | null {
   if (!program?.icon) return null;
   return program.tint ? (
-    <svg path={program.icon} size={iconSizePx} flex_none text_color={t.muted} />
+    <svg path={program.icon} size={iconSizePx} flex_none text_color={$theme.muted} />
   ) : (
     <img path={program.icon} w={iconSizePx} h={iconSizePx} flex_none />
   );
@@ -285,7 +253,6 @@ function programLogoIcon(
 
 function agentLogoIcon(
   a: AgentInfo,
-  t: FloatTheme,
   { iconSizePx = FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement | null {
   const program = a.program;
@@ -293,15 +260,15 @@ function agentLogoIcon(
   const override = FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS[app];
   if (override === THEME_TINTED_PROGRAM_LOGO)
     return program?.icon ? (
-      <svg path={program.icon} size={iconSizePx} flex_none text_color={t.muted} />
+      <svg path={program.icon} size={iconSizePx} flex_none text_color={$theme.muted} />
     ) : null;
   if (override)
     return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(SVG_EXTENSION) ? (
       <img path={override} w={iconSizePx} h={iconSizePx} flex_none />
     ) : (
-      <svg path={override} size={iconSizePx} flex_none text_color={t.muted} />
+      <svg path={override} size={iconSizePx} flex_none text_color={$theme.muted} />
     );
-  return programLogoIcon(program, t, iconSizePx);
+  return programLogoIcon(program, iconSizePx);
 }
 
 const title = (a: AgentInfo): string => a.title?.trim() || a.app || a.program?.name || "Agent";
@@ -320,7 +287,6 @@ type EmptyRowOptions = {
 };
 
 function emptyStateAction(
-  t: FloatTheme,
   { id, icon, label, a11y, chord, onActivate }: EmptyRowOptions,
   {
     rowHeightPx = FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX,
@@ -337,12 +303,16 @@ function emptyStateAction(
       rounded={FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX}
       items_center
       cursor_pointer
-      hover={(s: ReturnType<typeof h_flex>) => s.bg(t.hover)}
+      hover={(s: ReturnType<typeof h_flex>) => s.bg($theme.hover)}
       role="button"
       accessibility_label={a11y}
       on_click={onActivate}
     >
-      <div flex_none opacity={FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY} text_color={t.foreground}>
+      <div
+        flex_none
+        opacity={FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY}
+        text_color={$theme.foreground}
+      >
         <svg path={icon} size={iconSizePx} />
       </div>
       <div
@@ -351,7 +321,7 @@ function emptyStateAction(
         truncate
         text_size={FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX}
         line_height={`${FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX}px`}
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {label}
       </div>
@@ -361,7 +331,7 @@ function emptyStateAction(
           text_size={FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX}
           line_height={`${FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX}px`}
           opacity={FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY}
-          text_color={t.foreground}
+          text_color={$theme.foreground}
         >
           {chord}
         </div>
@@ -379,13 +349,10 @@ function openNewTerminal(hide: Hide, cx: Context): void {
   hide(cx);
 }
 
-function emptyHeading(
-  t: FloatTheme,
-  {
-    headingHeightPx = FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX,
-    iconSizePx = FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX,
-  }: { headingHeightPx?: number; iconSizePx?: number } = {},
-): NativeElement {
+function emptyHeading({
+  headingHeightPx = FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX,
+  iconSizePx = FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX,
+}: { headingHeightPx?: number; iconSizePx?: number } = {}): NativeElement {
   return (
     <h_flex
       h={headingHeightPx}
@@ -395,7 +362,7 @@ function emptyHeading(
       rounded={FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX}
       items_center
     >
-      <div flex_none opacity={0.9} text_color={t.foreground}>
+      <div flex_none opacity={0.9} text_color={$theme.foreground}>
         <svg path={TERMINAL_ICON} size={iconSizePx} />
       </div>
       <div
@@ -403,7 +370,7 @@ function emptyHeading(
         truncate
         text_size={FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX}
         line_height={`${FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX}px`}
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         No live agent sessions
       </div>
@@ -412,7 +379,6 @@ function emptyHeading(
 }
 
 function emptyState(
-  t: FloatTheme,
   chords: Chords,
   hide: Hide,
   { contentWidthPx = FLOATING_WORKSPACE__EMPTY_WIDTH_PX }: { contentWidthPx?: number } = {},
@@ -420,8 +386,8 @@ function emptyState(
   return (
     <v_flex size_full items_center justify_center>
       <v_flex w={contentWidthPx} items_center gap={FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX}>
-        {emptyHeading(t)}
-        {emptyStateAction(t, {
+        {emptyHeading()}
+        {emptyStateAction({
           id: "orca-float-new",
           icon: TERMINAL_ICON,
           label: "New Terminal",
@@ -429,7 +395,7 @@ function emptyState(
           chord: chords.newTab,
           onActivate: (_e, cx) => openNewTerminal(hide, cx),
         })}
-        {emptyStateAction(t, {
+        {emptyStateAction({
           id: "orca-float-minimize",
           icon: MINIMIZE_ICON,
           label: "Minimize",
@@ -442,19 +408,17 @@ function emptyState(
   );
 }
 
-function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
+function headerButton(): Omit<HeaderButtonOptions, "onClick"> {
   return {
-    t,
-    size: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
-    radius: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
-    border: t.border,
-    bg: t.raised,
-    color: t.foreground,
+    boxSizePx: FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+    boxRadiusPx: FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
+    boxBorderColor: $theme.border,
+    boxBackground: $theme.raised,
+    boxColor: $theme.foreground,
   };
 }
 
 function header(
-  t: FloatTheme,
   hide: Hide,
   {
     headerHeightPx = FLOATING_WORKSPACE__HEADER_HEIGHT_PX,
@@ -469,7 +433,7 @@ function header(
       gap={FLOATING_WORKSPACE__HEADER_GAP_PX}
       items_center
       border_b={FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX}
-      border_color={t.border}
+      border_color={$theme.border}
     >
       <v_flex flex_1 min_w={0}>
         <div truncate text_size={FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX} font_semibold>
@@ -478,17 +442,18 @@ function header(
         <div
           truncate
           text_size={FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX}
-          text_color={t.muted}
+          text_color={$theme.muted}
         >
           Live agent sessions
         </div>
       </v_flex>
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__START_AGENT_BUTTON_ID}
         label="Start an agent"
         icon={<svg path={PLUS_ICON} size={iconSizePx} flex_none />}
-        {...headerButton(t)}
-        onActivate={() =>
+        {...headerButton()}
+        onClick={() =>
           openOverlay({
             mod: NEW_TAB_MENU_MOD,
             kind: "window",
@@ -497,13 +462,14 @@ function header(
           })
         }
       />
-      <IconButton
+      <OButton
+        shape="icon"
         id={FLOAT_WORKSPACE__HIDE_BUTTON_ID}
         label="Hide floating workspace"
         icon="×"
-        {...headerButton(t)}
-        textSize={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
-        onActivate={(_e, cx) => hide(cx)}
+        {...headerButton()}
+        boxFontSizePx={FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX}
+        onClick={(_e, cx) => hide(cx)}
       />
     </h_flex>
   );
@@ -511,7 +477,6 @@ function header(
 
 function agentListHeader(
   count: number,
-  t: FloatTheme,
   { headerHeightPx = FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -522,8 +487,8 @@ function agentListHeader(
       pl={FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX}
       pr={FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX}
       border_b={FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX}
-      border_color={t.border}
-      bg={withAlpha(t.raised, LIST_BAR_ALPHA)}
+      border_color={$theme.border}
+      bg={withAlpha($theme.raised, LIST_BAR_ALPHA)}
     >
       <div
         flex_1
@@ -553,7 +518,7 @@ export default class FloatingWorkspace {
         const cmd = await nextCommand();
         if (this.closed) return;
         if (cmd === COMMAND_TOGGLE) {
-          setShared(SHARED_HIDDEN, false);
+          floatingWorkspaceHiddenState.set(false);
           this.setOpen(!this.open, taskCx);
         }
         taskCx.notify();
@@ -590,12 +555,12 @@ export default class FloatingWorkspace {
     const attention = trackedAgents().some((a) => a.status === "blocked");
     if (this.published.open === this.open && this.published.attention === attention) return;
     this.published = { open: this.open, attention };
-    setShared(SHARED_OPEN, this.open);
-    setShared(SHARED_ATTENTION, attention);
+    floatingWorkspaceOpenState.set(this.open);
+    floatingWorkspaceAttentionState.set(attention);
   }
 
-  row(a: AgentInfo, t: FloatTheme): NativeElement {
-    const logoIcon = agentLogoIcon(a, t);
+  row(a: AgentInfo): NativeElement {
+    const logoIcon = agentLogoIcon(a);
     return (
       <h_flex
         id={`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`}
@@ -609,14 +574,14 @@ export default class FloatingWorkspace {
         items_center
         text_size={FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX}
         line_height={`${FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX}px`}
-        text_color={t.muted}
+        text_color={$theme.muted}
         cursor_pointer
         hover={(s: ReturnType<typeof h_flex>) => s.bg(ROW_HOVER)}
         role="button"
         accessibility_label={rowLabel(a)}
         on_click={() => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address })}
       >
-        {stateDot(a.status, t)}
+        {stateDot(a.status)}
         {logoIcon !== null && logoIcon}
         <div min_w={0} flex_1 truncate>
           {title(a)}
@@ -628,8 +593,8 @@ export default class FloatingWorkspace {
   render() {
     const triggerInFloatingButton =
       find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID)?.hidden === true;
-    const hidden = shared(SHARED_HIDDEN) === true;
-    const locationVersion = shared(LOCATION_CHANGED_KEY);
+    const hidden = floatingWorkspaceHiddenState.get() === true;
+    const locationVersion = floatingWorkspaceLocationChangedState.get();
     void locationVersion;
     const chords: Chords = {
       newTab: chordOf(CHORD_ACTION_NEW_TAB),
@@ -641,7 +606,7 @@ export default class FloatingWorkspace {
       triggerInFloatingButton && !hidden ? (
         floatingWorkspaceToggle(this.open, attention, chords.toggle, {
           onClick: () => {
-            setShared(SHARED_HIDDEN, false);
+            floatingWorkspaceHiddenState.set(false);
             run(ACTION_TOGGLE);
           },
           onContextMenu: openFloatingWorkspaceMenu,
@@ -654,7 +619,6 @@ export default class FloatingWorkspace {
         <div />
       );
     if (!this.open) return trigger;
-    const t = floatTheme(theme());
     const { width, height } = panelSize(window.viewport_size());
     const hide: Hide = (cx) => this.setOpen(false, cx);
     return (
@@ -665,17 +629,17 @@ export default class FloatingWorkspace {
         h={height}
         min_h={0}
         overflow_hidden
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
-        {header(t, hide)}
+        {header(hide)}
         <v_flex flex_1 min_h={0}>
-          {list.length > 0 && agentListHeader(list.length, t)}
+          {list.length > 0 && agentListHeader(list.length)}
           {list.length > 0 && (
             <v_flex id={FLOAT_WORKSPACE__WORKSPACE_LIST_ID} flex_1 min_h={0} overflow_y_scrollbar>
-              {list.map((a) => this.row(a, t))}
+              {list.map((a) => this.row(a))}
             </v_flex>
           )}
-          {list.length === 0 && emptyState(t, chords, hide)}
+          {list.length === 0 && emptyState(chords, hide)}
         </v_flex>
         {trigger}
       </v_flex>

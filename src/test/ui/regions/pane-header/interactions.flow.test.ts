@@ -240,6 +240,7 @@ it("agent group polling updates only on signature change and an abandoned popup 
 });
 
 it("agent logo icons preserve source, size, tint and full-color rendering", async () => {
+  resetHost({ theme: { muted: "grey" } });
   const program = { icon: "mine.svg", tint: true };
   const cases: Array<[Parameters<typeof agentLogoIcon>[0], string | null, string?]> = [
     [null, null],
@@ -252,7 +253,7 @@ it("agent logo icons preserve source, size, tint and full-color rendering", asyn
     [{ program: { ...program, tint: false } }, "image", "mine.svg"],
   ];
   for (const [term, expected, source] of cases) {
-    const logoIcon = agentLogoIcon(term, 15, { muted: "grey" });
+    const logoIcon = agentLogoIcon(term, 15);
     const node = logoIcon === null ? null : nodeOf(logoIcon);
     assert.equal(node?.n ?? null, expected);
     if (node) {

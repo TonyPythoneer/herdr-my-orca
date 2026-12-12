@@ -20,21 +20,15 @@ import {
   TAB_BAR__SETTINGS_BACK_GAP_PX,
   TAB_BAR__WINDOW_CONTROL_WIDTH_PX,
   TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX,
-  TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX,
   TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX,
-  TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX,
-  TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX,
-  TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX,
-  TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX,
 } from "@/config/ui-settings/header/tab-bar";
 import type { Context, NativeElement } from "gpui-kit";
 import { run } from "@/apis/native/herdr/core-routing";
-import type { HeaderTheme } from "@/ui/regions/header/types";
 import type { WindowState } from "@/models/layout";
+import { headerControlsStyles } from "@/ui/regions/header/header-controls.styles";
 
 export function newSplitOverlay(
   half: { left: number; top: number; width: number; height: number },
-  t: HeaderTheme,
   { labelOffsetPx = TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX }: { labelOffsetPx?: number } = {},
 ): NativeElement {
   return (
@@ -44,22 +38,15 @@ export function newSplitOverlay(
       top={half.top}
       w={half.width}
       h={half.height}
-      bg="#3b82f633"
       border_2
-      border_color="#3b82f680"
-      rounded={TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX}
+      style={headerControlsStyles.slots.splitOverlay}
     >
       <div
         absolute
         bottom={labelOffsetPx}
         left={labelOffsetPx}
-        px={TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX}
-        py={TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX}
-        rounded={TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX}
-        text_size={TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX}
-        font_medium
-        text_color={t.solid_foreground}
-        bg="#5b8def33"
+        text_color={$theme.solid_foreground}
+        style={headerControlsStyles.slots.splitLabel}
       >
         New split
       </div>
@@ -70,7 +57,6 @@ export function newSplitOverlay(
 type BackButtonSizes = { buttonHeightPx?: number; buttonWidthPx?: number; iconSizePx?: number };
 
 export function settingsBackButton(
-  t: HeaderTheme,
   onBack: (cx: Context) => void,
   {
     buttonHeightPx = TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
@@ -87,13 +73,7 @@ export function settingsBackButton(
       items_center
       justify_center
       gap={TAB_BAR__SETTINGS_BACK_GAP_PX}
-      rounded_full
-      border_1
-      border_color={t.border}
-      bg={t.raised}
-      text_color={t.foreground}
-      cursor_pointer
-      hover={(s) => s.bg(t.hover)}
+      style={headerControlsStyles.slots.settingsBack}
       role="button"
       accessibility_label="Back to app"
       on_mouse_down={["left", (_e, eventCx) => eventCx.stop_propagation()]}
@@ -109,7 +89,6 @@ type WindowControlSizes = { controlWidthPx?: number; controlIconSizePx?: number 
 
 export function settingsWindowControls(
   w: WindowState,
-  t: HeaderTheme,
   {
     controlWidthPx = TAB_BAR__WINDOW_CONTROL_WIDTH_PX,
     controlIconSizePx = TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX,
@@ -129,8 +108,8 @@ export function settingsWindowControls(
       flex
       items_center
       justify_center
-      text_color={t.muted}
-      hover={(s) => s.bg(t.hover)}
+      text_color={$theme.muted}
+      hover={(s) => s.bg($theme.hover)}
       role="button"
       accessibility_label={label}
       tooltip={label}

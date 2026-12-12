@@ -59,8 +59,8 @@ type MouseDownHandler = (event: {
 }) => void;
 type InputControl = {
   value(): string;
-  set_value(value: string): void;
-  emit(event: "change" | "submit" | "focus" | "blur"): void;
+  set(value: string): void;
+  state: { emit(event: "change" | "submit" | "focus" | "blur"): void };
 };
 type Review = Parameters<Nav["addProjectReviewView"]>[0];
 type Hooks = {
@@ -670,9 +670,9 @@ test("project filter searches, selects, removes and handles backspace", () => {
   setOptions({ filterRepoIds: [] });
   const { nav, cx } = start({ navMenu: "workspace-options", overlay: "opt-1" });
   nav.openProjectFilter(asCtx(cx));
-  inputOf(nav, "projectQuery").emit("change");
+  inputOf(nav, "projectQuery").state.emit("change");
   assert.equal(nav.at, 0);
-  inputOf(nav, "projectQuery").emit("submit");
+  inputOf(nav, "projectQuery").state.emit("submit");
   assert.deepEqual(savedOptions().filterRepoIds, ["/a"]);
   let view = nav.projectFilterView(navTheme);
   assert.ok(strings(view).includes("Projects · 1"));
@@ -683,19 +683,19 @@ test("project filter searches, selects, removes and handles backspace", () => {
   );
   clickOf(remove)({}, asCtx(cx));
   assert.deepEqual(savedOptions().filterRepoIds, []);
-  inputOf(nav, "projectQuery").set_value("beta");
+  inputOf(nav, "projectQuery").set("beta");
   nav.selectProjectFilter(asCtx(cx));
   assert.deepEqual(savedOptions().filterRepoIds, ["/b"]);
   nav.selectProjectFilter(asCtx(cx), "/b");
   assert.deepEqual(savedOptions().filterRepoIds, ["/b"]);
-  inputOf(nav, "projectQuery").set_value("zeta");
+  inputOf(nav, "projectQuery").set("zeta");
   view = nav.projectFilterView(navTheme);
   assert.ok(strings(view).includes("No unselected projects match"));
   const input = nodeWith(view, "id", WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID);
-  inputOf(nav, "projectQuery").set_value("x");
+  inputOf(nav, "projectQuery").set("x");
   keyOf(input)({ key: "backspace" }, asCtx(cx));
   assert.deepEqual(savedOptions().filterRepoIds, ["/b"]);
-  inputOf(nav, "projectQuery").set_value("");
+  inputOf(nav, "projectQuery").set("");
   keyOf(input)({ key: "backspace" }, asCtx(cx));
   assert.deepEqual(savedOptions().filterRepoIds, []);
   keyOf(input)({ key: "x" }, asCtx(cx));
@@ -709,21 +709,21 @@ test("available projects rank label matches over id matches", () => {
   setOptions({ filterRepoIds: [] });
   const { nav, cx } = start({ navMenu: "workspace-options" });
   nav.openProjectFilter(asCtx(cx));
-  inputOf(nav, "projectQuery").set_value("repo");
+  inputOf(nav, "projectQuery").set("repo");
   assert.deepEqual(
     nav.availableProjects().map((project) => project.id),
     ["/repo-a", "/repo-b"],
   );
-  inputOf(nav, "projectQuery").set_value("zulu");
+  inputOf(nav, "projectQuery").set("zulu");
   assert.deepEqual(
     nav.availableProjects().map((project) => project.id),
     ["/repo-a"],
   );
-  inputOf(nav, "projectQuery").set_value("zzz");
+  inputOf(nav, "projectQuery").set("zzz");
   assert.deepEqual(nav.availableProjects(), []);
   nav.projectFilterKey({ key: "left" }, asCtx(cx));
   assert.equal(nav.projectQuery?.value(), "zzz");
-  inputOf(nav, "projectQuery").set_value("");
+  inputOf(nav, "projectQuery").set("");
   nav.projectFilterKey({ key: "down" }, asCtx(cx));
   nav.projectFilterKey({ key: "up" }, asCtx(cx));
   nav.projectFilterKey({ key: "x" }, asCtx(cx));
@@ -740,11 +740,11 @@ test("project filters render both empty messages and a zero heading", () => {
   setOptions({ filterRepoIds: [] });
   const { nav, cx } = start({ navMenu: "workspace-options" });
   nav.openProjectFilter(asCtx(cx));
-  inputOf(nav, "projectQuery").set_value("nope");
+  inputOf(nav, "projectQuery").set("nope");
   let view = nav.projectFilterView(navTheme);
   assert.ok(strings(view).includes("No projects match"));
   assert.ok(strings(view).includes("Projects"));
-  inputOf(nav, "projectQuery").set_value("/a");
+  inputOf(nav, "projectQuery").set("/a");
   nav.selectProjectFilter(asCtx(cx));
   nav.openProjectFilter(asCtx(cx));
   view = nav.projectFilterView(navTheme);
@@ -938,8 +938,8 @@ test("clone and create forms run their commands and open workspaces", async () =
     return { code: 0, stdout: "", stderr: "" };
   };
   let { nav, cx } = start({ addProjectForm: "clone", addProjectHost: null, overlay: "clone-1" });
-  inputOf(nav, "urlInput").set_value("https://github.com/example/repo.git");
-  inputOf(nav, "destInput").set_value("/work");
+  inputOf(nav, "urlInput").set("https://github.com/example/repo.git");
+  inputOf(nav, "destInput").set("/work");
   await nav.submitAddProject(asCtx(cx));
   assert.deepEqual(execs[0], [
     "git",
@@ -948,8 +948,8 @@ test("clone and create forms run their commands and open workspaces", async () =
   assert.deepEqual(ran[0], ["space.new", { folder: "/work/repo" }]);
   assert.deepEqual(closed, ["clone-1"]);
   ({ nav, cx } = start({ addProjectForm: "create", addProjectHost: null, overlay: "create-1" }));
-  inputOf(nav, "nameInput").set_value("new-project");
-  inputOf(nav, "destInput").set_value("/work");
+  inputOf(nav, "nameInput").set("new-project");
+  inputOf(nav, "destInput").set("/work");
   await nav.submitAddProject(asCtx(cx));
   assert.deepEqual(execs.slice(1), [
     ["mkdir", ["--", "/work/new-project"]],
@@ -961,8 +961,8 @@ test("clone and create forms run their commands and open workspaces", async () =
 test("failed and busy submissions stay in the form and notify", async () => {
   host.exec = async () => ({ code: 1, stdout: "", stderr: "repository not found" });
   const { nav, cx } = start({ addProjectForm: "clone", addProjectHost: null, overlay: "clone-1" });
-  inputOf(nav, "urlInput").set_value("https://github.com/example/missing.git");
-  inputOf(nav, "destInput").set_value("/work");
+  inputOf(nav, "urlInput").set("https://github.com/example/missing.git");
+  inputOf(nav, "destInput").set("/work");
   const before = cx.count;
   await nav.submitAddProject(asCtx(cx));
   assert.equal(nav.formError, "repository not found");
@@ -1137,34 +1137,28 @@ test("every menu row kind renders identity, values and check marks", () => {
     { kind: "toggle", key: "hideSleepingWorkspaces", label: "Toggle", checked: true },
     { kind: "back", label: "Back" },
   ];
-  rows.forEach((row, index) => nav.menuRow(row, index, navTheme));
+  rows.forEach((row, index) => nav.menuRow(row, index));
   assert.ok(
-    strings(
-      nav.menuRow({ kind: "page", page: "sort", label: "Sort", value: "Name" }, 0, navTheme),
-    ).includes("Name ›"),
+    strings(nav.menuRow({ kind: "page", page: "sort", label: "Sort", value: "Name" }, 0)).includes(
+      "Name ›",
+    ),
   );
   assert.ok(
     strings(
-      nav.menuRow(
-        { kind: "action", command: "refresh", label: "Refresh", value: "Run" },
-        0,
-        navTheme,
-      ),
+      nav.menuRow({ kind: "action", command: "refresh", label: "Refresh", value: "Run" }, 0),
     ).includes("Run"),
   );
-  assert.ok(
-    strings(nav.menuRow({ kind: "gap", label: "Gap" }, 0, navTheme)).includes("Unavailable"),
-  );
-  const option = nav.menuRow(rows[6], 0, navTheme);
+  assert.ok(strings(nav.menuRow({ kind: "gap", label: "Gap" }, 0)).includes("Unavailable"));
+  vi.stubGlobal("__herdrTheme", () => navTheme);
+  const option = nav.menuRow(rows[6], 0);
   hoverOf(option)(true, asCtx(cx));
   nav.at = 0;
-  assert.ok(
-    calls(nav.menuRow(rows[6], 0, navTheme), "bg").some((args) => args[0] === navTheme.selected),
-  );
-  clickOf(nav.menuRow(rows[7], 0, navTheme))({}, asCtx(cx));
+  assert.ok(calls(nav.menuRow(rows[6], 0), "bg").some((args) => args[0] === navTheme.selected));
+  vi.unstubAllGlobals();
+  clickOf(nav.menuRow(rows[7], 0))({}, asCtx(cx));
   assert.ok(String(ran.at(-1)?.[0]).endsWith(".refresh"));
   assert.deepEqual(closed, ["opt-1"]);
-  assert.equal(ownHandler(nav.menuRow(rows[12], 0, navTheme), "on_click"), undefined);
+  assert.equal(ownHandler(nav.menuRow(rows[12], 0), "on_click"), undefined);
 });
 
 test("act ignores disabled rows and advances back and page rows", () => {
@@ -1188,6 +1182,6 @@ test("close releases every input state", () => {
   const { nav } = start({ addProjectForm: "clone", addProjectHost: null });
   assert.ok(nav.urlInput);
   nav.close();
-  nav.destInput?.set_value("/after-close");
+  nav.destInput?.set("/after-close");
   assert.equal(nav.destInput?.value(), "/after-close");
 });

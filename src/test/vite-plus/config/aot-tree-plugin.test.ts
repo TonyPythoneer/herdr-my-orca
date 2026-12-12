@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Plugin } from "vite-plus";
@@ -71,12 +71,12 @@ test.for([0, 2])("injectAotTree rejects %i placeholders", (count) => {
 });
 
 test("the plugin leaves chunks without the placeholder alone", () => {
-  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b", root: "" });
   expect(renderChunkOf(plugin)("const a = 1;")).toBeNull();
 });
 
 test("the plugin requires the layout file when the placeholder is present", () => {
-  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b", root: "" });
   expect(() => renderChunkOf(plugin)(`x = "${AOT_TREE_PLACEHOLDER}"`)).toThrow(
     "ORCA_AOT_LAYOUT_FILE is not set for the debug build",
   );
@@ -86,9 +86,14 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
   const dir = await mkdtemp(join(tmpdir(), "aot-"));
   const layoutFile = join(dir, "layout.json");
   await writeFile(layoutFile, '{"id":"root","type":"column"}');
+  await mkdir(join(dir, "src/ui/components"), { recursive: true });
+  await writeFile(
+    join(dir, "src/ui/components/button.tsx"),
+    "export function OButton() {}\nexport const OSwitch = 1;\nexport function helper() {}\n",
+  );
   try {
     const code = `c("div", "src/ui/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
-    const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9" }))(code) as {
+    const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9", root: dir }))(code) as {
       code: string;
     };
     const embedded: unknown = JSON.parse(
@@ -98,6 +103,10 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
       buildId: "b9",
       layout: { id: "root", type: "column" },
       callsites: { "src/ui/a.tsx#L1:C1": "div" },
+      components: {
+        OButton: "src/ui/components/button.tsx",
+        OSwitch: "src/ui/components/button.tsx",
+      },
     });
   } finally {
     await rm(dir, { recursive: true, force: true });

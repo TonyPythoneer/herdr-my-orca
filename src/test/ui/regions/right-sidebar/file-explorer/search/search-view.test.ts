@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import type { Element } from "@/test/stubs/gpui-kit";
-import { ContentSearch } from "@/apis/system/files/search";
+import { ContentSearch } from "@/ui/regions/right-sidebar/file-explorer/content-search";
 import {
   contentSearchFiltersRow,
   contentSearchInputRow,
@@ -15,9 +15,9 @@ import {
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type TestSearch = ContentSearch & {
-  query: { value: () => string; set_value: (value: string) => void };
-  include: { value: () => string; set_value: (value: string) => void };
-  exclude: { value: () => string; set_value: (value: string) => void };
+  query: { value: () => string; set: (value: string) => void };
+  include: { value: () => string; set: (value: string) => void };
+  exclude: { value: () => string; set: (value: string) => void };
 };
 
 vi.mock("@/test/stubs/gpui-kit.ts", async (importOriginal) => ({
@@ -39,7 +39,7 @@ afterEach(() => clearAgentConfigRuntime());
 function searchState(query = ""): TestSearch {
   const input = (value = "") => {
     let current = value;
-    return { value: () => current, set_value: (next: string) => (current = next) };
+    return { value: () => current, set: (next: string) => (current = next) };
   };
   return Object.assign(new ContentSearch(), {
     query: input(query),
@@ -85,14 +85,14 @@ test.each([
 ] as const)("content Search status renders %s", (_case, error, hits, searching, expected) => {
   setAgentConfigRuntime({ key: "search-status", argv: [] });
   const search = Object.assign(searchState(), { error, hits, searching });
-  const status = contentSearchStatus(search, theme);
+  const status = contentSearchStatus(search);
   assert.equal(status ? nodeText(status as Element) : null, expected);
 });
 
 test("content Search exposes an accessible input and keyboard-operable controls", () => {
   const runtime = setAgentConfigRuntime({ key: "search-input", argv: [] });
   const search = searchState("needle");
-  const row = contentSearchInputRow(search, theme, (icon) => icon, {
+  const row = contentSearchInputRow(search, (icon) => icon, {
     active: true,
     clearButtonIdentity: "contents",
   });

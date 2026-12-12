@@ -18,20 +18,18 @@ import {
   WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
 import type { Context, NativeElement } from "gpui-kit";
-import { setShared, shared } from "herdr";
 import {
-  SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY,
-  SIDEBAR_PROJECTS_ACTIVITY_KEY,
-  SIDEBAR_PROJECTS_COUNT_KEY,
-  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
-  readOptions,
-} from "@/stores/workspace/options";
-import { IconButton } from "@/ui/components/icon-button";
+  sidebarProjectsActivityState,
+  sidebarProjectsAllCollapsedState,
+  sidebarProjectsCountState,
+  sidebarProjectsSectionCollapsedState,
+} from "@/stores/workspace/sidebar-projects-state";
+import { readOptions } from "@/stores/workspace/options";
+import { OButton } from "@/ui/components/button";
 import {
   COLOR,
   ICON,
   PROJECTS_LABEL,
-  type NavTheme,
 } from "@/ui/pages/workspace-settings/workspace-settings-model";
 import {
   addProjectButton,
@@ -54,11 +52,11 @@ export type ProjectsHeaderHandlers = {
 
 export function projectsHeaderModel(): ProjectsHeaderModel {
   return {
-    activity: Boolean(shared(SIDEBAR_PROJECTS_ACTIVITY_KEY)),
-    allCollapsed: Boolean(shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY)),
-    collapsed: Boolean(shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY)),
+    activity: sidebarProjectsActivityState.get(),
+    allCollapsed: sidebarProjectsAllCollapsedState.get(),
+    collapsed: sidebarProjectsSectionCollapsedState.get(),
     label: readOptions().groupBy === "repo" ? PROJECTS_LABEL : "Workspaces",
-    projectCount: Number(shared(SIDEBAR_PROJECTS_COUNT_KEY) ?? 0),
+    projectCount: sidebarProjectsCountState.get(),
   };
 }
 
@@ -66,7 +64,6 @@ type ProjectsHeaderSizes = { headerHeightPx?: number; optionsIconSizePx?: number
 
 export function projectsHeaderView(
   model: ProjectsHeaderModel,
-  t: NavTheme,
   handlers: ProjectsHeaderHandlers,
   {
     headerHeightPx = WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
@@ -84,21 +81,21 @@ export function projectsHeaderView(
       justify_between
       on_hover={handlers.onHover}
     >
-      {projectsTitleView(model, t, handlers.hovered)}
+      {projectsTitleView(model, handlers.hovered)}
       <h_flex flex_none items_center gap={WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX}>
-        <IconButton
+        <OButton
+          shape="icon"
           id={WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID}
           label={activity ? "Turn off activity view" : "View activity"}
           icon={<svg path={PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG} size={optionsIconSizePx} />}
-          t={t}
           active={activity}
-          onActivate={(_e, cx) => {
-            setShared(SIDEBAR_PROJECTS_ACTIVITY_KEY, !activity);
+          onClick={(_e, cx) => {
+            sidebarProjectsActivityState.set(!activity);
             cx.notify();
           }}
         />
-        {!activity && optionsButton(t)}
-        {addProjectButton(t)}
+        {!activity && optionsButton()}
+        {addProjectButton()}
       </h_flex>
     </h_flex>
   );
@@ -106,7 +103,6 @@ export function projectsHeaderView(
 
 function projectsTitleView(
   { activity, allCollapsed, collapsed, label, projectCount }: ProjectsHeaderModel,
-  t: NavTheme,
   hovered: boolean | undefined,
   {
     collapseIconSizePx = WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
@@ -130,7 +126,7 @@ function projectsTitleView(
           role="button"
           accessibility_label={`${collapsed ? "Expand" : "Collapse"} ${label}`}
           on_click={(_e, cx) => {
-            setShared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY, !collapsed);
+            sidebarProjectsSectionCollapsedState.set(!collapsed);
             cx.notify();
           }}
         >
@@ -146,7 +142,7 @@ function projectsTitleView(
         projectCount > 0 &&
         hovered &&
         label === PROJECTS_LABEL &&
-        collapseAllButton(t, allCollapsed)}
+        collapseAllButton(allCollapsed)}
     </h_flex>
   );
 }

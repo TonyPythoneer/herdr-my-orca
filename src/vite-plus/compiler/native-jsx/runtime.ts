@@ -19,6 +19,11 @@ export function applyNativeProps<T extends object>(el: T, props: Record<string, 
   return builder as T;
 }
 
+export function withProp<T extends object>(el: T, method: string, value: unknown): T {
+  if (value === undefined) return el;
+  return (el as unknown as Record<string, (value: unknown) => T>)[method](value) as T;
+}
+
 type NativeValue = NativeElement | string | number;
 
 function flattenChildren(children: readonly unknown[]): NativeValue[] {

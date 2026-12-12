@@ -107,9 +107,8 @@ test("a context menu row tracks the pointer and opens its submenu, while a plain
     openIn: () => calls.push("open"),
     closeOpenIn: () => calls.push("close"),
   });
-  const theme = new Proxy({}, { get: () => "#c" }) as never;
   const item = (identity: string, track?: (event: never) => void) =>
-    view.menuItem(theme, {
+    view.menuItem({
       identity,
       label: identity,
       icon: "folder",

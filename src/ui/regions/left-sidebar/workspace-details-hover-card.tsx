@@ -27,7 +27,7 @@ import {
   openPortInBrowser,
   type Port,
 } from "@/services/workspace/ports";
-import type { Review, SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-types";
+import type { Review } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 
 type DetailsSizes = { widthPx?: number; maxHeightPx?: number };
 
@@ -44,7 +44,6 @@ type Details = {
 export function workspaceDetailsHoverCard(
   trigger: NativeElement,
   details: Details,
-  t: SidebarTheme,
   {
     widthPx = UI.WORKSPACE_CARD__DETAILS_WIDTH_PX,
     maxHeightPx = UI.WORKSPACE_CARD__DETAILS_MAX_HEIGHT_PX,
@@ -62,19 +61,19 @@ export function workspaceDetailsHoverCard(
       p={UI.WORKSPACE_CARD__DETAILS_PADDING_PX}
       gap={14}
       text_size={12}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
       rounded={8}
       border_1
-      border_color={t.border}
-      bg={t.surface}
+      border_color={$theme.border}
+      bg={$theme.surface}
       shadow_md
       on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
       on_mouse_up={["left", (_e, cx) => cx.stop_propagation()]}
       on_click={(_e, cx) => cx.stop_propagation()}
     >
-      {detailsHeading(title, branch, t)}
-      {Boolean(review) && reviewSection(details, t)}
-      {ports.length > 0 && portsSection(id, ports, t)}
+      {detailsHeading(title, branch)}
+      {Boolean(review) && reviewSection(details)}
+      {ports.length > 0 && portsSection(id, ports)}
     </v_flex>
   );
   return (
@@ -89,14 +88,14 @@ export function workspaceDetailsHoverCard(
   );
 }
 
-function detailsHeading(title: string, branch: string | null, t: SidebarTheme): NativeElement {
+function detailsHeading(title: string, branch: string | null): NativeElement {
   return (
     <v_flex gap={4}>
       <div font_semibold text_size={13} truncate>
         {title}
       </div>
       {Boolean(branch && branch !== title) && (
-        <div font_family="JetBrains Mono" text_color={t.muted} truncate>
+        <div font_family="JetBrains Mono" text_color={$theme.muted} truncate>
           {branch ?? ""}
         </div>
       )}
@@ -104,35 +103,51 @@ function detailsHeading(title: string, branch: string | null, t: SidebarTheme): 
   );
 }
 
-function reviewState(review: Review, t: SidebarTheme) {
+function reviewState(review: Review) {
   switch (review.state.toLowerCase()) {
     case "merged":
-      return { label: "Merged", icon: PRODUCT_ASSET__GIT_MERGE_SVG, tone: t.accent };
+      return { label: "Merged", icon: PRODUCT_ASSET__GIT_MERGE_SVG, tone: $theme.accent };
     case "closed":
-      return { label: "Closed", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_CLOSED_SVG, tone: t.muted };
+      return {
+        label: "Closed",
+        icon: PRODUCT_ASSET__GIT_PULL_REQUEST_CLOSED_SVG,
+        tone: $theme.muted,
+      };
     case "draft":
-      return { label: "Draft", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_DRAFT_SVG, tone: t.muted };
+      return {
+        label: "Draft",
+        icon: PRODUCT_ASSET__GIT_PULL_REQUEST_DRAFT_SVG,
+        tone: $theme.muted,
+      };
     case "open":
-      return { label: "Open", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: t.done };
+      return { label: "Open", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: $theme.done };
     default:
-      return { label: "Unknown", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: t.muted };
+      return { label: "Unknown", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: $theme.muted };
   }
 }
 
-function checksStatus(status: Review["checksStatus"], t: SidebarTheme) {
+function checksStatus(status: Review["checksStatus"]) {
   switch (status) {
     case "success":
-      return { label: "Checks passing", icon: PRODUCT_ASSET__CIRCLE_CHECK_SVG, tone: t.done };
+      return { label: "Checks passing", icon: PRODUCT_ASSET__CIRCLE_CHECK_SVG, tone: $theme.done };
     case "failure":
-      return { label: "Checks failing", icon: PRODUCT_ASSET__CIRCLE_ALERT_SVG, tone: t.blocked };
+      return {
+        label: "Checks failing",
+        icon: PRODUCT_ASSET__CIRCLE_ALERT_SVG,
+        tone: $theme.blocked,
+      };
     case "pending":
-      return { label: "Checks pending", icon: PRODUCT_ASSET__CLOCK_SVG, tone: t.ansi3 };
+      return { label: "Checks pending", icon: PRODUCT_ASSET__CLOCK_SVG, tone: $theme.ansi3 };
     case "neutral":
-      return { label: "Checks neutral", icon: PRODUCT_ASSET__CIRCLE_SLASH_SVG, tone: t.muted };
+      return { label: "Checks neutral", icon: PRODUCT_ASSET__CIRCLE_SLASH_SVG, tone: $theme.muted };
     case "none":
-      return { label: "No checks", icon: PRODUCT_ASSET__CIRCLE_HELP_SVG, tone: t.muted };
+      return { label: "No checks", icon: PRODUCT_ASSET__CIRCLE_HELP_SVG, tone: $theme.muted };
     case "unavailable":
-      return { label: "Checks unavailable", icon: PRODUCT_ASSET__CIRCLE_HELP_SVG, tone: t.dim };
+      return {
+        label: "Checks unavailable",
+        icon: PRODUCT_ASSET__CIRCLE_HELP_SVG,
+        tone: $theme.dim,
+      };
     default:
       return null;
   }
@@ -141,35 +156,31 @@ function checksStatus(status: Review["checksStatus"], t: SidebarTheme) {
 function sectionHeading(
   label: string,
   icon: string,
-  t: SidebarTheme,
   { iconSizePx = 12 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
-    <h_flex items_center gap={6} text_size={11} font_semibold text_color={t.muted}>
+    <h_flex items_center gap={6} text_size={11} font_semibold text_color={$theme.muted}>
       <svg path={icon} size={iconSizePx} flex_none />
       <div>{label}</div>
     </h_flex>
   );
 }
 
-function reviewSection(
-  {
-    id,
-    title,
-    repository,
-    review,
-    openReview,
-  }: Pick<Details, "id" | "title" | "repository" | "review" | "openReview">,
-  t: SidebarTheme,
-): NativeElement {
+function reviewSection({
+  id,
+  title,
+  repository,
+  review,
+  openReview,
+}: Pick<Details, "id" | "title" | "repository" | "review" | "openReview">): NativeElement {
   if (!review) return <div />;
-  const state = reviewState(review, t);
-  const checks = checksStatus(review.checksStatus, t);
+  const state = reviewState(review);
+  const checks = checksStatus(review.checksStatus);
   return (
     <v_flex gap={8}>
-      {sectionHeading("REVIEWS · 1", PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, t)}
-      <div border_l_1 border_color={t.border} pl={10}>
-        {reviewButton({ id, title, repository, review, openReview }, state, checks, t)}
+      {sectionHeading("REVIEWS · 1", PRODUCT_ASSET__GIT_PULL_REQUEST_SVG)}
+      <div border_l_1 border_color={$theme.border} pl={10}>
+        {reviewButton({ id, title, repository, review, openReview }, state, checks)}
       </div>
     </v_flex>
   );
@@ -185,7 +196,6 @@ function reviewButton(
   }: Pick<Details, "id" | "title" | "repository" | "review" | "openReview"> & { review: Review },
   state: ReturnType<typeof reviewState>,
   checks: ReturnType<typeof checksStatus>,
-  t: SidebarTheme,
   { stateIconSizePx = 13 }: { stateIconSizePx?: number } = {},
 ): NativeElement {
   return (
@@ -199,7 +209,7 @@ function reviewButton(
       py={4}
       role="link"
       accessibility_label={`Open PR #${review.number}: ${state.label}${checks ? `, ${checks.label}` : ""}`}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_click={(_e, cx) => {
         cx.stop_propagation();
         openReview(review);
@@ -218,7 +228,7 @@ function reviewButton(
         <div truncate font_medium>
           {review.title || title}
         </div>
-        {reviewMetadata(review, repository, state, checks, t)}
+        {reviewMetadata(review, repository, state, checks)}
       </v_flex>
     </Button>
   );
@@ -229,15 +239,14 @@ function reviewMetadata(
   repository: string | null | undefined,
   state: ReturnType<typeof reviewState>,
   checks: ReturnType<typeof checksStatus>,
-  t: SidebarTheme,
 ): NativeElement {
   return (
-    <h_flex min_w={0} items_center gap={4} text_size={11} text_color={t.muted}>
+    <h_flex min_w={0} items_center gap={4} text_size={11} text_color={$theme.muted}>
       <div flex_none>{`PR #${review.number}`}</div>
-      {metadataSeparator(t)}
+      {metadataSeparator()}
       <div flex_none>{state.label}</div>
-      {checks && checksIndicator(checks, t)}
-      {repository ? metadataSeparator(t) : null}
+      {checks && checksIndicator(checks)}
+      {repository ? metadataSeparator() : null}
       {repository ? (
         <div min_w={0} flex_1 truncate>
           {repository}
@@ -247,9 +256,9 @@ function reviewMetadata(
   );
 }
 
-function metadataSeparator(t: SidebarTheme): NativeElement {
+function metadataSeparator(): NativeElement {
   return (
-    <div flex_none text_color={t.dim}>
+    <div flex_none text_color={$theme.dim}>
       ·
     </div>
   );
@@ -257,7 +266,6 @@ function metadataSeparator(t: SidebarTheme): NativeElement {
 
 function checksIndicator(
   checks: NonNullable<ReturnType<typeof checksStatus>>,
-  t: SidebarTheme,
   { iconSizePx = 11 }: { iconSizePx?: number } = {},
 ) {
   return (
@@ -275,38 +283,33 @@ function checksIndicator(
   );
 }
 
-function portsSection(workspaceId: string, ports: Port[], t: SidebarTheme): NativeElement {
+function portsSection(workspaceId: string, ports: Port[]): NativeElement {
   return (
     <v_flex gap={8}>
-      {sectionHeading(
-        `LIVE PORTS (${ports.length})`,
-        PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG,
-        t,
-      )}
-      {ports.map((port) => portRow(workspaceId, port, t))}
+      {sectionHeading(`LIVE PORTS (${ports.length})`, PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG)}
+      {ports.map((port) => portRow(workspaceId, port))}
     </v_flex>
   );
 }
 
-function portRow(workspaceId: string, port: Port, t: SidebarTheme): NativeElement {
+function portRow(workspaceId: string, port: Port): NativeElement {
   const key = `${workspaceId}-${encodeURIComponent(port.id)}`;
   const address = addressForPort(port);
   return (
-    <h_flex min_w={0} items_center gap={8} border_l_1 border_color={t.border} pl={10}>
+    <h_flex min_w={0} items_center gap={8} border_l_1 border_color={$theme.border} pl={10}>
       <div flex_none font_family="JetBrains Mono" font_semibold>
         {String(port.port)}
       </div>
-      <div flex_1 min_w={0} truncate text_color={t.muted}>
+      <div flex_1 min_w={0} truncate text_color={$theme.muted}>
         {port.processName ?? ""}
       </div>
-      <div flex_1 min_w={0} truncate text_color={t.muted} tooltip={address}>
+      <div flex_1 min_w={0} truncate text_color={$theme.muted} tooltip={address}>
         {address}
       </div>
       {portAction({
         id: `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX}${key}`,
         label: `Open ${address} in browser`,
         icon: PRODUCT_ASSET__EXTERNAL_LINK_SVG,
-        t,
         onActivate: (cx) => {
           void openPortInBrowser(port, window()?.platform, cx);
         },
@@ -315,7 +318,6 @@ function portRow(workspaceId: string, port: Port, t: SidebarTheme): NativeElemen
         id: `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_COPY_ID_PREFIX}${key}`,
         label: `Copy ${address}`,
         icon: PRODUCT_ASSET__COPY_SVG,
-        t,
         onActivate: (cx) => copyPortAddress(port, cx),
       })}
     </h_flex>
@@ -326,7 +328,6 @@ function portAction({
   id,
   label,
   icon,
-  t,
   onActivate,
   buttonSizePx = 18,
   iconSizePx = 12,
@@ -334,7 +335,6 @@ function portAction({
   id: string;
   label: string;
   icon: string;
-  t: SidebarTheme;
   onActivate: (cx: Context) => void;
   buttonSizePx?: number;
   iconSizePx?: number;
@@ -351,8 +351,8 @@ function portAction({
       role="button"
       accessibility_label={label}
       tooltip={label}
-      text_color={t.muted}
-      hover={(style) => style.bg(t.hover).text_color(t.foreground)}
+      text_color={$theme.muted}
+      hover={(style) => style.bg($theme.hover).text_color($theme.foreground)}
       on_click={(_e, cx) => {
         cx.stop_propagation();
         onActivate(cx);

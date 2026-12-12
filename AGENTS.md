@@ -64,7 +64,7 @@ New and changed UI code also follows these rules:
 Run every check with the project's `node_modules/.bin/vp`, never a global `vp`:
 
 - Format, lint and types: `vp check --deny-warnings`
-- Contracts: `vp run check:config`, `vp run check:ui-ids`, `vp run check:architecture`, `vp run check:herdr-types`
+- Contracts: in `vp test run src`, `src/test/vite-plus/checkout-contracts.test.ts` (architecture, strict UI IDs; Herdr host types only when `herdr-app` is installed)
 - Builds: `vp run build`, and `vp run build:debug` followed by `vp run check:native-jsx`
 - Tests and coverage: `vp test run src --coverage`, and `vp test run .github/scripts` for CI scripts
 

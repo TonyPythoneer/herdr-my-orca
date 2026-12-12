@@ -8,7 +8,7 @@ import type {
   View,
 } from "gpui-kit";
 import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime";
-import { appHome, props as hostProps } from "herdr";
+import { appHome, exec, props as hostProps, setShared } from "herdr";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
 import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
 import {
@@ -22,6 +22,13 @@ import {
   recordConsoleError,
 } from "@/vite-plus/inject/observability/console-capture";
 import { withoutObservation } from "@/vite-plus/inject/observability/recorder";
+import { setStyleObserver } from "@/ui/runtime/styles";
+import { editorCommand } from "@/vite-plus/inject/devtools/open-in-editor";
+import { setSharedStateFromJson } from "@/vite-plus/inject/observability/shared-state-inspection";
+import {
+  inspectComponent,
+  type StyleCall,
+} from "@/vite-plus/inject/observability/component-inspection";
 import {
   pickHighlight,
   selectionOutline,
@@ -47,11 +54,12 @@ import ObservedOrca from "@/vite-plus/inject/entries/observed";
 
 declare const __ORCA_COMPONENT_TREE_OPTIONS__: Parameters<typeof createComponentTreeCollector>[0];
 
-export const debugComponentTree = createComponentTreeCollector(
+const treeOptions: Parameters<typeof createComponentTreeCollector>[0] =
   typeof __ORCA_COMPONENT_TREE_OPTIONS__ === "undefined"
     ? { sourceFiles: [] }
-    : __ORCA_COMPONENT_TREE_OPTIONS__,
-);
+    : __ORCA_COMPONENT_TREE_OPTIONS__;
+
+export const debugComponentTree = createComponentTreeCollector(treeOptions);
 
 export type DevtoolsOverrideTarget = Readonly<{ kind: "jsx" | "builder"; sourceId: string }>;
 
@@ -544,6 +552,22 @@ export function refreshDevtoolsTargets(): number {
   return collectMs;
 }
 
+function reportDevtoolsFailure(id: string, message: string | undefined): void {
+  if (message !== undefined) recordConsoleError(id, new Error(message));
+}
+
+export function openInEditor(sourceId: string): void {
+  const target = editorCommand(sourceId, treeOptions);
+  if ("error" in target) return reportDevtoolsFailure("openInEditor", target.error);
+  exec(target.command, target.args).catch((error: unknown) =>
+    recordConsoleError("openInEditor", error),
+  );
+}
+
+export function setSharedState(key: string, json: string): void {
+  reportDevtoolsFailure("setSharedState", setSharedStateFromJson(key, json, setShared));
+}
+
 export const devtoolsActions = Object.freeze({
   refreshTargets: refreshDevtoolsTargets,
   rescueStuckViews,
@@ -551,13 +575,62 @@ export const devtoolsActions = Object.freeze({
   warmupMs: () => Math.max(0, RUNTIME_LOADED_AT + WARMUP_MS - Date.now()),
   setOverride: setDevtoolsOverride,
   clearOverrides: clearDevtoolsOverrides,
+  openInEditor,
+  setSharedState,
   highlight: highlightDevtoolsSelection,
   clearHighlights: clearDevtoolsHighlights,
   outlineLayout: outlineDevtoolsLayout,
   lastPick: () => lastPick,
 });
 
-export function observeComponent<T>(name: string, sourceId: string, value: T): T {
+const componentFrames: StyleCall[][] = [];
+
+setStyleObserver((styles, selection, ui, resolved) => {
+  componentFrames.at(-1)?.push({ styles, selection, ui, resolved });
+});
+
+function overrideComponentProps(sourceId: string, props: unknown): unknown {
+  const overrides = propOverrides.get(sourceId);
+  if (!overrides || typeof props !== "object" || props === null) return props;
+  return { ...props, ...Object.fromEntries(overrides) };
+}
+
+function renderObservedComponent(
+  name: string,
+  sourceId: string,
+  component: (props: unknown) => unknown,
+  given: unknown,
+): unknown {
+  const props = overrideComponentProps(sourceId, given);
+  if (!capturing()) return component(props);
+  const calls: StyleCall[] = [];
+  componentFrames.push(calls);
+  let result: unknown;
+  try {
+    result = component(props);
+  } finally {
+    componentFrames.pop();
+  }
+  try {
+    debugComponentTree.markComponent(
+      result,
+      name,
+      sourceId,
+      inspectComponent({ name, sourceId, props, calls }),
+    );
+  } catch {}
+  return result;
+}
+
+export function observeComponent<T>(name: string, sourceId: string, value: T, props?: unknown): T {
+  if (props !== undefined && typeof value === "function")
+    return ((given: unknown) =>
+      renderObservedComponent(
+        name,
+        sourceId,
+        value as (props: unknown) => unknown,
+        given,
+      )) as unknown as T;
   if (!capturing()) return value;
   try {
     debugComponentTree.markComponent(value, name, sourceId);
@@ -861,6 +934,8 @@ function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
     : outlined;
 }
 
+export const roles = { [MOD__DEVTOOLS_ID]: NativeDevtools };
+
 export default class DebugOrca extends ObservedOrca {
   init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
     super.init(input, cx);
@@ -884,10 +959,11 @@ export default class DebugOrca extends ObservedOrca {
 
   protected createRole(role: CoreRole): CoreRoleView | undefined {
     if (role !== MOD__DEVTOOLS_ID) return super.createRole(role);
+    const DevtoolsView = roles[MOD__DEVTOOLS_ID];
     if (!isRemoteDevtools(hostProps()))
-      return new NativeDevtools(debugComponentTree, devtoolsActions);
+      return new DevtoolsView(debugComponentTree, devtoolsActions);
     const remote = connectRemoteDevtools(appHome());
-    return new NativeDevtools(remote.collector, remote.actions, remote.source);
+    return new DevtoolsView(remote.collector, remote.actions, remote.source);
   }
 
   protected shouldRecordRender(roleId: CoreRole): boolean {

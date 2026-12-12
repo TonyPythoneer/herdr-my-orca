@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID,
@@ -25,7 +26,7 @@ import {
   WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
   WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import type { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
 import type { ClickEvent, Context, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, props } from "herdr";
 import {
@@ -34,15 +35,12 @@ import {
   ICON,
   RADIO_MARK,
   hostChoices,
-  readTheme,
-  type NavTheme,
 } from "@/ui/pages/workspace-settings/workspace-settings-model";
 import type Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
 
 type HostChoice = ReturnType<typeof hostChoices>[number];
 
 export function renderAddProjectMenu(nav: Nav): NativeElement {
-  const t = readTheme();
   const hosts = hostChoices();
   const host = hosts.find((h) => h.id === nav.addHost);
   return (
@@ -53,19 +51,19 @@ export function renderAddProjectMenu(nav: Nav): NativeElement {
       p={WORKSPACE_SETTINGS__ADD_PROJECT_MENU_PADDING_PX}
       rounded={8}
       border_1
-      border_color={t.border}
-      bg={t.popover}
+      border_color={$theme.border}
+      bg={$theme.popover}
       text_size={WORKSPACE_SETTINGS__ADD_PROJECT_TEXT_SIZE_PX}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
       on_key_down={(e, keyCx) => nav.addProjectMenuKey(e, hosts, keyCx)}
     >
-      {renderAddProjectMenuHeader(nav, hosts, host ?? hosts[0], t)}
+      {renderAddProjectMenuHeader(nav, hosts, host ?? hosts[0])}
       {nav.addHostPage && (
         <v_flex min_h={0} overflow_y_scroll>
-          {hosts.map((h, i) => renderAddProjectHostRow(nav, h, i, t))}
+          {hosts.map((h, i) => renderAddProjectHostRow(nav, h, i))}
         </v_flex>
       )}
-      {!nav.addHostPage && renderAddProjectMenuChoices(nav, t)}
+      {!nav.addHostPage && renderAddProjectMenuChoices(nav)}
     </v_flex>
   );
 }
@@ -74,7 +72,6 @@ function renderAddProjectMenuHeader(
   nav: Nav,
   hosts: ReturnType<typeof hostChoices>,
   host: HostChoice,
-  t: NavTheme,
   {
     headerHeightPx = 26,
     chevronSizePx = 12,
@@ -86,7 +83,7 @@ function renderAddProjectMenuHeader(
   };
   return (
     <h_flex h={headerHeightPx} px={8} gap={8} items_center justify_between rounded={5}>
-      <div text_size={11} font_semibold text_color={t.muted}>
+      <div text_size={11} font_semibold text_color={$theme.muted}>
         {nav.addHostPage ? "Project host" : "Add project"}
       </div>
       <Button
@@ -95,7 +92,7 @@ function renderAddProjectMenuHeader(
         items_center
         gap={4}
         text_size={12}
-        text_color={t.muted}
+        text_color={$theme.muted}
         role="button"
         disabled={hosts.length <= 1}
         accessibility_label={`Project host: ${host.label}`}
@@ -111,7 +108,6 @@ function renderAddProjectMenuHeader(
 
 export function renderAddProjectMenuChoices(
   nav: Nav,
-  t: NavTheme,
   {
     itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
     iconSizePx = WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX,
@@ -129,8 +125,8 @@ export function renderAddProjectMenuChoices(
       role="menu_item"
       accessibility_label={label}
       cursor_pointer
-      bg={nav.addProjectIndex === i ? t.selected : undefined}
-      hover={(style: NativeElement) => style.bg(t.hover)}
+      bg={nav.addProjectIndex === i ? $theme.selected : undefined}
+      hover={(style: NativeElement) => style.bg($theme.hover)}
       on_hover={(on: boolean, cx: Context) => {
         if (on && nav.addProjectIndex !== i) {
           nav.addProjectIndex = i;
@@ -139,12 +135,12 @@ export function renderAddProjectMenuChoices(
       }}
       on_click={() => nav.openAddProjectWindow(action)}
     >
-      <svg path={icon} size={iconSizePx} flex_none text_color={t.muted} />
+      <svg path={icon} size={iconSizePx} flex_none text_color={$theme.muted} />
       <div flex_1 min_w={0} truncate>
         {label}
       </div>
       {action === "browse" && (
-        <div text_size={11} text_color={t.muted}>
+        <div text_size={11} text_color={$theme.muted}>
           ↵
         </div>
       )}
@@ -156,7 +152,6 @@ function renderAddProjectHostRow(
   nav: Nav,
   host: HostChoice,
   i: number,
-  t: NavTheme,
   {
     itemHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
     markWidthPx = WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
@@ -176,8 +171,8 @@ function renderAddProjectHostRow(
       checked={checked}
       accessibility_label={host.label}
       cursor_pointer
-      bg={nav.addProjectIndex === i ? t.selected : undefined}
-      hover={(style: NativeElement) => style.bg(t.hover)}
+      bg={nav.addProjectIndex === i ? $theme.selected : undefined}
+      hover={(style: NativeElement) => style.bg($theme.hover)}
       on_click={(_e: ClickEvent, cx: Context) => {
         nav.selectAddProjectHost(host.id);
         cx.notify();
@@ -194,10 +189,9 @@ function renderAddProjectHostRow(
 }
 
 export function renderAddProjectForm(nav: Nav): NativeElement {
-  const t = readTheme();
   const form = props()?.addProjectForm;
   const clone = form === "clone";
-  if (form === "browse") return renderBrowseProjectForm(nav, t);
+  if (form === "browse") return renderBrowseProjectForm(nav);
   const formId = clone ? WORKSPACE_SETTINGS__CLONE_FORM_ID : WORKSPACE_SETTINGS__CREATE_FORM_ID;
   return (
     <v_flex
@@ -206,21 +200,21 @@ export function renderAddProjectForm(nav: Nav): NativeElement {
       size_full
       p={WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX}
       gap={12}
-      bg={t.popover}
+      bg={$theme.popover}
       text_size={13}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
       on_key_down={(e: KeyEvent) => {
         if (e.key === KEYBOARD__ESCAPE_KEY && !nav.formBusy) closeOverlay(props()?.overlay);
       }}
     >
-      {renderAddProjectFormHeading(clone, t)}
-      {renderAddProjectFormFields(nav, clone, t)}
-      {renderAddProjectFormActions(nav, clone, t)}
+      {renderAddProjectFormHeading(clone)}
+      {renderAddProjectFormFields(nav, clone)}
+      {renderAddProjectFormActions(nav, clone)}
     </v_flex>
   );
 }
 
-export function renderBrowseProjectForm(nav: Nav, t: NavTheme): NativeElement {
+export function renderBrowseProjectForm(nav: Nav): NativeElement {
   return (
     <v_flex
       id={WORKSPACE_SETTINGS__BROWSE_FORM_ID}
@@ -228,8 +222,8 @@ export function renderBrowseProjectForm(nav: Nav, t: NavTheme): NativeElement {
       size_full
       p={WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX}
       gap={12}
-      bg={t.popover}
-      text_color={t.foreground}
+      bg={$theme.popover}
+      text_color={$theme.foreground}
       on_key_down={(e) => {
         if (e.key === KEYBOARD__ESCAPE_KEY && !nav.formBusy) closeOverlay(props()?.overlay);
       }}
@@ -241,21 +235,20 @@ export function renderBrowseProjectForm(nav: Nav, t: NavTheme): NativeElement {
         WORKSPACE_SETTINGS__BROWSE_PATH_INPUT_ID,
         "Folder path",
         nav.destInput!,
-        t,
       )}
-      {renderAddProjectFormFooter(nav, "browse", t)}
+      {renderAddProjectFormFooter(nav, "browse")}
       {nav.formError !== "" && <div text_size={12}>{nav.formError}</div>}
     </v_flex>
   );
 }
 
-function renderAddProjectFormHeading(clone: boolean, t: NavTheme): NativeElement {
+function renderAddProjectFormHeading(clone: boolean): NativeElement {
   return (
     <v_flex gap={6}>
       <div text_size={16} font_semibold>
         {clone ? "Clone from URL" : "Create new project"}
       </div>
-      <div text_size={12} text_color={t.muted}>
+      <div text_size={12} text_color={$theme.muted}>
         {clone
           ? "Enter a Git URL and a destination folder."
           : "Create a Git repository in the folder you choose."}
@@ -264,51 +257,47 @@ function renderAddProjectFormHeading(clone: boolean, t: NavTheme): NativeElement
   );
 }
 
-function renderAddProjectFormFields(nav: Nav, clone: boolean, t: NavTheme): NativeElement {
+function renderAddProjectFormFields(nav: Nav, clone: boolean): NativeElement {
   const fields = clone
     ? [
         renderAddProjectField(
           WORKSPACE_SETTINGS__CLONE_URL_INPUT_ID,
           "Git URL",
-          nav.urlInput as InputState,
-          t,
+          nav.urlInput as Model,
         ),
         renderAddProjectField(
           WORKSPACE_SETTINGS__CLONE_DEST_INPUT_ID,
           "Destination",
-          nav.destInput as InputState,
-          t,
+          nav.destInput as Model,
         ),
       ]
     : [
         renderAddProjectField(
           WORKSPACE_SETTINGS__CREATE_NAME_INPUT_ID,
           "Name",
-          nav.nameInput as InputState,
-          t,
+          nav.nameInput as Model,
         ),
         renderAddProjectField(
           WORKSPACE_SETTINGS__CREATE_DEST_INPUT_ID,
           "Parent folder",
-          nav.destInput as InputState,
-          t,
+          nav.destInput as Model,
         ),
       ];
   return <v_flex gap={12}>{fields}</v_flex>;
 }
 
-function renderAddProjectFormActions(nav: Nav, clone: boolean, t: NavTheme): NativeElement {
+function renderAddProjectFormActions(nav: Nav, clone: boolean): NativeElement {
   return (
     <v_flex gap={12}>
       <h_flex gap={8} items_center>
-        {!nav.addHost && renderAddProjectBrowse(nav, clone, t)}
+        {!nav.addHost && renderAddProjectBrowse(nav, clone)}
         {nav.formError !== "" && (
-          <div flex_1 min_w={0} text_size={12} text_color={t.muted} truncate>
+          <div flex_1 min_w={0} text_size={12} text_color={$theme.muted} truncate>
             {nav.formError}
           </div>
         )}
       </h_flex>
-      {renderAddProjectFormFooter(nav, clone ? "clone" : "create", t)}
+      {renderAddProjectFormFooter(nav, clone ? "clone" : "create")}
     </v_flex>
   );
 }
@@ -316,7 +305,6 @@ function renderAddProjectFormActions(nav: Nav, clone: boolean, t: NavTheme): Nat
 function renderAddProjectBrowse(
   nav: Nav,
   clone: boolean,
-  t: NavTheme,
   {
     folderIconSizePx = 14,
     fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
@@ -336,18 +324,18 @@ function renderAddProjectBrowse(
       items_center
       rounded={6}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       text_size={12}
       disabled={nav.formBusy}
       cursor_pointer={!nav.formBusy}
-      hover={nav.formBusy ? undefined : (s: NativeElement) => s.bg(t.hover)}
+      hover={nav.formBusy ? undefined : (s: NativeElement) => s.bg($theme.hover)}
       on_click={
         nav.formBusy
           ? undefined
           : (_e: ClickEvent, clickCx: Context) => nav.pickFolderForForm(clickCx)
       }
     >
-      <svg path={ICON.folderOpen} size={folderIconSizePx} flex_none text_color={t.muted} />
+      <svg path={ICON.folderOpen} size={folderIconSizePx} flex_none text_color={$theme.muted} />
       Choose folder
     </Button>
   );
@@ -356,7 +344,6 @@ function renderAddProjectBrowse(
 function renderAddProjectFormFooter(
   nav: Nav,
   form: "browse" | "clone" | "create",
-  t: NavTheme,
   { buttonHeightPx = 32 }: { buttonHeightPx?: number } = {},
 ): NativeElement {
   const ids = ADD_PROJECT_FORMS[form];
@@ -373,10 +360,10 @@ function renderAddProjectFormFooter(
         items_center
         rounded={6}
         text_size={13}
-        text_color={t.muted}
+        text_color={$theme.muted}
         disabled={nav.formBusy}
         cursor_pointer={!nav.formBusy}
-        hover={nav.formBusy ? undefined : (s: NativeElement) => s.bg(t.hover)}
+        hover={nav.formBusy ? undefined : (s: NativeElement) => s.bg($theme.hover)}
         on_click={nav.formBusy ? undefined : () => closeOverlay(props()?.overlay)}
       >
         Cancel
@@ -391,9 +378,9 @@ function renderAddProjectFormFooter(
         flex
         items_center
         rounded={6}
-        bg={t.accent}
+        bg={$theme.accent}
         text_size={13}
-        text_color={t.accent_foreground}
+        text_color={$theme.accent_foreground}
         opacity={nav.formBusy ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined}
         cursor_pointer={!nav.formBusy}
         on_click={
@@ -413,28 +400,26 @@ function renderAddProjectFormFooter(
 function renderAddProjectField(
   id: string,
   label: string,
-  input: InputState,
-  t: NavTheme,
+  input: Model,
   {
     fieldHeightPx = WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
   }: { fieldHeightPx?: number } = {},
 ): NativeElement {
   return (
     <v_flex gap={6}>
-      <div text_size={11} text_color={t.muted}>
+      <div text_size={11} text_color={$theme.muted}>
         {label}
       </div>
-      <Input
-        state={input}
+      <OInput
+        model={input}
         id={id}
-        accessibility_label={label}
-        h={fieldHeightPx}
-        px={8}
-        rounded={6}
-        border_1
-        border_color={t.border}
-        bg={t.background}
-        text_color={t.foreground}
+        accessibilityLabel={label}
+        boxHeightPx={fieldHeightPx}
+        boxPaddingXPx={8}
+        boxRadiusPx={6}
+        boxBorderColor={$theme.border}
+        boxBackground={$theme.background}
+        boxTextColor={$theme.foreground}
       />
     </v_flex>
   );

@@ -34,7 +34,7 @@ describe("confirm button", () => {
     expect(calls(node, "child")).toEqual([[label]]);
     expect(calls(node, "h")).toEqual([[32]]);
     expect(calls(node, "px")).toEqual([[14]]);
-    expect(calls(node, "rounded")).toEqual([[8]]);
+    expect(calls(node, "rounded")).toEqual([[6]]);
     expect(calls(node, "border_color")).toEqual([[style.border]]);
     expect(calls(node, "bg")).toEqual([[style.bg]]);
     expect(calls(node, "text_color")).toEqual([[style.fg]]);

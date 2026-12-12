@@ -41,9 +41,8 @@ import {
   type Section,
 } from "@/models/source-control/change-status";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/config/system-settings/source-control";
-import type { Palette } from "@/ui/regions/source-control/palette";
-import { themeColor } from "@/ui/runtime/theme-color";
 
+import { readTheme } from "@/ui/runtime/theme-color";
 import { location } from "@/ui/regions/source-control/workspace-location";
 import { stageAllCommands } from "@/apis/system/git/operations";
 import {
@@ -62,16 +61,15 @@ import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 function pathLabel(
   name: string,
   parts: string[],
-  t: Palette,
   { maxWidthPx = SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX }: { maxWidthPx?: number } = {},
 ): NativeElement {
   return (
     <h_flex flex_1 min_w={0} items_center>
-      <div flex_none max_w={maxWidthPx} truncate text_color={themeColor(t.foreground)}>
+      <div flex_none max_w={maxWidthPx} truncate text_color={$theme.foreground}>
         {name}
       </div>
       {parts.length > 0 && (
-        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={themeColor(t.muted)}>
+        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={$theme.muted}>
           {parts.join("/")}
         </div>
       )}
@@ -79,20 +77,16 @@ function pathLabel(
   );
 }
 
-function changeCounts(f: Entry, t: Palette): NativeElement {
+function changeCounts(f: Entry): NativeElement {
   return (
     <h_flex flex_none gap={3}>
-      {f.add > 0 && (
-        <div text_size={10} text_color={themeColor(changeStatusColor("A", t))}>{`+${f.add}`}</div>
-      )}
-      {f.del > 0 && (
-        <div text_size={10} text_color={themeColor(changeStatusColor("D", t))}>{`-${f.del}`}</div>
-      )}
+      {f.add > 0 && <div text_size={10} text_color={changeStatusColor("A")}>{`+${f.add}`}</div>}
+      {f.del > 0 && <div text_size={10} text_color={changeStatusColor("D")}>{`-${f.del}`}</div>}
     </h_flex>
   );
 }
 
-function unresolvedBadge(t: Palette): NativeElement {
+function unresolvedBadge(): NativeElement {
   return (
     <div
       rounded={999}
@@ -100,19 +94,15 @@ function unresolvedBadge(t: Palette): NativeElement {
       py={1}
       text_size={10}
       font_weight={600}
-      bg={themeColor(`${changeStatusColor("D", t)}1f`)}
-      text_color={themeColor(changeStatusColor("D", t))}
+      bg={`${changeStatusColor("D")}1f`}
+      text_color={changeStatusColor("D")}
     >
       Unresolved
     </div>
   );
 }
 
-function statusLetter(
-  f: Entry,
-  t: Palette,
-  { widthPx = 16 }: { widthPx?: number } = {},
-): NativeElement {
+function statusLetter(f: Entry, { widthPx = 16 }: { widthPx?: number } = {}): NativeElement {
   return (
     <div
       w={widthPx}
@@ -120,14 +110,14 @@ function statusLetter(
       text_center
       text_size={10}
       font_bold
-      text_color={themeColor(changeStatusColor(f.status, t))}
+      text_color={changeStatusColor(f.status)}
     >
       {f.status}
     </div>
   );
 }
 
-function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeElement {
+function changeItemActionToolbar(buttons: NativeElement[]): NativeElement {
   return (
     <h_flex
       absolute
@@ -137,7 +127,7 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
       flex_none
       items_center
       gap={6}
-      bg={themeColor(t.hover)}
+      bg={$theme.hover}
       pr={SOURCE_CONTROL__ROW_PADDING_RIGHT_PX}
       pl={8}
     >
@@ -148,7 +138,6 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
 
 function bannerButton(
   id: string,
-  t: Palette,
   label: string,
   {
     handleClick,
@@ -169,11 +158,11 @@ function bannerButton(
       items_center
       rounded={6}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
       text_size={11}
-      text_color={themeColor(enabled ? t.foreground : t.dim)}
+      text_color={enabled ? $theme.foreground : $theme.dim}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(themeColor(t.hover)) : undefined}
+      hover={enabled ? (x) => x.bg($theme.hover) : undefined}
       on_click={enabled ? handleClick : undefined}
     >
       {label}
@@ -184,7 +173,6 @@ function bannerButton(
 export function actionButton(
   id: string,
   icon: string,
-  t: Palette,
   onActivate: () => void,
   {
     title,
@@ -211,7 +199,7 @@ export function actionButton(
       disabled={!enabled}
       opacity={opacity}
       cursor_pointer={enabled}
-      hover={enabled ? (x) => x.bg(themeColor(t.chrome)) : undefined}
+      hover={enabled ? (x) => x.bg($theme.chrome) : undefined}
       on_click={
         enabled
           ? (_e: ClickEvent, eventCx: Context) => {
@@ -224,7 +212,7 @@ export function actionButton(
       <svg
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`)}
         size={iconSizePx}
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
       />
     </div>
   );
@@ -234,7 +222,6 @@ export function rowButtons(
   host: ChangesHost,
   f: Entry,
   name: string,
-  t: Palette,
   cx: Context,
 ): NativeElement[] {
   const buttons: NativeElement[] = [];
@@ -243,7 +230,7 @@ export function rowButtons(
       actionButton(
         `${SOURCE_CONTROL__DISCARD_FILE_BUTTON_ID_PREFIX}${f.path}`,
         f.fresh ? "trash.svg" : "undo.svg",
-        t,
+
         () => host.confirmDiscard(f, name, cx),
         { title: f.fresh ? "Delete untracked file" : "Discard changes", enabled: !host.busy },
       ),
@@ -252,7 +239,7 @@ export function rowButtons(
       actionButton(
         `${SOURCE_CONTROL__STAGE_FILE_BUTTON_ID_PREFIX}${f.path}`,
         "plus.svg",
-        t,
+
         () => host.stagePaths([f.path], cx),
         { title: "Stage", enabled: !host.busy },
       ),
@@ -262,7 +249,7 @@ export function rowButtons(
       actionButton(
         `${SOURCE_CONTROL__UNSTAGE_FILE_BUTTON_ID_PREFIX}${f.path}`,
         "minus.svg",
-        t,
+
         () => host.unstagePaths([f.path], cx),
         { title: "Unstage", enabled: !host.busy },
       ),
@@ -274,7 +261,7 @@ export function rowButtons(
         actionButton(
           `${SOURCE_CONTROL__RESOLVE_CONFLICT_BUTTON_ID_PREFIX}${r}-${f.path}`,
           icon,
-          t,
+
           () => host.resolveConflict(f, r, cx),
           { title, enabled: !host.busy && !isKeepDeletion(r) },
         ),
@@ -286,7 +273,6 @@ export function rowButtons(
 
 function fileRowIcon(
   f: Entry,
-  t: Palette,
   { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
@@ -294,7 +280,7 @@ function fileRowIcon(
       path={CHANGES__FILE_ASSET_PATH}
       size={iconSizePx}
       flex_none
-      text_color={themeColor(changeStatusColor(f.status, t))}
+      text_color={changeStatusColor(f.status)}
     />
   );
 }
@@ -305,7 +291,6 @@ const isSelectedEntry = (host: ChangesHost, f: Entry): boolean =>
 export function fileRow(
   host: ChangesHost,
   f: Entry,
-  t: Palette,
   cx: Context,
   { rowHeightPx = SOURCE_CONTROL__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
@@ -313,7 +298,7 @@ export function fileRow(
     parts = f.path.split("/"),
     name = parts.pop() as string;
   const isHovered = host.hoveredFilePath === id,
-    buttons = rowButtons(host, f, name, t, cx);
+    buttons = rowButtons(host, f, name, cx);
   const selected = isSelectedEntry(host, f);
   return (
     <h_flex
@@ -326,8 +311,8 @@ export function fileRow(
       gap={4}
       items_center
       relative
-      hover={(s) => s.bg(themeColor(`${t.hover}66`))}
-      bg={selected ? themeColor(t.selected) : undefined}
+      hover={(s) => s.bg(`${$theme.hover}66`)}
+      bg={selected ? $theme.selected : undefined}
       on_hover={(on, eventCx) => {
         if (on !== isHovered) {
           host.hoveredFilePath = on ? id : null;
@@ -348,12 +333,12 @@ export function fileRow(
         },
       ]}
     >
-      {fileRowIcon(f, t)}
-      {pathLabel(name, parts, t)}
-      {(f.add > 0 || f.del > 0) && changeCounts(f, t)}
-      {f.section === "conflicts" && unresolvedBadge(t)}
-      {f.section !== "conflicts" && statusLetter(f, t)}
-      {isHovered && buttons.length > 0 && changeItemActionToolbar(t, buttons)}
+      {fileRowIcon(f)}
+      {pathLabel(name, parts)}
+      {(f.add > 0 || f.del > 0) && changeCounts(f)}
+      {f.section === "conflicts" && unresolvedBadge()}
+      {f.section !== "conflicts" && statusLetter(f)}
+      {isHovered && buttons.length > 0 && changeItemActionToolbar(buttons)}
     </h_flex>
   );
 }
@@ -362,13 +347,12 @@ export function sourceControlChangeGroup(
   host: ChangesHost,
   sectionKey: Section,
   label: string,
-  t: Palette,
   cx: Context,
 ): NativeElement | null {
   const items = host.files.filter((f) => f.section === sectionKey);
   if (!items.length) return null;
   const collapsed = Boolean(host.collapsed[sectionKey]);
-  const bulk = sectionBulkButtons(host, sectionKey, items, t, cx);
+  const bulk = sectionBulkButtons(host, sectionKey, items, cx);
   const viewAll = () => {
     if (host.context !== JSON.stringify(location())) {
       host.note = "Workspace or host changed; action cancelled.";
@@ -396,13 +380,13 @@ export function sourceControlChangeGroup(
         gap={4}
         items_center
       >
-        {sectionToggle(host, t, { sectionKey, label, collapsed, count: items.length })}
+        {sectionToggle(host, { sectionKey, label, collapsed, count: items.length })}
         <h_flex flex_none items_center gap={6}>
           {bulk}
-          {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, t, { viewAll })}
+          {sectionKey !== "conflicts" && viewAllButton(host, sectionKey, label, { viewAll })}
         </h_flex>
       </h_flex>
-      {!collapsed && <v_flex>{items.map((f) => fileRow(host, f, t, cx))}</v_flex>}
+      {!collapsed && <v_flex>{items.map((f) => fileRow(host, f, cx))}</v_flex>}
     </div>
   );
 }
@@ -411,7 +395,6 @@ export function sectionBulkButtons(
   host: ChangesHost,
   sectionKey: Section,
   items: Entry[],
-  t: Palette,
   cx: Context,
 ): NativeElement[] {
   const bulk: NativeElement[] = [];
@@ -420,7 +403,7 @@ export function sectionBulkButtons(
       actionButton(
         `${SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "undo.svg",
-        t,
+
         () =>
           host.confirmDiscardAll(
             sectionKey,
@@ -435,7 +418,7 @@ export function sectionBulkButtons(
       actionButton(
         `${SOURCE_CONTROL__STAGE_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "plus.svg",
-        t,
+
         () =>
           host.stagePaths(
             items.map((f) => f.path),
@@ -449,7 +432,7 @@ export function sectionBulkButtons(
       actionButton(
         `${SOURCE_CONTROL__UNSTAGE_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "minus.svg",
-        t,
+
         () =>
           host.unstagePaths(
             items.map((f) => f.path),
@@ -470,7 +453,6 @@ type SectionToggleSpec = {
 
 export function sectionToggle(
   host: ChangesHost,
-  t: Palette,
   { sectionKey, label, collapsed, count }: SectionToggleSpec,
   { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
@@ -494,12 +476,12 @@ export function sectionToggle(
         )}
         size={iconSizePx}
         flex_none
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
       />
-      <div truncate text_size={12} font_weight={600} text_color={themeColor(t.muted)}>
+      <div truncate text_size={12} font_weight={600} text_color={$theme.muted}>
         {label.toUpperCase()}
       </div>
-      <div flex_none text_size={11} text_color={themeColor(t.muted)}>
+      <div flex_none text_size={11} text_color={$theme.muted}>
         {String(count)}
       </div>
     </div>
@@ -510,7 +492,6 @@ export function viewAllButton(
   host: ChangesHost,
   sectionKey: Section,
   label: string,
-  t: Palette,
   {
     viewAll,
     rowHeightPx = SOURCE_CONTROL__ROW_HEIGHT_PX,
@@ -526,15 +507,15 @@ export function viewAllButton(
       items_center
       rounded={4}
       text_size={11}
-      text_color={themeColor(t.muted)}
+      text_color={$theme.muted}
       cursor_pointer
       role="button"
       accessibility_label={`View all ${label}`}
       track_focus={host.sectionViewFocus[sectionKey]}
       tab_index={0}
       border_1={focused}
-      border_color={focused ? themeColor(t.accent) : undefined}
-      hover={(el) => el.bg(themeColor(t.hover))}
+      border_color={focused ? $theme.accent : undefined}
+      hover={(el) => el.bg($theme.hover)}
       on_click={(_e, eventCx) => {
         eventCx.stop_propagation();
         viewAll();
@@ -560,24 +541,23 @@ export function viewAllButton(
   );
 }
 
-export function sectionNodes(host: ChangesHost, t: Palette, cx: Context): NativeElement[] {
+export function sectionNodes(host: ChangesHost, cx: Context): NativeElement[] {
   const sections: [Section, string][] = [
     ["conflicts", "Conflicts"],
     ["changes", "Changes"],
     ["staged", "Staged Changes"],
   ];
   return sections
-    .map(([sectionKey, label]) => sourceControlChangeGroup(host, sectionKey, label, t, cx))
+    .map(([sectionKey, label]) => sourceControlChangeGroup(host, sectionKey, label, cx))
     .filter((el): el is NativeElement => Boolean(el));
 }
 
 export function tooManyBanner(
   host: ChangesHost,
-  t: Palette,
   cx: Context,
   { alertIconSizePx = 16 }: { alertIconSizePx?: number } = {},
 ): NativeElement {
-  const accent = t.is_dark
+  const accent = readTheme().is_dark
     ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR
     : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
   return (
@@ -600,16 +580,16 @@ export function tooManyBanner(
           flex_none
           text_color={accent}
         />
-        <div flex_1 min_w={0} text_size={12} text_color={themeColor(t.foreground)}>
+        <div flex_1 min_w={0} text_size={12} text_color={$theme.foreground}>
           {`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`}
         </div>
       </h_flex>
       <h_flex justify_end gap={8}>
-        {bannerButton(SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID, t, "Stage All", {
+        {bannerButton(SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID, "Stage All", {
           handleClick: (_e, eventCx) => host.apply(stageAllCommands(), eventCx),
           enabled: !host.busy,
         })}
-        {bannerButton(SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID, t, "Retry", {
+        {bannerButton(SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID, "Retry", {
           handleClick: (_e, eventCx) => host.refresh(eventCx),
           enabled: !host.loading && !host.busy,
         })}
@@ -618,14 +598,14 @@ export function tooManyBanner(
   );
 }
 
-export function emptyState(host: ChangesHost, t: Palette): NativeElement {
+export function emptyState(host: ChangesHost): NativeElement {
   if (host.error)
     return (
       <div
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={24}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
       >
         {host.error}
       </div>
@@ -636,7 +616,7 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
       >
         Loading changes…
       </div>
@@ -647,7 +627,7 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
         px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
         py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
         text_size={12}
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
       >
         Select a workspace to view changes
       </div>
@@ -657,10 +637,10 @@ export function emptyState(host: ChangesHost, t: Palette): NativeElement {
       px={SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX}
       py={SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX}
     >
-      <div text_size={14} font_weight={500} text_color={themeColor(t.foreground)}>
+      <div text_size={14} font_weight={500} text_color={$theme.foreground}>
         No changes on this branch
       </div>
-      <div mt={4} text_size={12} text_color={themeColor(t.muted)}>
+      <div mt={4} text_size={12} text_color={$theme.muted}>
         This workspace is clean and this branch has no changes ahead of base
       </div>
     </div>

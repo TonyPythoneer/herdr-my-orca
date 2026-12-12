@@ -15,7 +15,6 @@ import {
   type AbsoluteLength,
   type AsyncContext,
   type ClickEvent,
-  type Color,
   type Context,
   type Length,
   type NativeElement,
@@ -28,12 +27,11 @@ import {
   closeOverlay,
   spaces,
   terminals,
-  theme,
   type OverlaySpec,
   type PaneInfo,
 } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
-import { IconButton } from "@/ui/components/icon-button";
+import { OButton } from "@/ui/components/button";
 import {
   agentGroupMembershipOf,
   agentGroupMembers,
@@ -47,8 +45,7 @@ import { PaneDrag } from "@/ui/regions/pane-header/pane-drag";
 import { closePaneOrTab, focusPane, splitPane } from "@/apis/native/herdr/pane-actions";
 import { focusLiveAgent } from "@/services/agent/live-agent-discovery";
 import { agentGroupCard, agentGroupChip } from "@/ui/regions/pane-header/agent-group-card";
-import { ASSET_DIR, type StatusPalette } from "@/ui/regions/pane-header/status";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { ASSET_DIR } from "@/ui/regions/pane-header/status";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
   PANE_HEADER__ACTION_BUTTON_RADIUS_PX,
@@ -133,34 +130,8 @@ const ICON = {
 };
 
 type PaneProps = { pane?: string; overlay?: string };
-type PaneTheme = StatusPalette & {
-  surface: Color;
-  background: Color;
-  foreground: Color;
-  border: Color;
-  hover: Color;
-  dim: Color;
-  muted: Color;
-};
 type IconStyle = { id: string; size: Length; radius: AbsoluteLength; icon: Length };
 const paneProps = (): PaneProps => props() ?? {};
-const themeColors = (): PaneTheme => {
-  const t = theme();
-  return {
-    blocked: themeColor(t.blocked),
-    working: themeColor(t.working),
-    done: themeColor(t.done),
-    idle: themeColor(t.idle),
-    surface: themeColor(t.surface),
-    background: themeColor(t.background),
-    foreground: themeColor(t.foreground),
-    border: themeColor(t.border),
-    hover: themeColor(t.hover),
-    dim: themeColor(t.dim),
-    muted: themeColor(t.muted),
-  };
-};
-
 const paneMenu = (pane: string, terminal: string | null): OverlaySpec => ({
   mod: CONTEXT_MENU_MOD,
   kind: POPUP,
@@ -235,7 +206,8 @@ export default class Pane {
 
   button(id: string, label: string, icon: string, action: (cx: Context) => void): NativeElement {
     return (
-      <IconButton
+      <OButton
+        shape="icon"
         id={id}
         label={label}
         icon={
@@ -244,14 +216,13 @@ export default class Pane {
             size={PANE_HEADER__ICON_SIZE_PX}
           />
         }
-        t={themeColors()}
-        size={PANE_HEADER__ACTION_BUTTON_SIZE_PX}
-        radius={PANE_HEADER__ACTION_BUTTON_RADIUS_PX}
+        boxSizePx={PANE_HEADER__ACTION_BUTTON_SIZE_PX}
+        boxRadiusPx={PANE_HEADER__ACTION_BUTTON_RADIUS_PX}
         tooltip={label}
-        color={PALETTE.faint}
-        hoverBg={null}
-        hoverFg={PALETTE.soft}
-        onActivate={(_e: ClickEvent, cx: Context) => {
+        boxColor={PALETTE.faint}
+        boxHoverBackground={null}
+        boxHoverColor={PALETTE.soft}
+        onClick={(_e: ClickEvent, cx: Context) => {
           cx.stop_propagation();
           action(cx);
         }}
@@ -263,7 +234,6 @@ export default class Pane {
     return agentGroupChip({
       pane,
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onOpen: () =>
         openOverlay({
@@ -283,7 +253,6 @@ export default class Pane {
     }
     return agentGroupCard({
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onSelectMember: (address) => {
         focusLiveAgent(address);
@@ -353,18 +322,18 @@ export default class Pane {
   ): NativeElement {
     const label = paneCount > 1 ? "Close pane" : "Close tab";
     return (
-      <IconButton
+      <OButton
+        shape="icon"
         id={id}
         label={label}
         icon={<svg path={ICON.close} size={icon} />}
-        t={themeColors()}
-        size={size}
-        radius={radius}
+        boxSizePx={size}
+        boxRadiusPx={radius}
         tooltip={label}
-        color={PALETTE.faint}
-        hoverBg={PALETTE.ghost}
-        hoverFg={PALETTE.danger}
-        onActivate={(_e, clickCx) => {
+        boxColor={PALETTE.faint}
+        boxHoverBackground={PALETTE.ghost}
+        boxHoverColor={PALETTE.danger}
+        onClick={(_e, clickCx) => {
           clickCx.stop_propagation();
           closePaneOrTab(p.pane, p.tab, paneCount);
         }}

@@ -1,5 +1,5 @@
-import type { NativeElement } from "gpui-kit";
-import { settings, theme } from "herdr";
+import { NativeElement } from "gpui-kit";
+import { settings } from "herdr";
 import { resizeFooterSegment } from "@/ui/regions/bottom-status-bar/footer-segment-slots";
 import { FOOTER_CONTROL__HOVER_ALPHA } from "@/config/ui-settings/bottom-footer-segments-layout";
 import {
@@ -9,7 +9,7 @@ import {
 } from "@/config/layouts/bottom-bar-regions";
 import { find, layoutTree } from "@/ui/regions/header/header-layout";
 import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
-import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import {
   recordRightSlotWidth,
   syncRightRegion,
@@ -40,7 +40,6 @@ export class FooterSegmentFit {
   }
 
   render(content: NativeElement | null): NativeElement {
-    const t = theme();
     const edge = this.edge();
 
     if (!content) {
@@ -49,22 +48,16 @@ export class FooterSegmentFit {
         <h_flex
           size_full
           items_center
-          bg={themeColor(t.surface)}
+          bg={$theme.surface}
           border_t={1}
-          border_color={themeColor(t.border)}
+          border_color={$theme.border}
         />
       );
     }
     const inner = this.right ? this.gap : edge;
     const outer = this.right ? edge : this.gap;
     return (
-      <h_flex
-        size_full
-        items_center
-        bg={themeColor(t.surface)}
-        border_t={1}
-        border_color={themeColor(t.border)}
-      >
+      <h_flex size_full items_center bg={$theme.surface} border_t={1} border_color={$theme.border}>
         <h_flex
           id={`${BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX}${this.slotId}`}
           flex_none
@@ -92,8 +85,7 @@ export class FooterSegmentFit {
 }
 
 export function footerControlHover(style: NativeElement): NativeElement {
-  const t = theme();
   return style
-    .bg(fadeColor(themeColor(t.hover), FOOTER_CONTROL__HOVER_ALPHA))
-    .text_color(themeColor(t.foreground));
+    .bg(fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA))
+    .text_color($theme.foreground);
 }

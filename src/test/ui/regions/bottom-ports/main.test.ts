@@ -163,13 +163,13 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 vi.mock("@/apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
-vi.mock("@/ui/components/icon-button.tsx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/ui/components/icon-button")>()),
-  IconButton: ({
+vi.mock("@/ui/components/button.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/components/button")>()),
+  OButton: ({
     id,
     label,
     icon,
-    onActivate,
+    onClick: onActivate,
   }: {
     id: string;
     label: string;

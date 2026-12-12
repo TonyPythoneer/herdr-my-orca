@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
+import { APP_NAME, APP_PREFIX, APP_RESERVED_PREFIXES } from "@/config/definitions/app";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 import * as layoutIds from "@/config/definitions/layout-ids";
 import * as modIds from "@/config/definitions/mod-ids";
 import { assertAgentLaunchSpecs } from "@/vite-plus/tasks/check/agent-launch-specs";
@@ -106,7 +108,25 @@ function themeForLayout(name: string): LayoutTheme {
   };
 }
 
+const reservedPrefixes = new Set([
+  ...APP_RESERVED_PREFIXES,
+  ...[...Object.values(HERDR__COMMAND_ID), ...Object.values(PANE__COMMAND_ID)].map(
+    (id) => id.split(".")[0],
+  ),
+]);
+
+export function assertAppNaming(): void {
+  assert.ok(APP_NAME.trim(), "app_name must be a non-empty string");
+  assert.match(
+    APP_PREFIX,
+    /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/,
+    "app_prefix must be lower-case ASCII words separated by single hyphens",
+  );
+  assert.ok(!reservedPrefixes.has(APP_PREFIX), `app_prefix is reserved: ${APP_PREFIX}`);
+}
+
 export function staticConfigFiles(): Map<string, Buffer> {
+  assertAppNaming();
   assertAgentLaunchSpecs();
   const layout = MAIN_LAYOUT as LayoutNode;
   const previewPath = `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`;

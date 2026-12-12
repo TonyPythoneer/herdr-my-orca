@@ -1,13 +1,12 @@
 import { type Color, type NativeElement, type Point } from "gpui-kit";
-import { closeOverlay, setShared, shared, theme } from "herdr";
+import { closeOverlay } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
+import { type BottomStatusBarSegmentVisibility } from "@/config/definitions/bottom-status-bar-state";
 import {
-  BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-  type BottomStatusBarSegmentVisibility,
-  type BottomStatusBarUsageVisibility,
-} from "@/config/definitions/bottom-status-bar-state";
+  segmentVisibilityState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX,
@@ -22,7 +21,6 @@ import {
 import * as UI from "@/config/ui-settings/bottom-status-bar-layout";
 import { usageProviderLabel } from "@/services/usage/usage-sources";
 import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
-import { themeColor } from "@/ui/runtime/theme-color";
 
 declare const window: { viewport_size(): { width: number; height: number } };
 
@@ -40,7 +38,6 @@ function option(
   checked: boolean,
   { icon, toggle, rowHeightPx = 28 }: OptionParts,
 ): NativeElement {
-  const t = theme();
   return (
     <h_flex
       id={id}
@@ -54,8 +51,8 @@ function option(
       accessibility_label={label}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(themeColor(t.hover))}
-      focus={(style) => style.bg(themeColor(t.hover))}
+      hover={(style) => style.bg($theme.hover)}
+      focus={(style) => style.bg($theme.hover)}
       on_click={toggle}
       on_key_down={(event) => {
         if (event.key === "enter" || event.key === "space") toggle();
@@ -71,12 +68,8 @@ export function StatusBarVisibilityDropdownMenu(
   overlay: string,
   { menuWidthPx = 224 }: { menuWidthPx?: number } = {},
 ): NativeElement {
-  const t = theme();
-  const usage = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ??
-    {}) as BottomStatusBarUsageVisibility;
-  const segments = (shared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY) ??
-    {}) as Partial<BottomStatusBarSegmentVisibility>;
-  const icon = { muted: themeColor(t.muted) };
+  const usage = usageVisibilityState.get();
+  const segments = segmentVisibilityState.get();
   const providers = PROVIDER_ORDER.map((provider) => {
     const label = `${providerName(provider)} Usage`;
     return option(
@@ -84,9 +77,9 @@ export function StatusBarVisibilityDropdownMenu(
       label,
       usage[provider] !== false,
       {
-        icon: providerLogoIcon(icon, provider, UI.PROVIDER_LOGO_ICON__SIZE_PX + 2),
+        icon: providerLogoIcon(provider, UI.PROVIDER_LOGO_ICON__SIZE_PX + 2),
         toggle: () => {
-          setShared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY, {
+          usageVisibilityState.set({
             ...usage,
             [provider]: usage[provider] === false,
           });
@@ -101,13 +94,13 @@ export function StatusBarVisibilityDropdownMenu(
       w={menuWidthPx}
       p={4}
       gap={2}
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
       rounded_md
     >
       {providers}
-      {segmentOptions(segments, overlay, icon.muted)}
+      {segmentOptions(segments, overlay, $theme.muted)}
     </v_flex>
   );
 }
@@ -139,7 +132,7 @@ function segmentOptions(
           />
         ),
         toggle: () => {
-          setShared(BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY, {
+          segmentVisibilityState.set({
             ...segments,
             [key]: segments[key as keyof BottomStatusBarSegmentVisibility] === false,
           });

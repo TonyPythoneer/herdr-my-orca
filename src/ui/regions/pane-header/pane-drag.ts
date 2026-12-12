@@ -1,9 +1,9 @@
-import { setShared, settings } from "herdr";
+import { settings } from "herdr";
+import { cancelTask } from "@/apis/native/herdr/cancel-task";
+import { headerActionState, paneDragState } from "@/stores/workspace/header-state";
 import type { AsyncContext, Context, Point, Task } from "gpui-kit";
 import {
-  PANE_HEADER__ACTION_SHARED_KEY,
   PANE_HEADER__DRAG_POLL_INTERVAL_MS,
-  PANE_HEADER__DRAG_SHARED_KEY,
   PANE_HEADER__UNSPLIT_TO_TAB_ACTION_KIND,
 } from "@/config/system-settings/pane-header-policy";
 import {
@@ -20,12 +20,6 @@ const pointerAt = (defaultPoint: Point | null = null): Point | null =>
     : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
 
 const tabBarBottom = (): number => PANE_HEADER__TAB_BAR_HEIGHT_PX * Number(settings().zoom || 1);
-
-function cancelQuietly(timer: Task): void {
-  try {
-    timer.cancel();
-  } catch {}
-}
 
 export class PaneDrag {
   dragStart: DragStart | null = null;
@@ -55,7 +49,7 @@ export class PaneDrag {
 
   stopPolling(): void {
     if (!this.pollTimer) return;
-    cancelQuietly(this.pollTimer);
+    cancelTask(this.pollTimer);
     this.pollTimer = null;
   }
 
@@ -67,7 +61,7 @@ export class PaneDrag {
   cancel(): void {
     this.abandon();
     this.reset();
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, null);
+    paneDragState.set(null);
   }
 
   poll(cx: Context): void {
@@ -81,7 +75,7 @@ export class PaneDrag {
     if (!this.isDragging && dist >= PANE_HEADER__DRAG_START_DISTANCE_PX) this.isDragging = true;
     if (!this.isDragging) return;
 
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, {
+    paneDragState.set({
       active: true,
       pane: this.dragStart.pane,
       terminal: this.dragStart.terminal,
@@ -104,12 +98,12 @@ export class PaneDrag {
     this.still = 0;
     this.lastPos = null;
     this.stopPolling();
-    setShared(PANE_HEADER__DRAG_SHARED_KEY, null);
+    paneDragState.set(null);
 
     if (!drag) return;
 
     if (at.y <= tabBarBottom()) {
-      setShared(PANE_HEADER__ACTION_SHARED_KEY, {
+      headerActionState.set({
         kind: PANE_HEADER__UNSPLIT_TO_TAB_ACTION_KIND,
         terminal: drag.terminal,
         pane: drag.pane,

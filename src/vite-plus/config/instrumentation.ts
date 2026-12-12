@@ -206,7 +206,7 @@ function productionImportSource(node: AstRecord): string | null {
   return typeof node.source.value === "string" ? node.source.value : null;
 }
 
-function sourcePath(id: string): string {
+export function sourcePath(id: string): string {
   const query = id.search(/[?#]/);
   return query === -1 ? id : id.slice(0, query);
 }
@@ -1306,6 +1306,8 @@ function exportedIdLiterals(path: string): [string, string][] {
 }
 
 export function componentTreeBuildOptions(root: string): {
+  root: string;
+  editor: string;
   sourceFiles: string[];
   staticIds: string[];
   idPrefixes: string[];
@@ -1323,6 +1325,8 @@ export function componentTreeBuildOptions(root: string): {
     .sort()
     .flatMap((file) => exportedIdLiterals(join(directory, file)));
   return {
+    root,
+    editor: process.env.ORCA_DEVTOOLS_EDITOR ?? "code",
     sourceFiles,
     staticIds: ids.filter(([name]) => name.endsWith("_ID")).map(([, value]) => value),
     idPrefixes: ids.filter(([name]) => name.endsWith("_ID_PREFIX")).map(([, value]) => value),

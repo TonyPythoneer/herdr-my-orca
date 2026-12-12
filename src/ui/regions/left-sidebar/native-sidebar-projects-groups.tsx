@@ -1,10 +1,9 @@
+import { sharedAsset } from "@/ui/regions/left-sidebar/workspace-card";
 import {
-  PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
   PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG,
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
 } from "@/config/definitions/product-assets";
-import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "@/config/definitions/sidebar-projects-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "@/config/definitions/layout-ids";
 import {
@@ -41,16 +40,8 @@ import { fadeColor } from "@/ui/runtime/theme-color";
 import type { NativeElement } from "gpui-kit";
 import { spaces, type PaneInfo } from "herdr";
 import type Spaces from "@/ui/regions/left-sidebar/native-sidebar-projects";
-import type { SidebarTheme } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 
 type MachineStatus = ReturnType<Spaces["machineStatus"]>;
-
-function sharedAsset(path: string): string {
-  return (
-    SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
-}
 
 function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
   run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
@@ -63,7 +54,6 @@ function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
 export function workspaceHostGroupHeader(
   owner: Spaces,
   item: Extract<RowDescriptor, { kind: "host" }>,
-  t: SidebarTheme,
   { headerHeightPx = 30 }: { headerHeightPx?: number } = {},
 ): NativeElement {
   const m = item.machine;
@@ -84,7 +74,7 @@ export function workspaceHostGroupHeader(
       items_center
       text_size={12}
       font_medium
-      text_color={t.muted}
+      text_color={$theme.muted}
       role="button"
       accessibility_label={`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`}
       on_hover={(on, cx) => {
@@ -99,17 +89,17 @@ export function workspaceHostGroupHeader(
       }}
     >
       {workspaceHostIcon(m)}
-      {workspaceHostDetails(owner, m, status, t, { slug })}
-      {workspaceHostCount(item.count, t)}
+      {workspaceHostDetails(owner, m, status, { slug })}
+      {workspaceHostCount(item.count)}
       {!status.connected && !status.rebuilt && (
         <div flex_none>{owner.workspaceHostState(status.machine)}</div>
       )}
-      {status.rebuilt && connectWorkspaceHostButton(owner, m, status.machine, status.repair, { t })}
-      {workspaceHostActions(owner, item, status, t)}
+      {status.rebuilt && connectWorkspaceHostButton(owner, m, status.machine, status.repair, {})}
+      {workspaceHostActions(owner, item, status)}
     </h_flex>
   );
 
-  return stop(owner, t, machineId, head, { radius: 8 });
+  return stop(owner, machineId, head, { radius: 8 });
 }
 
 function workspaceHostIcon(
@@ -130,7 +120,6 @@ function workspaceHostDetails(
   owner: Spaces,
   m: string | null,
   status: MachineStatus,
-  t: SidebarTheme,
   { slug, statusDotSizePx = 6 }: { slug: string; statusDotSizePx?: number },
 ): NativeElement {
   const { machine, connected } = status;
@@ -139,14 +128,19 @@ function workspaceHostDetails(
       <div min_w={0} truncate>
         {m ?? "This computer"}
       </div>
-      {tipIcon(owner, t, {
+      {tipIcon(owner, {
         id: `machine-state-${slug}`,
         triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
         label: connected
           ? "Connected"
           : owner.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
         statusIcon: (
-          <div size={statusDotSizePx} rounded_full flex_none bg={connected ? t.ansi2 : t.dim} />
+          <div
+            size={statusDotSizePx}
+            rounded_full
+            flex_none
+            bg={connected ? $theme.ansi2 : $theme.dim}
+          />
         ),
       })}
     </h_flex>
@@ -155,7 +149,6 @@ function workspaceHostDetails(
 
 function workspaceHostCount(
   count: number,
-  t: SidebarTheme,
   { heightPx = 16 }: { heightPx?: number } = {},
 ): NativeElement {
   return (
@@ -168,11 +161,11 @@ function workspaceHostCount(
       justify_center
       rounded_full
       border_1
-      border_color={t.border}
-      bg={t.hover}
+      border_color={$theme.border}
+      bg={$theme.hover}
       text_size={9}
       line_height="9px"
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {String(count)}
     </div>
@@ -185,7 +178,6 @@ function workspaceHostActions(
   owner: Spaces,
   item: Extract<RowDescriptor, { kind: "host" }>,
   status: MachineStatus,
-  t: SidebarTheme,
   { foldButtonWidthPx = 26, chevronSizePx = 12 }: HostActionSizes = {},
 ): NativeElement {
   const slug = item.machine ?? "local";
@@ -193,7 +185,7 @@ function workspaceHostActions(
   const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
   return (
     <h_flex flex_none gap={2} items_center>
-      {status.connected && newWorkspaceOnHostButton(owner, item.machine, t)}
+      {status.connected && newWorkspaceOnHostButton(owner, item.machine)}
       {item.count > 0 && (
         <div
           id={`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`}
@@ -222,7 +214,7 @@ function connectWorkspaceHostButton(
   m: string | null,
   machine: MachineStatus["machine"],
   repair: MachineStatus["repair"],
-  { t, errorMaxWidthPx = 140 }: { t: SidebarTheme; errorMaxWidthPx?: number },
+  { errorMaxWidthPx = 140 }: { errorMaxWidthPx?: number },
 ): NativeElement {
   const id = `machine-connect-${m}`;
   const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${m}`;
@@ -233,17 +225,15 @@ function connectWorkspaceHostButton(
       </div>
       {tip({
         hoveredTipId: owner.hoveredTipId,
-        t,
         id,
         label: `Connect ${m}`,
         trigger: stop(
           owner,
-          t,
           triggerId,
           <div
             id={triggerId}
-            text_color={repair?.error ? t.blocked : t.muted}
-            hover={(s) => s.text_color(t.foreground)}
+            text_color={repair?.error ? $theme.blocked : $theme.muted}
+            hover={(s) => s.text_color($theme.foreground)}
             on_hover={owner.glow(id)}
             role="button"
             accessibility_label={`Connect ${m}`}
@@ -266,19 +256,16 @@ type NewHostButtonSizes = { buttonWidthPx?: number; buttonHeightPx?: number; ico
 function newWorkspaceOnHostButton(
   owner: Spaces,
   m: string | null,
-  t: SidebarTheme,
   { buttonWidthPx = 26, buttonHeightPx = 20, iconSizePx = 12 }: NewHostButtonSizes = {},
 ): NativeElement {
   const id = `machine-add-${m ?? "local"}`;
   const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
   return tip({
     hoveredTipId: owner.hoveredTipId,
-    t,
     id,
     label: "New space here",
     trigger: stop(
       owner,
-      t,
       triggerId,
       <div
         id={triggerId}
@@ -289,7 +276,7 @@ function newWorkspaceOnHostButton(
         items_center
         justify_center
         rounded={4}
-        text_color={owner.hoveredTipId === id ? t.foreground : t.dim}
+        text_color={owner.hoveredTipId === id ? $theme.foreground : $theme.dim}
         on_hover={owner.glow(id)}
         role="button"
         accessibility_label="New space here"
@@ -316,7 +303,6 @@ type StatusHeaderSizes = { headerHeightPx?: number; countBadgeHeightPx?: number 
 export function workspaceStatusGroupHeader(
   label: string,
   count: number,
-  t: SidebarTheme,
   { headerHeightPx = 28, countBadgeHeightPx = 16 }: StatusHeaderSizes = {},
 ): NativeElement {
   return (
@@ -328,7 +314,7 @@ export function workspaceStatusGroupHeader(
       items_center
       text_size={12}
       font_semibold
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       <div>{label}</div>
       <div
@@ -339,8 +325,8 @@ export function workspaceStatusGroupHeader(
         justify_center
         rounded_full
         border_1
-        border_color={t.border}
-        bg={t.hover}
+        border_color={$theme.border}
+        bg={$theme.hover}
         text_size={9}
         line_height="9px"
       >
@@ -353,7 +339,6 @@ export function workspaceStatusGroupHeader(
 export function header(
   owner: Spaces,
   { w, g, count }: PlanRow,
-  t: SidebarTheme,
   ps: PaneInfo[],
   { headerHeightPx = WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
 ): NativeElement {
@@ -368,7 +353,6 @@ export function header(
   );
   return stop(
     owner,
-    t,
     id,
     <h_flex
       id={id}
@@ -398,11 +382,11 @@ export function header(
         text_size={13}
         font_semibold
         line_height="16px"
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {name ?? ""}
       </div>
-      {headerActions(owner, w, g, { id, key, folded, count, groupSpaces }, t)}
+      {headerActions(owner, w, g, { id, key, folded, count, groupSpaces })}
     </h_flex>,
     { radius: 6, enter: () => owner.toggleRepo(key) },
   );
@@ -427,7 +411,6 @@ function headerActions(
     groupSpaces: string[];
     edgeOffsetPx?: number;
   },
-  t: SidebarTheme,
 ): NativeElement {
   const visible =
     owner.hoveredRepo === key ||
@@ -448,13 +431,13 @@ function headerActions(
       items_center
       gap={2}
       rounded={6}
-      bg={t.surface}
+      bg={$theme.surface}
       pl={4}
       opacity={visible ? 1 : 0}
     >
-      {count > 0 && workspaceGroupCollapseAction(owner, w, key, folded, { t })}
-      {workspaceGroupMenuAction(owner, w, g, { key, groupSpaces }, t)}
-      {newWorkspaceAction(owner, w, g, t)}
+      {count > 0 && workspaceGroupCollapseAction(owner, w, key, folded, {})}
+      {workspaceGroupMenuAction(owner, w, g, { key, groupSpaces })}
+      {newWorkspaceAction(owner, w, g)}
     </h_flex>
   );
 }
@@ -466,11 +449,10 @@ function workspaceGroupCollapseAction(
   w: Workspace,
   key: string,
   folded: boolean,
-  { t, buttonSizePx = 20, iconSizePx = 14 }: ActionSizes & { t: SidebarTheme },
+  { buttonSizePx = 20, iconSizePx = 14 }: ActionSizes & {},
 ): NativeElement {
   return stop(
     owner,
-    t,
     `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
     <div
       size={buttonSizePx}
@@ -481,9 +463,11 @@ function workspaceGroupCollapseAction(
       rounded={6}
       role="button"
       accessibility_label={folded ? "Expand group" : "Collapse group"}
-      text_color={t.muted}
+      text_color={$theme.muted}
       hover={(s) =>
-        s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground)
+        s
+          .bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+          .text_color($theme.foreground)
       }
       on_click={(_e, cx) => {
         cx.stop_propagation();
@@ -512,11 +496,9 @@ function workspaceGroupMenuAction(
     buttonSizePx = 20,
     iconSizePx = 14,
   }: { key: string; groupSpaces: string[] } & ActionSizes,
-  t: SidebarTheme,
 ): NativeElement {
   return stop(
     owner,
-    t,
     `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
     <div
       size={buttonSizePx}
@@ -527,9 +509,11 @@ function workspaceGroupMenuAction(
       rounded={6}
       role="button"
       accessibility_label="Group menu"
-      text_color={t.muted}
+      text_color={$theme.muted}
       hover={(s) =>
-        s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground)
+        s
+          .bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+          .text_color($theme.foreground)
       }
       on_click={(_e, cx) => {
         cx.stop_propagation();
@@ -554,12 +538,10 @@ function newWorkspaceAction(
   owner: Spaces,
   w: Workspace,
   g: GitInfo | null | undefined,
-  t: SidebarTheme,
   { buttonSizePx = 20, iconSizePx = 12 }: ActionSizes = {},
 ): NativeElement {
   return stop(
     owner,
-    t,
     `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
     <div
       size={buttonSizePx}
@@ -570,9 +552,11 @@ function newWorkspaceAction(
       rounded={6}
       role="button"
       accessibility_label="New space"
-      text_color={t.muted}
+      text_color={$theme.muted}
       hover={(s) =>
-        s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground)
+        s
+          .bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+          .text_color($theme.foreground)
       }
       on_click={(_e, cx) => {
         cx.stop_propagation();

@@ -1,9 +1,9 @@
 import { Button } from "gpui-base";
-import type { Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { props, setShared, shared, theme, updates } from "herdr";
+import { Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { props, updates } from "herdr";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
 import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { cliUpdatesState, failedCliUpdatesState } from "@/stores/usage/bottom-status-bar-state";
 import {
   ATTENTION__PILL_ID,
   ATTENTION__PILL_TOOLTIP_ID,
@@ -15,9 +15,9 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
@@ -25,9 +25,7 @@ import {
   attentionLabel,
   ATTENTION_COPY,
   CliUpdatesPopover,
-  FAILED_KEY,
 } from "@/ui/regions/bottom-attention/attention-popover";
-import type { CliUpdate } from "@/services/system/cli-updates";
 
 type PillIconSizes = { iconSizePx?: number; badgeSizePx?: number; badgeOffsetPx?: number };
 
@@ -88,7 +86,7 @@ export default class AgentsAndUpdatesButton {
   }
 
   private startFooter(cx?: Context): void {
-    setShared(FAILED_KEY, []);
+    failedCliUpdatesState.set([]);
 
     cx?.spawn(async () => {
       while (!this.closed) {
@@ -111,17 +109,16 @@ export default class AgentsAndUpdatesButton {
         this.failure.overlay,
       );
     if (this.popover) return this.popover.render();
-    const offers = (shared(BOTTOM_STATUS_BAR__CLI_UPDATES_KEY) ?? []) as CliUpdate[];
+    const offers = cliUpdatesState.get();
     const appReady = updates().app.ready;
     const count = offers.length + Number(Boolean(appReady));
     if (!count) return this.fit.render(null);
-    const failures = ((shared(FAILED_KEY) ?? []) as string[]).length;
+    const failures = failedCliUpdatesState.get().length;
     return this.renderPill(count, failures);
   }
 
   private renderPill(count: number, failures: number): NativeElement {
-    const t = theme();
-    const foreground = themeColor(t.foreground);
+    const foreground = $theme.foreground;
     const expanded = footerPanelIsOpen(MOD__BOTTOM_ATTENTION_ID);
     const trigger = Button.new(ATTENTION__PILL_ID)
       .flex()
@@ -135,10 +132,10 @@ export default class AgentsAndUpdatesButton {
       .accessibility_label(attentionLabel(count, failures))
       .cursor_pointer()
       .relative()
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
       .when(!expanded, (el) =>
         el
-          .text_color(themeColor(t.muted))
+          .text_color($theme.muted)
           .bg(fadeColor(foreground, 0.06))
           .hover((style) => style.bg(fadeColor(foreground, 0.1)).text_color(foreground)),
       )
@@ -147,7 +144,7 @@ export default class AgentsAndUpdatesButton {
       })
       .on_click(() => this.openList(this.lastPointer?.bounds))
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
-      .child(pillIcon(failures > 0, themeColor(t.blocked)))
+      .child(pillIcon(failures > 0, $theme.blocked))
       .child(
         <div text_size={11} text_color={expanded ? undefined : foreground}>
           {String(count)}

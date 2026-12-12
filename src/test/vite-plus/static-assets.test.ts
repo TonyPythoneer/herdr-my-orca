@@ -145,7 +145,11 @@ test.for(uniqueMappedIconNames)("Tabler outline provides the %s icon as %s", ([b
 
 test("static delivery assets have one src owner per delivered path", () => {
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 200);
+  assert.equal(sources.size, 199);
+  assert.equal(
+    sources.get(PRODUCT_ASSET__BOT_SVG),
+    join(root, "node_modules/@tabler/icons/icons/outline/robot.svg"),
+  );
   assert.equal(
     sources.get(PRODUCT_ASSET__BOT_SVG),
     join(root, "node_modules/@tabler/icons/icons/outline/robot.svg"),
@@ -167,10 +171,6 @@ test("static delivery assets have one src owner per delivered path", () => {
       assert.ok(source.includes("/node_modules/@tabler/icons/icons/outline/"), output);
     } else assert.ok(source.startsWith(join(root, "src/")), output);
   }
-  assert.equal(
-    sources.get(`mods/${MOD__CORE_ID}/claude-statusline.sh`),
-    join(root, "src/apis/agents/claude-statusline.sh"),
-  );
 });
 
 test.for(strokeWidthOverrides)(

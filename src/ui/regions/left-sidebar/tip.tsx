@@ -3,7 +3,7 @@ import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 // Modified for herdr-orca; see LICENSE and NOTICE.
 // A hover label as T3's (its ui/tooltip.tsx): small and dark, the label with its key, and under it a dim hint if there is one.
 // `.tooltip()` takes only a string, in the shell's own style, hence a HoverCard. scripts/sync.sh copies this to the mods that use it.
-import { type Color, type Element, type NativeElement } from "gpui-kit";
+import { type Element, type NativeElement } from "gpui-kit";
 import { keys, window } from "herdr";
 import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "@/config/definitions/ui-ids/sidebar-projects-ids";
 import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "@/config/ui-settings/left-sidebar-tip";
@@ -46,10 +46,8 @@ function keyOf(action: string): string {
 }
 
 // Above, as T3's. `below` for what has no room up there: a HoverCard doesn't flip as T3's does, it is pushed back over its trigger and closes.
-type TipTheme = { border: Color; chrome: Color; foreground: Color; muted: Color };
 type TipOptions = {
   hoveredTipId: string | null;
-  t: TipTheme;
   id: string;
   label: string;
   trigger: Element;
@@ -61,7 +59,7 @@ type TipOptions = {
 
 export function tip({
   hoveredTipId,
-  t,
+
   id,
   label,
   trigger,
@@ -83,14 +81,14 @@ export function tip({
         py={4}
         rounded={6}
         border={1}
-        border_color={t.border}
-        bg={t.chrome}
+        border_color={$theme.border}
+        bg={$theme.chrome}
         shadow_md
         text_size={12}
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         <div>{key ? `${label} (${key})` : label}</div>
-        {Boolean(hint) && <div text_color={t.muted}>{hint ?? ""}</div>}
+        {Boolean(hint) && <div text_color={$theme.muted}>{hint ?? ""}</div>}
       </v_flex>
     );
   return (
@@ -108,7 +106,6 @@ export function tip({
 // An icon with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
 export function tipIcon(
   view: { hoveredTipId: string | null },
-  t: TipTheme,
   {
     id,
     triggerId = id,
@@ -142,7 +139,6 @@ export function tipIcon(
   );
   return tip({
     hoveredTipId: view.hoveredTipId,
-    t,
     id,
     label,
     trigger: lit,

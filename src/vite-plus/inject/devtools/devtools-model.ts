@@ -1,5 +1,7 @@
 import type { ConsoleEntry } from "@/vite-plus/inject/observability/console-capture";
 import type { ValuePreview } from "@/vite-plus/inject/observability/value-preview";
+import type { ComponentInspection } from "@/vite-plus/inject/observability/component-inspection";
+import type { StateInspection } from "@/vite-plus/inject/observability/shared-state-inspection";
 import type {
   ComponentTreeNode,
   ComponentTreeSnapshot,
@@ -24,8 +26,10 @@ import type {
   DevtoolsEditTarget,
   DevtoolsEventRow,
   DevtoolsMode,
+  DevtoolsRegistryRow,
   DevtoolsRow,
   DevtoolsSelection,
+  DevtoolsStateRow,
   DevtoolsViewModel,
 } from "@/vite-plus/inject/devtools/devtools-view";
 
@@ -40,18 +44,71 @@ type DevtoolsModelInput = {
   layout?: unknown;
   collecting?: boolean;
   aot?: AotTree;
+  state?: StateInspection;
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
 function valueLines(
   preview: ValuePreview | undefined,
   changed: readonly string[] | undefined,
+  provenance: Readonly<Record<string, string>> = {},
 ): string[] | undefined {
   if (!preview) return;
   const changedKeys = new Set(changed);
   return Object.entries(preview).map(
-    ([key, value]) => `${changedKeys.has(key) ? "* " : ""}${key} = ${value}`,
+    ([key, value]) =>
+      `${changedKeys.has(key) ? "* " : ""}${key} = ${value}${provenance[key] ? `  ‹${provenance[key]}›` : ""}`,
   );
+}
+
+function styleInspectionLines(styles: ComponentInspection["styles"]): string[] | undefined {
+  if (!styles) return undefined;
+  const selection = Object.entries(styles.selection)
+    .map(([group, value]) => `${group}=${value}`)
+    .join(" ");
+  const slotLines = Object.entries(styles.slots).flatMap(([slot, { value, layers }]) =>
+    Object.entries(value).map(
+      ([property, text]) => `${slot}.${property} = ${text}  ‹${layers[property] ?? "component"}›`,
+    ),
+  );
+  return [
+    `selection ${selection}`,
+    ...(styles.compounds.length > 0 ? [`compounds ${styles.compounds.join(", ")}`] : []),
+    ...slotLines,
+  ];
+}
+
+function formInspectionLines(form: ComponentInspection["form"]): string[] | undefined {
+  if (!form) return undefined;
+  return [
+    ...(valueLines(form.state, undefined) ?? []),
+    ...Object.entries(form.errors).map(([name, found]) => `error ${name}: ${found.join("; ")}`),
+    `submitting = ${form.submitting}`,
+  ];
+}
+
+function propInspectionLines(inspection: ComponentInspection): string[] {
+  const defaulted = Object.entries(inspection.styles?.selection ?? {})
+    .filter(([group]) => inspection.provenance[group] === "default")
+    .map(([group, value]) => `${group} = ${JSON.stringify(value)}  ‹default›`);
+  return [...(valueLines(inspection.props, undefined, inspection.provenance) ?? []), ...defaulted];
+}
+
+function inspectionLines(
+  inspection: ComponentInspection | undefined,
+): Pick<DevtoolsDetails, "props" | "styles" | "items" | "slots" | "form"> {
+  if (!inspection) return {};
+  const props = propInspectionLines(inspection);
+  const styles = styleInspectionLines(inspection.styles);
+  const form = formInspectionLines(inspection.form);
+  const { items, slots } = inspection;
+  return {
+    ...(props.length > 0 ? { props } : {}),
+    ...(styles ? { styles } : {}),
+    ...(items ? { items: valueLines(items, undefined) ?? [] } : {}),
+    ...(slots ? { slots: Object.entries(slots).map(([name, fn]) => `${name} = ${fn}`) } : {}),
+    ...(form ? { form } : {}),
+  };
 }
 
 export function parseEdit(text: string): { key: string; value: unknown } | undefined {
@@ -323,13 +380,20 @@ function inspectedValues(
   view: ComponentTreeView,
   node: ComponentTreeNode,
   callsite: JsxCallsite | undefined,
-): Partial<Pick<DevtoolsDetails, "style" | "props" | "state" | "editTarget">> {
+): Partial<
+  Pick<
+    DevtoolsDetails,
+    "style" | "props" | "state" | "styles" | "items" | "slots" | "form" | "editTarget"
+  >
+> {
   const propLines = valueLines(callsite?.props, callsite?.changedProps);
+  const inspected = inspectionLines(callsite?.inspection);
   const stateLines = valueLines(view.state, view.changedState);
   const editTarget = editTargetFor(node, callsite);
   return {
     ...(node.kind !== "unobserved" && node.style ? { style: node.style } : {}),
     ...(propLines ? { props: propLines } : {}),
+    ...inspected,
     ...(stateLines ? { state: stateLines } : {}),
     ...(editTarget ? { editTarget } : {}),
   };
@@ -522,10 +586,51 @@ function droppedTotals(views: readonly ComponentTreeView[]) {
   );
 }
 
+function stateRows(state: StateInspection | undefined): DevtoolsStateRow[] {
+  return (state ?? []).map(({ key, value, parsed }) => ({
+    key,
+    value: value.value ?? "",
+    parsed,
+  }));
+}
+
+type RegistryEntry = { file: string; uses: number; variants: string };
+
+function variantsText(variants: Readonly<Record<string, string[]>> | undefined): string {
+  return Object.entries(variants ?? {})
+    .map(([group, options]) => `${group}: ${options.join(" | ")}`)
+    .join("; ");
+}
+
+function registryRows(views: readonly ComponentTreeView[], aot: AotTree | undefined) {
+  const rows = new Map<string, RegistryEntry>();
+  for (const [name, file] of Object.entries(aot?.components ?? {}))
+    rows.set(name, { file, uses: 0, variants: "" });
+  const sites = views.flatMap((view) => view.jsxCallsites);
+  for (const site of sites) {
+    if (site.kind !== "component" || !site.name) continue;
+    const row = rows.get(site.name) ?? { file: "", uses: 0, variants: "" };
+    rows.set(site.name, {
+      ...row,
+      uses: row.uses + 1,
+      variants: row.variants || variantsText(site.inspection?.styles?.variants),
+    });
+  }
+  return [...rows].map(([name, row]): DevtoolsRegistryRow => ({ name, ...row }));
+}
+
+function inspectorTabs(
+  state: StateInspection | undefined,
+  views: readonly ComponentTreeView[],
+  aot: AotTree | undefined,
+) {
+  return { stateRows: stateRows(state), registry: registryRows(views, aot) };
+}
+
 export function createDevtoolsModel(input: DevtoolsModelInput): DevtoolsViewModel {
   const aot = input.aot ?? bundledAotTree();
   return buildDevtoolsModel(
-    input,
+    { ...input, aot },
     new DevtoolsRows(input.snapshot, aotLayoutTree(aot, input.layout), aot?.callsites ?? {}),
   );
 }
@@ -540,6 +645,8 @@ export function buildDevtoolsModel(
     console = [],
     expanded = new Set(),
     collecting = false,
+    state,
+    aot,
   }: DevtoolsModelInput,
   treeRows: DevtoolsRows,
 ): DevtoolsViewModel {
@@ -576,6 +683,7 @@ export function buildDevtoolsModel(
       enabled: snapshot.picker.enabled,
       candidates,
     },
+    ...inspectorTabs(state, views, aot),
     console: console
       .slice(-CONSOLE_LIMIT)
       .map(({ sequence, level, text }) => ({ sequence, level, text })),

@@ -23,7 +23,6 @@ export type SidebarTheme = {
 export type { Review };
 export type SidebarRowData = {
   r: PlanRow & { pos: number; count: number };
-  t: SidebarTheme;
   ps: PaneInfo[];
   mine: AgentInfo[];
   groupBy?: string;

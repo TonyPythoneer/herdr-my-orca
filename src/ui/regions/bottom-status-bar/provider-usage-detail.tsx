@@ -1,13 +1,13 @@
-import type { Color, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { Color, NativeElement } from "gpui-kit";
+import { closeOverlay, props } from "herdr";
 import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
-  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
-  BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  codexResetSyncState,
+  skipCodexResetConfirmState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+} from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/config/definitions/product-assets";
 import {
@@ -32,10 +32,10 @@ import {
   type UsageReading,
 } from "@/stores/usage/usage";
 import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-sources";
-import type { Cx } from "@/apis/native/herdr/follow-terminal";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { Cx } from "@/apis/native/herdr/follow-terminal";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
 
@@ -99,15 +99,11 @@ const currentOverlay = (): string =>
   String((props() as { overlay?: string } | null)?.overlay ?? "");
 
 const readings = (): UsageReading[] => {
-  const value = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY);
-  return Array.isArray(value) ? (value as UsageReading[]) : [];
+  return usageSnapshotState.get() ?? [];
 };
 
 function visible(reading: UsageReading): boolean {
-  const choices = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-    string,
-    boolean
-  >;
+  const choices = usageVisibilityState.get();
   return choices[reading.provider] !== false;
 }
 
@@ -117,8 +113,7 @@ function readReading(provider: string): UsageReading | null {
 
 function updateCodexReading(changes: Partial<UsageReading>): void {
   const current = readings();
-  setShared(
-    BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
+  usageSnapshotState.set(
     current.map((item) => (item.provider === "codex" ? { ...item, ...changes } : item)),
   );
 }
@@ -202,13 +197,12 @@ function windowMetric(
           {`${percent(bucket.usedPercent, remaining)}%`}
         </div>
       </h_flex>
-      {usageBar(
-        { muted: healthColor(bucket.usedPercent, colors.dark), raised: colors.background },
-        percent(bucket.usedPercent, remaining),
-        UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
-        UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
-        1,
-      ).w_full()}
+      {usageBar(percent(bucket.usedPercent, remaining), {
+        width: UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
+        height: UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
+        fillOpacity: 1,
+        fill: healthColor(bucket.usedPercent, colors.dark),
+      }).w_full()}
     </v_flex>
   );
 }
@@ -243,13 +237,12 @@ function extraUsage(
   return (
     <v_flex gap={4}>
       <div font_medium>{label}</div>
-      {usageBar(
-        { muted: spendTone, raised: colors.background },
-        display,
-        UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
-        UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
-        used >= 80 ? 1 : BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
-      ).w_full()}
+      {usageBar(display, {
+        width: UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
+        height: UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
+        fillOpacity: used >= 80 ? 1 : BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
+        fill: spendTone,
+      }).w_full()}
       <h_flex
         justify_between
         text_color={colors.foreground}
@@ -292,7 +285,7 @@ function extraUsageBalance(extra: ExtraUsage, label: string, foreground: Color):
 function extraUsageTone(used: number, dark: boolean): Color {
   if (used >= 90) return "#ef4444";
   if (used >= 80) return dark ? "#eab308" : "#ca8a04";
-  return themeColor(theme().muted);
+  return readTheme().muted;
 }
 
 function expiryLabel(at: string | null | undefined, count: number): string {
@@ -338,27 +331,30 @@ function resetButton(
   colors: DetailColors,
   { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
-  return DialogButton({
-    id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
-    label: liveReset.busy
-      ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-      : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-    ...{
-      t: { foreground: colors.foreground },
-      size: 12,
-      py: 2,
-      px: 8,
-      rounded: 6,
-      border: themeColor(theme().border),
-      icon: liveReset.busy ? (
-        <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
-      ) : null,
-      disabled: liveReset.busy,
-      onActivate: (_event, cx) => {
+  return (
+    <OButton
+      shape="dialog"
+      id={PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID}
+      label={
+        liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow
+      }
+      boxColor={colors.foreground}
+      boxFontSizePx={12}
+      boxPaddingYPx={2}
+      boxPaddingXPx={8}
+      boxRadiusPx={6}
+      boxBorderColor={readTheme().border}
+      icon={
+        liveReset.busy ? (
+          <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
+        ) : null
+      }
+      disabled={liveReset.busy}
+      onClick={(_event, cx) => {
         cx.spawn(async () => openResetConfirmation(provider, reading, cx));
-      },
-    },
-  });
+      }}
+    />
+  );
 }
 
 async function openResetConfirmation(
@@ -369,7 +365,7 @@ async function openResetConfirmation(
   const offer = liveReset.offer ?? (await readCodexResetOffer());
   if (!offer) return;
   liveReset.offer = offer;
-  if (shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true) {
+  if (skipCodexResetConfirmState.get() === true) {
     void redeem(cx, offer, reading);
   } else {
     openOverlay({
@@ -398,7 +394,7 @@ async function redeem(cx: Cx, offer: CodexResetOffer, previous: UsageReading): P
     const result = await redeemAndSyncCodexUsage(offer, previous, (ms) => cx.sleep(ms));
     liveReset.message = result.message;
     if (result.reading) {
-      setShared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY, { ...result.reading, detail: true });
+      codexResetSyncState.set({ ...result.reading, detail: true });
       updateCodexReading(result.reading);
       run(`${MOD__BOTTOM_STATUS_BAR_ID}.sync-codex-reset`);
     }
@@ -421,26 +417,25 @@ function confirmation(
     dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
   }: { dialogWidthPx?: number } = {},
 ): NativeElement {
-  const t = theme();
-  const foreground = themeColor(t.foreground);
-  const skip = shared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY) === true;
+  const foreground = $theme.foreground;
+  const skip = skipCodexResetConfirmState.get() === true;
   return (
     <v_flex
       id={PROVIDER_USAGE_DETAIL__PANEL_ID}
       w={dialogWidthPx}
       p={16}
       gap={12}
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       text_color={foreground}
     >
       <div font_semibold text_size={16}>
         {PROVIDER_USAGE_DETAIL_COPY.resetTitle}
       </div>
-      <div text_size={12} text_color={themeColor(t.muted)}>
+      <div text_size={12} text_color={$theme.muted}>
         {PROVIDER_USAGE_DETAIL_COPY.resetDescription}
       </div>
       {skipResetOption(skip)}
-      {confirmationActions(reading, foreground, t.accent)}
+      {confirmationActions(reading, foreground, $theme.accent)}
     </v_flex>
   );
 }
@@ -454,7 +449,7 @@ function skipResetOption(skip: boolean): NativeElement {
         checked={skip}
         accessibility_label={PROVIDER_USAGE_DETAIL_COPY.dontAskAgain}
         on_click={(_event, cx) => {
-          setShared(BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY, !skip);
+          skipCodexResetConfirmState.set(!skip);
           cx.notify();
         }}
       />
@@ -466,36 +461,41 @@ function skipResetOption(skip: boolean): NativeElement {
 function confirmationActions(
   reading: UsageReading,
   foreground: Color,
-  accent: string,
+  accent: Color,
   { iconSizePx = 14 }: { iconSizePx?: number } = {},
 ): NativeElement {
   return (
     <h_flex justify_end gap={8}>
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID,
-        label: PROVIDER_USAGE_DETAIL_COPY.cancel,
-        ...{ t: { foreground }, onActivate: () => closeOverlay(currentOverlay()) },
-      })}
-      {DialogButton({
-        id: PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID,
-        label: liveReset.busy
-          ? PROVIDER_USAGE_DETAIL_COPY.usingReset
-          : PROVIDER_USAGE_DETAIL_COPY.resetNow,
-        ...{
-          t: { foreground },
-          medium: true,
-          bg: themeColor(accent),
-          icon: liveReset.busy ? (
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID}
+        label={PROVIDER_USAGE_DETAIL_COPY.cancel}
+        boxColor={foreground}
+        onClick={() => closeOverlay(currentOverlay())}
+      />
+      <OButton
+        shape="dialog"
+        id={PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID}
+        label={
+          liveReset.busy
+            ? PROVIDER_USAGE_DETAIL_COPY.usingReset
+            : PROVIDER_USAGE_DETAIL_COPY.resetNow
+        }
+        boxColor={foreground}
+        boxMedium={true}
+        boxBackground={accent}
+        icon={
+          liveReset.busy ? (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} spin={1000} />
           ) : (
             <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={iconSizePx} />
-          ),
-          disabled: liveReset.busy,
-          onActivate: (_event, cx) => {
-            if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
-          },
-        },
-      })}
+          )
+        }
+        disabled={liveReset.busy}
+        onClick={(_event, cx) => {
+          if (liveReset.offer) void redeem(cx, liveReset.offer, reading);
+        }}
+      />
     </h_flex>
   );
 }
@@ -561,15 +561,14 @@ export function providerUsagePanel(
   reading: UsageReading,
   panelId = PROVIDER_USAGE_DETAIL__PANEL_ID,
 ): NativeElement {
-  const t = theme();
-  const foreground = themeColor(t.foreground);
-  const muted = themeColor(t.muted);
+  const foreground = $theme.foreground;
+  const muted = $theme.muted;
   const colors: DetailColors = {
     foreground,
-    background: themeColor(t.raised),
-    dark: darkTheme(themeColor(t.popover)),
+    background: $theme.raised,
+    dark: darkTheme($theme.popover),
   };
-  const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+  const remaining = usageDisplayState.get() === "left";
   const { width, height } = panelSize();
   const updated = updatedLabel(reading.updatedAt);
   const creditCount = reading.resetCreditCount ?? liveReset.offer?.count;
@@ -586,7 +585,7 @@ export function providerUsagePanel(
       p={UI.PROVIDER_USAGE_DETAIL__PADDING_PX}
       gap={UI.PROVIDER_USAGE_DETAIL__SECTION_GAP_PX}
       overflow_y_scrollbar
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       text_color={foreground}
       font_normal
       text_size={UI.PROVIDER_USAGE_DETAIL__BODY_TEXT_SIZE_PX}
@@ -618,7 +617,7 @@ function usageDisplay(remaining: boolean): string {
 function providerHeader(provider: string, muted: Color, updated: string): NativeElement {
   return (
     <h_flex items_center gap={8}>
-      {providerLogoIcon({ muted }, provider, UI.PROVIDER_USAGE_DETAIL__ICON_SIZE_PX)}
+      {providerLogoIcon(provider, UI.PROVIDER_USAGE_DETAIL__ICON_SIZE_PX)}
       <div flex_1 min_w={0} truncate font_medium text_size={14}>
         {provider === "claude" ? USAGE_LINE_COPY.claude : usageProviderLabel(provider)}
       </div>
@@ -662,7 +661,7 @@ function usageSections(
       p={UI.PROVIDER_USAGE_DETAIL__CARD_PADDING_PX}
       rounded_md
       border_1
-      border_color={themeColor(theme().border)}
+      border_color={readTheme().border}
     >
       {accountLine(provider, remaining)}
       {reading.status === "error" && errorBody(reading, muted)}
@@ -688,7 +687,7 @@ function accountLine(
 ): NativeElement {
   const display = usageDisplay(remaining);
   const activate = (cx: Cx) => {
-    setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
+    usageDisplayState.set(remaining ? "used" : "left");
     cx.notify();
   };
   return (

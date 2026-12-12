@@ -7,10 +7,10 @@ import {
   type FocusHandle,
   type KeyEvent,
 } from "gpui-kit";
-import { props, closeOverlay, theme, setShared } from "herdr";
+import { props, closeOverlay } from "herdr";
+import { sharedStateByKey } from "@/stores/shared-state";
 import { run } from "@/apis/native/herdr/core-routing";
-import { DialogButton } from "@/ui/components/dialog-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { OButton } from "@/ui/components/button";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/config/definitions/ui-ids/confirm-dialog-ids";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
@@ -29,20 +29,9 @@ import {
 type ConfirmProps = {
   overlay: string;
   command: { name: string; args?: Record<string, unknown> };
-  confirmShared?: { key: string; value: unknown };
+  confirmShared?: { stateKey: string; value: unknown };
   title?: string;
   detail?: string;
-};
-
-type ConfirmTheme = {
-  input: Color;
-  raised: Color;
-  foreground: Color;
-  solid: Color;
-  solid_foreground: Color;
-  popover: Color;
-  dim: Color;
-  muted: Color;
 };
 
 type ButtonStyle = { border: Color; bg: Color; fg: Color };
@@ -61,46 +50,32 @@ const dismiss = (): void => {
   closeOverlay(readConfirm().overlay);
 };
 
-function readTheme(): ConfirmTheme {
-  const t = theme();
-  return {
-    input: themeColor(t.input),
-    raised: themeColor(t.raised),
-    foreground: themeColor(t.foreground),
-    solid: themeColor(t.solid),
-    solid_foreground: themeColor(t.solid_foreground),
-    popover: themeColor(t.popover),
-    dim: themeColor(t.dim),
-    muted: themeColor(t.muted),
-  };
-}
-
-function dialogHeader(t: ConfirmTheme, title: string): Element {
+function dialogHeader(title: string): Element {
   return (
     <h_flex items_center>
       <div
         flex_1
         text_size={CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {title}
       </div>
-      <div text_size={CONFIRM_DIALOG__HINT_TEXT_SIZE_PX} text_color={t.dim}>
+      <div text_size={CONFIRM_DIALOG__HINT_TEXT_SIZE_PX} text_color={$theme.dim}>
         {ESCAPE_HINT}
       </div>
     </h_flex>
   );
 }
 
-function dialogDescription(t: ConfirmTheme, detail: string): Element {
+function dialogDescription(detail: string): Element {
   return (
     <div
       id={CONFIRM_DIALOG__DESCRIPTION_ID}
       flex_1
       min_h={0}
       overflow_y_scrollbar
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {detail}
     </div>
@@ -114,24 +89,24 @@ export function confirmButton(
   onActivate: () => void,
 ): Element {
   return (
-    <DialogButton
+    <OButton
+      shape="dialog"
       id={id}
       label={label}
-      t={{ foreground: style.fg }}
-      h={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
-      px={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
-      rounded={CONFIRM_DIALOG__RADIUS_PX}
-      size={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
-      border={style.border}
-      bg={style.bg}
-      color={style.fg}
-      hoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
-      onActivate={onActivate}
+      boxHeightPx={CONFIRM_DIALOG__BUTTON_HEIGHT_PX}
+      boxPaddingXPx={CONFIRM_DIALOG__BUTTON_PADDING_X_PX}
+      boxRadiusPx={6}
+      boxFontSizePx={CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX}
+      boxBorderColor={style.border}
+      boxBackground={style.bg}
+      boxColor={style.fg}
+      boxHoverOpacity={CONFIRM_DIALOG__BUTTON_HOVER_OPACITY}
+      onClick={onActivate}
     />
   );
 }
 
-function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => void): Element {
+function dialogActions(onCancel: () => void, onConfirm: () => void): Element {
   return (
     <h_flex
       justify_end
@@ -141,13 +116,13 @@ function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => v
       {confirmButton(
         CANCEL_ID,
         CANCEL_LABEL,
-        { border: t.input, bg: t.raised, fg: t.foreground },
+        { border: $theme.input, bg: $theme.raised, fg: $theme.foreground },
         onCancel,
       )}
       {confirmButton(
         CONFIRM_ID,
         CONFIRM_LABEL,
-        { border: t.solid, bg: t.solid, fg: t.solid_foreground },
+        { border: $theme.solid, bg: $theme.solid, fg: $theme.solid_foreground },
         onConfirm,
       )}
     </h_flex>
@@ -164,13 +139,12 @@ export default class Confirm {
 
   yes(): void {
     const p = readConfirm();
-    if (p.confirmShared) setShared(p.confirmShared.key, p.confirmShared.value);
+    if (p.confirmShared) sharedStateByKey(p.confirmShared.stateKey)?.set(p.confirmShared.value);
     closeOverlay(p.overlay);
     run(p.command.name, p.command.args ?? {});
   }
 
   render(_cx: Context): Element {
-    const t = readTheme();
     const p = readDialog();
     return (
       <v_flex
@@ -187,12 +161,12 @@ export default class Confirm {
         p={CONFIRM_DIALOG__ROOT_PADDING_PX}
         gap={CONFIRM_DIALOG__ROOT_GAP_PX}
         rounded={CONFIRM_DIALOG__RADIUS_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         text_size={CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX}
       >
-        {dialogHeader(t, p.title ?? DEFAULT_TITLE)}
-        {dialogDescription(t, p.detail ?? "")}
-        {dialogActions(t, dismiss, () => this.yes())}
+        {dialogHeader(p.title ?? DEFAULT_TITLE)}
+        {dialogDescription(p.detail ?? "")}
+        {dialogActions(dismiss, () => this.yes())}
       </v_flex>
     );
   }

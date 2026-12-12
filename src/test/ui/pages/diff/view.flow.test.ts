@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
-import { diffBody, type DiffBodyTheme } from "@/ui/pages/diff/diff-body";
+import { diffBody } from "@/ui/pages/diff/diff-body";
 import type { DiffRow } from "@/models/source-control/diff-rows";
 import type { DiffTarget } from "@/apis/system/git/diff-data";
 import Diff from "@/ui/pages/diff/native-diff";
@@ -96,15 +96,7 @@ test("the pane respects font family setting", () => {
 });
 
 test("the diff body draws each row kind through a virtual list", () => {
-  const theme: DiffBodyTheme = {
-    raised: "#222222",
-    dim: "#333333",
-    selected: "#444444",
-    foreground: "#555555",
-    ansi1: "#aa0000",
-    ansi2: "#00aa00",
-  };
-  const bodyTree = checkedRender(diffBody(theme, "Mono", ROWS, 640));
+  const bodyTree = checkedRender(diffBody("Mono", ROWS, 640));
   assert.ok(bodyTree);
   const renderRows = world.virtual;
   assert.ok(renderRows);

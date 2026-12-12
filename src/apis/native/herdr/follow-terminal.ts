@@ -8,6 +8,7 @@ import {
 } from "@/config/system-settings/bottom-status-bar-policy";
 import {
   FOLLOW_STATE_KEY,
+  landedTab,
   type Checkout,
   type Move,
   type SpaceRef,
@@ -52,12 +53,6 @@ export async function ensureTargetSpace(
   const target = (spaces() ?? []).find((s) => s.folder === move.to);
   if (!target) return null;
   return { target, spareTab: (target.tabs ?? [])[0]?.id ?? null };
-}
-
-function landedTab(move: Move, target: TargetSpace): string | null {
-  const tab = (panes() ?? []).find((p) => p.terminal === move.terminal)?.tab;
-  const space = (spaces() ?? []).find((s) => s.id === target.id);
-  return tab && (space?.tabs ?? []).some((t) => t.id === tab) ? tab : null;
 }
 
 export async function moveTerminalInto(

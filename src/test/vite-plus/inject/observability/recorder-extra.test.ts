@@ -38,7 +38,7 @@ function eventsFor(events: readonly ObservationEvent[], kind: string): Observati
 
 test("flushing an empty recording writes nothing", async () => {
   const rec = await fresh();
-  await rec.flushRecording();
+  await rec.exportRecording();
   expect(writes).toHaveLength(0);
   expect(rec.getObservationRecording().events).toHaveLength(0);
 });
@@ -68,7 +68,7 @@ test("a failing recording export is reported on the console", async () => {
   try {
     failWrites.value = true;
     rec.observeStoreAction("persist", () => 1);
-    await rec.flushRecording();
+    await rec.exportRecording();
   } finally {
     console.error = original;
   }

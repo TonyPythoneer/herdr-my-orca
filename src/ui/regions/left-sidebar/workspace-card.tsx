@@ -51,11 +51,7 @@ import {
 import { lastScannedPorts } from "@/services/workspace/ports";
 import { fadeColor } from "@/ui/runtime/theme-color";
 import { workspaceDetailsHoverCard } from "@/ui/regions/left-sidebar/workspace-details-hover-card";
-import type {
-  Review,
-  SidebarCardOwner,
-  SidebarTheme,
-} from "@/ui/regions/left-sidebar/sidebar-projects-types";
+import type { Review, SidebarCardOwner } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX,
@@ -71,7 +67,7 @@ function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
   return label === w.name || label === `π: ${w.name}` ? a.app || a.program?.name || "agent" : label;
 }
 
-function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement | null {
+function agentIcon(a: AgentInfo, size: number): NativeElement | null {
   const p = a.program;
   const app = a.app ?? "";
   const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app)
@@ -79,16 +75,16 @@ function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement |
     : null;
 
   if (override === "mono")
-    return p?.icon ? <svg path={p.icon} size={size} flex_none text_color={t.muted} /> : null;
+    return p?.icon ? <svg path={p.icon} size={size} flex_none text_color={$theme.muted} /> : null;
   if (override)
     return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg") ? (
       <img path={override} w={size} h={size} flex_none />
     ) : (
-      <svg path={override} size={size} flex_none text_color={t.muted} />
+      <svg path={override} size={size} flex_none text_color={$theme.muted} />
     );
   if (!p?.icon) return null;
   return p.tint ? (
-    <svg path={p.icon} size={size} flex_none text_color={t.muted} />
+    <svg path={p.icon} size={size} flex_none text_color={$theme.muted} />
   ) : (
     <img path={p.icon} w={size} h={size} flex_none />
   );
@@ -96,11 +92,10 @@ function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement |
 
 function workspaceAgentListItem(
   a: AgentInfo,
-  t: SidebarTheme,
   w: Workspace,
   { rowHeightPx = 24 }: { rowHeightPx?: number } = {},
 ): NativeElement {
-  const type = agentIcon(a, WORKSPACE_CARD__AGENT_ICON_SIZE_PX, t);
+  const type = agentIcon(a, WORKSPACE_CARD__AGENT_ICON_SIZE_PX);
   const title = workspaceAgentTitle(a, w);
   return (
     <h_flex
@@ -114,7 +109,7 @@ function workspaceAgentListItem(
       items_center
       text_size={11}
       line_height="11px"
-      text_color={t.muted}
+      text_color={$theme.muted}
       hover={(s) => s.bg("#4040402e")}
       cursor_pointer
       on_click={(_e, cx) => {
@@ -152,13 +147,12 @@ function summaryGroups(mine: AgentInfo[]): { visible: SummaryGroup[]; hiddenCoun
 function agentSummaryGroup(
   group: SummaryGroup,
   mine: AgentInfo[],
-  t: SidebarTheme,
   { iconBadgeSizePx = 16 }: { iconBadgeSizePx?: number } = {},
 ): NativeElement {
   const icons = [];
   for (const agent of mine) {
     if (agent.status !== group.state) continue;
-    const icon = agentIcon(agent, WORKSPACE_CARD__AGENT_ICON_SIZE_PX, t);
+    const icon = agentIcon(agent, WORKSPACE_CARD__AGENT_ICON_SIZE_PX);
     if (icon) icons.push(icon);
     if (icons.length === WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT) break;
   }
@@ -177,7 +171,7 @@ function agentSummaryGroup(
             rounded_full
             border_1
             border_color="#ffffff0d"
-            bg={t.chrome}
+            bg={$theme.chrome}
             ml={i > 0 ? -2 : undefined}
           >
             {type}
@@ -185,7 +179,7 @@ function agentSummaryGroup(
         ))}
       </h_flex>
       {hidden > 0 && (
-        <div flex_none text_size={10} text_color={t.dim}>
+        <div flex_none text_size={10} text_color={$theme.dim}>
           {`+${hidden}`}
         </div>
       )}
@@ -197,13 +191,12 @@ function workspaceAgentList(
   owner: SidebarCardOwner,
   row: PlanRow,
   mine: AgentInfo[],
-  t: SidebarTheme,
 ): NativeElement {
   const expanded = owner.expandedAgents.has(row.w.id);
   return (
     <v_flex min_w={0} mt={4} gap={2}>
-      {workspaceAgentListTrigger(owner, row, mine, t)}
-      {expanded && expandedWorkspaceAgentRows(row.w, mine, t)}
+      {workspaceAgentListTrigger(owner, row, mine)}
+      {expanded && expandedWorkspaceAgentRows(row.w, mine)}
     </v_flex>
   );
 }
@@ -212,13 +205,12 @@ function agentSummaryRow(
   visible: SummaryGroup[],
   hiddenCount: number,
   mine: AgentInfo[],
-  t: SidebarTheme,
 ): NativeElement {
   return (
     <h_flex min_w={0} flex_1 items_center gap={4} overflow_hidden>
-      {visible.map((group) => agentSummaryGroup(group, mine, t))}
+      {visible.map((group) => agentSummaryGroup(group, mine))}
       {hiddenCount > 0 && (
-        <div flex_none text_size={10} text_color={t.dim}>
+        <div flex_none text_size={10} text_color={$theme.dim}>
           {`+${hiddenCount}`}
         </div>
       )}
@@ -235,7 +227,6 @@ function workspaceAgentListTrigger(
   owner: SidebarCardOwner,
   { w, also }: PlanRow,
   mine: AgentInfo[],
-  t: SidebarTheme,
   { rowHeightPx = 24, chevronSizePx = 12 }: AgentListTriggerSizes = {},
 ): NativeElement {
   const expanded = owner.expandedAgents.has(w.id);
@@ -256,7 +247,7 @@ function workspaceAgentListTrigger(
       rounded={2}
       text_size={11}
       line_height="11px"
-      text_color={t.muted}
+      text_color={$theme.muted}
       cursor_pointer
       role="button"
       accessibility_label={expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`}
@@ -276,9 +267,9 @@ function workspaceAgentListTrigger(
           {listLabel}
         </div>
       )}
-      {!expanded && agentSummaryRow(visible, hiddenCount, mine, t)}
+      {!expanded && agentSummaryRow(visible, hiddenCount, mine)}
       {others.length > 0 && (
-        <div flex_none text_size={10} text_color={t.dim}>
+        <div flex_none text_size={10} text_color={$theme.dim}>
           {otherLabel}
         </div>
       )}
@@ -287,14 +278,10 @@ function workspaceAgentListTrigger(
   );
 }
 
-function expandedWorkspaceAgentRows(
-  w: Workspace,
-  mine: AgentInfo[],
-  t: SidebarTheme,
-): NativeElement {
+function expandedWorkspaceAgentRows(w: Workspace, mine: AgentInfo[]): NativeElement {
   return (
     <v_flex min_w={0} gap={2} pt={2}>
-      {mine.map((a) => workspaceAgentListItem(a, t, w))}
+      {mine.map((a) => workspaceAgentListItem(a, w))}
     </v_flex>
   );
 }
@@ -426,7 +413,6 @@ function releaseCard(
 
 type StatusMarkOptions = {
   fallbackIcon: string;
-  t: SidebarTheme;
   unreadIconSizePx?: number;
   hotIconSizePx?: number;
   identityIconSizePx?: number;
@@ -438,7 +424,7 @@ function statusMark(
   dot: Status | null,
   {
     fallbackIcon,
-    t,
+
     unreadIconSizePx = 13,
     hotIconSizePx = 12,
     identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
@@ -459,11 +445,11 @@ function statusMark(
         path={PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG}
         size={hotIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     );
   if (dot) return statusIcon(dot, identityIconSizePx);
-  return <svg path={fallbackIcon} size={identityIconSizePx} text_color={t.muted} />;
+  return <svg path={fallbackIcon} size={identityIconSizePx} text_color={$theme.muted} />;
 }
 
 type StatusColumnOptions = {
@@ -476,7 +462,6 @@ type StatusColumnOptions = {
 function workspaceStatusIndicatorColumn(
   owner: SidebarCardOwner,
   w: Workspace,
-  t: SidebarTheme,
   {
     dot,
     fallbackIcon,
@@ -500,7 +485,7 @@ function workspaceStatusIndicatorColumn(
         role="button"
         accessibility_label={unread ? "Mark as read" : "Mark as unread"}
         tooltip={unread ? "Mark as read" : "Mark as unread"}
-        hover={(s) => s.bg(t.hover)}
+        hover={(s) => s.bg($theme.hover)}
         on_hover={(on, cx) => {
           if (on === (owner.statusIndicatorColumnHot === w.id)) return;
           owner.statusIndicatorColumnHot = on ? w.id : null;
@@ -513,7 +498,7 @@ function workspaceStatusIndicatorColumn(
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_up={["left", (_e, cx) => cx.stop_propagation()]}
       >
-        {statusMark(unread, hot, dot, { fallbackIcon, t })}
+        {statusMark(unread, hot, dot, { fallbackIcon })}
       </div>
     </div>
   );
@@ -531,18 +516,15 @@ type CardTextData = {
   ports: ReturnType<typeof lastScannedPorts>;
 };
 
-function primaryWorktreeIcon(
-  t: SidebarTheme,
-  {
-    identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
-  }: { identityIconSizePx?: number } = {},
-): NativeElement {
+function primaryWorktreeIcon({
+  identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
+}: { identityIconSizePx?: number } = {}): NativeElement {
   return (
     <svg
       path={PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG}
       size={identityIconSizePx}
       flex_none
-      text_color={t.muted}
+      text_color={$theme.muted}
       role="image"
       accessibility_label="Primary worktree"
       tooltip="Primary worktree"
@@ -553,7 +535,6 @@ function primaryWorktreeIcon(
 function cardTitleRow(
   { w, g }: PlanRow,
   { title, age, ports, sleeping }: CardTextData,
-  t: SidebarTheme,
 ): NativeElement {
   const isPrimary = Boolean(g && !g.linked);
   const titleTooltip = title === (g?.branch ?? w.branch) ? (title ?? "") : undefined;
@@ -565,16 +546,16 @@ function cardTitleRow(
         truncate
         text_size={13}
         line_height={`${WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX}px`}
-        text_color={sleeping ? t.dim : t.foreground}
+        text_color={sleeping ? $theme.dim : $theme.foreground}
         tooltip={titleTooltip}
       >
         {title ?? ""}
       </div>
-      {isPrimary && primaryWorktreeIcon(t)}
+      {isPrimary && primaryWorktreeIcon()}
       <div flex_1 />
-      {ports.length > 0 && workspacePorts(w.id, ports, t)}
+      {ports.length > 0 && workspacePorts(w.id, ports)}
       {age !== "" && (
-        <div flex_none text_size={WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX} text_color={t.muted}>
+        <div flex_none text_size={WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX} text_color={$theme.muted}>
           {age}
         </div>
       )}
@@ -587,7 +568,6 @@ type PortsSizes = { badgeSizePx?: number; iconSizePx?: number };
 function workspacePorts(
   id: string,
   ports: ReturnType<typeof lastScannedPorts>,
-  t: SidebarTheme,
   { badgeSizePx = 16, iconSizePx = 12 }: PortsSizes = {},
 ): NativeElement {
   const label = `${ports.length} live port${ports.length === 1 ? "" : "s"}`;
@@ -608,16 +588,16 @@ function workspacePorts(
       <svg
         path={PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG}
         size={iconSizePx}
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </div>
   );
 }
 
-function cardMetadataRow(
-  t: SidebarTheme,
-  { metaText, metaMono }: Pick<CardTextData, "metaText" | "metaMono">,
-): NativeElement {
+function cardMetadataRow({
+  metaText,
+  metaMono,
+}: Pick<CardTextData, "metaText" | "metaMono">): NativeElement {
   return (
     <h_flex w_full min_w={0} items_center>
       <div
@@ -626,7 +606,7 @@ function cardMetadataRow(
         truncate
         text_size={11}
         line_height="11px"
-        text_color={t.muted}
+        text_color={$theme.muted}
         font_family={metaMono ? "JetBrains Mono" : undefined}
       >
         {metaText ?? ""}
@@ -636,22 +616,17 @@ function cardMetadataRow(
   );
 }
 
-function cardText(
-  owner: SidebarCardOwner,
-  row: PlanRow,
-  t: SidebarTheme,
-  data: CardTextData,
-): NativeElement {
+function cardText(owner: SidebarCardOwner, row: PlanRow, data: CardTextData): NativeElement {
   const { metaText, others, mine, agentBlockOf } = data;
   const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
 
   return (
     <v_flex flex_1 min_w={0} gap={6}>
-      {cardTitleRow(row, data, t)}
-      {Boolean(metaText) && cardMetadataRow(t, data)}
+      {cardTitleRow(row, data)}
+      {Boolean(metaText) && cardMetadataRow(data)}
       {mine.length > 0 && agentBlockOf()}
       {others.length > 0 && mine.length === 0 && (
-        <div mt={4} px={4} text_size={11} line_height="11px" text_color={t.muted}>
+        <div mt={4} px={4} text_size={11} line_height="11px" text_color={$theme.muted}>
           {otherLabel}
         </div>
       )}
@@ -662,7 +637,6 @@ function cardText(
 function workspaceCardData(
   owner: SidebarCardOwner,
   row: PlanRow & { pos: number; activity?: boolean },
-  t: SidebarTheme,
   ps: PaneInfo[],
   mine: AgentInfo[],
 ) {
@@ -686,7 +660,7 @@ function workspaceCardData(
     metaMono: !g,
     others: otherTabs({ w, also }, mine),
     mine,
-    agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine, t),
+    agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine),
   };
   const pressed = owner.pressedWorkspaceId;
   const geometry = cardGeometry(g);
@@ -712,18 +686,17 @@ type WorkspaceCardData = ReturnType<typeof workspaceCardData>;
 function workspaceCardContent(
   owner: SidebarCardOwner,
   row: PlanRow & { pos: number; activity?: boolean },
-  t: SidebarTheme,
   data: WorkspaceCardData,
 ): NativeElement {
   const icon = data.sleeping ? PRODUCT_ASSET__MOON_SVG : PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG;
   const paddingLeft = getEdgeAlignedWorktreeCardPaddingLeft(data.cardContentIndent, false);
   return (
     <h_flex w_full min_w={0} items_start gap={2} pl={paddingLeft}>
-      {workspaceStatusIndicatorColumn(owner, data.w, t, {
+      {workspaceStatusIndicatorColumn(owner, data.w, {
         dot: data.sleeping ? null : data.status,
         fallbackIcon: icon,
       })}
-      {cardText(owner, row, t, data.text)}
+      {cardText(owner, row, data.text)}
     </h_flex>
   );
 }
@@ -731,16 +704,17 @@ function workspaceCardContent(
 function workspaceCardInteractions(
   owner: SidebarCardOwner,
   row: PlanRow & { pos: number; activity?: boolean },
-  t: SidebarTheme,
   data: WorkspaceCardData,
   trigger: NativeElement,
 ): NativeElement {
   const { w, g, unopened } = data;
   return trigger
     .when(data.isActive, (element) =>
-      element.bg(fadeColor(t.foreground, 0.11)).border_color(fadeColor(t.foreground, 0.28)),
+      element
+        .bg(fadeColor($theme.foreground, 0.11))
+        .border_color(fadeColor($theme.foreground, 0.28)),
     )
-    .when(!data.isActive, (element) => element.hover((style) => style.bg(t.hover)))
+    .when(!data.isActive, (element) => element.hover((style) => style.bg($theme.hover)))
     .when(data.isPressed, (element) => element.opacity(0.5))
     .when(data.isDrop, (element) => element.child(dropIndicator(owner, row.pos ?? 0)))
     .when(row.activity === true, (element) => element.on_click(() => activateCard(w, g, unopened)))
@@ -754,24 +728,19 @@ function workspaceCardInteractions(
 
 function workspaceCardDetails(
   owner: SidebarCardOwner,
-  t: SidebarTheme,
   data: WorkspaceCardData,
   trigger: NativeElement,
 ): NativeElement {
   const { w, g, branch, text } = data;
-  return workspaceDetailsHoverCard(
-    trigger,
-    {
-      id: w.id,
-      title: text.title ?? w.name ?? "Workspace",
-      branch,
-      repository: g?.base,
-      review: owner.reviewOf(g),
-      openReview: (review) => owner.openPR(review, g),
-      ports: text.ports,
-    },
-    t,
-  );
+  return workspaceDetailsHoverCard(trigger, {
+    id: w.id,
+    title: text.title ?? w.name ?? "Workspace",
+    branch,
+    repository: g?.base,
+    review: owner.reviewOf(g),
+    openReview: (review) => owner.openPR(review, g),
+    ports: text.ports,
+  });
 }
 
 function workspaceCardSurface(
@@ -805,26 +774,24 @@ function workspaceCardSurface(
 export function workspaceCard(
   owner: SidebarCardOwner,
   row: PlanRow & { pos: number; activity?: boolean },
-  t: SidebarTheme,
   ps: PaneInfo[],
   mine: AgentInfo[],
 ): NativeElement {
-  const data = workspaceCardData(owner, row, t, ps, mine);
-  const trigger = workspaceCardSurface(data, workspaceCardContent(owner, row, t, data));
-  const interactive = workspaceCardInteractions(owner, row, t, data, trigger);
-  const stopped = stop(owner, t, SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id, interactive, {
+  const data = workspaceCardData(owner, row, ps, mine);
+  const trigger = workspaceCardSurface(data, workspaceCardContent(owner, row, data));
+  const interactive = workspaceCardInteractions(owner, row, data, trigger);
+  const stopped = stop(owner, SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id, interactive, {
     radius: WORKSPACE_CARD__CORNER_RADIUS_PX,
     enter: () => activateCard(data.w, data.g, data.unopened),
   });
   return workspaceCardDetails(
     owner,
-    t,
     data,
     stopped.on_mouse_down("right", () => owner.menu(data.w, data.g)),
   );
 }
 
-function sharedAsset(path: string): string {
+export function sharedAsset(path: string): string {
   return (
     SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
     `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`

@@ -4,19 +4,19 @@ import {
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "@/config/ui-settings/source-control-layout";
 import type { Context, NativeElement } from "gpui-kit";
-import type { InputState } from "gpui-base";
+import type { Model } from "@/ui/runtime/model";
+import { OInput } from "@/ui/components/input";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "@/config/ui-settings/source-control-dialogs";
 import {
   SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "@/config/definitions/ui-ids/source-control-ids";
-import { DialogButton } from "@/ui/components/dialog-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { OButton } from "@/ui/components/button";
+import { defineForm, type Form } from "@/ui/runtime/form";
 import type { PrSnapshot } from "@/services/source-control/create-pr";
 import type { CapturedTarget } from "@/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
-import type { Palette } from "@/ui/regions/source-control/palette";
 
 export type CreatePrSubmitter = {
   submitCreatePr(
@@ -27,61 +27,73 @@ export type CreatePrSubmitter = {
   ): void;
 };
 
-export type PrFields = { title: InputState; body: InputState; draft: { value: boolean } };
+export type PrState = { title: string; body: string; draft: boolean };
+
+export type PrForm = Form<PrState>;
+
+export function createPrFields(
+  initialTitle: string,
+  onSubmit: (fields: PrState, cx: Context) => void,
+): PrForm {
+  return defineForm<PrState>({
+    state: { title: initialTitle, body: "", draft: false },
+    validate: (state) =>
+      state.title.trim() ? [] : [{ name: "title", message: "Title is required" }],
+    onSubmit: (state, cx) => {
+      windowHandle().close_dialog();
+      onSubmit({ title: state.title.trim(), body: state.body, draft: state.draft }, cx);
+    },
+  });
+}
 
 export function createPrDialog(
   view: CreatePrSubmitter,
-  t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
-  fields: PrFields,
+  form: PrForm,
 ): NativeElement {
-  const { title, body, draft } = fields;
-  return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
-    <div text_size={11} text_color={themeColor(t.muted)}>
+  return dialogShell(SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
+    <div text_size={11} text_color={$theme.muted}>
       {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
     </div>,
-    prTitleInput(t, title),
-    prBodyInput(t, body),
-    draftToggle(t, draft),
-    createPrButtons(view, t, target, snapshot, fields),
+    prTitleInput(form.model("title", { placeholder: "Title" })),
+    prBodyInput(form.model("body", { placeholder: "Description (optional)" })),
+    draftToggle(form),
+    createPrButtons(view, target, snapshot, form),
   ]);
 }
 
-function prInput(state: InputState, t: Palette, heightPx: number): NativeElement {
+function prInput(state: Model, heightPx: number): NativeElement {
   return (
-    <Input
-      state={state}
-      h={heightPx}
-      px={8}
-      border_1
-      border_color={themeColor(t.input)}
-      text_color={themeColor(t.foreground)}
+    <OInput
+      model={state}
+      boxHeightPx={heightPx}
+      boxPaddingXPx={8}
+      boxBorderColor={$theme.input}
+      boxTextColor={$theme.foreground}
     />
   );
 }
 
 function prTitleInput(
-  t: Palette,
-  state: InputState,
+  state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  return prInput(state, t, heightPx);
+  return prInput(state, heightPx);
 }
 
 function prBodyInput(
-  t: Palette,
-  state: InputState,
+  state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  return prInput(state, t, heightPx);
+  return prInput(state, heightPx);
 }
 
 function draftToggle(
-  t: Palette,
-  draft: { value: boolean },
+  form: PrForm,
   { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
+  const draft = form.state().draft;
   return (
     <h_flex
       id={SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID}
@@ -90,17 +102,17 @@ function draftToggle(
       gap={6}
       cursor_pointer
       on_click={(_e, eventCx) => {
-        draft.value = !draft.value;
+        form.set("draft", !form.state().draft);
         eventCx.notify();
       }}
     >
       <div
         size={iconSizePx}
         border_1
-        border_color={themeColor(t.border)}
-        bg={themeColor(draft.value ? t.accent : t.popover)}
+        border_color={$theme.border}
+        bg={draft ? $theme.accent : $theme.popover}
       />
-      <div text_size={11} text_color={themeColor(t.muted)}>
+      <div text_size={11} text_color={$theme.muted}>
         Create as draft PR
       </div>
     </h_flex>
@@ -109,45 +121,35 @@ function draftToggle(
 
 function createPrButtons(
   view: CreatePrSubmitter,
-  t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
-  fields: PrFields,
+  form: PrForm,
 ): NativeElement {
-  const { title, body, draft } = fields;
   return (
     <h_flex justify_end gap={8}>
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID}
         label="Cancel"
-        t={{ foreground: themeColor(t.foreground) }}
-        h={null}
-        px={12}
-        py={5}
-        rounded={null}
-        color={themeColor(t.muted)}
-        onActivate={() => windowHandle().close_dialog()}
+        boxHeightPx={null}
+        boxPaddingXPx={12}
+        boxPaddingYPx={5}
+        boxRadiusPx={null}
+        boxColor={$theme.muted}
+        onClick={() => windowHandle().close_dialog()}
       />
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID}
         label="Create PR"
-        t={{ foreground: themeColor(t.foreground) }}
-        h={null}
-        px={12}
-        py={5}
-        rounded={4}
-        bg={themeColor(t.done)}
-        color={themeColor(t.canvas)}
-        onActivate={(_e, eventCx) => {
-          const text = title.value().trim();
-          if (!text) return;
-          windowHandle().close_dialog();
-          view.submitCreatePr(
-            target,
-            snapshot,
-            { title: text, body: body.value(), draft: draft.value },
-            eventCx,
-          );
+        boxHeightPx={null}
+        boxPaddingXPx={12}
+        boxPaddingYPx={5}
+        boxRadiusPx={6}
+        boxBackground={$theme.done}
+        boxColor={$theme.canvas}
+        onClick={(_e, eventCx) => {
+          void form.submit(eventCx);
         }}
       />
     </h_flex>

@@ -1,3 +1,4 @@
+import { OInput } from "@/ui/components/input";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
@@ -56,21 +57,9 @@ import {
   NEW_TAB_MENU__TIP_RADIUS_PX,
 } from "@/config/ui-settings/new-tab-menu";
 import { shortcutCaps } from "@/ui/components/shortcut-caps";
-import type { Color, Context, NativeElement } from "gpui-kit";
+import type { Context, NativeElement } from "gpui-kit";
 import type NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
 import type { AgentRow } from "@/ui/overlays/new-tab-menu/rows";
-
-export type MenuTheme = {
-  popover: Color;
-  border: Color;
-  dim: Color;
-  ring: Color;
-  input: Color;
-  muted: Color;
-  foreground: Color;
-  selected: Color;
-  hover: Color;
-};
 
 export type MenuRow = {
   label: string;
@@ -96,19 +85,11 @@ function sharedAsset(path: string): string {
   );
 }
 
-export function MenuIcon({
-  row,
-  size,
-  t,
-}: {
-  row: MenuRow;
-  size: number;
-  t: MenuTheme;
-}): NativeElement {
+export function MenuIcon({ row, size }: { row: MenuRow; size: number }): NativeElement {
   const program = row.program;
   if (program?.icon)
     return program.tint ? (
-      <svg path={String(program.icon)} size={size} flex_none text_color={t.muted} />
+      <svg path={String(program.icon)} size={size} flex_none text_color={$theme.muted} />
     ) : (
       <img path={String(program.icon)} size={size} flex_none />
     );
@@ -127,20 +108,20 @@ export function MenuIcon({
         path={sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.icon}.svg`)}
         size={size}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     );
   return <div w={size} flex_none />;
 }
 
-export function MenuHeading({ label, t }: { label: string; t: MenuTheme }): NativeElement {
+export function MenuHeading({ label }: { label: string }): NativeElement {
   return (
     <div
       px={NEW_TAB_MENU__HEADING_PADDING_X_PX}
       pt={NEW_TAB_MENU__HEADING_PADDING_TOP_PX}
       pb={NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX}
       text_size={NEW_TAB_MENU__HEADING_TEXT_SIZE_PX}
-      text_color={t.dim}
+      text_color={$theme.dim}
     >
       {label}
     </div>
@@ -213,10 +194,9 @@ type FilterRowSizes = { rowHeightPx?: number; searchIconSizePx?: number };
 
 export function MenuFilterRow({
   menu,
-  t,
   rowHeightPx = NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX,
   searchIconSizePx = NEW_TAB_MENU__SEARCH_ICON_SIZE_PX,
-}: { menu: NewTabMenu; t: MenuTheme } & FilterRowSizes): NativeElement {
+}: { menu: NewTabMenu } & FilterRowSizes): NativeElement {
   return (
     <h_flex
       w_full
@@ -228,22 +208,22 @@ export function MenuFilterRow({
       rounded={NEW_TAB_MENU__FILTER_ROW_RADIUS_PX}
       mb={NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX}
       border_1
-      border_color={t.ring}
-      bg={t.input}
+      border_color={$theme.ring}
+      bg={$theme.input}
     >
       <svg
         path={PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG}
         size={searchIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
-      <Input
-        state={menu.input}
-        flex_1
-        min_w={0}
-        text_size={NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX}
-        text_color={t.foreground}
-        bg="#00000000"
+      <OInput
+        model={menu.input}
+        boxFlex1
+        boxMinWidthPx={0}
+        boxTextSizePx={NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX}
+        boxTextColor={$theme.foreground}
+        boxBackground={"#00000000" as never}
       />
     </h_flex>
   );
@@ -258,14 +238,12 @@ export function MenuAgentArrow({
   menu,
   dir,
   enabled,
-  t,
   arrowSizePx = NEW_TAB_MENU__AGENT_ARROW_PX,
   arrowIconSizePx = NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
 }: {
   menu: NewTabMenu;
   dir: number;
   enabled: boolean;
-  t: MenuTheme;
   arrowSizePx?: number;
   arrowIconSizePx?: number;
 }): NativeElement {
@@ -286,7 +264,7 @@ export function MenuAgentArrow({
         menu.closeAgentLaunchOptions();
       }}
       cursor_pointer={enabled}
-      hover={enabled ? (s) => s.bg(t.hover) : undefined}
+      hover={enabled ? (s) => s.bg($theme.hover) : undefined}
       on_click={
         enabled
           ? (_e, cx) => {
@@ -303,7 +281,7 @@ export function MenuAgentArrow({
         }
         size={arrowIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </div>
   );
@@ -313,14 +291,12 @@ export function MenuItemRow({
   menu,
   row,
   index,
-  t,
   onActivate,
   separatorHeightPx = NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX,
 }: {
   menu: NewTabMenu;
   row: MenuRow;
   index: number;
-  t: MenuTheme;
   onActivate?: (cx: Context) => void;
   separatorHeightPx?: number;
 }): NativeElement {
@@ -331,10 +307,10 @@ export function MenuItemRow({
           mx={NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX}
           my={NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX}
           h={separatorHeightPx}
-          bg={t.border}
+          bg={$theme.border}
         />
       ) : null}
-      <MenuItemLine menu={menu} row={row} index={index} t={t} onActivate={onActivate} />
+      <MenuItemLine menu={menu} row={row} index={index} onActivate={onActivate} />
     </v_flex>
   );
 }
@@ -354,7 +330,6 @@ function MenuItemLine({
   menu,
   row,
   index,
-  t,
   onActivate,
   rowHeightPx = NEW_TAB_MENU__MENU_ROW_HEIGHT_PX,
   iconSizePx = NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX,
@@ -363,7 +338,6 @@ function MenuItemLine({
   menu: NewTabMenu;
   row: MenuRow;
   index: number;
-  t: MenuTheme;
   onActivate?: (cx: Context) => void;
   rowHeightPx?: number;
   iconSizePx?: number;
@@ -383,8 +357,8 @@ function MenuItemLine({
       items_center
       whitespace_nowrap
       font_medium
-      text_color={row.disabled ? t.dim : t.foreground}
-      bg={menu.cursorVisible && index === menu.at && !row.disabled ? t.selected : undefined}
+      text_color={row.disabled ? $theme.dim : $theme.foreground}
+      bg={menu.cursorVisible && index === menu.at && !row.disabled ? $theme.selected : undefined}
       on_hover={row.disabled ? undefined : hoverMenuItem(menu, row, index)}
       on_click={
         row.disabled
@@ -392,7 +366,7 @@ function MenuItemLine({
           : (_e, cx) => (onActivate ? onActivate(cx) : menu.choose(index, cx))
       }
     >
-      <MenuIcon row={row} size={iconSizePx} t={t} />
+      <MenuIcon row={row} size={iconSizePx} />
       <div flex_1 min_w={0} truncate>
         {row.label}
       </div>
@@ -401,7 +375,7 @@ function MenuItemLine({
         pl={NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX}
         max_w={hintMaxWidthPx}
         truncate
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {row.hint ?? ""}
       </div>

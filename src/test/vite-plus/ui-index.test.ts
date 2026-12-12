@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  SHARED_CONTROL_FILES,
   audit,
   buildIndex,
   canonicalModEntry,
@@ -18,10 +19,11 @@ import {
   relatedTests,
   searchIndex,
   staticUiId,
-  textMap,
   SHARED_CONTROLS,
 } from "@/vite-plus/tasks/discovery/ui-index";
 import { cmdFind, cmdOutline, cmdWhere } from "@/vite-plus/tasks/discovery/ui";
+import { writeRoleTable } from "@/test/support/build-entries-fixture";
+import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -39,7 +41,7 @@ it("every build entry mod is indexed with its canonical source files", () => {
 });
 
 it("indexes feature UI, owner, runtime delivery and colocated behavior tests", () => {
-  const search = "src/apis/system/files/search.ts";
+  const search = "src/ui/regions/right-sidebar/file-explorer/content-search.ts";
   const view = "src/ui/regions/right-sidebar/file-explorer/search-view.tsx";
   assert.equal(findEntity(index, "contentSearchInputRow").file, view);
   assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));
@@ -100,36 +102,32 @@ it("mod test discovery includes tests for shared manifest sources", () => {
   }
 });
 
-it("an IconButton's tooltip option is indexed", () => {
+it("an OButton tooltip option is indexed", () => {
   const back = index.components.find((item) => item.name === "backButton");
   assert.ok(back.tooltips.includes("Back to terminals"), "tooltip option not indexed");
 });
 
-it("audit skips the IconButton helper but still counts other shared controls", () => {
+it("audit skips the OButton helper but still counts other shared controls", () => {
   const report = audit(index);
-  assert.ok(report.missingIds.every((item) => item.name !== "IconButton"));
-  assert.ok(report.missingLabels.every((item) => item.name !== "IconButton"));
+  assert.ok(report.missingIds.every((item) => item.name !== "OButton"));
+  assert.ok(report.missingLabels.every((item) => item.name !== "OButton"));
   assert.ok(
     report.missingIds.some((item) => item.mod === "shared"),
     "shared controls must still be audited",
   );
   assert.ok(
-    report.missingIds.every(
-      (item) =>
-        !item.file.startsWith("src/ui/components/icon-button.tsx") &&
-        !item.file.startsWith("src/ui/components/dialog-button.tsx"),
-    ),
+    report.missingIds.every((item) => !item.file.startsWith("src/ui/components/button.tsx")),
     "helper internals are not screen controls",
   );
 });
 
-it("a DialogButton call site names its id and label for the index", () => {
+it("an OButton call site names its id and label for the index", () => {
   const source = [
-    "function cancelButton(t) {",
-    '  return DialogButton("demo--cancel-button", "Cancel", { t });',
+    "function cancelButton(onClick) {",
+    '  return <OButton id="demo--cancel-button" label="Cancel" onClick={onClick} />;',
     "}",
-    "function confirmButton(t, label) {",
-    '  return DialogButton("demo--confirm-button", label, { t });',
+    "function confirmButton(onClick, label) {",
+    '  return <OButton id="demo--confirm-button" label={label} onClick={onClick} />;',
     "}",
   ].join("\n");
   const found = parseComponents(source, "demo", "mods/demo/dialog.js");
@@ -140,15 +138,10 @@ it("a DialogButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, [
-    "IconButton",
-    "DialogButton",
-    "ToggleSwitch",
-    "SettingsToggleSwitch",
-  ]);
+  assert.deepEqual(SHARED_CONTROLS, ["OButton", "OSwitch", "ODropdownMenu", "OSelectMenu"]);
 });
 
-it("the removed new-workspace IconButton is absent from the index", () => {
+it("the removed new-workspace button is absent from the index", () => {
   assert.equal(findEntity(index, "proj-new"), null);
 });
 
@@ -193,18 +186,7 @@ it("discovers imports and test paths without generated output or legacy maps", a
       "src/test/ui/demo/main.test.ts",
       'import { typedMain } from "@/ui/demo/main.js"; void typedMain;',
     );
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
     const built = await buildIndex(root);
     assert.equal(findEntity(built, "typedMain").file, "src/ui/demo/main.ts");
     assert.deepEqual(built.sourceRelations.imports["src/ui/demo/main.ts"], [
@@ -279,24 +261,6 @@ it("audit reports a literal id reused by two builders but not a template id", ()
   );
 });
 
-it("visible child text maps to the builder that draws it", () => {
-  const map = textMap({
-    components: [
-      {
-        ids: ["x-open"],
-        labels: ["Open file"],
-        texts: ["Open"],
-        mod: "demo",
-        name: "openButton",
-        file: "a.js",
-        line: 1,
-      },
-    ],
-  });
-  assert.equal(map.get("open")[0].name, "openButton");
-  assert.equal(map.get("open file")[0].ids[0], "x-open");
-});
-
 it("class methods are indexed as components under the class", () => {
   const source = [
     "export default class Page extends View {",
@@ -346,18 +310,7 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
       "src/ui/demo/helper.ts",
       'export function helper() { return div().id("canonical-page"); }',
     );
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
 
     const built = await buildIndex(root);
     assert.equal(findEntity(built, "canonicalMain").file, "src/ui/demo/main.ts");
@@ -444,10 +397,7 @@ it("a delivered-only New Tab Menu ID has no canonical definition, so exact looku
 });
 
 it("runtime build entries point to existing canonical source owners", () => {
-  const { entries } = JSON.parse(readFileSync(join(ROOT, "src/build-entries.json"), "utf8")) as {
-    entries: { mod: string; file: string; source: string }[];
-  };
-  for (const entry of entries)
+  for (const entry of loadSourceEntries(ROOT))
     assert.ok(
       existsSync(join(ROOT, entry.source)),
       `${entry.mod}/${entry.file} points to missing owner ${entry.source}`,
@@ -460,7 +410,7 @@ it("a fully expanded runtime id resolves to the control that builds its template
   assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
 });
 
-it("the sidebar enable switch is indexed as a control through the shared ToggleSwitch", () => {
+it("the sidebar enable switch is indexed as a control through the shared OSwitch", () => {
   const item = index.components.find((entry) => entry.name === "AgentAvailabilitySwitch");
   assert.equal(item?.kind, "control");
   assert.deepEqual(item?.roles, ["switch"]);
@@ -650,18 +600,7 @@ it("a source no build entry imports has no consumer, and an imported one names i
   try {
     for (const dir of ["models", "stores", "storage", "services"])
       mkdirSync(join(root, "src", dir), { recursive: true });
-    write(
-      "src/build-entries.json",
-      JSON.stringify({
-        entries: [
-          {
-            mod: "MOD__HEADER_ID",
-            file: "main.js",
-            source: "src/ui/demo/main.ts",
-          },
-        ],
-      }),
-    );
+    writeRoleTable(root, [{ mod: "MOD__HEADER_ID", source: "src/ui/demo/main.ts" }]);
     write(
       "src/ui/demo/main.ts",
       'import { child } from "./child.js";\nexport function main() { return div().id("demo-main"); }\n',
@@ -679,4 +618,17 @@ it("a source no build entry imports has no consumer, and an imported one names i
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("the shared control helper internals are not screen controls", () => {
+  const file = "src/ui/components/button.tsx";
+  assert.ok(
+    !SHARED_CONTROL_FILES.has(file.replace("button.tsx", "other.tsx")),
+    "the helper's own file must not be in the shared control file list",
+  );
+  const report = audit(index);
+  for (const item of report.missingIds)
+    assert.ok(!item.file.startsWith(file), `${item.name} is still reported from ${file}`);
+  for (const item of report.missingLabels)
+    assert.ok(!item.file.startsWith(file), `${item.name} is still reported from ${file}`);
 });

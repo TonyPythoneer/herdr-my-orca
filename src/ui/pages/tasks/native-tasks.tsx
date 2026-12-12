@@ -27,8 +27,9 @@ import {
   type NativeElement,
   type Task as HostTask,
 } from "gpui-kit";
-import { TextareaState } from "gpui-base";
-import { layout, theme, settings } from "herdr";
+import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { OTextarea } from "@/ui/components/input";
+import { layout, settings } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import { AGENT } from "@/config/definitions/agent-catalog";
 import {
@@ -36,9 +37,8 @@ import {
   LAYOUT__TASKS_PAGE_ID,
   LAYOUT__TERMINAL_PAGE_ID,
 } from "@/config/definitions/layout-ids";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 import { TASKS_VERSION } from "@/config/definitions/tasks-storage";
-import { IconButton } from "@/ui/components/icon-button";
 import {
   addDefaultTask,
   hasNoFiveHourLimit,
@@ -138,23 +138,7 @@ import {
   TASKS__TOGGLE_PX_PX,
   TASKS__TOGGLE_TEXT_SIZE_PX,
 } from "@/config/ui-settings/task-layout";
-import { themeColor } from "@/ui/runtime/theme-color";
 
-type TasksTheme = {
-  background: Color;
-  surface: Color;
-  border: Color;
-  dim: Color;
-  muted: Color;
-  foreground: Color;
-  hover: Color;
-  accent: Color;
-  input: Color;
-  done: Color;
-  blocked: Color;
-  raised: Color;
-  accent_foreground: Color;
-};
 type JsonObject = Record<string, unknown>;
 type LastRun = { at: number; code: number; note?: string; fails?: number };
 type LayoutNode = JsonObject;
@@ -263,9 +247,9 @@ function lastRunText(last: LastRun | null): string {
   return `Last ${formatClock(last.at)} · ${outcome}${note}${fails}`;
 }
 
-function lastRunColor(last: LastRun | null, t: TasksTheme): Color {
-  if (!last) return t.dim;
-  return last.code === 0 ? t.done : t.blocked;
+function lastRunColor(last: LastRun | null): Color {
+  if (!last) return $theme.dim;
+  return last.code === 0 ? $theme.done : $theme.blocked;
 }
 
 function scheduleText(task: Task, noFiveHourLimit: boolean, next: number | null): string {
@@ -280,25 +264,6 @@ function hasTaskAgentLogoIcon(agent: string): agent is keyof typeof TASK_AGENT_L
   return Object.hasOwn(TASK_AGENT_LOGO_ICON_PATHS, agent);
 }
 
-function tasksTheme(): TasksTheme {
-  const palette = theme();
-  return {
-    background: themeColor(palette.background),
-    surface: themeColor(palette.surface),
-    border: themeColor(palette.border),
-    dim: themeColor(palette.dim),
-    muted: themeColor(palette.muted),
-    foreground: themeColor(palette.foreground),
-    hover: themeColor(palette.hover),
-    accent: themeColor(palette.accent),
-    input: themeColor(palette.input),
-    done: themeColor(palette.done),
-    blocked: themeColor(palette.blocked),
-    raised: themeColor(palette.raised),
-    accent_foreground: themeColor(palette.accent_foreground),
-  };
-}
-
 function monoFamily(): string {
   return (settings()?.font_family ?? DEFAULT_MONO_FONT) as string;
 }
@@ -306,7 +271,6 @@ function monoFamily(): string {
 function taskEnabledSwitch(
   id: string,
   enabled: boolean,
-  t: TasksTheme,
   action: Action,
   { heightPx = TASKS__TOGGLE_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
@@ -321,8 +285,8 @@ function taskEnabledSwitch(
       items_center
       rounded={TASKS__TOGGLE_BORDER_RADIUS_PX}
       cursor_pointer
-      bg={enabled ? t.accent : t.raised}
-      text_color={enabled ? t.accent_foreground : t.muted}
+      bg={enabled ? $theme.accent : $theme.raised}
+      text_color={enabled ? $theme.accent_foreground : $theme.muted}
       text_size={TASKS__TOGGLE_TEXT_SIZE_PX}
       font_medium
       role="switch"
@@ -336,10 +300,9 @@ function taskEnabledSwitch(
   );
 }
 
-function taskNoFiveHourLimitBadge(
-  t: TasksTheme,
-  { heightPx = TASKS__BADGE_HEIGHT_PX }: { heightPx?: number } = {},
-): NativeElement {
+function taskNoFiveHourLimitBadge({
+  heightPx = TASKS__BADGE_HEIGHT_PX,
+}: { heightPx?: number } = {}): NativeElement {
   return (
     <div
       h={heightPx}
@@ -349,9 +312,9 @@ function taskNoFiveHourLimitBadge(
       items_center
       rounded={TASKS__BADGE_BORDER_RADIUS_PX}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       text_size={TASKS__BADGE_TEXT_SIZE_PX}
-      text_color={t.dim}
+      text_color={$theme.dim}
     >
       {NO_FIVE_HOUR_LIMIT_BADGE}
     </div>
@@ -360,34 +323,36 @@ function taskNoFiveHourLimitBadge(
 
 function taskAgentLogoIcon(
   agent: keyof typeof TASK_AGENT_LOGO_ICON_PATHS,
-  t: TasksTheme,
   { sizePx = TASKS__ICON_SIZE_PX }: { sizePx?: number } = {},
 ): NativeElement {
   return (
-    <svg path={TASK_AGENT_LOGO_ICON_PATHS[agent]} size={sizePx} flex_none text_color={t.muted} />
+    <svg
+      path={TASK_AGENT_LOGO_ICON_PATHS[agent]}
+      size={sizePx}
+      flex_none
+      text_color={$theme.muted}
+    />
   );
 }
 
-function taskScheduleIcon(
-  t: TasksTheme,
-  { sizePx = TASKS__ICON_SIZE_PX }: { sizePx?: number } = {},
-): NativeElement {
-  return <svg path={CLOCK_ICON_PATH} size={sizePx} flex_none text_color={t.muted} />;
+function taskScheduleIcon({
+  sizePx = TASKS__ICON_SIZE_PX,
+}: { sizePx?: number } = {}): NativeElement {
+  return <svg path={CLOCK_ICON_PATH} size={sizePx} flex_none text_color={$theme.muted} />;
 }
 
 function sectionHead(
   title: string,
-  t: TasksTheme,
   note: string | null,
   extra: NativeElement | null,
 ): NativeElement {
   return (
     <h_flex w_full items_center gap={TASKS__SECTION_GAP_PX}>
-      <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} font_semibold text_color={t.dim}>
+      <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} font_semibold text_color={$theme.dim}>
         {title}
       </div>
       {note ? (
-        <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} text_color={t.dim}>
+        <div text_size={TASKS__SECTION_HEAD_TEXT_SIZE_PX} text_color={$theme.dim}>
           {note}
         </div>
       ) : null}
@@ -400,7 +365,6 @@ function sectionHead(
 type PageHeaderSizes = { maxWidthPx?: number; backIconSizePx?: number; backButtonSizePx?: number };
 
 function pageHeader(
-  t: TasksTheme,
   addButton: NativeElement,
   {
     maxWidthPx = TASKS__HEADER_MAX_WIDTH_PX,
@@ -419,22 +383,26 @@ function pageHeader(
       items_center
       gap={TASKS__HEADER_GAP_PX}
     >
-      <IconButton
+      <OButton
+        shape="icon"
         id={TASKS__BACK_BUTTON_ID}
         label="Back to terminals"
         icon={<svg path={PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG} size={backIconSizePx} />}
-        t={t}
-        size={backButtonSizePx}
-        radius={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
+        boxSizePx={backButtonSizePx}
+        boxRadiusPx={TASKS__BACK_BUTTON_BORDER_RADIUS_PX}
         tooltip="Back to terminals"
-        onActivate={() =>
+        onClick={() =>
           run(HERDR__COMMAND_ID.layoutSelect, {
             stack: LAYOUT__MAIN_CONTENT_ID,
             child: LAYOUT__TERMINAL_PAGE_ID,
           })
         }
       />
-      <div text_size={TASKS__HEADER_TITLE_TEXT_SIZE_PX} font_semibold text_color={t.foreground}>
+      <div
+        text_size={TASKS__HEADER_TITLE_TEXT_SIZE_PX}
+        font_semibold
+        text_color={$theme.foreground}
+      >
         Task management
       </div>
       <div flex_1 />
@@ -448,7 +416,6 @@ type ResetCardSizes = { providerColWidthPx?: number; windowColWidthPx?: number }
 function resetRow(
   provider: TaskProvider,
   now: number,
-  t: TasksTheme,
   {
     providerColWidthPx = TASKS__RESET_PROVIDER_COL_W_PX,
     windowColWidthPx = TASKS__RESET_WINDOW_COL_W_PX,
@@ -468,18 +435,23 @@ function resetRow(
         w={providerColWidthPx}
         flex_none
         text_size={TASKS__RESET_TEXT_SIZE_PX}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {providerLabel(provider)}
       </div>
-      <div w={windowColWidthPx} flex_none text_size={TASKS__RESET_TEXT_SIZE_PX} text_color={t.dim}>
+      <div
+        w={windowColWidthPx}
+        flex_none
+        text_size={TASKS__RESET_TEXT_SIZE_PX}
+        text_color={$theme.dim}
+      >
         {windowLabel(FIVE_HOUR)}
       </div>
       <div
         flex_1
         min_w={0}
         text_size={TASKS__RESET_TIME_TEXT_SIZE_PX}
-        text_color={at ? t.foreground : t.dim}
+        text_color={at ? $theme.foreground : $theme.dim}
       >
         {resetText(noFiveHourLimit, at, now)}
       </div>
@@ -487,28 +459,27 @@ function resetRow(
   );
 }
 
-function resetCard(t: TasksTheme): NativeElement {
+function resetCard(): NativeElement {
   const now = Date.now();
   return (
     <v_flex w_full gap={TASKS__RESET_GAP_PX}>
-      {sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null)}
+      {sectionHead("RESET WINDOWS", windowLabel(FIVE_HOUR), null)}
       <v_flex
         w_full
         p={TASKS__RESET_ROWS_PADDING_PX}
         gap={TASKS__RESET_ROWS_GAP_PX}
         rounded={TASKS__RESET_ROWS_BORDER_RADIUS_PX}
         border_1
-        border_color={t.border}
-        bg={t.surface}
+        border_color={$theme.border}
+        bg={$theme.surface}
       >
-        {PROVIDERS.map((provider) => resetRow(provider, now, t))}
+        {PROVIDERS.map((provider) => resetRow(provider, now))}
       </v_flex>
     </v_flex>
   );
 }
 
 function pageCard(
-  t: TasksTheme,
   resets: NativeElement | false,
   tasks: NativeElement,
   { maxWidthPx = TASKS__CARD_MAX_WIDTH_PX }: { maxWidthPx?: number } = {},
@@ -522,7 +493,7 @@ function pageCard(
       pb={TASKS__CARD_PB_PX}
       gap={TASKS__CARD_GAP_PX}
     >
-      <div text_size={TASKS__INTRO_TEXT_SIZE_PX} text_color={t.dim}>
+      <div text_size={TASKS__INTRO_TEXT_SIZE_PX} text_color={$theme.dim}>
         Schedules run while Herdr is open. Times are local; the last run of each task is kept by
         Herdr.
       </div>
@@ -535,7 +506,7 @@ function pageCard(
 export default class Tasks {
   timers: HostTask[] = [];
   editing = false;
-  editor: TextareaState | null = null;
+  editor: TextareaModel | null = null;
   error = "";
   saved = false;
 
@@ -593,15 +564,14 @@ export default class Tasks {
 
   openEditor(cx: Context): void {
     this.error = "";
-    this.editor = TextareaState.new({
+    this.editor = defineTextareaModel({
       value: sharedText(),
       rows: TASKS__EDITOR_ROWS,
+      onUpdateValue: () => {
+        this.saved = false;
+      },
     });
-    this.editor.set_soft_wrap(false);
-    this.editor.on("change", (_event, changeCx) => {
-      this.saved = false;
-      changeCx.notify();
-    });
+    this.editor.state.set_soft_wrap(false);
     this.editing = true;
     cx.notify();
   }
@@ -620,72 +590,62 @@ export default class Tasks {
     cx.notify();
   }
 
-  button(
-    id: string,
-    label: string,
-    t: TasksTheme,
-    action: Action,
-    options: ButtonOptions = {},
-  ): NativeElement {
+  button(id: string, label: string, action: Action, options: ButtonOptions = {}): NativeElement {
     return (
-      <DialogButton
+      <OButton
+        shape="dialog"
         id={id}
         label={label}
-        t={t}
-        name={options.label ?? label}
+        accessibilityName={options.label ?? label}
         tooltip={options.label ?? label}
-        h={options.height ?? TASKS__BUTTON_HEIGHT_PX}
-        px={options.px ?? TASKS__BUTTON_PX_PX}
-        size={options.size ?? TASKS__BUTTON_TEXT_SIZE_PX}
-        color={options.color ?? t.muted}
-        border={options.border ?? t.border}
-        hoverBg={t.hover}
-        hoverFg={t.foreground}
+        boxHeightPx={options.height ?? TASKS__BUTTON_HEIGHT_PX}
+        boxPaddingXPx={options.px ?? TASKS__BUTTON_PX_PX}
+        boxFontSizePx={options.size ?? TASKS__BUTTON_TEXT_SIZE_PX}
+        boxColor={options.color ?? $theme.muted}
+        boxBorderColor={options.border ?? $theme.border}
+        boxHoverBackground={$theme.hover}
+        boxHoverColor={$theme.foreground}
         disabled={Boolean(options.disabled)}
-        onActivate={action}
+        onClick={action}
       />
     );
   }
 
   render() {
-    const t = tasksTheme();
     return (
       <v_flex
         id={TASKS__PAGE_ROOT_ID}
         size_full
         min_h={0}
         overflow_hidden
-        bg={t.background}
+        bg={$theme.background}
         text_size={TASKS__PAGE_TEXT_SIZE_PX}
       >
         {pageHeader(
-          t,
-          this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) =>
+          this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, (_event, eventCx) =>
             eventCx.spawn((taskCx) => this.add(taskCx)),
           ),
         )}
         <v_flex id={TASKS__PAGE_CONTENT_ID} w_full min_h={0} flex_1 overflow_y_scrollbar>
-          {pageCard(t, !this.editing && resetCard(t), this.taskSection(t))}
+          {pageCard(!this.editing && resetCard(), this.taskSection())}
         </v_flex>
       </v_flex>
     );
   }
 
-  tasksHead(t: TasksTheme, count: string): NativeElement {
+  tasksHead(count: string): NativeElement {
     return sectionHead(
       "TASKS",
-      t,
       count,
       <h_flex items_center gap={TASKS__HEAD_ACTIONS_GAP_PX}>
         {this.saved ? (
-          <div text_size={TASKS__SAVED_TEXT_SIZE_PX} text_color={t.done}>
+          <div text_size={TASKS__SAVED_TEXT_SIZE_PX} text_color={$theme.done}>
             Saved.
           </div>
         ) : null}
         {this.button(
           TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID,
           this.editing ? CLOSE_JSON : EDIT_JSON,
-          t,
           (_event, eventCx) =>
             this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx),
         )}
@@ -693,67 +653,67 @@ export default class Tasks {
     );
   }
 
-  errorBanner(t: TasksTheme, error: string): NativeElement {
+  errorBanner(error: string): NativeElement {
     return (
       <div
         w_full
         p={TASKS__BANNER_PADDING_PX}
         rounded={TASKS__BANNER_BORDER_RADIUS_PX}
         border_1
-        border_color={t.blocked}
+        border_color={$theme.blocked}
         text_size={TASKS__BANNER_TEXT_SIZE_PX}
-        text_color={t.blocked}
+        text_color={$theme.blocked}
       >
         {error}
       </div>
     );
   }
 
-  taskRows(t: TasksTheme, tasks: Task[]): NativeElement[] {
+  taskRows(tasks: Task[]): NativeElement[] {
     return tasks.length
-      ? tasks.map((task) => this.taskCard(task, t))
+      ? tasks.map((task) => this.taskCard(task))
       : [
           <div
             p={TASKS__EMPTY_PADDING_PX}
             rounded={TASKS__EMPTY_BORDER_RADIUS_PX}
             border_1
-            border_color={t.border}
+            border_color={$theme.border}
             border_dashed
             text_size={TASKS__EMPTY_TEXT_SIZE_PX}
-            text_color={t.muted}
+            text_color={$theme.muted}
           >
             {NO_TASKS}
           </div>,
         ];
   }
 
-  taskSection(t: TasksTheme): NativeElement {
+  taskSection(): NativeElement {
     const config = sharedConfig();
     const error = this.error || sharedTasksError();
     const tasks = config?.tasks ?? [];
     return (
       <v_flex w_full gap={TASKS__TASK_SECTION_GAP_PX}>
-        {this.tasksHead(t, `${tasks.length}`)}
-        {error ? this.errorBanner(t, error) : null}
+        {this.tasksHead(`${tasks.length}`)}
+        {error ? this.errorBanner(error) : null}
         {!config && !error ? (
           <div
             p={TASKS__EMPTY_PADDING_PX}
             text_size={TASKS__EMPTY_TEXT_SIZE_PX}
-            text_color={t.muted}
+            text_color={$theme.muted}
           >
             {WAITING}
           </div>
         ) : null}
-        {this.editing ? this.editorCard(t) : this.taskRows(t, tasks)}
+        {this.editing ? this.editorCard() : this.taskRows(tasks)}
       </v_flex>
     );
   }
 
-  taskCard(task: Task, t: TasksTheme): NativeElement {
+  taskCard(task: Task): NativeElement {
     const live = sharedTaskState()[task.id] ?? {};
     const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
     const agent = String(task.agent);
-    const icon = hasTaskAgentLogoIcon(agent) ? taskAgentLogoIcon(agent, t) : taskScheduleIcon(t);
+    const icon = hasTaskAgentLogoIcon(agent) ? taskAgentLogoIcon(agent) : taskScheduleIcon();
     const opacity = noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1;
     return (
       <v_flex
@@ -763,17 +723,16 @@ export default class Tasks {
         gap={TASKS__CARD_ROW_GAP_PX}
         rounded={TASKS__CARD_BORDER_RADIUS_PX}
         border_1
-        border_color={live.running ? t.accent : t.border}
-        bg={t.surface}
+        border_color={live.running ? $theme.accent : $theme.border}
+        bg={$theme.surface}
         opacity={opacity}
       >
         <h_flex w_full items_center gap={TASKS__CARD_ACTIONS_GAP_PX}>
           {icon}
-          {this.taskSummary(task, t, live, noFiveHourLimit)}
+          {this.taskSummary(task, live, noFiveHourLimit)}
           {this.button(
             `${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`,
             live.running ? "…" : "Run",
-            t,
             (_event, eventCx) => this.runNow(eventCx, task),
             {
               label: noFiveHourLimit ? NO_FIVE_HOUR_LIMIT_RUN : "Run now",
@@ -783,14 +742,13 @@ export default class Tasks {
           {this.button(
             `${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${task.id}`,
             "Delete",
-            t,
             (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)),
-            { label: `Delete ${task.name}`, color: t.dim },
+            { label: `Delete ${task.name}`, color: $theme.dim },
           )}
         </h_flex>
         <div
           text_size={TASKS__LAST_RUN_TEXT_SIZE_PX}
-          text_color={lastRunColor(live.last ?? null, t)}
+          text_color={lastRunColor(live.last ?? null)}
           truncate
         >
           {lastRunText(live.last ?? null)}
@@ -799,43 +757,37 @@ export default class Tasks {
     );
   }
 
-  taskSummary(
-    task: Task,
-    t: TasksTheme,
-    live: TaskLiveState,
-    noFiveHourLimit: boolean,
-  ): NativeElement {
+  taskSummary(task: Task, live: TaskLiveState, noFiveHourLimit: boolean): NativeElement {
     return (
       <v_flex flex_1 min_w={0} gap={TASKS__SUMMARY_GAP_PX}>
         <h_flex items_center gap={TASKS__SUMMARY_ROW_GAP_PX}>
           <div
             text_size={TASKS__TASK_NAME_TEXT_SIZE_PX}
             font_semibold
-            text_color={t.foreground}
+            text_color={$theme.foreground}
             truncate
           >
             {task.name}
           </div>
           {noFiveHourLimit
-            ? taskNoFiveHourLimitBadge(t)
+            ? taskNoFiveHourLimitBadge()
             : taskEnabledSwitch(
                 `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`,
                 task.enabled,
-                t,
                 (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task)),
               )}
           {live.running ? (
-            <div text_size={TASKS__RUNNING_TEXT_SIZE_PX} text_color={t.accent}>
+            <div text_size={TASKS__RUNNING_TEXT_SIZE_PX} text_color={$theme.accent}>
               running…
             </div>
           ) : null}
         </h_flex>
-        <div text_size={TASKS__SCHEDULE_TEXT_SIZE_PX} text_color={t.muted}>
+        <div text_size={TASKS__SCHEDULE_TEXT_SIZE_PX} text_color={$theme.muted}>
           {scheduleText(task, noFiveHourLimit, live.nextAt ?? null)}
         </div>
         <div
           text_size={TASKS__COMMAND_TEXT_SIZE_PX}
-          text_color={t.dim}
+          text_color={$theme.dim}
           font_family={monoFamily()}
           truncate
         >
@@ -845,7 +797,7 @@ export default class Tasks {
     );
   }
 
-  editorCard(t: TasksTheme): NativeElement {
+  editorCard(): NativeElement {
     return (
       <v_flex
         id={TASKS__TASK_EDITOR_FORM_ID}
@@ -854,39 +806,38 @@ export default class Tasks {
         p={TASKS__EDITOR_PADDING_PX}
         rounded={TASKS__EDITOR_BORDER_RADIUS_PX}
         border_1
-        border_color={t.input}
-        bg={t.background}
+        border_color={$theme.input}
+        bg={$theme.background}
       >
-        <div text_size={TASKS__EDITOR_NOTE_TEXT_SIZE_PX} text_color={t.dim}>
+        <div text_size={TASKS__EDITOR_NOTE_TEXT_SIZE_PX} text_color={$theme.dim}>
           {`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${TASKS_VERSION}.`}
         </div>
         <div
           w_full
           rounded={TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX}
           border_1
-          border_color={t.input}
-          bg={t.background}
+          border_color={$theme.input}
+          bg={$theme.background}
           px={TASKS__EDITOR_WRAPPER_PX_PX}
           py={TASKS__EDITOR_WRAPPER_PY_PX}
         >
-          <Textarea
-            state={this.editor as TextareaState}
-            w_full
-            font_family={monoFamily()}
-            text_size={TASKS__EDITOR_TEXT_SIZE_PX}
-            text_color={t.foreground}
-            bg={TRANSPARENT}
+          <OTextarea
+            model={this.editor!}
+            boxWidthFull
+            boxFontFamily={monoFamily()}
+            boxTextSizePx={TASKS__EDITOR_TEXT_SIZE_PX}
+            boxTextColor={$theme.foreground}
+            boxBackground={TRANSPARENT}
           />
         </div>
         <h_flex w_full gap={TASKS__EDITOR_ACTIONS_GAP_PX} items_center>
           {this.button(
             TASKS__SAVE_JSON_BUTTON_ID,
             "Save",
-            t,
             (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)),
-            { border: t.accent, color: t.foreground },
+            { border: $theme.accent, color: $theme.foreground },
           )}
-          {this.button(TASKS__CANCEL_JSON_EDIT_BUTTON_ID, "Cancel", t, (_event, eventCx) =>
+          {this.button(TASKS__CANCEL_JSON_EDIT_BUTTON_ID, "Cancel", (_event, eventCx) =>
             this.closeEditor(eventCx),
           )}
           <div flex_1 />

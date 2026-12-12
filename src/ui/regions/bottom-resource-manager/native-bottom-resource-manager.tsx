@@ -1,13 +1,10 @@
 import { Button as ButtonBuilder } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, hc, props, shared, theme } from "herdr";
+import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, hc, props } from "herdr";
 import { nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
-import {
-  BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-  type BottomStatusBarSegmentVisibility,
-} from "@/config/definitions/bottom-status-bar-state";
+import { segmentVisibilityState } from "@/stores/usage/bottom-status-bar-state";
 import {
   RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
   RESOURCE_MANAGER__POPOVER_WIDTH_PX,
@@ -26,9 +23,8 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
 import {
   FooterSegmentFit,
   footerControlHover,
@@ -244,19 +240,13 @@ export default class ResourceManagerButton {
   }
 
   private renderTrigger(): NativeElement {
-    const visible =
-      (
-        shared(
-          BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-        ) as Partial<BottomStatusBarSegmentVisibility> | null
-      )?.resourceManager !== false;
+    const visible = segmentVisibilityState.get().resourceManager !== false;
     if (!visible) return this.fit.render(null);
     const count = terminalCount();
     const scanReady = workspaceSpaceScanReady();
     const lines = triggerTooltip(count, scanReady);
-    const t = theme();
     const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
-    const trigger = this.triggerButton(lines, count, expanded, t);
+    const trigger = this.triggerButton(lines, count, expanded);
     return this.fit.render(
       <h_flex items_center on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}>
         {hoverTooltip(
@@ -268,12 +258,7 @@ export default class ResourceManagerButton {
     );
   }
 
-  private triggerButton(
-    lines: string[],
-    count: number | null,
-    expanded: boolean,
-    t: ReturnType<typeof theme>,
-  ): NativeElement {
+  private triggerButton(lines: string[], count: number | null, expanded: boolean): NativeElement {
     return ButtonBuilder.new(RESOURCE_MANAGER__TRIGGER_ID)
       .h_full()
       .px(4)
@@ -282,8 +267,8 @@ export default class ResourceManagerButton {
       .role("button")
       .accessibility_label(lines.join(", "))
       .cursor_pointer()
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
-      .when(!expanded, (el) => el.text_color(themeColor(t.muted)).hover(footerControlHover))
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
+      .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
       })
@@ -444,9 +429,7 @@ export default class ResourceManagerButton {
 
   private async refresh(cx?: Context): Promise<void> {
     if (this.closed) return;
-    const visibility = shared(
-      BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
-    ) as Partial<BottomStatusBarSegmentVisibility> | null;
+    const visibility = segmentVisibilityState.get();
     if (visibility?.resourceManager === false) {
       this.closed = true;
       this.timer?.cancel();

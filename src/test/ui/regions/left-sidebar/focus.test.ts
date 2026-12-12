@@ -16,7 +16,7 @@ import {
 
 const MODE = "t3-focus";
 const POOL = 64;
-const THEME = { accent: "#aabbcc" } as const;
+const ACCENT = "#aabbcc";
 
 type Fake = FocusHandle & { focused: boolean; focuses: number };
 type Tick = { run: (cx: Context) => void; cancelled: number };
@@ -97,6 +97,7 @@ beforeEach(() => {
   vi.stubGlobal("__herdrSetShared", (key: string, value: unknown) => {
     store.set(key, value);
   });
+  vi.stubGlobal("__herdrTheme", () => ({ accent: ACCENT }));
 });
 
 afterEach(() => {
@@ -126,7 +127,7 @@ test("stopsInit keeps a modal's stops and leaves another mod's mode alone", () =
 test("focusedStopId names the focused stop only while the keyboard is walking", () => {
   const view = hostView("modal", fakeCx());
   const a = fakeHandle(true);
-  stop(view, THEME, "a", newEl(), { handle: a });
+  stop(view, "a", newEl(), { handle: a });
   assert.equal(focusedStopId(view), null);
   view.fs.keyboard = true;
   assert.equal(focusedStopId(view), "a");
@@ -141,13 +142,13 @@ test("stop returns the element unchanged when the mode is off or no stop can be 
   const cx = fakeCx();
   const entry = hostView("entry", cx);
   const plain = newEl();
-  assert.equal(stop(entry, THEME, "a", plain), plain);
+  assert.equal(stop(entry, "a", plain), plain);
   assert.equal(firstCall(asObj(plain), "track_focus"), undefined);
 
   const modal = hostView("modal", cx);
   modal.fs.free = [];
   const noStop = newEl();
-  assert.equal(stop(modal, THEME, "x", noStop), noStop);
+  assert.equal(stop(modal, "x", noStop), noStop);
   assert.equal(firstCall(asObj(noStop), "track_focus"), undefined);
 });
 
@@ -155,18 +156,18 @@ test("a stop tracks its handle, reuses it, and draws a ring while focused", () =
   const cx = fakeCx();
   const modal = hostView("modal", cx);
   const h = fakeHandle(true);
-  const first = asObj(stop(modal, THEME, "a", newEl(), { handle: h, radius: 4 }));
+  const first = asObj(stop(modal, "a", newEl(), { handle: h, radius: 4 }));
   assert.equal(firstCall(first, "track_focus")?.[0], h);
   assert.deepEqual(firstCall(first, "tab_index"), [0]);
   assert.equal(firstCall(first, "on_key_down"), undefined);
   assert.equal(firstCall(first, "relative"), undefined);
 
   modal.fs.keyboard = true;
-  const ringed = asObj(stop(modal, THEME, "a", newEl(), { radius: 4 }));
+  const ringed = asObj(stop(modal, "a", newEl(), { radius: 4 }));
   assert.equal(firstCall(ringed, "track_focus")?.[0], h);
   assert.notEqual(firstCall(ringed, "relative"), undefined);
   const ring = firstCall(ringed, "child")?.[0] as object;
-  assert.deepEqual(firstCall(ring, "border_color"), [THEME.accent]);
+  assert.deepEqual(firstCall(ring, "border_color"), [ACCENT]);
   assert.deepEqual(firstCall(ring, "rounded"), [4]);
   assert.deepEqual(firstCall(ring, "border"), [2]);
 });
@@ -176,7 +177,7 @@ test("a stop with an enter action runs it on Enter or Space and stops the key th
   const modal = hostView("modal", cx);
   const h = fakeHandle(true);
   let pressed = 0;
-  const el = asObj(stop(modal, THEME, "a", newEl(), { enter: () => pressed++, handle: h }));
+  const el = asObj(stop(modal, "a", newEl(), { enter: () => pressed++, handle: h }));
   const press = handlerAt<KeyUp>(el, "on_key_down", 0);
   press(keyEvent({ keystroke: "enter" }), ctx(cx));
   press(keyEvent({ keystroke: "space" }), ctx(cx));
@@ -194,8 +195,8 @@ test("enter lands on the stop the keyboard left, else on the first stop", () => 
   const view = hostView("modal", cx);
   const a = fakeHandle();
   const b = fakeHandle();
-  stop(view, THEME, "a", newEl(), { handle: a });
-  stop(view, THEME, "b", newEl(), { handle: b });
+  stop(view, "a", newEl(), { handle: a });
+  stop(view, "b", newEl(), { handle: b });
   view.fs.last = "b";
   enter(view, ctx(cx), "a");
   assert.equal(b.focuses, 1);
@@ -207,7 +208,7 @@ test("enter lands on the stop the keyboard left, else on the first stop", () => 
   assert.equal(cx.timers.length, 1);
 
   const again = hostView("modal", cx);
-  stop(again, THEME, "a", newEl(), { handle: a });
+  stop(again, "a", newEl(), { handle: a });
   enter(again, ctx(cx), "a");
   assert.equal(a.focuses, 1);
 });
@@ -226,8 +227,8 @@ test("the watch notifies when the focused stop moves and keeps the mode while a 
   const view = hostView("modal", cx);
   const a = fakeHandle(true);
   const b = fakeHandle();
-  stop(view, THEME, "a", newEl(), { handle: a });
-  stop(view, THEME, "b", newEl(), { handle: b });
+  stop(view, "a", newEl(), { handle: a });
+  stop(view, "b", newEl(), { handle: b });
   enter(view, ctx(cx), "a");
   assert.equal(cx.timers.length, 1);
   const notifiedAtEnter = cx.notified;
@@ -248,7 +249,7 @@ test("the watch gives the keyboard back after three ticks with no stop focused",
   const cx = fakeCx();
   const view = hostView("modal", cx);
   const a = fakeHandle(true);
-  stop(view, THEME, "a", newEl(), { handle: a });
+  stop(view, "a", newEl(), { handle: a });
   enter(view, ctx(cx), "a");
   a.focused = false;
   const timer = cx.timers[0];
@@ -268,7 +269,7 @@ test("a quiet watch leaves another mod's mode in place", () => {
   const view = hostView("entry", cx);
   store.set(MODE, view.fs.me);
   const a = fakeHandle(true);
-  stop(view, THEME, "a", newEl(), { handle: a });
+  stop(view, "a", newEl(), { handle: a });
   enter(view, ctx(cx), "a");
   store.set(MODE, "other");
   a.focused = false;
@@ -281,7 +282,7 @@ test("a hold keeps the keyboard walking while no stop has focus", () => {
   const cx = fakeCx();
   const view = hostView("modal", cx);
   const a = fakeHandle(true);
-  stop(view, THEME, "a", newEl(), { handle: a });
+  stop(view, "a", newEl(), { handle: a });
   enter(view, ctx(cx), "a");
   view.fs.hold = () => true;
   a.focused = false;
@@ -295,8 +296,8 @@ test("focusRoot hands the pool back when no mode is on, and returns the element"
   const cx = fakeCx();
   const entry = hostView("entry", cx);
   store.set(MODE, "other");
-  stop(entry, THEME, "a", newEl());
-  stop(entry, THEME, "b", newEl());
+  stop(entry, "a", newEl());
+  stop(entry, "b", newEl());
   assert.equal(entry.fs.free.length, POOL - 2);
   store.delete(MODE);
   const root = newEl();
@@ -309,7 +310,7 @@ test("focusRoot hands the pool back when no mode is on, and returns the element"
 test("a modal root listens for Tab and ignores other keys", () => {
   const cx = fakeCx();
   const modal = hostView("modal", cx);
-  stop(modal, THEME, "a", newEl(), { handle: fakeHandle() });
+  stop(modal, "a", newEl(), { handle: fakeHandle() });
   const root = asObj(focusRoot(modal, newEl()));
   const onKeyUp = handlerAt<KeyUp>(root, "on_key_up", 0);
   onKeyUp(keyEvent({ key: "a" }), ctx(cx));
@@ -326,7 +327,7 @@ test("Tab with a focused stop starts the keyboard walk, refills the pool, and se
   const entry = hostView("entry", cx);
   store.set(MODE, "other");
   const a = fakeHandle(true);
-  stop(entry, THEME, "a", newEl(), { handle: a });
+  stop(entry, "a", newEl(), { handle: a });
   entry.fs.free = [];
   const root = asObj(focusRoot(entry, newEl()));
   handlerAt<KeyUp>(root, "on_key_up", 0)(keyEvent({ key: "tab" }), ctx(cx));
@@ -341,7 +342,7 @@ test("Tab with a focused stop starts the keyboard walk, refills the pool, and se
 test("Tab on a modal takes the keyboard without setting the shared mode", () => {
   const cx = fakeCx();
   const modal = hostView("modal", cx);
-  stop(modal, THEME, "a", newEl(), { handle: fakeHandle(true) });
+  stop(modal, "a", newEl(), { handle: fakeHandle(true) });
   const root = asObj(focusRoot(modal, newEl()));
   handlerAt<KeyUp>(root, "on_key_up", 0)(keyEvent({ key: "tab" }), ctx(cx));
   assert.equal(modal.fs.keyboard, true);

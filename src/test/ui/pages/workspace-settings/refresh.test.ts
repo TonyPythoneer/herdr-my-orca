@@ -242,7 +242,7 @@ test("the popup keyboard wraps, jumps to the ends and closes on escape", () => {
     accent: "#9",
     accent_foreground: "#a",
   };
-  for (const row of rows) nav.menuRow(row, 0, theme);
+  for (const row of rows) nav.menuRow(row, 0);
   nav.act({ kind: "page", page: "sort" }, cx);
   assert.equal(nav.page, "sort");
   nav.act({ kind: "back" }, cx);

@@ -4,12 +4,10 @@ import {
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { type AsyncContext, type Color, type NativeElement } from "gpui-kit";
-import { theme, layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
+import { layout, spaces, closeOverlay, props, checking } from "herdr";
+import { usageStatsOverlayState } from "@/stores/usage/usage-stats-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
-import {
-  USAGE_STATS__OVERLAY_KEY,
-  USAGE_STATS__ROUTE,
-} from "@/config/definitions/usage-stats-storage";
+import { USAGE_STATS__ROUTE } from "@/config/definitions/usage-stats-storage";
 import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
@@ -19,8 +17,7 @@ import { refreshUsage } from "@/ui/regions/bottom-navigation/usage-stats-refresh
 import { startTaskRunner } from "@/ui/regions/bottom-navigation/scheduler";
 import { settingsReturnPage } from "@/ui/pages/agent-settings/agent-settings-route";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { IconButton } from "@/ui/components/icon-button";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { OButton } from "@/ui/components/button";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
@@ -50,17 +47,7 @@ import {
   BOTTOM_NAVIGATION__TEXT_PX,
 } from "@/config/ui-settings/bottom-navigation-layout";
 import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import type { LayoutNode } from "@/models/layout";
-
-type BottomNavigationTheme = {
-  surface: Color;
-  border: Color;
-  muted: Color;
-  foreground: Color;
-  background: Color;
-  hover: Color;
-  dim: Color;
-};
+import { LayoutNode } from "@/models/layout";
 
 type SharedAssetPath = `${typeof PRODUCT_ASSET_PREFIX__ASSETS}${string}`;
 
@@ -115,15 +102,14 @@ function toggleTasksPage(): void {
 const overlayRoute = (): string | undefined => (props() as { route?: string } | null)?.route;
 
 const openStatsDialog = (): string | null => {
-  const id = shared(USAGE_STATS__OVERLAY_KEY);
-  return typeof id === "string" && id ? id : null;
+  return usageStatsOverlayState.get();
 };
 
 function toggleStatsDialog(): void {
   const open = openStatsDialog();
   if (open) {
     closeOverlay(open);
-    setShared(USAGE_STATS__OVERLAY_KEY, null);
+    usageStatsOverlayState.set(null);
     return;
   }
   openOverlay({
@@ -198,7 +184,6 @@ const NAV_BUTTONS: readonly NavButton[] = [
 ];
 
 function navButton(
-  t: BottomNavigationTheme,
   { id, tooltipId, icon, label, onActivate, active: isActive }: NavButton,
   arrow: HoverTooltipArrow,
   page: string | null,
@@ -206,17 +191,17 @@ function navButton(
 ): NativeElement {
   const active = isActive?.(page) ?? false;
   return hoverTooltip(
-    <IconButton
+    <OButton
+      shape="icon"
       id={id}
       label={label}
       icon={
         <svg path={sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)} size={iconSizePx} />
       }
-      t={t}
-      size={BOTTOM_NAVIGATION__BUTTON_PX}
-      radius={BOTTOM_NAVIGATION__RADIUS_PX}
+      boxSizePx={BOTTOM_NAVIGATION__BUTTON_PX}
+      boxRadiusPx={BOTTOM_NAVIGATION__RADIUS_PX}
       active={active}
-      onActivate={onActivate}
+      onClick={onActivate}
     />,
     label,
     { id: tooltipId, arrow },
@@ -225,11 +210,11 @@ function navButton(
 
 type DividerSizes = { widthPx?: number; heightPx?: number };
 
-function Divider(
-  t: BottomNavigationTheme,
-  { widthPx = 1, heightPx = BOTTOM_NAVIGATION__DIVIDER_PX }: DividerSizes = {},
-): NativeElement {
-  return <div w={widthPx} h={heightPx} flex_none bg={tint(themeColor(t.muted), 0.5)} />;
+function Divider({
+  widthPx = 1,
+  heightPx = BOTTOM_NAVIGATION__DIVIDER_PX,
+}: DividerSizes = {}): NativeElement {
+  return <div w={widthPx} h={heightPx} flex_none bg={tint($theme.muted, 0.5)} />;
 }
 
 function navItem(index: number): NavButton {
@@ -238,44 +223,24 @@ function navItem(index: number): NavButton {
   return button;
 }
 
-export function AgentsSettingsButton(
-  t: BottomNavigationTheme,
-  arrow: HoverTooltipArrow,
-  page: string | null,
-): NativeElement {
-  return navButton(t, navItem(0), arrow, page);
+export function AgentsSettingsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(0), arrow, page);
 }
 
-export function StatsButton(
-  t: BottomNavigationTheme,
-  arrow: HoverTooltipArrow,
-  page: string | null,
-): NativeElement {
-  return navButton(t, navItem(1), arrow, page);
+export function StatsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(1), arrow, page);
 }
 
-export function TasksButton(
-  t: BottomNavigationTheme,
-  arrow: HoverTooltipArrow,
-  page: string | null,
-): NativeElement {
-  return navButton(t, navItem(2), arrow, page);
+export function TasksButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(2), arrow, page);
 }
 
-export function SettingsButton(
-  t: BottomNavigationTheme,
-  arrow: HoverTooltipArrow,
-  page: string | null,
-): NativeElement {
-  return navButton(t, navItem(3), arrow, page);
+export function SettingsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(3), arrow, page);
 }
 
-export function HelpButton(
-  t: BottomNavigationTheme,
-  arrow: HoverTooltipArrow,
-  page: string | null,
-): NativeElement {
-  return navButton(t, navItem(4), arrow, page);
+export function HelpButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(4), arrow, page);
 }
 
 export default class Navigation {
@@ -293,7 +258,7 @@ export default class Navigation {
       return;
     }
 
-    setShared(USAGE_STATS__OVERLAY_KEY, null);
+    usageStatsOverlayState.set(null);
 
     if (!checking()) void refreshUsage().catch(() => null);
     this.stopTaskRunner = startTaskRunner(cx);
@@ -309,20 +274,20 @@ export default class Navigation {
     return this.arrows.get(id) ?? new HoverTooltipArrow();
   }
 
-  private navigationButtons(t: BottomNavigationTheme, page: string | null): NativeElement {
+  private navigationButtons(page: string | null): NativeElement {
     return (
       <h_flex flex_1 items_center justify_end gap={BOTTOM_NAVIGATION__SPACE_PX}>
-        {AgentsSettingsButton(t, this.arrowFor(BOTTOM_NAVIGATION__AGENTS_BUTTON_ID), page)}
-        {StatsButton(t, this.arrowFor(BOTTOM_NAVIGATION__STATS_BUTTON_ID), page)}
-        {TasksButton(t, this.arrowFor(BOTTOM_NAVIGATION__TASKS_BUTTON_ID), page)}
-        {SettingsButton(t, this.arrowFor(BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID), page)}
-        {HelpButton(t, this.arrowFor(BOTTOM_NAVIGATION__HELP_BUTTON_ID), page)}
-        {Divider(t)}
+        {AgentsSettingsButton(this.arrowFor(BOTTOM_NAVIGATION__AGENTS_BUTTON_ID), page)}
+        {StatsButton(this.arrowFor(BOTTOM_NAVIGATION__STATS_BUTTON_ID), page)}
+        {TasksButton(this.arrowFor(BOTTOM_NAVIGATION__TASKS_BUTTON_ID), page)}
+        {SettingsButton(this.arrowFor(BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID), page)}
+        {HelpButton(this.arrowFor(BOTTOM_NAVIGATION__HELP_BUTTON_ID), page)}
+        {Divider()}
       </h_flex>
     );
   }
 
-  bottomNavigation(t: BottomNavigationTheme): NativeElement {
+  bottomNavigation(): NativeElement {
     return this.fit.render(
       <h_flex
         items_center
@@ -330,13 +295,13 @@ export default class Navigation {
         pr={BOTTOM_NAVIGATION__SPACE_PX}
         text_size={BOTTOM_NAVIGATION__TEXT_PX}
       >
-        {this.navigationButtons(t, activePage())}
+        {this.navigationButtons(activePage())}
       </h_flex>,
     );
   }
 
   render(): NativeElement {
     if (this.stats) return this.stats.render();
-    return this.bottomNavigation(theme() as BottomNavigationTheme);
+    return this.bottomNavigation();
   }
 }
