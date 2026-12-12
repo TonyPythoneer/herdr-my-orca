@@ -13,10 +13,12 @@ const t = {
 
 beforeEach(() => {
   setAgentConfigRuntime({ key: "claude", argv: [] });
+  vi.stubGlobal("__herdrTheme", () => t);
 });
 
 afterEach(() => {
   clearAgentConfigRuntime();
+  vi.unstubAllGlobals();
 });
 
 describe("reset defaults button", () => {
@@ -33,7 +35,7 @@ describe("reset defaults button", () => {
     },
   ])("renders a muted compact reset action in the $name surface", ({ settingsContext, id }) => {
     const onReset = vi.fn();
-    const node = resetDefaultsButton(settingsContext as never, t, onReset);
+    const node = resetDefaultsButton(settingsContext as never, onReset);
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "h")).toEqual([[24]]);

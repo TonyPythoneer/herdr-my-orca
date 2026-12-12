@@ -1,10 +1,9 @@
+import { defineModel, type Model } from "@/ui/runtime/model";
 import type { Context } from "gpui-kit";
-import { InputState } from "@/test/stubs/gpui-base";
 import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
 import { SPECS, defaultValues } from "@/services/agent/agent-launch";
 
 export type AgentLaunchOptionsView = InstanceType<typeof AgentLaunchOptions>;
-export type Theme = Parameters<AgentLaunchOptionsView["modelList"]>[0];
 export type PreviewResult = Awaited<
   ReturnType<AgentLaunchOptionsView["buildLaunchCommandPreview"]>
 >;
@@ -86,10 +85,14 @@ export function defaults(
   return { ...defaultValues(SPECS[key]), ...state };
 }
 
-export const input = (value = ""): InputState => InputState.new({ value });
+export const input = (value = ""): Model => defineModel({ value });
 
-export const THEME: Theme = (() => {
-  const target: Theme = { accent: "#accent", surface: "#surface", hover: "#hover" };
+export const THEME: Record<string, string> = (() => {
+  const target: Record<string, string> = {
+    accent: "#accent",
+    surface: "#surface",
+    hover: "#hover",
+  };
   return new Proxy(target, {
     get: (object, key) =>
       typeof key === "string" && !(key in object) ? `#${key}` : Reflect.get(object, key),

@@ -8,6 +8,7 @@ import {
   compileNativeJsx,
   type NativeJsxDiagnostic,
 } from "@/vite-plus/compiler/native-jsx/compile";
+import type { StyleModule, StyleReader } from "@/vite-plus/compiler/native-jsx/style-lowering";
 
 export type NativeJsxPluginOptions = { root: string; profile: BuildProfile };
 
@@ -28,7 +29,9 @@ function methodArity(): ReadonlyMap<string, number> {
 function nativeSourcePath(root: string, id: string): string | null {
   const file = sourcePath(id);
   const path = (isAbsolute(file) ? relative(root, file) : file).split(sep).join("/");
-  if (!path.startsWith("src/") || !path.endsWith(".tsx")) return null;
+  if (!path.startsWith("src/")) return null;
+  if (path.endsWith(".d.ts")) return null;
+  if (!path.endsWith(".tsx") && !path.endsWith(".ts")) return null;
   return path;
 }
 
@@ -45,6 +48,17 @@ function isLayoutPath(path: string): boolean {
 function diagnosticsFile(root: string, profile: BuildProfile): string {
   const base = profile === "production" ? ".vite" : `.vite/${profile}`;
   return join(root, base, "native-jsx-diagnostics.json");
+}
+
+function styleReader(root: string): StyleReader {
+  return (file: string): StyleModule | undefined => {
+    if (!file.startsWith("src/")) return undefined;
+    try {
+      return { file, code: readFileSync(join(root, file), "utf8") };
+    } catch {
+      return undefined;
+    }
+  };
 }
 
 function diagnosticKey(diagnostic: NativeJsxDiagnostic): string {
@@ -71,7 +85,7 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
       writeFileSync(file, `${JSON.stringify([...collected.values()], null, 2)}\n`);
     },
     transform: {
-      filter: { id: /\.tsx(?:[?#].*)?$/ },
+      filter: { id: /\.(?:ts|tsx)(?:[?#].*)?$/ },
       handler(code, id) {
         const path = nativeSourcePath(root, id);
         if (!path) return null;
@@ -79,9 +93,15 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
           profile: observedProfile(path, profile),
           layout: isLayoutPath(path),
           arity: methodArity(),
+          readStyleFile: styleReader(root),
         });
-        const spread = result.diagnostics.find((diagnostic) => diagnostic.rule === "spread");
-        if (spread) return this.error(spread.message);
+        const blocking = result.diagnostics.find(
+          (diagnostic) =>
+            diagnostic.rule === "spread" ||
+            diagnostic.rule === "theme-token" ||
+            diagnostic.rule === "style-static",
+        );
+        if (blocking) return this.error(blocking.message);
         for (const diagnostic of result.diagnostics)
           collected.set(diagnosticKey(diagnostic), diagnostic);
         if (result.code === code) return null;

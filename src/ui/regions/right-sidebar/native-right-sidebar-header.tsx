@@ -9,7 +9,7 @@ import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/config/definitions/ui-ids/rig
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/right-sidebar-header-ids";
 import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "@/config/definitions/layout-ids";
 import { type AsyncContext, type Color, type NativeElement } from "gpui-kit";
-import { theme, layout, panes, spaces, focused, type SpaceInfo } from "herdr";
+import { layout, panes, spaces, focused, type SpaceInfo } from "herdr";
 import { run, nextCommand } from "@/apis/native/herdr/core-routing";
 import {
   visibleTools,
@@ -145,7 +145,6 @@ function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): voi
 }
 
 function sidebarViewTrigger(
-  t: Record<string, string>,
   { id, icon, title }: Tool,
   isActive: boolean,
   { heightPx = 24, iconSizePx = 16 }: { heightPx?: number; iconSizePx?: number } = {},
@@ -162,15 +161,15 @@ function sidebarViewTrigger(
       justify_center
       relative
       rounded={6}
-      text_color={(isActive ? t.foreground : INACTIVE_ICON) as Color}
-      bg={isActive ? tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY) : undefined}
+      text_color={(isActive ? $theme.foreground : INACTIVE_ICON) as Color}
+      bg={isActive ? tint($theme.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY) : undefined}
       hover={
         isActive
           ? undefined
           : (style) =>
               style
-                .bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY))
-                .text_color(t.muted as Color)
+                .bg(tint($theme.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY))
+                .text_color($theme.muted as Color)
       }
       role="button"
       accessibility_label={title}
@@ -190,11 +189,7 @@ function sidebarViewTrigger(
   );
 }
 
-function sidebarViewSwitcher(
-  t: Record<string, string>,
-  tools: Tool[],
-  active: string,
-): NativeElement {
+function sidebarViewSwitcher(tools: Tool[], active: string): NativeElement {
   return (
     <div
       id={RIGHT_SIDEBAR__VIEW_SWITCHER_ID}
@@ -205,9 +200,9 @@ function sidebarViewSwitcher(
       gap={1}
       p={1}
       rounded={8}
-      bg={tint(t.foreground, 0.05)}
+      bg={tint($theme.foreground, 0.05)}
     >
-      {tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id))}
+      {tools.map((tool) => sidebarViewTrigger(tool, active === tool.id))}
     </div>
   );
 }
@@ -234,7 +229,6 @@ export default class RightSidebarHeader {
   }
 
   render(cx: AsyncContext): NativeElement {
-    const t = theme();
     const stack = findNode(layout() as LayoutNode, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID);
     const active = viewForLayoutChild(stack?.active) ?? "files";
     const currentLocation = location();
@@ -245,7 +239,7 @@ export default class RightSidebarHeader {
     selectDefaultTool(cx, tools, active);
     return (
       <h_flex w_full h_full items_center pl={8} pr={4}>
-        {sidebarViewSwitcher(t, tools, active)}
+        {sidebarViewSwitcher(tools, active)}
       </h_flex>
     );
   }

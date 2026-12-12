@@ -151,6 +151,10 @@ test("static delivery assets have one src owner per delivered path", () => {
     join(root, "node_modules/@tabler/icons/icons/outline/robot.svg"),
   );
   assert.equal(
+    sources.get(PRODUCT_ASSET__BOT_SVG),
+    join(root, "node_modules/@tabler/icons/icons/outline/robot.svg"),
+  );
+  assert.equal(
     sources.get(PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG),
     join(root, "node_modules/@tabler/icons/icons/outline/home.svg"),
   );

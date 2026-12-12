@@ -1,7 +1,7 @@
 import { coreModRef } from "@/config/definitions/core-mod-roles";
 import { Button as ButtonBuilder } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { type Color, Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, props } from "herdr";
 import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/mod-ids";
 import {
@@ -14,14 +14,14 @@ import {
   WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID,
   WORKSPACE_CLEANUP_CHIP__PROGRESS_ID,
 } from "@/config/definitions/ui-ids/workspace-cleanup-chip-ids";
+import { type WorkspaceCleanupSnapshot } from "@/config/definitions/workspace-cleanup-state";
 import {
-  WORKSPACE_CLEANUP__ACTION_KEY,
-  WORKSPACE_CLEANUP__SNAPSHOT_KEY,
-  type WorkspaceCleanupSnapshot,
-} from "@/config/definitions/workspace-cleanup-state";
+  workspaceCleanupActionState,
+  workspaceCleanupSnapshotState,
+} from "@/stores/workspace/workspace-cleanup-state";
 import * as UI from "@/config/ui-settings/bottom-workspace-cleanup-layout";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
@@ -31,24 +31,13 @@ import {
   progressText,
 } from "@/ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
 
+const TRANSPARENT = "transparent" as Color;
+
 type PopupEvent = Pick<MouseButtonEvent, "position"> & Partial<Pick<MouseButtonEvent, "bounds">>;
 
 let minimizedOverride: { runId: string; value: boolean } | null = null;
 let openCardRunId: string | null = null;
 let openCardOverlay: string | null = null;
-
-function isSnapshot(value: unknown): value is WorkspaceCleanupSnapshot {
-  if (value === null || typeof value !== "object") return false;
-  const snapshot = value as Partial<WorkspaceCleanupSnapshot>;
-  return (
-    typeof snapshot.runId === "string" &&
-    Number.isFinite(snapshot.done) &&
-    Number.isFinite(snapshot.total) &&
-    Number.isFinite(snapshot.failures) &&
-    typeof snapshot.finished === "boolean" &&
-    typeof snapshot.minimized === "boolean"
-  );
-}
 
 function minimized(snapshot: WorkspaceCleanupSnapshot): boolean {
   return minimizedOverride?.runId === snapshot.runId ? minimizedOverride.value : snapshot.minimized;
@@ -58,8 +47,8 @@ function triggerCleanupProgress(snapshot: WorkspaceCleanupSnapshot, event: Popup
   const nextMinimized = !minimized(snapshot);
   minimizedOverride = { runId: snapshot.runId, value: nextMinimized };
   const nextSnapshot = { ...snapshot, minimized: nextMinimized };
-  setShared(WORKSPACE_CLEANUP__ACTION_KEY, { type: "toggle-card", runId: snapshot.runId });
-  setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, nextSnapshot);
+  workspaceCleanupActionState.set({ type: "toggle-card", runId: snapshot.runId });
+  workspaceCleanupSnapshotState.set(nextSnapshot);
   if (nextMinimized) {
     openCardRunId = null;
     closeCleanupCard();
@@ -105,7 +94,7 @@ function chipRing(isMinimized: boolean): NativeElement {
       inset_0
       rounded_full
       border_1
-      border_color={themeColor(theme().foreground)}
+      border_color={readTheme().foreground}
       opacity={isMinimized ? 0 : 0.15}
     />
   );
@@ -127,14 +116,14 @@ function cleanupChipButton(
     .items_center()
     .rounded_full()
     .border_1()
-    .border_color(themeColor("transparent"))
-    .bg(themeColor("transparent"))
+    .border_color(TRANSPARENT)
+    .bg(TRANSPARENT)
     .relative()
     .role("check_box")
     .checked(!isMinimized)
     .accessibility_label(running ? `${COPY.deleting} ${amount}` : finishedTitle(snapshot))
     .cursor_pointer()
-    .hover((style) => style.text_color(themeColor(theme().foreground)))
+    .hover((style) => style.text_color(readTheme().foreground))
     .on_mouse_down("left", (event) => onPointer({ position: event.position, bounds: event.bounds }))
     .on_click((_event, _cx) =>
       triggerCleanupProgress(snapshot, pointer() ?? { position: { x: 0, y: 0 } }),
@@ -145,7 +134,7 @@ function cleanupChipButton(
         absolute
         inset_0
         rounded_full
-        bg={themeColor(theme().foreground)}
+        bg={readTheme().foreground}
         opacity={isMinimized ? 0.06 : 0.12}
         hover={(style) => style.opacity(isMinimized ? 0.1 : 0.16)}
       />,
@@ -155,7 +144,7 @@ function cleanupChipButton(
       <div
         id={WORKSPACE_CLEANUP_CHIP__PROGRESS_ID}
         text_size={11}
-        text_color={themeColor(theme().foreground)}
+        text_color={readTheme().foreground}
       >
         {amount}
       </div>,
@@ -164,7 +153,6 @@ function cleanupChipButton(
 }
 
 function cleanupCard(
-  t: ReturnType<typeof theme>,
   title: string,
   progress: string,
   minimizeButton: NativeElement,
@@ -176,9 +164,9 @@ function cleanupCard(
       p={12}
       gap={8}
       rounded_md
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
     >
       <div font_medium>{title}</div>
       {progress}
@@ -198,11 +186,9 @@ export function WorkspaceCleanupDropdownMenu({
   title: string;
   dismiss: () => void;
 }): NativeElement {
-  const t = theme();
   return footerPanelFrame(
     overlay,
     cleanupCard(
-      t,
       title,
       progressText(snapshot),
       <Button
@@ -236,11 +222,11 @@ export default class WorkspaceCleanupButton {
     this.fadeTimer?.cancel();
     this.dismissTimer?.cancel();
     if (this.overlay) {
-      const value = shared(WORKSPACE_CLEANUP__SNAPSHOT_KEY);
-      if (isSnapshot(value) && !minimized(value)) {
+      const value = workspaceCleanupSnapshotState.get();
+      if (value !== null && !minimized(value)) {
         minimizedOverride = { runId: value.runId, value: true };
-        setShared(WORKSPACE_CLEANUP__ACTION_KEY, { type: "toggle-card", runId: value.runId });
-        setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...value, minimized: true });
+        workspaceCleanupActionState.set({ type: "toggle-card", runId: value.runId });
+        workspaceCleanupSnapshotState.set({ ...value, minimized: true });
       }
       openCardRunId = null;
     }
@@ -250,8 +236,8 @@ export default class WorkspaceCleanupButton {
   render(): NativeElement {
     const input = props() as { route?: string } | null;
     if (this.overlay || input?.route === "cleanup-progress") return this.renderCard();
-    const value = shared(WORKSPACE_CLEANUP__SNAPSHOT_KEY);
-    if (!isSnapshot(value)) return this.fit.render(null);
+    const value = workspaceCleanupSnapshotState.get();
+    if (value === null) return this.fit.render(null);
     this.scheduleCleanFinish(value);
     const isMinimized = minimized(value);
     if (!isMinimized && openCardRunId !== value.runId) openCleanupCard(value, footerAnchor());
@@ -292,8 +278,8 @@ export default class WorkspaceCleanupButton {
   }
 
   private renderCard(): NativeElement {
-    const value = shared(WORKSPACE_CLEANUP__SNAPSHOT_KEY);
-    if (!isSnapshot(value)) return <div />;
+    const value = workspaceCleanupSnapshotState.get();
+    if (value === null) return <div />;
     const snapshot = value;
     const running = !snapshot.finished;
     const title = running ? COPY.deleting : finishedTitle(snapshot);
@@ -305,11 +291,11 @@ export default class WorkspaceCleanupButton {
         dismiss={() => {
           minimizedOverride = { runId: snapshot.runId, value: true };
           openCardRunId = null;
-          setShared(WORKSPACE_CLEANUP__ACTION_KEY, {
+          workspaceCleanupActionState.set({
             type: "toggle-card",
             runId: snapshot.runId,
           });
-          setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, { ...snapshot, minimized: true });
+          workspaceCleanupSnapshotState.set({ ...snapshot, minimized: true });
           closeCleanupCard();
         }}
       />
@@ -330,7 +316,7 @@ export default class WorkspaceCleanupButton {
       cx.notify();
       this.dismissTimer = cx.timer.after(UI.WORKSPACE_CLEANUP__FADE_MS, (dismissCx) => {
         if (minimizedOverride?.runId === snapshot.runId) minimizedOverride = null;
-        setShared(WORKSPACE_CLEANUP__SNAPSHOT_KEY, null);
+        workspaceCleanupSnapshotState.set(null);
         this.fading = false;
         this.finishRunId = null;
         dismissCx.notify();

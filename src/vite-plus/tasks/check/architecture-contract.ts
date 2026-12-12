@@ -254,6 +254,15 @@ function checkProductImport(path: string, layer: string, target: string, errors:
     errors.push(`product-imports-inject: ${path}: imports ${target}`);
 }
 
+const STYLES_RUNTIME = ["src/ui/runtime/styles.ts", "src/ui/runtime/style-properties.ts"];
+
+function checkStylesPurity(path: string, target: string, errors: string[]): void {
+  if (!path.endsWith(".styles.ts")) return;
+  if (target.startsWith("src/config/ui-settings/")) return;
+  if (STYLES_RUNTIME.includes(target)) return;
+  errors.push(`styles-purity: ${path}: imports ${target}`);
+}
+
 function checkResolvedImport(
   path: string,
   layer: string | undefined,
@@ -263,6 +272,7 @@ function checkResolvedImport(
 ): number {
   const targetLayer = layerOf(target);
   if (!layer || !targetLayer) return 0;
+  checkStylesPurity(path, target, errors);
   checkProductImport(path, layer, target, errors);
   if (isUiPrimitiveProductImport(path, target, targetLayer))
     errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);

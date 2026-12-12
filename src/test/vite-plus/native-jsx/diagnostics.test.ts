@@ -138,6 +138,36 @@ describe("native-jsx diagnostics channel", () => {
     expect(read(harnessed.root, "production")).toEqual([]);
   });
 
+  test("fails the build on $theme in a .ts file without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() => harnessed.transform("const c = () => $theme.raised;", "src/ui/view.ts")).toThrow(
+      "$theme is only available in .tsx files",
+    );
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("records a theme token diagnostic in .tsx and fails the build", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() => harnessed.transform("function f() { return <div bg={$theme.raisd} />; }")).toThrow(
+      'unknown theme token "raisd"',
+    );
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("fails the build on a non-static style without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() =>
+      harnessed.transform("const view = () => <div style={styles.slots.base} />;"),
+    ).toThrow("use dynamic(...) for runtime styles");
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
   test("fails the build on a spread prop without recording it", () => {
     const harnessed = harness("production");
     harnessed.buildStart();

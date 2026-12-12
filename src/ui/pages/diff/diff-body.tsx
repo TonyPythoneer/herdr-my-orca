@@ -24,9 +24,9 @@ export type DiffBodyTheme = {
 
 const TINT_ALPHA = "18";
 
-function rowTint(kind: DiffRow["kind"], t: DiffBodyTheme): Color | undefined {
-  if (kind === DIFF_ROW_KIND.added) return `${t.ansi2}${TINT_ALPHA}`;
-  if (kind === DIFF_ROW_KIND.removed) return `${t.ansi1}${TINT_ALPHA}`;
+function rowTint(kind: DiffRow["kind"]): Color | undefined {
+  if (kind === DIFF_ROW_KIND.added) return `${$theme.ansi2}${TINT_ALPHA}`;
+  if (kind === DIFF_ROW_KIND.removed) return `${$theme.ansi1}${TINT_ALPHA}`;
   return undefined;
 }
 
@@ -34,15 +34,14 @@ type NumberedRowSizes = { rowHeightPx?: number; gutterWidthPx?: number };
 
 function numberedRow(
   { kind, number, text }: DiffRow,
-  t: DiffBodyTheme,
   {
     rowHeightPx = DIFF_VIEWER__ROW_HEIGHT_PX,
     gutterWidthPx = DIFF_VIEWER__ROW_GUTTER_WIDTH_PX,
   }: NumberedRowSizes = {},
 ): NativeElement {
   return (
-    <h_flex w_full h={rowHeightPx} flex_none gap={DIFF_VIEWER__ROW_GAP_PX} bg={rowTint(kind, t)}>
-      <div w={gutterWidthPx} flex_none text_right text_color={t.dim}>
+    <h_flex w_full h={rowHeightPx} flex_none gap={DIFF_VIEWER__ROW_GAP_PX} bg={rowTint(kind)}>
+      <div w={gutterWidthPx} flex_none text_right text_color={$theme.dim}>
         {String(number)}
       </div>
       <div flex_1 min_w={0} truncate>
@@ -54,7 +53,6 @@ function numberedRow(
 
 function diffRow(
   row: DiffRow,
-  t: DiffBodyTheme,
   { rowHeightPx = DIFF_VIEWER__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const { kind, text } = row;
@@ -66,8 +64,8 @@ function diffRow(
         h={rowHeightPx}
         flex_none
         truncate
-        bg={t.raised}
-        text_color={t.dim}
+        bg={$theme.raised}
+        text_color={$theme.dim}
       >
         {text}
       </div>
@@ -81,8 +79,8 @@ function diffRow(
         flex_none
         truncate
         font_semibold
-        bg={t.selected}
-        text_color={t.foreground}
+        bg={$theme.selected}
+        text_color={$theme.foreground}
       >
         {text}
       </div>
@@ -95,20 +93,15 @@ function diffRow(
         h={rowHeightPx}
         flex_none
         truncate
-        text_color={t.dim}
+        text_color={$theme.dim}
       >
         {text}
       </div>
     );
-  return numberedRow(row, t);
+  return numberedRow(row);
 }
 
-export function diffBody(
-  t: DiffBodyTheme,
-  mono: string,
-  rows: DiffRow[],
-  width: number,
-): NativeElement {
+export function diffBody(mono: string, rows: DiffRow[], width: number): NativeElement {
   return (
     <div flex_1 min_h={0} relative font_family={mono} text_size={DIFF_VIEWER__FONT_SIZE_PX}>
       <div id={DIFF__HORIZONTAL_SCROLL_AREA_ID} size_full overflow_x_scrollbar>
@@ -118,7 +111,7 @@ export function diffBody(
             item_count={rows.length}
             item_sizes={DIFF_VIEWER__ROW_HEIGHT_PX}
             get_key={(i) => String(i)}
-            render={(range) => rows.slice(range.start, range.end).map((row) => diffRow(row, t))}
+            render={(range) => rows.slice(range.start, range.end).map((row) => diffRow(row))}
             size_full
           />
         </div>

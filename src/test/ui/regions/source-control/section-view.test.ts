@@ -86,6 +86,7 @@ vi.mock("@/test/stubs/gpui-base.ts", () => ({
 vi.mock("@/test/stubs/herdr.ts", () => ({
   spaces: () => host.spaces(),
   exec: async (): Promise<ExecResult> => ({ code: 0, stdout: "", stderr: "" }),
+  theme: () => ({}),
 }));
 
 type Check = {

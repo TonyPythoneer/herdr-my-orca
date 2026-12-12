@@ -32,6 +32,11 @@ const inspectorMarkers = [
   "Search components and builders",
   "devtools--console-tab-button",
   "devtools--edit-input",
+  "devtools--state-tab-button",
+  "devtools--registry-tab-button",
+  "devtools--open-editor-button",
+  "Not an observed source location",
+  "Unknown shared state key",
 ];
 
 function bundleFor(profile: BuildProfile): string {
@@ -131,3 +136,22 @@ test.concurrent.for([
     bundle,
   );
 });
+
+test.concurrent.for([
+  ["observeComponent(", 'observeComponent("OButton", "src/ui/a.tsx#L1:C1", OButton, __p)(__p)'],
+  ["setStyleObserver", "setStyleObserver(report)"],
+  ["Unknown shared state key", "Unknown shared state key"],
+] as const)(
+  "rejects a production artifact that contains %s",
+  async ([marker, leaked], { expect }) => {
+    await withArtifact(
+      "production",
+      (directory) => {
+        expect(() => verifyProfileArtifact(directory, "production", [entry])).toThrow(
+          new RegExp(marker.replace(/[()]/g, "\\$&")),
+        );
+      },
+      `${bundleFor("production")}\n${leaked}`,
+    );
+  },
+);

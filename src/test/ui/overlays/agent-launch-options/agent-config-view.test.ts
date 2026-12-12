@@ -65,13 +65,15 @@ const isHandlerMap = (value: unknown): value is HandlerMap =>
   typeof value === "object" &&
   value !== null &&
   Object.values(value).every((item) => item === undefined || typeof item === "function");
-const handlersOf = (state: object): HandlerMap => {
-  const fns: unknown = Reflect.get(state, "fns");
+const handlersOf = (model: object): HandlerMap => {
+  const state: unknown = Reflect.get(model, "state") ?? model;
+  const fns: unknown = Reflect.get(state as object, "fns");
   if (!isHandlerMap(fns)) throw new TypeError("state has no handler map");
   return fns;
 };
-const setMockValue = (state: object, value: string): void => {
-  Object.assign(state, { __v: value });
+const setMockValue = (model: object, value: string): void => {
+  const state: unknown = Reflect.get(model, "state") ?? model;
+  Object.assign(state as object, { __v: value });
 };
 
 const nodeOf = (element: Element): unknown => Reflect.get(element, "__node");
@@ -175,7 +177,7 @@ it("rejects malformed persisted settings without throwing out of the view loader
 
 it("blocks a launch preview when an editor contains malformed JSON and records its line", () => {
   const subject = subjectFor();
-  subject.editors.agents.input.set_value('{"broken": }');
+  subject.editors.agents.input.set('{"broken": }');
 
   assert.equal(subject.readAndValidateOptionEditors({ ...subject.values }), true);
   assert.equal(subject.editors.agents.error?.line, 1);
@@ -712,7 +714,7 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   assert.equal(preview.argv.includes("HERDR_ENV=1"), false);
   let copied = 0;
   const renderCodexSettings = () =>
-    harness.menu.renderSettings(themeFixture(), asContext(harness.cx), {
+    harness.menu.renderSettings(asContext(harness.cx), {
       argv: ["codex"],
       format: (argv) => argv.join(" "),
       copy: () => {
@@ -742,13 +744,13 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   await settle(claude);
   claude.menu.settingsLoaded = true;
   claude.menu.model = "haiku";
-  claude.menu.editors.agents.input.set_value("{bad");
+  claude.menu.editors.agents.input.set("{bad");
   const invalid = await claude.menu.buildLaunchCommandPreview(["claude"]);
   assert.deepEqual(invalid, { error: "Fix invalid JSON to preview the command." });
   claude.menu.settingsSaveError = "This agent changed on disk.";
   const renderSettings = () =>
     nodeOf(
-      claude.menu.renderSettings(themeFixture(), asContext(claude.cx), {
+      claude.menu.renderSettings(asContext(claude.cx), {
         argv: ["claude"],
         format: (argv) => argv.join(" "),
         copy: () => {},
@@ -876,7 +878,7 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
 
   harness.menu.open = "provider";
   const providerTree = nodeOf(
-    providerList(harness.menu.providers, harness.menu.providerId, themeFixture(), true, {
+    providerList(harness.menu.providers, harness.menu.providerId, true, {
       setProvider: () => {},
       openProviders: () => {},
     }),
@@ -885,7 +887,7 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   assert.ok(renderedIds(providerTree).has(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}local`));
   const providerText = JSON.stringify(plain(providerTree));
   const providerIconText = JSON.stringify(
-    plain(nodeOf(providerIcon(harness.menu.providers.local, themeFixture(), true))),
+    plain(nodeOf(providerIcon(harness.menu.providers.local, true))),
   );
   assert.match(providerText, /Add More/);
   assert.match(providerIconText, /litellm_favicon_light_32/);
@@ -976,7 +978,7 @@ it("reports save conflicts and write failures and clears the error after a succe
 it("validates style names and cancels naming from the selector and the Escape key", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
-  menu.styleInput.set_value("bad name");
+  menu.styleInput.set("bad name");
   menu.naming = true;
   handlersOf(menu.styleInput).submit?.({}, asContext(harness.cx));
   assert.equal(menu.nameError, true);
@@ -987,7 +989,7 @@ it("validates style names and cancels naming from the selector and the Escape ke
 
   const theme = themeFixture();
   const clickFrom = harness.runtime.handlers.length;
-  menu.optionSelectTrigger("outputStyle", menu.spec.options.outputStyle, theme);
+  menu.optionMenuTrigger("outputStyle", menu.spec.options.outputStyle, theme);
   const toggle = harness.runtime.handlers
     .slice(clickFrom)
     .find(
@@ -1017,7 +1019,6 @@ it("validates style names and cancels naming from the selector and the Escape ke
 });
 
 it("renders selector, checklist, grouped-model, and mixed editor controls", () => {
-  const t = themeFixture();
   const codex = startWorld({ key: "codex", argv: ["codex"], checking: true });
   codex.menu.init({}, asContext(codex.cx));
   codex.menu.models = [
@@ -1026,25 +1027,25 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   ];
   codex.menu.model = "fast-model";
   codex.menu.values.codexOff = ["apps"];
-  assert.ok(codex.menu.renderOptionField("model", t));
-  assert.ok(codex.menu.renderOptionField("effort", t));
-  assert.ok(codex.menu.renderOptionField("fast", t));
+  assert.ok(codex.menu.renderOptionField("model"));
+  assert.ok(codex.menu.renderOptionField("effort"));
+  assert.ok(codex.menu.renderOptionField("fast"));
   codex.menu.model = "plain-model";
-  assert.equal(codex.menu.renderOptionField("effort", t), null);
+  assert.equal(codex.menu.renderOptionField("effort"), null);
   codex.menu.model = "fast-model";
-  assert.ok(codex.menu.selectFieldGroup(["model", "effort", "fast"], t).length > 0);
-  const checklist = codex.menu.checkboxGroup("codexOff", t);
+  assert.ok(codex.menu.selectFieldGroup(["model", "effort", "fast"]).length > 0);
+  const checklist = codex.menu.checkboxGroup("codexOff");
   assert.ok(
     JSON.stringify(plain(nodeOf(checklist))).includes(
       `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`,
     ),
   );
   assert.ok(
-    codex.menu.sectionBody({ title: "OTHER", options: Object.keys(codex.menu.spec.options) }, t),
+    codex.menu.sectionBody({ title: "OTHER", options: Object.keys(codex.menu.spec.options) }),
   );
-  assert.ok(codex.menu.renderOptionSelectionList("model", t));
-  assert.ok(codex.menu.renderOptionSelectionList("effort", t));
-  assert.ok(codex.menu.renderOptionSelectionList("fast", t));
+  assert.ok(codex.menu.renderOptionSelectionList("model"));
+  assert.ok(codex.menu.renderOptionSelectionList("effort"));
+  assert.ok(codex.menu.renderOptionSelectionList("fast"));
 
   const opencode = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
   opencode.menu.init({}, asContext(opencode.cx));
@@ -1054,8 +1055,8 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   ];
   opencode.menu.modelGroup = "paid";
   opencode.menu.groupOpen = true;
-  assert.ok(opencode.menu.groupSelect(t));
-  assert.ok(opencode.menu.groupFilterView(t));
+  assert.ok(opencode.menu.groupSelect());
+  assert.ok(opencode.menu.groupFilterView());
   assert.equal(
     opencode.menu
       .shownModels()
@@ -1066,11 +1067,11 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
 
   const claude = startWorld({ key: "claude", argv: ["claude"], checking: true });
   claude.menu.init({}, asContext(claude.cx));
-  assert.equal(optionEditorElements(claude.menu, "agents", t).length, 2);
-  assert.equal(optionEditorElements(claude.menu, "systemPrompt", t).length, 2);
-  assert.ok(claude.menu.renderOptionField("advisorModel", t));
-  assert.ok(claude.menu.renderOptionField("outputStyle", t));
-  assert.ok(claude.menu.renderOptionSelectionList("advisorModel", t));
+  assert.equal(optionEditorElements(claude.menu, "agents").length, 2);
+  assert.equal(optionEditorElements(claude.menu, "systemPrompt").length, 2);
+  assert.ok(claude.menu.renderOptionField("advisorModel"));
+  assert.ok(claude.menu.renderOptionField("outputStyle"));
+  assert.ok(claude.menu.renderOptionSelectionList("advisorModel"));
 });
 
 const handlerNamed = (harness: AgentConfigHarness, id: string, event = "on_click"): Handler => {
@@ -1088,7 +1089,7 @@ const clicksSince = (harness: AgentConfigHarness, from: number): Handler[] =>
 const treeText = (nodes: Element[]): string => JSON.stringify(plain(nodes.map(nodeOf)));
 const renderSettingsOf = (harness: AgentConfigHarness, argv: string[]): Element =>
   (() => {
-    const tree = harness.menu.renderSettings(themeFixture(), asContext(harness.cx), {
+    const tree = harness.menu.renderSettings(asContext(harness.cx), {
       argv,
       format: (parts) => parts.join(" "),
       copy: () => {},
@@ -1202,7 +1203,7 @@ it("sets the checklist from its all and clear links and toggles one row from its
   const menu = harness.menu;
   const everyItem = (menu.spec.options.codexOff.items ?? []).map((item) => item.id);
   harness.runtime.handlers.length = 0;
-  menu.checkboxGroup("codexOff", themeFixture());
+  menu.checkboxGroup("codexOff");
 
   handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`)(
     {},
@@ -1231,7 +1232,7 @@ it("selects a provider from the source list and opens provider settings from Add
   const menu = harness.menu;
   menu.open = "provider";
   harness.runtime.handlers.length = 0;
-  providerList(menu.providers, menu.providerId, themeFixture(), menu.litellmEnabled, {
+  providerList(menu.providers, menu.providerId, menu.litellmEnabled, {
     setProvider: (id, cx) => menu.setProvider(id, cx),
     openProviders: () => menu.openProviders(),
   });
@@ -1263,7 +1264,7 @@ it("picks an output style from its list and starts a new style from the same lis
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
-  menu.renderOptionSelectionList("outputStyle", themeFixture());
+  menu.renderOptionSelectionList("outputStyle");
 
   handlerNamed(
     harness,
@@ -1286,8 +1287,8 @@ it("opens and closes the model and effort selectors from their boxes", () => {
   harness.menu.models = FAST_MODELS;
   harness.menu.model = "fast-model";
   harness.runtime.handlers.length = 0;
-  harness.menu.renderOptionField("model", themeFixture());
-  harness.menu.renderOptionField("effort", themeFixture());
+  harness.menu.renderOptionField("model");
+  harness.menu.renderOptionField("effort");
 
   const modelBox = handlerNamed(harness, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID);
   modelBox({}, asContext(harness.cx));
@@ -1305,19 +1306,15 @@ it("uses Agent Settings scoped IDs for its option selectors", () => {
   harness.menu.model = "fast-model";
   harness.menu.settingsContext = { key: "claude", argv: ["claude"] };
   harness.runtime.handlers.length = 0;
-  harness.menu.renderOptionField("model", themeFixture());
-  harness.menu.renderOptionField("effort", themeFixture());
+  harness.menu.renderOptionField("model");
+  harness.menu.renderOptionField("effort");
 
   handlerNamed(harness, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "model");
   handlerNamed(harness, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "effort");
   harness.runtime.handlers.length = 0;
-  harness.menu.optionSelectTrigger(
-    "outputStyle",
-    harness.menu.spec.options.outputStyle,
-    themeFixture(),
-  );
+  harness.menu.optionMenuTrigger("outputStyle", harness.menu.spec.options.outputStyle);
   assert.ok(
     harness.runtime.handlers.some(
       ([name, , id]) =>
@@ -1326,7 +1323,7 @@ it("uses Agent Settings scoped IDs for its option selectors", () => {
     ),
   );
   harness.runtime.handlers.length = 0;
-  harness.menu.renderOptionSelectionList("outputStyle", themeFixture());
+  harness.menu.renderOptionSelectionList("outputStyle");
   handlerNamed(harness, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.naming, true);
   handlerNamed(harness, `${AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX}outputStyle-Explanatory`)(
@@ -1343,12 +1340,12 @@ it("shows the open selector list under its row of controls", () => {
   harness.menu.model = "fast-model";
 
   harness.menu.open = "model";
-  const modelRows = harness.menu.selectFieldGroup(["model", "effort"], themeFixture());
+  const modelRows = harness.menu.selectFieldGroup(["model", "effort"]);
   assert.equal(modelRows.length, 2);
   assert.match(treeText([modelRows[1]]), /Plain model/);
 
   harness.menu.open = "effort";
-  const effortRows = harness.menu.selectFieldGroup(["model", "effort"], themeFixture());
+  const effortRows = harness.menu.selectFieldGroup(["model", "effort"]);
   assert.equal(effortRows.length, 2);
   assert.match(treeText([effortRows[1]]), /High/);
   assert.doesNotMatch(treeText([effortRows[1]]), /Plain model/);
@@ -1358,15 +1355,15 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
-  optionEditorElements(menu, "agents", themeFixture());
+  optionEditorElements(menu, "agents");
   const save = handlerNamed(harness, "agent-launch-options--save-option-editor-button-agents");
 
-  menu.editors.agents.input.set_value("{bad");
+  menu.editors.agents.input.set("{bad");
   save({}, asContext(harness.cx));
   assert.equal(menu.editors.agents.error?.line, 1);
   assert.equal(menu.editors.agents.dirty, true);
 
-  menu.editors.agents.input.set_value('{"b":2}');
+  menu.editors.agents.input.set('{"b":2}');
   save({}, asContext(harness.cx));
   assert.equal(menu.values.agents, '{\n  "b": 2\n}');
   assert.equal(menu.editors.agents.dirty, false);
@@ -1376,7 +1373,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
 it("labels the JSON editor badge as an error, unsaved changes, or valid JSON", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
-  const badge = () => treeText(optionEditorElements(menu, "agents", themeFixture()));
+  const badge = () => treeText(optionEditorElements(menu, "agents"));
 
   menu.editors.agents.error = { message: "Expected value", line: 3 };
   assert.match(badge(), /Invalid JSON · line 3/);
@@ -1389,10 +1386,7 @@ it("labels the JSON editor badge as an error, unsaved changes, or valid JSON", a
 
 it("renders an editor option that is not part of a paired row as its own editor", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
-  const body = harness.menu.sectionBody(
-    { title: "ADVANCED", options: ["systemPrompt"] },
-    themeFixture(),
-  );
+  const body = harness.menu.sectionBody({ title: "ADVANCED", options: ["systemPrompt"] });
   assert.match(treeText([body]), /Append system prompt/);
   assert.match(treeText([body]), /agent-launch-options--save-option-editor-button-systemPrompt/);
 });
@@ -1420,7 +1414,7 @@ it("clears a hover tip only when the pointer leaves the tip that is showing", as
 it("opens full agent settings from the header and closes the popup", () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
-  harness.menu.header(themeFixture());
+  harness.menu.header();
   handlerNamed(harness, "agent-launch-options--open-agent-settings-button")({}, harness.cx);
   assert.deepEqual(harness.runtime.log, [
     ["stop"],
@@ -1494,7 +1488,7 @@ it("sets the model group from its dropdown row and saves the choice", async () =
   assert.equal(menu.modelGroup, "paid");
   menu.groupOpen = true;
   harness.runtime.handlers.length = 0;
-  menu.groupFilterView(themeFixture());
+  menu.groupFilterView();
 
   handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}omlx`)(
     {},
@@ -1508,28 +1502,27 @@ it("sets the model group from its dropdown row and saves the choice", async () =
 });
 
 it("toggles Fast only while the current model supports it", async () => {
-  const t = themeFixture();
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.models = FAST_MODELS;
   harness.menu.model = "fast-model";
 
   let from = harness.runtime.handlers.length;
-  harness.menu.fastModeToggle(t);
+  harness.menu.fastModeToggle();
   const [fastButton] = clicksSince(harness, from);
   assert.ok(fastButton);
   await fastButton({}, harness.cx);
   assert.equal(harness.menu.values.fast, true);
 
   from = harness.runtime.handlers.length;
-  harness.menu.fastModeToggle(t);
+  harness.menu.fastModeToggle();
   const [fastOff] = clicksSince(harness, from);
   assert.ok(fastOff);
   await fastOff({}, harness.cx);
   assert.equal(harness.menu.values.fast, false);
 
   from = harness.runtime.handlers.length;
-  harness.menu.renderOptionField("fast", t);
+  harness.menu.renderOptionField("fast");
   const [toggle] = clicksSince(harness, from);
   assert.ok(toggle);
   await toggle({}, harness.cx);
@@ -1537,8 +1530,8 @@ it("toggles Fast only while the current model supports it", async () => {
 
   harness.menu.model = "plain-model";
   from = harness.runtime.handlers.length;
-  harness.menu.renderOptionField("fast", t);
-  harness.menu.fastModeToggle(t);
+  harness.menu.renderOptionField("fast");
+  harness.menu.fastModeToggle();
   assert.equal(clicksSince(harness, from).length, 0);
   assert.equal(harness.menu.values.fast, true);
 });

@@ -1,3 +1,4 @@
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SPLIT_MENU,
@@ -48,17 +49,9 @@ import {
   type KeyEvent,
   type NativeElement,
 } from "gpui-kit";
-import { panes, closeOverlay, theme, props, pickFolder, type PaneInfo } from "herdr";
+import { panes, closeOverlay, props, pickFolder, type PaneInfo } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 
-type SplitTheme = {
-  appearance: string;
-  foreground: Color;
-  popover: Color;
-  selected: Color;
-  muted: Color;
-  border: Color;
-};
 type SplitProps = { overlay?: string; target?: { pane?: string } };
 type SplitSpec = {
   id: string;
@@ -81,12 +74,11 @@ type Row = Omit<SplitSpec, "direction" | "swap" | "mod"> & {
 };
 
 function destructiveColor(): Color {
-  const t = theme();
-  return (t.appearance === "dark" ? "#ff6568" : "#e40014") as Color;
+  return (readTheme().appearance === "dark" ? "#ff6568" : "#e40014") as Color;
 }
 
 function resolveFocusedPane(): PaneInfo | undefined {
-  const p = props() as unknown as SplitProps | undefined;
+  const p = props() as SplitProps | undefined;
   const allPanes = panes() ?? [];
   if (p?.target?.pane) {
     const target = allPanes.find((x) => x.pane === p.target?.pane);
@@ -291,7 +283,7 @@ function matchesShortcut(shortcut: string, e: KeyEvent): boolean {
 
 export default class SplitMenu {
   at = 0;
-  handle = { focus: () => {} } as unknown as FocusHandle;
+  handle = { focus: () => {} } as FocusHandle;
 
   init(_props: unknown, cx: Context) {
     this.at = 0;
@@ -313,7 +305,7 @@ export default class SplitMenu {
   choose(i: number, cx: Context): void {
     const it = this.items()[i];
     if (!it) return;
-    it.action(cx, (props() as unknown as SplitProps | undefined)?.overlay);
+    it.action(cx, (props() as SplitProps | undefined)?.overlay);
   }
 
   handleKeyDown(e: KeyEvent, cx: Context, list: Row[]): void {
@@ -324,7 +316,7 @@ export default class SplitMenu {
     } else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
       this.choose(this.at, cx);
     } else if (e.key === KEYBOARD__ESCAPE_KEY) {
-      closeOverlay((props() as unknown as SplitProps | undefined)?.overlay!);
+      closeOverlay((props() as SplitProps | undefined)?.overlay!);
     } else {
       const targetIdx = list.findIndex((it) => it.keys?.some((k) => matchesShortcut(k, e)));
       if (targetIdx === -1) return;
@@ -334,13 +326,13 @@ export default class SplitMenu {
     }
   }
 
-  row(list: Row[], i: number, { t, bad }: { t: SplitTheme; bad: string }): NativeElement {
+  row(list: Row[], i: number, { bad }: { bad: string }): NativeElement {
     const it = list[i];
     const prev = list[i - 1];
     const hasSeparator = prev && prev.section !== it.section;
     const isSelected = i === this.at;
     const isRed = Boolean(it.destructive);
-    const selectedBg = isRed ? (`${bad}1a` as Color) : t.selected;
+    const selectedBg = isRed ? (`${bad}1a` as Color) : $theme.selected;
 
     return (
       <v_flex>
@@ -349,7 +341,7 @@ export default class SplitMenu {
             mx={SPLIT_MENU__SEPARATOR_MARGIN_X_PX}
             my={SPLIT_MENU__SEPARATOR_MARGIN_Y_PX}
             h={SPLIT_MENU__SEPARATOR_HEIGHT_PX}
-            bg={t.border}
+            bg={$theme.border}
           />
         ) : null}
         <h_flex
@@ -362,7 +354,7 @@ export default class SplitMenu {
           justify_between
           line_height={`${SPLIT_MENU__ROW_LINE_HEIGHT_PX}px`}
           whitespace_nowrap
-          text_color={(isRed ? bad : t.foreground) as Color}
+          text_color={(isRed ? bad : $theme.foreground) as Color}
           bg={isSelected ? selectedBg : undefined}
           on_hover={(hovered: boolean, cx: Context) => {
             if (hovered && this.at !== i) {
@@ -376,7 +368,7 @@ export default class SplitMenu {
             path={sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`)}
             size={SPLIT_MENU__ICON_SIZE_PX}
             flex_none
-            text_color={(isRed ? bad : t.muted) as Color}
+            text_color={(isRed ? bad : $theme.muted) as Color}
           />
           <div flex_1 min_w={0} truncate>
             {it.label}
@@ -385,7 +377,7 @@ export default class SplitMenu {
             pl={SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX}
             flex_none
             whitespace_nowrap
-            text_color={t.muted}
+            text_color={$theme.muted}
             text_size={SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX}
           >
             {it.shortcut}
@@ -396,10 +388,9 @@ export default class SplitMenu {
   }
 
   render() {
-    const t = theme() as unknown as SplitTheme;
     const list = this.items();
     if (this.at >= list.length) this.at = Math.max(0, list.length - 1);
-    const look = { t, bad: destructiveColor() };
+    const look = { bad: destructiveColor() };
 
     return (
       <v_flex
@@ -408,7 +399,7 @@ export default class SplitMenu {
         w_full
         min_h={0}
         p={SPLIT_MENU__ROOT_PADDING_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         text_size={SPLIT_MENU__ROOT_TEXT_SIZE_PX}
         on_key_down={(e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list)}
       >
@@ -419,10 +410,14 @@ export default class SplitMenu {
           items_center
           justify_between
         >
-          <div text_size={SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX} font_semibold text_color={t.muted}>
+          <div
+            text_size={SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX}
+            font_semibold
+            text_color={$theme.muted}
+          >
             SPLIT TERMINAL
           </div>
-          <div text_size={SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX} text_color={t.muted}>
+          <div text_size={SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX} text_color={$theme.muted}>
             ↑↓ Navigate • ↵ Select • Esc
           </div>
         </h_flex>

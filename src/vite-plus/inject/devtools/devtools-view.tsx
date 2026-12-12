@@ -1,13 +1,16 @@
 import { Button, h_flex, TextView, v_flex } from "gpui-base";
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
-import { theme } from "herdr";
-import { themeColor } from "@/ui/runtime/theme-color";
+
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   DEVTOOLS__BUILDERS_TAB_BUTTON_ID,
   DEVTOOLS__CLOSE_BUTTON_ID,
   DEVTOOLS__COMPONENTS_TAB_BUTTON_ID,
   DEVTOOLS__CONSOLE_TAB_BUTTON_ID,
   DEVTOOLS__COPY_SOURCE_BUTTON_ID,
+  DEVTOOLS__OPEN_EDITOR_BUTTON_ID,
+  DEVTOOLS__REGISTRY_TAB_BUTTON_ID,
+  DEVTOOLS__STATE_TAB_BUTTON_ID,
   DEVTOOLS__EDIT_APPLY_BUTTON_ID,
   DEVTOOLS__EDIT_CLEAR_BUTTON_ID,
   DEVTOOLS__EVENTS_TAB_BUTTON_ID,
@@ -19,9 +22,9 @@ import {
   DEVTOOLS__TREE_PAGE_ID_PREFIX,
   DEVTOOLS__TREE_PREVIOUS_ID,
 } from "@/config/definitions/ui-ids/devtools-ids";
-import type { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
+import { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
 
-export type DevtoolsMode = "components" | "builders" | "events" | "console";
+export type DevtoolsMode = "components" | "builders" | "events" | "console" | "state" | "registry";
 
 export type DevtoolsEditTarget = Readonly<{ kind: "jsx" | "builder"; sourceId: string }>;
 
@@ -70,7 +73,20 @@ export type DevtoolsDetails = Readonly<{
   style?: string;
   props?: readonly string[];
   state?: readonly string[];
+  styles?: readonly string[];
+  items?: readonly string[];
+  slots?: readonly string[];
+  form?: readonly string[];
   editTarget?: DevtoolsEditTarget;
+}>;
+
+export type DevtoolsStateRow = Readonly<{ key: string; value: string; parsed: boolean }>;
+
+export type DevtoolsRegistryRow = Readonly<{
+  name: string;
+  file: string;
+  uses: number;
+  variants: string;
 }>;
 
 export type DevtoolsEventRow = Readonly<{
@@ -99,6 +115,8 @@ export type DevtoolsViewModel = Readonly<{
   events: readonly DevtoolsEventRow[];
   picker: Readonly<{ enabled: boolean; candidates: readonly DevtoolsCandidate[] }>;
   console: readonly DevtoolsConsoleRow[];
+  stateRows: readonly DevtoolsStateRow[];
+  registry: readonly DevtoolsRegistryRow[];
   dropped: Readonly<{
     views: number;
     nodes: number;
@@ -122,6 +140,7 @@ type DevtoolsViewProps = {
   onPickToggle(cx: Context): void;
   onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
   onCopySource(sourceId: string, cx: Context): void;
+  onOpenInEditor(sourceId: string, cx: Context): void;
   onClose(cx: Context): void;
 };
 
@@ -152,8 +171,8 @@ const TOOLBAR_HEIGHT_PX = 32;
 export const TREE_ROWS_PER_PAGE = 100;
 
 function palette(): Palette {
-  const tokens = theme();
-  const pick = (key: string, fallback: string): Color => themeColor(tokens[key] ?? fallback);
+  const tokens = readTheme();
+  const pick = (key: string, fallback: Color): Color => (tokens[key] ?? fallback) as Color;
   return {
     background: pick("background", "#1e1e1e"),
     surface: pick("surface", "#252526"),
@@ -246,6 +265,8 @@ function TabBar({
     [DEVTOOLS__BUILDERS_TAB_BUTTON_ID, "Builders", "builders"],
     [DEVTOOLS__EVENTS_TAB_BUTTON_ID, "Profiler", "events"],
     [DEVTOOLS__CONSOLE_TAB_BUTTON_ID, "Console", "console"],
+    [DEVTOOLS__STATE_TAB_BUTTON_ID, "State", "state"],
+    [DEVTOOLS__REGISTRY_TAB_BUTTON_ID, "Registry", "registry"],
   ];
   return h_flex()
     .h(TOOLBAR_HEIGHT_PX)
@@ -566,7 +587,8 @@ function SourceSection({
   details,
   colors,
   onCopySource,
-}: Pick<DevtoolsViewProps, "onCopySource"> & {
+  onOpenInEditor,
+}: Pick<DevtoolsViewProps, "onCopySource" | "onOpenInEditor"> & {
   details: DevtoolsDetails;
   colors: Palette;
 }): NativeElement {
@@ -586,6 +608,11 @@ function SourceSection({
                 "Copy the repo-relative source location",
                 (cx) => onCopySource(copySourceId, cx),
               ).child(label("Copy source location", colors.primary, 11)),
+              clickable(
+                DEVTOOLS__OPEN_EDITOR_BUTTON_ID,
+                "Open the source location in the editor",
+                (cx) => onOpenInEditor(copySourceId, cx),
+              ).child(label("Open in editor", colors.primary, 11)),
             ]
           : []),
         label(
@@ -605,6 +632,18 @@ function valueSection(title: string, lines: readonly string[] | undefined, color
       {lines.map((line) => valueRow({ line }))}
     </Section>,
   ];
+}
+
+function valueSections(details: DevtoolsDetails, colors: Palette): NativeElement[] {
+  return [
+    valueSection("props", details.props, colors),
+    valueSection("styles", details.styles, colors),
+    valueSection("items", details.items, colors),
+    valueSection("slots", details.slots, colors),
+    valueSection("form", details.form, colors),
+    valueSection("state", details.state, colors),
+    valueSection("style", styleLines(details.style), colors),
+  ].flat();
 }
 
 function styleLines(style: string | undefined): string[] | undefined {
@@ -659,6 +698,20 @@ function renderedBySection(
   ];
 }
 
+function emptyDetails(
+  pane: NativeElement,
+  selected: DevtoolsRow | undefined,
+  colors: Palette,
+): NativeElement {
+  if (selected?.selection.kind === "layout")
+    return pane
+      .child(label(`<${selected.label}>`, SYNTAX.tag, 14).font_family(MONO_FONT))
+      .child(label(selected.description, colors.muted, 11));
+  return pane.child(
+    label("Select an element in the tree, or use ⌖ to pick one in the app.", colors.muted),
+  );
+}
+
 function DetailsPane({
   model,
   colors,
@@ -667,9 +720,16 @@ function DetailsPane({
   onClearEdits,
   onSelect,
   onCopySource,
+  onOpenInEditor,
 }: Pick<
   DevtoolsViewProps,
-  "model" | "editInput" | "onApplyEdit" | "onClearEdits" | "onSelect" | "onCopySource"
+  | "model"
+  | "editInput"
+  | "onApplyEdit"
+  | "onClearEdits"
+  | "onSelect"
+  | "onCopySource"
+  | "onOpenInEditor"
 > & { colors: Palette }): NativeElement {
   const details = model.details;
   const pane = v_flex()
@@ -681,15 +741,7 @@ function DetailsPane({
     .p(10)
     .gap(10)
     .accessibility_label("Selection details");
-  const selected = model.selectedRow;
-  if (!details && selected?.selection.kind === "layout")
-    return pane
-      .child(label(`<${selected.label}>`, SYNTAX.tag, 14).font_family(MONO_FONT))
-      .child(label(selected.description, colors.muted, 11));
-  if (!details)
-    return pane.child(
-      label("Select an element in the tree, or use ⌖ to pick one in the app.", colors.muted),
-    );
+  if (!details) return emptyDetails(pane, model.selectedRow, colors);
   return pane
     .child(
       h_flex()
@@ -708,12 +760,17 @@ function DetailsPane({
         />,
       ),
     )
-    .children(valueSection("props", details.props, colors))
-    .children(valueSection("state", details.state, colors))
-    .children(valueSection("style", styleLines(details.style), colors))
+    .children(valueSections(details, colors))
     .children(builderSection(details, colors, onSelect))
     .children(renderedBySection(details, colors, onSelect))
-    .child(<SourceSection details={details} colors={colors} onCopySource={onCopySource} />);
+    .child(
+      <SourceSection
+        details={details}
+        colors={colors}
+        onCopySource={onCopySource}
+        onOpenInEditor={onOpenInEditor}
+      />,
+    );
 }
 
 function PickCandidates({
@@ -922,6 +979,7 @@ function TreeBody({
   onSelect,
   onToggleExpanded,
   onCopySource,
+  onOpenInEditor,
 }: Pick<
   DevtoolsViewProps,
   | "model"
@@ -932,6 +990,7 @@ function TreeBody({
   | "onSelect"
   | "onToggleExpanded"
   | "onCopySource"
+  | "onOpenInEditor"
 > & { colors: Palette }): NativeElement {
   return h_flex()
     .flex_1()
@@ -954,8 +1013,112 @@ function TreeBody({
         onClearEdits={onClearEdits}
         onSelect={onSelect}
         onCopySource={onCopySource}
+        onOpenInEditor={onOpenInEditor}
       />,
     );
+}
+
+function listRow(id: string, columns: readonly string[], colors: Palette): NativeElement {
+  return h_flex()
+    .id(id)
+    .px(8)
+    .py(3)
+    .gap(8)
+    .border_b_1()
+    .border_color(colors.border)
+    .children(
+      columns.map((text, index) =>
+        div()
+          .flex_1()
+          .min_w_0()
+          .text_size(12)
+          .text_color(index === 0 ? colors.foreground : colors.muted)
+          .child(selectableText(`${id}-${index}`, text)),
+      ),
+    );
+}
+
+function StatePane({
+  model,
+  colors,
+  editInput,
+  onApplyEdit,
+}: Pick<DevtoolsViewProps, "model" | "editInput" | "onApplyEdit"> & {
+  colors: Palette;
+}): NativeElement {
+  return v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-state`)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scroll()
+    .font_family(MONO_FONT)
+    .accessibility_label("Shared state")
+    .child(
+      h_flex()
+        .p(6)
+        .gap(6)
+        .child(editInput)
+        .child(
+          clickable(DEVTOOLS__EDIT_APPLY_BUTTON_ID, "Write the shared state value", (cx) =>
+            onApplyEdit(cx),
+          ).child(label("Set key = json", colors.primary, 11)),
+        ),
+    )
+    .children(
+      model.stateRows.map((row) =>
+        listRow(
+          `${DEVTOOLS__ROOT_ID}-state-${row.key}`,
+          [row.key, row.value, row.parsed ? "parsed" : "not parsed, init used"],
+          colors,
+        ),
+      ),
+    )
+    .when(model.stateRows.length === 0, (el) =>
+      el.child(div().p(12).child(label("No shared state registered.", colors.muted))),
+    );
+}
+
+function RegistryPane({
+  model,
+  colors,
+}: {
+  model: DevtoolsViewModel;
+  colors: Palette;
+}): NativeElement {
+  return v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-registry`)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scroll()
+    .font_family(MONO_FONT)
+    .accessibility_label("Component registry")
+    .children(
+      model.registry.map((row) =>
+        listRow(
+          `${DEVTOOLS__ROOT_ID}-registry-${row.name}`,
+          [row.name, row.file, `${row.uses} used`, row.variants],
+          colors,
+        ),
+      ),
+    )
+    .when(model.registry.length === 0, (el) =>
+      el.child(div().p(12).child(label("No components observed.", colors.muted))),
+    );
+}
+
+function sidePane(
+  model: DevtoolsViewModel,
+  colors: Palette,
+  editInput: NativeElement,
+  onApplyEdit: DevtoolsViewProps["onApplyEdit"],
+): NativeElement {
+  if (model.mode === "events") return <ProfilerPane model={model} colors={colors} />;
+  if (model.mode === "registry") return <RegistryPane model={model} colors={colors} />;
+  if (model.mode === "state")
+    return (
+      <StatePane model={model} colors={colors} editInput={editInput} onApplyEdit={onApplyEdit} />
+    );
+  return <ConsolePane model={model} colors={colors} />;
 }
 
 export function devtoolsView({
@@ -971,6 +1134,7 @@ export function devtoolsView({
   onPickToggle,
   onConfirmPick,
   onCopySource,
+  onOpenInEditor,
   onClose,
 }: DevtoolsViewProps): NativeElement {
   const colors = palette();
@@ -982,13 +1146,9 @@ export function devtoolsView({
     .bg(colors.background)
     .text_color(colors.foreground)
     .child(<TabBar model={model} colors={colors} onModeChange={onModeChange} onClose={onClose} />);
-  if (model.mode === "events")
-    return root
-      .child(<ProfilerPane model={model} colors={colors} />)
-      .child(<StatusBar model={model} colors={colors} />);
   if (!tree)
     return root
-      .child(<ConsolePane model={model} colors={colors} />)
+      .child(sidePane(model, colors, editInput, onApplyEdit))
       .child(<StatusBar model={model} colors={colors} />);
   return root
     .child(
@@ -1010,6 +1170,7 @@ export function devtoolsView({
         onSelect={onSelect}
         onToggleExpanded={onToggleExpanded}
         onCopySource={onCopySource}
+        onOpenInEditor={onOpenInEditor}
       />,
     )
     .child(<PickCandidates model={model} colors={colors} onConfirmPick={onConfirmPick} />)

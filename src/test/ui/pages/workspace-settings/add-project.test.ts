@@ -450,8 +450,8 @@ test("the clone form runs git clone and opens the new workspace", async () => {
   const nav = new Nav();
   const cx = contextOf();
   nav.init({}, cx);
-  nav.urlInput?.set_value("https://github.com/example/repo.git");
-  nav.destInput?.set_value("/work");
+  nav.urlInput?.set("https://github.com/example/repo.git");
+  nav.destInput?.set("/work");
   await nav.submitAddProject(cx);
   assert.deepEqual(execs, [
     ["git", ["clone", "--", "https://github.com/example/repo.git", "/work/repo"]],
@@ -474,8 +474,8 @@ test("the create form makes the folder, initializes git and opens it", async () 
   const nav = new Nav();
   const cx = contextOf();
   nav.init({}, cx);
-  nav.nameInput?.set_value("new-project");
-  nav.destInput?.set_value("/work");
+  nav.nameInput?.set("new-project");
+  nav.destInput?.set("/work");
   await nav.submitAddProject(cx);
   assert.deepEqual(execs, [
     ["mkdir", ["--", "/work/new-project"]],
@@ -555,8 +555,8 @@ test("a failed clone keeps the form open with the Git error", async () => {
   const nav = new Nav();
   const cx = contextOf();
   nav.init({}, cx);
-  nav.urlInput?.set_value("https://github.com/example/missing.git");
-  nav.destInput?.set_value("/work");
+  nav.urlInput?.set("https://github.com/example/missing.git");
+  nav.destInput?.set("/work");
   await nav.submitAddProject(cx);
   assert.equal(nav.formError, "repository not found");
   assert.deepEqual(ran, []);
@@ -588,7 +588,7 @@ test("keyboard host selection keeps the menu open and Browse targets the selecte
   });
   const form = new Nav();
   form.init({}, cx);
-  form.destInput?.set_value("/work/repo");
+  form.destInput?.set("/work/repo");
   hooks.__herdrExec = (_command, _args, options) =>
     options?.cwd === "/work/repo"
       ? { code: 0, stdout: "/work/repo\n", stderr: "" }
@@ -621,7 +621,7 @@ test("project filters are added from search results and removed independently", 
   const filters = () => JSON.parse(values.get("workspace.options.v1") ?? "{}").filterRepoIds;
   const open = nodeWith(nav.render(cx), "accessibility_label", "Projects");
   (calls(open, "on_click")[0]?.[0] as (event: unknown, cx: Ctx) => void)({}, cx);
-  nav.projectQuery?.set_value("repo-b");
+  nav.projectQuery?.set("repo-b");
   const rows = nav.render(cx);
   assert.ok(strings(rows).includes("Second"));
   assert.ok(!strings(rows).includes("First"));

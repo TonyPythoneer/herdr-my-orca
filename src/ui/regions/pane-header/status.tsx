@@ -6,7 +6,6 @@ import {
   PANE_HEADER__STATUS_ICON_SIZE_PX,
   PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS,
 } from "@/config/ui-settings/pane-header";
-import { themeColor } from "@/ui/runtime/theme-color";
 import { AGENT_STATUS } from "@/config/definitions/agent-status";
 import { AGENT_STATUS__COLORS } from "@/config/ui-settings/agent-status-colors";
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/config/definitions/product-assets";
@@ -20,8 +19,6 @@ export type StatusPalette = {
   done: Color;
   idle: Color;
 };
-
-export type LogoIconTheme = { muted: string };
 
 const BLOCKED_ICON = `${ASSET_DIR}message-circle-question.svg`;
 const WORKING_ICON = `${ASSET_DIR}agent-working-spinner.svg`;
@@ -78,8 +75,8 @@ const AGENT_LOGO_ICONS: Record<string, string> = {
   [AIDER]: `${ASSET_DIR}aider.svg`,
 };
 
-const maskLogoIcon = (path: string, size: Length, theme: LogoIconTheme): NativeElement => (
-  <svg path={path} size={size} flex_none text_color={themeColor(theme.muted)} />
+const maskLogoIcon = (path: string, size: Length): NativeElement => (
+  <svg path={path} size={size} flex_none text_color={$theme.muted} />
 );
 const imageLogoIcon = (path: string, size: Length): NativeElement => (
   <img path={path} w={size} h={size} flex_none />
@@ -89,13 +86,12 @@ function catalogLogoIcon(
   app: string,
   icon: string | null | undefined,
   size: Length,
-  theme: LogoIconTheme,
 ): NativeElement | null {
   const catalog = AGENT_LOGO_ICONS[app];
-  if (catalog === THEME_TINTED_PROGRAM_LOGO) return icon ? maskLogoIcon(icon, size, theme) : null;
+  if (catalog === THEME_TINTED_PROGRAM_LOGO) return icon ? maskLogoIcon(icon, size) : null;
   return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !catalog.endsWith(".svg")
     ? imageLogoIcon(catalog, size)
-    : maskLogoIcon(catalog, size, theme);
+    : maskLogoIcon(catalog, size);
 }
 
 type AgentTerm = Pick<TerminalInfo, "report" | "program">;
@@ -103,11 +99,10 @@ type AgentTerm = Pick<TerminalInfo, "report" | "program">;
 export function agentLogoIcon(
   term: AgentTerm | null | undefined,
   size: Length = PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX,
-  theme: LogoIconTheme,
 ): NativeElement | null {
   const app = term?.report?.app;
   const icon = term?.program?.icon;
-  if (app && AGENT_LOGO_ICONS[app]) return catalogLogoIcon(app, icon, size, theme);
+  if (app && AGENT_LOGO_ICONS[app]) return catalogLogoIcon(app, icon, size);
   if (!icon) return null;
-  return term?.program?.tint ? maskLogoIcon(icon, size, theme) : imageLogoIcon(icon, size);
+  return term?.program?.tint ? maskLogoIcon(icon, size) : imageLogoIcon(icon, size);
 }

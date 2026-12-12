@@ -1,17 +1,19 @@
 import {
-  BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+  usageDensityState,
+  usageDetailOverlayState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+  type UsageDensity,
+} from "@/stores/usage/bottom-status-bar-state";
+import type { SharedState } from "@/stores/shared-state";
 import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
 } from "@/config/definitions/product-assets";
-import type { NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, settings, shared, theme } from "herdr";
+import { NativeElement } from "gpui-kit";
+import { closeOverlay, props, settings } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import {
   USAGE_ROSTER__POPOVER_ID,
@@ -44,9 +46,9 @@ import { openAgentSettings } from "@/ui/regions/bottom-status-bar/open-agent-set
 import { ResetCountdownClock } from "@/ui/regions/bottom-status-bar/reset-countdown-clock";
 import { formatResetDuration } from "@/models/usage";
 import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-sources";
-import type { UsageBucket, UsageReading, UsageRowState } from "@/stores/usage/usage";
-import type { Cx } from "@/apis/native/herdr/follow-terminal";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { UsageBucket, UsageReading, UsageRowState } from "@/stores/usage/usage";
+import { Cx } from "@/apis/native/herdr/follow-terminal";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
 import { USAGE_ROSTER_COPY as copy } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
 import {
@@ -175,13 +177,12 @@ function detailX({
 function segmentedControl(
   selected: string,
   options: Array<[id: string, label: string, tooltip: string, value: string]>,
-  stateKey: string,
+  state: SharedState<UsageDensity>,
   { heightPx = RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const t = theme();
   const choose = (value: string, cx: Cx) => {
     if (value === selected) return;
-    setShared(stateKey, value);
+    state.set(value as UsageDensity);
     cx.notify();
   };
   return (
@@ -202,9 +203,9 @@ function segmentedControl(
           justify_center
           font_medium
           text_size={12}
-          text_color={themeColor(selected === value ? t.foreground : t.muted)}
-          bg={selected === value ? themeColor(t.selected ?? t.hover) : undefined}
-          hover={(style) => style.text_color(themeColor(t.foreground))}
+          text_color={selected === value ? $theme.foreground : $theme.muted}
+          bg={selected === value ? ($theme.selected ?? $theme.hover) : undefined}
+          hover={(style) => style.text_color($theme.foreground)}
           cursor_pointer
           on_click={(_event, cx) => choose(value, cx)}
           on_key_down={(event, cx) => {
@@ -245,7 +246,7 @@ function compactValue(
 
 function providerFrame(
   model: UsageRowModel,
-  raw: ReturnType<typeof theme>,
+  raw: ReturnType<typeof readTheme>,
   { sizePx = RosterUI.USAGE_ROSTER__PROVIDER_ICON_FRAME_PX }: { sizePx?: number } = {},
 ): NativeElement {
   return (
@@ -256,36 +257,27 @@ function providerFrame(
       items_center
       justify_center
       rounded={RosterUI.USAGE_ROSTER__PROVIDER_FRAME_RADIUS_PX}
-      bg={themeColor(raw.raised)}
+      bg={raw.raised}
       border_1
-      border_color={themeColor(raw.border)}
+      border_color={raw.border}
     >
-      {providerLogoIcon(
-        { muted: themeColor(raw.muted) },
-        model.reading.provider,
-        PROVIDER_LOGO_ICON__SIZE_PX,
-      )}
+      {providerLogoIcon(model.reading.provider, PROVIDER_LOGO_ICON__SIZE_PX)}
     </div>
   );
 }
 
 function detailChevron(
-  raw: ReturnType<typeof theme>,
+  raw: ReturnType<typeof readTheme>,
   { sizePx = 14 }: { sizePx?: number } = {},
 ): NativeElement {
   return (
-    <svg
-      path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG}
-      size={sizePx}
-      text_color={themeColor(raw.muted)}
-    />
+    <svg path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG} size={sizePx} text_color={raw.muted} />
   );
 }
 
 type RefreshButtonSizes = { buttonSizePx?: number; iconSizePx?: number };
 
 function refreshButtonView(
-  t: ReturnType<typeof theme>,
   refresh?: RefreshAction,
   { buttonSizePx = 20, iconSizePx = 12 }: RefreshButtonSizes = {},
 ): NativeElement {
@@ -308,7 +300,7 @@ function refreshButtonView(
       <svg
         path={PRODUCT_ASSET__REFRESH_CW_SVG}
         size={iconSizePx}
-        text_color={themeColor(t.muted)}
+        text_color={$theme.muted}
         spin={refresh?.active === true ? 1000 : undefined}
       />
     </Button>
@@ -332,7 +324,7 @@ export class UsagePopover {
   ) {}
 
   private get readings(): UsageReading[] {
-    const value = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY);
+    const value = usageSnapshotState.get();
     return Array.isArray(value) ? (value as UsageReading[]) : [];
   }
 
@@ -340,7 +332,7 @@ export class UsagePopover {
     this.active = false;
     this.countdown.stop();
     if (this.route === "provider-detail" && this.detailOverlay()?.id === this.overlay) {
-      setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, null);
+      usageDetailOverlayState.set(null);
     }
     this.closeDetail();
   }
@@ -412,7 +404,6 @@ export class UsagePopover {
   }
 
   private metric(bucket: UsageBucket, remaining: boolean): NativeElement {
-    const t = theme();
     const percent = remaining ? 100 - bucket.usedPercent : bucket.usedPercent;
     const label = bucket.label || bucket.name || bucket.group || copy.usage;
     return (
@@ -421,18 +412,13 @@ export class UsagePopover {
         gap={RosterUI.USAGE_ROSTER__METRIC_GAP_PX}
         tooltip={usageBucketDetail(bucket)}
       >
-        <div
-          text_color={themeColor(t.muted)}
-          text_size={RosterUI.USAGE_ROSTER__METRIC_LABEL_SIZE_PX}
-        >
+        <div text_color={$theme.muted} text_size={RosterUI.USAGE_ROSTER__METRIC_LABEL_SIZE_PX}>
           {label}
         </div>
-        {usageBar(
-          { muted: themeColor(t.muted), raised: themeColor(t.raised) },
-          percent,
-          RosterUI.USAGE_ROSTER__METRIC_WIDTH_PX,
-          RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
-        )}
+        {usageBar(percent, {
+          width: RosterUI.USAGE_ROSTER__METRIC_WIDTH_PX,
+          height: RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
+        })}
         <div text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}>{`${Math.round(percent)}%`}</div>
       </h_flex>
     );
@@ -450,14 +436,14 @@ export class UsagePopover {
       topScoped.usedPercent >= RosterUI.USAGE_ROSTER__URGENT_PERCENT
         ? topScoped
         : undefined;
-    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const compact = usageDensityState.get() === "compact";
     return {
       reading,
       name:
         reading.provider === "claude"
           ? USAGE_LINE_COPY.claude
           : usageProviderLabel(reading.provider),
-      remaining: shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left",
+      remaining: usageDisplayState.get() === "left",
       compact,
       headline,
       topScoped,
@@ -469,20 +455,20 @@ export class UsagePopover {
     };
   }
 
-  private rowCaption(text: string, raw: ReturnType<typeof theme>): NativeElement {
+  private rowCaption(text: string, raw: ReturnType<typeof readTheme>): NativeElement {
     return (
       <div
         flex_none
         font_normal
         text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-        text_color={themeColor(raw.muted)}
+        text_color={raw.muted}
       >
         {text}
       </div>
     );
   }
 
-  private compactSummary(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement[] {
+  private compactSummary(model: UsageRowModel, raw: ReturnType<typeof readTheme>): NativeElement[] {
     if (model.state) return [];
     const shown = (used: number): number => Math.round(model.remaining ? 100 - used : used);
     const label = (bucket: UsageBucket): string => bucket.label || bucket.name || copy.usage;
@@ -496,12 +482,10 @@ export class UsagePopover {
           ),
         );
       content.push(
-        usageBar(
-          { muted: themeColor(raw.muted), raised: themeColor(raw.raised) },
-          shown(model.headline.usedPercent),
-          RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX,
-          RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
-        ),
+        usageBar(shown(model.headline.usedPercent), {
+          width: RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX,
+          height: RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
+        }),
         compactValue(shown(model.headline.usedPercent) + "%"),
       );
       return content;
@@ -516,22 +500,19 @@ export class UsagePopover {
     return [this.rowCaption(copy.notChecked, raw)];
   }
 
-  private rowTitle(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+  private rowTitle(model: UsageRowModel, raw: ReturnType<typeof readTheme>): NativeElement {
     return (
       <h_flex items_center min_w={0} gap={RosterUI.USAGE_ROSTER__METRIC_GAP_PX}>
         <div font_medium text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX}>
           {model.name}
         </div>
         {model.plan !== "" && (
-          <div text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX} text_color={themeColor(raw.muted)}>
+          <div text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX} text_color={raw.muted}>
             {model.plan}
           </div>
         )}
         {!model.compact && !model.narrow && model.reset.text !== "" && (
-          <div
-            text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-            text_color={themeColor(raw.muted)}
-          >
+          <div text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX} text_color={raw.muted}>
             {model.reset.text}
           </div>
         )}
@@ -539,7 +520,7 @@ export class UsagePopover {
     );
   }
 
-  private rowSummary(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+  private rowSummary(model: UsageRowModel, raw: ReturnType<typeof readTheme>): NativeElement {
     if (!model.compact) return <div />;
     return (
       <h_flex flex_1 justify_end items_center gap={RosterUI.USAGE_ROSTER__METRIC_GAP_PX}>
@@ -549,7 +530,7 @@ export class UsagePopover {
               copy.resetAccessible + " " + formatResetDuration(model.reset.at, Date.now(), true)
             }
             text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-            text_color={themeColor(raw.muted)}
+            text_color={raw.muted}
           >
             {formatResetDuration(model.reset.at, Date.now(), true)}
           </div>
@@ -559,13 +540,13 @@ export class UsagePopover {
     );
   }
 
-  private rowDetails(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+  private rowDetails(model: UsageRowModel, raw: ReturnType<typeof readTheme>): NativeElement {
     if (model.state)
       return (
         <div
           pl={RosterUI.USAGE_ROSTER__DETAILS_INSET_PX}
           text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-          text_color={themeColor(raw.muted)}
+          text_color={raw.muted}
         >
           {model.state.label}
         </div>
@@ -583,7 +564,7 @@ export class UsagePopover {
     );
   }
 
-  private rowHeading(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+  private rowHeading(model: UsageRowModel, raw: ReturnType<typeof readTheme>): NativeElement {
     return (
       <h_flex items_center gap={RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX}>
         {providerFrame(model, raw)}
@@ -594,8 +575,8 @@ export class UsagePopover {
             py={2}
             rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
             border_1
-            border_color={themeColor(raw.border)}
-            bg={themeColor(raw.raised)}
+            border_color={raw.border}
+            bg={raw.raised}
             text_size={12}
           >
             {copy.signIn}
@@ -610,7 +591,7 @@ export class UsagePopover {
 
   private providerDetailTrigger(
     model: UsageRowModel,
-    raw: ReturnType<typeof theme>,
+    raw: ReturnType<typeof readTheme>,
   ): NativeElement {
     return (
       <div
@@ -639,7 +620,7 @@ export class UsagePopover {
 
   private row(reading: UsageReading, width: number): NativeElement {
     const model = this.rowModel(reading, width);
-    const raw = theme();
+    const raw = readTheme();
     const id = USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX + reading.provider;
     return (
       <Button
@@ -654,7 +635,7 @@ export class UsagePopover {
         py={RosterUI.USAGE_ROSTER__ROW_INSET_Y_PX}
         cursor_pointer
         rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
-        hover={(style) => style.bg(themeColor(raw.hover))}
+        hover={(style) => style.bg(raw.hover)}
         on_click={
           model.state?.signIn === true ? (_event, cx) => this.activateRow(model, cx) : undefined
         }
@@ -672,7 +653,7 @@ export class UsagePopover {
   }
 
   private detailOverlay(): DetailOverlay | null {
-    return (shared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY) as DetailOverlay | null) ?? null;
+    return usageDetailOverlayState.get();
   }
 
   private closeDetail(): boolean {
@@ -681,7 +662,7 @@ export class UsagePopover {
     const id = this.detailOverlayId;
     this.detailOverlayId = null;
     if (!id || this.detailOverlay()?.id !== id) return pending;
-    setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, null);
+    usageDetailOverlayState.set(null);
     closeOverlay(id);
     return true;
   }
@@ -756,7 +737,7 @@ export class UsagePopover {
       props: { route: "provider-detail", provider, height },
     });
     this.detailOverlayId = id;
-    setShared(BOTTOM_STATUS_BAR__USAGE_DETAIL_OVERLAY_KEY, { id, provider });
+    usageDetailOverlayState.set({ id, provider });
   }
 
   private measureDetail(reading: UsageReading, width: number): NativeElement {
@@ -792,29 +773,26 @@ export class UsagePopover {
   }
 
   private visibleReadings(): UsageReading[] {
-    const visibility = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
-      string,
-      boolean
-    >;
+    const visibility = usageVisibilityState.get();
     return this.readings.filter((reading) => visibility[reading.provider] !== false);
   }
 
   private displayToggle(): NativeElement {
-    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+    const remaining = usageDisplayState.get() === "left";
     const label = remaining ? copy.displayLeft : copy.displayUsed;
     const description = remaining ? copy.showUsed : copy.showLeft;
     return (
       <Button
         id={remaining ? USAGE_ROSTER__DISPLAY_LEFT_ID : USAGE_ROSTER__DISPLAY_USED_ID}
         flex_none
-        text_color={themeColor(theme().muted)}
+        text_color={readTheme().muted}
         role="menu_item"
         accessibility_label={`${label}. ${description}`}
         text_size={12}
         font_medium
         cursor_pointer
         on_click={(_event, cx) => {
-          setShared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY, remaining ? "used" : "left");
+          usageDisplayState.set(remaining ? "used" : "left");
           cx.notify();
         }}
         tooltip={description}
@@ -829,12 +807,7 @@ export class UsagePopover {
     const height = input?.height ?? RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX;
     const detail = providerUsageDetail(input?.provider ?? "")
       .when(this.route === "provider-detail", (element) =>
-        element
-          .w_full()
-          .max_h(height)
-          .border_1()
-          .border_color(themeColor(theme().border))
-          .rounded_md(),
+        element.w_full().max_h(height).border_1().border_color(readTheme().border).rounded_md(),
       )
       .on_key_down((event, cx) => {
         if (event.key === "arrowleft" || event.key === "escape") {
@@ -864,7 +837,7 @@ export class UsagePopover {
     });
   }
 
-  private rosterHeader(t: ReturnType<typeof theme>, refresh?: RefreshAction): NativeElement {
+  private rosterHeader(refresh?: RefreshAction): NativeElement {
     return (
       <h_flex
         flex_none
@@ -878,23 +851,18 @@ export class UsagePopover {
         <div font_semibold text_size={RosterUI.USAGE_ROSTER__TITLE_SIZE_PX}>
           {copy.title}
         </div>
-        <div
-          min_w={0}
-          text_color={themeColor(t.muted)}
-          text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}
-        >
+        <div min_w={0} text_color={$theme.muted} text_size={RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX}>
           {copy.allAgents}
         </div>
-        {refresh !== undefined && refreshButtonView(t, refresh)}
+        {refresh !== undefined && refreshButtonView(refresh)}
         <div flex_1 />
         {this.displayToggle()}
       </h_flex>
     );
   }
 
-  private densityControl(t: ReturnType<typeof theme>): NativeElement {
-    const selected =
-      shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact" ? "compact" : "detailed";
+  private densityControl(): NativeElement {
+    const selected = usageDensityState.get();
     return (
       <v_flex
         flex_none
@@ -909,8 +877,8 @@ export class UsagePopover {
           p={2}
           rounded={RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX}
           border_1
-          border_color={themeColor(t.border)}
-          bg={themeColor(t.canvas ?? t.popover)}
+          border_color={$theme.border}
+          bg={$theme.canvas ?? $theme.popover}
         >
           {segmentedControl(
             selected,
@@ -918,20 +886,16 @@ export class UsagePopover {
               [USAGE_ROSTER__DENSITY_DETAILED_ID, copy.detailed, copy.detailedTooltip, "detailed"],
               [USAGE_ROSTER__DENSITY_COMPACT_ID, copy.compact, copy.compactTooltip, "compact"],
             ],
-            BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
+            usageDensityState,
           )}
         </h_flex>
       </v_flex>
     );
   }
 
-  private providerRows(
-    readings: UsageReading[],
-    width: number,
-    t: ReturnType<typeof theme>,
-  ): NativeElement {
+  private providerRows(readings: UsageReading[], width: number): NativeElement {
     return (
-      <v_flex flex_none border_t={1} border_color={themeColor(t.border)}>
+      <v_flex flex_none border_t={1} border_color={$theme.border}>
         {readings.map((reading) => this.row(reading, width))}
       </v_flex>
     );
@@ -942,7 +906,6 @@ export class UsagePopover {
     refresh: RefreshAction | undefined,
     width: number,
     height: number,
-    t: ReturnType<typeof theme>,
   ): NativeElement {
     return (
       <v_flex
@@ -954,15 +917,15 @@ export class UsagePopover {
         max_h={height}
         flex_none
         overflow_y_scrollbar
-        bg={themeColor(t.popover)}
+        bg={$theme.popover}
         border_1
-        border_color={themeColor(t.border)}
+        border_color={$theme.border}
         rounded_md
-        text_color={themeColor(t.foreground)}
+        text_color={$theme.foreground}
       >
-        {this.rosterHeader(t, refresh)}
-        {this.densityControl(t)}
-        {this.providerRows(readings, width, t)}
+        {this.rosterHeader(refresh)}
+        {this.densityControl()}
+        {this.providerRows(readings, width)}
       </v_flex>
     );
   }
@@ -975,8 +938,7 @@ export class UsagePopover {
       viewport.height - BOTTOM_STATUS_BAR__HEIGHT_PX - 2 * USAGE_POPOVER__MARGIN_PX,
     );
     const width = rosterWidth(viewport.width);
-    const t = theme();
-    const roster = this.roster(readings, refresh, width, height, t);
+    const roster = this.roster(readings, refresh, width, height);
     const measurementWidth = this.measurementWidth ?? this.detailPosition().width;
     return (
       <h_flex

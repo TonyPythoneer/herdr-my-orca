@@ -1306,6 +1306,8 @@ function exportedIdLiterals(path: string): [string, string][] {
 }
 
 export function componentTreeBuildOptions(root: string): {
+  root: string;
+  editor: string;
   sourceFiles: string[];
   staticIds: string[];
   idPrefixes: string[];
@@ -1323,6 +1325,8 @@ export function componentTreeBuildOptions(root: string): {
     .sort()
     .flatMap((file) => exportedIdLiterals(join(directory, file)));
   return {
+    root,
+    editor: process.env.ORCA_DEVTOOLS_EDITOR ?? "code",
     sourceFiles,
     staticIds: ids.filter(([name]) => name.endsWith("_ID")).map(([, value]) => value),
     idPrefixes: ids.filter(([name]) => name.endsWith("_ID_PREFIX")).map(([, value]) => value),

@@ -1,6 +1,6 @@
 import { Button } from "gpui-base";
-import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
-import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { closeOverlay, props } from "herdr";
 import { nextCommand } from "@/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/layout-ids";
 import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
@@ -15,12 +15,12 @@ import {
 import * as UI from "@/config/ui-settings/bottom-keep-awake-layout";
 import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/config/system-settings/keep-awake-policy";
 import { showFooterSegment } from "@/ui/regions/bottom-status-bar/footer-segment-slots";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { activeIconButtonStyle } from "@/ui/components/icon-button";
+import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import {
   FooterSegmentFit,
@@ -29,9 +29,11 @@ import {
 import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
 import {
+  keepAwakeModeRequestState,
+  keepAwakeStatusState,
+} from "@/stores/workspace/keep-awake-state";
+import {
   keepAwake,
-  KEEP_AWAKE__STATUS_KEY,
-  KEEP_AWAKE__MODE_REQUEST_KEY,
   type KeepAwakeMode,
   type KeepAwakeStatus,
 } from "@/services/workspace/keep-awake";
@@ -50,21 +52,21 @@ function triggerIcon({
 type KeepAwakeMenuSizes = { menuWidthPx?: number; dividerHeightPx?: number };
 
 function keepAwakeMenu(
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   details: string,
   rows: NativeElement[],
   { menuWidthPx = UI.KEEP_AWAKE__MENU_WIDTH_PX, dividerHeightPx = 1 }: KeepAwakeMenuSizes = {},
 ): NativeElement {
-  const muted = themeColor(t.muted);
+  const muted = $theme.muted;
   return (
     <v_flex
       id={BOTTOM_KEEP_AWAKE__MENU_ID}
       w={menuWidthPx}
       p={UI.KEEP_AWAKE__MENU_PADDING_PX}
-      bg={themeColor(t.popover)}
-      text_color={themeColor(t.foreground)}
+      bg={$theme.popover}
+      text_color={$theme.foreground}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
       rounded={UI.KEEP_AWAKE__MENU_RADIUS_PX}
       shadow_lg
     >
@@ -85,7 +87,7 @@ function keepAwakeMenu(
         h={dividerHeightPx}
         mx={-UI.KEEP_AWAKE__MENU_PADDING_PX}
         my={UI.KEEP_AWAKE__MENU_PADDING_PX}
-        bg={themeColor(t.border)}
+        bg={$theme.border}
       />
       <v_flex id={BOTTOM_KEEP_AWAKE__TOGGLE_ID} role="radio_group" accessibility_label={COPY.title}>
         {rows}
@@ -107,7 +109,6 @@ function modeRow(
     dotSizePx = UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX,
   }: ModeRowSizes = {},
 ): NativeElement {
-  const t = theme();
   return (
     <h_flex
       id={`${BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX}${mode}`}
@@ -123,8 +124,8 @@ function modeRow(
       accessibility_label={`${label}, ${description}`}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.bg(themeColor(t.hover))}
-      focus={(style) => style.bg(themeColor(t.hover))}
+      hover={(style) => style.bg($theme.hover)}
+      focus={(style) => style.bg($theme.hover)}
       on_click={() => onChoose(mode)}
       on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space") return;
@@ -134,12 +135,12 @@ function modeRow(
     >
       {checked && (
         <h_flex absolute left={indicatorLeftPx} size={indicatorBoxPx} items_center justify_center>
-          <div size={dotSizePx} rounded_full bg={themeColor(t.foreground)} />
+          <div size={dotSizePx} rounded_full bg={$theme.foreground} />
         </h_flex>
       )}
       <v_flex>
         <div>{label}</div>
-        <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={themeColor(t.muted)}>
+        <div text_size={UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX} text_color={$theme.muted}>
           {description}
         </div>
       </v_flex>
@@ -149,7 +150,7 @@ function modeRow(
 
 export function KeepComputerAwakeDropdownMenu(
   overlay: string,
-  t: ReturnType<typeof theme>,
+  t: ReturnType<typeof readTheme>,
   status: KeepAwakeStatus,
   rowForMode: (
     mode: KeepAwakeMode,
@@ -216,10 +217,10 @@ export default class KeepComputerAwakeButton {
     });
     this.timer = cx.timer.every(KEEP_AWAKE__POLL_INTERVAL_MS, async () => {
       if (this.updating) return;
-      const mode = shared(KEEP_AWAKE__MODE_REQUEST_KEY);
+      const mode = keepAwakeModeRequestState.get();
       if (mode === "on" || mode === "agent" || mode === "off") {
         this.updating = true;
-        setShared(KEEP_AWAKE__MODE_REQUEST_KEY, null);
+        keepAwakeModeRequestState.set(null);
         try {
           await keepAwake.setMode(mode);
         } finally {
@@ -240,11 +241,7 @@ export default class KeepComputerAwakeButton {
 
   render(): NativeElement {
     if (this.menu) return this.renderMenu();
-    const status = (shared(KEEP_AWAKE__STATUS_KEY) ?? {
-      mode: "off",
-      active: false,
-    }) as KeepAwakeStatus;
-    const t = theme();
+    const status = keepAwakeStatusState.get();
     const active = status.active;
     const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
     const trigger = Button.new(BOTTOM_KEEP_AWAKE__SEGMENT_ID)
@@ -257,8 +254,8 @@ export default class KeepComputerAwakeButton {
         `${COPY.title}, ${modeLabel(status.mode)} · ${active ? COPY.active : COPY.inactive}`,
       )
       .cursor_pointer()
-      .text_color(themeColor(active ? t.foreground : t.muted))
-      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .text_color(active ? $theme.foreground : $theme.muted)
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
       .when(!expanded, (el) => el.hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { bounds: event.bounds, position: event.position };
@@ -287,13 +284,10 @@ export default class KeepComputerAwakeButton {
   }
 
   private renderMenu(): NativeElement {
-    const status = (shared(KEEP_AWAKE__STATUS_KEY) ?? {
-      mode: "off",
-      active: false,
-    }) as KeepAwakeStatus;
+    const status = keepAwakeStatusState.get();
     return KeepComputerAwakeDropdownMenu(
       this.menu!,
-      theme(),
+      readTheme(),
       status,
       (mode, label, description, checked) => this.modeRow(mode, label, description, checked),
     );
@@ -309,7 +303,7 @@ export default class KeepComputerAwakeButton {
   }
 
   private choose(mode: KeepAwakeMode): void {
-    setShared(KEEP_AWAKE__MODE_REQUEST_KEY, mode);
+    keepAwakeModeRequestState.set(mode);
     if (this.menu) closeOverlay(this.menu);
   }
 }

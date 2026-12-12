@@ -1,10 +1,6 @@
 import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
-import {
-  MOD__AGENT_LAUNCH_OPTIONS_ID,
-  MOD__HEADER_ID,
-  MOD__NEW_TAB_MENU_ID,
-} from "@/config/definitions/mod-ids";
+import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -24,7 +20,7 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
 } from "@/config/definitions/layout-ids";
-import type {
+import {
   AsyncContext,
   Context,
   FocusHandle,
@@ -32,19 +28,14 @@ import type {
   MouseMoveEvent,
   NativeElement,
 } from "gpui-kit";
-import { InputState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
+import { checking, spaces, props, closeOverlay, keys, window as appWindow, exec } from "herdr";
 import {
-  checking,
-  theme,
-  spaces,
-  props,
-  closeOverlay,
-  keys,
-  window as appWindow,
-  shared,
-  setShared,
-  exec,
-} from "herdr";
+  agentInventoryState,
+  agentLaunchOptionsState,
+  newTabMenuBoundsState,
+  railOrderState,
+} from "@/stores/agents/agent-manager-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/config/definitions/new-tab-models";
 import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
@@ -62,7 +53,6 @@ import {
   MenuItemRow,
   MenuTipCard,
   type MenuRow,
-  type MenuTheme,
 } from "@/ui/overlays/new-tab-menu/new-tab-menu-parts";
 import {
   emptyAgentState,
@@ -72,7 +62,7 @@ import {
   type AgentRow,
 } from "@/ui/overlays/new-tab-menu/rows";
 import { readManagerSettings } from "@/services/agent/manager-config";
-import type { ModelRow } from "@/stores/provider/model-cache";
+import { ModelRow } from "@/stores/provider/model-cache";
 import { cachedAgentBar, rememberAgentBar } from "@/stores/agent/agent-bar-cache";
 import { buildLaunchArgv } from "@/services/agent/launch-args";
 import { openNewTabInActiveSpace } from "@/services/tabs/new-tab";
@@ -120,11 +110,8 @@ type MenuState = {
   ready: boolean;
 };
 
-const INVENTORY_KEY = "agent-manager.inventory";
-
 let disabledAgents = new Set<string>();
 
-const MENU_BOUNDS_KEY = `${MOD__NEW_TAB_MENU_ID}.bounds`;
 const AGENT_VIEW =
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
@@ -160,7 +147,7 @@ function menuWidth(n: number): number {
 }
 
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
-  const saved = shared("rail.order") as { unofficial?: unknown } | null;
+  const saved = railOrderState.get();
   const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
   const rank = (row: MenuRow): number => {
     const i = order.indexOf(row.tip ?? "");
@@ -211,7 +198,7 @@ export default class NewTabMenu {
   agentAt = 0;
   tipHot: string | null = null;
   handle!: FocusHandle;
-  input!: InputState;
+  input!: Model;
   machine: string | null = null;
   disabled = new Set<string>();
   disabledReady = false;
@@ -243,21 +230,22 @@ export default class NewTabMenu {
     this.focusedTarget = "menu";
     this.handle.focus();
     this.closeAgentLaunchOptions();
-    this.input = InputState.new({ placeholder: "Search models…" });
-    this.input.on("change", (_e, eventCx) => {
-      this.modelSelection.state.filter = this.input.value();
-      this.at = 0;
-      this.cursorVisible = true;
-      eventCx.notify();
+    this.input = defineModel({
+      placeholder: "Search models…",
+      onUpdateValue: (value) => {
+        this.modelSelection.state.filter = value;
+        this.at = 0;
+        this.cursorVisible = true;
+      },
+      onSubmit: (_value, eventCx) => this.choose(this.at, eventCx),
     });
-    this.input.on("submit", (_e, eventCx) => this.choose(this.at, eventCx));
 
     const machine = spaces().find((s) => s.active)?.machine ?? null;
     this.machine = machine;
     const remembered = cachedAgentBar(machine);
     const restored = this.catalog.restore(
       machine,
-      machine ? null : shared(INVENTORY_KEY),
+      machine ? null : agentInventoryState.get(),
       remembered,
     );
     const inventory = restored.inventory;
@@ -325,7 +313,7 @@ export default class NewTabMenu {
   }
 
   currentState(): MenuState {
-    const inventoryValue = this.machine ? null : shared(INVENTORY_KEY);
+    const inventoryValue = this.machine ? null : agentInventoryState.get();
     const inventory = this.catalog.inventory(inventoryValue);
     const agents = this.catalog.current(inventoryValue);
     const disabled = new Set<string>(
@@ -484,7 +472,7 @@ export default class NewTabMenu {
     const request = this.modelSelection.select(agent, this.at);
     this.at = 0;
     this.cursorVisible = false;
-    this.input.set_value("");
+    this.input.set("");
     this.focusedTarget = "filter";
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());
@@ -540,7 +528,7 @@ export default class NewTabMenu {
 
   hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void {
     if (!hovered) return;
-    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string; key?: string } | null;
+    const open = agentLaunchOptionsState.get();
     if (open?.key === agent.key && !launchNow) return;
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
@@ -559,21 +547,21 @@ export default class NewTabMenu {
         launchNow,
       },
     });
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, { id, key: agent.key });
+    agentLaunchOptionsState.set({ id, key: agent.key });
   }
 
   closeAgentLaunchOptions(): void {
-    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string } | null;
+    const open = agentLaunchOptionsState.get();
     if (!open) return;
     if (open.id) closeOverlay(open.id);
-    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    agentLaunchOptionsState.set(null);
   }
 
   closeMenu(): void {
     this.closeAgentLaunchOptions();
     const overlay = (props() as { overlay?: string } | null)?.overlay;
     if (overlay) closeOverlay(overlay);
-    setShared(MENU_BOUNDS_KEY, null);
+    newTabMenuBoundsState.set(null);
   }
 
   trackBounds(e: MouseMoveEvent): void {
@@ -586,7 +574,7 @@ export default class NewTabMenu {
       right: left + e.bounds.width,
       bottom: top + e.bounds.height,
     };
-    const previous = shared(MENU_BOUNDS_KEY) as typeof bounds | null;
+    const previous = newTabMenuBoundsState.get();
     if (
       previous?.left === bounds.left &&
       previous.top === bounds.top &&
@@ -594,7 +582,7 @@ export default class NewTabMenu {
       previous.bottom === bounds.bottom
     )
       return;
-    setShared(MENU_BOUNDS_KEY, bounds);
+    newTabMenuBoundsState.set(bounds);
   }
 
   trackMenu(e: MouseMoveEvent): void {
@@ -624,9 +612,7 @@ export default class NewTabMenu {
     if (!r || r.key !== agent.key) return "pointer";
     const vp =
       (
-        globalThis.window as unknown as
-          | { viewport_size?(): { width: number; height: number } }
-          | undefined
+        globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
       )?.viewport_size?.() ?? null;
     const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
     if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
@@ -642,7 +628,7 @@ export default class NewTabMenu {
     };
   }
 
-  iconButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
+  iconButton(row: MenuRow, i: number): NativeElement {
     let id: string;
     if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
     else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
@@ -656,8 +642,8 @@ export default class NewTabMenu {
         justify_center
         rounded={NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX}
         cursor_pointer
-        bg={this.cursorVisible && i === this.at ? t.selected : undefined}
-        hover={(s) => s.bg(t.hover)}
+        bg={this.cursorVisible && i === this.at ? $theme.selected : undefined}
+        hover={(s) => s.bg($theme.hover)}
         role="button"
         accessibility_label={row.label}
         tooltip={iconTooltip(row)}
@@ -691,18 +677,18 @@ export default class NewTabMenu {
         }}
         on_click={(_e, cx) => this.choose(i, cx)}
       >
-        <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} t={t} />
+        <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} />
       </h_flex>
     );
   }
 
-  operationBar(t: MenuTheme): NativeElement {
+  operationBar(): NativeElement {
     const row = this.createRows()[0];
-    return <h_flex items_center>{this.tipButton(row, 0, t)}</h_flex>;
+    return <h_flex items_center>{this.tipButton(row, 0)}</h_flex>;
   }
 
-  tipButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
-    const button = this.iconButton(row, i, t);
+  tipButton(row: MenuRow, i: number): NativeElement {
+    const button = this.iconButton(row, i);
     if (!row.tip) return button;
     return (
       <HoverCard
@@ -726,7 +712,7 @@ export default class NewTabMenu {
     };
   }
 
-  agentBar(t: MenuTheme): NativeElement {
+  agentBar(): NativeElement {
     const groups = this.agentGroups();
     const rows = [
       ...groups.official,
@@ -748,7 +734,7 @@ export default class NewTabMenu {
           { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" },
         ]}
       >
-        {rows.map((row, n) => this.tipButton(row, 1 + n, t))}
+        {rows.map((row, n) => this.tipButton(row, 1 + n))}
       </h_flex>
     );
     const viewport = (
@@ -770,12 +756,12 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={at > 0} t={t} />}
+        {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={at > 0} />}
         {overflow && viewport}
-        {overflow && <MenuAgentArrow menu={this} dir={1} enabled={at < last} t={t} />}
+        {overflow && <MenuAgentArrow menu={this} dir={1} enabled={at < last} />}
         {!overflow && (
           <h_flex items_center gap={NEW_TAB_MENU__AGENT_GAP_PX}>
-            {rows.map((row, n) => this.tipButton(row, 1 + n, t))}
+            {rows.map((row, n) => this.tipButton(row, 1 + n))}
           </h_flex>
         )}
       </h_flex>
@@ -783,7 +769,7 @@ export default class NewTabMenu {
   }
 
   handleMouseDownOut(): void {
-    if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
+    if (!agentLaunchOptionsState.get()) this.closeMenu();
   }
 
   handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
@@ -800,13 +786,12 @@ export default class NewTabMenu {
   }
 
   render(): NativeElement {
-    const t = theme() as unknown as MenuTheme;
-    return this.modelSelection.state.agent ? this.renderPicker(t) : this.renderPalette(t);
+    return this.modelSelection.state.agent ? this.renderPicker() : this.renderPalette();
   }
 
   // The popup is frame "none" and fixed at 288px, so this panel draws its own box and sizes
   // itself to its rows. A press outside the panel closes the menu.
-  renderPalette(t: MenuTheme): NativeElement {
+  renderPalette(): NativeElement {
     return (
       <v_flex
         id={NEW_TAB_MENU__POPUP_ID}
@@ -814,10 +799,10 @@ export default class NewTabMenu {
         w={menuWidth(this.agentRows().length)}
         p={NEW_TAB_MENU__PADDING_PX}
         gap={NEW_TAB_MENU__PANEL_GAP_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
@@ -830,14 +815,14 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        {this.operationBar(t)}
-        <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={t.border} />
-        {this.agentBar(t)}
+        {this.operationBar()}
+        <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={$theme.border} />
+        {this.agentBar()}
       </v_flex>
     );
   }
 
-  renderPicker(t: MenuTheme): NativeElement {
+  renderPicker(): NativeElement {
     const picking = this.modelSelection.state.agent;
     const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
     return (
@@ -847,10 +832,10 @@ export default class NewTabMenu {
         w_full
         min_h={0}
         p={NEW_TAB_MENU__PICKER_PADDING_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         shadow_md
         on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
         on_mouse_move={(e) => this.trackBounds(e)}
@@ -863,16 +848,15 @@ export default class NewTabMenu {
           cx.notify();
         }}
       >
-        <MenuHeading label={picking?.name ?? ""} t={t} />
-        <MenuFilterRow menu={this} t={t} />
+        <MenuHeading label={picking?.name ?? ""} />
+        <MenuFilterRow menu={this} />
         {page.rows.map((row, j) => (
-          <MenuItemRow menu={this} row={row} index={page.start + j} t={t} />
+          <MenuItemRow menu={this} row={row} index={page.start + j} />
         ))}
         <MenuItemRow
           menu={this}
           row={{ label: "Back", icon: "chevron-left", sep: true, id: "back" }}
           index={-1}
-          t={t}
           onActivate={(clickCx) => {
             this.back();
             clickCx.notify();

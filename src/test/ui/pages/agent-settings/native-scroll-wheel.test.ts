@@ -32,8 +32,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => ({}),
   settings: () => ({}),
 }));
-vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
-  SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
+vi.mock("@/ui/components/switch.tsx", () => ({
+  OSwitch: () => recordedElement("OSwitch"),
 }));
 vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () => class {},
@@ -80,7 +80,6 @@ test("an agent catalog scroll wheel only stops propagation", () => {
   };
   manager.catalog(
     Array.from({ length: 6 }, (_, index) => ({ key: `agent-${index}` }) as never),
-    new Proxy({}, { get: () => "#c" }) as never,
     "installed",
   );
 

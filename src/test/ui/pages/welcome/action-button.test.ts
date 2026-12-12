@@ -17,6 +17,10 @@ const t = {
   canvas: "#000000",
 } as const;
 
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  theme: () => t,
+}));
+
 const BUTTON_BACKGROUND = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 
@@ -44,7 +48,7 @@ describe("welcome action button", () => {
     },
   ])("renders an icon-plus-label action button: $name", ({ id, icon, label }) => {
     const onActivate = vi.fn();
-    const node = actionButton({ id, icon, label, onActivate }, t);
+    const node = actionButton({ id, icon, label, onActivate });
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "role")).toEqual([["button"]]);

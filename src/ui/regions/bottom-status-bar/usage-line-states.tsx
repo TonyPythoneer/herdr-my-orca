@@ -1,6 +1,6 @@
-import type { NativeElement } from "gpui-kit";
-import { appHome, setShared, shared, theme } from "herdr";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
+import { NativeElement, type Color } from "gpui-kit";
+import { appHome } from "herdr";
+import { usageEmptyDismissedState } from "@/stores/usage/bottom-status-bar-state";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
@@ -14,7 +14,7 @@ import { openAgentSettings } from "@/ui/regions/bottom-status-bar/open-agent-set
 import { usageProviderLabel } from "@/services/usage/usage-sources";
 import { formatPoolWindowName, shortenGroup, type UsageReading } from "@/stores/usage/usage";
 import { readSettingsText, writeSettingsText } from "@/stores/agent/settings";
-import { themeColor } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { footerControlHover } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
 
@@ -55,13 +55,12 @@ const STALE_LABEL_SLACK_PX = 8;
 const USAGE_EMPTY_HIDE_ID = "usage-empty-hide";
 const USAGE_EMPTY_CONNECT_ID = "usage-empty-connect";
 const USAGE_EMPTY_CARD_ID = "usage-empty-card";
-const USAGE_EMPTY_DISMISSED_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.usage-empty-dismissed`;
 const USAGE_EMPTY_SETTINGS_PATH = `${appHome()}/bottom-status-bar.json`;
 let emptyStateDismissed = false;
 
 void readSettingsText(USAGE_EMPTY_SETTINGS_PATH, null).then((text) => {
   emptyStateDismissed = usageEmptyDismissedFrom(text);
-  if (emptyStateDismissed) setShared(USAGE_EMPTY_DISMISSED_KEY, true);
+  if (emptyStateDismissed) usageEmptyDismissedState.set(true);
 });
 
 export function usageEmptyDismissedFrom(text: string | null | undefined): boolean {
@@ -148,7 +147,7 @@ export function usageErrorAlert(
       path={PRODUCT_ASSET__TRIANGLE_ALERT_SVG}
       size={iconSizePx}
       flex_none
-      text_color={themeColor(theme().muted)}
+      text_color={readTheme().muted}
       role="image"
       accessibility_label={`${usageProviderLabel(reading.provider)}: ${reading.label}`}
     />
@@ -175,7 +174,7 @@ export function usageOverflowChip(
       border_1
       text_size={UI.USAGE_OVERFLOW__TEXT_SIZE_PX}
       font_medium
-      text_color={themeColor(theme().foreground)}
+      text_color={readTheme().foreground}
       accessibility_label={hidden.map((reading) => usageProviderLabel(reading.provider)).join(", ")}
     >
       {`+${hidden.length}`}
@@ -207,15 +206,13 @@ export function usageGroupedPools(
     <h_flex items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
       {[...groups].flatMap(([group, groupBuckets], groupIndex) => [
         ...(groupIndex
-          ? [<div w={dividerWidthPx} h={dividerHeightPx} bg={themeColor(theme().border)} />]
+          ? [<div w={dividerWidthPx} h={dividerHeightPx} bg={readTheme().border} />]
           : []),
-        <div max_w={groupLabelMaxWidthPx} truncate text_color={themeColor(theme().muted)}>
+        <div max_w={groupLabelMaxWidthPx} truncate text_color={readTheme().muted}>
           {shortenGroup(group)}
         </div>,
         ...groupBuckets.flatMap((bucket, index) => [
-          ...(index
-            ? [<div text_color={themeColor(theme().muted)}>{USAGE_LINE_COPY.separator}</div>]
-            : []),
+          ...(index ? [<div text_color={readTheme().muted}>{USAGE_LINE_COPY.separator}</div>] : []),
           `${remaining ? 100 - bucket.usedPercent : bucket.usedPercent}% ${formatPoolWindowName(bucket)}`,
         ]),
       ])}
@@ -237,7 +234,7 @@ function usageEmptyHideButton(): NativeElement {
             ).then((saved) => {
               if (!saved) return;
               emptyStateDismissed = true;
-              setShared(USAGE_EMPTY_DISMISSED_KEY, true);
+              usageEmptyDismissedState.set(true);
             });
           })
           .catch(() => {});
@@ -248,7 +245,7 @@ function usageEmptyHideButton(): NativeElement {
   );
 }
 
-function usageEmptySupportMarks(muted: ReturnType<typeof themeColor>): NativeElement {
+function usageEmptySupportMarks(muted: Color): NativeElement {
   return (
     <h_flex items_center gap={6} text_color={muted}>
       {USAGE_LINE_COPY.supports}
@@ -258,27 +255,27 @@ function usageEmptySupportMarks(muted: ReturnType<typeof themeColor>): NativeEle
           ["openai", USAGE_LINE_COPY.openai],
           ["opencode", USAGE_LINE_COPY.opencode],
         ] as const
-      ).flatMap(([provider, label]) => [providerLogoIcon({ muted }, provider, 13), label])}
+      ).flatMap(([provider, label]) => [providerLogoIcon(provider, 13), label])}
     </h_flex>
   );
 }
 
 type EmptyContentSizes = { widthPx?: number; connectButtonHeightPx?: number };
 
-function usageEmptyContent(
-  t: ReturnType<typeof theme>,
-  { widthPx = 260, connectButtonHeightPx = 28 }: EmptyContentSizes = {},
-): NativeElement {
+function usageEmptyContent({
+  widthPx = 260,
+  connectButtonHeightPx = 28,
+}: EmptyContentSizes = {}): NativeElement {
   return (
     <v_flex w={widthPx} p={10} text_size={12}>
       <h_flex mb={8} justify_between>
         <div font_semibold>{USAGE_LINE_COPY.title}</div>
         {usageEmptyHideButton()}
       </h_flex>
-      <div mb={8} text_color={themeColor(t.muted)} line_height="17.4px">
+      <div mb={8} text_color={$theme.muted} line_height="17.4px">
         {USAGE_LINE_COPY.description}
       </div>
-      {usageEmptySupportMarks(themeColor(t.muted)).mb(2)}
+      {usageEmptySupportMarks($theme.muted).mb(2)}
       <Button
         id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`}
         h={connectButtonHeightPx}
@@ -295,10 +292,10 @@ function usageEmptyContent(
 
 type EmptyTriggerSizes = { buttonHeightPx?: number; iconSizePx?: number };
 
-function usageEmptyTrigger(
-  t: ReturnType<typeof theme>,
-  { buttonHeightPx = 20, iconSizePx = 14 }: EmptyTriggerSizes = {},
-): NativeElement {
+function usageEmptyTrigger({
+  buttonHeightPx = 20,
+  iconSizePx = 14,
+}: EmptyTriggerSizes = {}): NativeElement {
   return (
     <Button
       id={BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID}
@@ -310,7 +307,7 @@ function usageEmptyTrigger(
       role="button"
       accessibility_label={USAGE_LINE_COPY.configure}
       cursor_pointer
-      text_color={themeColor(t.muted)}
+      text_color={$theme.muted}
       hover={footerControlHover}
       on_click={() => openAgentSettings()}
     >
@@ -321,16 +318,15 @@ function usageEmptyTrigger(
 }
 
 export function usageEmptyStateCard(): NativeElement {
-  if (emptyStateDismissed || shared(USAGE_EMPTY_DISMISSED_KEY) === true) return <div />;
-  const t = theme();
+  if (emptyStateDismissed || usageEmptyDismissedState.get() === true) return <div />;
   return (
     <HoverCard
       id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`}
       anchor="bottom_left"
       open_delay={150}
       close_delay={80}
-      trigger={usageEmptyTrigger(t)}
-      content={usageEmptyContent(t).mb(8)}
+      trigger={usageEmptyTrigger()}
+      content={usageEmptyContent().mb(8)}
     />
   );
 }

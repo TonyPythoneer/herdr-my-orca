@@ -60,7 +60,7 @@ const buildPlugins = [
   nativeJsx,
   ...instrumentationPlugins,
   ...(buildProfile === "debug"
-    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId })]
+    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
     : []),
 ];
 
@@ -80,6 +80,14 @@ export default defineConfig({
       },
       discovery: {
         command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts",
+        cache: false,
+      },
+      "check:render-equivalence": {
+        command: "vpx src/vite-plus/tasks/check/render-equivalence.ts",
+        cache: false,
+      },
+      dev: {
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/dev.ts",
         cache: false,
       },
       build: {

@@ -9,7 +9,7 @@ import {
   WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
   WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
 } from "@/config/ui-settings/workspace-settings-layout";
-import { InputState } from "gpui-base";
+import { defineModel, type Model } from "@/ui/runtime/model";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, home, pickFolder, props, window as appWindow } from "herdr";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
@@ -49,7 +49,6 @@ import {
   separator,
   showRows,
   sortRows,
-  type NavTheme,
   type Row,
   type WorkspaceSettingsRoute,
 } from "@/ui/pages/workspace-settings/workspace-settings-model";
@@ -80,11 +79,11 @@ export default class Nav {
   headerHover: boolean | undefined;
   addHost: string | null = null;
   addHostPage = false;
-  projectQuery?: InputState;
+  projectQuery?: Model;
   addProjectIndex = 0;
-  urlInput?: InputState;
-  destInput?: InputState;
-  nameInput?: InputState;
+  urlInput?: Model;
+  destInput?: Model;
+  nameInput?: Model;
   selectedProjectPaths = new Set<string>();
   formBusy = false;
   formError = "";
@@ -121,19 +120,18 @@ export default class Nav {
     windowId: string | undefined,
   ): void {
     this.addHost = host;
-    this.urlInput = InputState.new({ placeholder: "https://github.com/owner/repo.git" });
-    const folder = host ? "/home/user/projects" : home();
-    this.destInput = InputState.new(
-      form === "browse" || host ? { placeholder: folder } : { value: folder },
-    );
-    this.nameInput = InputState.new({ placeholder: "my-project" });
-    for (const input of [this.urlInput, this.destInput, this.nameInput]) {
-      input.on("change", (_e, cx) => {
+    const shared = {
+      onUpdateValue: () => {
         this.formError = "";
-        cx.notify();
-      });
-      input.on("submit", (_e, cx) => void this.submitAddProject(cx));
-    }
+      },
+      onSubmit: (_value: string, cx: Context) => void this.submitAddProject(cx),
+    };
+    this.urlInput = defineModel({ placeholder: "https://github.com/owner/repo.git", ...shared });
+    const folder = host ? "/home/user/projects" : home();
+    this.destInput = defineModel(
+      form === "browse" || host ? { placeholder: folder, ...shared } : { value: folder, ...shared },
+    );
+    this.nameInput = defineModel({ placeholder: "my-project", ...shared });
     this.handle.focus();
     const inputs = { browse: this.destInput, clone: this.urlInput, create: this.nameInput };
     inputs[form].focus();
@@ -163,7 +161,6 @@ export default class Nav {
   }
 
   listView(): NativeElement {
-    const t = readTheme();
     return (
       <v_flex
         w_full
@@ -172,10 +169,10 @@ export default class Nav {
         pt={WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX}
         pb={WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX}
         gap={WORKSPACE_SETTINGS__ROOT_GAP_PX}
-        bg={t.surface}
+        bg={$theme.surface}
       >
         {SearchWorktreesTrigger()}
-        {this.projectsHeader(t)}
+        {this.projectsHeader()}
       </v_flex>
     );
   }
@@ -184,8 +181,8 @@ export default class Nav {
     return this.renderRoute(workspaceSettingsRoute(), cx);
   }
 
-  projectsHeader(t: NavTheme): NativeElement {
-    return projectsHeaderView(projectsHeaderModel(), t, {
+  projectsHeader(): NativeElement {
+    return projectsHeaderView(projectsHeaderModel(), {
       hovered: this.headerHover,
       onHover: (isHovered, cx) => this.trackHeaderHover(isHovered, cx),
     });
@@ -263,16 +260,16 @@ export default class Nav {
     });
   }
 
-  addProjectMenuChoices(t: NavTheme): NativeElement[] {
-    return renderAddProjectMenuChoices(this, t);
+  addProjectMenuChoices(): NativeElement[] {
+    return renderAddProjectMenuChoices(this);
   }
 
   addProjectFormView(_cx: Context): NativeElement {
     return renderAddProjectForm(this);
   }
 
-  browseProjectForm(t: NavTheme): NativeElement {
-    return renderBrowseProjectForm(this, t);
+  browseProjectForm(): NativeElement {
+    return renderBrowseProjectForm(this);
   }
 
   addProjectReviewView(review: ProjectFolderReview): NativeElement {
@@ -310,7 +307,7 @@ export default class Nav {
     cx.notify();
     try {
       const folder = await pickFolder();
-      if (folder) this.destInput?.set_value(folder);
+      if (folder) this.destInput?.set(folder);
     } catch (error) {
       this.formError = String(error);
     } finally {
@@ -334,7 +331,7 @@ export default class Nav {
       closeOverlay(browseWindowId);
       return;
     }
-    this.destInput?.set_value(folder);
+    this.destInput?.set(folder);
     await this.submitFolderFromBrowseWindow(cx, browseWindowId);
   }
 
@@ -386,14 +383,13 @@ export default class Nav {
   }
 
   openProjectFilter(cx: Context): void {
-    this.projectQuery = InputState.new({
+    this.projectQuery = defineModel({
       placeholder: readOptions().filterRepoIds.length ? "Add project…" : "Filter projects…",
+      onUpdateValue: () => {
+        this.at = 0;
+      },
+      onSubmit: (_value, eventCx) => this.selectProjectFilter(eventCx),
     });
-    this.projectQuery.on("change", (_e, eventCx) => {
-      this.at = 0;
-      eventCx.notify();
-    });
-    this.projectQuery.on("submit", (_e, eventCx) => this.selectProjectFilter(eventCx));
     this.projectQuery.focus();
     cx.notify();
   }
@@ -416,14 +412,14 @@ export default class Nav {
     const { filterRepoIds } = readOptions();
     if (filterRepoIds.includes(id)) return;
     writeOptions({ filterRepoIds: [...filterRepoIds, id] });
-    this.projectQuery?.set_value("");
+    this.projectQuery?.set("");
     this.projectQuery?.focus();
     this.at = 0;
     cx.notify();
   }
 
-  projectFilterView(t: NavTheme): NativeElement {
-    return renderProjectFilterView(this, t);
+  projectFilterView(): NativeElement {
+    return renderProjectFilterView(this);
   }
 
   projectFilterKey(e: KeyEvent, cx: Context): void {
@@ -444,7 +440,7 @@ export default class Nav {
   }
 
   optionsView(_cx: Context): NativeElement {
-    return renderOptionsView(this, readTheme());
+    return renderOptionsView(this);
   }
 
   optionsKey(e: KeyEvent, cx: Context, rows: Row[], nav: Row[]): void {
@@ -560,7 +556,7 @@ export default class Nav {
     cx.notify();
   }
 
-  menuRow(row: Row, i: number, t: NavTheme): NativeElement {
-    return renderMenuRow(this, row, i, t);
+  menuRow(row: Row, i: number): NativeElement {
+    return renderMenuRow(this, row, i);
   }
 }

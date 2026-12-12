@@ -5,7 +5,7 @@ import {
   type Point,
   type Size,
 } from "gpui-kit";
-import { closeOverlay, theme } from "herdr";
+import { closeOverlay } from "herdr";
 import { openOverlay } from "@/apis/native/herdr/core-routing";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
 import {
@@ -21,8 +21,7 @@ import {
   RESOURCE_MANAGER__KILL_NON_AGENTS_ITEM_ID,
   RESOURCE_MANAGER__RESTART_DAEMON_ITEM_ID,
 } from "@/config/definitions/ui-ids/resource-manager-ids";
-import { themeColor } from "@/ui/runtime/theme-color";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { OButton } from "@/ui/components/button";
 
 export type ResourceManagerAction = "restart-daemon" | "kill-all" | "kill-non-agents";
 
@@ -113,7 +112,7 @@ export function destructiveColor(): Color {
 }
 
 function destructiveHoverColor(red: Color): Color {
-  return themeColor(`${red}${red === CONTEXT_MENU__DESTRUCTIVE_COLOR.light ? "1a" : "33"}`);
+  return `${red}${red === CONTEXT_MENU__DESTRUCTIVE_COLOR.light ? "1a" : "33"}`;
 }
 
 type ActionsMenuSizes = { itemIconSizePx?: number; menuWidthPx?: number; rowHeightPx?: number };
@@ -126,7 +125,6 @@ export function ResourceManagerActionsDropdownMenu(
     rowHeightPx = MENU_ROW_HEIGHT_PX,
   }: ActionsMenuSizes = {},
 ): NativeElement {
-  const t = theme();
   const red = destructiveColor();
   const redHover = destructiveHoverColor(red);
   return (
@@ -135,9 +133,9 @@ export function ResourceManagerActionsDropdownMenu(
       w={menuWidthPx}
       p={MENU_PADDING_PX}
       gap={0}
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
       rounded={12}
       text_size={13}
       line_height="16px"
@@ -156,8 +154,8 @@ export function ResourceManagerActionsDropdownMenu(
           gap={8}
           rounded={6}
           cursor_pointer
-          text_color={item.destructive ? red : themeColor(t.foreground)}
-          hover={(style) => style.bg(item.destructive ? redHover : themeColor(t.hover))}
+          text_color={item.destructive ? red : $theme.foreground}
+          hover={(style) => style.bg(item.destructive ? redHover : $theme.hover)}
           on_click={(_event, cx) => {
             cx.notify();
             onSelect(item.action);
@@ -167,7 +165,7 @@ export function ResourceManagerActionsDropdownMenu(
             path={item.icon}
             size={itemIconSizePx}
             flex_none
-            text_color={item.destructive ? red : themeColor(t.muted)}
+            text_color={item.destructive ? red : $theme.muted}
           />
           <div min_w={0} truncate>
             {item.label}
@@ -195,33 +193,32 @@ export function ResourceManagerActionConfirmDialog({
   destructive?: boolean;
   widthPx?: number;
 }): NativeElement {
-  const t = theme();
   return (
     <v_flex
       role="alert_dialog"
       p={16}
       gap={12}
       w={widthPx}
-      bg={themeColor(t.popover)}
+      bg={$theme.popover}
       border_1
-      border_color={themeColor(t.border)}
+      border_color={$theme.border}
       rounded_md
     >
       <div font_semibold>{title}</div>
-      <div text_color={themeColor(t.muted)}>{body}</div>
+      <div text_color={$theme.muted}>{body}</div>
       <h_flex justify_end gap={8}>
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CANCEL_END_BUTTON_ID}
           label="Cancel"
-          t={{ foreground: themeColor(t.foreground) }}
-          onActivate={onCancel}
+          onClick={onCancel}
         />
-        <DialogButton
+        <OButton
+          shape="dialog"
           id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
           label={confirmLabel}
-          t={{ foreground: destructive ? "#ffffff" : themeColor(t.foreground) }}
-          bg={destructive ? destructiveColor() : themeColor(t.accent)}
-          onActivate={onConfirm}
+          boxBackground={destructive ? destructiveColor() : $theme.accent}
+          onClick={onConfirm}
         />
       </h_flex>
     </v_flex>

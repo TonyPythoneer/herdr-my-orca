@@ -1,6 +1,6 @@
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
-import { MOD__CONTEXT_MENU_ID, MOD__SIDEBAR_PROJECTS_ID } from "@/config/definitions/mod-ids";
+import { MOD__CONTEXT_MENU_ID } from "@/config/definitions/mod-ids";
 import {
   SIDEBAR_PROJECTS__ACTIVITY_AGE_REFRESH_INTERVAL_MS,
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
@@ -26,9 +26,6 @@ import {
   agents,
   hc,
   notify,
-  theme,
-  shared,
-  setShared,
   watchFolder,
   window,
   layout,
@@ -36,6 +33,20 @@ import {
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
+import { focusModeState, leftSidebarOpenPxState } from "@/stores/workspace/header-state";
+import {
+  EMPTY_PR_CACHE,
+  prActiveState,
+  prCacheState,
+  projectForgetState,
+  projectsAllCollapsedState,
+  projectsCountState,
+  projectsGitScopeState,
+  sidebarProjectsActivityState,
+  sidebarProjectsSectionCollapsedState,
+  spaceColorsState,
+  spacesUnreadState,
+} from "@/stores/workspace/sidebar-projects-state";
 import { openOverlay, nextCommand } from "@/apis/native/herdr/core-routing";
 import { tint } from "@/models/project";
 import { ensureAvatar, avatarFile } from "@/services/workspace/project-avatar";
@@ -87,11 +98,7 @@ import {
   agentListOwner,
   leftSidebarAgentList,
 } from "@/ui/regions/left-sidebar/agent-list-host";
-import {
-  SIDEBAR_PROJECTS_ACTIVITY_KEY,
-  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
-  readSavedProjectFolders,
-} from "@/stores/workspace/options";
+import { readSavedProjectFolders } from "@/stores/workspace/options";
 import {
   initializeSharedProjectCatalog,
   projectRuntimeSnapshot,
@@ -99,7 +106,6 @@ import {
   sameProjectFolder,
   type ProjectRuntimeSnapshot,
 } from "@/stores/workspace/project-catalog";
-import { PROJECTS__GIT_SCOPE_KEY } from "@/config/system-settings/projects-policy";
 import { stored, workspaceOptions } from "@/stores/workspace/persistence";
 import {
   loadReviewCache,
@@ -110,15 +116,14 @@ import {
   BRANCH_PR_LOOKUP_PAGE_SIZE,
   type ReviewCache,
 } from "@/stores/workspace/review-store";
-import type { AgentListOwner } from "@/ui/regions/left-sidebar/agent-list-view";
-import { themeColor } from "@/ui/runtime/theme-color";
-import type {
+import { AgentListOwner } from "@/ui/regions/left-sidebar/agent-list-view";
+import { readTheme } from "@/ui/runtime/theme-color";
+import {
   Review,
   SidebarCardOwner,
   SidebarHeldRow,
   SidebarRowData,
   SidebarStatusSnapshot,
-  SidebarTheme,
 } from "@/ui/regions/left-sidebar/sidebar-projects-types";
 import { SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX } from "@/config/definitions/ui-ids/sidebar-projects-ids";
 import {
@@ -167,26 +172,6 @@ type SidebarLayoutNode = { id?: string; size?: { px?: number }; children?: Sideb
 type StatusSnapshot = SidebarStatusSnapshot;
 type ReconnectingStates = Record<string, MachineRuntimeState>;
 
-function readSidebarTheme(): SidebarTheme {
-  const colors = theme();
-  return {
-    accent: themeColor(colors.accent),
-    ansi2: themeColor(colors.ansi2),
-    ansi3: themeColor(colors.ansi3),
-    blocked: themeColor(colors.blocked),
-    border: themeColor(colors.border),
-    chrome: themeColor(colors.chrome),
-    dim: themeColor(colors.dim),
-    done: themeColor(colors.done),
-    foreground: themeColor(colors.foreground),
-    hover: themeColor(colors.hover),
-    muted: themeColor(colors.muted),
-    raised: themeColor(colors.raised),
-    ring: themeColor(colors.ring),
-    surface: themeColor(colors.surface),
-  };
-}
-
 function sidebarFrame(inner: Element): NativeElement {
   const find = (n: SidebarLayoutNode | null | undefined, id: string): SidebarLayoutNode | null => {
     if (n?.id === id) return n;
@@ -196,14 +181,14 @@ function sidebarFrame(inner: Element): NativeElement {
     }
     return null;
   };
-  const open = shared("left-sidebar.openPx") as number;
+  const open = leftSidebarOpenPxState.get();
   const px = find(layout() as SidebarLayoutNode | null, "left-sidebar")?.size?.px as
     | number
     | undefined;
   if (!(open > 0) || !(px! > 0) || px! >= open - 0.5) return inner;
   const k = px! / open;
 
-  const bg = theme().surface;
+  const bg = readTheme().surface;
   const cover = Math.max(0, Math.min(1, 1 - (k - 0.15) / 0.85));
   const alpha = Math.round(cover * 255)
     .toString(16)
@@ -219,7 +204,7 @@ function sidebarFrame(inner: Element): NativeElement {
         left={0}
         right={0}
         bottom={0}
-        bg={themeColor(/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg)}
+        bg={/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg}
       />
     </div>
   );
@@ -450,14 +435,14 @@ export default class Spaces implements SidebarCardOwner {
     return changed;
   }
 
-  rowElements({ r, t, ps, mine, groupBy }: RetainedData): Array<NativeElement | Entity> {
-    if (groupBy === "repo") return this.row(r, t, ps, mine);
-    return this.workspaceRowVisible(r) ? [this.card(r, t, ps, mine)] : [];
+  rowElements({ r, ps, mine, groupBy }: RetainedData): Array<NativeElement | Entity> {
+    if (groupBy === "repo") return this.row(r, ps, mine);
+    return this.workspaceRowVisible(r) ? [this.card(r, ps, mine)] : [];
   }
 
   refreshRetained(): void {
     const focused = focusedStopId(this);
-    const keyboardMode = (this.retainedKeyboardMode = Boolean(shared("t3-focus")));
+    const keyboardMode = (this.retainedKeyboardMode = Boolean(focusModeState.get()));
     for (const data of this.retainedPending.values())
       data.signature = this.rowSignature(data, focused, keyboardMode);
     this.retainedSynced = null;
@@ -466,7 +451,7 @@ export default class Spaces implements SidebarCardOwner {
   rowSignature(
     data: RetainedData,
     focused = focusedStopId(this),
-    keyboardMode = Boolean(shared("t3-focus")),
+    keyboardMode = Boolean(focusModeState.get()),
   ): string {
     return JSON.stringify([
       ...this.rowSignatureBase(data),
@@ -479,7 +464,7 @@ export default class Spaces implements SidebarCardOwner {
     ]);
   }
 
-  private rowSignatureBase({ r, t, mine, groupBy, sortBy }: RetainedData): unknown[] {
+  private rowSignatureBase({ r, mine, groupBy, sortBy }: RetainedData): unknown[] {
     const git = { ...r.g };
     delete git.worktrees;
     return [
@@ -491,7 +476,7 @@ export default class Spaces implements SidebarCardOwner {
       r.count,
       r.unopened,
       r.pos,
-      t,
+      readTheme(),
       mine,
       groupBy,
       sortBy,
@@ -542,14 +527,13 @@ export default class Spaces implements SidebarCardOwner {
 
   retainedRow(
     r: PlanRow & { pos: number; count: number },
-    t: SidebarTheme,
     ps: PaneInfo[],
     mine: AgentInfo[],
     { groupBy, sortBy }: { groupBy?: string; sortBy?: string } = {},
   ): Array<NativeElement | Entity> {
     const key = r.w.id;
-    const data: RetainedData = { r, t, ps, mine, groupBy, sortBy, signature: "" };
-    const keyboardMode = this.retainedKeyboardMode ?? Boolean(shared("t3-focus"));
+    const data: RetainedData = { r, ps, mine, groupBy, sortBy, signature: "" };
+    const keyboardMode = this.retainedKeyboardMode ?? Boolean(focusModeState.get());
     const signature = (data.signature = this.rowSignature(data, this.retainedFocus, keyboardMode));
     this.retainedPending.set(key, data);
     const held = this.retainedRows.get(key);
@@ -922,8 +906,8 @@ export default class Spaces implements SidebarCardOwner {
   }
 
   reviewCache(): ReviewCache {
-    const sh = shared("pr.cache.v2");
-    if (sh && typeof sh === "object" && sh !== this.lastSharedPrCache) {
+    const sh = prCacheState.get();
+    if (sh !== EMPTY_PR_CACHE && sh !== this.lastSharedPrCache) {
       this.lastSharedPrCache = sh;
       this.prCache = { ...sh };
     }
@@ -1033,7 +1017,7 @@ export default class Spaces implements SidebarCardOwner {
     const signature = JSON.stringify(keys);
     if (signature !== this.activeReviewSignature) {
       this.activeReviewSignature = signature;
-      setShared("pr.active.v1", keys);
+      prActiveState.set(keys);
     }
 
     for (const r of out) {
@@ -1055,9 +1039,9 @@ export default class Spaces implements SidebarCardOwner {
 
   toggleUnread(id: string | undefined, cx: Context): void {
     this.unread.has(id) ? this.unread.delete(id) : this.unread.add(id);
-    const updated = [...this.unread];
+    const updated = [...this.unread].filter((entry): entry is string => typeof entry === "string");
     localStorage.setItem("spaces.unread.v1", JSON.stringify(updated));
-    setShared("spaces.unread.v1", updated);
+    spacesUnreadState.set(updated);
     this.notify(cx);
   }
 
@@ -1069,9 +1053,9 @@ export default class Spaces implements SidebarCardOwner {
   }
 
   forgetProject(cx: Context): void {
-    const ask = shared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`);
-    setShared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`, null);
-    const repo = (ask as { repo?: string } | null)?.repo;
+    const ask = projectForgetState.get();
+    projectForgetState.set(null);
+    const repo = ask?.repo;
     if (!repo) return;
     const live = this.projectRuntime().spaces.map((s) => where(s));
     const candidates = Object.keys(this.git).filter((key) => this.git[key]?.repo === repo);
@@ -1097,11 +1081,7 @@ export default class Spaces implements SidebarCardOwner {
     };
   }
 
-  grouped(
-    t: SidebarTheme,
-    cx: Context,
-    rows: PlanRow[] = this.ordered(),
-  ): Array<NativeElement | Entity> {
+  grouped(cx: Context, rows: PlanRow[] = this.ordered()): Array<NativeElement | Entity> {
     const runtime = this.projectRuntime();
     const ps = runtime.panes;
     const rowAgents = agentsByRow(rows, runtime.agents);
@@ -1114,7 +1094,6 @@ export default class Spaces implements SidebarCardOwner {
       const pos = this.rowIndex?.get(r.w.id) ?? i;
       return this.retainedRow(
         { ...r, count: counts.get(foldKey(r)) ?? 0, pos },
-        t,
         ps,
         rowAgents.get(r) ?? [],
         { groupBy, sortBy },
@@ -1144,8 +1123,8 @@ export default class Spaces implements SidebarCardOwner {
     }
     return this.renderPlan.flatMap((item) => {
       if (item.kind === "row") return draw(rows[item.index], item.position);
-      if (item.kind === "status") return [workspaceStatusGroupHeader(item.label, item.count, t)];
-      return [workspaceHostGroupHeader(this, item, t)];
+      if (item.kind === "status") return [workspaceStatusGroupHeader(item.label, item.count)];
+      return [workspaceHostGroupHeader(this, item)];
     });
   }
 
@@ -1213,11 +1192,10 @@ export default class Spaces implements SidebarCardOwner {
 
   card(
     row: PlanRow & { pos: number; count: number; activity?: boolean },
-    t: SidebarTheme,
     ps: PaneInfo[],
     mine: AgentInfo[],
   ): NativeElement {
-    return workspaceCard(this, row, t, ps, mine);
+    return workspaceCard(this, row, ps, mine);
   }
 
   workspaceRowVisible(row: PlanRow): boolean {
@@ -1230,26 +1208,23 @@ export default class Spaces implements SidebarCardOwner {
     );
   }
 
-  discoveredNotice(key: string, t: SidebarTheme): NativeElement[] {
+  discoveredNotice(key: string): NativeElement[] {
     if (discoveredVisibility(key)) return [];
     const rows = this.discoveredFor(key);
     if (!rows.length) return [];
     return [
-      discoveredWorktreesNotice(
-        {
-          repo: key,
-          rows,
-          expanded: this.expandedDiscovered.has(key),
-          toggle: (cx) => {
-            if (this.expandedDiscovered.has(key)) this.expandedDiscovered.delete(key);
-            else this.expandedDiscovered.add(key);
-            this.notify(cx);
-          },
-          keepHidden: (cx) => this.changeDiscoveredVisibility(key, "dismissed", cx),
-          show: (cx) => this.changeDiscoveredVisibility(key, "shown", cx),
+      discoveredWorktreesNotice({
+        repo: key,
+        rows,
+        expanded: this.expandedDiscovered.has(key),
+        toggle: (cx) => {
+          if (this.expandedDiscovered.has(key)) this.expandedDiscovered.delete(key);
+          else this.expandedDiscovered.add(key);
+          this.notify(cx);
         },
-        t,
-      ),
+        keepHidden: (cx) => this.changeDiscoveredVisibility(key, "dismissed", cx),
+        show: (cx) => this.changeDiscoveredVisibility(key, "shown", cx),
+      }),
     ];
   }
 
@@ -1261,26 +1236,25 @@ export default class Spaces implements SidebarCardOwner {
 
   row(
     r: PlanRow & { pos: number; count: number },
-    t: SidebarTheme,
     ps: PaneInfo[],
     mine: AgentInfo[],
   ): NativeElement[] {
     const key = foldKey(r);
-    const result = r.head ? [header(this, r, t, ps)] : [];
+    const result = r.head ? [header(this, r, ps)] : [];
     if (this.foldedRepos.has(key)) return result;
-    if (r.head && r.g) result.push(...this.discoveredNotice(key, t));
-    if (this.workspaceRowVisible(r)) result.push(this.card(r, t, ps, mine));
+    if (r.head && r.g) result.push(...this.discoveredNotice(key));
+    if (this.workspaceRowVisible(r)) result.push(this.card(r, ps, mine));
     return result;
   }
 
   publishProjectState(cx: Context, savedCount: number): void {
     const keys = this.projectKeys(cx);
     const allCollapsed = keys.length > 0 && keys.every((k) => this.foldedRepos.has(k));
-    if (allCollapsed !== Boolean(shared("projects.allCollapsed")))
-      setShared("projects.allCollapsed", allCollapsed);
+    if (allCollapsed !== projectsAllCollapsedState.get())
+      projectsAllCollapsedState.set(allCollapsed);
 
     const count = keys.length + savedCount;
-    if (count !== shared("projects.count")) setShared("projects.count", count);
+    if (count !== projectsCountState.get()) projectsCountState.set(count);
   }
 
   publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
@@ -1302,8 +1276,7 @@ export default class Spaces implements SidebarCardOwner {
       ),
     );
     const json = JSON.stringify(scope);
-    if (json !== (shared(PROJECTS__GIT_SCOPE_KEY) ?? "{}"))
-      setShared(PROJECTS__GIT_SCOPE_KEY, json);
+    if (json !== projectsGitScopeState.get()) projectsGitScopeState.set(json);
   }
 
   render(cx: Context): Element {
@@ -1311,48 +1284,43 @@ export default class Spaces implements SidebarCardOwner {
   }
 
   agentListBody(): NativeElement {
-    const t = readSidebarTheme();
     return (
-      <v_flex size_full min_h={0} bg={t.surface} text_size={13}>
-        {leftSidebarAgentList(this, t)}
+      <v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
+        {leftSidebarAgentList(this)}
       </v_flex>
     );
   }
 
   renderBody(cx: Context): NativeElement {
-    const t = readSidebarTheme();
     const runtime = this.projectRuntime();
     const sp = runtime.spaces;
 
-    const shUnread = shared("spaces.unread.v1");
-    if (Array.isArray(shUnread)) {
-      this.unread = new Set(shUnread);
-    }
+    this.unread = new Set(spacesUnreadState.get());
 
     const rows = this.ordered();
     this.retainedPending = new Map();
     this.retainedFocus = focusedStopId(this);
-    this.retainedKeyboardMode = Boolean(shared("t3-focus"));
+    this.retainedKeyboardMode = Boolean(focusModeState.get());
 
     const colors = Object.fromEntries(
       sp.filter((p) => p.name !== "~").map((p) => [p.id, tint(p.name, false)]),
     );
-    if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {}))
-      setShared("space.colors", colors);
-    const savedRows = this.savedProjectRows(rows, t);
+    if (JSON.stringify(colors) !== JSON.stringify(spaceColorsState.get()))
+      spaceColorsState.set(colors);
+    const savedRows = this.savedProjectRows(rows);
     this.publishProjectState(cx, savedRows.length);
     this.publishProjectGitScope(runtime);
 
     for (const g of Object.values(this.trackedGitState(runtime)))
       if (g?.owner) ensureAvatar(g.owner, cx);
 
-    if (shared(SIDEBAR_PROJECTS_ACTIVITY_KEY))
-      return focusRoot(this, activityList(this, t, rows, runtime));
-    if (shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY)) return <v_flex size_full bg={t.surface} />;
-    return focusRoot(this, workspaceList(this, t, cx, rows, savedRows));
+    if (sidebarProjectsActivityState.get())
+      return focusRoot(this, activityList(this, rows, runtime));
+    if (sidebarProjectsSectionCollapsedState.get()) return <v_flex size_full bg={$theme.surface} />;
+    return focusRoot(this, workspaceList(this, cx, rows, savedRows));
   }
 
-  savedProjectRows(rows: PlanRow[], t: SidebarTheme): NativeElement[] {
+  savedProjectRows(rows: PlanRow[]): NativeElement[] {
     return readUserProjects()
       .filter((project) => {
         const repo = this.git?.[where(project)]?.repo;
@@ -1363,7 +1331,7 @@ export default class Spaces implements SidebarCardOwner {
               (repo && g?.repo === repo)),
         );
       })
-      .map((project) => savedProjectRow(this, project, t));
+      .map((project) => savedProjectRow(this, project));
   }
 }
 

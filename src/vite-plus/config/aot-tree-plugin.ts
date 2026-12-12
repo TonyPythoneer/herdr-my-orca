@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import type { Plugin } from "vite-plus";
 
 export const AOT_TREE_PLACEHOLDER = "__ORCA_AOT_TREE_JSON__";
@@ -7,6 +8,7 @@ export type AotTreeData = {
   buildId: string;
   layout: unknown;
   callsites: Record<string, string>;
+  components?: Record<string, string>;
 };
 
 const CALLSITE = /"((?:[^"\\]|\\.)*)", "(src\/[^"\\]+#L\d+:C\d+)"/g;
@@ -23,6 +25,21 @@ export function collectAotCallsites(code: string): Record<string, string> {
   return callsites;
 }
 
+const COMPONENT_EXPORT = /export (?:function|const) (O[A-Z]\w*)/g;
+
+export function collectAotComponents(root: string): Record<string, string> {
+  const directory = join(root, "src/ui/components");
+  const components: Record<string, string> = {};
+  for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".tsx")) continue;
+    const path = join(entry.parentPath, entry.name);
+    const file = relative(root, path).split(sep).join("/");
+    for (const match of readFileSync(path, "utf8").matchAll(COMPONENT_EXPORT))
+      if (match[1]) components[match[1]] = file;
+  }
+  return components;
+}
+
 export function injectAotTree(code: string, tree: AotTreeData): string {
   const placeholder = `"${AOT_TREE_PLACEHOLDER}"`;
   const parts = code.split(placeholder);
@@ -34,6 +51,7 @@ export function injectAotTree(code: string, tree: AotTreeData): string {
 export function aotTreePlugin(options: {
   layoutFile: string | undefined;
   buildId: string;
+  root: string;
 }): Plugin {
   return {
     name: "orca:aot-tree",
@@ -47,6 +65,7 @@ export function aotTreePlugin(options: {
           buildId: options.buildId,
           layout,
           callsites: collectAotCallsites(code),
+          components: collectAotComponents(options.root),
         }),
         map: null,
       };

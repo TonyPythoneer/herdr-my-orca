@@ -61,7 +61,7 @@ test.concurrent.for([
   },
   {
     name: "impact resolves a source file",
-    args: ["impact", "src/apis/system/files/search.ts"],
+    args: ["impact", "src/ui/regions/right-sidebar/file-explorer/content-search.ts"],
     code: 0,
     match: /search\.ts/,
   },

@@ -36,9 +36,9 @@ import {
 } from "@/config/ui-settings/workspace-settings-layout";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
-import { themeColor } from "@/ui/runtime/theme-color";
-import { theme, machines, props, window as appWindow } from "herdr";
-import type { Color } from "gpui-kit";
+import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
+import { machines, props, window as appWindow } from "herdr";
+import { Color } from "gpui-kit";
 import {
   parseProjectFolderReview,
   readProjectChoices,
@@ -277,19 +277,19 @@ export function openAddProjectReview(
 }
 
 export function readTheme(): NavTheme {
-  const raw = theme();
+  const raw = readHostTheme();
   return {
-    surface: themeColor(raw.surface),
-    background: themeColor(raw.background),
-    dim: themeColor(raw.dim),
-    border: themeColor(raw.border),
-    foreground: themeColor(raw.foreground),
-    muted: themeColor(raw.muted),
-    popover: themeColor(raw.popover),
-    selected: themeColor(raw.selected),
-    hover: themeColor(raw.hover),
-    accent: themeColor(raw.accent),
-    accent_foreground: themeColor(raw.accent_foreground),
+    surface: raw.surface,
+    background: raw.background,
+    dim: raw.dim,
+    border: raw.border,
+    foreground: raw.foreground,
+    muted: raw.muted,
+    popover: raw.popover,
+    selected: raw.selected,
+    hover: raw.hover,
+    accent: raw.accent,
+    accent_foreground: raw.accent_foreground,
   };
 }
 

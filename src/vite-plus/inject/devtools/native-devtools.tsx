@@ -11,6 +11,10 @@ import type {
 } from "gpui-kit";
 import { copyText } from "@/apis/system/clipboard";
 import {
+  inspectSharedStates,
+  type StateInspection,
+} from "@/vite-plus/inject/observability/shared-state-inspection";
+import {
   DEVTOOLS__EDIT_INPUT_ID,
   DEVTOOLS__LAYOUT_OUTLINE_ID,
   DEVTOOLS__SEARCH_INPUT_ID,
@@ -74,6 +78,7 @@ export type DevtoolsSource = Readonly<{
   subscribeRecording(listener: () => void): () => void;
   layout(): unknown;
   layoutOutlines: boolean;
+  sharedState(): StateInspection;
   close(overlay: string | undefined): void;
 }>;
 
@@ -82,6 +87,8 @@ export type DevtoolsPick = Readonly<{ seq: number; reference: ComponentTreeNodeR
 export type DevtoolsActions = Readonly<{
   setOverride(target: DevtoolsEditTarget, key: string, value: unknown): void;
   clearOverrides(): void;
+  openInEditor?(sourceId: string): void;
+  setSharedState?(key: string, json: string): void;
   highlight(reference: ComponentTreeNodeReference): void;
   clearHighlights(): void;
   refreshTargets(): number | void;
@@ -124,6 +131,7 @@ const LOCAL_SOURCE: DevtoolsSource = Object.freeze({
   subscribeRecording: subscribeObservationRecording,
   layout: liveLayout,
   layoutOutlines: true,
+  sharedState: inspectSharedStates,
   close: (overlay) => {
     if (overlay) closeOverlay(overlay);
   },
@@ -368,6 +376,8 @@ export default class NativeDevtools {
         console: this.source.consoleEntries(),
         expanded: this.expanded,
         collecting: Date.now() < this.collectingUntil,
+        state: this.source.sharedState(),
+        ...(this.aot ? { aot: this.aot } : {}),
       },
       this.rowsFor(snapshot),
     );
@@ -396,6 +406,12 @@ export default class NativeDevtools {
 
   private applyEdit(cx: Context): void {
     const edit = parseEdit(this.edit?.value() ?? "");
+    if (this.mode === "state") {
+      if (edit) this.actions.setSharedState?.(edit.key, JSON.stringify(edit.value));
+      this.edit?.set_value("");
+      notifyInspector(cx);
+      return;
+    }
     const target = this.model().details?.editTarget;
     if (!edit || !target) return;
     this.actions.setOverride(target, edit.key, edit.value);
@@ -422,7 +438,7 @@ export default class NativeDevtools {
   private setMode(mode: DevtoolsMode, cx: Context): void {
     if (this.mode === mode) return;
     this.treePage = 0;
-    if (mode === "console" || mode === "events") {
+    if (mode === "console" || mode === "events" || mode === "state" || mode === "registry") {
       this.mode = mode;
       notifyInspector(cx);
       return;
@@ -606,6 +622,7 @@ export default class NativeDevtools {
         onPickToggle: (cx) => this.togglePicking(cx),
         onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
         onCopySource: (sourceId, cx) => withoutObservation(() => copyText(sourceId, cx)),
+        onOpenInEditor: (sourceId) => this.actions.openInEditor?.(sourceId),
         onClose: (cx) => this.closeWindow(cx),
       })
         .track_focus(focusHandle)

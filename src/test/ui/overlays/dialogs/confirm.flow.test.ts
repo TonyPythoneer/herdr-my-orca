@@ -42,8 +42,10 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 }));
 
 import Confirm from "@/ui/overlays/dialogs/native-confirm";
+import { sharedStateFor } from "@/stores/shared-state";
 
 beforeEach(() => {
+  sharedStateFor("target");
   setAgentConfigRuntime({ key: "confirm", argv: [] });
 });
 
@@ -56,7 +58,7 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
   state.props = {
     overlay: "dialog",
     command: { name: "delete" },
-    confirmShared: { key: "target", value: "a" },
+    confirmShared: { stateKey: "target", value: "a" },
   };
   const view = new Confirm();
   view.init({}, {

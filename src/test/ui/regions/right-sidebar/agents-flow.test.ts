@@ -1,3 +1,4 @@
+import { defineModel } from "@/ui/runtime/model";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "@/test/stubs/gpui-base";
@@ -156,9 +157,9 @@ test("scan keeps the user title, earliest cwd and latest assistant preview", asy
     },
   });
   view.scope = "project";
-  view.search = InputState.new({ value: "named" });
+  view.search = defineModel({ value: "named" });
   assert.ok(renderText(view).includes("Resume Named"));
-  view.search = InputState.new({ value: "other" });
+  view.search = defineModel({ value: "other" });
   view.coordination.historyLoading = false;
 
   assert.ok(renderText(view).includes("No sessions match the current filters"));
@@ -409,7 +410,7 @@ test("project scope lists agents and sessions from the repo other checkouts, not
   view.coordination.history = ["/repo/x", "/linked/y", "/other/z", null].map((cwd, i) =>
     session({ path: `/p/${i}`, cwd, title: `session ${i}` }),
   );
-  view.search = InputState.new({ value: "" });
+  view.search = defineModel({ value: "" });
   const scope = resolveProjectScope(spaces[0], spaces);
   assert.deepEqual([...scope.projectPaths], ["/repo", "/linked"]);
   assert.deepEqual(
@@ -485,7 +486,7 @@ test("live agents render with their state, program icon and location", () => {
     },
   ];
   const view = new Agents();
-  view.search = InputState.new({ value: "" });
+  view.search = defineModel({ value: "" });
   const text = renderText(view);
   for (const expected of [
     "agent-sessions--live-agent-item-t1",
@@ -523,7 +524,7 @@ test("theme tokens reach the panel exactly as the host supplies them, malformed 
   ];
   try {
     const view = new Agents();
-    view.search = InputState.new({ value: "" });
+    view.search = defineModel({ value: "" });
     view.coordination.history = [
       session({ path: "/p/1", title: "t", cwd: "/repo", preview: { role: "user", text: "q" } }),
     ];
@@ -563,7 +564,7 @@ test("session rows read their age and the scope and search controls report their
     at = (ms: number) => Date.now() - ms;
   Object.assign(globalThis, { __herdrSpaces: () => [] });
   host.agents = () => [];
-  view.search = InputState.new({ value: "" });
+  view.search = defineModel({ value: "" });
   view.coordination.history = [
     30_000,
     5 * 60_000,
@@ -613,10 +614,10 @@ test("session rows read their age and the scope and search controls report their
   ])
     assert.ok(page.includes(text), text);
   view.coordination.history = [];
-  assert.ok(nodeText(view.sessionList(theme, [], [])).includes("No agent sessions found"));
+  assert.ok(nodeText(view.sessionList([], [])).includes("No agent sessions found"));
   view.coordination.historyError = "boom";
   view.coordination.historyLoading = true;
-  const loading = nodeText(view.sessionList(theme, [], []));
+  const loading = nodeText(view.sessionList([], []));
   assert.ok(loading.includes("boom"));
   assert.ok(loading.includes("Scanning sessions"));
   const runs: unknown[] = [];

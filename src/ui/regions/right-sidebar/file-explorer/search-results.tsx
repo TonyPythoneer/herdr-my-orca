@@ -4,22 +4,19 @@ import {
   FILES__SEARCH_SUMMARY_ID,
 } from "@/config/definitions/ui-ids/files-ids";
 import type { SearchResults } from "@/apis/system/files/text-search";
-import type { Color, Context as UiContext, NativeElement } from "gpui-kit";
-
-type FileTheme = Record<string, Color>;
+import { fadeColor } from "@/ui/runtime/theme-color";
+import type { Context as UiContext, NativeElement } from "gpui-kit";
 
 type ContentSearchResultsOptions = {
   hits: SearchResults | null;
   collapsed: ReadonlySet<string>;
-  theme: FileTheme;
-  fade: (color: Color, factor: number) => Color;
   fileIcon: (name: string) => string;
   assetPath: (icon: string) => string;
   onCollapseChange: (path: string, collapsed: boolean, cx: UiContext) => void;
   onOpenMatch: (path: string, cx: UiContext) => void;
 };
 
-export function contentSearchSummary(hits: SearchResults | null, theme: FileTheme): NativeElement {
+export function contentSearchSummary(hits: SearchResults | null): NativeElement {
   if (!hits) return <div flex_1 flex items_center justify_center />;
   const results = `${hits.totalMatches} ${hits.totalMatches === 1 ? "result" : "results"}`;
   const files = `${hits.fileCount} ${hits.fileCount === 1 ? "file" : "files"}`;
@@ -30,9 +27,9 @@ export function contentSearchSummary(hits: SearchResults | null, theme: FileThem
       px={8}
       py={4}
       border_b={1}
-      border_color={theme.border}
+      border_color={$theme.border}
       text_size={11}
-      text_color={theme.muted}
+      text_color={$theme.muted}
     >
       {`${results} in ${files}${hits.truncated ? " (results truncated)" : ""}`}
     </h_flex>
@@ -80,7 +77,7 @@ function searchResultRow(
     fileIconSizePx = 14,
   }: SearchResultRowParts,
 ): NativeElement {
-  const { theme, assetPath, fileIcon, onCollapseChange } = options;
+  const { assetPath, fileIcon, onCollapseChange } = options;
   return (
     <h_flex
       id={`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${file.path}`}
@@ -97,7 +94,7 @@ function searchResultRow(
       rounded={2}
       cursor_pointer
       tab_index={0}
-      hover={(state) => state.bg(theme.hover)}
+      hover={(state) => state.bg($theme.hover)}
       tooltip={file.path}
       on_click={(_event, cx) => onCollapseChange(file.path, !collapsed, cx)}
       on_key_down={(event, cx) => {
@@ -110,28 +107,28 @@ function searchResultRow(
         path={assetPath(`chevron-${collapsed ? "right" : "down"}`)}
         size={chevronSizePx}
         flex_none
-        text_color={theme.muted}
+        text_color={$theme.muted}
       />
       <svg
         path={assetPath(fileIcon(name))}
         size={fileIconSizePx}
         flex_none
-        text_color={theme.muted}
+        text_color={$theme.muted}
       />
-      {searchResultLabel(name, directory, theme)}
-      {searchResultMatchCount(file.matches.length, theme, options.fade)}
+      {searchResultLabel(name, directory)}
+      {searchResultMatchCount(file.matches.length)}
     </h_flex>
   );
 }
 
-function searchResultLabel(name: string, directory: string, theme: FileTheme): NativeElement {
+function searchResultLabel(name: string, directory: string): NativeElement {
   return (
     <h_flex flex_1 min_w={0} items_center gap={6}>
-      <div min_w={0} truncate text_size={12} text_color={theme.foreground}>
+      <div min_w={0} truncate text_size={12} text_color={$theme.foreground}>
         {name}
       </div>
       {Boolean(directory) && (
-        <div min_w={0} truncate text_size={11} text_color={theme.muted}>
+        <div min_w={0} truncate text_size={11} text_color={$theme.muted}>
           {directory}
         </div>
       )}
@@ -145,7 +142,7 @@ function searchMatch(
   options: ContentSearchResultsOptions,
   { rowHeightPx = 20 }: { rowHeightPx?: number } = {},
 ): NativeElement {
-  const { theme, onOpenMatch } = options;
+  const { onOpenMatch } = options;
   return (
     <h_flex
       id={`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`}
@@ -160,7 +157,7 @@ function searchMatch(
       items_center
       cursor_pointer
       tab_index={0}
-      hover={(state) => state.bg(theme.hover)}
+      hover={(state) => state.bg($theme.hover)}
       on_click={(_event, cx) => onOpenMatch(path, cx)}
       on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space") return;
@@ -168,29 +165,25 @@ function searchMatch(
         onOpenMatch(path, cx);
       }}
     >
-      <div flex_none text_size={10} text_color={theme.muted}>
+      <div flex_none text_size={10} text_color={$theme.muted}>
         {String(match.line)}
       </div>
-      <div flex_1 min_w={0} truncate text_size={12} text_color={theme.muted}>
+      <div flex_1 min_w={0} truncate text_size={12} text_color={$theme.muted}>
         {match.text}
       </div>
     </h_flex>
   );
 }
 
-function searchResultMatchCount(
-  count: number,
-  theme: FileTheme,
-  fade: ContentSearchResultsOptions["fade"],
-): NativeElement {
+function searchResultMatchCount(count: number): NativeElement {
   return (
     <div
       flex_none
       text_size={10}
-      text_color={theme.muted}
+      text_color={$theme.muted}
       rounded={999}
       px={6}
-      bg={fade(theme.raised, 0.8)}
+      bg={fadeColor($theme.raised, 0.8)}
     >
       {String(count)}
     </div>

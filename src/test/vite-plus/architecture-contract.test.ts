@@ -335,6 +335,31 @@ it("allows Python in test fixtures and in the checker's own messages", () => {
   );
 });
 
+it("rejects stylesheets that import state and accepts config and the styles runtime", () => {
+  const rule = "styles-purity";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/ui/components/x.styles.ts", 'import { s } from "@/stores/s.js";'],
+        ["src/stores/s.ts", "export const s = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      [
+        "src/ui/components/x.styles.ts",
+        'import { defineStyles } from "@/ui/runtime/styles.js";\nimport { X } from "@/config/ui-settings/x.js";',
+      ],
+      ["src/ui/runtime/styles.ts", "export const defineStyles = 1;"],
+      ["src/config/ui-settings/x.ts", "export const X = 1;"],
+    ]),
+    [],
+  );
+});
+
 it("rejects a reintroduced src/mods directory", () => {
   assert.deepEqual(errorsFor([[`src/mods/${APP_PREFIX}-x/main.ts`, "export {};"]]), [
     `mods-directory-reintroduced: src/mods/${APP_PREFIX}-x/main.ts`,

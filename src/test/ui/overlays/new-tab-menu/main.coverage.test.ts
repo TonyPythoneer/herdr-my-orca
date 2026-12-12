@@ -1,3 +1,4 @@
+import { defineModel } from "@/ui/runtime/model";
 import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
@@ -252,7 +253,7 @@ function readyMenu(agents: AgentRow[] | null): NewTabMenu {
   menu.disabledReady = true;
   menu.herdrEnvReady = true;
   menu.handle = { focus() {} } as never;
-  menu.input = InputState.new({ placeholder: "" });
+  menu.input = defineModel({ placeholder: "" });
   return menu;
 }
 

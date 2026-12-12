@@ -1,9 +1,6 @@
-import { exec, setShared, shared } from "herdr";
+import { exec } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import {
-  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
-  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "@/config/definitions/bottom-status-bar-state";
+import { codexResetSyncState, usageSnapshotState } from "@/stores/usage/bottom-status-bar-state";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
 import {
   USAGE__CODEX_RESET_REFRESH_DELAY_MS,
@@ -118,9 +115,9 @@ async function publishReading(entry: CodexResetJournalEntry, reading: UsageReadi
   const reconciled = { ...entry, state: "reconciled" as const, reconciledReading: reading };
   const persisted = await storeEntry(reconciled);
   const publishedReading = persisted.reconciledReading ?? reading;
-  setShared(BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY, { ...publishedReading, detail: true });
-  const readings = (shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) ?? []) as UsageReading[];
-  setShared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY, [
+  codexResetSyncState.set({ ...publishedReading, detail: true });
+  const readings = usageSnapshotState.get() ?? [];
+  usageSnapshotState.set([
     ...readings.filter((item) => item.provider !== "codex"),
     publishedReading,
   ]);

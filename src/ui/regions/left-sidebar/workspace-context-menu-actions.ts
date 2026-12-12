@@ -1,4 +1,5 @@
-import { home, setShared, spaces, type SpaceInfo } from "herdr";
+import { home, spaces, type SpaceInfo } from "herdr";
+import { projectForgetState, spacesUnreadState } from "@/stores/workspace/sidebar-projects-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
   CONTEXT_MENU__COMMAND_ID,
@@ -130,7 +131,7 @@ export function openTerminalInSpace(
 
 export function forgetProject(repo: string | undefined): void {
   if (!repo) return;
-  setShared(CONTEXT_MENU__EXTERNAL_KEY.projectsForget, { repo, at: Date.now() });
+  projectForgetState.set({ repo, at: Date.now() });
   run(CONTEXT_MENU__COMMAND_ID.projectsForgetProject);
 }
 
@@ -153,7 +154,7 @@ export function toggleUnread(id: string | undefined): void {
       CONTEXT_MENU__EXTERNAL_KEY.unreadStorage,
       JSON.stringify(updated),
     );
-    setShared(CONTEXT_MENU__EXTERNAL_KEY.unreadStorage, updated);
+    spacesUnreadState.set(updated);
   } catch {}
 }
 

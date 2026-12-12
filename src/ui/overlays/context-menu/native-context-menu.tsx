@@ -30,23 +30,13 @@ import {
   type MouseMoveEvent,
   type NativeElement,
 } from "gpui-kit";
-import {
-  props,
-  closeOverlay,
-  setShared,
-  shared,
-  theme,
-  keys,
-  spaces,
-  panes,
-  type PaneInfo,
-  type TabInfo,
-} from "herdr";
+import { props, closeOverlay, keys, spaces, panes, type PaneInfo, type TabInfo } from "herdr";
+import { contextSubmenuState } from "@/stores/workspace/header-state";
 import { run, openOverlay } from "@/apis/native/herdr/core-routing";
 import { copyText } from "@/apis/system/clipboard";
 import { classifyCheckout, type GitKind } from "@/models/source-control/checkout-kind";
 import { closeSideTabs, type CloseSide } from "@/services/tabs/close-sides";
-import type { MenuProps, Row, RowArgs } from "@/services/tabs/context-menu-types";
+import { MenuProps, Row, RowArgs } from "@/services/tabs/context-menu-types";
 import { itemIdentity, section } from "@/ui/overlays/context-menu/context-menu";
 import {
   closeOthersTabIds,
@@ -63,7 +53,6 @@ import {
 import { hoverCardPopup } from "@/ui/overlays/agent-launch-options/hover-card-popup";
 import { items } from "@/ui/overlays/context-menu/context-menu-items";
 
-import { themeColor } from "@/ui/runtime/theme-color";
 import {
   CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
   CONTEXT_MENU__FORK_DIALOG_SIZE_PX,
@@ -97,7 +86,6 @@ import {
   CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX,
   CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX,
   CONTEXT_MENU__TAB_ROW_HEIGHT_PX,
-  CONTEXT_MENU__EXTERNAL_KEY,
   CONTEXT_MENU__SUBMENU_GAP_PX,
   CONTEXT_MENU__SUBMENU_KIND,
   CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX,
@@ -127,15 +115,7 @@ import {
   hcSendCommands,
 } from "@/apis/native/herdr/terminal-context-menu-actions";
 
-type MenuTheme = {
-  foreground: Color;
-  popover: Color;
-  selected: Color;
-  muted: Color;
-  border: Color;
-};
-
-type Look = { t: MenuTheme; zoomed: boolean | undefined; bad: Color };
+type Look = { zoomed: boolean | undefined; bad: Color };
 type ActionContext = { p: MenuProps | undefined; cx: Context; command: string };
 type Action = (args: RowArgs | undefined, at: ActionContext) => void;
 type IconResolver = (
@@ -152,17 +132,6 @@ declare global {
 
 function menuProps(): MenuProps | undefined {
   return props();
-}
-
-function menuTheme(): MenuTheme {
-  const raw = theme();
-  return {
-    foreground: themeColor(raw.foreground),
-    popover: themeColor(raw.popover),
-    selected: themeColor(raw.selected),
-    muted: themeColor(raw.muted),
-    border: themeColor(raw.border),
-  };
 }
 
 function iconPath(name: string): string {
@@ -312,7 +281,7 @@ function tabLabel(tab: TabInfo, pane: PaneInfo | undefined): string {
     : pane?.title || pane?.program?.name || tab.name || "Terminal";
 }
 
-function contextHeader(p: MenuProps, t: MenuTheme): NativeElement {
+function contextHeader(p: MenuProps): NativeElement {
   const tg = p?.target ?? {};
   const space = spaces().find((s) => s.id === tg.space) ?? owningSpace(tg.id);
   const tab = tabsOf(space).find((x) => x.id === tg.id);
@@ -327,14 +296,14 @@ function contextHeader(p: MenuProps, t: MenuTheme): NativeElement {
       pb={CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom}
       gap={CONTEXT_MENU__TAB_HEADER_GAP_PX}
     >
-      {titleRow(label, tab.settled, t)}
-      {Boolean(where) && headerNote(where, t)}
-      {Boolean(lead?.terminal) && headerNote(`hc id: ${lead?.terminal}`, t)}
+      {titleRow(label, tab.settled)}
+      {Boolean(where) && headerNote(where)}
+      {Boolean(lead?.terminal) && headerNote(`hc id: ${lead?.terminal}`)}
     </v_flex>
   );
 }
 
-function titleRow(label: string, settled: boolean | undefined, t: MenuTheme): NativeElement {
+function titleRow(label: string, settled: boolean | undefined): NativeElement {
   return (
     <h_flex items_center gap={CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX}>
       <div
@@ -343,19 +312,18 @@ function titleRow(label: string, settled: boolean | undefined, t: MenuTheme): Na
         truncate
         text_size={CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {label}
       </div>
-      {Boolean(settled) && pinBadge(t)}
+      {Boolean(settled) && pinBadge()}
     </h_flex>
   );
 }
 
-function pinBadge(
-  t: MenuTheme,
-  { iconSizePx = CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX }: { iconSizePx?: number } = {},
-): NativeElement {
+function pinBadge({
+  iconSizePx = CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX,
+}: { iconSizePx?: number } = {}): NativeElement {
   return (
     <h_flex
       flex_none
@@ -364,16 +332,16 @@ function pinBadge(
       p={CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX}
       rounded={CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
     >
-      <svg path={PRODUCT_ASSET__PIN_SVG} size={iconSizePx} text_color={t.muted} />
+      <svg path={PRODUCT_ASSET__PIN_SVG} size={iconSizePx} text_color={$theme.muted} />
     </h_flex>
   );
 }
 
-function headerNote(text: string, t: MenuTheme): NativeElement {
+function headerNote(text: string): NativeElement {
   return (
-    <div truncate text_size={CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX} text_color={t.muted}>
+    <div truncate text_size={CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX} text_color={$theme.muted}>
       {text}
     </div>
   );
@@ -589,14 +557,14 @@ function rowHeight(p: MenuProps | undefined): number {
     : CONTEXT_MENU__ROW_HEIGHT_PX;
 }
 
-function rowBackground(current: boolean, accent: boolean, { t, bad }: Look): Color | undefined {
+function rowBackground(current: boolean, accent: boolean, { bad }: Look): Color | undefined {
   if (!current) return undefined;
-  return accent ? `${bad}1a` : t.selected;
+  return accent ? `${bad}1a` : $theme.selected;
 }
 
-function rowColor(accent: boolean, off: boolean, { t, bad }: Look): Color {
+function rowColor(accent: boolean, off: boolean, { bad }: Look): Color {
   if (accent) return bad;
-  return off ? t.muted : t.foreground;
+  return off ? $theme.muted : $theme.foreground;
 }
 
 function shortcutElement(p: MenuProps | undefined, it: Row, muted: Color): NativeElement {
@@ -620,8 +588,7 @@ type OpenSubmenu = { id: string; kind: string };
 type RowEdge = { left: number; right: number; y: number };
 
 function openSubmenu(): OpenSubmenu | null {
-  const open = shared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay) as OpenSubmenu | null;
-  return open && typeof open.id === "string" ? open : null;
+  return contextSubmenuState.get();
 }
 
 function startSubmenu(p: MenuProps | undefined, handle: FocusHandle): void {
@@ -631,8 +598,7 @@ function startSubmenu(p: MenuProps | undefined, handle: FocusHandle): void {
 
 function releaseSubmenu(p: MenuProps | undefined): void {
   if (!p?.sub) closeSubmenu();
-  else if (openSubmenu()?.id === p.overlay)
-    setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+  else if (openSubmenu()?.id === p.overlay) contextSubmenuState.set(null);
 }
 
 function submenuKey(key: string, p: MenuProps | undefined, row: Row | undefined): boolean {
@@ -678,7 +644,7 @@ export function closeSubmenu(): void {
   const open = openSubmenu();
   if (!open) return;
   closeOverlay(open.id);
-  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+  contextSubmenuState.set(null);
 }
 
 export function submenuAt(edge: RowEdge | null): "pointer" | { x: number; y: number } {
@@ -710,7 +676,7 @@ function showSubmenu(
     at: submenuAt(edge),
     props: { tab: p?.tab, target: p?.target, sub: kind, parent: p?.overlay, focus },
   });
-  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, { id, kind });
+  contextSubmenuState.set({ id, kind });
 }
 
 function labelClips({ available, intrinsic }: { available: number; intrinsic: number }): boolean {
@@ -866,7 +832,7 @@ export default class Menu {
   }
 
   row(p: MenuProps | undefined, list: Row[], i: number, look: Look): NativeElement {
-    const { t, zoomed, bad } = look;
+    const { zoomed, bad } = look;
     const it = list[i];
     const off = Boolean(it[2]?.disabled);
     const red = !off && isDestructive(p, it);
@@ -883,7 +849,7 @@ export default class Menu {
             mx={CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX}
             my={CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX}
             h={1}
-            bg={t.border}
+            bg={$theme.border}
           />
         )}
         <h_flex
@@ -908,22 +874,20 @@ export default class Menu {
               path={menuIcon(it, zoomed)}
               size={CONTEXT_MENU__ICON_SIZE_PX}
               flex_none
-              text_color={accent ? bad : t.muted}
+              text_color={accent ? bad : $theme.muted}
             />
           )}
           {this.rowLabel(identity, it[0])}
-          {trailing(p, it, submenu, t.muted)}
+          {trailing(p, it, submenu, $theme.muted)}
         </h_flex>
       </v_flex>
     );
   }
 
   render(): NativeElement {
-    const t = menuTheme();
     const p = menuProps();
     const list = items(p, this.git);
     const look: Look = {
-      t,
       bad: destructive(),
       zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed,
     };
@@ -934,7 +898,7 @@ export default class Menu {
         w_full
         min_h={0}
         p={CONTEXT_MENU__ROOT_PADDING_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         text_size={CONTEXT_MENU__ROOT_TEXT_SIZE_PX}
         on_key_down={(e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list)}
       >
@@ -945,12 +909,12 @@ export default class Menu {
             pb={CONTEXT_MENU__SECTION_LABEL_PADDING_PX.bottom}
             text_size={CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX}
             font_semibold
-            text_color={t.muted}
+            text_color={$theme.muted}
           >
             Workspace
           </div>
         )}
-        {p?.tab === CONTEXT_MENU__TARGET_KIND.tab && !p.sub && contextHeader(p, t)}
+        {p?.tab === CONTEXT_MENU__TARGET_KIND.tab && !p.sub && contextHeader(p)}
         {list.map((_it, i) => this.row(p, list, i, look))}
       </v_flex>
     );

@@ -117,7 +117,6 @@ type GridLineSizes = { lineHeightPx?: number; axisWidthPx?: number };
 function gridLine(
   top: Percent,
   label: string,
-  t: ChartTheme,
   { lineHeightPx = 1, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: GridLineSizes = {},
 ): NativeElement {
   return (
@@ -128,11 +127,11 @@ function gridLine(
         flex
         justify_end
         text_size={USAGE_STATS__SMALL_TEXT_PX}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {label}
       </div>
-      <div flex_1 h={lineHeightPx} bg={fadeColor(t.border, 0.9)} />
+      <div flex_1 h={lineHeightPx} bg={fadeColor($theme.border, 0.9)} />
     </h_flex>
   );
 }
@@ -142,17 +141,16 @@ type TooltipSizes = { dividerHeightPx?: number; widthPx?: number };
 function tooltip(
   title: string,
   rows: readonly ChartTooltipRow[],
-  t: ChartTheme,
   { dividerHeightPx = 1, widthPx = USAGE_STATS__TOOLTIP_WIDTH_PX }: TooltipSizes = {},
 ): NativeElement {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const line = (icon: NativeElement | null, label: string, value: number, strong = false) => (
     <h_flex gap={8} items_center>
       {icon}
-      <div flex_1 text_color={strong ? t.foreground : t.muted}>
+      <div flex_1 text_color={strong ? $theme.foreground : $theme.muted}>
         {label}
       </div>
-      <div text_color={t.foreground}>{formatCompactTokens(value)}</div>
+      <div text_color={$theme.foreground}>{formatCompactTokens(value)}</div>
     </h_flex>
   );
   return (
@@ -162,13 +160,13 @@ function tooltip(
       gap={6}
       rounded={USAGE_STATS__RADIUS_PX + 4}
       border_1
-      border_color={t.border}
-      bg={t.popover}
+      border_color={$theme.border}
+      bg={$theme.popover}
       text_size={13}
     >
-      <div text_color={t.muted}>{title}</div>
+      <div text_color={$theme.muted}>{title}</div>
       {rows.map((row) => line(row.icon, row.label, row.value))}
-      <div h={dividerHeightPx} bg={t.border} />
+      <div h={dividerHeightPx} bg={$theme.border} />
       {line(null, "Total", total, true)}
     </v_flex>
   );
@@ -179,7 +177,6 @@ type ChartInput = {
   series: readonly ChartSeries[];
   hover: ChartHover;
   tooltipRows: (bucket: UsageBucket) => ChartTooltipRow[];
-  t: ChartTheme;
 };
 
 const PLOT_HEIGHT = USAGE_STATS__CHART_HEIGHT_PX - USAGE_STATS__CHART_AXIS_HEIGHT_PX;
@@ -189,14 +186,16 @@ function hoverLayer(
   last: number,
   { hoverLineWidthPx = 1 }: { hoverLineWidthPx?: number } = {},
 ): (el: NativeElement) => NativeElement {
-  const { buckets, hover, tooltipRows, t } = input;
+  const { buckets, hover, tooltipRows } = input;
   const hovered = hover.index !== null ? buckets[hover.index] : undefined;
   const x = last > 0 ? ((hover.index ?? 0) / last) * 100 : 0;
   return (el) =>
     !hovered
       ? el
       : el
-          .child(<div absolute top={0} bottom={0} left={pct(x)} w={hoverLineWidthPx} bg={t.dim} />)
+          .child(
+            <div absolute top={0} bottom={0} left={pct(x)} w={hoverLineWidthPx} bg={$theme.dim} />,
+          )
           .child(
             <div
               absolute
@@ -205,7 +204,7 @@ function hoverLayer(
               right={x > 50 ? pct(100 - x) : undefined}
               mx={10}
             >
-              {tooltip(hovered.label, tooltipRows(hovered), t)}
+              {tooltip(hovered.label, tooltipRows(hovered))}
             </div>,
           );
 }
@@ -249,7 +248,6 @@ type XLabelSizes = { axisHeightPx?: number; axisWidthPx?: number };
 
 function xLabels(
   buckets: readonly UsageBucket[],
-  t: ChartTheme,
   {
     axisHeightPx = USAGE_STATS__CHART_AXIS_HEIGHT_PX,
     axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX,
@@ -266,7 +264,7 @@ function xLabels(
       items_end
       justify_between
       text_size={USAGE_STATS__SMALL_TEXT_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {labels.map((i) => (
         <div>{(buckets[i]?.label ?? "").toUpperCase()}</div>
@@ -287,14 +285,14 @@ export function usageChart(
     <v_flex w_full>
       <div relative w_full h={plotHeightPx}>
         {Array.from({ length: steps + 1 }, (_, i) =>
-          gridLine(pct(100 - (i / steps) * 100), formatCompactTokens((max / steps) * i), input.t),
+          gridLine(pct(100 - (i / steps) * 100), formatCompactTokens((max / steps) * i)),
         )}
         <h_flex absolute inset_0>
           <div w={axisWidthPx} flex_none />
           {plotArea(input, max)}
         </h_flex>
       </div>
-      {xLabels(input.buckets, input.t)}
+      {xLabels(input.buckets)}
     </v_flex>
   );
 }

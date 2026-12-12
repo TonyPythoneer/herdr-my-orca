@@ -18,13 +18,12 @@ export type OptionToggleInput = {
   id: string;
   on: boolean;
   enabled: boolean;
-  t: OptionToggleTheme;
   onToggle: (cx: Context) => void;
 };
 
-const toggleBorder = ({ on, enabled, t }: OptionToggleInput): Color => {
-  if (!enabled) return t.border;
-  return on ? t.accent : t.input;
+const toggleBorder = ({ on, enabled }: OptionToggleInput): Color => {
+  if (!enabled) return $theme.border;
+  return on ? $theme.accent : $theme.input;
 };
 
 type FastModeSizes = { widthPx?: number; heightPx?: number; iconSizePx?: number };
@@ -37,8 +36,8 @@ export function fastModeButton(
     iconSizePx = AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX,
   }: FastModeSizes = {},
 ): Element {
-  const { id, on, enabled, t } = input;
-  const fg = on && enabled ? t.accent_foreground : t.foreground;
+  const { id, on, enabled } = input;
+  const fg = on && enabled ? $theme.accent_foreground : $theme.foreground;
   return (
     <h_flex
       id={id}
@@ -48,7 +47,7 @@ export function fastModeButton(
       rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
       border_1
       border_color={toggleBorder(input)}
-      bg={on && enabled ? t.accent : t.raised}
+      bg={on && enabled ? $theme.accent : $theme.raised}
       role="button"
       accessibility_label={`Fast: ${on ? "on" : "off"}`}
       cursor_pointer={enabled}
@@ -65,10 +64,13 @@ export function booleanOptionToggle(
   input: OptionToggleInput,
   { heightPx = AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX }: { heightPx?: number } = {},
 ): Element {
-  const { id, on, enabled, t } = input;
+  const { id, on, enabled } = input;
   return (
     <h_flex items_center gap={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX}>
-      <div text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_LABEL_TEXT_SIZE_PX} text_color={t.dim}>
+      <div
+        text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_LABEL_TEXT_SIZE_PX}
+        text_color={$theme.dim}
+      >
         {label}
       </div>
       <h_flex
@@ -80,13 +82,13 @@ export function booleanOptionToggle(
         rounded={AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX}
         border_1
         border_color={toggleBorder(input)}
-        bg={on && enabled ? t.accent : t.raised}
+        bg={on && enabled ? $theme.accent : $theme.raised}
         text_size={AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX}
         cursor_pointer={enabled}
         on_click={enabled ? (_e, cx) => input.onToggle(cx) : undefined}
         opacity={enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY}
       >
-        <div flex_none text_color={on && enabled ? t.accent_foreground : t.foreground}>
+        <div flex_none text_color={on && enabled ? $theme.accent_foreground : $theme.foreground}>
           {on ? "ON" : "OFF"}
         </div>
       </h_flex>

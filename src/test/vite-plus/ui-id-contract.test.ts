@@ -218,13 +218,13 @@ it("builder ids passed as the first argument of a popover, hover card or icon bu
     new Map([
       [
         "src/ui/x/main.ts",
-        "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = IconButton(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
+        "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = OButton(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
     "src/ui/x/main.ts: Popover.new(`am-perm-pop-${spec.id}`)",
-    "src/ui/x/main.ts: IconButton(`tab-scroll-${direction}`",
+    "src/ui/x/main.ts: OButton(`tab-scroll-${direction}`",
   ]);
 });
 
@@ -249,8 +249,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
           'import { CONTROL__BUTTON_ID, CONTROL__LINK_ID, CONTROL__ICON_ID, CONTROL__DIALOG_ID, CONTROL__OWNER_ID, CONTROL__FIELD_ID, CONTROL__ROW_ID_PREFIX } from "../../config/definitions/ui-ids/controls.js";',
           "Button.new(CONTROL__BUTTON_ID);",
           "Link.new(CONTROL__LINK_ID);",
-          'IconButton(CONTROL__ICON_ID, "Delete", "×");',
-          'DialogButton(CONTROL__DIALOG_ID, "Cancel", options);',
+          'OButton(CONTROL__ICON_ID, "Delete", "×");',
+          'OButton(CONTROL__DIALOG_ID, "Cancel", options);',
           'owner.button(CONTROL__OWNER_ID, "Retry");',
           'gatewayField(CONTROL__FIELD_ID, "Host", state);',
           "Link.new(`${CONTROL__ROW_ID_PREFIX}${row.id}`);",
@@ -268,8 +268,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
         [
           'Button.new("header--refresh");',
           'Link.new("settings--repository");',
-          'IconButton("header--close", "Close", "×");',
-          'DialogButton("dialog--cancel", "Cancel", options);',
+          'OButton("header--close", "Close", "×");',
+          'OButton("dialog--cancel", "Cancel", options);',
           'owner.button("settings--retry", "Retry");',
           'gatewayField("provider--api-key", "API key", state);',
           'Input.new("Search");',
@@ -280,8 +280,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
   assert.deepEqual(invalid.hardcodedSites, [
     'src/ui/x/main.ts: Button.new("header--refresh")',
     'src/ui/x/main.ts: Link.new("settings--repository")',
-    'src/ui/x/main.ts: IconButton("header--close")',
-    'src/ui/x/main.ts: DialogButton("dialog--cancel")',
+    'src/ui/x/main.ts: OButton("header--close")',
+    'src/ui/x/main.ts: OButton("dialog--cancel")',
     'src/ui/x/main.ts: owner.button("settings--retry")',
     'src/ui/x/main.ts: gatewayField("provider--api-key")',
   ]);
@@ -340,7 +340,7 @@ it("accepts injected prefixes bound to canonical values and rejects other bindin
     new Map([
       [
         "src/ui/x/main.ts",
-        "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = SelectionListItem(`${itemIdPrefix}${model.id}`);",
+        "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = renderMenuItem(`${itemIdPrefix}${model.id}`);",
       ],
     ]),
   );
@@ -370,13 +370,13 @@ it("selection list and toggle switch builders are checked for hardcoded first-ar
     new Map([
       [
         "src/ui/x/main.ts",
-        'const a = SelectionScrollArea("provider-list", rows);\nconst b = SelectionListItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = SelectionListItem(`${PREFIX}${id}`, t);',
+        'const a = selectionScrollArea("provider-list", rows);\nconst b = renderMenuItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = renderMenuItem(`${PREFIX}${id}`, t);',
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    'src/ui/x/main.ts: SelectionScrollArea("provider-list")',
-    "src/ui/x/main.ts: SelectionListItem(`provider-${id}`",
+    'src/ui/x/main.ts: selectionScrollArea("provider-list")',
+    "src/ui/x/main.ts: renderMenuItem(`provider-${id}`",
     'src/ui/x/main.ts: this.scrollArea("models")',
   ]);
 });

@@ -81,7 +81,6 @@ test("an unverified agent asks for a refresh and shows no guide", () => {
   const view = agentDetailView(
     owner(),
     row({ installed: undefined, homepage: "https://x" }),
-    t,
     cx as never,
   );
   assert.match(textOf(view), /Installation not yet verified/);
@@ -89,7 +88,7 @@ test("an unverified agent asks for a refresh and shows no guide", () => {
   assert.doesNotMatch(textOf(view), /install-guide-link/);
 });
 test("a missing install shows the installation guide and the recheck hint", () => {
-  const view = agentDetailView(owner(), row({ installed: false }), t, cx as never);
+  const view = agentDetailView(owner(), row({ installed: false }), cx as never);
   assert.match(textOf(view), /Not installed/);
   assert.match(textOf(view), /After installation, Refresh to recheck the executable/);
   assert.match(textOf(view), /agent-settings--install-guide-link-claude/);
@@ -99,7 +98,6 @@ test("an installed agent without HERDR_ENV previews the bare command", () => {
   const view = agentDetailView(
     owner({ herdrEnv: false }),
     row({ key: "other", run: ["other", "--x"] }),
-    t,
     cx as never,
   );
   assert.match(textOf(view), /Installed · Enabled/);
@@ -113,7 +111,7 @@ test("an installed agent without HERDR_ENV previews the bare command", () => {
 });
 
 test("a FreeBuff row is unofficial and a harness spec renders the harness view", () => {
-  const view = agentDetailView(owner(), row({ key: "freebuff" }), t, cx as never);
+  const view = agentDetailView(owner(), row({ key: "freebuff" }), cx as never);
   assert.match(textOf(view), /· Unofficial/);
   assert.equal(namesOf(view).includes("harnessView"), true);
   assert.equal(namesOf(view).includes("uninstallSection"), false);
@@ -123,7 +121,6 @@ test("a programs error replaces the configuration with a fix hint", () => {
   const view = agentDetailView(
     owner({ programsError: "bad" }),
     row({ entryError: "bad" }),
-    t,
     cx as never,
   );
   assert.match(textOf(view), /Fix programs\.json before previewing the command/);
@@ -134,7 +131,6 @@ test("a supported agent shows the permission row and a blocked notice", () => {
   const view = agentDetailView(
     owner({ permissionNotice: { tone: "blocked", text: "Permission needed" } }),
     row({ supports: true }),
-    t,
     cx as never,
   );
   assert.ok(namesOf(view).includes("permissionRow"));
@@ -148,7 +144,7 @@ test("an installed agent with HERDR_ENV shows the env prefix and the copy button
       return recordedElement("button");
     },
   });
-  const view = agentDetailView(clickable, row({ key: "other", run: ["other"] }), t, cx as never);
+  const view = agentDetailView(clickable, row({ key: "other", run: ["other"] }), cx as never);
   assert.match(textOf(view), /HERDR_ENV=1/);
   assert.match(textOf(view), /env HERDR_ENV=1 other/);
   assert.equal(namesOf(view).includes("button"), true);

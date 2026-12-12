@@ -18,3 +18,6 @@ export const DEVTOOLS__EDIT_APPLY_BUTTON_ID = "devtools--edit-apply-button";
 export const DEVTOOLS__EDIT_CLEAR_BUTTON_ID = "devtools--edit-clear-button";
 export const DEVTOOLS__EVENTS_TAB_BUTTON_ID = "devtools--events-tab-button";
 export const DEVTOOLS__LAYOUT_OUTLINE_ID = "devtools--layout-outline";
+export const DEVTOOLS__STATE_TAB_BUTTON_ID = "devtools--state-tab-button";
+export const DEVTOOLS__REGISTRY_TAB_BUTTON_ID = "devtools--registry-tab-button";
+export const DEVTOOLS__OPEN_EDITOR_BUTTON_ID = "devtools--open-editor-button";

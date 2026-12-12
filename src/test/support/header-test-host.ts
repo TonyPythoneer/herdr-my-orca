@@ -53,11 +53,91 @@ export function gpuiKit() {
   };
 }
 
+class InputStateStub {
+  __v: string;
+  readonly fns: Record<string, unknown> = {};
+
+  constructor(value = "") {
+    this.__v = value;
+  }
+
+  static new(options: { value?: string } = {}): InputStateStub {
+    return new InputStateStub(options.value);
+  }
+
+  value(): string {
+    return this.__v;
+  }
+
+  set_value(next: string): void {
+    this.__v = next;
+  }
+
+  set_soft_wrap(): void {}
+  set_selection(): void {}
+  set_masked(): void {}
+  set_auto_grow(): void {}
+  focus(): void {}
+  blur(): void {}
+  release(): boolean {
+    return true;
+  }
+  on(event: string, handler: unknown): boolean {
+    this.fns[event] = handler;
+    return true;
+  }
+}
+
+class ScrollHandleStub {
+  static new(): ScrollHandleStub {
+    return new ScrollHandleStub();
+  }
+
+  scroll_to_item(): void {}
+  scroll_to(): void {}
+  scroll_by(): void {}
+  base_handle(): ScrollHandleStub {
+    return this;
+  }
+}
+
+class EditorStateStub {
+  static new(_options: Record<string, unknown> = {}): EditorStateStub {
+    return new EditorStateStub();
+  }
+
+  value(): string {
+    return "";
+  }
+  set_value(): void {}
+  release(): void {}
+  on(_event: string, _handler: unknown): boolean {
+    return true;
+  }
+}
+
 export function gpuiBase() {
   return {
     h_flex: () => recordedElement("h_flex"),
     v_flex: () => recordedElement("v_flex"),
+    v_virtual_list: () => recordedElement("v_virtual_list"),
     Button: { new: (id: string) => recordedElement("Button").id(id) },
+    InputState: InputStateStub,
+    TextareaState: InputStateStub,
+    ScrollHandle: ScrollHandleStub,
+    VirtualListScrollHandle: ScrollHandleStub,
+    EditorState: EditorStateStub,
+    Input: { new: (state: unknown) => recordedElement("Input", state) },
+    Textarea: { new: (state: unknown) => recordedElement("Textarea", state) },
+    Editor: { new: (state: unknown) => recordedElement("Editor", state) },
+    Scrollbar: { vertical: (id: string) => recordedElement("Scrollbar").id(id) },
+    Link: { new: (id: string) => recordedElement("Link").id(id) },
+    Popup: { new: (id: string, trigger: unknown) => recordedElement("Popup", id, trigger) },
+    TextView: {
+      html: (id: string, html: string) => recordedElement("TextView.html", id, html),
+      markdown: (id: string, markdown: string) =>
+        recordedElement("TextView.markdown", id, markdown),
+    },
   };
 }
 

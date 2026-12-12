@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
 import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
-import { appendChild, applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime";
+import { appendChild, applyNativeProps, withProp } from "@/vite-plus/compiler/native-jsx/runtime";
 import {
   clearDevtoolsOverrides,
   overrideJsxProps,
@@ -56,21 +56,33 @@ const ROWS: CompileRow[] = [
     name: "evaluates a computed prop once and keeps its precedence",
     source: "const el = <div opacity={a ? undefined : x} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.opacity(value)))(div(), a ? undefined : x);',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
     rules: [],
   },
   {
     name: "evaluates a called prop value once",
     source: "const el = <div px={f()} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.px(value)))(div(), f());',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
     rules: [],
   },
   {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().when(v !== undefined, (el) => el.px(v));',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
+    rules: [],
+  },
+  {
+    name: "keeps a literal prop on the builder",
+    source: "const el = <div px={4} />;",
+    output: 'import { div } from "gpui-kit"; const el = div().px(4);',
+    rules: [],
+  },
+  {
+    name: "passes a cast value straight to the builder",
+    source: "const el = <div px={v as number} />;",
+    output: 'import { div } from "gpui-kit"; const el = div().px(v as number);',
     rules: [],
   },
   {
@@ -317,7 +329,7 @@ const ROWS: CompileRow[] = [
     name: "keeps prop order around dynamic props",
     source: "const el = <div gap={8} px={v} mt={2} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().gap(8).when(v !== undefined, (el) => el.px(v)).mt(2);',
+      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
     rules: [],
   },
   {
@@ -513,6 +525,30 @@ describe("native-jsx source maps", () => {
 const elementFn = Object.assign(() => undefined, { kind: "element" });
 
 describe("native-jsx runtime helper", () => {
+  test("withProp passes null through to the builder", () => {
+    const calls: unknown[][] = [];
+    const builder = {
+      px(value: unknown) {
+        calls.push([value]);
+        return this;
+      },
+    };
+    expect(withProp(builder, "px", null)).toBe(builder);
+    expect(calls).toEqual([[null]]);
+  });
+
+  test("withProp skips undefined", () => {
+    const calls: unknown[][] = [];
+    const builder = {
+      px(value: unknown) {
+        calls.push([value]);
+        return this;
+      },
+    };
+    expect(withProp(builder, "px", undefined)).toBe(builder);
+    expect(calls).toEqual([]);
+  });
+
   test.each([
     { name: "null", value: null, calls: [] },
     { name: "undefined", value: undefined, calls: [] },
@@ -597,6 +633,89 @@ describe("native-jsx plugin", () => {
     expect(() => handler().call(context, code, `${process.cwd()}/src/ui/view.tsx`)).toThrow(
       "spread props are not supported on <div>; pass named props instead",
     );
+  });
+});
+
+describe("native-jsx theme macro", () => {
+  test("rewrites a theme token and hoists one read", () => {
+    const result = compile("function f() { return <div bg={$theme.raised} />; }");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain("const __theme = __orcaTheme();");
+    expect(result.code).toContain('withProp(div(), "bg", __theme.raised)');
+    expect(result.code).toContain('import { theme as __orcaTheme } from "herdr";');
+  });
+
+  test("hoists a theme read into an expression-bodied arrow", () => {
+    const result = compile("const f = () => <div bg={$theme.raised} />;");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain("const f = () => { const __theme = __orcaTheme(); return (");
+    expect(result.code).toContain('withProp(div(), "bg", __theme.raised)');
+  });
+
+  test("reads theme once per enclosing function", () => {
+    const result = compile(
+      "function outer() { const a = $theme.muted; const inner = () => $theme.hover; return <div bg={$theme.raised} />; }",
+    );
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code.match(/const __theme = __orcaTheme\(\);/g)).toHaveLength(2);
+    expect(result.code).toContain("__theme.muted");
+    expect(result.code).toContain("__theme.hover");
+    expect(result.code).toContain("__theme.raised");
+  });
+
+  test("rewrites theme tokens outside JSX", () => {
+    const result = compile("const c = () => $theme.muted;");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain("const __theme = __orcaTheme();");
+    expect(result.code).toContain("__theme.muted");
+  });
+
+  test("ignores a local named theme", () => {
+    const result = compile("function f(theme) { return <div bg={$theme.raised} />; }");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain("__orcaTheme()");
+    expect(result.code).toContain("__theme.raised");
+  });
+
+  test("keeps an existing herdr theme import", () => {
+    const result = compile(
+      'import { theme } from "herdr";\nfunction f() { return <div bg={$theme.raised} />; }',
+    );
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain('import { theme, theme as __orcaTheme } from "herdr";');
+  });
+
+  test("reports an unknown token", () => {
+    const result = compile("function f() { return <div bg={$theme.raisd} />; }");
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0].rule).toBe("theme-token");
+    expect(result.diagnostics[0].message).toContain("raisd");
+  });
+
+  test("reports a bare $theme", () => {
+    const result = compile("const t = $theme;");
+    expect(result.diagnostics.map((diagnostic) => diagnostic.rule)).toEqual(["theme-token"]);
+  });
+
+  test("reports computed access", () => {
+    const result = compile("const t = () => $theme[name];");
+    expect(result.diagnostics.map((diagnostic) => diagnostic.rule)).toEqual(["theme-token"]);
+  });
+
+  test("reports a module-level read", () => {
+    const result = compile("const t = $theme.muted;");
+    expect(result.diagnostics.map((diagnostic) => diagnostic.rule)).toEqual(["theme-token"]);
+    expect(result.diagnostics[0].message).toContain("inside a function");
+  });
+
+  test("reports $theme in a .ts file", () => {
+    const result = compileNativeJsx("const c = () => $theme.raised;", "src/ui/example.ts", {
+      profile: "production",
+      layout: false,
+      arity: ARITY,
+    });
+    expect(result.diagnostics.map((diagnostic) => diagnostic.rule)).toEqual(["theme-token"]);
+    expect(result.diagnostics[0].message).toContain("only available in .tsx");
   });
 });
 
@@ -759,10 +878,20 @@ describe("native-jsx profile instrumentation", () => {
     expect(code.endsWith(`"div", "src/ui/example.tsx#L1:C12", ${tail}`)).toBe(true);
   });
 
+  test.for([{ profile: "production" as const }, { profile: "profiling" as const }])(
+    "$profile leaves a component call without observation",
+    ({ profile }) => {
+      const code = compile('const el = <OButton id="a" size="sm" />;', profile).code;
+      expect(code).toContain('OButton({ id: "a", size: "sm" })');
+      expect(code).not.toContain("observeComponent(");
+      expect(code).not.toContain("__p");
+    },
+  );
+
   test("debug observes function components by name", () => {
     const code = compile("const el = <IconButton id={x} />;", "debug").code;
     expect(code).toContain(
-      'observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton)({ id: x })',
+      '((__p) => observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton, __p)(__p))({ id: x })',
     );
   });
 

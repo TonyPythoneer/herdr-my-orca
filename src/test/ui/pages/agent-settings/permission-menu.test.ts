@@ -6,8 +6,24 @@ import {
   defaultPermissionItems,
   permissionSelect,
 } from "@/ui/pages/agent-settings/permission-menu";
-import type { PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { callsOf } from "@/test/stubs/gpui-kit";
+
+const theme = {
+  muted: "#101010",
+  border: "#202020",
+  accent: "#303030",
+  foreground: "#404040",
+  background: "#505050",
+  surface: "#606060",
+  input: "#707070",
+  ring: "#808080",
+  blocked: "#909090",
+  hover: "#a0a0a0",
+  raised: "#b0b0b0",
+  dim: "#c0c0c0",
+  popover: "#d0d0d0",
+  done: "#e0e0e0",
+};
 
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
   const kit = await import("@/test/stubs/gpui-kit");
@@ -17,6 +33,10 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => {
     Popover: { new: (id: string) => kit.div().id(id) },
   };
 });
+
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  theme: () => theme,
+}));
 
 const owner = (def: string) => ({ permissions: { default: def, overrides: {} } });
 const row = (key: string, permission: string, permissionOverride = false) => ({
@@ -104,23 +124,6 @@ test("picking an item calls the owner's permission method with its choice", () =
 
 type SelectSpec = Parameters<typeof permissionSelect>[0];
 
-const theme: PartsTheme = {
-  muted: "#101010",
-  border: "#202020",
-  accent: "#303030",
-  foreground: "#404040",
-  background: "#505050",
-  surface: "#606060",
-  input: "#707070",
-  ring: "#808080",
-  blocked: "#909090",
-  hover: "#a0a0a0",
-  raised: "#b0b0b0",
-  dim: "#c0c0c0",
-  popover: "#d0d0d0",
-  done: "#e0e0e0",
-};
-
 const menuItems: SelectSpec["items"] = [
   {
     id: "default",
@@ -193,7 +196,7 @@ function rowOf(item: object): object {
 }
 
 test("permissionSelect is a popover anchored top right around its trigger", () => {
-  const popover = permissionSelect(selectSpec(), theme);
+  const popover = permissionSelect(selectSpec());
   assert.deepEqual(argsOf(popover, "id"), ["agent-settings--permission-popover-claude"]);
   assert.deepEqual(argsOf(popover, "anchor"), ["top_right"]);
   assert.deepEqual(argsOf(popover, "open"), [true]);
@@ -203,14 +206,14 @@ test("permissionSelect is a popover anchored top right around its trigger", () =
 });
 
 test("the menu is 320 wide unless the spec gives a width", () => {
-  const defaultMenu = elementArg(permissionSelect(selectSpec(), theme), "content");
-  const wideMenu = elementArg(permissionSelect(selectSpec({ width: 360 }), theme), "content");
+  const defaultMenu = elementArg(permissionSelect(selectSpec()), "content");
+  const wideMenu = elementArg(permissionSelect(selectSpec({ width: 360 })), "content");
   assert.deepEqual(argsOf(defaultMenu, "w"), [320]);
   assert.deepEqual(argsOf(wideMenu, "w"), [360]);
 });
 
 test("the trigger is labelled for its agent and explains the choice in a tooltip", () => {
-  const trigger = elementArg(permissionSelect(selectSpec(), theme), "trigger");
+  const trigger = elementArg(permissionSelect(selectSpec()), "trigger");
   assert.deepEqual(argsOf(trigger, "accessibility_label"), ["Claude: choose permission"]);
   assert.deepEqual(argsOf(trigger, "tooltip"), [
     "Choose how much this agent may do without asking",
@@ -219,7 +222,7 @@ test("the trigger is labelled for its agent and explains the choice in a tooltip
 
 test("the trigger icon follows the choice, and custom shares the own-settings asset", () => {
   const iconFor = (choice: string) =>
-    childElements(elementArg(permissionSelect(selectSpec({ choice }), theme), "trigger"))[0];
+    childElements(elementArg(permissionSelect(selectSpec({ choice })), "trigger"))[0];
   assert.deepEqual(Reflect.get(iconFor("ask"), "args"), [`mods/${APP_PREFIX}/assets/hand.svg`]);
   assert.deepEqual(Reflect.get(iconFor("full-access"), "args"), [
     `mods/${APP_PREFIX}/assets/shield-alert.svg`,
@@ -241,7 +244,6 @@ test("opening or closing the popover reports the new state to the spec", () => {
         changes.push([open, context]);
       },
     }),
-    theme,
   );
   const handler: unknown = argsOf(popover, "on_open_change")[0];
   if (typeof handler !== "function") throw new Error("on_open_change is not a handler");
@@ -250,7 +252,7 @@ test("opening or closing the popover reports the new state to the spec", () => {
 });
 
 test("each menu item is a labelled button, and only the active index is highlighted", () => {
-  const menu = elementArg(permissionSelect(selectSpec({ active: 1 }), theme), "content");
+  const menu = elementArg(permissionSelect(selectSpec({ active: 1 })), "content");
   const rows = childrenOf(menu).map(rowOf);
   assert.equal(rows.length, 3);
   assert.deepEqual(
@@ -276,7 +278,7 @@ test("each menu item is a labelled button, and only the active index is highligh
 });
 
 test("an item with a separator draws its rule above the row", () => {
-  const menu = elementArg(permissionSelect(selectSpec(), theme), "content");
+  const menu = elementArg(permissionSelect(selectSpec()), "content");
   const [first, second] = childrenOf(menu);
   assert.equal(childElements(first).length, 1);
   assert.equal(childElements(second).length, 2);
