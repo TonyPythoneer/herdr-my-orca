@@ -7,9 +7,16 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { tip, tipIcon, type TipTheme } from "@/ui/regions/left-sidebar/tip";
+import { tip, tipIcon } from "@/ui/regions/left-sidebar/tip";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
+const T = {
+  border: "#010101",
+  chrome: "#020202",
+  foreground: "#030303",
+  muted: "#040404",
+} as const;
+
 const host = vi.hoisted(() => ({
   keys: [] as { section: string; keys: string; action: string }[],
   platform: "macos" as "macos" | "linux" | null,
@@ -17,15 +24,9 @@ const host = vi.hoisted(() => ({
 
 vi.mock("@/test/stubs/herdr.ts", () => ({
   keys: () => host.keys,
+  theme: () => T,
   window: () => (host.platform ? { platform: host.platform } : null),
 }));
-
-const T: TipTheme = {
-  border: "#010101",
-  chrome: "#020202",
-  foreground: "#030303",
-  muted: "#040404",
-};
 
 type Recorded = { __node: Rec };
 const nodeOf = (value: Element): Rec => (value as unknown as Recorded).__node;
@@ -55,7 +56,7 @@ afterEach(() => {
 });
 
 const cardOf = (over: Partial<Parameters<typeof tip>[0]> = {}): Rec =>
-  nodeOf(tip({ hoveredTipId: "x", t: T, id: "x", label: "Label", trigger: shell(), ...over }));
+  nodeOf(tip({ hoveredTipId: "x", id: "x", label: "Label", trigger: shell(), ...over }));
 
 test("a lit tip is a hover card anchored below its trigger with the given delay", () => {
   const card = cardOf();
@@ -152,13 +153,13 @@ test("a tip with no binding for its action, or a blank one, shows the bare label
 test("a mark with no label is shown as it is, with no tip", () => {
   const plain = mark();
   const view: { hoveredTipId?: string | null } = {};
-  assert.equal(tipIcon(view, T, { id: "m", statusIcon: plain }), plain);
+  assert.equal(tipIcon(view, { id: "m", statusIcon: plain }), plain);
 });
 
 test("hovering a labelled mark lights its tip and leaving clears it only for that mark", () => {
   const label = mark();
   const view: { hoveredTipId?: string | null } = {};
-  const card = nodeOf(tipIcon(view, T, { id: "m", label: "Mark", statusIcon: label }));
+  const card = nodeOf(tipIcon(view, { id: "m", label: "Mark", statusIcon: label }));
   assert.equal(content(card).n, "div");
   const lit = trigger(card);
   assert.deepEqual(argOf(lit, "id"), "m");
@@ -184,12 +185,12 @@ test("hovering a labelled mark lights its tip and leaving clears it only for tha
 test("a labelled mark shows its tip while it is the hoveredTipId one", () => {
   const label = mark();
   const card = nodeOf(
-    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, hint: "Hint" }),
+    tipIcon({ hoveredTipId: "m" }, { id: "m", label: "Mark", statusIcon: label, hint: "Hint" }),
   );
   assert.equal(content(card).n, "v_flex");
   assert.equal(labelOf(content(card)), "Mark");
   const below = nodeOf(
-    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, below: true }),
+    tipIcon({ hoveredTipId: "m" }, { id: "m", label: "Mark", statusIcon: label, below: true }),
   );
   assert.deepEqual(callsNamed(content(below), "mt"), [[4]]);
 });

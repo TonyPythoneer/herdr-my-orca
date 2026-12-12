@@ -11,7 +11,6 @@ import { props, closeOverlay } from "herdr";
 import { sharedStateByKey } from "@/stores/shared-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import { OButton } from "@/ui/components/button";
-import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/config/definitions/ui-ids/confirm-dialog-ids";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
@@ -35,17 +34,6 @@ type ConfirmProps = {
   detail?: string;
 };
 
-type ConfirmTheme = {
-  input: Color;
-  raised: Color;
-  foreground: Color;
-  solid: Color;
-  solid_foreground: Color;
-  popover: Color;
-  dim: Color;
-  muted: Color;
-};
-
 type ButtonStyle = { border: Color; bg: Color; fg: Color };
 
 const ROOT_ID = "confirm";
@@ -62,46 +50,32 @@ const dismiss = (): void => {
   closeOverlay(readConfirm().overlay);
 };
 
-function readTheme(): ConfirmTheme {
-  const t = readHostTheme();
-  return {
-    input: t.input,
-    raised: t.raised,
-    foreground: t.foreground,
-    solid: t.solid,
-    solid_foreground: t.solid_foreground,
-    popover: t.popover,
-    dim: t.dim,
-    muted: t.muted,
-  };
-}
-
-function dialogHeader(t: ConfirmTheme, title: string): Element {
+function dialogHeader(title: string): Element {
   return (
     <h_flex items_center>
       <div
         flex_1
         text_size={CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX}
         font_semibold
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {title}
       </div>
-      <div text_size={CONFIRM_DIALOG__HINT_TEXT_SIZE_PX} text_color={t.dim}>
+      <div text_size={CONFIRM_DIALOG__HINT_TEXT_SIZE_PX} text_color={$theme.dim}>
         {ESCAPE_HINT}
       </div>
     </h_flex>
   );
 }
 
-function dialogDescription(t: ConfirmTheme, detail: string): Element {
+function dialogDescription(detail: string): Element {
   return (
     <div
       id={CONFIRM_DIALOG__DESCRIPTION_ID}
       flex_1
       min_h={0}
       overflow_y_scrollbar
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {detail}
     </div>
@@ -132,7 +106,7 @@ export function confirmButton(
   );
 }
 
-function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => void): Element {
+function dialogActions(onCancel: () => void, onConfirm: () => void): Element {
   return (
     <h_flex
       justify_end
@@ -142,13 +116,13 @@ function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => v
       {confirmButton(
         CANCEL_ID,
         CANCEL_LABEL,
-        { border: t.input, bg: t.raised, fg: t.foreground },
+        { border: $theme.input, bg: $theme.raised, fg: $theme.foreground },
         onCancel,
       )}
       {confirmButton(
         CONFIRM_ID,
         CONFIRM_LABEL,
-        { border: t.solid, bg: t.solid, fg: t.solid_foreground },
+        { border: $theme.solid, bg: $theme.solid, fg: $theme.solid_foreground },
         onConfirm,
       )}
     </h_flex>
@@ -171,7 +145,6 @@ export default class Confirm {
   }
 
   render(_cx: Context): Element {
-    const t = readTheme();
     const p = readDialog();
     return (
       <v_flex
@@ -188,12 +161,12 @@ export default class Confirm {
         p={CONFIRM_DIALOG__ROOT_PADDING_PX}
         gap={CONFIRM_DIALOG__ROOT_GAP_PX}
         rounded={CONFIRM_DIALOG__RADIUS_PX}
-        bg={t.popover}
+        bg={$theme.popover}
         text_size={CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX}
       >
-        {dialogHeader(t, p.title ?? DEFAULT_TITLE)}
-        {dialogDescription(t, p.detail ?? "")}
-        {dialogActions(t, dismiss, () => this.yes())}
+        {dialogHeader(p.title ?? DEFAULT_TITLE)}
+        {dialogDescription(p.detail ?? "")}
+        {dialogActions(dismiss, () => this.yes())}
       </v_flex>
     );
   }

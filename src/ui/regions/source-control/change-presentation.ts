@@ -10,8 +10,8 @@ import {
   SOURCE_CONTROL__RENAMED_COLOR,
 } from "@/config/ui-settings/source-control-status-colors";
 import type { Resolution } from "@/models/source-control/change-status";
+import { readTheme } from "@/ui/runtime/theme-color";
 import { windowValue } from "@/ui/regions/source-control/dialog-shell";
-import type { Palette } from "@/ui/regions/source-control/palette";
 
 export function relPath(from: string, to: string): string {
   const a = from.replace(/\/+$/, "").split("/"),
@@ -20,7 +20,7 @@ export function relPath(from: string, to: string): string {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
-export function changeStatusColor(statusCode: string, t: Palette): Color {
+export function changeStatusColor(statusCode: string): Color {
   switch (statusCode) {
     case "A":
       return SOURCE_CONTROL__ADDED_COLOR;
@@ -35,7 +35,7 @@ export function changeStatusColor(statusCode: string, t: Palette): Color {
     case "!":
       return SOURCE_CONTROL__CONFLICT_COLOR;
     default:
-      return t.dim;
+      return readTheme().dim;
   }
 }
 export const RESOLUTION: Record<Resolution, [string, string]> = {

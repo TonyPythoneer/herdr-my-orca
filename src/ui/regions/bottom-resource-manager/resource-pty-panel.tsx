@@ -18,7 +18,7 @@ import {
   PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
   PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
 } from "@/config/definitions/product-assets";
-import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { tabAgentIcon } from "@/ui/regions/header/tab-item";
 
@@ -97,7 +97,6 @@ function groupToggle(
   group: PtyGroup,
   collapsed: boolean,
   props: ResourcePtyPanelProps,
-  t: ReturnType<typeof readTheme>,
   { chevronSizePx = 12 }: { chevronSizePx?: number } = {},
 ): NativeElement {
   return (
@@ -123,7 +122,7 @@ function groupToggle(
         }
         size={chevronSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </h_flex>
   );
@@ -132,7 +131,6 @@ function groupToggle(
 function endGroupButton(
   group: PtyGroup,
   props: ResourcePtyPanelProps,
-  t: ReturnType<typeof readTheme>,
   { buttonHeightPx = 20 }: { buttonHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -144,8 +142,8 @@ function endGroupButton(
       px={6}
       rounded={4}
       text_size={10}
-      text_color={t.muted}
-      hover={(style) => style.bg(t.hover)}
+      text_color={$theme.muted}
+      hover={(style) => style.bg($theme.hover)}
       tooltip={COPY.endAll}
       on_click={(_event, cx) => {
         props.endGroup(group.terminals);
@@ -160,7 +158,6 @@ function endGroupButton(
 function ptyGroupHeader(
   group: PtyGroup,
   props: ResourcePtyPanelProps,
-  t: ReturnType<typeof readTheme>,
   { rowHeightPx = 28 }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const collapsed = props.collapsed.has(group.id);
@@ -176,7 +173,7 @@ function ptyGroupHeader(
       gap={6}
       items_center
       rounded={4}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_hover={(hovered, cx) => {
         props.onHoverGroup(hovered ? group.id : null);
         cx.notify();
@@ -192,20 +189,16 @@ function ptyGroupHeader(
         cx.notify();
       }}
     >
-      {groupToggle(group, collapsed, props, t)}
-      {actionsVisible && endGroupButton(group, props, t)}
+      {groupToggle(group, collapsed, props)}
+      {actionsVisible && endGroupButton(group, props)}
     </h_flex>
   );
 }
 
-function ptyGroup(
-  group: PtyGroup,
-  props: ResourcePtyPanelProps,
-  t: ReturnType<typeof readTheme>,
-): NativeElement {
+function ptyGroup(group: PtyGroup, props: ResourcePtyPanelProps): NativeElement {
   return (
     <v_flex gap={0}>
-      {ptyGroupHeader(group, props, t)}
+      {ptyGroupHeader(group, props)}
       {!props.collapsed.has(group.id) &&
         group.terminals.map((terminal) =>
           terminalRow({
@@ -225,19 +218,18 @@ function ptyGroup(
 
 export function resourcePtyPanel(props: ResourcePtyPanelProps): NativeElement {
   const { snapshot } = props;
-  const t = readTheme();
   if (snapshot?.stale) return stalePtyState(snapshot);
   if (!snapshot) return <div p={12}>{COPY.loadingTerminals}</div>;
   const sessions = snapshot.terminals;
   if (sessions.length === 0)
     return (
-      <div p={12} text_color={t.muted}>
+      <div p={12} text_color={$theme.muted}>
         {COPY.noLocalPtys.replace("{{app}}", APP_RESOURCE_NAME)}
       </div>
     );
   return (
     <v_flex gap={0} p={4}>
-      {groupsOf(sessions).map((group) => ptyGroup(group, props, t))}
+      {groupsOf(sessions).map((group) => ptyGroup(group, props))}
     </v_flex>
   );
 }
@@ -245,7 +237,6 @@ export function resourcePtyPanel(props: ResourcePtyPanelProps): NativeElement {
 function terminalIdentity(
   name: string,
   icon: NativeElement | null,
-  t: ReturnType<typeof readTheme>,
   { iconSizePx = 13 }: { iconSizePx?: number } = {},
 ): NativeElement {
   const leadingIcon = icon ?? (
@@ -253,7 +244,7 @@ function terminalIdentity(
       path={PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG}
       size={iconSizePx}
       flex_none
-      text_color={t.muted}
+      text_color={$theme.muted}
     />
   );
   return (
@@ -272,7 +263,6 @@ function terminalActions(
   props: TerminalRowProps,
   name: string,
   pending: boolean,
-  t: ReturnType<typeof readTheme>,
   { buttonHeightPx = 20, focusButtonMinWidthPx = 20 }: TerminalActionSizes = {},
 ): NativeElement {
   const { terminal, focus, end } = props;
@@ -286,8 +276,8 @@ function terminalActions(
         min_w={focusButtonMinWidthPx}
         rounded={4}
         text_size={11}
-        text_color={t.muted}
-        hover={(style) => style.bg(t.hover)}
+        text_color={$theme.muted}
+        hover={(style) => style.bg($theme.hover)}
         tooltip={COPY.goToTerminal}
         on_click={(_event, cx) => {
           focus(terminal);
@@ -304,8 +294,8 @@ function terminalActions(
         px={6}
         rounded={4}
         text_size={10}
-        text_color={t.blocked}
-        hover={(style) => style.bg(fadeColor(t.blocked, 0.12))}
+        text_color={$theme.blocked}
+        hover={(style) => style.bg(fadeColor($theme.blocked, 0.12))}
         tooltip={COPY.endThis}
         on_click={(_event, cx) => {
           end(terminal);
@@ -331,13 +321,10 @@ function terminalRow(
     onHoverTerminal,
     onFocusTerminalRow,
   } = props;
-  const t = readTheme();
   const pending = ending.has(terminal.id);
   const name = terminal.name || COPY.thisSession;
   const actionsVisible = hoveredTerminalId === terminal.id || focusedTerminalRowId === terminal.id;
-  const icon = tabAgentIcon(terminal.app, terminal.program ?? undefined, {
-    muted: t.muted,
-  });
+  const icon = tabAgentIcon(terminal.app, terminal.program ?? undefined);
   return (
     <h_flex
       id={RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX + terminal.id}
@@ -350,7 +337,7 @@ function terminalRow(
       items_center
       justify_between
       rounded={4}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_hover={(hovered, cx) => {
         onHoverTerminal(hovered ? terminal.id : null);
         cx.notify();
@@ -365,8 +352,8 @@ function terminalRow(
         cx.notify();
       }}
     >
-      {terminalIdentity(name, icon, t)}
-      {actionsVisible && terminalActions(props, name, pending, t)}
+      {terminalIdentity(name, icon)}
+      {actionsVisible && terminalActions(props, name, pending)}
     </h_flex>
   );
 }

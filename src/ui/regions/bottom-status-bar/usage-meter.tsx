@@ -16,11 +16,7 @@ export function sharedAsset(path: string): string {
   );
 }
 
-export function providerLogoIcon(
-  t: { muted: Color },
-  provider: string,
-  size: number,
-): NativeElement {
+export function providerLogoIcon(provider: string, size: number): NativeElement {
   const m = STATUS_BAR_PROVIDER_LOGO_ICONS[provider];
   if (m?.image)
     return (
@@ -53,7 +49,7 @@ export function providerLogoIcon(
       items_center
       justify_center
       text_size={BottomStatusBarUI.PROVIDER_LOGO_ICON__INITIAL_TEXT_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       {letterFor(provider)}
     </div>
@@ -61,19 +57,20 @@ export function providerLogoIcon(
 }
 
 export const usageBar = (
-  t: { raised: Color; muted: Color },
   usedPercent: number,
-  width = BottomStatusBarUI.USAGE_BAR__WIDTH_PX,
-  height = BottomStatusBarUI.USAGE_BAR__HEIGHT_PX,
-
-  fillOpacity = BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
+  {
+    width = BottomStatusBarUI.USAGE_BAR__WIDTH_PX,
+    height = BottomStatusBarUI.USAGE_BAR__HEIGHT_PX,
+    fillOpacity = BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
+    fill,
+  }: { width?: number; height?: number; fillOpacity?: number; fill?: Color } = {},
 ): NativeElement => (
-  <div w={width} h={height} flex_none rounded_full bg={t.raised}>
+  <div w={width} h={height} flex_none rounded_full bg={$theme.raised}>
     <div
       h_full
       w={`${Math.max(0, Math.min(100, usedPercent))}%`}
       rounded_full
-      bg={t.muted}
+      bg={fill ?? $theme.muted}
       opacity={fillOpacity}
     />
   </div>

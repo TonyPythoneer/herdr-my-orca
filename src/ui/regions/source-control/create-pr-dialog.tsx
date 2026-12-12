@@ -17,7 +17,6 @@ import { defineForm, type Form } from "@/ui/runtime/form";
 import type { PrSnapshot } from "@/services/source-control/create-pr";
 import type { CapturedTarget } from "@/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
-import type { Palette } from "@/ui/regions/source-control/palette";
 
 export type CreatePrSubmitter = {
   submitCreatePr(
@@ -49,52 +48,48 @@ export function createPrFields(
 
 export function createPrDialog(
   view: CreatePrSubmitter,
-  t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
   form: PrForm,
 ): NativeElement {
-  return dialogShell(t, SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
-    <div text_size={11} text_color={t.muted}>
+  return dialogShell(SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX, "Create Pull Request", [
+    <div text_size={11} text_color={$theme.muted}>
       {`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`}
     </div>,
-    prTitleInput(t, form.model("title", { placeholder: "Title" })),
-    prBodyInput(t, form.model("body", { placeholder: "Description (optional)" })),
-    draftToggle(t, form),
-    createPrButtons(view, t, target, snapshot, form),
+    prTitleInput(form.model("title", { placeholder: "Title" })),
+    prBodyInput(form.model("body", { placeholder: "Description (optional)" })),
+    draftToggle(form),
+    createPrButtons(view, target, snapshot, form),
   ]);
 }
 
-function prInput(state: Model, t: Palette, heightPx: number): NativeElement {
+function prInput(state: Model, heightPx: number): NativeElement {
   return (
     <OInput
       model={state}
       boxHeightPx={heightPx}
       boxPaddingXPx={8}
-      boxBorderColor={t.input}
-      boxTextColor={t.foreground}
+      boxBorderColor={$theme.input}
+      boxTextColor={$theme.foreground}
     />
   );
 }
 
 function prTitleInput(
-  t: Palette,
   state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  return prInput(state, t, heightPx);
+  return prInput(state, heightPx);
 }
 
 function prBodyInput(
-  t: Palette,
   state: Model,
   { heightPx = SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  return prInput(state, t, heightPx);
+  return prInput(state, heightPx);
 }
 
 function draftToggle(
-  t: Palette,
   form: PrForm,
   { iconSizePx = SOURCE_CONTROL__ICON_SIZE_PX }: { iconSizePx?: number } = {},
 ): NativeElement {
@@ -111,8 +106,13 @@ function draftToggle(
         eventCx.notify();
       }}
     >
-      <div size={iconSizePx} border_1 border_color={t.border} bg={draft ? t.accent : t.popover} />
-      <div text_size={11} text_color={t.muted}>
+      <div
+        size={iconSizePx}
+        border_1
+        border_color={$theme.border}
+        bg={draft ? $theme.accent : $theme.popover}
+      />
+      <div text_size={11} text_color={$theme.muted}>
         Create as draft PR
       </div>
     </h_flex>
@@ -121,7 +121,6 @@ function draftToggle(
 
 function createPrButtons(
   view: CreatePrSubmitter,
-  t: Palette,
   target: CapturedTarget,
   snapshot: PrSnapshot,
   form: PrForm,
@@ -136,7 +135,7 @@ function createPrButtons(
         boxPaddingXPx={12}
         boxPaddingYPx={5}
         boxRadiusPx={null}
-        boxColor={t.muted}
+        boxColor={$theme.muted}
         onClick={() => windowHandle().close_dialog()}
       />
       <OButton
@@ -147,8 +146,8 @@ function createPrButtons(
         boxPaddingXPx={12}
         boxPaddingYPx={5}
         boxRadiusPx={4}
-        boxBackground={t.done}
-        boxColor={t.canvas}
+        boxBackground={$theme.done}
+        boxColor={$theme.canvas}
         onClick={(_e, eventCx) => {
           void form.submit(eventCx);
         }}

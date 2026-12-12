@@ -25,7 +25,6 @@ import {
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
 import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { readTheme } from "@/ui/runtime/theme-color";
 import {
   FooterSegmentFit,
   footerControlHover,
@@ -246,9 +245,8 @@ export default class ResourceManagerButton {
     const count = terminalCount();
     const scanReady = workspaceSpaceScanReady();
     const lines = triggerTooltip(count, scanReady);
-    const t = readTheme();
     const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
-    const trigger = this.triggerButton(lines, count, expanded, t);
+    const trigger = this.triggerButton(lines, count, expanded);
     return this.fit.render(
       <h_flex items_center on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}>
         {hoverTooltip(
@@ -260,12 +258,7 @@ export default class ResourceManagerButton {
     );
   }
 
-  private triggerButton(
-    lines: string[],
-    count: number | null,
-    expanded: boolean,
-    t: ReturnType<typeof readTheme>,
-  ): NativeElement {
+  private triggerButton(lines: string[], count: number | null, expanded: boolean): NativeElement {
     return ButtonBuilder.new(RESOURCE_MANAGER__TRIGGER_ID)
       .h_full()
       .px(4)
@@ -274,8 +267,8 @@ export default class ResourceManagerButton {
       .role("button")
       .accessibility_label(lines.join(", "))
       .cursor_pointer()
-      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
-      .when(!expanded, (el) => el.text_color(t.muted).hover(footerControlHover))
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
+      .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
       .on_mouse_down("left", (event) => {
         this.pointer = { position: event.position, bounds: event.bounds };
       })

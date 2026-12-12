@@ -16,6 +16,10 @@ const t = {
   hover: "#333333",
 } as const;
 
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  theme: () => t,
+}));
+
 function buildInput(over: Partial<LaunchCommandPreviewInput> = {}): LaunchCommandPreviewInput {
   return {
     command: `${APP_PREFIX} agent run --verbose`,
@@ -48,7 +52,7 @@ describe("copy launch command button", () => {
       isSettingsSurface: true,
     },
   ])("renders a labeled copy button in the $surface surface", ({ id, isSettingsSurface }) => {
-    const node = copyLaunchCommandButton(t, buildInput({ isSettingsSurface }));
+    const node = copyLaunchCommandButton(buildInput({ isSettingsSurface }));
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "px")).toEqual([[8]]);
@@ -65,7 +69,7 @@ describe("copy launch command button", () => {
   test("only copies when the preview is current", () => {
     const input = buildInput();
     const { copy, isPreviewCurrent } = input;
-    const node = copyLaunchCommandButton(t, input);
+    const node = copyLaunchCommandButton(input);
 
     clickRecorded(node);
     expect(copy).toHaveBeenCalledWith(`${APP_PREFIX} agent run --verbose`, expect.anything());

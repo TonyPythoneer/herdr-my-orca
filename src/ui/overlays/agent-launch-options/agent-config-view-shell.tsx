@@ -20,7 +20,6 @@ import {
 } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { OButton } from "@/ui/components/button";
 import { launchCommandPreview } from "@/ui/overlays/agent-launch-options/command-preview";
-import { themeTokens, type ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
 import { sectionsOf } from "@/services/agent/agent-launch";
 import type { Context, Element } from "gpui-kit";
 import { spaces } from "herdr";
@@ -34,7 +33,6 @@ type ResetButtonSizes = { heightPx?: number; iconSizePx?: number };
 
 export function resetDefaultsButton(
   settingsContext: AgentSettingsContext | undefined,
-  t: ThemeTokens,
   onReset: (event: unknown, cx: Context) => void,
   { heightPx = 24, iconSizePx = 14 }: ResetButtonSizes = {},
 ): Element {
@@ -51,30 +49,30 @@ export function resetDefaultsButton(
       items_center
       rounded={6}
       cursor_pointer
-      hover={(s) => s.bg(t.hover)}
+      hover={(s) => s.bg($theme.hover)}
       on_click={onReset}
     >
-      <div text_size={10} text_color={t.muted}>
+      <div text_size={10} text_color={$theme.muted}>
         Reset defaults
       </div>
       <svg
         path={PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG}
         size={iconSizePx}
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </h_flex>
   );
 }
 
 export const agentConfigShellParts = {
-  header(t: ThemeTokens): Element {
+  header(): Element {
     return (
       <h_flex h={26} mx={6} mb={2} gap={8} items_center>
-        <div text_size={13} font_medium text_color={t.foreground}>
+        <div text_size={13} font_medium text_color={$theme.foreground}>
           {this.settingsContext ? "Harness CLI arguments" : this.spec.label}
         </div>
         <div flex_1 />
-        {Boolean(this.models && this.spec.ui?.reset) && this.resetDefaultsButton(t)}
+        {Boolean(this.models && this.spec.ui?.reset) && this.resetDefaultsButton()}
         {this.showSettingsShortcut() && (
           <OButton
             shape="icon"
@@ -99,29 +97,29 @@ export const agentConfigShellParts = {
     );
   },
 
-  resetDefaultsButton(t: ThemeTokens): Element {
-    return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
+  resetDefaultsButton(): Element {
+    return resetDefaultsButton(this.settingsContext, (_e, cx) => this.resetLaunchDefaults(cx));
   },
 
-  settingsStatus(t: ThemeTokens): Element[] {
+  settingsStatus(): Element[] {
     return [
       ...(!this.models && !this.error
         ? [
-            <div px={8} py={6} text_color={t.muted}>
+            <div px={8} py={6} text_color={$theme.muted}>
               Loading models…
             </div>,
           ]
         : []),
       ...(this.error
         ? [
-            <div px={8} py={6} text_color={t.blocked}>
+            <div px={8} py={6} text_color={$theme.blocked}>
               {this.error}
             </div>,
           ]
         : []),
       ...(this.settingsSaveError
         ? [
-            <div px={8} text_color={t.blocked}>
+            <div px={8} text_color={$theme.blocked}>
               {"Could not save: " + this.settingsSaveError}
             </div>,
           ]
@@ -129,31 +127,27 @@ export const agentConfigShellParts = {
     ];
   },
 
-  sectionElements(t: ThemeTokens): Element[] {
+  sectionElements(): Element[] {
     return sectionsOf(this.spec).flatMap((section, at) => [
-      ...(at ? [this.separator(t)] : []),
-      this.sectionHeading(section.title, t, at === 0),
+      ...(at ? [this.separator()] : []),
+      this.sectionHeading(section.title, at === 0),
       ...(section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced
         ? []
-        : [this.sectionBody(section, t)]),
+        : [this.sectionBody(section)]),
     ]);
   },
 
-  renderSettings(
-    t: ThemeTokens,
-    cx: Context,
-    { argv, format, copy, enabled = false }: PreviewCommand,
-  ): Element {
+  renderSettings(cx: Context, { argv, format, copy, enabled = false }: PreviewCommand): Element {
     if (this.settingsLoaded && this.models) this.refreshLaunchCommandPreview(argv, cx);
     const preview = this.previewResult;
     const command = preview?.argv ? format(preview.argv as string[]) : null;
     return (
       <v_flex id={AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID} w_full min_w={0} gap={6}>
-        {this.header(t)}
-        {this.settingsStatus(t)}
-        {this.settingsLoaded && this.sectionElements(t)}
-        {this.separator(t)}
-        {launchCommandPreview(t, {
+        {this.header()}
+        {this.settingsStatus()}
+        {this.settingsLoaded && this.sectionElements()}
+        {this.separator()}
+        {launchCommandPreview({
           command,
           argv,
           copy,
@@ -164,20 +158,25 @@ export const agentConfigShellParts = {
           isSettingsSurface: Boolean(this.settingsContext),
           isPreviewCurrent: () => this.previewKey === this.previewSignature(argv),
         })}
-        {this.settingsLaunchActions(t, { command, argv, enabled })}
+        {this.settingsLaunchActions({ command, argv, enabled })}
       </v_flex>
     );
   },
 
-  settingsLaunchActions(
-    t: ThemeTokens,
-    { command, argv, enabled }: { command: string | null; argv: string[]; enabled: boolean },
-  ): Element {
+  settingsLaunchActions({
+    command,
+    argv,
+    enabled,
+  }: {
+    command: string | null;
+    argv: string[];
+    enabled: boolean;
+  }): Element {
     const active = (spaces() ?? []).find((space) => space.active);
     const canLaunch = Boolean(command && enabled && active && !active.machine && !this.launching);
     return (
       <h_flex items_center gap={8}>
-        <div flex_1 text_size={11} text_color={t.muted}>
+        <div flex_1 text_size={11} text_color={$theme.muted}>
           Selections save automatically. Text editors have their own Save control.
         </div>
         <div
@@ -194,8 +193,8 @@ export const agentConfigShellParts = {
           justify_center
           role="button"
           accessibility_label="Launch terminal"
-          bg={canLaunch ? t.accent : t.raised}
-          text_color={canLaunch ? t.accent_foreground : t.muted}
+          bg={canLaunch ? $theme.accent : $theme.raised}
+          text_color={canLaunch ? $theme.accent_foreground : $theme.muted}
           tooltip={
             active?.machine
               ? "Choose a local workspace to launch this agent"
@@ -224,7 +223,7 @@ export const agentConfigShellParts = {
       : AGENT_LAUNCH_OPTIONS__ROOT_ID;
   },
 
-  launchActionBar(t: ThemeTokens): Element {
+  launchActionBar(): Element {
     return (
       <h_flex
         id={
@@ -242,8 +241,8 @@ export const agentConfigShellParts = {
         cursor_pointer
         role="button"
         accessibility_label="Launch terminal"
-        bg={t.accent}
-        text_color={t.background}
+        bg={$theme.accent}
+        text_color={$theme.background}
         on_click={(_e, cx) => this.launch(cx)}
       >
         <svg path={PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG} size={16} flex_none />
@@ -256,7 +255,6 @@ export const agentConfigShellParts = {
   },
 
   render(): Element {
-    const t = themeTokens();
     return (
       <v_flex
         id={this.rootId()}
@@ -266,22 +264,22 @@ export const agentConfigShellParts = {
         w_full
         p={6}
         gap={2}
-        bg={t.popover}
+        bg={$theme.popover}
         text_size={12}
       >
-        {(this.models || this.showSettingsShortcut()) && this.header(t)}
+        {(this.models || this.showSettingsShortcut()) && this.header()}
         {!this.models && !this.error && (
-          <div px={14} py={6} text_color={t.muted}>
+          <div px={14} py={6} text_color={$theme.muted}>
             Loading models…
           </div>
         )}
         {Boolean(this.error) && (
-          <div px={14} py={6} text_color={t.blocked}>
+          <div px={14} py={6} text_color={$theme.blocked}>
             {this.error}
           </div>
         )}
-        {this.models && this.sectionElements(t)}
-        {this.launchActionBar(t)}
+        {this.models && this.sectionElements()}
+        {this.launchActionBar()}
       </v_flex>
     );
   },

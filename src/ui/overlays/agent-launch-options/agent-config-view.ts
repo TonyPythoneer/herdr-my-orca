@@ -57,7 +57,6 @@ import {
 } from "@/stores/agents/agent-manager-state";
 import { run } from "@/apis/native/herdr/core-routing";
 import { type ModelInfo } from "@/apis/agents/codex-provider";
-import type { ThemeTokens } from "@/ui/overlays/agent-launch-options/theme-tokens";
 import type { EditorState } from "@/ui/overlays/agent-launch-options/option-editor";
 import type { modelList } from "@/ui/overlays/agent-launch-options/model-list";
 import {
@@ -697,7 +696,7 @@ export class AgentConfigCore {
     return filterModelsByGroup(this.models ?? [], this.modelGroup);
   }
 
-  modelListOptions(t: ThemeTokens): Parameters<typeof modelList>[0] {
+  modelListOptions(): Parameters<typeof modelList>[0] {
     return {
       models: this.shownModels(),
       selectedModel: this.model,
@@ -707,8 +706,7 @@ export class AgentConfigCore {
       hotTip: this.hotTip,
       refreshing: this.refreshing,
       isSettingsSurface: this.settingsContext !== undefined,
-      theme: t,
-      groupFilter: this.groupFilterView(t),
+      groupFilter: this.groupFilterView(),
       scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
       onHoverTip: (optionId, hovered, cx) => {
         if (hovered) this.hotTip = optionId;

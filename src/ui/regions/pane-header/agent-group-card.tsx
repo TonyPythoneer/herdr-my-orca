@@ -59,7 +59,6 @@ export type AgentGroupPalette = {
 export type AgentGroupChipInput = {
   pane: string;
   agentGroup: AgentGroupMembership;
-  t: AgentGroupTheme;
   palette: AgentGroupPalette;
   onOpen: () => void;
   chipHeightPx?: number;
@@ -68,7 +67,6 @@ export type AgentGroupChipInput = {
 
 export type AgentGroupCardInput = {
   agentGroup: AgentGroupMembership;
-  t: AgentGroupTheme;
   palette: AgentGroupPalette;
   onSelectMember: (address: string) => void;
 };
@@ -89,7 +87,7 @@ export const titleOf = (m: TerminalInfo): string =>
 export function agentGroupChip({
   pane,
   agentGroup,
-  t,
+
   palette,
   onOpen,
   chipHeightPx = PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX,
@@ -128,8 +126,8 @@ export function agentGroupChip({
       )}
       {groups.map((g) => (
         <h_flex gap={PANE_HEADER__AGENT_GROUP_STACK_GAP_PX} items_center flex_none>
-          {statusIcon(g.status, iconSizePx, t)}
-          {agentStack(g.members, t)}
+          {statusIcon(g.status, iconSizePx)}
+          {agentStack(g.members)}
         </h_flex>
       ))}
     </h_flex>
@@ -138,7 +136,6 @@ export function agentGroupChip({
 
 export function agentStack(
   members: TerminalInfo[],
-  t: AgentGroupTheme,
   { slotSizePx = PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX }: { slotSizePx?: number } = {},
 ): NativeElement {
   const shown = members.slice(0, PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT);
@@ -151,17 +148,17 @@ export function agentStack(
           flex
           items_center
           justify_center
-          bg={t.surface}
+          bg={$theme.surface}
           ml={i > 0 ? -PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX : undefined}
         >
-          {agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX, t)}
+          {agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX)}
         </div>
       ))}
       {members.length > shown.length && (
         <div
           ml={PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX}
           text_size={PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX}
-          text_color={t.muted}
+          text_color={$theme.muted}
         >
           {`+${members.length - shown.length}`}
         </div>
@@ -170,12 +167,9 @@ export function agentStack(
   );
 }
 
-function agentGroupCardHeading(
-  t: AgentGroupTheme,
-  {
-    headerHeightPx = PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
-  }: { headerHeightPx?: number } = {},
-): NativeElement {
+function agentGroupCardHeading({
+  headerHeightPx = PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
+}: { headerHeightPx?: number } = {}): NativeElement {
   return (
     <h_flex
       h={headerHeightPx}
@@ -183,7 +177,7 @@ function agentGroupCardHeading(
       px={PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX}
       items_center
       border_b={PANE_HEADER__BORDER_WIDTH_PX}
-      border_color={t.border}
+      border_color={$theme.border}
       text_size={PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX}
       font_medium
     >
@@ -194,7 +188,7 @@ function agentGroupCardHeading(
 
 export function agentGroupCard({
   agentGroup,
-  t,
+
   palette,
   onSelectMember,
 }: AgentGroupCardInput): NativeElement {
@@ -205,8 +199,13 @@ export function agentGroupCard({
   const sections = allSections.filter(([, rows]) => rows.length > 0);
 
   return (
-    <v_flex id={PANE_AGENT_GROUP__POPUP_ID} w_full bg={t.surface} text_color={t.foreground}>
-      {agentGroupCardHeading(t)}
+    <v_flex
+      id={PANE_AGENT_GROUP__POPUP_ID}
+      w_full
+      bg={$theme.surface}
+      text_color={$theme.foreground}
+    >
+      {agentGroupCardHeading()}
       {sections.map(([title, rows]) => (
         <v_flex
           pt={PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX}
@@ -221,19 +220,19 @@ export function agentGroupCard({
             <div
               text_size={PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX}
               font_semibold
-              text_color={t.muted}
+              text_color={$theme.muted}
             >
               {title.toUpperCase()}
             </div>
             <div
               text_size={PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX}
               font_semibold
-              text_color={t.muted}
+              text_color={$theme.muted}
             >
               {String(rows.length)}
             </div>
           </h_flex>
-          {rows.map((m) => agentGroupRow(m, t, palette, onSelectMember))}
+          {rows.map((m) => agentGroupRow(m, palette, onSelectMember))}
         </v_flex>
       ))}
     </v_flex>
@@ -242,7 +241,6 @@ export function agentGroupCard({
 
 function agentGroupRow(
   m: TerminalInfo,
-  t: AgentGroupTheme,
   palette: AgentGroupPalette,
   onSelectMember: (address: string) => void,
   { rowHeightPx = PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
@@ -265,8 +263,8 @@ function agentGroupRow(
         onSelectMember(m.address);
       }}
     >
-      {statusIcon(m.status, PANE_HEADER__ICON_SIZE_PX, t)}
-      {agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX, t)}
+      {statusIcon(m.status, PANE_HEADER__ICON_SIZE_PX)}
+      {agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX)}
       <div min_w={0} flex_1 truncate text_size={PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX}>
         {titleOf(m)}
       </div>

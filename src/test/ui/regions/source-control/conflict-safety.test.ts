@@ -16,6 +16,7 @@ const host = vi.hoisted((): { exec: Exec; spaces: () => Space[] } => ({
 vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args: string[], options?: unknown) => host.exec(command, args, options),
   spaces: () => host.spaces(),
+  theme: () => ({}),
 }));
 
 function asContext(value: unknown): Context {

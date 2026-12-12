@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context, Element } from "@/test/stubs/gpui-kit";
 import {
@@ -30,9 +30,11 @@ const T = {
 
 beforeEach(() => {
   setAgentConfigRuntime({ key: "toggles", argv: [] });
+  vi.stubGlobal("__herdrTheme", () => T);
 });
 afterEach(() => {
   clearAgentConfigRuntime();
+  vi.unstubAllGlobals();
 });
 
 const clicks = () => agentConfigRuntime()!.handlers.filter(([name]) => name === "on_click");
@@ -41,7 +43,7 @@ const press = (cx: Context) => clicks()[0][1]({}, cx);
 test("an enabled fast button reflects its state and toggles through the callback", () => {
   let toggled = 0;
   const button = nodeOf(
-    fastModeButton({ id: "fast", on: true, enabled: true, t: T, onToggle: () => (toggled += 1) }),
+    fastModeButton({ id: "fast", on: true, enabled: true, onToggle: () => (toggled += 1) }),
   );
   assert.deepEqual(callsNamed(button, "accessibility_label"), [["Fast: on"]]);
   assert.deepEqual(callsNamed(button, "border_color"), [["#a"]]);
@@ -57,7 +59,7 @@ test("a disabled fast button dims itself and registers no click", () => {
       id: "fast",
       on: false,
       enabled: false,
-      t: T,
+
       onToggle: () => assert.fail("toggled"),
     }),
   );
@@ -73,7 +75,7 @@ test("a boolean option shows its label and ON or OFF and toggles when enabled", 
       id: "think",
       on: true,
       enabled: true,
-      t: T,
+
       onToggle: () => (toggled += 1),
     }),
   );
@@ -83,12 +85,13 @@ test("a boolean option shows its label and ON or OFF and toggles when enabled", 
   assert.equal(toggled, 1);
   clearAgentConfigRuntime();
   setAgentConfigRuntime({ key: "toggles", argv: [] });
+  vi.stubGlobal("__herdrTheme", () => T);
   const off = nodeOf(
     booleanOptionToggle("Think", {
       id: "think",
       on: false,
       enabled: false,
-      t: T,
+
       onToggle: () => {},
     }),
   );
@@ -103,7 +106,7 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
       id: "agent-launch-options--fast-mode-toggle",
       on: false,
       enabled: true,
-      t: T,
+
       onToggle: () => actions.push("fast"),
     }),
   );
@@ -112,7 +115,7 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
       id: "agent-launch-options--option-boolean-toggle-think",
       on: false,
       enabled: true,
-      t: T,
+
       onToggle: () => actions.push("think"),
     }),
   );

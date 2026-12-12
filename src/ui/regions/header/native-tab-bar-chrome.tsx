@@ -24,13 +24,11 @@ import {
 } from "@/config/ui-settings/header/tab-bar";
 import type { Context, NativeElement } from "gpui-kit";
 import { run } from "@/apis/native/herdr/core-routing";
-import type { HeaderTheme } from "@/ui/regions/header/types";
 import type { WindowState } from "@/models/layout";
 import { headerControlsStyles } from "@/ui/regions/header/header-controls.styles";
 
 export function newSplitOverlay(
   half: { left: number; top: number; width: number; height: number },
-  t: HeaderTheme,
   { labelOffsetPx = TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX }: { labelOffsetPx?: number } = {},
 ): NativeElement {
   return (
@@ -47,7 +45,7 @@ export function newSplitOverlay(
         absolute
         bottom={labelOffsetPx}
         left={labelOffsetPx}
-        text_color={t.solid_foreground}
+        text_color={$theme.solid_foreground}
         style={headerControlsStyles.slots.splitLabel}
       >
         New split
@@ -59,7 +57,6 @@ export function newSplitOverlay(
 type BackButtonSizes = { buttonHeightPx?: number; buttonWidthPx?: number; iconSizePx?: number };
 
 export function settingsBackButton(
-  t: HeaderTheme,
   onBack: (cx: Context) => void,
   {
     buttonHeightPx = TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
@@ -92,7 +89,6 @@ type WindowControlSizes = { controlWidthPx?: number; controlIconSizePx?: number 
 
 export function settingsWindowControls(
   w: WindowState,
-  t: HeaderTheme,
   {
     controlWidthPx = TAB_BAR__WINDOW_CONTROL_WIDTH_PX,
     controlIconSizePx = TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX,
@@ -112,8 +108,8 @@ export function settingsWindowControls(
       flex
       items_center
       justify_center
-      text_color={t.muted}
-      hover={(s) => s.bg(t.hover)}
+      text_color={$theme.muted}
+      hover={(s) => s.bg($theme.hover)}
       role="button"
       accessibility_label={label}
       tooltip={label}

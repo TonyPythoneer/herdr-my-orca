@@ -80,7 +80,6 @@ test("an agent catalog scroll wheel only stops propagation", () => {
   };
   manager.catalog(
     Array.from({ length: 6 }, (_, index) => ({ key: `agent-${index}` }) as never),
-    new Proxy({}, { get: () => "#c" }) as never,
     "installed",
   );
 

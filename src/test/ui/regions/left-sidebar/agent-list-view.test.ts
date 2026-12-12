@@ -126,7 +126,7 @@ beforeEach(() => {
 });
 
 it("the rail lists Global, then installed agents, then missing agents in each group", () => {
-  const view = agentListView(owner(), [...agents], unofficial, [], t);
+  const view = agentListView(owner(), [...agents], unofficial, []);
   const order = ids(view);
   const at = (id: string) => order.indexOf(id);
   assert.ok(at("agent-settings--select-global") < at("agent-settings--select-agent-claude"));
@@ -144,16 +144,16 @@ it("a group caps at five and a half rows and scrolls only when it overflows", ()
     installed: true,
     enabled: true,
   }));
-  const overflowing = agentListView(owner(), many, [], [], t);
+  const overflowing = agentListView(owner(), many, [], []);
   assert.ok(hasCall(overflowing, "overflow_y_scroll"));
   assert.ok(hasCall(overflowing, "h", 330));
-  const fitting = agentListView(owner(), many.slice(0, 2), [], [], t);
+  const fitting = agentListView(owner(), many.slice(0, 2), [], []);
   assert.ok(!hasCall(fitting, "overflow_y_scroll"));
   assert.ok(hasCall(fitting, "h", 120));
 });
 
 it("a closed group folds its list and labels its folder to expand", () => {
-  const view = agentListView(owner({ officialAgentListOpen: false }), agents, [], [], t);
+  const view = agentListView(owner({ officialAgentListOpen: false }), agents, [], []);
   assert.equal(labelOf(view, "agent-settings--group-trigger-official"), "Expand Official");
   assert.equal(labelOf(view, "agent-settings--group-trigger-unofficial"), "Collapse Unofficial");
   assert.ok(hasCall(view, "h", 0));
@@ -161,7 +161,7 @@ it("a closed group folds its list and labels its folder to expand", () => {
 
 it("clicking a folder flips its open state and asks for a redraw", () => {
   const state = owner();
-  agentListView(state, agents, unofficial, [], t);
+  agentListView(state, agents, unofficial, []);
   fire("agent-settings--group-trigger-official", "on_click", undefined, cx());
   assert.equal(state.officialAgentListOpen, false);
   fire("agent-settings--group-trigger-unofficial", "on_click", undefined, cx());
@@ -179,7 +179,7 @@ it("a provider group lists each provider with its health, icon and an add button
     { id: "p4", health: "surprising" },
     { id: "p5", health: null },
   ];
-  const view = agentListView(owner({ litellmEnabled: true }), [], [], providers, t);
+  const view = agentListView(owner({ litellmEnabled: true }), [], [], providers);
   assert.equal(labelOf(view, "agent-settings--select-provider-p1"), "Acme · Healthy");
   assert.equal(labelOf(view, "agent-settings--select-provider-p2"), "Model provider · Checking");
   assert.equal(labelOf(view, "agent-settings--select-provider-p3"), "Model provider · Unhealthy");
@@ -202,15 +202,15 @@ it("a provider group lists each provider with its health, icon and an add button
 });
 
 it("agent tiles and the Global gear select their agent through their handlers", () => {
-  agentListItem(owner(), { key: "global" }, t);
+  agentListItem(owner(), { key: "global" });
   fire(undefined, "on_click", undefined, cx());
-  agentListItem(owner(), agents[1], t);
+  agentListItem(owner(), agents[1]);
   fire("agent-settings--select-agent-claude", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["global", "claude"]);
 });
 
 it("provider rows select themselves and the add button through their handlers", () => {
-  agentListView(owner(), [], [], [{ id: "p1", name: "Acme" }], t);
+  agentListView(owner(), [], [], [{ id: "p1", name: "Acme" }]);
   fire("agent-settings--select-provider-p1", "on_click", undefined, cx());
   fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["provider:p1", "provider-action:add"]);
@@ -218,7 +218,7 @@ it("provider rows select themselves and the add button through their handlers", 
 
 it("hover tracks one row at a time and ignores a leave from a row that is not hovered", () => {
   const state = owner();
-  agentListView(state, agents, [], [{ id: "p1" }], t);
+  agentListView(state, agents, [], [{ id: "p1" }]);
   fire("agent-settings--agent-row-claude", "on_hover", true, cx());
   assert.equal(state.hoveredAgentId, "claude");
   assert.equal(log.notified, 1);
@@ -236,7 +236,7 @@ it("hover tracks one row at a time and ignores a leave from a row that is not ho
 
 it("the switch reports its own hover, toggles the agent and stops the click", () => {
   const state = owner();
-  agentListItem(state, agents[1], t);
+  agentListItem(state, agents[1]);
   fire("agent-settings--agent-enable-switch-claude", "on_hover", true, cx());
   assert.equal(state.agentListControlHover, "claude");
   fire("agent-settings--agent-enable-switch-claude", "on_hover", true, cx());
@@ -249,7 +249,7 @@ it("the switch reports its own hover, toggles the agent and stops the click", ()
 });
 
 it("the logo and the switch of one agent each run only their own action", () => {
-  agentListItem(owner(), agents[1], t);
+  agentListItem(owner(), agents[1]);
   fire("agent-settings--select-agent-claude", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["claude"]);
   assert.deepEqual(log.toggled, []);
@@ -260,7 +260,7 @@ it("the logo and the switch of one agent each run only their own action", () => 
 });
 
 it("an install control without a homepage selects its agent and stops the click", () => {
-  agentListItem(owner(), { key: "freebuff", name: "FreeBuff CLI", installed: false }, t);
+  agentListItem(owner(), { key: "freebuff", name: "FreeBuff CLI", installed: false });
   fire("agent-settings--sidebar-install-agent-freebuff", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["freebuff"]);
   assert.equal(log.stopped, 1);
@@ -268,7 +268,7 @@ it("an install control without a homepage selects its agent and stops the click"
 
 it("an install control with a homepage links to it and reports its hover", () => {
   const state = owner();
-  const view = agentListItem(state, agents[0], t);
+  const view = agentListItem(state, agents[0]);
   assert.ok(
     nodesIn(view).some(
       (n) => n.n === "Link" && n.a[0] === "agent-settings--sidebar-install-agent-codex",
@@ -280,44 +280,36 @@ it("an install control with a homepage links to it and reports its hover", () =>
 });
 
 it("a row without an installed flag draws no control", () => {
-  const view = agentListItem(owner(), { key: "unknown", name: "Unknown" }, t);
+  const view = agentListItem(owner(), { key: "unknown", name: "Unknown" });
   assert.ok(!hasCall(view, "role", "switch"));
   assert.ok(!ids(view).some((id) => id.startsWith("agent-settings--sidebar-install-agent-")));
 });
 
 it("an installed row with a tint draws its icon as an svg and an uninstalled one dims", () => {
-  const tinted = agentListItem(
-    owner(),
-    {
-      key: "tinted",
-      name: "Tinted",
-      installed: true,
-      icon: `mods/${APP_PREFIX}/assets/t.svg`,
-      tint: true,
-    },
-    t,
-  );
+  const tinted = agentListItem(owner(), {
+    key: "tinted",
+    name: "Tinted",
+    installed: true,
+    icon: `mods/${APP_PREFIX}/assets/t.svg`,
+    tint: true,
+  });
   assert.ok(
     nodesIn(tinted).some((n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}/assets/t.svg`),
   );
-  const dim = agentListItem(owner(), { key: "dim", name: "Dim", installed: false }, t);
+  const dim = agentListItem(owner(), { key: "dim", name: "Dim", installed: false });
   assert.ok(hasCall(dim, "opacity", 0.45));
-  const plain = agentListItem(owner(), { key: "plain", name: "plain", installed: true }, t);
+  const plain = agentListItem(owner(), { key: "plain", name: "plain", installed: true });
   assert.ok(hasCall(plain, "child", "P"));
 });
 
 it("the Global row never shows the LiteLLM badge; non-global rows show it when enabled", () => {
-  const off = agentListItem(owner(), { key: "global" }, t);
+  const off = agentListItem(owner(), { key: "global" });
   assert.ok(!hasCall(off, "tooltip", "LiteLLM enabled"));
-  const on = agentListItem(owner({ litellmEnabled: true }), { key: "global" }, t);
+  const on = agentListItem(owner({ litellmEnabled: true }), { key: "global" });
   assert.ok(!hasCall(on, "tooltip", "LiteLLM enabled"));
-  const agentOff = agentListItem(owner(), { key: "codex", name: "Codex" }, t);
+  const agentOff = agentListItem(owner(), { key: "codex", name: "Codex" });
   assert.ok(!hasCall(agentOff, "tooltip", "LiteLLM enabled"));
-  const agentOn = agentListItem(
-    owner({ litellmEnabled: true }),
-    { key: "codex", name: "Codex" },
-    t,
-  );
+  const agentOn = agentListItem(owner({ litellmEnabled: true }), { key: "codex", name: "Codex" });
   assert.ok(
     nodesIn(agentOn).some((n) =>
       n.c.some(([name, args]) => name === "tooltip" && args[0] === "LiteLLM enabled"),
@@ -326,7 +318,7 @@ it("the Global row never shows the LiteLLM badge; non-global rows show it when e
 });
 
 it("the agent availability switch hit target matches the rendered track", () => {
-  const view = agentListView(owner(), agents, [], [], t);
+  const view = agentListView(owner(), agents, [], []);
   const root = nodesIn(view).find(
     (node) => idOf(node) === "agent-settings--agent-enable-switch-claude",
   );
@@ -360,14 +352,13 @@ it("agent, provider and global selection IDs stay independent across list change
       assert.equal(renderedIds.filter((candidate) => candidate === id).length, 1, id);
     }
   };
-  assertSelections(agentListView(owner(), agents, unofficial, providerRows, t));
+  assertSelections(agentListView(owner(), agents, unofficial, providerRows));
   resetHost();
   const changed = agentListView(
     owner(),
     [{ ...agents[1], name: "Renamed Claude" }],
     [],
     [{ id: "inserted", name: "Inserted" }, ...providerRows.toReversed()],
-    t,
   );
   assertSelections(changed);
   assert.ok(!ids(changed).includes("agent-settings--select-agent-codex"));
@@ -391,7 +382,6 @@ it("the sidebar disambiguates row, indicator and action identities for overlappi
     [agent, { key: "global", name: "Duplicate Global" }],
     [agent, { key: "same", name: "Same agent", installed: true }],
     [{ id: "same" }, { id: "same" }, { id: "global" }],
-    t,
   );
   const rendered = ids(view);
   assert.equal(new Set(rendered).size, rendered.length);
@@ -421,7 +411,7 @@ it("moving over the provider group updates only its own drag and releasing ends 
     { id: "p2", health: "healthy" },
   ];
   const matching = owner({ agentListDrag: drag("providers") } as Partial<AgentListOwner>);
-  agentListView(matching, [], [], providers, t);
+  agentListView(matching, [], [], providers);
   fire(
     "agent-settings--group-panel-model-providers",
     "on_mouse_move",
@@ -434,7 +424,7 @@ it("moving over the provider group updates only its own drag and releasing ends 
   assert.equal(log.notified, 1);
 
   const other = owner({ agentListDrag: drag("unofficial") } as Partial<AgentListOwner>);
-  agentListView(other, [], [], providers, t);
+  agentListView(other, [], [], providers);
   fire(
     "agent-settings--group-panel-model-providers",
     "on_mouse_move",
@@ -445,7 +435,7 @@ it("moving over the provider group updates only its own drag and releasing ends 
   );
   assert.equal((other.agentListDrag as { pointerY: number }).pointerY, 4);
 
-  agentListView(matching, [], [], providers, t);
+  agentListView(matching, [], [], providers);
   fire("agent-settings--group-panel-model-providers", "on_mouse_up", {}, cx());
   assert.equal(matching.agentListDrag, null);
   assert.equal(log.notified, 2);

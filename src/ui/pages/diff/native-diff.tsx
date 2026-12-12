@@ -1,12 +1,6 @@
 import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 import { MOD__DIFF_ID } from "@/config/definitions/mod-ids";
-import {
-  type AsyncContext,
-  type Color,
-  type Context,
-  type NativeElement,
-  type Task,
-} from "gpui-kit";
+import { type AsyncContext, type Context, type NativeElement, type Task } from "gpui-kit";
 import { exec, focused, panes, props, settings } from "herdr";
 import { diffTargetState } from "@/stores/workspace/diff-target-state";
 import { nextCommand, run } from "@/apis/native/herdr/core-routing";
@@ -19,9 +13,8 @@ import {
   DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
 } from "@/config/ui-settings/diff-viewer";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/config/system-settings/diff-viewer";
-import { diffBody, type DiffBodyTheme } from "@/ui/pages/diff/diff-body";
+import { diffBody } from "@/ui/pages/diff/diff-body";
 import { OButton } from "@/ui/components/button";
-import { readTheme, type ThemeColors } from "@/ui/runtime/theme-color";
 import { loadDiff, SECTION, UNTRACKED_STATUS, type DiffTarget } from "@/apis/system/git/diff-data";
 
 const MOD = MOD__DIFF_ID;
@@ -38,29 +31,6 @@ export function diffWidth(rows: DiffRow[]): number {
 const DEFAULT_FONT = "JetBrains Mono";
 const CLOSE_LABEL = "Close diff";
 const STAGED_LABEL = "Staged";
-
-export type DiffTheme = DiffBodyTheme & {
-  background: Color;
-  foreground: Color;
-  border: Color;
-  muted: Color;
-  hover: Color;
-};
-
-function diffTheme(source: ThemeColors): DiffTheme {
-  return {
-    background: source.background,
-    foreground: source.foreground,
-    raised: source.raised,
-    selected: source.selected,
-    border: source.border,
-    muted: source.muted,
-    dim: source.dim,
-    hover: source.hover,
-    ansi1: source.ansi1,
-    ansi2: source.ansi2,
-  };
-}
 
 function monoFont(): string {
   const configured: { font_family?: string } | undefined = settings();
@@ -81,7 +51,6 @@ function title(target: DiffTarget): string {
 }
 
 function diffCloseButton(
-  t: DiffTheme,
   onClose: () => void,
   { sizePx = DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX }: { sizePx?: number } = {},
 ): NativeElement {
@@ -93,7 +62,7 @@ function diffCloseButton(
       icon="×"
       boxSizePx={sizePx}
       tooltip={CLOSE_LABEL}
-      boxHoverColor={t.muted}
+      boxHoverColor={$theme.muted}
       onClick={onClose}
     />
   );
@@ -102,7 +71,6 @@ function diffCloseButton(
 type DiffHeaderSizes = { heightPx?: number; nameMaxWidthPx?: number };
 
 function diffHeader(
-  t: DiffTheme,
   target: DiffTarget,
   rows: DiffRow[],
   closeButton: NativeElement,
@@ -120,23 +88,23 @@ function diffHeader(
       gap={8}
       items_center
       border_b={1}
-      border_color={t.border}
+      border_color={$theme.border}
     >
       <h_flex flex_1 min_w={0} items_center>
         <div flex_none max_w={nameMaxWidthPx} truncate font_semibold>
           {name}
         </div>
-        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={t.muted}>
+        <div ml={6} flex_1 min_w={0} truncate text_size={11} text_color={$theme.muted}>
           {parts.join("/")}
         </div>
       </h_flex>
       {add > 0 ? (
-        <div text_size={11} text_color={t.ansi2}>
+        <div text_size={11} text_color={$theme.ansi2}>
           {`+${add}`}
         </div>
       ) : null}
       {del > 0 ? (
-        <div text_size={11} text_color={t.ansi1}>
+        <div text_size={11} text_color={$theme.ansi1}>
           {`−${del}`}
         </div>
       ) : null}
@@ -145,9 +113,9 @@ function diffHeader(
         py={1}
         rounded={4}
         border_1
-        border_color={t.border}
+        border_color={$theme.border}
         text_size={10}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         {label(target)}
       </div>
@@ -212,20 +180,20 @@ export default class Diff {
     if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
   }
 
-  empty(t: DiffTheme): NativeElement {
+  empty(): NativeElement {
     return (
-      <div size_full p={16} text_size={12} text_color={t.muted}>
+      <div size_full p={16} text_size={12} text_color={$theme.muted}>
         Pick a file in Changes
       </div>
     );
   }
 
-  closeButton(t: DiffTheme): NativeElement {
-    return diffCloseButton(t, () => this.dismiss());
+  closeButton(): NativeElement {
+    return diffCloseButton(() => this.dismiss());
   }
 
-  header(t: DiffTheme, target: DiffTarget): NativeElement {
-    return diffHeader(t, target, this.rows, this.closeButton(t));
+  header(target: DiffTarget): NativeElement {
+    return diffHeader(target, this.rows, this.closeButton());
   }
 
   close(): void {
@@ -235,21 +203,20 @@ export default class Diff {
   }
 
   render(_cx: Context): NativeElement {
-    const t = diffTheme(readTheme()),
-      target = this.target;
-    if (!target) return this.empty(t);
+    const target = this.target;
+    if (!target) return this.empty();
     return (
       <v_flex
         id={MOD}
         size_full
         min_h={0}
         overflow_hidden
-        bg={t.background}
-        text_color={t.foreground}
+        bg={$theme.background}
+        text_color={$theme.foreground}
         text_size={13}
       >
-        {this.header(t, target)}
-        {diffBody(t, monoFont(), this.rows, this.width)}
+        {this.header(target)}
+        {diffBody(monoFont(), this.rows, this.width)}
       </v_flex>
     );
   }

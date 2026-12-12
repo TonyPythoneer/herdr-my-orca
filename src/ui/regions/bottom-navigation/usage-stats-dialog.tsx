@@ -63,22 +63,15 @@ import {
   type UsageAgent,
 } from "@/ui/regions/bottom-navigation/usage-stats-refresh";
 import { sharedEnabledAgents } from "@/stores/agent/switches";
-import { readTheme as readHostTheme, fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import { OButton } from "@/ui/components/button";
 import { logoIcon } from "@/ui/components/logo-icon";
-import { usageChart, type ChartTheme } from "@/ui/regions/bottom-navigation/usage-stats-chart";
+import { usageChart } from "@/ui/regions/bottom-navigation/usage-stats-chart";
 
 const ALL_PROVIDERS = "all";
 type Breakdown = "model" | "day";
 type Menu = "range" | "provider";
 type DropdownIds = readonly [string, string];
-type StatsTheme = ChartTheme & {
-  background: Color;
-  surface: Color;
-  raised: Color;
-  hover: Color;
-  selected: Color;
-};
 
 function usageStatsOptionId(menu: Menu, value: string): string {
   if (menu === "range") return `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}${value}`;
@@ -88,7 +81,6 @@ function usageStatsOptionId(menu: Menu, value: string): string {
 const overlayId = (): string => String((props() as { overlay?: string } | null)?.overlay ?? "");
 
 function statsHeader(
-  t: StatsTheme,
   providerDropdown: NativeElement,
   rangeDropdown: NativeElement,
   refreshButton: NativeElement,
@@ -103,8 +95,8 @@ function statsHeader(
       gap={12}
       text_size={USAGE_STATS__TITLE_PX}
     >
-      <div text_color={t.muted}>Usage</div>
-      <div text_color={t.dim}>/</div>
+      <div text_color={$theme.muted}>Usage</div>
+      <div text_color={$theme.dim}>/</div>
       {providerDropdown}
       <div flex_1 />
       {rangeDropdown}
@@ -118,7 +110,6 @@ function refreshIcon({ sizePx = USAGE_STATS__ICON_PX }: { sizePx?: number } = {}
 }
 
 function dropdownMenu(
-  t: StatsTheme,
   rows: NativeElement[],
   { widthPx = USAGE_STATS__MENU_WIDTH_PX }: { widthPx?: number } = {},
 ): NativeElement {
@@ -129,8 +120,8 @@ function dropdownMenu(
       gap={1}
       rounded={USAGE_STATS__RADIUS_PX + 4}
       border_1
-      border_color={t.border}
-      bg={t.popover}
+      border_color={$theme.border}
+      bg={$theme.popover}
       text_size={USAGE_STATS__TEXT_PX + 1}
     >
       {rows}
@@ -208,18 +199,17 @@ export class StatsDialog {
   }
 
   render(): NativeElement {
-    const t = readTheme();
     const summary = this.summary();
     const hasAgents = this.enabled().length > 0;
     return (
       <v_flex
         id={USAGE_STATS__DIALOG_ID}
         size_full
-        bg={t.background}
-        text_color={t.foreground}
+        bg={$theme.background}
+        text_color={$theme.foreground}
         text_size={USAGE_STATS__TEXT_PX}
       >
-        {this.header(t)}
+        {this.header()}
         <v_flex
           id={USAGE_STATS__SCROLL_ID}
           flex_1
@@ -230,11 +220,11 @@ export class StatsDialog {
           pb={USAGE_STATS__SECTION_GAP_PX}
           gap={USAGE_STATS__SECTION_GAP_PX}
         >
-          <div text_color={t.muted}>{this.subtitle()}</div>
-          {hasAgents && this.overview(summary, t)}
-          {hasAgents && totalsSection(summary, t)}
-          {hasAgents && typesSection(summary, t)}
-          {hasAgents && this.breakdownSection(summary, t)}
+          <div text_color={$theme.muted}>{this.subtitle()}</div>
+          {hasAgents && this.overview(summary)}
+          {hasAgents && totalsSection(summary)}
+          {hasAgents && typesSection(summary)}
+          {hasAgents && this.breakdownSection(summary)}
         </v_flex>
       </v_flex>
     );
@@ -252,11 +242,10 @@ export class StatsDialog {
     return `Tokens include ${list} sessions on this device.${this.scanning ? " Checking for new usage…" : ""}`;
   }
 
-  private header(t: StatsTheme): NativeElement {
+  private header(): NativeElement {
     const providerLabel =
       this.enabled().find((agent) => agent.key === this.provider)?.name ?? "All providers";
     return statsHeader(
-      t,
       this.dropdown(
         "provider",
         [USAGE_STATS__PROVIDER_MENU_ID, USAGE_STATS__PROVIDER_TRIGGER_ID],
@@ -265,7 +254,6 @@ export class StatsDialog {
           [ALL_PROVIDERS, "All providers"],
           ...this.enabled().map((a): [string, string] => [a.key, a.name]),
         ],
-        t,
       ),
       this.dropdown(
         "range",
@@ -275,13 +263,12 @@ export class StatsDialog {
           range,
           USAGE_STATS__RANGE_LABELS[range],
         ]),
-        t,
       ),
-      this.refreshButton(t),
+      this.refreshButton(),
     );
   }
 
-  private refreshButton(t: StatsTheme): NativeElement {
+  private refreshButton(): NativeElement {
     return (
       <OButton
         shape="icon"
@@ -315,7 +302,6 @@ export class StatsDialog {
     [popoverId, triggerId]: DropdownIds,
     label: string,
     options: readonly (readonly [string, string])[],
-    t: StatsTheme,
   ): NativeElement {
     const current = menu === "range" ? this.range : this.provider;
     const open = this.menu === menu;
@@ -328,9 +314,8 @@ export class StatsDialog {
           this.menu = next ? menu : null;
           cx.notify();
         }}
-        trigger={dropdownTrigger(triggerId, label, open, t)}
+        trigger={dropdownTrigger(triggerId, label, open)}
         content={dropdownMenu(
-          t,
           options.map(([value, text]) => (
             <div
               id={usageStatsOptionId(menu, value)}
@@ -339,8 +324,8 @@ export class StatsDialog {
               py={6}
               rounded={USAGE_STATS__RADIUS_PX}
               cursor_pointer
-              bg={value === current ? t.selected : undefined}
-              hover={(s) => s.bg(t.hover)}
+              bg={value === current ? $theme.selected : undefined}
+              hover={(s) => s.bg($theme.hover)}
               on_click={(_event, cx: Context) => this.choose(menu, value, cx)}
             >
               {text}
@@ -351,29 +336,25 @@ export class StatsDialog {
     );
   }
 
-  private overview(summary: UsageSummary, t: StatsTheme): NativeElement {
+  private overview(summary: UsageSummary): NativeElement {
     const agents = new Map(this.enabled().map((agent) => [agent.key, agent]));
     return (
       <h_flex items_start gap={USAGE_STATS__SECTION_GAP_PX * 2}>
-        {summaryColumn(summary, agents, t)}
+        {summaryColumn(summary, agents)}
         <v_flex flex_1 min_w={0} gap={16}>
           {sectionTitle(summary.hourly ? "Hourly processed tokens" : "Daily processed tokens")}
-          {this.chart(summary, agents, t)}
+          {this.chart(summary, agents)}
         </v_flex>
       </h_flex>
     );
   }
 
-  private chart(
-    summary: UsageSummary,
-    agents: ReadonlyMap<string, UsageAgent>,
-    t: StatsTheme,
-  ): NativeElement {
+  private chart(summary: UsageSummary, agents: ReadonlyMap<string, UsageAgent>): NativeElement {
     return usageChart({
       buckets: summary.buckets,
       series: summary.providers.map((provider) => ({
         agent: provider.agent,
-        color: providerColor(provider.agent, t),
+        color: providerColor(provider.agent),
         values: summary.buckets.map((bucket) => bucket.byAgent[provider.agent] ?? 0),
       })),
       hover: {
@@ -387,14 +368,13 @@ export class StatsDialog {
         summary.providers.map((provider) => ({
           agent: provider.agent,
           label: agents.get(provider.agent)?.name ?? provider.agent,
-          icon: agentIcon(agents.get(provider.agent), provider.agent, t),
+          icon: agentIcon(agents.get(provider.agent), provider.agent),
           value: bucket.byAgent[provider.agent] ?? 0,
         })),
-      t,
     });
   }
 
-  private breakdownSection(summary: UsageSummary, t: StatsTheme): NativeElement {
+  private breakdownSection(summary: UsageSummary): NativeElement {
     const tab = (id: string, value: Breakdown, label: string) => (
       <div
         id={id}
@@ -403,8 +383,8 @@ export class StatsDialog {
         py={5}
         rounded={USAGE_STATS__RADIUS_PX}
         cursor_pointer
-        text_color={this.breakdown === value ? t.foreground : t.muted}
-        bg={this.breakdown === value ? t.raised : undefined}
+        text_color={this.breakdown === value ? $theme.foreground : $theme.muted}
+        bg={this.breakdown === value ? $theme.raised : undefined}
         on_click={(_event, cx: Context) => {
           this.breakdown = value;
           cx.notify();
@@ -420,31 +400,30 @@ export class StatsDialog {
           <div text_size={USAGE_STATS__TITLE_PX} font_semibold>
             Breakdown
           </div>
-          <h_flex p={3} gap={2} rounded={USAGE_STATS__RADIUS_PX + 3} bg={t.surface}>
+          <h_flex p={3} gap={2} rounded={USAGE_STATS__RADIUS_PX + 3} bg={$theme.surface}>
             {tab(USAGE_STATS__BREAKDOWN_MODEL_TAB_ID, "model", "Model")}
             {tab(USAGE_STATS__BREAKDOWN_DAY_TAB_ID, "day", summary.hourly ? "Hour" : "Day")}
           </h_flex>
         </h_flex>
         {this.breakdown === "model"
-          ? modelTable(summary, agents, t)
-          : dayTable(summary, agents, summary.hourly ? "Hour" : "Day", t)}
+          ? modelTable(summary, agents)
+          : dayTable(summary, agents, summary.hourly ? "Hour" : "Day")}
       </v_flex>
     );
   }
 }
 
-const readTheme = (): StatsTheme => readHostTheme() as StatsTheme;
-
-function providerColor(agent: string, t: StatsTheme): Color {
+function providerColor(agent: string): Color {
   const value = USAGE_STATS__PROVIDER_COLORS[agent] ?? "muted";
-  return value.startsWith("#") ? (value as Color) : (t as Record<string, Color>)[value];
+  if (value.startsWith("#")) return value as Color;
+  if (value === "foreground") return $theme.foreground;
+  return $theme.muted;
 }
 
-function agentIcon(agent: UsageAgent | undefined, key: string, t: StatsTheme): NativeElement {
+function agentIcon(agent: UsageAgent | undefined, key: string): NativeElement {
   return logoIcon(
     { icon: agent?.icon, tint: agent?.tint, name: agent?.name ?? key },
     USAGE_STATS__ICON_PX,
-    t,
   );
 }
 
@@ -454,7 +433,6 @@ function dropdownTrigger(
   triggerId: string,
   label: string,
   open: boolean,
-  t: StatsTheme,
   { heightPx = 32, chevronSizePx = 12 }: DropdownTriggerSizes = {},
 ): NativeElement {
   return (
@@ -467,14 +445,14 @@ function dropdownTrigger(
       items_center
       rounded={USAGE_STATS__RADIUS_PX}
       cursor_pointer
-      bg={open ? t.raised : undefined}
-      hover={(s) => s.bg(t.hover)}
+      bg={open ? $theme.raised : undefined}
+      hover={(s) => s.bg($theme.hover)}
     >
       {label}
       <svg
         path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG}
         size={chevronSizePx}
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </h_flex>
   );
@@ -488,19 +466,18 @@ const dot = (
 function providerRow(
   provider: UsageSummary["providers"][number],
   agent: UsageAgent | undefined,
-  t: StatsTheme,
 ): NativeElement {
   return (
     <v_flex gap={4}>
       <h_flex items_center gap={10}>
-        {dot(providerColor(provider.agent, t))}
-        {agentIcon(agent, provider.agent, t)}
+        {dot(providerColor(provider.agent))}
+        {agentIcon(agent, provider.agent)}
         <div text_size={USAGE_STATS__TITLE_PX}>{agent?.name ?? provider.agent}</div>
-        <div text_color={t.muted}>{`${provider.sessions} sessions`}</div>
+        <div text_color={$theme.muted}>{`${provider.sessions} sessions`}</div>
         <div flex_1 />
         <div text_size={USAGE_STATS__TITLE_PX}>{formatCompactTokens(provider.tokens)}</div>
       </h_flex>
-      <div text_color={t.muted}>{`${formatShare(provider.share)} of tokens`}</div>
+      <div text_color={$theme.muted}>{`${formatShare(provider.share)} of tokens`}</div>
     </v_flex>
   );
 }
@@ -508,7 +485,6 @@ function providerRow(
 function summaryColumn(
   summary: UsageSummary,
   agents: ReadonlyMap<string, UsageAgent>,
-  t: StatsTheme,
   { summaryWidthPx = USAGE_STATS__SUMMARY_WIDTH_PX }: { summaryWidthPx?: number } = {},
 ): NativeElement {
   return (
@@ -517,9 +493,9 @@ function summaryColumn(
         <div text_size={USAGE_STATS__HERO_PX} font_semibold>
           {formatCompactTokens(summary.total)}
         </div>
-        <div text_color={t.muted}>{`${summary.sessions} sessions`}</div>
+        <div text_color={$theme.muted}>{`${summary.sessions} sessions`}</div>
       </v_flex>
-      {summary.providers.map((provider) => providerRow(provider, agents.get(provider.agent), t))}
+      {summary.providers.map((provider) => providerRow(provider, agents.get(provider.agent)))}
     </v_flex>
   );
 }
@@ -532,10 +508,10 @@ function sectionTitle(text: string): NativeElement {
   );
 }
 
-function totalsSection(summary: UsageSummary, t: StatsTheme): NativeElement {
+function totalsSection(summary: UsageSummary): NativeElement {
   const cell = (label: string, value: number) => (
     <v_flex flex_1 gap={6}>
-      <div text_color={t.muted}>{label}</div>
+      <div text_color={$theme.muted}>{label}</div>
       <div text_size={USAGE_STATS__VALUE_PX}>{formatCompactTokens(value)}</div>
     </v_flex>
   );
@@ -578,7 +554,6 @@ type TypesSectionSizes = { barHeightPx?: number; legendSwatchPx?: number };
 
 function typesSection(
   summary: UsageSummary,
-  t: StatsTheme,
   {
     barHeightPx = USAGE_STATS__TYPE_BAR_HEIGHT_PX,
     legendSwatchPx = USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
@@ -595,7 +570,7 @@ function typesSection(
   ).map(([label, value], i) => ({
     label,
     value,
-    color: fadeColor(t.foreground, USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
+    color: fadeColor($theme.foreground, USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
   }));
 
   const shown = parts.filter((part) => part.value > 0);
@@ -610,7 +585,7 @@ function typesSection(
           {parts.map((part) => (
             <h_flex gap={8} items_center>
               <div size={legendSwatchPx} rounded={2} bg={part.color} />
-              <div text_color={t.muted}>{part.label}</div>
+              <div text_color={$theme.muted}>{part.label}</div>
               <div>{formatCompactTokens(part.value)}</div>
             </h_flex>
           ))}
@@ -627,16 +602,19 @@ type ModelTableSizes = {
   rowHeightPx?: number;
 };
 
-function modelHeader(
-  t: StatsTheme,
-  {
-    rankColumnWidthPx = 40,
-    valueColumnWidthPx = 90,
-    rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX,
-  }: ModelTableSizes = {},
-): NativeElement {
+function modelHeader({
+  rankColumnWidthPx = 40,
+  valueColumnWidthPx = 90,
+  rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX,
+}: ModelTableSizes = {}): NativeElement {
   return (
-    <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border} text_color={t.muted}>
+    <h_flex
+      h={rowHeightPx}
+      items_center
+      border_b_1
+      border_color={$theme.border}
+      text_color={$theme.muted}
+    >
       <div w={rankColumnWidthPx}>#</div>
       <div flex_1>Model</div>
       <div w={valueColumnWidthPx} flex justify_end>
@@ -655,28 +633,27 @@ function modelRow(
   top: number,
   agents: ReadonlyMap<string, UsageAgent>,
   {
-    t,
     rankColumnWidthPx = 40,
     valueColumnWidthPx = 90,
     shareBarHeightPx = USAGE_STATS__SHARE_BAR_HEIGHT_PX,
-  }: ModelTableSizes & { t: StatsTheme },
+  }: ModelTableSizes & {},
 ): NativeElement {
   const barWidth = top > 0 ? (model.share / top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0;
   return (
-    <h_flex h={USAGE_STATS__ROW_HEIGHT_PX + 8} items_center border_b_1 border_color={t.border}>
-      <div w={rankColumnWidthPx} text_color={t.muted}>
+    <h_flex h={USAGE_STATS__ROW_HEIGHT_PX + 8} items_center border_b_1 border_color={$theme.border}>
+      <div w={rankColumnWidthPx} text_color={$theme.muted}>
         {String(rank)}
       </div>
       <v_flex flex_1 min_w={0} gap={6}>
         <h_flex gap={10} items_center>
-          {agentIcon(agents.get(model.agent), model.agent, t)}
+          {agentIcon(agents.get(model.agent), model.agent)}
           <div truncate>{model.model}</div>
         </h_flex>
         <div
           h={shareBarHeightPx}
           w={Math.max(4, barWidth)}
           rounded_full
-          bg={providerColor(model.agent, t)}
+          bg={providerColor(model.agent)}
         />
       </v_flex>
       <div w={valueColumnWidthPx} flex justify_end>
@@ -689,18 +666,14 @@ function modelRow(
   );
 }
 
-function modelTable(
-  summary: UsageSummary,
-  agents: ReadonlyMap<string, UsageAgent>,
-  t: StatsTheme,
-): NativeElement {
+function modelTable(summary: UsageSummary, agents: ReadonlyMap<string, UsageAgent>): NativeElement {
   const top = summary.models[0]?.share ?? 0;
-  const header = modelHeader(t);
+  const header = modelHeader();
   if (!summary.models.length)
     return (
       <v_flex>
         {header}
-        <div py={16} text_color={t.muted}>
+        <div py={16} text_color={$theme.muted}>
           No usage in this period.
         </div>
       </v_flex>
@@ -708,7 +681,7 @@ function modelTable(
   return (
     <v_flex>
       {header}
-      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, { t }))}
+      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, {}))}
     </v_flex>
   );
 }
@@ -717,7 +690,6 @@ function dayTable(
   summary: UsageSummary,
   agents: ReadonlyMap<string, UsageAgent>,
   unit: string,
-  t: StatsTheme,
   { rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
   const column = (child: string, columnWidthPx = 120): NativeElement => (
@@ -727,13 +699,19 @@ function dayTable(
   );
   return (
     <v_flex>
-      <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border} text_color={t.muted}>
+      <h_flex
+        h={rowHeightPx}
+        items_center
+        border_b_1
+        border_color={$theme.border}
+        text_color={$theme.muted}
+      >
         <div flex_1>{unit}</div>
         {summary.providers.map((p) => column(agents.get(p.agent)?.name ?? p.agent))}
         {column("Total tokens")}
       </h_flex>
       {[...summary.buckets].reverse().map((bucket) => (
-        <h_flex h={rowHeightPx} items_center border_b_1 border_color={t.border}>
+        <h_flex h={rowHeightPx} items_center border_b_1 border_color={$theme.border}>
           <div flex_1>{bucket.label}</div>
           {summary.providers.map((p) => column(formatCompactTokens(bucket.byAgent[p.agent] ?? 0)))}
           {column(formatCompactTokens(bucket.total))}

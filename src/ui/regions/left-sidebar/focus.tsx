@@ -4,14 +4,7 @@ import {
   LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
 } from "@/config/system-settings/left-sidebar-focus-policy";
 import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "@/config/ui-settings/left-sidebar-focus";
-import {
-  type Color,
-  type Context,
-  type Element,
-  type FocusHandle,
-  type KeyEvent,
-  type Task,
-} from "gpui-kit";
+import { type Context, type Element, type FocusHandle, type KeyEvent, type Task } from "gpui-kit";
 import { focusModeState } from "@/stores/workspace/header-state";
 const POOL = 64;
 
@@ -138,7 +131,6 @@ export function focusRoot(view: Hosted, el: Element): Element {
 
 export function stop(
   view: Hosted,
-  t: { accent: Color },
   id: string,
   el: Element,
   {
@@ -167,7 +159,7 @@ export function stop(
     .when(s.keyboard && h.is_focused(), (e) =>
       e
         .relative()
-        .child(<div absolute inset_0 rounded={radius} border={2} border_color={t.accent} />),
+        .child(<div absolute inset_0 rounded={radius} border={2} border_color={$theme.accent} />),
     );
 }
 

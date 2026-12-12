@@ -614,10 +614,10 @@ test("session rows read their age and the scope and search controls report their
   ])
     assert.ok(page.includes(text), text);
   view.coordination.history = [];
-  assert.ok(nodeText(view.sessionList(theme, [], [])).includes("No agent sessions found"));
+  assert.ok(nodeText(view.sessionList([], [])).includes("No agent sessions found"));
   view.coordination.historyError = "boom";
   view.coordination.historyLoading = true;
-  const loading = nodeText(view.sessionList(theme, [], []));
+  const loading = nodeText(view.sessionList([], []));
   assert.ok(loading.includes("boom"));
   assert.ok(loading.includes("Scanning sessions"));
   const runs: unknown[] = [];

@@ -255,27 +255,27 @@ function usageEmptySupportMarks(muted: Color): NativeElement {
           ["openai", USAGE_LINE_COPY.openai],
           ["opencode", USAGE_LINE_COPY.opencode],
         ] as const
-      ).flatMap(([provider, label]) => [providerLogoIcon({ muted }, provider, 13), label])}
+      ).flatMap(([provider, label]) => [providerLogoIcon(provider, 13), label])}
     </h_flex>
   );
 }
 
 type EmptyContentSizes = { widthPx?: number; connectButtonHeightPx?: number };
 
-function usageEmptyContent(
-  t: ReturnType<typeof readTheme>,
-  { widthPx = 260, connectButtonHeightPx = 28 }: EmptyContentSizes = {},
-): NativeElement {
+function usageEmptyContent({
+  widthPx = 260,
+  connectButtonHeightPx = 28,
+}: EmptyContentSizes = {}): NativeElement {
   return (
     <v_flex w={widthPx} p={10} text_size={12}>
       <h_flex mb={8} justify_between>
         <div font_semibold>{USAGE_LINE_COPY.title}</div>
         {usageEmptyHideButton()}
       </h_flex>
-      <div mb={8} text_color={t.muted} line_height="17.4px">
+      <div mb={8} text_color={$theme.muted} line_height="17.4px">
         {USAGE_LINE_COPY.description}
       </div>
-      {usageEmptySupportMarks(t.muted).mb(2)}
+      {usageEmptySupportMarks($theme.muted).mb(2)}
       <Button
         id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`}
         h={connectButtonHeightPx}
@@ -292,10 +292,10 @@ function usageEmptyContent(
 
 type EmptyTriggerSizes = { buttonHeightPx?: number; iconSizePx?: number };
 
-function usageEmptyTrigger(
-  t: ReturnType<typeof readTheme>,
-  { buttonHeightPx = 20, iconSizePx = 14 }: EmptyTriggerSizes = {},
-): NativeElement {
+function usageEmptyTrigger({
+  buttonHeightPx = 20,
+  iconSizePx = 14,
+}: EmptyTriggerSizes = {}): NativeElement {
   return (
     <Button
       id={BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID}
@@ -307,7 +307,7 @@ function usageEmptyTrigger(
       role="button"
       accessibility_label={USAGE_LINE_COPY.configure}
       cursor_pointer
-      text_color={t.muted}
+      text_color={$theme.muted}
       hover={footerControlHover}
       on_click={() => openAgentSettings()}
     >
@@ -319,15 +319,14 @@ function usageEmptyTrigger(
 
 export function usageEmptyStateCard(): NativeElement {
   if (emptyStateDismissed || usageEmptyDismissedState.get() === true) return <div />;
-  const t = readTheme();
   return (
     <HoverCard
       id={`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`}
       anchor="bottom_left"
       open_delay={150}
       close_delay={80}
-      trigger={usageEmptyTrigger(t)}
-      content={usageEmptyContent(t).mb(8)}
+      trigger={usageEmptyTrigger()}
+      content={usageEmptyContent().mb(8)}
     />
   );
 }

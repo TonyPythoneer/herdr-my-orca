@@ -19,7 +19,6 @@ import {
   WORKSPACE_SPACE__ROW_PADDING_Y_PX,
 } from "@/config/ui-settings/workspace-space-layout";
 import { hoverTooltip, type HoverTooltipLine } from "@/ui/components/hover-tooltip";
-import { readTheme } from "@/ui/runtime/theme-color";
 import {
   workspaceSpaceScan,
   type WorkspaceSpaceSnapshot,
@@ -55,7 +54,6 @@ export function buildWorkspaceSpaceRow(
   const label = spaceRowLabel(snapshot);
   const action = spaceRowAction(snapshot);
   const lines = spaceTooltipLines(snapshot, label);
-  const t = readTheme();
   return (
     <h_flex
       items_center
@@ -66,7 +64,7 @@ export function buildWorkspaceSpaceRow(
       <svg path={PRODUCT_ASSET__HARD_DRIVE_SVG} size={iconSizePx} flex_none />
       <div flex_none>{WORKSPACE_SPACE_COPY.label}</div>
       {hoverTooltip(
-        <div flex_1 min_w={0} truncate text_color={t.muted}>
+        <div flex_1 min_w={0} truncate text_color={$theme.muted}>
           {label}
         </div>,
         lines,

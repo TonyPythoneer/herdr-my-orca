@@ -17,7 +17,7 @@ import {
 } from "@/ui/regions/bottom-status-bar/footer-panel-state";
 import { activeButtonStyle } from "@/ui/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
-import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import { openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
 import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
@@ -118,8 +118,7 @@ export default class AgentsAndUpdatesButton {
   }
 
   private renderPill(count: number, failures: number): NativeElement {
-    const t = readTheme();
-    const foreground = t.foreground;
+    const foreground = $theme.foreground;
     const expanded = footerPanelIsOpen(MOD__BOTTOM_ATTENTION_ID);
     const trigger = Button.new(ATTENTION__PILL_ID)
       .flex()
@@ -133,10 +132,10 @@ export default class AgentsAndUpdatesButton {
       .accessibility_label(attentionLabel(count, failures))
       .cursor_pointer()
       .relative()
-      .when(expanded, (el) => activeButtonStyle(el, t.foreground, t.background))
+      .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
       .when(!expanded, (el) =>
         el
-          .text_color(t.muted)
+          .text_color($theme.muted)
           .bg(fadeColor(foreground, 0.06))
           .hover((style) => style.bg(fadeColor(foreground, 0.1)).text_color(foreground)),
       )
@@ -145,7 +144,7 @@ export default class AgentsAndUpdatesButton {
       })
       .on_click(() => this.openList(this.lastPointer?.bounds))
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
-      .child(pillIcon(failures > 0, t.blocked))
+      .child(pillIcon(failures > 0, $theme.blocked))
       .child(
         <div text_size={11} text_color={expanded ? undefined : foreground}>
           {String(count)}

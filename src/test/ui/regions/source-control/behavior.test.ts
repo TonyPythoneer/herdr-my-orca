@@ -1445,9 +1445,7 @@ test("source control flow: relPath", async () => {
 
 test("source control flow: tones", async () => {
   const env = await setup();
-  const result = plain(
-    ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => changeStatusColor(m, { dim: "#dim" })),
-  );
+  const result = plain(["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => changeStatusColor(m)));
   assert.ok(Array.isArray(result));
   assert.equal(result.length, 8);
 });

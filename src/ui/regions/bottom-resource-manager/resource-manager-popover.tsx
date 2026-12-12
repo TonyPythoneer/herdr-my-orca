@@ -47,7 +47,7 @@ import {
   RESOURCE_MANAGER__SWATCH_SIZE_PX,
 } from "@/config/ui-settings/bottom-resource-manager-layout";
 import { OButton } from "@/ui/components/button";
-import { readTheme, fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/ui/runtime/theme-color";
 import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { closeOverlay, props } from "herdr";
 import {
@@ -112,7 +112,6 @@ const formatCpu = (value: number | null): string => {
 };
 const memoryCell = (value: number | null): string => (value === null ? COPY.dash : bytes(value));
 
-type ResourceTheme = ReturnType<typeof readTheme>;
 type ResourcePopoverSize = { width?: number; height?: number };
 type RowSizes = { rowHeightPx?: number; rowIconSizePx?: number };
 type ActionButtonSizes = { iconSizePx?: number; actionSizePx?: number };
@@ -123,7 +122,6 @@ type ResourceRowLineOptions = {
   sort: ResourceSort;
   collapsed: ReadonlySet<string>;
   onToggle(id: string): void;
-  theme: ResourceTheme;
   rowHeightPx?: number;
 };
 
@@ -153,7 +151,6 @@ function resourceListHeight(
 function resourceManagerHeader(
   snapshot: ResourceSnapshot | null,
   actions: ResourcePopoverActions,
-  t: ResourceTheme,
   { headerHeightPx = RESOURCE_MANAGER__HEADER_HEIGHT_PX }: { headerHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -164,13 +161,13 @@ function resourceManagerHeader(
       items_center
       gap={12}
       border_b={1}
-      border_color={t.border}
+      border_color={$theme.border}
     >
       {resourceTabs(snapshot, actions)}
       <div flex_1 />
-      {Boolean(snapshot?.stale) && resourceStaleIndicator(t)}
-      {resourceRefreshButton(actions, t)}
-      {resourceActionsButton(t)}
+      {Boolean(snapshot?.stale) && resourceStaleIndicator()}
+      {resourceRefreshButton(actions)}
+      {resourceActionsButton()}
     </h_flex>
   );
 }
@@ -199,19 +196,16 @@ function resourceTabs(
   );
 }
 
-function resourceStaleIndicator(
-  t: ResourceTheme,
-  { dotSizePx = 6 }: { dotSizePx?: number } = {},
-): NativeElement {
+function resourceStaleIndicator({ dotSizePx = 6 }: { dotSizePx?: number } = {}): NativeElement {
   return hoverTooltip(
     <h_flex
       flex_none
       items_center
       gap={6}
       text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
-      <div size={dotSizePx} rounded_full bg={t.blocked} flex_none />
+      <div size={dotSizePx} rounded_full bg={$theme.blocked} flex_none />
       {COPY.stale}
     </h_flex>,
     COPY.sessionsUnavailable,
@@ -220,7 +214,6 @@ function resourceStaleIndicator(
 
 function resourceRefreshButton(
   actions: ResourcePopoverActions,
-  t: ResourceTheme,
   { iconSizePx = 12, actionSizePx = RESOURCE_MANAGER__ACTION_SIZE_PX }: ActionButtonSizes = {},
 ): NativeElement {
   return (
@@ -235,9 +228,9 @@ function resourceRefreshButton(
       role="button"
       accessibility_label={COPY.refresh}
       tooltip={COPY.refresh}
-      text_color={t.muted}
+      text_color={$theme.muted}
       cursor_pointer
-      hover={(style) => style.bg(t.hover).text_color(t.foreground)}
+      hover={(style) => style.bg($theme.hover).text_color($theme.foreground)}
       on_click={(_event, cx) => {
         actions.onRefresh();
         cx.notify();
@@ -248,10 +241,10 @@ function resourceRefreshButton(
   );
 }
 
-function resourceActionsButton(
-  t: ResourceTheme,
-  { iconSizePx = 14, actionSizePx = RESOURCE_MANAGER__ACTION_SIZE_PX }: ActionButtonSizes = {},
-): NativeElement {
+function resourceActionsButton({
+  iconSizePx = 14,
+  actionSizePx = RESOURCE_MANAGER__ACTION_SIZE_PX,
+}: ActionButtonSizes = {}): NativeElement {
   return (
     <Button
       id={MORE_ACTIONS_ID}
@@ -264,9 +257,9 @@ function resourceActionsButton(
       role="button"
       accessibility_label={COPY.moreActions}
       tooltip={COPY.moreActions}
-      text_color={t.muted}
+      text_color={$theme.muted}
       cursor_pointer
-      hover={(style) => style.bg(t.hover).text_color(t.foreground)}
+      hover={(style) => style.bg($theme.hover).text_color($theme.foreground)}
       on_mouse_down={["left", (event) => rememberActionsMenuTrigger(event)]}
       on_click={(_event, cx) => {
         openResourceManagerActionsMenu();
@@ -278,7 +271,7 @@ function resourceActionsButton(
   );
 }
 
-function resourceMemorySummary(snapshot: ResourceSnapshot | null, t: ResourceTheme): NativeElement {
+function resourceMemorySummary(snapshot: ResourceSnapshot | null): NativeElement {
   const legend = resourceLegend(snapshot);
   const barScale = Math.max(snapshot?.capacity ?? 0, snapshot?.tracked ?? 0) || 1;
   const tracked = snapshot ? bytes(snapshot.tracked) : COPY.loading;
@@ -290,35 +283,33 @@ function resourceMemorySummary(snapshot: ResourceSnapshot | null, t: ResourceThe
       py={RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX}
       gap={RESOURCE_MANAGER__SUMMARY_GAP_PX}
       border_b={1}
-      border_color={t.border}
+      border_color={$theme.border}
     >
-      {memorySummaryTotals(tracked, capacity, t)}
-      {memoryLegendRows(legend, t)}
-      {memoryLegendBar(legend, barScale, t)}
+      {memorySummaryTotals(tracked, capacity)}
+      {memoryLegendRows(legend)}
+      {memoryLegendBar(legend, barScale)}
     </v_flex>
   );
 }
 
-function memorySummaryTotals(tracked: string, capacity: string, t: ResourceTheme): NativeElement {
+function memorySummaryTotals(tracked: string, capacity: string): NativeElement {
   return (
     <h_flex items_baseline justify_between gap={8}>
       <div min_w={0} font_medium>
         {COPY.memory}
       </div>
-      <h_flex flex_none gap={4} text_color={t.muted}>
-        <div text_color={t.foreground}>{tracked}</div>
+      <h_flex flex_none gap={4} text_color={$theme.muted}>
+        <div text_color={$theme.foreground}>{tracked}</div>
         <div>{capacity}</div>
       </h_flex>
     </h_flex>
   );
 }
 
-function memoryLegendRows(legend: MemoryLegendItem[], t: ResourceTheme): NativeElement {
+function memoryLegendRows(legend: MemoryLegendItem[]): NativeElement {
   return (
     <h_flex items_start justify_between gap={12}>
-      {legend.map(([name, value, color], index) =>
-        memoryLegendRow(name, value, color, index, { t }),
-      )}
+      {legend.map(([name, value, color], index) => memoryLegendRow(name, value, color, index, {}))}
     </h_flex>
   );
 }
@@ -328,16 +319,18 @@ function memoryLegendRow(
   value: number | null,
   color: Color,
   index: number,
-  {
-    t,
-    swatchSizePx = RESOURCE_MANAGER__SWATCH_SIZE_PX,
-  }: { t: ResourceTheme; swatchSizePx?: number },
+  { swatchSizePx = RESOURCE_MANAGER__SWATCH_SIZE_PX }: { swatchSizePx?: number },
 ): NativeElement {
   return (
     <v_flex min_w={0} gap={2} items_center={index === 1} items_end={index > 1}>
       <h_flex min_w={0} items_center gap={4}>
         <div size={swatchSizePx} rounded={2} bg={color} flex_none />
-        <div min_w={0} truncate text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX} text_color={t.muted}>
+        <div
+          min_w={0}
+          truncate
+          text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX}
+          text_color={$theme.muted}
+        >
           {name}
         </div>
       </h_flex>
@@ -351,7 +344,6 @@ function memoryLegendRow(
 function memoryLegendBar(
   legend: MemoryLegendItem[],
   scale: number,
-  t: ResourceTheme,
   { barHeightPx = RESOURCE_MANAGER__BAR_HEIGHT_PX }: { barHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -360,7 +352,7 @@ function memoryLegendBar(
       w_full
       rounded={2}
       overflow_hidden
-      bg={fadeColor(t.foreground, RESOURCE_MANAGER__BAR_TRACK_ALPHA)}
+      bg={fadeColor($theme.foreground, RESOURCE_MANAGER__BAR_TRACK_ALPHA)}
     >
       {legend.map(([, value, color]) => (
         <div
@@ -375,7 +367,6 @@ function memoryLegendBar(
 
 function resourceSortRow(
   actions: ResourcePopoverActions,
-  t: ResourceTheme,
   { rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
 ): NativeElement {
   return (
@@ -386,9 +377,9 @@ function resourceSortRow(
       gap={8}
       px={RESOURCE_MANAGER__HEADER_PADDING_X_PX}
       border_b={1}
-      border_color={t.border}
+      border_color={$theme.border}
       text_size={RESOURCE_MANAGER__CAPTION_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
     >
       <div flex_1>{sortHeader(COPY.name, "name", actions.sort, actions.onSort)}</div>
       {sortHeader(COPY.cpu, "cpu", actions.sort, actions.onSort)}
@@ -401,7 +392,6 @@ function resourceBody(
   snapshot: ResourceSnapshot | null,
   actions: ResourcePopoverActions,
   listHeight: number,
-  t: ResourceTheme,
 ): NativeElement {
   const rows = snapshot?.rows ?? [];
   return (
@@ -413,9 +403,9 @@ function resourceBody(
       overflow_y_scrollbar
       p={RESOURCE_MANAGER__LIST_INSET_PX}
     >
-      {actions.error !== null && resourceError(actions.error, t)}
+      {actions.error !== null && resourceError(actions.error)}
       {rows.length === 0 && (
-        <div p={8} text_color={t.muted}>
+        <div p={8} text_color={$theme.muted}>
           {COPY.noResources}
         </div>
       )}
@@ -426,29 +416,31 @@ function resourceBody(
   );
 }
 
-function resourceError(error: string | null, t: ResourceTheme): NativeElement {
+function resourceError(error: string | null): NativeElement {
   return (
-    <div role="alert" px={8} py={4} text_color={t.blocked}>
+    <div role="alert" px={8} py={4} text_color={$theme.blocked}>
       {error ?? ""}
     </div>
   );
 }
 
-function resourceFooter(t: ResourceTheme): NativeElement {
+function resourceFooter(): NativeElement {
   return (
-    <v_flex flex_none border_t={1} border_color={t.border} p={RESOURCE_MANAGER__FOOTER_PADDING_PX}>
-      {workspaceCleanupButton(t)}
+    <v_flex
+      flex_none
+      border_t={1}
+      border_color={$theme.border}
+      p={RESOURCE_MANAGER__FOOTER_PADDING_PX}
+    >
+      {workspaceCleanupButton()}
     </v_flex>
   );
 }
 
-function workspaceCleanupButton(
-  t: ResourceTheme,
-  {
-    rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX,
-    rowIconSizePx = RESOURCE_MANAGER__ROW_ICON_SIZE_PX,
-  }: RowSizes = {},
-): NativeElement {
+function workspaceCleanupButton({
+  rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX,
+  rowIconSizePx = RESOURCE_MANAGER__ROW_ICON_SIZE_PX,
+}: RowSizes = {}): NativeElement {
   return (
     <Button
       id={RESOURCE_MANAGER__SPACE_ROW_ID}
@@ -462,7 +454,7 @@ function workspaceCleanupButton(
       role="button"
       accessibility_label={COPY.cleanWorkspaces}
       cursor_pointer
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       on_click={(_event, cx) => {
         cx.notify();
         const overlay = String((props() as { overlay?: string } | null)?.overlay ?? "");
@@ -474,7 +466,7 @@ function workspaceCleanupButton(
         path={PRODUCT_ASSET__FOLDER_OPEN_SVG}
         size={rowIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
       <div flex_1 min_w={0} truncate>
         {COPY.cleanWorkspaces}
@@ -483,7 +475,7 @@ function workspaceCleanupButton(
         path={PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG}
         size={rowIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     </Button>
   );
@@ -528,7 +520,6 @@ export function ResourceManagerDropdownMenu(
   actions: ResourcePopoverActions,
   size: ResourcePopoverSize = {},
 ): NativeElement {
-  const t = readTheme();
   const maxPanelHeight = size.height ?? RESOURCE_MANAGER__POPOVER_HEIGHT_PX;
   const listHeight = resourceListHeight(snapshot, actions, maxPanelHeight);
   return (
@@ -536,18 +527,18 @@ export function ResourceManagerDropdownMenu(
       id={RESOURCE_MANAGER__POPOVER_ID}
       w={size.width ?? RESOURCE_MANAGER__POPOVER_WIDTH_PX}
       max_h={maxPanelHeight}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded_md
       overflow_hidden
       text_size={RESOURCE_MANAGER__ROW_TEXT_SIZE_PX}
     >
-      {resourceManagerHeader(snapshot, actions, t)}
-      {actions.tab === "resources" && resourceMemorySummary(snapshot, t)}
-      {actions.tab === "resources" && resourceSortRow(actions, t)}
-      {actions.tab === "resources" && resourceBody(snapshot, actions, listHeight, t)}
-      {actions.tab === "resources" && resourceFooter(t)}
+      {resourceManagerHeader(snapshot, actions)}
+      {actions.tab === "resources" && resourceMemorySummary(snapshot)}
+      {actions.tab === "resources" && resourceSortRow(actions)}
+      {actions.tab === "resources" && resourceBody(snapshot, actions, listHeight)}
+      {actions.tab === "resources" && resourceFooter()}
       {actions.tab === "ptys" && ptyBody(snapshot, actions, listHeight)}
     </v_flex>
   );
@@ -564,7 +555,6 @@ function tab(
   selected: boolean,
   onClick: () => void,
 ): NativeElement {
-  const t = readTheme();
   return (
     <Tab
       id={`resource-manager--tab-${id}`}
@@ -573,9 +563,9 @@ function tab(
       h_full
       flex
       items_center
-      text_color={selected ? t.foreground : t.muted}
+      text_color={selected ? $theme.foreground : $theme.muted}
       border_b={selected ? 2 : undefined}
-      border_color={selected ? t.foreground : undefined}
+      border_color={selected ? $theme.foreground : undefined}
       on_click={(_event, cx) => {
         onClick();
         cx.notify();
@@ -584,7 +574,7 @@ function tab(
       <h_flex gap={5} items_center>
         <svg path={icon} size={iconSizePx} />
         {label}
-        {count !== null && <div text_color={t.muted}>{String(count)}</div>}
+        {count !== null && <div text_color={$theme.muted}>{String(count)}</div>}
       </h_flex>
     </Tab>
   );
@@ -596,7 +586,6 @@ function sortHeader(
   active: ResourceSort,
   onSort: (sort: "name" | "cpu" | "memory") => void,
 ): NativeElement {
-  const t = readTheme();
   const selected = sort === active.column;
   const activate = (cx: Context): void => {
     if (sort === null) return;
@@ -611,7 +600,7 @@ function sortHeader(
         accessibility_label={label}
         flex_1
         min_w={0}
-        text_color={selected ? t.foreground : undefined}
+        text_color={selected ? $theme.foreground : undefined}
       >
         {text}
       </div>
@@ -623,7 +612,7 @@ function sortHeader(
       id={sortColumnId(sort)}
       tab_index={0}
       cursor_pointer
-      hover={(style) => style.text_color(t.foreground)}
+      hover={(style) => style.text_color($theme.foreground)}
       on_click={(_event, cx) => activate(cx)}
       on_key_down={(event, cx) => {
         if (event.key !== "enter" && event.key !== "space" && event.key !== " ") return;
@@ -633,7 +622,7 @@ function sortHeader(
       min_w={sort === "name" ? 0 : undefined}
       w={sortColumnWidth(sort)}
       text_right={sort === "cpu" || sort === "memory"}
-      text_color={selected ? t.foreground : undefined}
+      text_color={selected ? $theme.foreground : undefined}
     >
       {text}
     </div>
@@ -707,7 +696,6 @@ type LeadSizes = { dotSizePx?: number; rowIconSizePx?: number };
 function resourceRowLead(
   row: ResourceRow,
   expanded: boolean,
-  t: ResourceTheme,
   { dotSizePx = 6, rowIconSizePx = RESOURCE_MANAGER__ROW_ICON_SIZE_PX }: LeadSizes = {},
 ): NativeElement {
   if (row.children.length)
@@ -720,11 +708,16 @@ function resourceRowLead(
         }
         size={rowIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
       />
     );
   return (
-    <div size={dotSizePx} rounded_full bg={row.metric.cpu === null ? t.muted : t.done} flex_none />
+    <div
+      size={dotSizePx}
+      rounded_full
+      bg={row.metric.cpu === null ? $theme.muted : $theme.done}
+      flex_none
+    />
   );
 }
 
@@ -747,7 +740,6 @@ function resourceRowIdentity(row: ResourceRow, depth: number, lead: NativeElemen
 function resourceMetricCell(
   width: number,
   value: number | null,
-  t: ResourceTheme,
   format: (value: number | null) => string,
 ): NativeElement {
   return (
@@ -755,7 +747,7 @@ function resourceMetricCell(
       w={width}
       flex_none
       text_right
-      text_color={value === null || value <= 0 ? t.muted : undefined}
+      text_color={value === null || value <= 0 ? $theme.muted : undefined}
     >
       {format(value)}
     </div>
@@ -768,7 +760,6 @@ function resourceRowLine({
   sort,
   collapsed,
   onToggle,
-  theme: t,
   rowHeightPx = RESOURCE_MANAGER__ROW_HEIGHT_PX,
 }: ResourceRowLineOptions): NativeElement {
   const hasChildren = row.children.length > 0;
@@ -787,7 +778,7 @@ function resourceRowLine({
       gap={8}
       items_center
       rounded={RESOURCE_MANAGER__ROW_RADIUS_PX}
-      hover={(style) => style.bg(t.hover)}
+      hover={(style) => style.bg($theme.hover)}
       accessibility_label={hasChildren ? accessibleLabel : undefined}
       tab_index={hasChildren ? 0 : undefined}
       cursor_pointer={hasChildren}
@@ -801,9 +792,9 @@ function resourceRowLine({
           : undefined
       }
     >
-      {resourceRowIdentity(row, depth, resourceRowLead(row, expanded, t))}
-      {resourceMetricCell(RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX, row.metric.cpu, t, formatCpu)}
-      {resourceMetricCell(RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX, row.metric.memory, t, memoryCell)}
+      {resourceRowIdentity(row, depth, resourceRowLead(row, expanded))}
+      {resourceMetricCell(RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX, row.metric.cpu, formatCpu)}
+      {resourceMetricCell(RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX, row.metric.memory, memoryCell)}
     </h_flex>
   );
 }
@@ -815,11 +806,10 @@ function resourceRow(
   collapsed: ReadonlySet<string>,
   onToggle: (id: string) => void,
 ): NativeElement {
-  const t = readTheme();
   const expanded = !collapsed.has(row.id);
   return (
     <v_flex>
-      {resourceRowLine({ row, depth, sort, collapsed, onToggle, theme: t })}
+      {resourceRowLine({ row, depth, sort, collapsed, onToggle })}
       {expanded &&
         sortRows(row.children, sort).map((child) =>
           resourceRow(child, depth + 1, sort, collapsed, onToggle),
@@ -833,20 +823,21 @@ export function ResourceManagerEndTerminalsDialog(
   onConfirm: () => void,
   onCancel: () => void,
 ): NativeElement {
-  const t = readTheme();
   return (
     <v_flex
       role="alert_dialog"
       p={16}
       gap={12}
-      bg={t.popover}
+      bg={$theme.popover}
       border_1
-      border_color={t.border}
+      border_color={$theme.border}
       rounded_md
     >
       <div font_semibold>{COPY.endAllQuestion}</div>
-      <div text_color={t.muted}>{COPY.endAllWarning}</div>
-      <div text_color={t.muted}>{COPY.endCount.replace("{{count}}", String(terminals.length))}</div>
+      <div text_color={$theme.muted}>{COPY.endAllWarning}</div>
+      <div text_color={$theme.muted}>
+        {COPY.endCount.replace("{{count}}", String(terminals.length))}
+      </div>
       <h_flex justify_end gap={8}>
         <OButton
           shape="dialog"
@@ -858,7 +849,7 @@ export function ResourceManagerEndTerminalsDialog(
           shape="dialog"
           id={RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID}
           label={COPY.endAll}
-          boxBackground={t.accent}
+          boxBackground={$theme.accent}
           onClick={onConfirm}
         />
       </h_flex>

@@ -27,7 +27,6 @@ import { Color, NativeElement } from "gpui-kit";
 import { Popover } from "gpui-base";
 import { machines, props, updates } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import { readTheme } from "@/ui/runtime/theme-color";
 import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
 import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
 import {
@@ -75,12 +74,7 @@ function hostSummary(): { connected: number; known: boolean } {
   };
 }
 
-type StatusTheme = Record<
-  "surface" | "border" | "raised" | "hover" | "foreground" | "muted" | "blocked" | "done",
-  Color
->;
 type UsageChipOptions = {
-  t: StatusTheme;
   reading: UsageReading;
   compactForm: boolean;
   compactDensity: boolean;
@@ -97,22 +91,7 @@ type SegmentOptions = {
   iconSizePx?: number;
 };
 
-function statusTheme(): StatusTheme {
-  const t = readTheme();
-  return {
-    surface: t.surface,
-    border: t.border,
-    raised: t.raised,
-    hover: t.hover,
-    foreground: t.foreground,
-    muted: t.muted,
-    blocked: t.blocked,
-    done: t.done,
-  };
-}
-
 function maintenanceSegment(
-  t: StatusTheme,
   id: string,
   iconName: string,
   label: string,
@@ -133,7 +112,7 @@ function maintenanceSegment(
       rounded={BottomStatusBarUI.MAINTENANCE_SEGMENT__RADIUS_PX}
       items_center
       text_size={BottomStatusBarUI.MAINTENANCE_SEGMENT__TEXT_SIZE_PX}
-      text_color={muted ? t.muted : t.foreground}
+      text_color={muted ? $theme.muted : $theme.foreground}
       role={on ? "button" : undefined}
       accessibility_label={on ? label : undefined}
       cursor_pointer={Boolean(on)}
@@ -148,7 +127,7 @@ function maintenanceSegment(
         }
         size={iconSizePx}
         flex_none
-        text_color={iconColor ?? t.muted}
+        text_color={iconColor ?? $theme.muted}
         spin={spin ? SPINNER__PERIOD_MS : undefined}
       />
       {label}
@@ -159,9 +138,8 @@ function maintenanceSegment(
 
 const openSettings = (section: string) => () => run("app.settings", { section });
 
-function hostsSegment(t: StatusTheme, hosts: { connected: number }): NativeElement {
+function hostsSegment(hosts: { connected: number }): NativeElement {
   return maintenanceSegment(
-    t,
     BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
     "server",
     `${hosts.connected} host${hosts.connected === 1 ? "" : "s"}`,
@@ -169,15 +147,11 @@ function hostsSegment(t: StatusTheme, hosts: { connected: number }): NativeEleme
   );
 }
 
-function detailPart(
-  t: StatusTheme,
-  [pct, rest]: UsageDetailPart,
-  compactDensity: boolean,
-): NativeElement {
+function detailPart([pct, rest]: UsageDetailPart, compactDensity: boolean): NativeElement {
   return (
     <h_flex gap={BottomStatusBarUI.USAGE_DETAIL_PART__GAP_PX} items_center>
       {detailPercentParts(pct, compactDensity)}
-      <div text_color={compactDensity ? t.muted : t.foreground}>{rest}</div>
+      <div text_color={compactDensity ? $theme.muted : $theme.foreground}>{rest}</div>
     </h_flex>
   );
 }
@@ -194,7 +168,6 @@ function detailPercentParts(pct: string | null, compactDensity: boolean): Native
 }
 
 function usageDetailChip({
-  t,
   reading,
   remaining,
   compactForm,
@@ -206,19 +179,19 @@ function usageDetailChip({
   const parts = tightestOnly ? allParts.slice(0, 1) : allParts;
   return (
     <h_flex gap={BottomStatusBarUI.USAGE_DETAIL_CHIP__GAP_PX} items_center>
-      {providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
       {first && !compactForm
-        ? [usageBar(t, remaining ? 100 - first.usedPercent : first.usedPercent)]
+        ? [usageBar(remaining ? 100 - first.usedPercent : first.usedPercent)]
         : []}
       <h_flex
         gap={BottomStatusBarUI.USAGE_DETAIL_CHIP__PART_GAP_PX}
         items_center
-        text_color={t.foreground}
+        text_color={$theme.foreground}
       >
         {parts.flatMap((x, i) =>
           i
-            ? [<div text_color={t.muted}>·</div>, detailPart(t, x, compactDensity)]
-            : [detailPart(t, x, compactDensity)],
+            ? [<div text_color={$theme.muted}>·</div>, detailPart(x, compactDensity)]
+            : [detailPart(x, compactDensity)],
         )}
       </h_flex>
     </h_flex>
@@ -232,10 +205,14 @@ function shownUsageReadings(readings: UsageReading[] | null | undefined): UsageR
   );
 }
 
-function pendingUsageChips(t: StatusTheme): NativeElement[] {
+function pendingUsageChips(): NativeElement[] {
   return ["antigravity", "omp"].map((provider) => (
-    <h_flex gap={BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX} items_center text_color={t.muted}>
-      {providerLogoIcon(t, provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+    <h_flex
+      gap={BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX}
+      items_center
+      text_color={$theme.muted}
+    >
+      {providerLogoIcon(provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
       {USAGE_LINE_COPY.pending}
     </h_flex>
   ));
@@ -244,7 +221,6 @@ function pendingUsageChips(t: StatusTheme): NativeElement[] {
 type UnitDividerSizes = { dividerWidthPx?: number; dividerHeightPx?: number };
 
 function usageUnitLabel(
-  t: StatusTheme,
   remaining: boolean,
   compact: boolean,
   { dividerWidthPx = 1, dividerHeightPx = 12 }: UnitDividerSizes = {},
@@ -254,11 +230,11 @@ function usageUnitLabel(
     <h_flex
       items_center
       text_size={BottomStatusBarUI.USAGE_ROW__UNIT_SIZE_PX}
-      text_color={t.muted}
+      text_color={$theme.muted}
       gap={compact ? 14 : undefined}
     >
       {label}
-      {compact && <div w={dividerWidthPx} h={dividerHeightPx} bg={t.muted} opacity={0.6} />}
+      {compact && <div w={dividerWidthPx} h={dividerHeightPx} bg={$theme.muted} opacity={0.6} />}
     </h_flex>
   );
 }
@@ -266,7 +242,6 @@ function usageUnitLabel(
 function withStaleMarker(
   reading: UsageReading,
   content: NativeElement,
-  t: StatusTheme,
   compact: boolean,
   {
     warningIconSizePx = BottomStatusBarUI.USAGE_STALE_WARNING__ICON_SIZE_PX,
@@ -288,7 +263,7 @@ function withStaleMarker(
         path={PRODUCT_ASSET__TRIANGLE_ALERT_SVG}
         size={warningIconSizePx}
         flex_none
-        text_color={t.muted}
+        text_color={$theme.muted}
         opacity={0.8}
       />
     </h_flex>
@@ -296,13 +271,12 @@ function withStaleMarker(
 }
 
 function usageStateContent(
-  t: StatusTheme,
   reading: UsageReading,
   remaining: boolean,
   compactForm: boolean,
   tightestOnly: boolean,
 ): NativeElement | null {
-  const logo = providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX);
+  const logo = providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX);
   if (reading.rowState === "loading")
     return (
       <h_flex items_center>
@@ -316,7 +290,7 @@ function usageStateContent(
     reading.rowState === "sign-in"
   )
     return (
-      <h_flex items_center text_color={t.muted}>
+      <h_flex items_center text_color={$theme.muted}>
         {logo}
         <div opacity={0.5}>{USAGE_LINE_COPY.unavailable}</div>
       </h_flex>
@@ -335,11 +309,11 @@ function usageStateContent(
   return null;
 }
 
-function usageErrorChip(t: StatusTheme, reading: UsageReading): NativeElement {
+function usageErrorChip(reading: UsageReading): NativeElement {
   return (
-    <h_flex gap={BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX} items_center text_color={t.muted}>
+    <h_flex gap={BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX} items_center text_color={$theme.muted}>
       {usageErrorAlert(reading)}
-      {providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
       <div text_size={BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX}>{reading.label}</div>
     </h_flex>
   );
@@ -356,14 +330,13 @@ function hasUsageBuckets(readings: UsageReading[]): boolean {
 }
 
 function usageRichContent(options: UsageChipOptions): NativeElement | null {
-  const { t, reading, compactForm, compactDensity, remaining, tightestOnly = false } = options;
-  const state = usageStateContent(t, reading, remaining, compactForm, tightestOnly);
-  if (state) return withStaleMarker(reading, state, t, compactForm);
+  const { reading, compactForm, compactDensity, remaining, tightestOnly = false } = options;
+  const state = usageStateContent(reading, remaining, compactForm, tightestOnly);
+  if (state) return withStaleMarker(reading, state, compactForm);
   if (reading.detail && (!tightestOnly || reading.buckets.length === 0))
     return withStaleMarker(
       reading,
       usageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
-      t,
       compactForm,
     );
   if (
@@ -374,14 +347,13 @@ function usageRichContent(options: UsageChipOptions): NativeElement | null {
     return withStaleMarker(
       reading,
       usageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
-      t,
       compactForm,
     );
   return null;
 }
 
 function usageChipContent(options: UsageChipOptions): NativeElement {
-  const { t, reading, compactForm, compactDensity, tightestOnly = false } = options;
+  const { reading, compactForm, compactDensity, tightestOnly = false } = options;
   const headlineOnly = tightestOnly || compactDensity;
   const rich = usageRichContent({
     ...options,
@@ -391,11 +363,10 @@ function usageChipContent(options: UsageChipOptions): NativeElement {
   if (rich) return rich;
   const tightest =
     reading.status === "ok" || reading.stale ? getTightestUsageBucket(reading.buckets) : null;
-  if (!tightest) return usageErrorChip(t, reading);
+  if (!tightest) return usageErrorChip(reading);
   return withStaleMarker(
     reading,
     tightestUsageContent(options, tightest, headlineOnly),
-    t,
     compactForm,
   );
 }
@@ -405,19 +376,21 @@ function tightestUsageContent(
   tightest: NonNullable<ReturnType<typeof getTightestUsageBucket>>,
   headlineOnly: boolean,
 ): NativeElement {
-  const { t, reading, compactForm, remaining } = options;
+  const { reading, compactForm, remaining } = options;
   const usedPercent = remaining ? 100 - tightest.usedPercent : tightest.usedPercent;
   const label = tightest.group || tightest.name || usefulBucketLabel(tightest.label);
   const percent =
     headlineOnly || compactForm ? (
-      <h_flex items_center text_color={t.foreground}>
+      <h_flex items_center text_color={$theme.foreground}>
         {usedPercent}
         <div text_size={BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX} opacity={0.7}>
           %
         </div>
       </h_flex>
     ) : (
-      <div text_color={t.foreground}>{`${usedPercent}% ${formatBucketChipLabel(tightest)}`}</div>
+      <div
+        text_color={$theme.foreground}
+      >{`${usedPercent}% ${formatBucketChipLabel(tightest)}`}</div>
     );
   return (
     <h_flex
@@ -425,7 +398,7 @@ function tightestUsageContent(
       items_center
       accessibility_label={`${usageProviderLabel(reading.provider)} ${usedPercent}%`}
     >
-      {providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
       {headlineOnly && label ? label : null}
       {percent}
     </h_flex>
@@ -440,7 +413,6 @@ function usefulBucketLabel(label: string | undefined): string {
 type StatusBarSizes = { heightPx?: number; minHeightPx?: number };
 
 function statusBarFrame(
-  t: StatusTheme,
   usage: NativeElement,
   measurement: NativeElement,
   maintenance: NativeElement,
@@ -460,11 +432,11 @@ function statusBarFrame(
       pr={BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_RIGHT_PX}
       gap={BottomStatusBarUI.BOTTOM_STATUS_BAR__GAP_PX}
       items_center
-      bg={t.surface}
+      bg={$theme.surface}
       border_t={BottomStatusBarUI.BOTTOM_STATUS_BAR__TOP_BORDER_PX}
-      border_color={t.border}
+      border_color={$theme.border}
       text_size={BottomStatusBarUI.BOTTOM_STATUS_BAR__TEXT_SIZE_PX}
-      text_color={t.foreground}
+      text_color={$theme.foreground}
       overflow_hidden
       on_mouse_down={["right", (event) => openVisibilityMenu(event.position)]}
     >
@@ -516,7 +488,6 @@ function overflowChip(
 }
 
 function refreshIcon(
-  t: StatusTheme,
   pending: boolean,
   { sizePx = BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX }: { sizePx?: number } = {},
 ): NativeElement {
@@ -525,7 +496,7 @@ function refreshIcon(
       path={PRODUCT_ASSET__REFRESH_CW_SVG}
       size={sizePx}
       flex_none
-      text_color={pending ? t.foreground : t.muted}
+      text_color={pending ? $theme.foreground : $theme.muted}
       spin={pending ? SPINNER__PERIOD_MS : undefined}
     />
   );
@@ -581,16 +552,14 @@ export default class StatusBarButton {
     if (this.visibilityMenu) return this.visibilityMenu;
     if (usageSnapshotState.get() === undefined && this.usage.readings !== null)
       usageSnapshotState.set(this.usage.readings);
-    const t = statusTheme();
     const readings = usageSnapshotState.get();
     const drawn = shownUsageReadings(readings);
     this.updateResetClock(drawn);
 
     return statusBarFrame(
-      t,
-      this.usageCluster(t, readings, drawn),
-      this.measurementRow(t, drawn),
-      this.maintenanceGroup(t),
+      this.usageCluster(readings, drawn),
+      this.measurementRow(drawn),
+      this.maintenanceGroup(),
     );
   }
 
@@ -646,11 +615,11 @@ export default class StatusBarButton {
     });
   }
 
-  private measurementRow(t: StatusTheme, drawn: UsageReading[]): NativeElement {
+  private measurementRow(drawn: UsageReading[]): NativeElement {
     if (drawn.length === 0) return <div />;
     const remaining = usageDisplayState.get() === "left";
     const compact = usageDensityState.get() === "compact";
-    const unit = usageUnitLabel(t, remaining, compact).on_size_change(({ width }, cx) =>
+    const unit = usageUnitLabel(remaining, compact).on_size_change(({ width }, cx) =>
       this.measureUsagePart("unit", width, cx),
     );
     return measurementFrame(
@@ -664,7 +633,6 @@ export default class StatusBarButton {
             }
           >
             {usageChipContent({
-              t,
               reading,
               compactForm: level > 0,
               compactDensity: compact,
@@ -721,7 +689,6 @@ export default class StatusBarButton {
   }
 
   private usageControl(
-    t: StatusTheme,
     readings: UsageReading[] | null | undefined,
     drawn: UsageReading[],
     remaining: boolean,
@@ -755,21 +722,18 @@ export default class StatusBarButton {
       .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
       .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
       .font_normal()
-      .when(hasUsageBuckets(visible), (el) =>
-        el.child(usageUnitLabel(t, remaining, compactDensity)),
-      )
+      .when(hasUsageBuckets(visible), (el) => el.child(usageUnitLabel(remaining, compactDensity)))
       .when(
         drawn.length === 0 &&
           readings !== null &&
           visibleUsageReadings(readings ?? null).length === 0,
         (el) => el.child(usageEmptyStateCard()),
       )
-      .when(readings === null, (el) => el.children(pendingUsageChips(t)))
+      .when(readings === null, (el) => el.children(pendingUsageChips()))
       .overflow_hidden()
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
       .children(
         usageChipRows(visible, {
-          t,
           compactForm: compact,
           compactDensity,
           remaining,
@@ -781,14 +745,10 @@ export default class StatusBarButton {
       );
   }
 
-  usageCluster(
-    t: StatusTheme,
-    readings: UsageReading[] | null | undefined,
-    drawn: UsageReading[],
-  ): NativeElement {
+  usageCluster(readings: UsageReading[] | null | undefined, drawn: UsageReading[]): NativeElement {
     const remaining = usageDisplayState.get() === "left";
     const compactDensity = usageDensityState.get() === "compact";
-    const trigger = this.usageControl(t, readings, drawn, remaining, compactDensity);
+    const trigger = this.usageControl(readings, drawn, remaining, compactDensity);
     const control = drawn.length
       ? Popover.new(USAGE_ROSTER__ANCHOR_ID)
           .anchor("bottom_left")
@@ -817,7 +777,7 @@ export default class StatusBarButton {
         gap={BottomStatusBarUI.USAGE_CLUSTER__GAP_PX}
       >
         {control}
-        {this.refreshUsageButton(t, drawn.length > 0)}
+        {this.refreshUsageButton(drawn.length > 0)}
       </h_flex>
     );
   }
@@ -831,7 +791,7 @@ export default class StatusBarButton {
     cx.notify();
   }
 
-  refreshUsageButton(t: StatusTheme, visible: boolean): NativeElement {
+  refreshUsageButton(visible: boolean): NativeElement {
     if (!visible) return <div />;
     const button = (
       <Button
@@ -853,7 +813,7 @@ export default class StatusBarButton {
           this.usage.consumeRefreshRequest(clickCx);
         }}
       >
-        {refreshIcon(t, this.usage.isUsageRefreshPending)}
+        {refreshIcon(this.usage.isUsageRefreshPending)}
       </Button>
     );
     return hoverTooltip(button, USAGE_ROSTER_COPY.refreshTooltip, {
@@ -862,7 +822,7 @@ export default class StatusBarButton {
     });
   }
 
-  maintenanceGroup(t: StatusTheme): NativeElement {
+  maintenanceGroup(): NativeElement {
     const up = updates();
     const hosts = hostSummary();
 
@@ -870,7 +830,6 @@ export default class StatusBarButton {
       <h_flex gap={BottomStatusBarUI.MAINTENANCE_GROUP__GAP_PX} items_center>
         {up.core.updating &&
           maintenanceSegment(
-            t,
             BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
             "refresh-cw",
             "Updating",
@@ -882,16 +841,15 @@ export default class StatusBarButton {
         {!up.core.updating &&
           Boolean(up.core.error) &&
           maintenanceSegment(
-            t,
             BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
             "alert-circle",
             "1 server update failed",
             {
-              iconColor: t.blocked,
+              iconColor: $theme.blocked,
               on: openSettings("updates"),
             },
           )}
-        {hosts.known && hostsSegment(t, hosts)}
+        {hosts.known && hostsSegment(hosts)}
       </h_flex>
     );
   }

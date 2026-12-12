@@ -15,7 +15,6 @@ import {
   type AbsoluteLength,
   type AsyncContext,
   type ClickEvent,
-  type Color,
   type Context,
   type Length,
   type NativeElement,
@@ -46,8 +45,7 @@ import { PaneDrag } from "@/ui/regions/pane-header/pane-drag";
 import { closePaneOrTab, focusPane, splitPane } from "@/apis/native/herdr/pane-actions";
 import { focusLiveAgent } from "@/services/agent/live-agent-discovery";
 import { agentGroupCard, agentGroupChip } from "@/ui/regions/pane-header/agent-group-card";
-import { ASSET_DIR, type StatusPalette } from "@/ui/regions/pane-header/status";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { ASSET_DIR } from "@/ui/regions/pane-header/status";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
   PANE_HEADER__ACTION_BUTTON_RADIUS_PX,
@@ -132,34 +130,8 @@ const ICON = {
 };
 
 type PaneProps = { pane?: string; overlay?: string };
-type PaneTheme = StatusPalette & {
-  surface: Color;
-  background: Color;
-  foreground: Color;
-  border: Color;
-  hover: Color;
-  dim: Color;
-  muted: Color;
-};
 type IconStyle = { id: string; size: Length; radius: AbsoluteLength; icon: Length };
 const paneProps = (): PaneProps => props() ?? {};
-const themeColors = (): PaneTheme => {
-  const t = readTheme();
-  return {
-    blocked: t.blocked,
-    working: t.working,
-    done: t.done,
-    idle: t.idle,
-    surface: t.surface,
-    background: t.background,
-    foreground: t.foreground,
-    border: t.border,
-    hover: t.hover,
-    dim: t.dim,
-    muted: t.muted,
-  };
-};
-
 const paneMenu = (pane: string, terminal: string | null): OverlaySpec => ({
   mod: CONTEXT_MENU_MOD,
   kind: POPUP,
@@ -262,7 +234,6 @@ export default class Pane {
     return agentGroupChip({
       pane,
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onOpen: () =>
         openOverlay({
@@ -282,7 +253,6 @@ export default class Pane {
     }
     return agentGroupCard({
       agentGroup: this.agentGroup,
-      t: themeColors(),
       palette: AGENT_GROUP_PALETTE,
       onSelectMember: (address) => {
         focusLiveAgent(address);

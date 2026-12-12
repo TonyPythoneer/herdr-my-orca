@@ -18,7 +18,6 @@ import { GLOBAL_SELECTION_KEY } from "@/config/definitions/agent-settings-select
 import {
   agentListView,
   type AgentListOwner,
-  type AgentListTheme,
   type ProviderRow,
 } from "@/ui/regions/left-sidebar/agent-list-view";
 import type { AgentListRow } from "@/ui/regions/left-sidebar/agent-list";
@@ -98,7 +97,7 @@ export function agentListOwner(): AgentListOwner {
   };
 }
 
-export function leftSidebarAgentList(host: { agentList: AgentListOwner }, t: AgentListTheme) {
+export function leftSidebarAgentList(host: { agentList: AgentListOwner }) {
   const inventory = agentInventoryState.get();
   const inventoryRecord = inventory !== null ? inventory : {};
   const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : undefined);
@@ -107,5 +106,5 @@ export function leftSidebarAgentList(host: { agentList: AgentListOwner }, t: Age
   );
   const providerValue: unknown = agentProvidersState.get();
   const providers = providerRows(providerValue);
-  return agentListView(host.agentList, official, unofficial, providers, t).h_full();
+  return agentListView(host.agentList, official, unofficial, providers).h_full();
 }

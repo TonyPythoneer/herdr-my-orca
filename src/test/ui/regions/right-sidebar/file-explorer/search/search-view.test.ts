@@ -85,14 +85,14 @@ test.each([
 ] as const)("content Search status renders %s", (_case, error, hits, searching, expected) => {
   setAgentConfigRuntime({ key: "search-status", argv: [] });
   const search = Object.assign(searchState(), { error, hits, searching });
-  const status = contentSearchStatus(search, theme);
+  const status = contentSearchStatus(search);
   assert.equal(status ? nodeText(status as Element) : null, expected);
 });
 
 test("content Search exposes an accessible input and keyboard-operable controls", () => {
   const runtime = setAgentConfigRuntime({ key: "search-input", argv: [] });
   const search = searchState("needle");
-  const row = contentSearchInputRow(search, theme, (icon) => icon, {
+  const row = contentSearchInputRow(search, (icon) => icon, {
     active: true,
     clearButtonIdentity: "contents",
   });

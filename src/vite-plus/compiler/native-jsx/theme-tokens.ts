@@ -5,6 +5,7 @@ export const THEME_TOKENS: ReadonlySet<string> = new Set([
   "surface",
   "popover",
   "raised",
+  "ring",
   "hover",
   "selected",
   "border",

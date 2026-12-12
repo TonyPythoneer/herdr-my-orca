@@ -206,7 +206,7 @@ function cardFor(
   };
   const mine = options.agents ? [agentIn(w)] : [];
   const runtime = setAgentConfigRuntime({ key: "workspace-card", argv: [] });
-  const element = workspaceCard(owner, row, THEME, [], mine);
+  const element = workspaceCard(owner, row, [], mine);
   const root = (element as unknown as { __node: Rec }).__node;
   assert.deepEqual(duplicateRecordedIds(root), []);
   return {

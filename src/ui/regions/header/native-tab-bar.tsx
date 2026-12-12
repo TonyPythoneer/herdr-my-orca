@@ -91,7 +91,6 @@ import {
   tabBarOffset,
   tabBarScrollTarget,
 } from "@/ui/regions/header/tab-bar-scroll";
-import { headerTheme } from "@/ui/regions/header/theme";
 import {
   dragRecord,
   dropHalf,
@@ -103,7 +102,7 @@ import {
   unsplitPaneToTab,
   type DropRecord,
 } from "@/ui/regions/header/tab-drop";
-import type { HeaderTheme, TabBarFrame, TabGeometry } from "@/ui/regions/header/types";
+import type { TabBarFrame, TabGeometry } from "@/ui/regions/header/types";
 import type { Flag, HeaderProps, LayoutNode, Point, WindowState } from "@/models/layout";
 import {
   TAB_BAR__SLIDE_MS,
@@ -140,7 +139,7 @@ type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;
   rightSidebar: SidebarVisibilityController;
 };
-type TabBarState = { t: HeaderTheme; bar: Color; leftPad: number };
+type TabBarState = { bar: Color; leftPad: number };
 export type Frame = TabBarState &
   TabBarFrame & {
     sidebar: LayoutNode | null | undefined;
@@ -601,7 +600,6 @@ export default class Tabs {
   }
 
   renderDrop(): NativeElement {
-    const t = headerTheme();
     const drag = dragRecord() ?? this.drag;
     if (drag && this.zone !== drag.zone) this.zone = drag.zone;
     const box = drag?.tabBar;
@@ -625,7 +623,7 @@ export default class Tabs {
         on_mouse_up={["left", () => this.drop()]}
         on_key_down={(e, keyCx) => this.escapeDrop(e.key, keyCx)}
       >
-        {half ? newSplitOverlay(half, t) : null}
+        {half ? newSplitOverlay(half) : null}
       </div>
     );
   }
@@ -1032,15 +1030,14 @@ export default class Tabs {
   }
 
   settingsHeader(header: NativeElement): NativeElement {
-    const t = headerTheme();
     const desiredLeft = this.settingsButtonPosition();
-    const back = settingsBackButton(t, (cx) => this.returnToApp(cx));
+    const back = settingsBackButton((cx) => this.returnToApp(cx));
     const w: WindowState = herdrWindow() ?? this.windowState ?? {};
     return header
       .relative()
       .items_center()
       .justify_center()
-      .bg(t.surface)
+      .bg($theme.surface)
       .child(
         desiredLeft == null ? (
           back
@@ -1051,7 +1048,7 @@ export default class Tabs {
         ),
       )
       .when(Boolean(w.platform && w.platform !== "macos"), (el) =>
-        el.child(settingsWindowControls(w, t)),
+        el.child(settingsWindowControls(w)),
       );
   }
 
@@ -1090,8 +1087,7 @@ export default class Tabs {
   }
 
   tabBarFrame(cx: AsyncContext): Frame {
-    const t = headerTheme();
-    const bar = t.surface;
+    const bar = $theme.surface;
     const space = (spaces() ?? []).find((candidate) => candidate.active);
     const shown = space?.tabs ?? [];
     const tabPanes = selectTabPanes(panes() ?? []);
@@ -1117,7 +1113,6 @@ export default class Tabs {
       zoomK,
     });
     return {
-      t,
       bar,
       leftPad,
       sidebar,

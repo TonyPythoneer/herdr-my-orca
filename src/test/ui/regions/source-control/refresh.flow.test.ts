@@ -18,6 +18,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args: string[], options?: unknown) => host.exec(command, args, options),
   spaces: () => host.spaces(),
   watchFolder: () => host.watchFolder(),
+  theme: () => ({}),
 }));
 
 function asContext(value: unknown): Context {

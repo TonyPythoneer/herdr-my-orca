@@ -26,7 +26,6 @@ import {
 } from "@/stores/workspace/floating-workspace-state";
 import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 
-import { readTheme } from "@/ui/runtime/theme-color";
 import { floatingWorkspaceToggle } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
 import { openFloatingWorkspaceMenu } from "@/ui/regions/bottom-floating-workspace/floating-workspace-menu";
 
@@ -43,7 +42,6 @@ function menuItem(
   onClick: () => void,
   { heightPx = UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX }: { heightPx?: number } = {},
 ): NativeElement {
-  const t = readTheme();
   return (
     <Button
       id={id}
@@ -56,8 +54,8 @@ function menuItem(
       role="menu_item"
       tab_index={0}
       accessibility_label={label}
-      text_color={t.foreground}
-      hover={(style) => style.bg(t.hover)}
+      text_color={$theme.foreground}
+      hover={(style) => style.bg($theme.hover)}
       on_click={onClick}
     >
       {label}
@@ -81,7 +79,6 @@ export function FloatingWorkspaceDropdownMenu(
   const locationLabel = slot?.hidden
     ? FLOATING_WORKSPACE_MENU_COPY.moveToStatus
     : FLOATING_WORKSPACE_MENU_COPY.moveToFloating;
-  const t = readTheme();
   return (
     <v_flex
       id={FLOATING_WORKSPACE_TOGGLE__MENU_ID}
@@ -90,8 +87,8 @@ export function FloatingWorkspaceDropdownMenu(
       gap={2}
       rounded={6}
       border_1
-      border_color={t.border}
-      bg={t.raised}
+      border_color={$theme.border}
+      bg={$theme.raised}
       shadow_md
     >
       {menuItem(FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID, locationLabel, () => {

@@ -197,13 +197,12 @@ function windowMetric(
           {`${percent(bucket.usedPercent, remaining)}%`}
         </div>
       </h_flex>
-      {usageBar(
-        { muted: healthColor(bucket.usedPercent, colors.dark), raised: colors.background },
-        percent(bucket.usedPercent, remaining),
-        UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
-        UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
-        1,
-      ).w_full()}
+      {usageBar(percent(bucket.usedPercent, remaining), {
+        width: UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
+        height: UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
+        fillOpacity: 1,
+        fill: healthColor(bucket.usedPercent, colors.dark),
+      }).w_full()}
     </v_flex>
   );
 }
@@ -238,13 +237,12 @@ function extraUsage(
   return (
     <v_flex gap={4}>
       <div font_medium>{label}</div>
-      {usageBar(
-        { muted: spendTone, raised: colors.background },
-        display,
-        UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
-        UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
-        used >= 80 ? 1 : BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
-      ).w_full()}
+      {usageBar(display, {
+        width: UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX,
+        height: UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX,
+        fillOpacity: used >= 80 ? 1 : BottomStatusBarUI.USAGE_BAR__FILL_OPACITY,
+        fill: spendTone,
+      }).w_full()}
       <h_flex
         justify_between
         text_color={colors.foreground}
@@ -419,8 +417,7 @@ function confirmation(
     dialogWidthPx = UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX,
   }: { dialogWidthPx?: number } = {},
 ): NativeElement {
-  const t = readTheme();
-  const foreground = t.foreground;
+  const foreground = $theme.foreground;
   const skip = skipCodexResetConfirmState.get() === true;
   return (
     <v_flex
@@ -428,17 +425,17 @@ function confirmation(
       w={dialogWidthPx}
       p={16}
       gap={12}
-      bg={t.popover}
+      bg={$theme.popover}
       text_color={foreground}
     >
       <div font_semibold text_size={16}>
         {PROVIDER_USAGE_DETAIL_COPY.resetTitle}
       </div>
-      <div text_size={12} text_color={t.muted}>
+      <div text_size={12} text_color={$theme.muted}>
         {PROVIDER_USAGE_DETAIL_COPY.resetDescription}
       </div>
       {skipResetOption(skip)}
-      {confirmationActions(reading, foreground, t.accent)}
+      {confirmationActions(reading, foreground, $theme.accent)}
     </v_flex>
   );
 }
@@ -564,13 +561,12 @@ export function providerUsagePanel(
   reading: UsageReading,
   panelId = PROVIDER_USAGE_DETAIL__PANEL_ID,
 ): NativeElement {
-  const t = readTheme();
-  const foreground = t.foreground;
-  const muted = t.muted;
+  const foreground = $theme.foreground;
+  const muted = $theme.muted;
   const colors: DetailColors = {
     foreground,
-    background: t.raised,
-    dark: darkTheme(t.popover),
+    background: $theme.raised,
+    dark: darkTheme($theme.popover),
   };
   const remaining = usageDisplayState.get() === "left";
   const { width, height } = panelSize();
@@ -589,7 +585,7 @@ export function providerUsagePanel(
       p={UI.PROVIDER_USAGE_DETAIL__PADDING_PX}
       gap={UI.PROVIDER_USAGE_DETAIL__SECTION_GAP_PX}
       overflow_y_scrollbar
-      bg={t.popover}
+      bg={$theme.popover}
       text_color={foreground}
       font_normal
       text_size={UI.PROVIDER_USAGE_DETAIL__BODY_TEXT_SIZE_PX}
@@ -621,7 +617,7 @@ function usageDisplay(remaining: boolean): string {
 function providerHeader(provider: string, muted: Color, updated: string): NativeElement {
   return (
     <h_flex items_center gap={8}>
-      {providerLogoIcon({ muted }, provider, UI.PROVIDER_USAGE_DETAIL__ICON_SIZE_PX)}
+      {providerLogoIcon(provider, UI.PROVIDER_USAGE_DETAIL__ICON_SIZE_PX)}
       <div flex_1 min_w={0} truncate font_medium text_size={14}>
         {provider === "claude" ? USAGE_LINE_COPY.claude : usageProviderLabel(provider)}
       </div>

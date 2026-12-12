@@ -17,7 +17,6 @@ import {
   type Permissions,
   type PermissionChoice,
 } from "@/services/agent/permissions";
-import { type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import type { AgentSettingRow } from "@/ui/pages/agent-settings/agent-settings-types";
 import {
   AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX,
@@ -174,7 +173,6 @@ type PermissionRowRow = Pick<AgentSettingRow, "permission" | "permissionOverride
 export function permissionRow(
   owner: PermissionRowOwner,
   row: PermissionRowRow,
-  t: PartsTheme,
   {
     noteMinWidthPx = AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX,
   }: { noteMinWidthPx?: number } = {},
@@ -192,11 +190,11 @@ export function permissionRow(
   }
   return (
     <v_flex w_full gap={6}>
-      <div text_size={10} font_semibold text_color={t.dim}>
+      <div text_size={10} font_semibold text_color={$theme.dim}>
         PERMISSION
       </div>
       <h_flex w_full gap={10} items_center flex_wrap>
-        <div flex_1 min_w={noteMinWidthPx} text_size={11} text_color={t.muted}>
+        <div flex_1 min_w={noteMinWidthPx} text_size={11} text_color={$theme.muted}>
           {noteText}
         </div>
       </h_flex>
@@ -237,40 +235,45 @@ function permissionIcon(choice: string, color: Color, size = 14): NativeElement 
   );
 }
 
-function suffixChildren(suffix: NonNullable<MenuItem["suffix"]>, t: PartsTheme): NativeElement[] {
+function suffixChildren(suffix: NonNullable<MenuItem["suffix"]>): NativeElement[] {
   return [
-    <div text_size={12} text_color={t.muted}>
+    <div text_size={12} text_color={$theme.muted}>
       ·
     </div>,
-    permissionIcon(suffix.choice, suffix.warn ? t.blocked : t.muted, 12),
-    <div text_size={12} text_color={suffix.warn ? t.blocked : t.muted}>
+    permissionIcon(suffix.choice, suffix.warn ? $theme.blocked : $theme.muted, 12),
+    <div text_size={12} text_color={suffix.warn ? $theme.blocked : $theme.muted}>
       {suffix.label}
     </div>,
   ];
 }
 
-function menuSeparator(t: PartsTheme, { heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
-  return <div w_full h={heightPx} my={4} bg={t.border} />;
+function menuSeparator({ heightPx = 1 }: { heightPx?: number } = {}): NativeElement {
+  return <div w_full h={heightPx} my={4} bg={$theme.border} />;
 }
 
 function menuBullet(
   selected: boolean | undefined,
-  t: PartsTheme,
   { sizePx = 5 }: { sizePx?: number } = {},
 ): NativeElement {
   return (
-    <div size={sizePx} mt={6} flex_none rounded_full bg={selected ? t.foreground : "#00000000"} />
+    <div
+      size={sizePx}
+      mt={6}
+      flex_none
+      rounded_full
+      bg={selected ? $theme.foreground : "#00000000"}
+    />
   );
 }
 
-function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme): NativeElement {
-  const textColor = item.warn ? t.blocked : t.foreground;
+function menuItem(menuId: string, item: MenuItem, active: boolean): NativeElement {
+  const textColor = item.warn ? $theme.blocked : $theme.foreground;
   const choice = item.choice ?? "";
   const description = item.description ?? "";
   const detail = item.detail ?? "";
   return (
     <v_flex w_full>
-      {item.separator ? menuSeparator(t) : null}
+      {item.separator ? menuSeparator() : null}
       <h_flex
         id={`${AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX}${menuId}-${item.id}`}
         w_full
@@ -280,28 +283,28 @@ function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme
         items_start
         rounded={6}
         cursor_pointer
-        bg={active ? t.hover : "#00000000"}
-        hover={(style) => style.bg(t.hover)}
+        bg={active ? $theme.hover : "#00000000"}
+        hover={(style) => style.bg($theme.hover)}
         role="button"
         accessibility_label={item.label}
         on_click={(_event, cx) => item.onPick(cx)}
       >
-        {menuBullet(item.selected, t)}
+        {menuBullet(item.selected)}
         <v_flex flex_1 min_w={0} gap={2}>
           <h_flex gap={6} items_center>
             {choice ? permissionIcon(choice, textColor) : null}
             <div text_size={12} font_medium text_color={textColor}>
               {item.label}
             </div>
-            {item.suffix ? suffixChildren(item.suffix, t) : null}
+            {item.suffix ? suffixChildren(item.suffix) : null}
           </h_flex>
           {description ? (
-            <div text_size={11} line_height="15px" text_color={t.muted}>
+            <div text_size={11} line_height="15px" text_color={$theme.muted}>
               {description}
             </div>
           ) : null}
           {detail ? (
-            <div text_size={10} text_color={t.dim}>
+            <div text_size={10} text_color={$theme.dim}>
               {detail}
             </div>
           ) : null}
@@ -324,28 +327,24 @@ type PermissionSelectSpec = {
   onOpenChange: (open: boolean, cx: Context) => void;
 };
 
-function permissionChevron(
-  t: PartsTheme,
-  { sizePx = 12 }: { sizePx?: number } = {},
-): NativeElement {
+function permissionChevron({ sizePx = 12 }: { sizePx?: number } = {}): NativeElement {
   return (
     <svg
       path={PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG}
       size={sizePx}
       flex_none
-      text_color={t.muted}
+      text_color={$theme.muted}
     />
   );
 }
 
 function permissionTrigger(
   spec: PermissionSelectSpec,
-  t: PartsTheme,
   {
     actionHeightPx = AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX,
   }: { actionHeightPx?: number } = {},
 ): NativeElement {
-  const textColor = spec.warn ? t.blocked : t.foreground;
+  const textColor = spec.warn ? $theme.blocked : $theme.foreground;
   const prefix = spec.prefix ?? "";
   return (
     <h_flex
@@ -357,8 +356,8 @@ function permissionTrigger(
       items_center
       rounded={6}
       border_1
-      border_color={spec.open ? t.ring : t.input}
-      bg={t.raised}
+      border_color={spec.open ? $theme.ring : $theme.input}
+      bg={$theme.raised}
       cursor_pointer
       role="button"
       accessibility_label={`${spec.label}: choose permission`}
@@ -366,20 +365,20 @@ function permissionTrigger(
     >
       {permissionIcon(spec.choice, textColor)}
       {prefix ? (
-        <div text_size={12} font_medium text_color={t.muted}>
+        <div text_size={12} font_medium text_color={$theme.muted}>
           {`${prefix} ·`}
         </div>
       ) : null}
       <div text_size={12} font_medium text_color={textColor}>
         {spec.label}
       </div>
-      {permissionChevron(t)}
+      {permissionChevron()}
     </h_flex>
   );
 }
 
-export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {
-  const trigger = permissionTrigger(spec, t);
+export function permissionSelect(spec: PermissionSelectSpec): NativeElement {
+  const trigger = permissionTrigger(spec);
   return (
     <Popover
       id={`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${spec.id}`}
@@ -394,10 +393,10 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
           gap={1}
           rounded={8}
           border_1
-          border_color={t.border}
-          bg={t.popover}
+          border_color={$theme.border}
+          bg={$theme.popover}
         >
-          {spec.items.map((item, index) => menuItem(spec.id, item, spec.active === index, t))}
+          {spec.items.map((item, index) => menuItem(spec.id, item, spec.active === index))}
         </v_flex>
       }
     />

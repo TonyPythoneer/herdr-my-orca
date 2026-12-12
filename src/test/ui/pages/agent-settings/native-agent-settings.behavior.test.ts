@@ -602,8 +602,8 @@ test("catalog renders both lists with and without a scroll viewport", () => {
     key: "agent-" + index,
     installed: true,
   })) as never;
-  assert.equal(m.catalog(rows, T, "installed").name, "div");
-  assert.equal(m.catalog(rows.slice(0, 1), T, "available").name, "div");
+  assert.equal(m.catalog(rows, "installed").name, "div");
+  assert.equal(m.catalog(rows.slice(0, 1), "available").name, "div");
 });
 
 test("unofficialRow and commandLine cover installed, quiet and overridden rows", () => {
@@ -633,30 +633,30 @@ test("row and the view delegators forward to their components", () => {
   const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
   assert.equal(m.row(row, T).name, "agentSettingsListItem");
   assert.equal(m.providersView().name, "providersPageView");
-  assert.equal(m.providerCard({} as never, T).name, "providerCardView");
+  assert.equal(m.providerCard({} as never).name, "providerCardView");
   assert.equal(m.modelProvidersCard(T).name, "modelProvidersView");
   assert.equal(m.permissionsCard([], T).name, "permissionsCardView");
   assert.equal(m.editor(row, {} as never, T).name, "agentCommandEditorForm");
   assert.equal(m.uninstallSection(row, T).name, "agentUninstallSection");
   assert.equal(m.agentDetail(row, T, cx).name, "v_flex");
-  assert.equal(m.harnessView(row, T, cx).name, "div");
+  assert.equal(m.harnessView(row, cx).name, "div");
 });
 
 test("harnessView renders a ready harness and its init errors", () => {
   const { manager: m, cx } = manager();
   const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
   m.harnesses.set("claude", { initError: "bad" } as never);
-  assert.equal(m.harnessView(row, T, cx).name, "div");
+  assert.equal(m.harnessView(row, cx).name, "div");
   m.harnesses.set("claude", {
     settingsContext: undefined,
     renderSettings: () => recordedElement("harness"),
   } as never);
-  assert.equal(m.harnessView(row, T, cx).name, "div");
+  assert.equal(m.harnessView(row, cx).name, "div");
   m.harnesses.set("claude", {
     settingsContext: {},
     renderSettings: () => recordedElement("harness"),
   } as never);
-  assert.equal(m.harnessView(row, T, cx).name, "harness");
+  assert.equal(m.harnessView(row, cx).name, "harness");
 });
 
 test("makeCard fills inputs, applyProviders parses and reconciles", () => {

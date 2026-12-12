@@ -4,7 +4,6 @@ import { NativeElement } from "gpui-kit";
 import { props } from "herdr";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "@/config/definitions/ui-ids/right-sidebar-placeholders-ids";
 import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
-import { readTheme } from "@/ui/runtime/theme-color";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "@/config/ui-settings/right-sidebar-placeholders-layout";
 
 const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
@@ -55,7 +54,6 @@ export default class RightSidebarPlaceholders {
   }
 
   renderBody(): NativeElement {
-    const t = readTheme();
     const tab: unknown = props()?.tab;
     const gap = gapFor(tab);
     return (
@@ -65,7 +63,7 @@ export default class RightSidebarPlaceholders {
         items_center
         justify_center
         px={16}
-        text_color={t.muted}
+        text_color={$theme.muted}
       >
         <div mb={12} opacity={0.5}>
           <svg path={iconAsset(gap.icon)} size={32} />
@@ -73,7 +71,7 @@ export default class RightSidebarPlaceholders {
         <div
           text_size={RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX}
           font_medium
-          text_color={t.foreground}
+          text_color={$theme.foreground}
         >
           {gap.title}
         </div>

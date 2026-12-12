@@ -49,7 +49,6 @@ import {
   separator,
   showRows,
   sortRows,
-  type NavTheme,
   type Row,
   type WorkspaceSettingsRoute,
 } from "@/ui/pages/workspace-settings/workspace-settings-model";
@@ -162,7 +161,6 @@ export default class Nav {
   }
 
   listView(): NativeElement {
-    const t = readTheme();
     return (
       <v_flex
         w_full
@@ -171,10 +169,10 @@ export default class Nav {
         pt={WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX}
         pb={WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX}
         gap={WORKSPACE_SETTINGS__ROOT_GAP_PX}
-        bg={t.surface}
+        bg={$theme.surface}
       >
         {SearchWorktreesTrigger()}
-        {this.projectsHeader(t)}
+        {this.projectsHeader()}
       </v_flex>
     );
   }
@@ -183,8 +181,8 @@ export default class Nav {
     return this.renderRoute(workspaceSettingsRoute(), cx);
   }
 
-  projectsHeader(t: NavTheme): NativeElement {
-    return projectsHeaderView(projectsHeaderModel(), t, {
+  projectsHeader(): NativeElement {
+    return projectsHeaderView(projectsHeaderModel(), {
       hovered: this.headerHover,
       onHover: (isHovered, cx) => this.trackHeaderHover(isHovered, cx),
     });
@@ -262,16 +260,16 @@ export default class Nav {
     });
   }
 
-  addProjectMenuChoices(t: NavTheme): NativeElement[] {
-    return renderAddProjectMenuChoices(this, t);
+  addProjectMenuChoices(): NativeElement[] {
+    return renderAddProjectMenuChoices(this);
   }
 
   addProjectFormView(_cx: Context): NativeElement {
     return renderAddProjectForm(this);
   }
 
-  browseProjectForm(t: NavTheme): NativeElement {
-    return renderBrowseProjectForm(this, t);
+  browseProjectForm(): NativeElement {
+    return renderBrowseProjectForm(this);
   }
 
   addProjectReviewView(review: ProjectFolderReview): NativeElement {
@@ -420,8 +418,8 @@ export default class Nav {
     cx.notify();
   }
 
-  projectFilterView(t: NavTheme): NativeElement {
-    return renderProjectFilterView(this, t);
+  projectFilterView(): NativeElement {
+    return renderProjectFilterView(this);
   }
 
   projectFilterKey(e: KeyEvent, cx: Context): void {
@@ -442,7 +440,7 @@ export default class Nav {
   }
 
   optionsView(_cx: Context): NativeElement {
-    return renderOptionsView(this, readTheme());
+    return renderOptionsView(this);
   }
 
   optionsKey(e: KeyEvent, cx: Context, rows: Row[], nav: Row[]): void {
@@ -558,7 +556,7 @@ export default class Nav {
     cx.notify();
   }
 
-  menuRow(row: Row, i: number, t: NavTheme): NativeElement {
-    return renderMenuRow(this, row, i, t);
+  menuRow(row: Row, i: number): NativeElement {
+    return renderMenuRow(this, row, i);
   }
 }

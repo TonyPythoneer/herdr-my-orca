@@ -1137,34 +1137,28 @@ test("every menu row kind renders identity, values and check marks", () => {
     { kind: "toggle", key: "hideSleepingWorkspaces", label: "Toggle", checked: true },
     { kind: "back", label: "Back" },
   ];
-  rows.forEach((row, index) => nav.menuRow(row, index, navTheme));
+  rows.forEach((row, index) => nav.menuRow(row, index));
   assert.ok(
-    strings(
-      nav.menuRow({ kind: "page", page: "sort", label: "Sort", value: "Name" }, 0, navTheme),
-    ).includes("Name ›"),
+    strings(nav.menuRow({ kind: "page", page: "sort", label: "Sort", value: "Name" }, 0)).includes(
+      "Name ›",
+    ),
   );
   assert.ok(
     strings(
-      nav.menuRow(
-        { kind: "action", command: "refresh", label: "Refresh", value: "Run" },
-        0,
-        navTheme,
-      ),
+      nav.menuRow({ kind: "action", command: "refresh", label: "Refresh", value: "Run" }, 0),
     ).includes("Run"),
   );
-  assert.ok(
-    strings(nav.menuRow({ kind: "gap", label: "Gap" }, 0, navTheme)).includes("Unavailable"),
-  );
-  const option = nav.menuRow(rows[6], 0, navTheme);
+  assert.ok(strings(nav.menuRow({ kind: "gap", label: "Gap" }, 0)).includes("Unavailable"));
+  vi.stubGlobal("__herdrTheme", () => navTheme);
+  const option = nav.menuRow(rows[6], 0);
   hoverOf(option)(true, asCtx(cx));
   nav.at = 0;
-  assert.ok(
-    calls(nav.menuRow(rows[6], 0, navTheme), "bg").some((args) => args[0] === navTheme.selected),
-  );
-  clickOf(nav.menuRow(rows[7], 0, navTheme))({}, asCtx(cx));
+  assert.ok(calls(nav.menuRow(rows[6], 0), "bg").some((args) => args[0] === navTheme.selected));
+  vi.unstubAllGlobals();
+  clickOf(nav.menuRow(rows[7], 0))({}, asCtx(cx));
   assert.ok(String(ran.at(-1)?.[0]).endsWith(".refresh"));
   assert.deepEqual(closed, ["opt-1"]);
-  assert.equal(ownHandler(nav.menuRow(rows[12], 0, navTheme), "on_click"), undefined);
+  assert.equal(ownHandler(nav.menuRow(rows[12], 0), "on_click"), undefined);
 });
 
 test("act ignores disabled rows and advances back and page rows", () => {
