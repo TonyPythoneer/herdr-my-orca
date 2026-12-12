@@ -7,9 +7,9 @@ import { buildManifest } from "./write-manifest";
 
 const COMMIT = "c".repeat(40);
 const versions = {
-  node: "v24.23.0",
-  vite_plus: "1.8.0",
-  pnpm: "pnpm@12.25.1",
+  node: "v26.15.0",
+  vite_plus: "1.10.0",
+  pnpm: "pnpm@12.29.0",
   herdr_app: "0.1.20",
 };
 

@@ -10,6 +10,35 @@ const errorsFor = (entries: [string, string][]): string[] =>
 const ruleErrors = (entries: [string, string][], rule: string): string[] =>
   errorsFor(entries).filter((error) => error.startsWith(`${rule}:`));
 
+it("rejects bare vitest imports in tests and accepts vite-plus/test", () => {
+  const rule = "bare-vitest-import";
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'import { test } from "vitest";']]), [
+    `${rule}: src/test/x.test.ts: imports vitest`,
+  ]);
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'import { test } from "vite-plus/test";']]),
+    [],
+  );
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'import { serialize } from "vitest/browser";']]),
+    [`${rule}: src/test/x.test.ts: imports vitest/browser`],
+  );
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'export { test } from "vitest";']]), [
+    `${rule}: src/test/x.test.ts: imports vitest`,
+  ]);
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'export const load = () => import("vitest");']]),
+    [`${rule}: src/test/x.test.ts: imports vitest`],
+  );
+  assert.deepEqual(errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vitest";']]), [
+    `${rule}: .github/scripts/x.test.ts: imports vitest`,
+  ]);
+  assert.deepEqual(
+    errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vite-plus/test";']]),
+    [],
+  );
+});
+
 it("rejects config that value-imports implementation and accepts type-only references", () => {
   const rule = "config-imports-runtime";
   assert.equal(
@@ -379,6 +408,9 @@ it("fails closed on source that cannot be parsed", () => {
   const errors = errorsFor([["src/services/broken.ts", "export const = ;"]]);
   assert.equal(errors.length, 1);
   assert.ok(errors[0].startsWith("unparseable: src/services/broken.ts:"));
+  const testErrors = errorsFor([["src/test/broken.test.ts", "export const = ;"]]);
+  assert.equal(testErrors.length, 1);
+  assert.ok(testErrors[0].startsWith("unparseable: src/test/broken.test.ts:"));
 });
 
 it("rejects a relative import in src that resolves to no file and accepts one that resolves", () => {

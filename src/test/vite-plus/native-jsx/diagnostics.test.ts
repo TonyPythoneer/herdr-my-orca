@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
 
