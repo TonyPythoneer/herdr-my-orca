@@ -60,7 +60,7 @@ const buildPlugins = [
   nativeJsx,
   ...instrumentationPlugins,
   ...(buildProfile === "debug"
-    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId })]
+    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
     : []),
 ];
 

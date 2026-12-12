@@ -68,7 +68,7 @@ function mergeVariantGroups<S extends string, V extends Record<string, Record<st
   }
 }
 
-function compoundMatches(
+export function compoundMatches(
   compound: Record<string, unknown>,
   effective: Record<string, unknown>,
 ): boolean {
@@ -121,7 +121,37 @@ function buildResolved<S extends string, V extends Record<string, Record<string,
 
 const resolvedCache = new WeakMap<object, Map<string, Record<string, Style>>>();
 
+export type AnyStyles = Styles<string, Record<string, Record<string, unknown>>>;
+
+export type StyleObserver = (
+  styles: AnyStyles,
+  selection: Readonly<Record<string, unknown>>,
+  ui: Partial<Record<string, Style>> | undefined,
+  resolved: Readonly<Record<string, Style>>,
+) => void;
+
+let styleObserver: StyleObserver | undefined;
+
+export function setStyleObserver(observer: StyleObserver | undefined): void {
+  styleObserver = observer;
+}
+
 export function resolveStyles<S extends string, V extends Record<string, Record<string, unknown>>>(
+  styles: Styles<S, V>,
+  selection: Selection<V>,
+  ui?: Partial<Record<S, Style>>,
+): Readonly<Record<S, Style>> {
+  const resolved = resolveUnobserved(styles, selection, ui);
+  styleObserver?.(
+    styles as unknown as AnyStyles,
+    selection,
+    ui as Partial<Record<string, Style>> | undefined,
+    resolved,
+  );
+  return resolved;
+}
+
+function resolveUnobserved<S extends string, V extends Record<string, Record<string, unknown>>>(
   styles: Styles<S, V>,
   selection: Selection<V>,
   ui?: Partial<Record<S, Style>>,

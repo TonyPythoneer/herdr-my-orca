@@ -8,6 +8,7 @@ import {
   subscribeObservationRecording,
 } from "@/vite-plus/inject/observability/recorder";
 import type { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
+import { inspectSharedStates } from "@/vite-plus/inject/observability/shared-state-inspection";
 import { publishedTrees } from "@/vite-plus/inject/devtools/devtools-reference";
 import type {
   DevtoolsActions,
@@ -35,6 +36,8 @@ import {
 const ACTION_NAMES: readonly string[] = [
   "setOverride",
   "clearOverrides",
+  "openInEditor",
+  "setSharedState",
   "highlight",
   "clearHighlights",
   "refreshTargets",
@@ -68,6 +71,7 @@ function extrasPayload() {
     console: getConsoleEntries(),
     recording: recentRecording(),
     layout: layout(),
+    state: inspectSharedStates(),
     settings: settings(),
     window: appWindow(),
   };

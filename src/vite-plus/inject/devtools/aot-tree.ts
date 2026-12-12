@@ -4,6 +4,7 @@ export type AotTree = Readonly<{
   buildId: string;
   layout: LayoutConfigNode;
   callsites: Readonly<Record<string, string>>;
+  components?: Readonly<Record<string, string>>;
 }>;
 
 const EMBEDDED: string = "__ORCA_AOT_TREE_JSON__";
@@ -25,15 +26,16 @@ export function parseAotTree(text: string): AotTree | undefined {
     return undefined;
   }
   if (!isRecord(parsed)) return undefined;
-  const { buildId, layout, callsites } = parsed;
+  const { buildId, layout, callsites, components } = parsed;
   if (typeof buildId !== "string" || !isStringMap(callsites)) return undefined;
+  if (components !== undefined && !isStringMap(components)) return undefined;
   let parsedLayout: LayoutConfigNode;
   try {
     parsedLayout = parseLayoutConfig(layout);
   } catch {
     return undefined;
   }
-  return { buildId, layout: parsedLayout, callsites };
+  return { buildId, layout: parsedLayout, callsites, ...(components ? { components } : {}) };
 }
 
 export function bundledAotTree(): AotTree | undefined {

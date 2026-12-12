@@ -25,7 +25,7 @@ const CASES: readonly MigratedViewCase[] = [
     file: "src/vite-plus/inject/devtools/devtools-view.tsx",
     chains: [
       "TabBar({ model: model, colors: colors, onModeChange: onModeChange, onClose: onClose })",
-      "SourceSection({ details: details, colors: colors, onCopySource: onCopySource })",
+      "SourceSection({ details: details, colors: colors, onCopySource: onCopySource, onOpenInEditor: onOpenInEditor })",
     ],
   },
 ];

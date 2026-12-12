@@ -86,7 +86,13 @@ function checkInspectorProfile(profile: BuildProfile, outputs: readonly Candidat
     "Search components and builders",
     "devtools--console-tab-button",
     "devtools--edit-input",
+    "devtools--state-tab-button",
+    "devtools--registry-tab-button",
+    "devtools--open-editor-button",
+    "Not an observed source location",
+    "Unknown shared state key",
   ];
+  const debugOnlyNames = ["observeComponent(", "setStyleObserver"];
   if (profile === "debug") {
     for (const marker of inspectorMarkers)
       assert.ok(
@@ -95,7 +101,7 @@ function checkInspectorProfile(profile: BuildProfile, outputs: readonly Candidat
       );
   } else {
     for (const output of outputs)
-      for (const marker of inspectorMarkers)
+      for (const marker of [...inspectorMarkers, ...debugOnlyNames])
         assert.equal(
           output.content.includes(marker),
           false,

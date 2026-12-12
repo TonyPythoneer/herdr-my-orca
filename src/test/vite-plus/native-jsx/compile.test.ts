@@ -878,10 +878,20 @@ describe("native-jsx profile instrumentation", () => {
     expect(code.endsWith(`"div", "src/ui/example.tsx#L1:C12", ${tail}`)).toBe(true);
   });
 
+  test.for([{ profile: "production" as const }, { profile: "profiling" as const }])(
+    "$profile leaves a component call without observation",
+    ({ profile }) => {
+      const code = compile('const el = <OButton id="a" size="sm" />;', profile).code;
+      expect(code).toContain('OButton({ id: "a", size: "sm" })');
+      expect(code).not.toContain("observeComponent(");
+      expect(code).not.toContain("__p");
+    },
+  );
+
   test("debug observes function components by name", () => {
     const code = compile("const el = <IconButton id={x} />;", "debug").code;
     expect(code).toContain(
-      'observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton)({ id: x })',
+      '((__p) => observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton, __p)(__p))({ id: x })',
     );
   });
 

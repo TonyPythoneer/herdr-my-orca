@@ -2,6 +2,7 @@ import { setShared, shared } from "herdr";
 
 export type SharedState<T> = {
   readonly key: string;
+  accepts(value: unknown): boolean;
   get(): T;
   set(value: T): void;
   update(change: (previous: T) => T): void;
@@ -19,6 +20,9 @@ export const SHARED_STATES: SharedState<unknown>[] = [];
 export function defineState<T>(key: string, options: SharedStateOptions<T>): SharedState<T> {
   const state: SharedState<T> = {
     key,
+    accepts(value: unknown): boolean {
+      return options.parse(value) !== undefined;
+    },
     get(): T {
       const parsed = options.parse(shared(key));
       return parsed === undefined ? options.init() : parsed;

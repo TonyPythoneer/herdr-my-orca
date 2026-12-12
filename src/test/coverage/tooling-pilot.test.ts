@@ -209,6 +209,8 @@ test("componentTreeBuildOptions collects marked sources and exported UI id liter
     });
     const options = componentTreeBuildOptions(root);
     assert.deepEqual(options, {
+      root,
+      editor: "code",
       sourceFiles: [
         "src/ui/alpha.ts",
         "src/ui/nested/beta.tsx",

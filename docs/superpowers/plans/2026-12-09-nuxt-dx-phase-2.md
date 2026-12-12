@@ -28,8 +28,9 @@
 | 8 `defineModel` | 完成 | `39a53dd5` |
 | 9 `defineForm` | 完成 | `c775b1a1` |
 | 10 `defineState` | 完成 | `faaf9b6d` |
-| 11 移除 `t` | 進行中，紅 | 半成品在 `f285747f`（合併自 `7bcda604`） |
-| 12–16 | 未開始 | |
+| 11 移除 `t` | 完成 | `8d48d8b1`（`vp check` 0 錯誤 0 警告；368 檔、5478 測試全過，與合併前相同；`check:render-equivalence --base 65513db5` 0 筆差異） |
+| 12 DevTools 透視 | 完成，Step 7 未驗證 | 見 `git log`（`feat(devtools): inspect component props…`） |
+| 13–16 | 未開始 | |
 | 17、18 | 未開始，選配 | |
 
 這張表是依 `git log` 整理的，我只確認 commit 存在，沒有逐步重跑 Task 1–10 的每個步驟。Task 1–10 的勾選框沒有更新（第 1 階段的計畫也沒勾），以這張表和 `git log` 為準，**不要重做 Task 1–10**。
@@ -384,10 +385,10 @@
 
 - Modify: 所有還在接收或傳遞主題 `t` 的 `src/ui` 檔案（以 `grep -rnE "\bt: [A-Za-z]*Theme[A-Za-z]*\b|\bt=\{t\}" src/ui` 為準）
 
-- [ ] **Step 1: 把每一處 `t.<token>` 換成 `$theme.<token>`**，刪掉 `t` 參數、型別和傳遞。原本有 fallback 的（例如 `accent ?? hover`）要原樣保留。
-- [ ] **Step 2: 執行** `grep -rnE "\bt: [A-Za-z]*Theme[A-Za-z]*\b|\bt=\{t\}" src/ui`，預期 0 筆。原本的寫法 `\bt: [A-Za-z]*Theme\b` 抓不到 `t: ThemeColors` 和 `t: ThemeTokens` 這類型別名稱，合併後仍有殘留（例如 `src/ui/regions/right-sidebar/native-right-sidebar-header.tsx:149`），所以改成上面這個。
-- [ ] **Step 3: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base 65513db5`，預期都 PASS，且 0 筆差異。`--base` 用合併前的 `65513db5`，因為現在的 `HEAD` 是紅的，沒辦法當比對基準。
-- [ ] **Step 4: Commit** `refactor(ui): read theme tokens through $theme instead of drilling t`
+- [x] **Step 1: 把每一處 `t.<token>` 換成 `$theme.<token>`**，刪掉 `t` 參數、型別和傳遞。原本有 fallback 的（例如 `accent ?? hover`）要原樣保留。
+- [x] **Step 2: 執行** `grep -rnE "\bt: [A-Za-z]*Theme[A-Za-z]*\b|\bt=\{t\}" src/ui`，預期 0 筆。原本的寫法 `\bt: [A-Za-z]*Theme\b` 抓不到 `t: ThemeColors` 和 `t: ThemeTokens` 這類型別名稱，合併後仍有殘留（例如 `src/ui/regions/right-sidebar/native-right-sidebar-header.tsx:149`），所以改成上面這個。
+- [x] **Step 3: 執行** `node_modules/.bin/vp check --deny-warnings`、`node_modules/.bin/vp test run src`、`node_modules/.bin/vp run check:render-equivalence --base 65513db5`，預期都 PASS，且 0 筆差異。`--base` 用合併前的 `65513db5`，因為現在的 `HEAD` 是紅的，沒辦法當比對基準。
+- [x] **Step 4: Commit** `refactor(ui): read theme tokens through $theme instead of drilling t`
 
 ### Task 12: DevTools 透視：元件、樣式和資料
 
@@ -410,21 +411,23 @@
 - Produces: devtools 指令 `openInEditor(sourceId: string)`。它用 `herdr` 的 `exec("code", ["-g", "<abs file>:<line>:<col>"])` 開啟檔案；編輯器指令可以用 debug 設定 `devtools.editor` 覆寫，預設是 `code`。
 - Produces: devtools 指令 `setSharedState(key: string, json: string)`。只接受 `SHARED_STATES` 裡的 key，而且值必須通過該 key 的 `parse`，否則拒絕並顯示原因。
 
-- [ ] **Step 1: 寫失敗的編譯測試**：debug 版的 `<OButton id="a" size="sm" />` 輸出為 `observeComponent("OButton", "<sourceId>", OButton, __p)(__p)`，其中 `__p = { id: "a", size: "sm" }` 只建立一次。production 版的輸出不變。
-- [ ] **Step 2: 寫失敗的元件樹測試**：
+- [x] **Step 1: 寫失敗的編譯測試**：debug 版的 `<OButton id="a" size="sm" />` 輸出為 `observeComponent("OButton", "<sourceId>", OButton, __p)(__p)`，其中 `__p = { id: "a", size: "sm" }` 只建立一次。production 版的輸出不變。
+- [x] **Step 2: 寫失敗的元件樹測試**：
   - `records passed props with provenance`：傳入的 key 標記為 `passed`，元件預設值標記為 `default`。
   - `records the layer of every style property`：`app.config` 設定 `radius`、variant 設定 `color`、`ui` 設定 `size` → 每個屬性的 `layers` 都標對。
   - `records form state and errors`。
   - `previews unsafe component props`：函式顯示為 `fn`，循環參照顯示為 `[Circular]`，長度 200 的陣列只預覽 50 項並註明總數。
-- [ ] **Step 3: 寫失敗的 devtools model 測試**：
+- [x] **Step 3: 寫失敗的 devtools model 測試**：
   - 選取元件節點後，Props、Styles、Items、Slots、Form 面板的資料正確。
   - State 面板列出 `SHARED_STATES` 的每個 key；`setSharedState` 遇到沒通過 `parse` 的值會被拒絕，`shared` 不變。
   - Registry 分頁掃描 `src/ui/components` 的匯出，列出名稱、檔案、使用次數和可用的 variants，使用次數依元件樹計算。
-- [ ] **Step 4: 執行**這三個測試檔，預期 FAIL。
-- [ ] **Step 5: 實作**，讓三個測試檔通過。把現有的 prop override 機制擴充到元件 props 和 variant 選擇：改了值之後重新渲染，元件會收到覆寫後的值。
-- [ ] **Step 6: 執行** `node_modules/.bin/vp run build && node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS，而且 `verify-profile` 確認 production 版沒有這些程式碼。
+- [x] **Step 4: 執行**這三個測試檔，預期 FAIL。
+- [x] **Step 5: 實作**，讓三個測試檔通過。把現有的 prop override 機制擴充到元件 props 和 variant 選擇：改了值之後重新渲染，元件會收到覆寫後的值。
+- [x] **Step 6: 執行** `node_modules/.bin/vp run build && node_modules/.bin/vp run build:debug && node_modules/.bin/vp run check:native-jsx`，預期 PASS，而且 `verify-profile` 確認 production 版沒有這些程式碼。
 - [ ] **Step 7: 手動驗收。** 用 `HERDR_APP_HOME` 指向隔離的 home 執行 `vp run apply:debug`，開啟 DevTools，用 Pick 選一個 bottom-ports 的按鈕。確認 Props 面板有 `variant`、`size` 和來源標記；Styles 面板標出每個屬性來自哪一層；按「在編輯器開啟」會跳到呼叫處的行號。接著打開 worktree 對話框，確認 Form 面板顯示輸入的文字和驗證錯誤。 不能碰正式（live）的 layout，不能使用改過的 host（要用原版 Herdr.app），測試用的暫時 mod 用完要刪掉。如果這一步做不到（例如沒有 computer use），照實寫「未驗證」，不能勾選為通過。
-- [ ] **Step 8: Commit** `feat(devtools): inspect component props, style layers, forms and shared state`
+- [x] **Step 8: Commit** `feat(devtools): inspect component props, style layers, forms and shared state`
+
+**實作註記（Task 12）：** 只有 styles 需要 runtime hook（`setStyleObserver`），因為 variant 選擇和 `ui` 只在 `resolveStyles` 裡才看得到。form 和 shared state 不需要新增 `observe*` hook：debug 端直接從元件收到的 `form` prop 讀 `state()`／`errors()`／`submitting()`，並從 `SHARED_STATES` 讀共用狀態，所以 `form.ts` 沒有改，`shared-state.ts` 只新增 `accepts(value)`（`setSharedState` 用它驗證）。`openInEditor` 的編輯器和原始碼根目錄由 build 時的 `ORCA_DEVTOOLS_EDITOR`（預設 `code`）和 `root` 決定。Registry 分頁的檔案欄來自 build 時掃描 `src/ui/components` 的 `O*` 匯出（`aot-tree-plugin.ts`）。**Step 7 未驗證**：沒有用隔離的 `HERDR_APP_HOME` 開 DevTools 做手動驗收（需要 computer use 操作原版 Herdr.app），所以沒有勾選。
 
 ### Task 13: 視覺整併提案（需要 owner 決定）
 

@@ -812,7 +812,7 @@ function renderComponent(
   const call = props === "" ? `${name}({})` : `${name}({ ${props} })`;
   if (ctx.profile !== "debug") return call;
   addImport(ctx, DEBUG_RUNTIME, "observeComponent");
-  return `observeComponent("${name}", "${sourceId(ctx, node.start)}", ${name})(${props === "" ? "{}" : `{ ${props} }`})`;
+  return `((__p) => observeComponent("${name}", "${sourceId(ctx, node.start)}", ${name}, __p)(__p))(${props === "" ? "{}" : `{ ${props} }`})`;
 }
 
 function componentProps(
