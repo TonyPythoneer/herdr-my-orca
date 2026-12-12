@@ -3,7 +3,7 @@ import {
   PRODUCT_ASSET__DOWNLOAD_SVG,
   PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
-  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG,
   PRODUCT_ASSET__SETTINGS_SVG,
 } from "@/config/definitions/product-assets";
 import {
@@ -128,7 +128,7 @@ type SidebarWidthSizes = { sidebarWidthPx?: number };
 type IndicatorSizes = { indicatorWidthPx?: number };
 
 const MOTION = { duration: 200, easing: "ease-out" } as const;
-const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG;
+const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG;
 const LOGO_BUTTON_RIGHT =
   (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
 const HEALTH_LABEL: Record<string, string | undefined> = {

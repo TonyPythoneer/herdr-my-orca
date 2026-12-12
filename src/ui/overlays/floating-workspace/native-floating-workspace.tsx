@@ -3,18 +3,18 @@ import {
   PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
   PRODUCT_ASSET__AIDER_SVG,
   PRODUCT_ASSET__CIRCLE_CHECK_SVG,
-  PRODUCT_ASSET__CURSOR_PNG,
+  PRODUCT_ASSET__CURSOR_SVG,
   PRODUCT_ASSET__DROID_SVG,
-  PRODUCT_ASSET__DSH_PNG,
-  PRODUCT_ASSET__GEMINI_PNG,
-  PRODUCT_ASSET__GROK_PNG,
-  PRODUCT_ASSET__HERMES_PNG,
+  PRODUCT_ASSET__DSH_SVG,
+  PRODUCT_ASSET__GEMINI_SVG,
+  PRODUCT_ASSET__GROK_SVG,
+  PRODUCT_ASSET__HERMES_SVG,
   PRODUCT_ASSET__KILO_SVG,
   PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
   PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG,
   PRODUCT_ASSET__OMP_SVG,
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
-  PRODUCT_ASSET__QODER_PNG,
+  PRODUCT_ASSET__QODER_SVG,
   PRODUCT_ASSET__TERMINAL_SQUARE_SVG,
 } from "@/config/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
@@ -33,7 +33,7 @@ import { type ClickEvent, type Color, type Context, type NativeElement, type Tas
 import { h_flex } from "gpui-base";
 import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
-import { AGENT } from "@/config/definitions/agent-catalog";
+import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/config/definitions/agent-catalog";
 import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
 import { themeColor } from "@/ui/runtime/theme-color";
 import { layoutTree, find } from "@/ui/regions/header/header-layout";
@@ -125,16 +125,15 @@ const SVG_EXTENSION = ".svg";
 const DROID = "droid";
 const KILO = "kilo";
 const AIDER = "aider";
-const OWN_FILL_APPS: ReadonlySet<string> = new Set([AGENT.omp, DROID, KILO]);
 const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS: Readonly<Partial<Record<string, string>>> = {
   [AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
   [AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
-  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
-  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
-  [AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
-  [AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
-  [AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
-  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_SVG,
+  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_SVG,
+  [AGENT.grok]: PRODUCT_ASSET__GROK_SVG,
+  [AGENT.qoder]: PRODUCT_ASSET__QODER_SVG,
+  [AGENT.hermes]: PRODUCT_ASSET__HERMES_SVG,
+  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_SVG,
   [DROID]: PRODUCT_ASSET__DROID_SVG,
   [KILO]: PRODUCT_ASSET__KILO_SVG,
   [AIDER]: PRODUCT_ASSET__AIDER_SVG,
@@ -297,7 +296,7 @@ function agentLogoIcon(
       <svg path={program.icon} size={iconSizePx} flex_none text_color={t.muted} />
     ) : null;
   if (override)
-    return OWN_FILL_APPS.has(app) || !override.endsWith(SVG_EXTENSION) ? (
+    return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(SVG_EXTENSION) ? (
       <img path={override} w={iconSizePx} h={iconSizePx} flex_none />
     ) : (
       <svg path={override} size={iconSizePx} flex_none text_color={t.muted} />
