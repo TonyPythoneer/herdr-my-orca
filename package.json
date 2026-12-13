@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {},
   "devDependencies": {
-    "@babel/parser": "7.29.15",
     "@jridgewell/remapping": "2.3.5",
     "@jridgewell/trace-mapping": "0.3.31",
     "@tabler/icons": "3.56.0",

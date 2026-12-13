@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { parse } from "@babel/parser";
+import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import * as appDef from "@/settings/definitions/app";
 import * as layoutIds from "@/settings/definitions/layout-ids";
 import * as modIds from "@/settings/definitions/mod-ids";
@@ -16,8 +16,6 @@ import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/na
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-
-type BabelNode = { type: string; start: number; end: number; [key: string]: unknown };
 
 const MODULES: Record<string, Record<string, unknown>> = {
   "@/settings/layouts/jsx-runtime": layoutRuntime as unknown as Record<string, unknown>,
@@ -62,20 +60,19 @@ function compileOnly(source: string, file: string): string {
 }
 
 async function evaluate(code: string): Promise<unknown> {
-  const ast = parse(code, {
-    sourceType: "module",
-    plugins: ["typescript"],
-  }) as unknown as { program: { body: BabelNode[] } };
+  const parsed = parseOxc(code, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program as unknown as { body: OxcNode[] };
   const locals: string[] = [];
   const values: unknown[] = [];
   const ranges: Array<{ start: number; end: number }> = [];
-  for (const statement of ast.program.body) {
+  for (const statement of ast.body) {
     if (statement.type !== "ImportDeclaration") continue;
     ranges.push({ start: statement.start, end: statement.end });
     const specifier = statement.source as { value: string };
     const namespace = MODULES[specifier.value];
     if (!namespace) throw new Error(`unregistered module ${specifier.value}`);
-    for (const item of (statement.specifiers as BabelNode[] | undefined) ?? []) {
+    for (const item of (statement.specifiers as OxcNode[] | undefined) ?? []) {
       const local = item.local as { name: string };
       locals.push(local.name);
       if (item.type === "ImportNamespaceSpecifier") {

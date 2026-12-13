@@ -1,28 +1,25 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse } from "@babel/parser";
+import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-
-type BabelNode = { type: string; start: number; end: number; [key: string]: unknown };
 
 type ModuleNamespace = Record<string, unknown>;
 
 function evaluate(code: string, modules: Record<string, ModuleNamespace>): unknown {
-  const ast = parse(code, {
-    sourceType: "module",
-    plugins: ["typescript"],
-  }) as unknown as { program: { body: BabelNode[] } };
+  const parsed = parseOxc(code, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program as unknown as { body: OxcNode[] };
   const locals: string[] = [];
   const values: unknown[] = [];
   const ranges: Array<{ start: number; end: number }> = [];
-  for (const statement of ast.program.body) {
+  for (const statement of ast.body) {
     if (statement.type !== "ImportDeclaration") continue;
     ranges.push({ start: statement.start, end: statement.end });
     const specifier = statement.source as { value: string };
     const namespace = modules[specifier.value];
     if (!namespace) throw new Error(`unregistered layout module ${specifier.value}`);
-    for (const item of (statement.specifiers as BabelNode[] | undefined) ?? []) {
+    for (const item of (statement.specifiers as OxcNode[] | undefined) ?? []) {
       const local = item.local as { name: string };
       locals.push(local.name);
       if (item.type === "ImportNamespaceSpecifier") {

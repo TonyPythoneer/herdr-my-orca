@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parse } from "@babel/parser";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import RELEASE from "@/types/herdr/release.json";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { buildHostTypes, writeOrCheckHostTypes } from "@/vite-plus/tasks/check/herdr-types";
 
 const moduleNames = [
@@ -63,9 +63,7 @@ describe("Herdr host declaration extraction", () => {
     expect(output).not.toContain("declare global");
     expect(output.split("\n").every((line) => !/[ \t]+$/.test(line))).toBe(true);
     expect(output.match(/declare module/g)).toHaveLength(moduleNames.length);
-    expect(
-      parse(output, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).comments,
-    ).toEqual([]);
+    expect(parseOxc(output, "ts").comments).toEqual([]);
   });
 
   it("fails when the upstream host declaration changes its expected structure", () => {
@@ -131,7 +129,7 @@ describe("Herdr host declaration extraction edge cases", () => {
 
   it("stripComments skips comments without start/end", () => {
     // Comments with undefined start/end should be skipped - this is exercised through
-    // a fixture where babel produces comments without proper ranges
+    // a fixture with out-of-range comments
     const output = buildHostTypes(fixture());
     expect(output).toBeDefined();
   });

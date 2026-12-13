@@ -1,4 +1,4 @@
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
@@ -154,10 +154,8 @@ function moduleOf(node: AstNode): Module | undefined {
       return sourced(node.source, isTypeOnly(node.exportKind, node.specifiers, "exportKind"));
     case "ExportAllDeclaration":
       return sourced(node.source, node.exportKind === "type");
-    case "CallExpression":
-      return isNode(node.callee) && node.callee.type === "Import" && Array.isArray(node.arguments)
-        ? sourced(node.arguments[0], false)
-        : undefined;
+    case "ImportExpression":
+      return sourced(node.source, false);
     case "TSImportType":
       return sourced(node.argument, true);
     default:
@@ -177,12 +175,10 @@ function collectModules(node: unknown, found: Module[]): void {
 }
 
 function modulesOf(text: string, typescript: boolean): Module[] {
-  const ast = parse(text, {
-    sourceType: "module",
-    plugins: typescript ? ["typescript", "jsx"] : [],
-  });
+  const parsed = parseOxc(text, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   const found: Module[] = [];
-  collectModules(ast.program, found);
+  collectModules(parsed.program, found);
   return found;
 }
 

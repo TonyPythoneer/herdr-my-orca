@@ -201,9 +201,6 @@ importers:
 
   .:
     devDependencies:
-      '@babel/parser':
-        specifier: 7.29.15
-        version: 7.29.15
       '@jridgewell/remapping':
         specifier: 2.3.5
         version: 2.3.5

@@ -1,4 +1,4 @@
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 import {
@@ -49,7 +49,9 @@ function tagUses(sfc: ReturnType<typeof parseHerdr>): TagUse[] {
 function importedNames(script: string | null): Set<string> {
   const names = new Set<string>();
   if (!script) return names;
-  const ast = parse(script, { sourceType: "module", plugins: ["typescript", "jsx"] });
+  const parsed = parseOxc(script);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program;
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) {
       for (const child of node) visit(child);
@@ -65,7 +67,7 @@ function importedNames(script: string | null): Set<string> {
     }
     for (const child of Object.values(record)) visit(child);
   };
-  visit(ast.program);
+  visit(ast);
   return names;
 }
 
