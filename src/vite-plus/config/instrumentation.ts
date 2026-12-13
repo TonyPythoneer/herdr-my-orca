@@ -1315,7 +1315,7 @@ export function componentTreeBuildOptions(root: string): {
   const sourceFiles = ["src/app", "src/vite-plus/inject/devtools"]
     .flatMap((directory) =>
       readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && /\.[cm]?tsx?$/.test(entry.name))
+        .filter((entry) => entry.isFile() && /(?:\.[cm]?tsx?|\.herdr)$/.test(entry.name))
         .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/")),
     )
     .sort();

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse as parseBabel } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { parse as parseSfc } from "@vue/compiler-sfc";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
@@ -51,8 +51,9 @@ function collectTags(node: unknown, found: TagUse[]): void {
 function importedNames(content: string | null): Set<string> {
   const names = new Set<string>();
   if (!content) return names;
-  const ast = parseBabel(content, { sourceType: "module", plugins: ["typescript", "jsx"] });
-  const body = (ast.program.body ?? []) as unknown as Array<Record<string, unknown>>;
+  const parsed = parseOxc(content);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const body = (parsed.program.body ?? []) as unknown as Array<Record<string, unknown>>;
   for (const statement of body) {
     if (statement.type !== "ImportDeclaration" || !Array.isArray(statement.specifiers)) continue;
     for (const specifier of statement.specifiers as Array<Record<string, unknown>>) {

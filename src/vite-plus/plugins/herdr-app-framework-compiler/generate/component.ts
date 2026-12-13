@@ -1,7 +1,7 @@
-import { parse } from "@babel/parser";
 import {
   compileNativeJsx,
   type NativeJsxMap,
+  type NativeJsxSource,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
@@ -14,28 +14,26 @@ export type CompiledComponent = {
   map: NativeJsxMap;
   kind: ComponentKind;
   name: string;
+  sources: NativeJsxSource[];
 };
 
-type BabelPosition = { line: number; column: number };
-type BabelLoc = { start: BabelPosition; end: BabelPosition } | null | undefined;
-type BabelNode = {
-  type: string;
-  start: number;
-  end: number;
-  loc?: BabelLoc;
-  [key: string]: unknown;
-};
+import {
+  oxcError,
+  parseOxc,
+  positionAt,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 
-type Context = { file: string; line: number; kind: ComponentKind };
+type Context = { file: string; line: number; kind: ComponentKind; code: string };
 
-function failAt(context: Context, node: BabelNode, text: string): never {
-  const start = node.loc?.start;
-  const line = start ? context.line + start.line - 1 : context.line;
-  const column = start ? start.column + 1 : 1;
+function failAt(context: Context, node: OxcNode, text: string): never {
+  const position = positionAt(context.code, node.start);
+  const line = context.line + position.line - 1;
+  const column = position.column + 1;
   throw new HerdrCompileError(context.file, line, column, text);
 }
 
-function isNode(value: unknown): value is BabelNode {
+function isNode(value: unknown): value is OxcNode {
   return (
     !!value &&
     typeof value === "object" &&
@@ -44,7 +42,7 @@ function isNode(value: unknown): value is BabelNode {
   );
 }
 
-function walk(value: unknown, visit: (node: BabelNode) => void, seen: Set<object>): void {
+function walk(value: unknown, visit: (node: OxcNode) => void, seen: Set<object>): void {
   if (!value || typeof value !== "object" || seen.has(value)) {
     return;
   }
@@ -67,7 +65,7 @@ function scriptCode(sfc: HerdrSfc): string {
   return sfc.script?.content ?? "";
 }
 
-function isShadowScope(node: BabelNode): boolean {
+function isShadowScope(node: OxcNode): boolean {
   return (
     node.type === "FunctionDeclaration" ||
     node.type === "FunctionExpression" ||
@@ -81,25 +79,25 @@ function isShadowScope(node: BabelNode): boolean {
   );
 }
 
-function patternChildren(pattern: BabelNode): BabelNode[] {
+function patternChildren(pattern: OxcNode): OxcNode[] {
   if (pattern.type === "ObjectPattern") {
-    return ((pattern.properties ?? []) as BabelNode[]).map((child) =>
-      child.type === "ObjectProperty" ? (child.value as BabelNode) : child,
+    return ((pattern.properties ?? []) as OxcNode[]).map((child) =>
+      child.type === "Property" ? (child.value as OxcNode) : child,
     );
   }
   if (pattern.type === "ArrayPattern") {
-    return (pattern.elements ?? []) as BabelNode[];
+    return (pattern.elements ?? []) as OxcNode[];
   }
   if (pattern.type === "AssignmentPattern") {
-    return [pattern.left as BabelNode];
+    return [pattern.left as OxcNode];
   }
   if (pattern.type === "RestElement") {
-    return [pattern.argument as BabelNode];
+    return [pattern.argument as OxcNode];
   }
   return [];
 }
 
-function collectPattern(pattern: BabelNode | undefined, names: Set<string>): void {
+function collectPattern(pattern: OxcNode | undefined, names: Set<string>): void {
   if (!pattern) {
     return;
   }
@@ -112,48 +110,48 @@ function collectPattern(pattern: BabelNode | undefined, names: Set<string>): voi
   }
 }
 
-function collectBinding(pattern: BabelNode | undefined, names: Set<string>): void {
+function collectBinding(pattern: OxcNode | undefined, names: Set<string>): void {
   if (!pattern) {
     return;
   }
   if (pattern.type === "VariableDeclaration") {
-    for (const declarator of (pattern.declarations ?? []) as BabelNode[]) {
-      collectPattern(declarator.id as BabelNode, names);
+    for (const declarator of (pattern.declarations ?? []) as OxcNode[]) {
+      collectPattern(declarator.id as OxcNode, names);
     }
     return;
   }
   collectPattern(pattern, names);
 }
 
-function paramBindingsOf(node: BabelNode): BabelNode[] {
+function paramBindingsOf(node: OxcNode): OxcNode[] {
   if (
     node.type === "ArrowFunctionExpression" ||
     node.type === "FunctionExpression" ||
     node.type === "FunctionDeclaration"
   ) {
-    return (node.params ?? []) as BabelNode[];
+    return (node.params ?? []) as OxcNode[];
   }
   return [];
 }
 
-function loopBindingOf(node: BabelNode): BabelNode | undefined {
+function loopBindingOf(node: OxcNode): OxcNode | undefined {
   if (
     node.type === "ForStatement" ||
     node.type === "ForInStatement" ||
     node.type === "ForOfStatement"
   ) {
-    return (node.init ?? node.left) as BabelNode | undefined;
+    return (node.init ?? node.left) as OxcNode | undefined;
   }
   return undefined;
 }
 
-function boundNamesOf(node: BabelNode): Set<string> {
+function boundNamesOf(node: OxcNode): Set<string> {
   const names = new Set<string>();
   for (const param of paramBindingsOf(node)) {
     collectPattern(param, names);
   }
   if (node.type === "CatchClause") {
-    collectPattern(node.param as BabelNode, names);
+    collectPattern(node.param as OxcNode, names);
   }
   collectBinding(node, names);
   collectBinding(loopBindingOf(node), names);
@@ -161,7 +159,7 @@ function boundNamesOf(node: BabelNode): Set<string> {
 }
 
 function ownRangeOf(
-  node: BabelNode,
+  node: OxcNode,
   names: ReadonlySet<string>,
   bound: ReadonlySet<string>,
 ): { start: number; end: number } | undefined {
@@ -174,7 +172,7 @@ function ownRangeOf(
   return { start: node.start, end: node.end };
 }
 
-function blockedFor(node: BabelNode, blocked: ReadonlySet<string>): Set<string> {
+function blockedFor(node: OxcNode, blocked: ReadonlySet<string>): Set<string> {
   const next = new Set(blocked);
   if (isShadowScope(node) || node.type === "VariableDeclaration") {
     for (const name of boundNamesOf(node)) {
@@ -199,23 +197,21 @@ const TYPE_ONLY_STATEMENTS = new Set([
   "TSInterfaceDeclaration",
   "TSDeclareFunction",
 ]);
-const MEMBER_TYPES = new Set(["MemberExpression", "OptionalMemberExpression"]);
-const OBJECT_ENTRY_TYPES = new Set(["ObjectProperty", "ObjectMethod"]);
+const MEMBER_TYPES = new Set(["MemberExpression"]);
+const OBJECT_ENTRY_TYPES = new Set(["Property"]);
 const NAMED_ENTRY_TYPES = new Set([
   "TSPropertySignature",
   "TSMethodSignature",
   "TSEnumMember",
-  "ClassProperty",
-  "ClassMethod",
-  "ClassPrivateProperty",
-  "ClassPrivateMethod",
+  "PropertyDefinition",
+  "MethodDefinition",
 ]);
 
-function isNamedChild(node: BabelNode, key: string): boolean {
+function isNamedChild(node: OxcNode, key: string): boolean {
   return NAMED_ENTRY_TYPES.has(node.type) && (key === "key" || key === "id") && !node.computed;
 }
 
-function isSkippedChild(node: BabelNode, key: string): boolean {
+function isSkippedChild(node: OxcNode, key: string): boolean {
   if (SKIPPED_CHILD_KEYS.has(key)) {
     return true;
   }
@@ -231,15 +227,15 @@ function isSkippedChild(node: BabelNode, key: string): boolean {
 type StateReplacement = { start: number; end: number; text?: string };
 
 function shorthandReplacement(
-  node: BabelNode,
+  node: OxcNode,
   names: ReadonlySet<string>,
   bound: ReadonlySet<string>,
 ): StateReplacement | undefined {
-  if (node.type !== "ObjectProperty" || node.shorthand !== true) {
+  if (node.type !== "Property" || node.shorthand !== true) {
     return undefined;
   }
-  const value = node.value as BabelNode | undefined;
-  const key = node.key as BabelNode | undefined;
+  const value = node.value as OxcNode | undefined;
+  const key = node.key as OxcNode | undefined;
   if (!value || !key || value.type !== "Identifier" || typeof value.name !== "string") {
     return undefined;
   }
@@ -249,7 +245,7 @@ function shorthandReplacement(
   return { start: key.start, end: value.end, text: `${value.name}: this.${value.name}` };
 }
 
-function addDeclaredNames(statement: BabelNode, bound: Set<string>): void {
+function addDeclaredNames(statement: OxcNode, bound: Set<string>): void {
   if (statement.type === "VariableDeclaration") {
     for (const name of boundNamesOf(statement)) {
       bound.add(name);
@@ -257,7 +253,7 @@ function addDeclaredNames(statement: BabelNode, bound: Set<string>): void {
     return;
   }
   if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
-    const id = statement.id as BabelNode | undefined;
+    const id = statement.id as OxcNode | undefined;
     if (id && typeof id.name === "string") {
       bound.add(id.name);
     }
@@ -265,7 +261,7 @@ function addDeclaredNames(statement: BabelNode, bound: Set<string>): void {
 }
 
 function blockRanges(
-  statements: BabelNode[],
+  statements: OxcNode[],
   names: ReadonlySet<string>,
   seen: Set<object>,
   blocked: ReadonlySet<string>,
@@ -280,7 +276,7 @@ function blockRanges(
 }
 
 function nodeRanges(
-  node: BabelNode,
+  node: OxcNode,
   names: ReadonlySet<string>,
   seen: Set<object>,
   blocked: ReadonlySet<string>,
@@ -310,7 +306,7 @@ function stateRangesIn(
   if (Array.isArray(value)) {
     return value.flatMap((item) => stateRangesIn(item, names, seen, blocked));
   }
-  const node = value as BabelNode;
+  const node = value as OxcNode;
   if (!isNode(node)) {
     return Object.values(value).flatMap((child) => stateRangesIn(child, names, seen, blocked));
   }
@@ -318,7 +314,7 @@ function stateRangesIn(
     return [];
   }
   if (node.type === "BlockStatement" || node.type === "Program" || node.type === "StaticBlock") {
-    return blockRanges((node.body ?? []) as BabelNode[], names, seen, blocked);
+    return blockRanges((node.body ?? []) as OxcNode[], names, seen, blocked);
   }
   return nodeRanges(node, names, seen, blocked);
 }
@@ -327,15 +323,9 @@ function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
   if (names.size === 0 || code.trim() === "") {
     return code;
   }
-  let ast: BabelNode;
-  try {
-    ast = parse(code, {
-      sourceType: "module",
-      plugins: ["typescript", "jsx"],
-    }) as unknown as BabelNode;
-  } catch {
-    return code;
-  }
+  const parsed = parseOxc(code);
+  if (parsed.errors.length > 0) return code;
+  const ast = parsed.program as unknown as OxcNode;
   const ranges = stateRangesIn(ast, names, new Set(), new Set()).sort((a, b) => a.start - b.start);
   let result = "";
   let cursor = 0;
@@ -351,42 +341,32 @@ function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
   return result + code.slice(cursor);
 }
 
-function parseScript(code: string, context: Context): BabelNode[] {
-  let program: BabelNode;
-  try {
-    const ast = parse(code, {
-      sourceType: "module",
-      plugins: ["typescript", "jsx"],
-    }) as unknown as BabelNode;
-    program = ast.program as BabelNode;
-  } catch (error) {
-    const babelError = error as { loc?: BabelPosition | null; message?: string };
-    if (babelError.loc) {
-      const line = context.line + babelError.loc.line - 1;
-      throw new HerdrCompileError(
-        context.file,
-        line,
-        babelError.loc.column + 1,
-        babelError.message ?? "invalid script",
-      );
-    }
-    throw new HerdrCompileError(context.file, context.line, 1, "invalid script");
+function parseScript(code: string, context: Context): OxcNode[] {
+  const parsed = parseOxc(code);
+  const error = oxcError(code, parsed.errors);
+  if (error) {
+    throw new HerdrCompileError(
+      context.file,
+      context.line + error.line - 1,
+      error.column + 1,
+      error.message,
+    );
   }
-  return (program.body as BabelNode[] | undefined) ?? [];
+  return (parsed.program.body as OxcNode[] | undefined) ?? [];
 }
 
-function callName(node: BabelNode): string | undefined {
-  if (node.type !== "CallExpression" && node.type !== "OptionalCallExpression") {
+function callName(node: OxcNode): string | undefined {
+  if (node.type !== "CallExpression") {
     return undefined;
   }
-  const callee = node.callee as BabelNode | undefined;
+  const callee = node.callee as OxcNode | undefined;
   if (!callee || callee.type !== "Identifier" || typeof callee.name !== "string") {
     return undefined;
   }
   return callee.name;
 }
 
-function isMacroCall(node: BabelNode | undefined): boolean {
+function isMacroCall(node: OxcNode | undefined): boolean {
   if (!node) {
     return false;
   }
@@ -394,13 +374,13 @@ function isMacroCall(node: BabelNode | undefined): boolean {
   return name === "defineProps" || name === "defineEmits";
 }
 
-function checkCall(node: BabelNode, context: Context): void {
+function checkCall(node: OxcNode, context: Context): void {
   const name = callName(node);
   if (!name) {
     return;
   }
   if (name === "defineProps" || name === "defineEmits") {
-    if (!node.typeParameters) {
+    if (!node.typeArguments) {
       failAt(context, node, `${name} needs a type literal`);
     }
     return;
@@ -422,7 +402,7 @@ function checkCall(node: BabelNode, context: Context): void {
   }
 }
 
-function checkStatement(statement: BabelNode, context: Context): void {
+function checkStatement(statement: OxcNode, context: Context): void {
   if (
     context.kind === "function" &&
     statement.type === "VariableDeclaration" &&
@@ -443,20 +423,20 @@ function checkStatement(statement: BabelNode, context: Context): void {
   );
 }
 
-function slice(code: string, node: BabelNode): string {
+function slice(code: string, node: OxcNode): string {
   return code.slice(node.start, node.end);
 }
 
-function declarationsOf(statement: BabelNode): BabelNode[] {
-  return (statement.declarations as BabelNode[] | undefined) ?? [];
+function declarationsOf(statement: OxcNode): OxcNode[] {
+  return (statement.declarations as OxcNode[] | undefined) ?? [];
 }
 
-function declarationText(code: string, statement: BabelNode): string | null {
+function declarationText(code: string, statement: OxcNode): string | null {
   if (statement.type !== "VariableDeclaration") {
     return slice(code, statement);
   }
   const kept = declarationsOf(statement).filter(
-    (declarator) => !isMacroCall(declarator.init as BabelNode | undefined),
+    (declarator) => !isMacroCall(declarator.init as OxcNode | undefined),
   );
   if (kept.length === 0) {
     return null;
@@ -464,15 +444,15 @@ function declarationText(code: string, statement: BabelNode): string | null {
   return `${statement.kind as string} ${kept.map((declarator) => slice(code, declarator)).join(", ")};`;
 }
 
-function declaratorName(declarator: BabelNode): string | undefined {
-  const id = declarator.id as BabelNode | undefined;
+function declaratorName(declarator: OxcNode): string | undefined {
+  const id = declarator.id as OxcNode | undefined;
   if (!id || id.type !== "Identifier" || typeof id.name !== "string") {
     return undefined;
   }
   return id.name;
 }
 
-function exportsText(code: string, statements: BabelNode[]): string {
+function exportsText(code: string, statements: OxcNode[]): string {
   return statements
     .filter(
       (statement) =>
@@ -482,14 +462,14 @@ function exportsText(code: string, statements: BabelNode[]): string {
     .join("\n");
 }
 
-function importsText(code: string, statements: BabelNode[]): string {
+function importsText(code: string, statements: OxcNode[]): string {
   return statements
     .filter((statement) => statement.type === "ImportDeclaration")
     .map((statement) => slice(code, statement))
     .join("\n");
 }
 
-function functionModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: string): string {
+function functionModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx: string): string {
   const body = statements
     .filter(
       (statement) =>
@@ -511,7 +491,7 @@ function functionModule(sfc: HerdrSfc, code: string, statements: BabelNode[], js
   return parts.filter((part) => part.trim() !== "").join("\n");
 }
 
-function stateNamesOf(statements: BabelNode[]): Set<string> {
+function stateNamesOf(statements: OxcNode[]): Set<string> {
   const names = new Set<string>();
   for (const statement of statements) {
     if (
@@ -519,7 +499,7 @@ function stateNamesOf(statements: BabelNode[]): Set<string> {
       (statement.kind === "let" || statement.kind === "var")
     ) {
       for (const declarator of declarationsOf(statement)) {
-        if (isMacroCall(declarator.init as BabelNode | undefined)) {
+        if (isMacroCall(declarator.init as OxcNode | undefined)) {
           continue;
         }
         const name = declaratorName(declarator);
@@ -532,26 +512,26 @@ function stateNamesOf(statements: BabelNode[]): Set<string> {
   return names;
 }
 
-function isStateStatement(statement: BabelNode): boolean {
+function isStateStatement(statement: OxcNode): boolean {
   return (
     statement.type === "VariableDeclaration" &&
     (statement.kind === "let" || statement.kind === "var")
   );
 }
 
-function viewMethodNamesOf(statements: BabelNode[]): Set<string> {
+function viewMethodNamesOf(statements: OxcNode[]): Set<string> {
   const names = new Set<string>();
   const imported = new Set<string>();
   for (const statement of statements) {
     if (statement.type === "FunctionDeclaration") {
-      const id = statement.id as BabelNode | undefined;
+      const id = statement.id as OxcNode | undefined;
       if (id && typeof id.name === "string") {
         names.add(id.name);
       }
     }
     if (statement.type === "ImportDeclaration") {
-      for (const specifier of (statement.specifiers ?? []) as BabelNode[]) {
-        const local = specifier.local as BabelNode | undefined;
+      for (const specifier of (statement.specifiers ?? []) as OxcNode[]) {
+        const local = specifier.local as OxcNode | undefined;
         if (local && typeof local.name === "string") {
           imported.add(local.name);
         }
@@ -564,20 +544,18 @@ function viewMethodNamesOf(statements: BabelNode[]): Set<string> {
   return names;
 }
 
-function viewMethodParams(code: string, statement: BabelNode): string {
-  return ((statement.params ?? []) as BabelNode[]).map((param) => slice(code, param)).join(", ");
+function viewMethodParams(code: string, statement: OxcNode): string {
+  return ((statement.params ?? []) as OxcNode[]).map((param) => slice(code, param)).join(", ");
 }
 
 function rewrittenBodyInner(rewritten: string): string {
   const fallback = rewritten.slice(rewritten.indexOf("{") + 1, rewritten.lastIndexOf("}"));
   try {
-    const ast = parse(rewritten, {
-      sourceType: "module",
-      plugins: ["typescript", "jsx"],
-    }) as unknown as BabelNode;
-    const program = ast.program as BabelNode | undefined;
-    const declaration = (program?.body as BabelNode[] | undefined)?.[0];
-    const body = declaration?.body as BabelNode | undefined;
+    const parsed = parseOxc(rewritten);
+    if (parsed.errors.length > 0) return fallback;
+    const program = parsed.program as unknown as OxcNode;
+    const declaration = (program.body as OxcNode[] | undefined)?.[0];
+    const body = declaration?.body as OxcNode | undefined;
     if (body && typeof body.start === "number" && typeof body.end === "number") {
       return rewritten.slice(body.start + 1, body.end - 1);
     }
@@ -589,13 +567,13 @@ function rewrittenBodyInner(rewritten: string): string {
 
 function viewMethodLines(
   code: string,
-  statement: BabelNode,
+  statement: OxcNode,
   stateNames: ReadonlySet<string>,
   methodNames: ReadonlySet<string>,
 ): string[] {
-  const id = statement.id as BabelNode;
+  const id = statement.id as OxcNode;
   const name = id.name as string;
-  const body = statement.body as BabelNode | undefined;
+  const body = statement.body as OxcNode | undefined;
   const bodyText = body ? slice(code, body) : "{}";
   const inner = bodyText.startsWith("{") ? bodyText.slice(1, -1) : bodyText;
   const asyncPrefix = statement.async === true ? "async " : "";
@@ -607,7 +585,7 @@ function viewMethodLines(
 
 function viewMethodLinesOf(
   code: string,
-  statements: BabelNode[],
+  statements: OxcNode[],
   stateNames: ReadonlySet<string>,
   methodNames: ReadonlySet<string>,
 ): string[] {
@@ -622,22 +600,16 @@ function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): str
   if (methodNames.size === 0 || code.trim() === "") {
     return code;
   }
-  let ast: BabelNode;
-  try {
-    ast = parse(code, {
-      sourceType: "module",
-      plugins: ["typescript", "jsx"],
-    }) as unknown as BabelNode;
-  } catch {
-    return code;
-  }
+  const parsed = parseOxc(code);
+  if (parsed.errors.length > 0) return code;
+  const ast = parsed.program as unknown as OxcNode;
   const ranges: { start: number; end: number }[] = [];
   walk(
     ast,
     (node) => {
-      const callee = node.callee as BabelNode | undefined;
+      const callee = node.callee as OxcNode | undefined;
       if (
-        (node.type === "CallExpression" || node.type === "OptionalCallExpression") &&
+        node.type === "CallExpression" &&
         callee &&
         callee.type === "Identifier" &&
         typeof callee.name === "string" &&
@@ -663,14 +635,14 @@ function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): str
 
 function stateFieldLines(
   code: string,
-  statement: BabelNode,
+  statement: OxcNode,
   stateNames: ReadonlySet<string>,
   methodNames: ReadonlySet<string>,
-): { fields: string[]; patterns: BabelNode[] } {
+): { fields: string[]; patterns: OxcNode[] } {
   const fields: string[] = [];
-  const patterns: BabelNode[] = [];
+  const patterns: OxcNode[] = [];
   for (const declarator of declarationsOf(statement)) {
-    if (isMacroCall(declarator.init as BabelNode | undefined)) {
+    if (isMacroCall(declarator.init as OxcNode | undefined)) {
       continue;
     }
     const name = declaratorName(declarator);
@@ -681,7 +653,7 @@ function stateFieldLines(
     if (!stateNames.has(name)) {
       continue;
     }
-    const init = declarator.init as BabelNode | undefined;
+    const init = declarator.init as OxcNode | undefined;
     if (init) {
       const prefix = `this.${name} = `;
       const rewrittenLine = rewriteMethodCalls(
@@ -696,7 +668,7 @@ function stateFieldLines(
 
 function stateFieldLinesFor(
   code: string,
-  statements: BabelNode[],
+  statements: OxcNode[],
   stateNames: ReadonlySet<string>,
   methodNames: ReadonlySet<string>,
 ): { fields: string[]; patterns: string[] } {
@@ -719,7 +691,7 @@ function stateFieldLinesFor(
 
 function viewInitBody(
   code: string,
-  statements: BabelNode[],
+  statements: OxcNode[],
   stateNames: ReadonlySet<string>,
   registersClose: boolean,
 ): string[] {
@@ -750,16 +722,13 @@ function viewInitBody(
   return initBody;
 }
 
-function usesOnClose(statements: BabelNode[]): boolean {
+function usesOnClose(statements: OxcNode[]): boolean {
   let found = false;
   for (const statement of statements) {
     walk(
       statement,
       (node) => {
-        if (
-          (node.type === "CallExpression" || node.type === "OptionalCallExpression") &&
-          callName(node) === "onClose"
-        ) {
+        if (node.type === "CallExpression" && callName(node) === "onClose") {
           found = true;
         }
       },
@@ -769,7 +738,7 @@ function usesOnClose(statements: BabelNode[]): boolean {
   return found;
 }
 
-function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: string): string {
+function viewModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx: string): string {
   const stateNames = stateNamesOf(statements);
   const methodNames = viewMethodNamesOf(statements);
   const registersClose = usesOnClose(statements);
@@ -822,6 +791,7 @@ export function compileComponent(
     file: sfc.file,
     line: sfc.script?.line ?? 1,
     kind: options.kind,
+    code: scriptCode(sfc),
   };
   const code = scriptCode(sfc);
   const statements = sfc.script ? parseScript(code, context) : [];
@@ -837,6 +807,10 @@ export function compileComponent(
     profile: options.profile,
     layout: false,
     arity: options.arity,
+    template:
+      options.kind === "view"
+        ? { marker: "render(cx)", enclosed: true }
+        : { marker: `function ${sfc.name}(`, enclosed: true },
   });
   const diagnostic = compiled.diagnostics[0];
   if (diagnostic) {
@@ -847,5 +821,11 @@ export function compileComponent(
       diagnostic.message,
     );
   }
-  return { code: compiled.code, map: compiled.map, kind: options.kind, name: sfc.name };
+  return {
+    code: compiled.code,
+    map: compiled.map,
+    kind: options.kind,
+    name: sfc.name,
+    sources: compiled.sources,
+  };
 }

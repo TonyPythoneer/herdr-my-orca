@@ -2,7 +2,7 @@ import { readCoreRole } from "@/settings/definitions/core-mod-roles";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
 import {
@@ -528,13 +528,11 @@ type ImportNode = {
   source?: unknown;
   callee?: { type?: string };
   arguments?: unknown[];
-  loc?: { start?: { line?: number } };
+  start?: number;
 };
 
 function dynamicImportArgument(value: ImportNode): unknown {
   if (value.type === "ImportExpression") return value.source;
-  if (value.type === "CallExpression" && value.callee?.type === "Import")
-    return value.arguments?.[0];
   return undefined;
 }
 
@@ -542,9 +540,20 @@ function recordDynamicImport(value: ImportNode, values: string[], unresolved: st
   const argument = dynamicImportArgument(value);
   if (argument === undefined) return;
   const imported = argument as ImportNode;
-  if (imported.type === "StringLiteral" && typeof imported.value === "string")
+  if (imported.type === "Literal" && typeof imported.value === "string")
     values.push(imported.value);
-  else unresolved.push(`dynamic import at line ${String(value.loc?.start?.line ?? "?")}`);
+  else
+    unresolved.push(
+      `dynamic import at line ${String(value.start !== undefined ? lineOf(unresolvedSource(value), value.start) : "?")}`,
+    );
+}
+
+let dynamicSource = "";
+function unresolvedSource(_value: ImportNode): string {
+  return dynamicSource;
+}
+function lineOf(source: string, offset: number): number {
+  return source.slice(0, offset).split("\n").length;
 }
 
 function collectDynamicImports(node: unknown, values: string[], unresolved: string[]): void {
@@ -563,11 +572,12 @@ function visitDynamicChild(node: unknown, values: string[], unresolved: string[]
 }
 
 function moduleSpecifiers(source: string): { values: string[]; unresolved: string[] } {
-  const ast = parse(source, {
-    sourceType: "unambiguous",
-    plugins: ["typescript", "jsx", "decorators-legacy", "importAttributes"],
-  });
-  const values = ast.program.body.flatMap((node) => {
+  dynamicSource = source;
+  const parsed = parseOxc(source, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program;
+  const values = ast.body.flatMap((statement) => {
+    const node = statement as unknown as { type: string; source?: { value?: unknown } | null };
     if (
       (node.type === "ImportDeclaration" ||
         node.type === "ExportNamedDeclaration" ||
@@ -578,7 +588,7 @@ function moduleSpecifiers(source: string): { values: string[]; unresolved: strin
     return [];
   });
   const unresolved: string[] = [];
-  collectDynamicImports(ast.program.body, values, unresolved);
+  collectDynamicImports(ast.body, values, unresolved);
   return { values: unique(values), unresolved };
 }
 

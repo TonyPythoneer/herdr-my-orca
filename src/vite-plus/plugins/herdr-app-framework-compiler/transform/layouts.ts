@@ -1,4 +1,3 @@
-import { parse as parseBabel } from "@babel/parser";
 import {
   NodeTypes,
   type AttributeNode,
@@ -32,15 +31,12 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/template";
 import { transformExpression } from "@/vite-plus/plugins/herdr-app-framework-compiler/transform/events";
 
-type BabelPosition = { line: number; column: number };
-type BabelLoc = { start: BabelPosition; end: BabelPosition } | null | undefined;
-type BabelNode = {
-  type: string;
-  start: number;
-  end: number;
-  loc?: BabelLoc;
-  [key: string]: unknown;
-};
+import {
+  oxcError,
+  parseOxc,
+  positionAt,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 
 type Paired = { directive: HerdrDirective; prop: AttributeNode | DirectiveNode };
 type Branch = { element: ElementNode; pairs: Paired[]; condition: Paired | undefined };
@@ -68,26 +64,19 @@ function allowedImport(specifier: string, file: string): boolean {
   return path.startsWith("src/settings/");
 }
 
-function scriptBody(sfc: HerdrSfc): BabelNode[] {
+function scriptBody(sfc: HerdrSfc): OxcNode[] {
   if (!sfc.script) return [];
-  try {
-    const ast = parseBabel(sfc.script.content, {
-      sourceType: "module",
-      plugins: ["typescript", "jsx"],
-    }) as unknown as BabelNode;
-    return ((ast.program as BabelNode).body as BabelNode[] | undefined) ?? [];
-  } catch (error) {
-    const babelError = error as { loc?: BabelPosition | null; message?: string };
-    if (babelError.loc) {
-      throw new HerdrCompileError(
-        sfc.file,
-        sfc.script.line + babelError.loc.line - 1,
-        babelError.loc.column + 1,
-        babelError.message ?? "invalid script",
-      );
-    }
-    throw new HerdrCompileError(sfc.file, sfc.script?.line ?? 1, 1, "invalid script");
+  const parsed = parseOxc(sfc.script.content);
+  const error = oxcError(sfc.script.content, parsed.errors);
+  if (error) {
+    throw new HerdrCompileError(
+      sfc.file,
+      sfc.script.line + error.line - 1,
+      error.column + 1,
+      error.message,
+    );
   }
+  return (parsed.program.body as OxcNode[] | undefined) ?? [];
 }
 
 function checkLayoutImports(sfc: HerdrSfc): void {
@@ -96,9 +85,9 @@ function checkLayoutImports(sfc: HerdrSfc): void {
     if (statement.type !== "ImportDeclaration") continue;
     const source = (statement.source as { value?: unknown } | undefined)?.value;
     if (typeof source !== "string" || allowedImport(source, sfc.file)) continue;
-    const start = statement.loc?.start;
-    const line = start ? sfc.script.line + start.line - 1 : sfc.script.line;
-    const column = start ? start.column + 1 : 1;
+    const position = positionAt(sfc.script.content, statement.start);
+    const line = sfc.script.line + position.line - 1;
+    const column = position.column + 1;
     throw new HerdrCompileError(
       sfc.file,
       line,

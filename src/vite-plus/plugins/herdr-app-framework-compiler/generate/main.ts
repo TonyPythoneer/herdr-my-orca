@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { parse as parseBabel } from "@babel/parser";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import MagicString from "magic-string";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
@@ -10,6 +9,7 @@ import {
   type HerdrSfc,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import { readDirectives } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/template";
+import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import {
   APP_MAIN,
   LAYOUT_MAIN,
@@ -19,13 +19,6 @@ import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/
 import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 import type { NativeJsxMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
-
-type BabelNode = {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-};
 
 type RawBinding = { tag: string; roleExpr: string; loc: SourceLocation; file: string };
 type ResolvedBinding = { tag: string; roleExpr: string; roleName: string; source: string };
@@ -98,19 +91,19 @@ function roleConstantName(roleExpr: string, binding: RawBinding): string {
   return match[1]!;
 }
 
-function isMacroStatement(statement: BabelNode): boolean {
+function isMacroStatement(statement: OxcNode): boolean {
   if (statement.type !== "VariableDeclaration") {
     return false;
   }
-  const declarations = (statement.declarations as BabelNode[] | undefined) ?? [];
+  const declarations = (statement.declarations as OxcNode[] | undefined) ?? [];
   if (declarations.length !== 1) {
     return false;
   }
-  const init = declarations[0]!.init as BabelNode | undefined;
-  if (!init || (init.type !== "CallExpression" && init.type !== "OptionalCallExpression")) {
+  const init = declarations[0]!.init as OxcNode | undefined;
+  if (!init || init.type !== "CallExpression") {
     return false;
   }
-  const callee = init.callee as BabelNode | undefined;
+  const callee = init.callee as OxcNode | undefined;
   return (
     !!callee &&
     callee.type === "Identifier" &&
@@ -120,11 +113,11 @@ function isMacroStatement(statement: BabelNode): boolean {
 
 type ScriptInfo = { imports: Map<string, string>; statements: string[] };
 
-function recordImport(statement: BabelNode, imports: Map<string, string>): void {
+function recordImport(statement: OxcNode, imports: Map<string, string>): void {
   if (statement.type !== "ImportDeclaration") return;
   const source = (statement.source as { value?: unknown } | undefined)?.value;
   if (typeof source !== "string") return;
-  for (const specifier of (statement.specifiers as BabelNode[] | undefined) ?? []) {
+  for (const specifier of (statement.specifiers as OxcNode[] | undefined) ?? []) {
     if (specifier.type !== "ImportDefaultSpecifier") continue;
     const local = specifier.local as { name?: unknown } | undefined;
     if (typeof local?.name === "string") imports.set(local.name, source);
@@ -137,11 +130,9 @@ function scriptInfo(sfc: HerdrSfc): ScriptInfo {
     return { imports, statements: [] };
   }
   const content = sfc.script.content;
-  const ast = parseBabel(content, {
-    sourceType: "module",
-    plugins: ["typescript", "jsx"],
-  }) as unknown as BabelNode;
-  const body = ((ast.program as BabelNode).body as BabelNode[] | undefined) ?? [];
+  const parsed = parseOxc(content);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
   const statements: string[] = [];
   for (const statement of body) {
     recordImport(statement, imports);

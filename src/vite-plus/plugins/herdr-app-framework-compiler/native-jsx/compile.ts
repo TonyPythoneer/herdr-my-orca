@@ -1,5 +1,10 @@
 import MagicString from "magic-string";
 import { parseSync } from "vite-plus";
+import type { EncodedMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
+import {
+  composeStageMaps,
+  lookupOriginal,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/source-map";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import {
   DEBUG_RUNTIME,
@@ -23,13 +28,14 @@ export type NativeJsxDiagnostic = {
 
 export type NativeJsxMap = ReturnType<MagicString["generateMap"]>;
 
-export type NativeJsxSource = { id: string; start: number };
+export type NativeJsxSource = { id: string; start: number; inTemplate?: boolean };
 
 export type NativeJsxOptions = {
   profile: BuildProfile;
   layout: boolean;
   arity: ReadonlyMap<string, number>;
   readStyleFile?: StyleReader;
+  template?: { marker: string; enclosed: boolean };
 };
 
 export type NativeJsxResult = {
@@ -91,6 +97,8 @@ type CompileContext = {
   imports: Map<string, Set<string>>;
   sources: NativeJsxSource[];
   starts: number[];
+  themeMap?: EncodedMap;
+  templateRange?: { start: number; end: number };
   methodDepth: number;
   moduleNames: Set<string>;
   preludes: string[];
@@ -227,7 +235,7 @@ function prepareThemeSource(
   code: string,
   id: string,
   isTypeScript: boolean,
-): { source: string; theme: ThemePass } {
+): { source: string; theme: ThemePass; map?: EncodedMap } {
   const parsed = parseSync(id, code, { lang: isTypeScript ? "ts" : "tsx", sourceType: "module" });
   const theme = collectTheme(parsed.program as unknown as AstNode, isTypeScript);
   if (theme.edits.length === 0) return { source: code, theme };
@@ -236,7 +244,32 @@ function prepareThemeSource(
     if (edit.start === edit.end) magic.appendLeft(edit.start, edit.text);
     else magic.overwrite(edit.start, edit.end, edit.text);
   }
-  return { source: magic.toString(), theme };
+  const map = magic.generateMap({ source: id, hires: true, includeContent: true });
+  return { source: magic.toString(), theme, map: toEncoded(map) };
+}
+
+function toEncoded(map: NativeJsxMap): EncodedMap {
+  const raw = map as unknown as EncodedMap;
+  return {
+    version: 3,
+    sources: raw.sources,
+    names: raw.names,
+    mappings: raw.mappings,
+    sourcesContent: raw.sourcesContent,
+    file: raw.file,
+  };
+}
+
+function originalPosition(
+  themeMap: EncodedMap | undefined,
+  starts: number[],
+  offset: number,
+): { line: number; column: number } {
+  const transformed = positionAt(starts, offset);
+  if (!themeMap) return transformed;
+  const original = lookupOriginal(themeMap, transformed.line, transformed.column - 1);
+  if (!original) return transformed;
+  return { line: original.line, column: original.column + 1 };
 }
 
 function isNode(value: unknown): value is AstNode {
@@ -295,8 +328,11 @@ function report(
   ctx.diagnostics.push({ rule, offset, message });
 }
 
-function sourceId(ctx: Pick<CompileContext, "file" | "starts">, offset: number): string {
-  const { line, column } = positionAt(ctx.starts, offset);
+function sourceId(
+  ctx: Pick<CompileContext, "file" | "starts" | "themeMap">,
+  offset: number,
+): string {
+  const { line, column } = originalPosition(ctx.themeMap, ctx.starts, offset);
   return `${ctx.file}#L${line}:C${column}`;
 }
 
@@ -575,7 +611,15 @@ function renderElement(ctx: CompileContext, node: AstNode): string {
   const opening = node.openingElement as AstNode;
   const name = nameOf(opening.name);
   if (!name) return ctx.code.slice(node.start, node.end);
-  ctx.sources.push({ id: sourceId(ctx, node.start), start: node.start });
+  const inTemplate =
+    ctx.templateRange !== undefined &&
+    node.start >= ctx.templateRange.start &&
+    node.start < ctx.templateRange.end;
+  ctx.sources.push({
+    id: sourceId(ctx, node.start),
+    start: node.start,
+    ...(inTemplate ? { inTemplate: true } : {}),
+  });
   const attributes = childNodes(opening.attributes);
   const children = childNodes(node.children);
   if (ctx.layout && LAYOUT_TAGS.has(name)) return renderLayout(ctx, name, attributes, children);
@@ -971,12 +1015,29 @@ function buildDiagnostics(
     .map((diagnostic) => ({
       rule: diagnostic.rule,
       file: ctx.file,
-      ...positionAt(ctx.starts, diagnostic.offset),
+      ...originalPosition(ctx.themeMap, ctx.starts, diagnostic.offset),
       message: diagnostic.message,
     }));
   return [...themeDiagnostics, ...jsxDiagnostics].sort(
     (left, right) => left.line - right.line || left.column - right.column,
   );
+}
+
+function templateRangeOf(
+  code: string,
+  template: NativeJsxOptions["template"],
+): { start: number; end: number } | undefined {
+  if (!template) return undefined;
+  const markerAt = code.indexOf(template.marker);
+  if (markerAt < 0) return undefined;
+  let start = markerAt + template.marker.length;
+  if (template.enclosed) {
+    const returned = code.indexOf("return (", markerAt);
+    if (returned < 0) return undefined;
+    start = returned + "return (".length;
+  }
+  const end = code.indexOf(");", start);
+  return { start, end: end < 0 ? code.length : end };
 }
 
 export function compileNativeJsx(
@@ -986,7 +1047,7 @@ export function compileNativeJsx(
 ): NativeJsxResult {
   const isTypeScript = id.endsWith(".ts");
   const initialStarts = lineStarts(code);
-  const { source: transformed, theme } = prepareThemeSource(code, id, isTypeScript);
+  const { source: transformed, theme, map: themeMap } = prepareThemeSource(code, id, isTypeScript);
   const parsed = parseSync(id, transformed, {
     lang: isTypeScript ? "ts" : "tsx",
     sourceType: "module",
@@ -996,7 +1057,7 @@ export function compileNativeJsx(
   const builderPlan =
     options.profile === "debug"
       ? planNativeBuilderInstrumentation(program, code, (offset) =>
-          sourceId({ file: id, starts }, offset),
+          sourceId({ file: id, starts, themeMap }, offset),
         )
       : undefined;
   const ctx: CompileContext = {
@@ -1009,6 +1070,8 @@ export function compileNativeJsx(
     imports: new Map(),
     sources: [],
     starts,
+    themeMap,
+    templateRange: templateRangeOf(transformed, options.template),
     methodDepth: 0,
     moduleNames: boundNames(program),
     preludes: [],
@@ -1027,9 +1090,11 @@ export function compileNativeJsx(
     if (start === end) magic.appendLeft(start, text);
     else magic.overwrite(start, end, text);
   }
+  const jsxMap = magic.generateMap({ source: id, hires: "boundary", includeContent: true });
+  const finalMap = themeMap ? composeStageMaps([toEncoded(jsxMap), themeMap]) : jsxMap;
   return {
     code: magic.toString(),
-    map: magic.generateMap({ source: id, hires: "boundary", includeContent: true }),
+    map: finalMap as unknown as NativeJsxMap,
     diagnostics: buildDiagnostics(theme, ctx, initialStarts),
     sources: uniqueSources(ctx.sources),
   };

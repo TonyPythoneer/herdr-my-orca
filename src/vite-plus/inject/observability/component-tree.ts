@@ -185,7 +185,8 @@ const budgetCheckInterval = 128;
 const maxPrefixMatches = 4096;
 const jsxPropsSkip: ReadonlySet<string> = new Set(["children"]);
 const noFieldsSkip: ReadonlySet<string> = new Set();
-const sourcePattern = /^(src\/(?:[\w-]+\/)*[\w-][\w.-]*\.[cm]?tsx?)#L[1-9]\d{0,7}:C[1-9]\d{0,7}$/;
+const sourcePattern =
+  /^(src\/(?:[\w-]+\/)*[\w-][\w.-]*\.(?:[cm]?tsx?|herdr))#L[1-9]\d{0,7}:C[1-9]\d{0,7}$/;
 const unobservedRoot: UnobservedNode = Object.freeze({
   nodeId: 0,
   kind: "unobserved",

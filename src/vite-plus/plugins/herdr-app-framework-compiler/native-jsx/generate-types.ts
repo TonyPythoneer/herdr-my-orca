@@ -1,4 +1,4 @@
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import type { NativeTagSpec } from "@/vite-plus/config/native-tags";
 
 type Node = { type: string; start?: number | null; end?: number | null } & Record<string, any>;
@@ -30,19 +30,21 @@ function exportedDeclaration(statement: Node): Node | undefined {
 }
 
 function parseHost(source: string): Host {
-  const ast = parse(source, { sourceType: "module", plugins: [["typescript", { dts: true }]] });
+  const parsed = parseOxc(source, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = { program: parsed.program, comments: parsed.comments };
   const modules = new Map<string, Node[]>();
   const interfaces = new Map<string, Interface>();
   for (const node of ast.program.body as Node[]) {
-    if (node.type !== "TSModuleDeclaration" || node.id.type !== "StringLiteral") continue;
+    if (node.type !== "TSModuleDeclaration" || node.id.type !== "Literal") continue;
     const body = node.body.body as Node[];
     modules.set(moduleName(node), body);
     for (const statement of body) {
       const declaration = exportedDeclaration(statement);
       if (declaration?.type !== "TSInterfaceDeclaration") continue;
-      const extendsNames = (declaration.extends ?? []).map(
-        (heritage: Node) => heritage.expression.name as string,
-      );
+      const extendsNames = (declaration.extends ?? [])
+        .map((heritage: Node) => heritage.expression?.name as string | undefined)
+        .filter((name: string | undefined): name is string => typeof name === "string");
       interfaces.set(declaration.id.name, {
         module: moduleName(node),
         node: declaration,
@@ -178,8 +180,9 @@ type Located = { module: string; type: string; names: Set<string> };
 
 function locateTypeNames(module: string, typeSource: string): Located {
   const names = new Set<string>();
-  const ast = parse(`type T = ${typeSource};`, { plugins: ["typescript"] });
-  referencedTypeNames(ast.program.body, names);
+  const parsed = parseOxc(`type T = ${typeSource};`, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  referencedTypeNames(parsed.program.body, names);
   return { module, type: typeSource, names };
 }
 
@@ -254,7 +257,7 @@ function objectMembers(host: Host, declarator: Node): Node[] {
 
 function signatureFactory(host: Host, module: string, member: Node): Factory {
   if (member.type === "TSMethodSignature")
-    return factoryFromSignature(host, module, member, member.typeAnnotation);
+    return factoryFromSignature(host, module, member, member.returnType);
   const fn = member.typeAnnotation.typeAnnotation as Node;
   return factoryFromSignature(host, module, fn, fn.typeAnnotation ?? fn.returnType);
 }

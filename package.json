@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {},
   "devDependencies": {
-    "@babel/parser": "7.29.15",
+    "@jridgewell/remapping": "2.3.5",
+    "@jridgewell/trace-mapping": "0.3.31",
     "@tabler/icons": "3.56.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "catalog:",
@@ -12,6 +13,7 @@
     "@vue/compiler-sfc": "3.5.47",
     "magic-string": "1.4.5",
     "unplugin": "2.3.11",
+    "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { type BuildEntry, HOST_MODULES } from "@/vite-plus/tasks/deploy/build-manifests";
 
 type AstNode = {
@@ -26,7 +26,7 @@ function importSource(node: AstNode): AstNode | undefined {
     )
   )
     return node.source;
-  if (node.type === "CallExpression" && node.callee?.type === "Import") return node.arguments?.[0];
+  if (node.type === "ImportExpression") return node.source;
   return undefined;
 }
 
@@ -35,8 +35,7 @@ function importSpecifiers(node: unknown, found: string[] = []): string[] {
   else if (node && typeof node === "object") {
     const ast = node as AstNode;
     const source = importSource(ast);
-    if (source?.type === "StringLiteral" && typeof source.value === "string")
-      found.push(source.value);
+    if (source?.type === "Literal" && typeof source.value === "string") found.push(source.value);
     for (const [key, child] of Object.entries(ast))
       if (key !== "loc" && key !== "start" && key !== "end") importSpecifiers(child, found);
   }
@@ -46,8 +45,11 @@ function importSpecifiers(node: unknown, found: string[] = []): string[] {
 export function assertModLocalImports(candidate: string, entry: BuildEntry): void {
   const file = join(candidate, entry.output);
   const modDir = join(candidate, dirname(entry.output));
-  const ast = parse(readFileSync(file, "utf8"), { sourceType: "module" });
-  for (const specifier of importSpecifiers(ast.program)) {
+  const source = readFileSync(file, "utf8");
+  const parsed = parseOxc(source, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program;
+  for (const specifier of importSpecifiers(ast)) {
     if (specifier.startsWith(".")) {
       const target = resolve(dirname(file), specifier);
       assert.ok(
