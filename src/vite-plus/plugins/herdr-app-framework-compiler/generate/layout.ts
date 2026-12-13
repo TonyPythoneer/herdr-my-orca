@@ -2,6 +2,7 @@ import { parse as parseBabel } from "@babel/parser";
 import {
   compileNativeJsx,
   type NativeJsxMap,
+  type NativeJsxSource,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { CORE_MOD_ROLES_MODULE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
@@ -54,7 +55,7 @@ function scriptStatements(sfc: HerdrSfc): string[] {
 export function compileLayout(
   sfc: HerdrSfc,
   options: { profile: BuildProfile; arity: ReadonlyMap<string, number> },
-): { code: string; map: NativeJsxMap } {
+): { code: string; map: NativeJsxMap; sources: NativeJsxSource[] } {
   const jsx = lowerLayout(sfc);
   const statements = scriptStatements(sfc);
   const moduleCode = [
@@ -66,6 +67,7 @@ export function compileLayout(
     profile: options.profile,
     layout: true,
     arity: options.arity,
+    template: { marker: "export default (", enclosed: false },
   });
   const diagnostic = compiled.diagnostics[0];
   if (diagnostic) {
@@ -76,5 +78,5 @@ export function compileLayout(
       diagnostic.message,
     );
   }
-  return { code: compiled.code, map: compiled.map };
+  return { code: compiled.code, map: compiled.map, sources: compiled.sources };
 }

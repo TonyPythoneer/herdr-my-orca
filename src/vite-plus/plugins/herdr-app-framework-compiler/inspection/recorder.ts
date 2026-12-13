@@ -19,6 +19,10 @@ type VueNode = {
   type: number;
   tag?: string;
   loc?: { start: { offset: number }; end: { offset: number } };
+  props?: unknown;
+  value?: unknown;
+  arg?: unknown;
+  exp?: unknown;
   children?: unknown;
   content?: unknown;
   codegenNode?: unknown;
@@ -42,9 +46,14 @@ function isNode(value: unknown): value is VueNode {
 
 function childNodesOf(node: VueNode): VueNode[] {
   const found: VueNode[] = [];
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) {
-      if (isNode(child)) found.push(child);
+  for (const key of ["props", "value", "arg", "exp", "content", "children"] as const) {
+    const field: unknown = node[key];
+    if (Array.isArray(field)) {
+      for (const child of field) {
+        if (isNode(child)) found.push(child);
+      }
+    } else if (isNode(field)) {
+      found.push(field);
     }
   }
   return found;
@@ -88,7 +97,10 @@ export function createRecorder(limits: InspectionLimits = INSPECTION_LIMITS): Tr
   return {
     enabled: true,
     assignIds(root: RootNode): AstNodeView {
+      const seen = new Set<object>();
       const assign = (node: VueNode): void => {
+        if (seen.has(node)) return;
+        seen.add(node);
         if (!ids.has(node)) ids.set(node, nextId++);
         for (const child of childNodesOf(node)) assign(child);
       };

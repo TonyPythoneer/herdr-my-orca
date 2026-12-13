@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import type {
   EncodedMap,
@@ -140,4 +141,108 @@ export function pruneRolldownSessions(root: string, keep: number): string[] {
     removed.push(old.path);
   }
   return removed;
+}
+
+export type BridgeReference = {
+  runtimeInstanceId: number;
+  renderId: number;
+  nodeId: number;
+};
+
+export type BridgeAction = { seq: number; name: string; args: unknown[] };
+
+const BRIDGE_FOLDER = "orca-devtools-bridge";
+const ACTION_HISTORY = 50;
+
+export function appBridgeDir(env: NodeJS.ProcessEnv = process.env): string {
+  const home = env.HERDR_APP_HOME || join(homedir(), ".config", "herdr-app");
+  return join(home, BRIDGE_FOLDER);
+}
+
+function readJsonFile(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && key in value
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
+function numberOf(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+export function findBridgeReference(
+  treeValue: unknown,
+  sourceId: string,
+): BridgeReference | undefined {
+  const tree = fieldOf(treeValue, "tree");
+  const views = fieldOf(tree, "views");
+  if (!Array.isArray(views)) return undefined;
+  for (const view of views) {
+    const nodes = fieldOf(view, "nodes");
+    if (!Array.isArray(nodes)) continue;
+    for (const node of nodes) {
+      if (fieldOf(node, "sourceId") === sourceId && fieldOf(node, "kind") !== "unobserved") {
+        return {
+          runtimeInstanceId: numberOf(fieldOf(view, "runtimeInstanceId")),
+          renderId: numberOf(fieldOf(view, "renderId")),
+          nodeId: numberOf(fieldOf(node, "nodeId")),
+        };
+      }
+    }
+  }
+  return undefined;
+}
+
+export function appendBridgeAction(bridgeDir: string, name: string, args: unknown[]): BridgeAction {
+  const path = join(bridgeDir, "actions.json");
+  const existing = readJsonFile(path);
+  const history: BridgeAction[] = Array.isArray(existing)
+    ? (existing as unknown[]).filter(
+        (item): item is BridgeAction =>
+          typeof fieldOf(item, "seq") === "number" &&
+          typeof fieldOf(item, "name") === "string" &&
+          Array.isArray(fieldOf(item, "args")),
+      )
+    : [];
+  const seq = history.reduce((highest, action) => Math.max(highest, action.seq), 0) + 1;
+  const action: BridgeAction = { seq, name, args };
+  const next = [...history, action].slice(-ACTION_HISTORY);
+  writeFileSync(path, `${JSON.stringify(next)}\n`);
+  return action;
+}
+
+export function highlightSourceId(
+  bridgeDir: string,
+  sourceId: string | undefined,
+): BridgeReference | undefined {
+  if (!sourceId) {
+    appendBridgeAction(bridgeDir, "clearHighlights", []);
+    return undefined;
+  }
+  const tree = readJsonFile(join(bridgeDir, "tree.json"));
+  const reference = findBridgeReference(tree, sourceId);
+  if (!reference) {
+    appendBridgeAction(bridgeDir, "clearHighlights", []);
+    return undefined;
+  }
+  appendBridgeAction(bridgeDir, "highlight", [reference]);
+  return reference;
+}
+
+export function sourceIdForNode(
+  loaded: LoadedSnapshot,
+  moduleId: string | undefined,
+  nodeId: number | undefined,
+): string | undefined {
+  if (loaded.state !== "ready" || nodeId === undefined) return undefined;
+  const module =
+    loaded.snapshot.modules.find((item) => item.id === moduleId) ?? loaded.snapshot.modules[0];
+  return module?.nodeSources?.find((item) => item.nodeId === nodeId)?.sourceId;
 }

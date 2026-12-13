@@ -43,10 +43,12 @@ export type EncodedMap = {
   file?: string;
 };
 export type StageTiming = { stage: string; ms: number };
+export type NodeSourceMap = { nodeId: number; sourceId: string };
 export type ModuleInspection = {
   id: string;
   source: string;
   ast?: AstNodeView;
+  nodeSources?: NodeSourceMap[];
   transforms: TransformRecord[];
   truncated: boolean;
   timings: StageTiming[];

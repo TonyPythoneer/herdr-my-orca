@@ -22,10 +22,21 @@ function findById(view: AstNodeView, id: number): AstNodeView | undefined {
 test.each([
   [0, "ROOT", undefined, 0, 115],
   [1, "ELEMENT", "v_flex", 0, 115],
-  [2, "ELEMENT", "text", 24, 48],
-  [3, "INTERPOLATION", undefined, 30, 41],
-  [4, "ELEMENT", "button_el", 48, 106],
-  [5, "TEXT", undefined, 91, 94],
+  [2, "DIRECTIVE", undefined, 8, 16],
+  [3, "SIMPLE_EXPRESSION", undefined, 9, 12],
+  [4, "SIMPLE_EXPRESSION", undefined, 14, 15],
+  [5, "ATTRIBUTE", undefined, 17, 23],
+  [6, "TEXT", undefined, 20, 23],
+  [7, "ELEMENT", "text", 24, 48],
+  [8, "INTERPOLATION", undefined, 30, 41],
+  [9, "SIMPLE_EXPRESSION", undefined, 33, 38],
+  [10, "ELEMENT", "button_el", 48, 106],
+  [11, "DIRECTIVE", undefined, 59, 73],
+  [12, "SIMPLE_EXPRESSION", undefined, 65, 72],
+  [13, "DIRECTIVE", undefined, 74, 90],
+  [14, "SIMPLE_EXPRESSION", undefined, 75, 80],
+  [15, "SIMPLE_EXPRESSION", undefined, 82, 89],
+  [16, "TEXT", undefined, 91, 94],
 ] as const)("assigns depth-first id %i to %s %s", (id, kind, tag, start, end) => {
   const { ast } = compileFixture(FIXTURE_SOURCE, createRecorder());
   const node = findById(ast, id);

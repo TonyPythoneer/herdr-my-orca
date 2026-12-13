@@ -92,16 +92,23 @@ export function writeEntrySnapshot(
   pruneBuilds(root, limits.snapshots);
 }
 
+function entryFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...entryFiles(full));
+    else if (entry.isFile() && entry.name.endsWith(".json")) found.push(full);
+  }
+  return found.sort();
+}
+
 export function mergeBuild(root: string, buildId: string): InspectionSnapshot | undefined {
   const paths = snapshotPaths(root);
   const dir = paths.build(buildId);
   if (!existsSync(dir)) return undefined;
   let parts: EntrySnapshot[] = [];
   try {
-    parts = readdirSync(dir)
-      .filter((name) => name.endsWith(".json"))
-      .sort()
-      .map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as EntrySnapshot);
+    parts = entryFiles(dir).map((file) => JSON.parse(readFileSync(file, "utf8")) as EntrySnapshot);
   } catch {
     return undefined;
   }

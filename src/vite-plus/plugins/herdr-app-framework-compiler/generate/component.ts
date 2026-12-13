@@ -2,6 +2,7 @@ import { parse } from "@babel/parser";
 import {
   compileNativeJsx,
   type NativeJsxMap,
+  type NativeJsxSource,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
@@ -14,6 +15,7 @@ export type CompiledComponent = {
   map: NativeJsxMap;
   kind: ComponentKind;
   name: string;
+  sources: NativeJsxSource[];
 };
 
 type BabelPosition = { line: number; column: number };
@@ -837,6 +839,10 @@ export function compileComponent(
     profile: options.profile,
     layout: false,
     arity: options.arity,
+    template:
+      options.kind === "view"
+        ? { marker: "render(cx)", enclosed: true }
+        : { marker: `function ${sfc.name}(`, enclosed: true },
   });
   const diagnostic = compiled.diagnostics[0];
   if (diagnostic) {
@@ -847,5 +853,11 @@ export function compileComponent(
       diagnostic.message,
     );
   }
-  return { code: compiled.code, map: compiled.map, kind: options.kind, name: sfc.name };
+  return {
+    code: compiled.code,
+    map: compiled.map,
+    kind: options.kind,
+    name: sfc.name,
+    sources: compiled.sources,
+  };
 }

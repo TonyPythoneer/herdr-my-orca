@@ -7,9 +7,12 @@ import {
 } from "@vitejs/devtools-kit";
 import { INSPECTION_LIMITS } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
 import {
+  appBridgeDir,
+  highlightSourceId,
   pruneRolldownSessions,
   readLatestSnapshot,
   resolveLookup,
+  sourceIdForNode,
   type LookupInput,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/integration/devtools-data";
 import {
@@ -49,12 +52,49 @@ function makeRender(ui: PanelUi, initial: PanelView, root: string): PanelState {
       ui.updateSpec(inspectionSpec(state.view));
       ui.updateState({
         selectedModuleId: state.view.moduleId ?? "",
-        nodeId: state.view.nodeId ?? null,
+        selectedNodeId: state.view.nodeId === undefined ? "" : String(state.view.nodeId),
       });
     },
   };
   void root;
   return state;
+}
+
+function selectModule(state: PanelState, root: string, id: string): void {
+  state.render({
+    ...state.view,
+    loaded: readLatestSnapshot(root),
+    moduleId: id || undefined,
+  });
+}
+
+function selectNode(state: PanelState, root: string, raw: unknown): void {
+  const numeric = Number(raw);
+  const nodeId =
+    Number.isInteger(numeric) && raw !== "" && raw !== null && raw !== undefined
+      ? numeric
+      : undefined;
+  const loaded = readLatestSnapshot(root);
+  state.render({ ...state.view, loaded, nodeId });
+  try {
+    highlightSourceId(appBridgeDir(), sourceIdForNode(loaded, state.view.moduleId, nodeId));
+  } catch {
+    // panel state already updated; bridge is best effort
+  }
+}
+
+function lookupPosition(state: PanelState, root: string, input: LookupInput): void {
+  const loaded = readLatestSnapshot(root);
+  let lookup: PanelView["lookup"];
+  try {
+    lookup = resolveLookup(loaded, input, readBundleMap);
+  } catch (error) {
+    lookup = {
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
+  state.render({ ...state.view, loaded, lookup });
 }
 
 function registerRpc(ctx: ViteDevToolsNodeContext, root: string, state: PanelState): void {
@@ -63,54 +103,34 @@ function registerRpc(ctx: ViteDevToolsNodeContext, root: string, state: PanelSta
     defineRpcFunction({
       name: "herdr:get-inspection",
       type: "query",
-      handler: () => readLatestSnapshot(root),
+      setup: () => ({ handler: () => readLatestSnapshot(root) }),
     }),
   );
   rpc(
     defineRpcFunction({
       name: "herdr:select-module",
       type: "action",
-      handler: (input: { id?: unknown }) => {
-        const id = String(input?.id ?? "");
-        state.render({
-          ...state.view,
-          loaded: readLatestSnapshot(root),
-          moduleId: id || undefined,
-        });
-      },
+      setup: () => ({
+        handler: (input: { id?: unknown }) => selectModule(state, root, String(input?.id ?? "")),
+      }),
     }),
   );
   rpc(
     defineRpcFunction({
       name: "herdr:select-node",
       type: "action",
-      handler: (input: { id?: unknown }) => {
-        const numeric = Number(input?.id);
-        state.render({
-          ...state.view,
-          loaded: readLatestSnapshot(root),
-          nodeId: Number.isInteger(numeric) ? numeric : undefined,
-        });
-      },
+      setup: () => ({
+        handler: (input: { id?: unknown }) => selectNode(state, root, input?.id),
+      }),
     }),
   );
   rpc(
     defineRpcFunction({
       name: "herdr:lookup",
       type: "action",
-      handler: (input: LookupInput) => {
-        const loaded = readLatestSnapshot(root);
-        let lookup: PanelView["lookup"];
-        try {
-          lookup = resolveLookup(loaded, input, readBundleMap);
-        } catch (error) {
-          lookup = {
-            ok: false,
-            message: error instanceof Error ? error.message : String(error),
-          };
-        }
-        state.render({ ...state.view, loaded, lookup });
-      },
+      setup: () => ({
+        handler: (input: LookupInput) => lookupPosition(state, root, input),
+      }),
     }),
   );
 }

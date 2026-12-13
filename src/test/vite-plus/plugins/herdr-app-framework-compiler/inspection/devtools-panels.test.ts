@@ -113,17 +113,38 @@ test("Modules tab lists each module with status, total stage ms and diagnostics 
   expect(rows).toEqual([{ id: "fixture.herdr", status: "diagnostics", ms: 3, diagnostics: 1 }]);
 });
 
-test("AST tab has a Tree and a node DataTable whose rowClick runs herdr:select-node with the row id", () => {
+test("AST tab shows a clickable indented tree in Nuxt style and sends select-node on press", () => {
   const spec = inspectionSpec({ loaded: readyLoaded() });
-  expect(byType(spec, "Tree").length).toBeGreaterThan(0);
+  const treeButtons = elementsOf(spec).filter(
+    (item) =>
+      item.type === "Button" &&
+      (item.on?.press as { action?: string } | undefined)?.action === "herdr:select-node",
+  );
+  expect(treeButtons).toHaveLength(17);
+  const labels = treeButtons.map((item) => String(item.props.label));
+  expect(labels[0]).toContain("ROOT #0");
+  expect(labels[1]).toContain("<v_flex> #1");
+  expect(labels[7]).toContain("<text> #7");
+  expect(labels[7]!.startsWith("    ")).toBe(true);
+  const params = treeButtons.map(
+    (item) => (item.on?.press as { params?: Record<string, unknown> }).params,
+  );
+  expect(params).toContainEqual({ id: "1" });
+  expect(params).toContainEqual({ id: "7" });
+  const selectActions = elementsOf(spec)
+    .filter((item) => item.type === "Select")
+    .map((item) => (item.on?.change as { action?: string }).action);
+  expect(selectActions).toEqual(["herdr:select-module"]);
+});
+
+test("Diagnostics tab lists the diagnostics", () => {
+  const spec = inspectionSpec({ loaded: readyLoaded({ withDiagnostics: true }) });
   const tables = byType(spec, "DataTable");
-  const astTable = tables.find((table) => {
-    const on = table.on?.rowClick as { action?: string } | undefined;
-    return on?.action === "herdr:select-node";
-  })!;
-  expect(astTable).toBeDefined();
-  const rows = astTable.props.rows as Array<Record<string, unknown>>;
-  expect(rows[0]).toEqual({ id: 0, kind: "ROOT", tag: "", depth: 0, span: "0:115" });
+  const found = tables.some((table) => {
+    const rows = (table.props.rows as Array<Record<string, unknown>>) ?? [];
+    return rows.some((row) => row.rule === "unknown-prop");
+  });
+  expect(found).toBe(true);
 });
 
 test("Transforms tab lists records in order with pass, op, nodeId and span", () => {
@@ -147,7 +168,10 @@ test("Transforms tab lists records in order with pass, op, nodeId and span", () 
 
 test("Source Map tab runs herdr:lookup with $state line and column", () => {
   const spec = inspectionSpec({ loaded: readyLoaded() });
-  const button = byType(spec, "Button")[0]!;
+  const button = byType(spec, "Button").find(
+    (item) => (item.on?.press as { action?: string } | undefined)?.action === "herdr:lookup",
+  )!;
+  expect(button).toBeDefined();
   const on = button.on?.press as { action?: string; params?: Record<string, unknown> };
   expect(on.action).toBe("herdr:lookup");
   expect(on.params?.line).toEqual({ $state: "/lookupLine" });
@@ -155,17 +179,6 @@ test("Source Map tab runs herdr:lookup with $state line and column", () => {
   const inputs = byType(spec, "TextInput");
   expect(inputs.map((input) => input.props.value)).toContainEqual({ $bindState: "/lookupLine" });
   expect(inputs.map((input) => input.props.value)).toContainEqual({ $bindState: "/lookupColumn" });
-});
-
-test("Diagnostics tab rowClick runs herdr:select-node", () => {
-  const spec = inspectionSpec({ loaded: readyLoaded({ withDiagnostics: true }) });
-  const tables = byType(spec, "DataTable");
-  const found = tables.some((table) => {
-    const on = table.on?.rowClick as { action?: string } | undefined;
-    const rows = (table.props.rows as Array<Record<string, unknown>>) ?? [];
-    return on?.action === "herdr:select-node" && rows.some((row) => row.rule === "unknown-prop");
-  });
-  expect(found).toBe(true);
 });
 
 test("every action name starts with herdr:", () => {

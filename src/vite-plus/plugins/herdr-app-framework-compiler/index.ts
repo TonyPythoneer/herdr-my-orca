@@ -5,6 +5,7 @@ import { transformWithOxc, type Plugin } from "vite-plus";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { compileComponent } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/component";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
+import type { NativeJsxSource } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import {
   parseHerdr,
   type HerdrSfc,
@@ -20,6 +21,7 @@ import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/ge
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import type {
   EncodedMap,
+  NodeSourceMap,
   StageTiming,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
 import {
@@ -146,11 +148,47 @@ type CompileDeps = {
   getGraph: () => HerdrGraph;
 };
 
+const VIRTUAL_TAGS = new Set(["template", "slot"]);
+
+function nodeSourcesOf(
+  ast: { id: number; kind: string; tag?: string; children: unknown[] } | undefined,
+  sources: NativeJsxSource[] | undefined,
+): NodeSourceMap[] | undefined {
+  if (!ast || !sources) return undefined;
+  const elements: Array<{ id: number; tag: string }> = [];
+  const walk = (node: { id: number; kind: string; tag?: string; children: unknown[] }): void => {
+    if (node.kind === "ELEMENT" && node.tag && !VIRTUAL_TAGS.has(node.tag)) {
+      elements.push({ id: node.id, tag: node.tag });
+    }
+    for (const child of node.children as Array<{
+      id: number;
+      kind: string;
+      tag?: string;
+      children: unknown[];
+    }>) {
+      walk(child);
+    }
+  };
+  walk(ast as { id: number; kind: string; tag?: string; children: unknown[] });
+  const templated = sources.filter((source) => source.inTemplate === true);
+  const pool = templated.length > 0 ? templated : sources;
+  if (pool.length === 0) return undefined;
+  const out: NodeSourceMap[] = [];
+  const limit = Math.min(elements.length, pool.length);
+  for (let index = 0; index < limit; index += 1) {
+    out.push({ nodeId: elements[index]!.id, sourceId: pool[index]!.id });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 function compileOne(
   sfc: HerdrSfc,
   path: string,
   deps: CompileDeps,
-): { compiled: { code: string; map: unknown }; lowerPass: string } {
+): {
+  compiled: { code: string; map: unknown; sources?: NativeJsxSource[] };
+  lowerPass: string;
+} {
   const { root, profile, getGraph } = deps;
   if (isLayoutPath(path)) {
     return {
@@ -220,10 +258,12 @@ async function transformHerdr(
         { stage: "compile", ms: compileMs },
         { stage: "oxc", ms: oxcMs },
       ];
+      const nodeSources = nodeSourcesOf(ast, compiled.sources);
       inspection.add({
         id: path,
         source: path,
         ast,
+        ...(nodeSources ? { nodeSources } : {}),
         transforms: finished.transforms,
         truncated: finished.truncated,
         timings,

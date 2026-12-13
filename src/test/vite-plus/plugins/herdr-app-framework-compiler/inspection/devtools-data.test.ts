@@ -8,6 +8,9 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
 import { createRecorder } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/recorder";
 import {
+  appendBridgeAction,
+  findBridgeReference,
+  highlightSourceId,
   pruneRolldownSessions,
   readLatestSnapshot,
   resolveLookup,
@@ -195,5 +198,68 @@ test("pruneRolldownSessions keeps the newest 3 session directories", () => {
     expect(removed).toHaveLength(1);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+import { readFileSync } from "node:fs";
+
+const TREE_FIXTURE = {
+  tree: {
+    views: [
+      {
+        runtimeInstanceId: 7,
+        renderId: 42,
+        nodes: [
+          { nodeId: 3, kind: "unobserved", sourceId: "src/app/A.herdr#L1:C1" },
+          { nodeId: 9, kind: "observed", sourceId: "src/app/A.herdr#L2:C3" },
+        ],
+      },
+    ],
+  },
+};
+
+test.each([
+  [
+    "found observed node",
+    "src/app/A.herdr#L2:C3",
+    { runtimeInstanceId: 7, renderId: 42, nodeId: 9 },
+  ],
+  ["skips unobserved node", "src/app/A.herdr#L1:C1", undefined],
+  ["missing sourceId", "src/app/Missing.herdr#L9:C9", undefined],
+] as const)("findBridgeReference: %s", (_label, sourceId, expected) => {
+  expect(findBridgeReference(TREE_FIXTURE, sourceId)).toEqual(expected);
+});
+
+test("highlightSourceId writes highlight then clearHighlights to actions.json", () => {
+  const dir = mkdtempSync(join(tmpdir(), "herdr-bridge-"));
+  try {
+    writeFileSync(join(dir, "tree.json"), JSON.stringify(TREE_FIXTURE));
+    const found = highlightSourceId(dir, "src/app/A.herdr#L2:C3");
+    expect(found).toEqual({ runtimeInstanceId: 7, renderId: 42, nodeId: 9 });
+    let actions = JSON.parse(readFileSync(join(dir, "actions.json"), "utf8")) as unknown[];
+    expect(actions).toEqual([
+      { seq: 1, name: "highlight", args: [{ runtimeInstanceId: 7, renderId: 42, nodeId: 9 }] },
+    ]);
+    const cleared = highlightSourceId(dir, undefined);
+    expect(cleared).toBeUndefined();
+    actions = JSON.parse(readFileSync(join(dir, "actions.json"), "utf8")) as unknown[];
+    expect(actions).toHaveLength(2);
+    expect(actions[1]).toEqual({ seq: 2, name: "clearHighlights", args: [] });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("appendBridgeAction continues seq from existing history", () => {
+  const dir = mkdtempSync(join(tmpdir(), "herdr-bridge-"));
+  try {
+    writeFileSync(
+      join(dir, "actions.json"),
+      JSON.stringify([{ seq: 641, name: "setRecording", args: [true] }]),
+    );
+    const action = appendBridgeAction(dir, "highlight", [{ nodeId: 1 }]);
+    expect(action.seq).toBe(642);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -65,12 +65,72 @@ function flatten(view: AstNodeView, depth = 0, rows: FlatRow[] = []): FlatRow[] 
   return rows;
 }
 
-function treeData(view: AstNodeView): Record<string, unknown> {
-  return {
-    id: String(view.id),
-    label: `${view.kind}${view.tag ? ` ${view.tag}` : ""} #${view.id}`,
-    children: view.children.map((child) => treeData(child)),
+function nodeLabel(row: FlatRow): string {
+  const indent = "  ".repeat(row.depth);
+  const head = row.kind === "ELEMENT" && row.tag ? `<${row.tag}>` : row.kind;
+  return `${indent}${head} #${row.id}`;
+}
+
+function treeRow(elements: Elements, view: PanelView, row: FlatRow): string {
+  const selected = view.nodeId === row.id;
+  return element(
+    elements,
+    `ast-row-${row.id}`,
+    "Button",
+    {
+      label: `${selected ? "▸ " : ""}${nodeLabel(row)}`,
+      variant: selected ? "primary" : "ghost",
+    },
+    {
+      on: {
+        press: {
+          action: "herdr:select-node",
+          params: { id: String(row.id) },
+        },
+      },
+    },
+  );
+}
+
+function nodeDetails(
+  elements: Elements,
+  view: PanelView,
+  module: ModuleInspection | undefined,
+  row: FlatRow,
+): string {
+  const sourceId = module?.nodeSources?.find((item) => item.nodeId === row.id)?.sourceId;
+  const data: Record<string, unknown> = {
+    id: String(row.id),
+    kind: row.kind,
+    tag: row.tag || "-",
+    span: row.span,
+    depth: String(row.depth),
+    sourceId: sourceId ?? "-",
   };
+  void view;
+  return element(elements, "node-details", "KeyValueTable", { data });
+}
+
+function moduleSelect(elements: Elements, view: PanelView, rows: Array<{ id: string }>): string {
+  return element(
+    elements,
+    "modules-select",
+    "Select",
+    {
+      value: { $bindState: "/selectedModuleId" },
+      label: "Selected module",
+      options: rows.map((row) => ({ value: row.id, label: row.id })),
+    },
+    {
+      on: {
+        change: {
+          action: "herdr:select-module",
+          params: { id: { $state: "/selectedModuleId" } },
+        },
+      },
+    },
+  );
+  void view;
 }
 
 function lookupText(view: PanelView): string {
@@ -97,29 +157,16 @@ function modulesPanel(elements: Elements, view: PanelView): string {
     { direction: "column", gap: 8 },
     {
       children: [
-        element(
-          elements,
-          "modules-table",
-          "DataTable",
-          {
-            value: { $bindState: "/selectedModuleRow" },
-            columns: [
-              { key: "id", label: "Module" },
-              { key: "status", label: "Status" },
-              { key: "ms", label: "Stage ms" },
-              { key: "diagnostics", label: "Diagnostics" },
-            ],
-            rows,
-          },
-          {
-            on: {
-              rowClick: {
-                action: "herdr:select-module",
-                params: { id: { $state: "/selectedModuleRow/row/id" } },
-              },
-            },
-          },
-        ),
+        moduleSelect(elements, view, rows),
+        element(elements, "modules-table", "DataTable", {
+          columns: [
+            { key: "id", label: "Module" },
+            { key: "status", label: "Status" },
+            { key: "ms", label: "Stage ms" },
+            { key: "diagnostics", label: "Diagnostics" },
+          ],
+          rows,
+        }),
       ],
     },
   );
@@ -132,49 +179,19 @@ function astPanel(
 ): string {
   const children: string[] = [];
   if (module?.ast) {
-    children.push(
-      element(elements, "ast-tree", "Tree", { data: treeData(module.ast), defaultExpanded: true }),
-    );
+    const rows = flatten(module.ast);
+    const rowKeys = rows.map((row) => treeRow(elements, view, row));
     children.push(
       element(
         elements,
-        "ast-table",
-        "DataTable",
-        {
-          value: { $bindState: "/selectedNodeRow" },
-          columns: [
-            { key: "id", label: "ID" },
-            { key: "depth", label: "Depth" },
-            { key: "kind", label: "Kind" },
-            { key: "tag", label: "Tag" },
-            { key: "span", label: "Span" },
-          ],
-          rows: flatten(module.ast),
-        },
-        {
-          on: {
-            rowClick: {
-              action: "herdr:select-node",
-              params: { id: { $state: "/selectedNodeRow/row/id" } },
-            },
-          },
-        },
+        "ast-tree",
+        "Card",
+        { title: module.id, border: true },
+        { children: rowKeys },
       ),
     );
-    const node = flatten(module.ast).find((row) => row.id === view.nodeId);
-    if (node) {
-      children.push(
-        element(elements, "node-details", "KeyValueTable", {
-          data: {
-            id: String(node.id),
-            kind: node.kind,
-            tag: node.tag,
-            depth: String(node.depth),
-            span: node.span,
-          },
-        }),
-      );
-    }
+    const node = rows.find((row) => row.id === view.nodeId);
+    if (node) children.push(nodeDetails(elements, view, module, node));
   } else {
     children.push(
       element(elements, "ast-empty", "Text", { text: "No AST for the selected module." }),
@@ -198,30 +215,16 @@ function transformsPanel(elements: Elements, module: ModuleInspection | undefine
     { direction: "column", gap: 8 },
     {
       children: [
-        element(
-          elements,
-          "transforms-table",
-          "DataTable",
-          {
-            value: { $bindState: "/selectedTransformRow" },
-            columns: [
-              { key: "order", label: "Order" },
-              { key: "pass", label: "Pass" },
-              { key: "op", label: "Op" },
-              { key: "nodeId", label: "Node" },
-              { key: "span", label: "Span" },
-            ],
-            rows,
-          },
-          {
-            on: {
-              rowClick: {
-                action: "herdr:select-node",
-                params: { id: { $state: "/selectedTransformRow/row/nodeId" } },
-              },
-            },
-          },
-        ),
+        element(elements, "transforms-table", "DataTable", {
+          columns: [
+            { key: "order", label: "Order" },
+            { key: "pass", label: "Pass" },
+            { key: "op", label: "Op" },
+            { key: "nodeId", label: "Node" },
+            { key: "span", label: "Span" },
+          ],
+          rows,
+        }),
       ],
     },
   );
@@ -306,30 +309,16 @@ function diagnosticsPanel(elements: Elements, view: PanelView): string {
     { direction: "column", gap: 8 },
     {
       children: [
-        element(
-          elements,
-          "diagnostics-table",
-          "DataTable",
-          {
-            value: { $bindState: "/selectedDiagnosticRow" },
-            columns: [
-              { key: "rule", label: "Rule" },
-              { key: "file", label: "File" },
-              { key: "line", label: "Line" },
-              { key: "column", label: "Column" },
-              { key: "message", label: "Message" },
-            ],
-            rows,
-          },
-          {
-            on: {
-              rowClick: {
-                action: "herdr:select-node",
-                params: { id: { $state: "/selectedDiagnosticRow/row/nodeId" } },
-              },
-            },
-          },
-        ),
+        element(elements, "diagnostics-table", "DataTable", {
+          columns: [
+            { key: "rule", label: "Rule" },
+            { key: "file", label: "File" },
+            { key: "line", label: "Line" },
+            { key: "column", label: "Column" },
+            { key: "message", label: "Message" },
+          ],
+          rows,
+        }),
       ],
     },
   );
@@ -372,6 +361,11 @@ export function inspectionSpec(view: PanelView): JsonRenderSpec {
   return {
     root: "root",
     elements,
-    state: { lookupLine: "1", lookupColumn: "0" },
+    state: {
+      lookupLine: "1",
+      lookupColumn: "0",
+      selectedModuleId: module?.id ?? "",
+      selectedNodeId: view.nodeId === undefined ? "" : String(view.nodeId),
+    },
   } as JsonRenderSpec;
 }

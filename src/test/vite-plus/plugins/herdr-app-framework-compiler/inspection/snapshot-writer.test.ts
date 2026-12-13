@@ -205,6 +205,27 @@ test.concurrent("writes atomically through a temporary file", async () => {
   }
 });
 
+test.concurrent("reads entry snapshots nested under the pack name", async () => {
+  const root = tempRoot();
+  try {
+    writeEntrySnapshot(root, {
+      schema: INSPECTION_SCHEMA,
+      buildId: "build-nested",
+      profile: "debug",
+      builtAt: Date.now(),
+      status: "built",
+      entry: { name: "mods/orca/main", bundleFile: "main.js", bundleMapFile: "main.js.map" },
+      modules: [moduleOf("nested.herdr")],
+      diagnostics: [],
+    });
+    const merged = mergeBuild(root, "build-nested");
+    expect(merged?.entries.map((entry) => entry.name)).toEqual(["mods/orca/main"]);
+    expect(merged?.modules.map((item) => item.id)).toEqual(["nested.herdr"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test.concurrent("clips oversized generated code", async () => {
   const root = tempRoot();
   try {

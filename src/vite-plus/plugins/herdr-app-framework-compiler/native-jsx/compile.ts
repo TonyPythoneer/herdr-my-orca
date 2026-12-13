@@ -28,13 +28,14 @@ export type NativeJsxDiagnostic = {
 
 export type NativeJsxMap = ReturnType<MagicString["generateMap"]>;
 
-export type NativeJsxSource = { id: string; start: number };
+export type NativeJsxSource = { id: string; start: number; inTemplate?: boolean };
 
 export type NativeJsxOptions = {
   profile: BuildProfile;
   layout: boolean;
   arity: ReadonlyMap<string, number>;
   readStyleFile?: StyleReader;
+  template?: { marker: string; enclosed: boolean };
 };
 
 export type NativeJsxResult = {
@@ -97,6 +98,7 @@ type CompileContext = {
   sources: NativeJsxSource[];
   starts: number[];
   themeMap?: EncodedMap;
+  templateRange?: { start: number; end: number };
   methodDepth: number;
   moduleNames: Set<string>;
   preludes: string[];
@@ -609,7 +611,15 @@ function renderElement(ctx: CompileContext, node: AstNode): string {
   const opening = node.openingElement as AstNode;
   const name = nameOf(opening.name);
   if (!name) return ctx.code.slice(node.start, node.end);
-  ctx.sources.push({ id: sourceId(ctx, node.start), start: node.start });
+  const inTemplate =
+    ctx.templateRange !== undefined &&
+    node.start >= ctx.templateRange.start &&
+    node.start < ctx.templateRange.end;
+  ctx.sources.push({
+    id: sourceId(ctx, node.start),
+    start: node.start,
+    ...(inTemplate ? { inTemplate: true } : {}),
+  });
   const attributes = childNodes(opening.attributes);
   const children = childNodes(node.children);
   if (ctx.layout && LAYOUT_TAGS.has(name)) return renderLayout(ctx, name, attributes, children);
@@ -1013,6 +1023,23 @@ function buildDiagnostics(
   );
 }
 
+function templateRangeOf(
+  code: string,
+  template: NativeJsxOptions["template"],
+): { start: number; end: number } | undefined {
+  if (!template) return undefined;
+  const markerAt = code.indexOf(template.marker);
+  if (markerAt < 0) return undefined;
+  let start = markerAt + template.marker.length;
+  if (template.enclosed) {
+    const returned = code.indexOf("return (", markerAt);
+    if (returned < 0) return undefined;
+    start = returned + "return (".length;
+  }
+  const end = code.indexOf(");", start);
+  return { start, end: end < 0 ? code.length : end };
+}
+
 export function compileNativeJsx(
   code: string,
   id: string,
@@ -1044,6 +1071,7 @@ export function compileNativeJsx(
     sources: [],
     starts,
     themeMap,
+    templateRange: templateRangeOf(transformed, options.template),
     methodDepth: 0,
     moduleNames: boundNames(program),
     preludes: [],
