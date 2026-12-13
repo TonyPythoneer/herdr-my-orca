@@ -64,6 +64,45 @@ function importedNames(content: string | null): Set<string> {
   return names;
 }
 
+function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
+  const found: TagUse[] = [];
+  if (!content) return found;
+  const parsed = parseOxc(content);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    const record = node as Record<string, unknown>;
+    if (record.type === "JSXOpeningElement") {
+      const name = record.name as Record<string, unknown> | undefined;
+      if (name?.type === "JSXIdentifier" && typeof name.name === "string") {
+        const start = typeof name.start === "number" ? name.start : 0;
+        const before = content.slice(0, start);
+        const line = baseLine + before.split("\n").length - 1;
+        const column = start - before.lastIndexOf("\n");
+        found.push({
+          tag: name.name,
+          loc: {
+            source: content,
+            start: { offset: start, line, column },
+            end: {
+              offset: typeof name.end === "number" ? name.end : start,
+              line,
+              column: column + name.name.length,
+            },
+          } as TagUse["loc"],
+        });
+      }
+    }
+    for (const child of Object.values(record)) walk(child);
+  };
+  walk(parsed.program);
+  return found;
+}
+
 function insertImports(source: string, additions: string[]): string {
   const { descriptor } = parseSfc(source);
   const scriptSetup = descriptor.scriptSetup;
@@ -78,14 +117,12 @@ function insertImports(source: string, additions: string[]): string {
   return source.slice(0, offset) + insertion + source.slice(offset);
 }
 
-export function injectComponentImports(source: string, file: string, graph: HerdrGraph): string {
-  if (isLayoutFile(file)) {
-    return source;
-  }
-  const sfc = parseHerdr(source, file);
-  const uses: TagUse[] = [];
-  collectTags(sfc.template.children, uses);
-  const imported = importedNames(sfc.script?.content ?? null);
+function missingComponentImports(
+  uses: TagUse[],
+  imported: ReadonlySet<string>,
+  file: string,
+  graph: HerdrGraph,
+): string[] {
   const additions: string[] = [];
   const queued = new Set<string>();
   for (const use of uses) {
@@ -102,10 +139,18 @@ export function injectComponentImports(source: string, file: string, graph: Herd
     queued.add(use.tag);
     additions.push(`import ${use.tag} from "${componentImportSpecifier(entry.path)}";`);
   }
-  if (additions.length === 0) {
-    return source;
-  }
-  return insertImports(source, additions);
+  return additions;
+}
+
+export function injectComponentImports(source: string, file: string, graph: HerdrGraph): string {
+  if (isLayoutFile(file)) return source;
+  const sfc = parseHerdr(source, file);
+  const uses: TagUse[] = [];
+  collectTags(sfc.template.children, uses);
+  uses.push(...scriptJsxTags(sfc.script?.content ?? null, sfc.script?.line ?? 1));
+  const imported = importedNames(sfc.script?.content ?? null);
+  const additions = missingComponentImports(uses, imported, file, graph);
+  return additions.length === 0 ? source : insertImports(source, additions);
 }
 
 const herdrComponents: UnpluginInstance<{ root: string }> = createUnplugin<{ root: string }>(

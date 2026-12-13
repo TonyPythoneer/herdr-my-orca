@@ -295,13 +295,13 @@ test("KeepAwakeMenu with a let", () => {
 
 test("KeepAwake with v-for", () => {
   const source = readComponent(KEEP_AWAKE).replace(
-    '<KeepAwakeMenu h-if="this.menu"',
-    '<KeepAwakeMenu v-for="option in options"',
+    "<div>{{ this.body() }}</div>",
+    '<div v-for="option in options">{{ this.body() }}</div>',
   );
   const sfc = parseHerdr(source, KEEP_AWAKE);
   expect(
     messageOf(() =>
       compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
     ),
-  ).toBe(`${KEEP_AWAKE}:133:16 v-for is not a Herdr directive; use h-for`);
+  ).toBe(`${KEEP_AWAKE}:165:6 v-for is not a Herdr directive; use h-for`);
 });

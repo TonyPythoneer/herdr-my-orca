@@ -60,6 +60,17 @@ test.each([
     unchanged: true,
   },
   {
+    name: "resolves a Component used only in script JSX",
+    graph: graphOf([KEEP_AWAKE_MENU]),
+    source:
+      '<script setup lang="ts">\nfunction body() { return <KeepAwakeMenu overlay="x" />; }\n</script>\n<template>\n<div />\n</template>',
+    contains: [
+      'import KeepAwakeMenu from "@/app/components/footer/keep-awake/KeepAwakeMenu.herdr";',
+    ],
+    absent: "",
+    unchanged: false,
+  },
+  {
     name: "imports only what is used",
     graph: graphOf([
       { name: "A", path: "src/app/A.herdr" },

@@ -1,34 +1,5 @@
 <script setup lang="ts">
-import FloatingWorkspaceButton from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
 import * as MOD_IDS from "@/settings/definitions/mod-ids";
-import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
-import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
-import Confirm from "@/app/overlays/dialogs/Confirm.herdr";
-import Menu from "@/app/overlays/context-menu/Menu.herdr";
-import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
-import SplitMenu from "@/app/overlays/split-menu/SplitMenu.herdr";
-import Worktree from "@/app/overlays/worktree-dialog/Worktree.herdr";
-import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
-import Diff from "@/app/components/terminal-panel/Diff.herdr";
-import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
-import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
-import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
-import WorkspaceCleanupButton from "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr";
-import StatusBarButton from "@/app/components/footer/status-bar/StatusBarButton.herdr";
-import PortsButton from "@/app/components/footer/ports/PortsButton.herdr";
-import Tabs from "@/app/components/header/Tabs.herdr";
-import FloatingWorkspace from "@/app/components/floating/FloatingWorkspace.herdr";
-import WorkspaceSettings from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
-import SidebarProjects from "@/app/components/left-sidebar/SidebarProjects.herdr";
-import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
-import WelcomePage from "@/app/pages/welcome/WelcomePage.herdr";
-import AgentSettings from "@/app/pages/agent-settings/AgentSettings.herdr";
-import Tasks from "@/app/pages/tasks/Tasks.herdr";
-import RightSidebarHeader from "@/app/components/right-sidebar/RightSidebarHeader.herdr";
-import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
-import RightSidebarAgents from "@/app/components/right-sidebar/RightSidebarAgents.herdr";
-import RightSidebarPlaceholders from "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr";
-import Changes from "@/app/components/right-sidebar/Changes.herdr";
 </script>
 <template>
 <app layout="main">
