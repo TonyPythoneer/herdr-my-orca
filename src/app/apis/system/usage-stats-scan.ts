@@ -1,11 +1,21 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
-import { USAGE_STATS__CACHE_FILE } from "@/settings/definitions/usage-stats-storage";
 import {
+  USAGE_STATS__CACHE_FILE,
+  USAGE_STATS__FREEBUFF_FILE,
+  USAGE_STATS__FREEBUFF_IMPORT_FILE,
+} from "@/settings/definitions/usage-stats-storage";
+import {
+  FREEBUFF__FREEZE_DAYS,
   USAGE_STATS__LIST_TIMEOUT_MS,
   USAGE_STATS__PARSE_BATCH_FILES,
   USAGE_STATS__PARSE_TIMEOUT_MS,
   USAGE_STATS__RETENTION_DAYS,
 } from "@/settings/system-settings/usage-stats-policy";
+import {
+  mergeFreebuffImport,
+  parseFreebuffLedger,
+  type FreebuffLedger,
+} from "@/app/models/usage-stats-freebuff";
 import {
   changedFiles,
   mergeUsage,
@@ -24,6 +34,9 @@ const SHELL = "sh";
 const SCRIPT_NAME = "usage-stats";
 const CLAUDE_REBUILD_PENDING = "__REBUILD_PENDING__";
 export const USAGE_STATS_PATH = `${appHome()}/${USAGE_STATS__CACHE_FILE}`;
+export const USAGE_STATS_FREEBUFF_PATH = `${appHome()}/${USAGE_STATS__FREEBUFF_FILE}`;
+export const USAGE_STATS_FREEBUFF_IMPORT_PATH = `${appHome()}/${USAGE_STATS__FREEBUFF_IMPORT_FILE}`;
+export const USAGE_STATS_HOME_PATH = appHome();
 
 const CLAUDE_KEYS_PATH = `${appHome()}/usage-stats-claude-keys.tsv`;
 
@@ -150,11 +163,64 @@ const OPENCODE_SCRIPT = `sqlite3 -readonly -separator '	' "$1" "select time_crea
   sum(coalesce(json_extract(data, '$.tokens.output'), 0) + coalesce(json_extract(data, '$.tokens.reasoning'), 0))
 from session_message where type in ('assistant', 'compaction') and time_created >= $2 group by 1, 2, 3"`;
 
-export type StoredUsage = { cache: UsageCache; text: string | null };
+export type StoredUsage = {
+  cache: UsageCache;
+  text: string | null;
+  freebuff: FreebuffLedger;
+  freebuffText: string | null;
+};
 
 export async function readUsageCache(): Promise<StoredUsage> {
-  const text = await readTextFile(USAGE_STATS_PATH).catch(() => null);
-  return { cache: parseUsageCache(text), text };
+  const [text, freebuffText] = await Promise.all([
+    readTextFile(USAGE_STATS_PATH).catch(() => null),
+    readTextFile(USAGE_STATS_FREEBUFF_PATH).catch(() => null),
+  ]);
+  return {
+    cache: parseUsageCache(text),
+    text,
+    freebuff: parseFreebuffLedger(freebuffText),
+    freebuffText,
+  };
+}
+
+async function inboxSignature(): Promise<string> {
+  const result = await exec(
+    SHELL,
+    [
+      "-c",
+      'stat -f "%z:%m" "$1" 2>/dev/null || stat -c "%s:%Y" "$1" 2>/dev/null',
+      SCRIPT_NAME,
+      USAGE_STATS_FREEBUFF_IMPORT_PATH,
+    ],
+    { timeout: USAGE_STATS__LIST_TIMEOUT_MS },
+  ).catch(() => null);
+  return result && result.code === 0 ? result.stdout.trim() : "";
+}
+
+async function nextFreebuff(previous: StoredUsage, now: number): Promise<FreebuffLedger> {
+  const ledger = previous.freebuff ?? parseFreebuffLedger(previous.freebuffText);
+  const [inboxText, sig] = await Promise.all([
+    readTextFile(USAGE_STATS_FREEBUFF_IMPORT_PATH).catch(() => null),
+    inboxSignature(),
+  ]);
+  return mergeFreebuffImport(ledger, {
+    incomingText: inboxText,
+    importSig: sig,
+    now,
+    freezeDays: FREEBUFF__FREEZE_DAYS,
+    retentionDays: USAGE_STATS__RETENTION_DAYS,
+  });
+}
+
+async function saveFreebuff(ledger: FreebuffLedger, previous: StoredUsage): Promise<boolean> {
+  const text = JSON.stringify(ledger);
+  if (text === previous.freebuffText) return true;
+  try {
+    await writeTextFile(USAGE_STATS_FREEBUFF_PATH, text, previous.freebuffText);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function run(script: string, args: string[], timeout: number): Promise<string | null> {
@@ -389,8 +455,21 @@ export async function scanUsage(
     new Set(agents),
     Math.floor(since / HOUR_MS),
   );
+  return persistScan(next, previous, now, indexRepairMode, claudeFiles);
+}
+
+async function persistScan(
+  next: UsageCache,
+  previous: StoredUsage,
+  now: number,
+  indexRepairMode: ClaudeIndexRepairMode,
+  claudeFiles: readonly ListedFile[],
+): Promise<StoredUsage> {
   const text = JSON.stringify(next);
+  const freebuff = await nextFreebuff(previous, now);
+  if (freebuff !== (previous.freebuff ?? null) && !(await saveFreebuff(freebuff, previous)))
+    return previous;
   if (text !== previous.text && !(await saveUsageCache(text, previous.text))) return previous;
   await finalizeClaudeIndex(indexRepairMode, claudeFiles);
-  return { cache: next, text };
+  return { cache: next, text, freebuff, freebuffText: JSON.stringify(freebuff) };
 }

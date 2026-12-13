@@ -9,11 +9,13 @@ import {
 import {
   USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
   USAGE_STATS__CHART_ID,
+  USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID,
   USAGE_STATS__RANGE_OPTION_ID_PREFIX,
   USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/usage-stats-ids";
 import { USAGE_STATS__OVERLAY_KEY } from "@/settings/definitions/usage-stats-storage";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import StatsDialog from "@/app/components/footer/navigation/StatsDialog.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -56,12 +58,21 @@ vi.mock("@/app/apis/system/usage-stats-scan.js", () => {
       "/x": { sig: "1:1", agent: "codex", rows: [[hour - 30, "gpt-6-luna", "r1", 20, 0, 0, 30]] },
     },
   };
-  return { readUsageCache: async () => ({ cache, text: "saved" }) };
+  return {
+    readUsageCache: async () => ({
+      cache,
+      text: "saved",
+      freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
+      freebuffText: null,
+    }),
+    USAGE_STATS_HOME_PATH: "/home/app",
+  };
 });
 vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
   enabledUsageAgents: async () => [
     { key: "claude", name: "Claude Code", icon: null, tint: false },
     { key: "codex", name: "Codex", icon: null, tint: false },
+    { key: "freebuff", name: "Freebuff", icon: null, tint: false },
   ],
   refreshUsage: async (stored?: unknown) => {
     usage.scans.push(stored ? "dialog" : "bar");
@@ -96,12 +107,12 @@ function click(id: string): void {
 }
 
 function asDialog(): void {
-  hostState.props = () => ({ route: "usage-stats", overlay: "ov-1" });
+  hostState.props = () => ({ overlay: "ov-1" });
 }
 
-async function openDialog(): Promise<Navigation> {
+async function openDialog(): Promise<InstanceType<typeof StatsDialog>> {
   asDialog();
-  const view = new Navigation();
+  const view = new StatsDialog();
   const jobs: Array<(cx: unknown) => unknown> = [];
   view.init({}, { spawn: (job: (cx: unknown) => unknown) => jobs.push(job), notify() {} } as never);
   for (const job of jobs) await job({ notify() {} });
@@ -157,11 +168,10 @@ test("the Stats button sits between Agents and Tasks and opens the Usage dialog"
   click(BOTTOM_NAVIGATION__STATS_BUTTON_ID);
   assert.deepEqual(overlays.opened, [
     {
-      mod: "orca-bottom-navigation",
+      mod: "orca-usage-stats",
       kind: "dialog",
       width: 0.86,
       height: 0.88,
-      props: { route: "usage-stats" },
     },
   ]);
 });
@@ -216,13 +226,19 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
   const shown = ids(nodeOf(dialog.render()));
   for (const id of [
     USAGE_STATS__CHART_ID,
+    USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID,
     `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}24h`,
     `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}90d`,
     `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}all`,
     `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}codex`,
+    `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}freebuff`,
   ])
     assert.ok(shown.includes(id), id);
-  assert.ok(first.includes("Tokens include Claude Code and Codex sessions on this device."));
+  assert.ok(first.includes("Import Freebuff"));
+  assert.ok(first.includes("usage-stats-freebuff-import.json"));
+  assert.ok(
+    first.includes("Tokens include Claude Code, Codex and Freebuff sessions on this device."),
+  );
   assert.ok(first.includes("Daily processed tokens"));
   assert.ok(first.includes("claude-opus-5-5"));
 
@@ -231,6 +247,7 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
   const after = JSON.stringify(nodeOf(dialog.render()));
   assert.ok(after.includes("Hourly processed tokens"));
   assert.ok(after.includes("Total tokens"));
+  assert.ok(after.includes("Freebuff: daily data only, not shown in Past 24h."));
 
   click(`${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}codex`);
   const codexOnly = JSON.stringify(nodeOf(dialog.render()));
@@ -238,9 +255,9 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
 });
 
 test.each([
-  ["no inventory yet", undefined, ["Claude Code", "Codex"]],
-  ["Codex switched off", ["codex"], ["Claude Code"]],
-  ["both switched off", ["claude", "codex"], []],
+  ["no inventory yet", undefined, ["Claude Code", "Codex", "Freebuff"]],
+  ["Codex switched off", ["codex"], ["Claude Code", "Freebuff"]],
+  ["both switched off", ["claude", "codex"], ["Freebuff"]],
 ] as const)("with %s the dialog shows only switched-on agents", async (_case, disabled, names) => {
   if (disabled)
     shared["agent-manager.inventory"] = {
@@ -255,9 +272,14 @@ test.each([
   const options = ids(nodeOf(dialog.render())).filter((id) =>
     id.startsWith(USAGE_STATS__PROVIDER_OPTION_ID_PREFIX),
   );
+  const keyByName: Record<string, string> = {
+    "Claude Code": "claude",
+    Codex: "codex",
+    Freebuff: "freebuff",
+  };
   assert.deepEqual(
     options,
-    ["all", ...names.map((name) => (name === "Codex" ? "codex" : "claude"))].map(
+    ["all", ...names.map((name) => keyByName[name])].map(
       (key) => `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}${key}`,
     ),
   );

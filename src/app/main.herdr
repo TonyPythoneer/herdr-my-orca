@@ -142,6 +142,7 @@ import {
   <overlays>
     <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" />
     <Confirm :role="MOD_IDS.MOD__CONFIRM_ID" />
+    <StatsDialog :role="MOD_IDS.MOD__USAGE_STATS_ID" />
     <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" />
     <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" />
     <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" />

@@ -37,6 +37,9 @@ export const USAGE_STATS__PROVIDER_COLORS: Readonly<Record<string, string>> = {
   opencode: "#6b9ac4",
   pi: "#8b5cf6",
   omp: "#4fb286",
+  freebuff: "#22c55e",
 };
 
 export const USAGE_STATS__TYPE_ALPHAS = [0.62, 0.3, 0.66, 0.95] as const;
+export const USAGE_STATS__CHART_PLOT_HEIGHT_PX =
+  USAGE_STATS__CHART_HEIGHT_PX - USAGE_STATS__CHART_AXIS_HEIGHT_PX;

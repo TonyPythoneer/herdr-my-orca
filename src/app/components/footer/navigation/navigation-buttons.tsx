@@ -7,7 +7,6 @@ import { type Color, type NativeElement } from "gpui-kit";
 import { layout, spaces, closeOverlay } from "herdr";
 import { usageStatsOverlayState } from "@/app/stores/usage/usage-stats-state";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
-import { USAGE_STATS__ROUTE } from "@/settings/definitions/usage-stats-storage";
 import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
@@ -39,7 +38,7 @@ import {
   BOTTOM_NAVIGATION__ICON_PX,
   BOTTOM_NAVIGATION__RADIUS_PX,
 } from "@/settings/ui-settings/bottom-navigation-layout";
-import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import { MOD__HEADER_ID, MOD__USAGE_STATS_ID } from "@/settings/definitions/mod-ids";
 import { LayoutNode } from "@/app/models/layout";
 
 type SharedAssetPath = `${typeof PRODUCT_ASSET_PREFIX__ASSETS}${string}`;
@@ -104,11 +103,10 @@ function toggleStatsDialog(): void {
     return;
   }
   openOverlay({
-    mod: MOD__BOTTOM_NAVIGATION_ID,
+    mod: MOD__USAGE_STATS_ID,
     kind: "dialog",
     width: USAGE_STATS__DIALOG_WIDTH_SHARE,
     height: USAGE_STATS__DIALOG_HEIGHT_SHARE,
-    props: { route: USAGE_STATS__ROUTE },
   });
 }
 

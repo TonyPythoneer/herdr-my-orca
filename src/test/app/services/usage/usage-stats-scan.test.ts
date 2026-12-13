@@ -53,8 +53,35 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
   };
 });
 
-import { readUsageCache, scanUsage, USAGE_STATS_PATH } from "@/app/apis/system/usage-stats-scan";
-import { summarizeUsage } from "@/app/models/usage-stats";
+import {
+  readUsageCache,
+  scanUsage,
+  USAGE_STATS_FREEBUFF_IMPORT_PATH,
+  USAGE_STATS_FREEBUFF_PATH,
+  USAGE_STATS_PATH,
+} from "@/app/apis/system/usage-stats-scan";
+import { summarizeUsage, type UsageRow } from "@/app/models/usage-stats";
+
+const HOUR_MS = 3_600_000;
+const dayRow = (daysAgo: number, tokens: number): UsageRow => {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(0, 0, 0, 0);
+  const label = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return [Math.floor(d.getTime() / HOUR_MS), "freebuff", `freebuff-${label}`, 0, 0, 0, tokens];
+};
+const emptyStored = () => ({
+  cache: { version: 1 as const, files: {} },
+  text: null,
+  freebuff: {
+    version: 1 as const,
+    agent: "freebuff" as const,
+    exportedAt: 0,
+    importSig: "",
+    rows: [],
+  },
+  freebuffText: null,
+});
 
 const at = new Date(Date.now() - 2 * 3_600_000).toISOString();
 const record = (session: string, id: string, output: number): string =>
@@ -245,7 +272,12 @@ test("a failed Claude cache write keeps the rebuild pending for retry", async ()
 });
 
 test("a missing log folder leaves the cache empty", async () => {
-  const stored = await scanUsage(["omp"], { cache: { version: 1, files: {} }, text: null });
+  const stored = await scanUsage(["omp"], {
+    cache: { version: 1, files: {} },
+    text: null,
+    freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
+    freebuffText: null,
+  });
   assert.deepEqual(stored.cache.files, {});
 });
 
@@ -385,4 +417,39 @@ test("a failed recovery write leaves the existing cache unchanged", async () => 
   } finally {
     dirs.writeTextFile = null;
   }
+});
+
+test("freebuff inbox is imported into the ledger without touching usage-stats.json", async () => {
+  await rm(USAGE_STATS_FREEBUFF_PATH, { force: true });
+  await rm(USAGE_STATS_FREEBUFF_IMPORT_PATH, { force: true });
+  await rm(USAGE_STATS_PATH, { force: true });
+  const rows = [dayRow(1, 200), dayRow(0, 100)];
+  const inbox = JSON.stringify({ version: 1, agent: "freebuff", exportedAt: Date.now(), rows });
+  await writeFile(USAGE_STATS_FREEBUFF_IMPORT_PATH, inbox);
+
+  const stored = await scanUsage([], emptyStored());
+  assert.deepEqual(stored.freebuff.rows, rows);
+  assert.equal(await readFile(USAGE_STATS_FREEBUFF_PATH, "utf8"), JSON.stringify(stored.freebuff));
+  const mainText = await readFile(USAGE_STATS_PATH, "utf8");
+  assert.ok(!mainText.includes("freebuff"));
+
+  const d30 = summarizeUsage(stored.cache, ["freebuff"], "30d", Date.now(), stored.freebuff.rows);
+  assert.equal(d30.total, 300);
+  assert.equal(d30.providers.find((p) => p.agent === "freebuff")?.sessions, 2);
+  const d24 = summarizeUsage(stored.cache, ["freebuff"], "24h", Date.now(), stored.freebuff.rows);
+  assert.equal(d24.total, 0);
+
+  await rm(USAGE_STATS_FREEBUFF_IMPORT_PATH, { force: true });
+  const reread = await readUsageCache();
+  assert.deepEqual(reread.freebuff.rows, rows);
+  const rescanned = await scanUsage([], reread);
+  assert.deepEqual(rescanned.freebuff.rows, rows);
+});
+
+test("a bad freebuff inbox leaves the ledger empty and never throws", async () => {
+  await rm(USAGE_STATS_FREEBUFF_PATH, { force: true });
+  await writeFile(USAGE_STATS_FREEBUFF_IMPORT_PATH, "not json");
+  const stored = await scanUsage([], emptyStored());
+  assert.deepEqual(stored.freebuff.rows, []);
+  await rm(USAGE_STATS_FREEBUFF_IMPORT_PATH, { force: true });
 });

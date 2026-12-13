@@ -1,6 +1,10 @@
 import { knownAgents } from "herdr";
 import { AGENT_DEFINITIONS } from "@/settings/definitions/agent-catalog";
-import { USAGE_STATS__AGENTS } from "@/settings/definitions/usage-stats-storage";
+import { FREEBUFF__AGENT_NAME, FREEBUFF__ICON_PATH } from "@/settings/definitions/freebuff";
+import {
+  FREEBUFF__AGENT_KEY,
+  USAGE_STATS__AGENTS,
+} from "@/settings/definitions/usage-stats-storage";
 import { enabledAgents, readAgentSwitchState } from "@/app/stores/agent/switches";
 import { readUsageCache, scanUsage, type StoredUsage } from "@/app/apis/system/usage-stats-scan";
 
@@ -12,12 +16,21 @@ export async function enabledUsageAgents(): Promise<UsageAgent[]> {
     knownAgents().catch(() => []),
   ]);
   const programs = new Map(known.map((program) => [program.key, program]));
-  return USAGE_STATS__AGENTS.filter((key) => enabled.has(key)).map((key) => ({
+  const scanned = USAGE_STATS__AGENTS.filter((key) => enabled.has(key)).map((key) => ({
     key,
     name: AGENT_DEFINITIONS[key].label,
     icon: programs.get(key)?.icon ?? null,
     tint: programs.get(key)?.tint ?? false,
   }));
+  return [
+    ...scanned,
+    {
+      key: FREEBUFF__AGENT_KEY,
+      name: FREEBUFF__AGENT_NAME,
+      icon: FREEBUFF__ICON_PATH,
+      tint: false,
+    },
+  ];
 }
 
 let running: Promise<StoredUsage> | null = null;
@@ -29,7 +42,7 @@ export function refreshUsage(previous?: StoredUsage): Promise<StoredUsage> {
       enabledUsageAgents(),
     ]);
     return scanUsage(
-      agents.map((agent) => agent.key),
+      agents.map((agent) => agent.key).filter((key) => key !== FREEBUFF__AGENT_KEY),
       stored,
     );
   })().finally(() => {

@@ -271,6 +271,7 @@ export function summarizeUsage(
   agents: readonly string[],
   range: UsageStatsRange,
   now: number,
+  freebuffRows: readonly UsageRow[] = [],
 ): UsageSummary {
   const hourly = range === "24h";
   const buckets = usageBuckets(range, now);
@@ -287,6 +288,12 @@ export function summarizeUsage(
     for (const row of file.rows) {
       const bucket = buckets[indexOf(row[0])];
       if (bucket) tallyRow(tally, file.agent, row, bucket);
+    }
+  }
+  if (!hourly && wanted.has("freebuff")) {
+    for (const row of freebuffRows) {
+      const bucket = buckets[indexOf(row[0])];
+      if (bucket) tallyRow(tally, "freebuff", row, bucket);
     }
   }
   const total = [...tally.byAgent.values()].reduce((sum, value) => sum + value, 0);

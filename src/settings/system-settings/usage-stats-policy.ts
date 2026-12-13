@@ -1,4 +1,5 @@
 export const USAGE_STATS__RETENTION_DAYS = 90;
+export const FREEBUFF__FREEZE_DAYS = 2;
 
 export const USAGE_STATS__PARSE_BATCH_FILES = 120;
 

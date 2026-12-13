@@ -33,6 +33,7 @@ import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import StatsDialog from "@/app/components/footer/navigation/StatsDialog.herdr";
 import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
 import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
@@ -83,6 +84,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "@/app/overlays/agent-handoff/HandoffDialog.herdr": { default: HandoffDialog },
   "@/app/components/terminal-panel/PaneHeader.herdr": { default: PaneHeader },
   "@/app/components/footer/navigation/Navigation.herdr": { default: Navigation },
+  "@/app/components/footer/navigation/StatsDialog.herdr": { default: StatsDialog },
   "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr": {
     default: AgentsAndUpdatesButton,
   },
@@ -211,6 +213,7 @@ test.each([
   { name: "MOD__HANDOFF_ID", role: modIds.MOD__HANDOFF_ID, view: HandoffDialog },
   { name: "MOD__PANE_HEADER_ID", role: modIds.MOD__PANE_HEADER_ID, view: PaneHeader },
   { name: "MOD__BOTTOM_NAVIGATION_ID", role: modIds.MOD__BOTTOM_NAVIGATION_ID, view: Navigation },
+  { name: "MOD__USAGE_STATS_ID", role: modIds.MOD__USAGE_STATS_ID, view: StatsDialog },
   {
     name: "MOD__BOTTOM_ATTENTION_ID",
     role: modIds.MOD__BOTTOM_ATTENTION_ID,
@@ -250,14 +253,14 @@ test.each([
   expect(roles[role]).toBe(view);
 });
 
-test("roles has exactly 29 keys", async () => {
+test("roles has exactly 30 keys", async () => {
   const { roles } = await loadMain();
-  expect(Object.keys(roles)).toHaveLength(29);
+  expect(Object.keys(roles)).toHaveLength(30);
 });
 
 test("plugin route compiles main.herdr", () => {
-  expect(Object.keys(routedRoles)).toHaveLength(29);
-  expect(routedEntries).toHaveLength(32);
+  expect(Object.keys(routedRoles)).toHaveLength(30);
+  expect(routedEntries).toHaveLength(33);
 });
 
 const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
@@ -280,6 +283,7 @@ const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
     "src/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr",
   ],
   ["MOD__BOTTOM_NAVIGATION_ID:main.js", "src/app/components/footer/navigation/Navigation.herdr"],
+  ["MOD__USAGE_STATS_ID:main.js", "src/app/components/footer/navigation/StatsDialog.herdr"],
   [
     "MOD__BOTTOM_STATUS_BAR_ID:main.js",
     "src/app/components/footer/status-bar/StatusBarButton.herdr",
