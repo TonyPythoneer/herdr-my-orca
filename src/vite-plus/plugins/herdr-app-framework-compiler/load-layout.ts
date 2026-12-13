@@ -1,8 +1,12 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import {
+  composeLayout,
+  hasCompositionMarkers,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 
 type ModuleNamespace = Record<string, unknown>;
 
@@ -47,7 +51,15 @@ export function loadLayout(
   modules: Record<string, ModuleNamespace>,
 ): unknown {
   const source = readFileSync(join(root, path), "utf8");
-  const sfc = parseHerdr(source, path);
+  const parsedLayout = parseHerdr(source, path);
+  let sfc = parsedLayout;
+  if (hasCompositionMarkers(parsedLayout)) {
+    const appPath = join(root, "src/app/main.herdr");
+    if (existsSync(appPath)) {
+      const appSfc = parseHerdr(readFileSync(appPath, "utf8"), "src/app/main.herdr");
+      sfc = composeLayout(appSfc, parsedLayout);
+    }
+  }
   const { code } = compileLayout(sfc, { profile: "production", arity: new Map() });
   return evaluate(code, modules);
 }

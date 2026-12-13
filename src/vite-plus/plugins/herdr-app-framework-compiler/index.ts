@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformWithOxc, type Plugin } from "vite-plus";
@@ -18,6 +18,11 @@ import {
   type HerdrGraph,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
+import {
+  appSelection,
+  composeLayout,
+  hasCompositionMarkers,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import type {
   EncodedMap,
@@ -191,13 +196,32 @@ function compileOne(
 } {
   const { root, profile, getGraph } = deps;
   if (isLayoutPath(path)) {
+    let composed = sfc;
+    const appPath = join(root, APP_MAIN);
+    if (hasCompositionMarkers(sfc) && existsSync(appPath)) {
+      const appSfc = parseHerdr(readFileSync(appPath, "utf8"), APP_MAIN);
+      composed = composeLayout(appSfc, sfc);
+    }
     return {
-      compiled: compileLayout(sfc, { profile, arity: methodArity() }),
+      compiled: compileLayout(composed, { profile, arity: methodArity() }),
       lowerPass: "lower-layout",
     };
   }
   if (path === APP_MAIN) {
-    const layout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
+    const selection = appSelection(sfc);
+    let layoutPath = LAYOUT_MAIN;
+    if (selection) {
+      layoutPath = `src/app/layouts/${selection.name}.herdr`;
+      if (!existsSync(join(root, layoutPath))) {
+        throw new HerdrCompileError(
+          sfc.file,
+          selection.element.loc.start.line,
+          selection.element.loc.start.column,
+          `<app layout="${selection.name}"> selects missing layout file ${layoutPath}`,
+        );
+      }
+    }
+    const layout = parseHerdr(readFileSync(join(root, layoutPath), "utf8"), layoutPath);
     return { compiled: compileMain(sfc, layout, getGraph(), root), lowerPass: "compile-main" };
   }
   const kind = getGraph().views.has(sfc.name) ? "view" : "function";

@@ -27,6 +27,11 @@ test.each([
     jsx: "<div>{props.label}</div>",
   },
   { name: "bound prop", template: '<div :gap="8" />', jsx: "<div gap={8} />" },
+  {
+    name: "brace expression prop",
+    template: "<div flex_shrink={1} />",
+    jsx: "<div flex_shrink={1} />",
+  },
   { name: "flag", template: "<div flex_1 />", jsx: "<div flex_1 />" },
   { name: "static prop", template: '<div label="x" />', jsx: '<div label="x" />' },
   {

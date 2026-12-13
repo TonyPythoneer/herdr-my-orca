@@ -34,15 +34,13 @@ export function writeRoleTable(
       `import ${herdrName(source)} from "@/${source.slice("src/".length).replace(/\.tsx?$/, "")}";`,
   );
   const tags = roles.map(({ mod, source }) => `  <${herdrName(source)} :role="MOD_IDS.${mod}" />`);
-  const script = [
-    'import * as MOD_IDS from "@/settings/definitions/mod-ids";',
-    ...imports,
-    "export const COMPONENTS = {};",
-  ].join("\n");
+  const script = ['import * as MOD_IDS from "@/settings/definitions/mod-ids";', ...imports].join(
+    "\n",
+  );
   writeFixtureFile(
     root,
     "src/app/main.herdr",
-    `<script setup lang="ts">\n${script}\n</script>\n<template>\n<app>\n${tags.join("\n")}\n` +
+    `<script setup lang="ts">\n${script}\n</script>\n<template>\n<app layout="main">\n<template #main>\n${tags.join("\n")}\n</template>\n` +
       `  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.tsx" />\n` +
       `  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-provider.ts" />\n` +
       `  <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />\n` +
@@ -51,7 +49,7 @@ export function writeRoleTable(
   writeFixtureFile(
     root,
     "src/app/layouts/main.herdr",
-    '<template>\n<column id="root" />\n</template>\n',
+    '<template>\n<app-layout name="main">\n<column id="root"><slot name="main" /></column>\n</app-layout>\n</template>\n',
   );
   writeFixtureFile(root, "src/app/runtime/native-orca.ts", "export {};\n");
   writeFixedBuildSources(root);

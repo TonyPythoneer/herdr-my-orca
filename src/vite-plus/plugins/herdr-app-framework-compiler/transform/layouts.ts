@@ -8,6 +8,7 @@ import {
   type TemplateChildNode,
 } from "@vue/compiler-core";
 import {
+  APP_LAYOUT_TAG,
   CONTENT_ATTRIBUTE,
   FLOATING_ATTRIBUTE,
   HEADER_ATTRIBUTE,
@@ -16,6 +17,7 @@ import {
   PANE_ATTRIBUTE,
   PANE_HEADER_SLOT,
   ROLE_ATTRIBUTE,
+  SLOT_TAG,
   SLOT_TEMPLATE_TAG,
   TERMINAL_PANEL_TAG,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
@@ -79,7 +81,7 @@ function scriptBody(sfc: HerdrSfc): OxcNode[] {
   return (parsed.program.body as OxcNode[] | undefined) ?? [];
 }
 
-function checkLayoutImports(sfc: HerdrSfc): void {
+export function checkLayoutImports(sfc: HerdrSfc): void {
   if (!sfc.script) return;
   for (const statement of scriptBody(sfc)) {
     if (statement.type !== "ImportDeclaration") continue;
@@ -323,6 +325,20 @@ function renderContainer(
   return inner ? `${open}>${inner}</${tag}>` : `${open} />`;
 }
 
+function renderBlock(element: ElementNode, file: string, pairs: Paired[]): string {
+  const { contentExpr, kept } = blockContent(element, file, pairs);
+  const attributes = renderAttributes(
+    element,
+    file,
+    pairs,
+    new Set([ROLE_ATTRIBUTE, FLOATING_ATTRIBUTE]),
+  );
+  if (contentExpr) {
+    attributes.push(`content={${contentExpr}}`);
+  }
+  return renderContainer("block", attributes, kept, file);
+}
+
 function renderElement(
   element: ElementNode,
   file: string,
@@ -336,17 +352,7 @@ function renderElement(
     return renderTerminalPanel(element, file, pairs);
   }
   if (element.tag === "block") {
-    const { contentExpr, kept } = blockContent(element, file, pairs);
-    const attributes = renderAttributes(
-      element,
-      file,
-      pairs,
-      new Set([ROLE_ATTRIBUTE, FLOATING_ATTRIBUTE]),
-    );
-    if (contentExpr) {
-      attributes.push(`content={${contentExpr}}`);
-    }
-    return renderContainer("block", attributes, kept, file);
+    return renderBlock(element, file, pairs);
   }
   if (LAYOUT_TAGS.has(element.tag)) {
     const attributes = renderAttributes(element, file, pairs, new Set([FLOATING_ATTRIBUTE]));
@@ -359,6 +365,16 @@ function renderElement(
     failAt(file, element.loc, "Components in the layout must be inside a block");
   }
   if (element.tag === SLOT_TEMPLATE_TAG) {
+    const { items, floating } = renderChildren(element.children, file);
+    return [...items, ...floating].join("");
+  }
+  if (element.tag === SLOT_TAG) {
+    if (element.children.length > 0) {
+      failAt(file, element.loc, "slot fallback content is not supported");
+    }
+    failAt(file, element.loc, "uncomposed <slot> needs an App Entry composition");
+  }
+  if (element.tag === APP_LAYOUT_TAG) {
     const { items, floating } = renderChildren(element.children, file);
     return [...items, ...floating].join("");
   }

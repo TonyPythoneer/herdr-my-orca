@@ -19,6 +19,10 @@ import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/
 import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 import type { NativeJsxMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import {
+  composeLayout,
+  hasCompositionMarkers,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 
 type RawBinding = { tag: string; roleExpr: string; loc: SourceLocation; file: string };
 type ResolvedBinding = { tag: string; roleExpr: string; roleName: string; source: string };
@@ -244,7 +248,10 @@ export function mainEntries(root: string): MainEntry[] {
   if (cached?.fingerprint === fingerprint) return cached.entries.map((entry) => ({ ...entry }));
   const graph = buildGraph(files, (path) => readFileSync(join(root, path), "utf8"));
   const sfc = parseHerdr(readFileSync(join(root, APP_MAIN), "utf8"), APP_MAIN);
-  const layout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
+  const parsedLayout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
+  const layout = hasCompositionMarkers(parsedLayout)
+    ? composeLayout(sfc, parsedLayout)
+    : parsedLayout;
   const info = scriptInfo(sfc);
   const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
   const synthesized: string[] = [];
@@ -264,6 +271,7 @@ export function compileMain(
   graph: HerdrGraph,
   root: string = process.cwd(),
 ): { code: string; map: NativeJsxMap } {
+  if (hasCompositionMarkers(layout)) composeLayout(sfc, layout);
   const info = scriptInfo(sfc);
   const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
   const synthesized: string[] = [];

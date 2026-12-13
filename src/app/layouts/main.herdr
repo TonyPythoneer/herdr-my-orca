@@ -2,10 +2,15 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import {
+  BOTTOM_BAR__ATTENTION_SEGMENT,
   BOTTOM_BAR__FILL,
-  BOTTOM_BAR__LEFT_REGION,
-  BOTTOM_BAR__RIGHT_REGION,
+  BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT,
+  BOTTOM_BAR__KEEP_AWAKE_SEGMENT,
+  BOTTOM_BAR__NAVIGATION_SEGMENT,
+  BOTTOM_BAR__PORTS_SEGMENT,
+  BOTTOM_BAR__RESOURCE_MANAGER_SEGMENT,
   BOTTOM_BAR__RIGHT_REGION_PX,
+  BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT,
 } from "@/settings/layouts/bottom-bar-regions";
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
 import { SIDEBAR__WIDTH_PX } from "@/settings/ui-settings/agent-settings/sidebar";
@@ -15,6 +20,7 @@ import {
 } from "@/settings/ui-settings/sidebar-projects-layout";
 </script>
 <template>
+<app-layout name="main">
 <column
   id="root"
   :cloned_from="{ name: 'main', version: '0.1.10' }"
@@ -27,11 +33,11 @@ import {
   :terminal_menu="MOD_IDS.MOD__CORE_ID"
 >
   <block id="header-tab-bar" :size="{ px: 32 }" window_drag>
-    <Tabs :role="MOD_IDS.MOD__HEADER_ID" motion="native" :pinSidebarTerminal="true" />
+    <slot name="header" />
   </block>
   <row id="body">
     <block id="floating-workspace" floating edge="bottom" align="end">
-      <FloatingWorkspace :role="MOD_IDS.MOD__FLOATING_WORKSPACE_ID" />
+      <slot name="floating-workspace" />
     </block>
     <column
       id="left-sidebar"
@@ -43,10 +49,10 @@ import {
     >
       <column id="nav" :resizable="false">
         <block id="left-sidebar-navigation" :size="{ px: 86 }">
-          <WorkspaceSettings :role="MOD_IDS.MOD__WORKSPACE_SETTINGS_ID" />
+          <slot name="left-sidebar-navigation" />
         </block>
         <block id="left-sidebar-projects" :size="{ weight: 1 }">
-          <SidebarProjects :role="MOD_IDS.MOD__SIDEBAR_PROJECTS_ID" />
+          <slot name="left-sidebar-projects" />
         </block>
       </column>
     </column>
@@ -58,59 +64,81 @@ import {
         :header="{ height: 32, position: 'top' }"
       >
         <template #pane-header>
-          <PaneHeader :role="MOD_IDS.MOD__PANE_HEADER_ID" />
+          <slot name="pane-header" />
         </template>
       </TerminalPanel>
       <block id="welcome-page">
-        <WelcomePage :role="MOD_IDS.MOD__WELCOME_PAGE_ID" />
+        <slot name="welcome-page" />
       </block>
       <block id="agent-settings-page">
-        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" />
+        <slot name="agent-settings-page" />
       </block>
       <block id="model-providers-page">
-        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" page="providers" />
+        <slot name="model-providers-page" />
       </block>
       <block id="tasks-page">
-        <Tasks :role="MOD_IDS.MOD__TASKS_ID" />
+        <slot name="tasks-page" />
       </block>
     </HerdrPage>
     <column id="right-sidebar" :size="{ px: 350 }" :min="0" :max="900" background="surface">
       <block id="right-sidebar-header" :size="{ px: 31 }">
-        <RightSidebarHeader :role="MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID" />
+        <slot name="right-sidebar-header" />
       </block>
       <stack id="right-sidebar-content" active="right-sidebar-explorer" :size="{ weight: 1 }">
         <block id="right-sidebar-explorer">
-          <Files :role="MOD_IDS.MOD__FILES_ID" />
+          <slot name="right-sidebar-explorer" />
         </block>
         <block id="right-sidebar-agent-sessions">
-          <RightSidebarAgents :role="MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID" />
+          <slot name="right-sidebar-agent-sessions" />
         </block>
         <block id="right-sidebar-attached-worktrees">
-          <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="workspaces" />
+          <slot name="right-sidebar-attached-worktrees" />
         </block>
         <block id="right-sidebar-pr-checks">
-          <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="pr-checks-tab" />
+          <slot name="right-sidebar-pr-checks" />
         </block>
         <block id="right-sidebar-source-control">
-          <Changes :role="MOD_IDS.MOD__CHANGES_ID" />
+          <slot name="right-sidebar-source-control" />
         </block>
         <block id="right-sidebar-checks">
-          <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="checks" />
+          <slot name="right-sidebar-checks" />
         </block>
         <block id="right-sidebar-ports">
-          <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="ports" />
+          <slot name="right-sidebar-ports" />
         </block>
       </stack>
     </column>
   </row>
   <row id="footer" :size="{ px: BOTTOM_STATUS_BAR__HEIGHT_PX }" :gap="0" :resizable="false">
     <row id="left-region" :size="{ weight: 1 }" :gap="0" :resizable="false">
-      <block h-for="slot in BOTTOM_BAR__LEFT_REGION" :id="slot.id" :role="slot.mod" :size="{ px: slot.px }" />
-      <block :id="BOTTOM_BAR__FILL.id" :size="{ weight: 1 }" :role="BOTTOM_BAR__FILL.mod" />
+      <block :id="BOTTOM_BAR__NAVIGATION_SEGMENT.id" :size="{ px: BOTTOM_BAR__NAVIGATION_SEGMENT.px }">
+        <slot name="footer-navigation" />
+      </block>
+      <block :id="BOTTOM_BAR__FILL.id" :size="{ weight: 1 }" :role="BOTTOM_BAR__FILL.mod">
+        <slot name="footer-status-bar" />
+      </block>
     </row>
     <row id="right-region" :size="{ px: BOTTOM_BAR__RIGHT_REGION_PX }" :gap="0" :resizable="false">
-      <block h-for="slot in [...BOTTOM_BAR__RIGHT_REGION].reverse()" :id="slot.id" :role="slot.mod" :size="{ px: slot.px }" />
+      <block :id="BOTTOM_BAR__KEEP_AWAKE_SEGMENT.id" :size="{ px: BOTTOM_BAR__KEEP_AWAKE_SEGMENT.px }">
+        <slot name="footer-keep-awake" />
+      </block>
+      <block :id="BOTTOM_BAR__RESOURCE_MANAGER_SEGMENT.id" :size="{ px: BOTTOM_BAR__RESOURCE_MANAGER_SEGMENT.px }">
+        <slot name="footer-resource-manager" />
+      </block>
+      <block :id="BOTTOM_BAR__PORTS_SEGMENT.id" :size="{ px: BOTTOM_BAR__PORTS_SEGMENT.px }">
+        <slot name="footer-ports" />
+      </block>
+      <block :id="BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT.id" :size="{ px: BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT.px }">
+        <slot name="footer-workspace-cleanup" />
+      </block>
+      <block :id="BOTTOM_BAR__ATTENTION_SEGMENT.id" :size="{ px: BOTTOM_BAR__ATTENTION_SEGMENT.px }">
+        <slot name="footer-attention" />
+      </block>
+      <block :id="BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT.id" :size="{ px: BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT.px }">
+        <slot name="footer-floating-workspace" />
+      </block>
     </row>
   </row>
 </column>
+</app-layout>
 </template>
