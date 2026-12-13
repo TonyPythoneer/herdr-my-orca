@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { isCoreRole } from "@/settings/definitions/core-mod-roles";
+import { APP_PREFIX } from "@/settings/definitions/app";
+import { existsSync, readdirSync } from "node:fs";
+import { test } from "vite-plus/test";
+import * as modIds from "@/settings/definitions/mod-ids";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+
+const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
+
+const deployedMods = (): string[] =>
+  readdirSync(deliveredMods, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && existsSync(new URL(`${entry.name}/mod.json`, deliveredMods)),
+    )
+    .map((entry) => entry.name);
+
+test("every physical mod id constant has exactly one deployed mod manifest", () => {
+  assert.deepEqual(
+    Object.values(modIds)
+      .filter((id) => !isCoreRole(id))
+      .sort(),
+    deployedMods().sort(),
+  );
+});
+
+test(`every mod referenced by layouts/${APP_PREFIX}.json has a constant`, () => {
+  const referenced = [...JSON.stringify(MAIN_LAYOUT).matchAll(/"mod":"([^"]+)"/g)];
+  const known = new Set<string>(Object.values(modIds));
+  for (const [, id] of referenced) assert.ok(known.has(id), id);
+});

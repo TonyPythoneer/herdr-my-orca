@@ -7,10 +7,10 @@ import type {
   Task,
   View,
 } from "gpui-kit";
-import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime";
+import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
 import { appHome, exec, props as hostProps, setShared } from "herdr";
-import type { CoreRole } from "@/config/definitions/core-mod-roles";
-import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
+import type { CoreRole } from "@/settings/definitions/core-mod-roles";
+import { MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";
 import {
   createComponentTreeCollector,
   type ComponentTreeNodeReference,
@@ -22,7 +22,7 @@ import {
   recordConsoleError,
 } from "@/vite-plus/inject/observability/console-capture";
 import { withoutObservation } from "@/vite-plus/inject/observability/recorder";
-import { setStyleObserver } from "@/ui/runtime/styles";
+import { setStyleObserver } from "@/app/runtime/styles";
 import { editorCommand } from "@/vite-plus/inject/devtools/open-in-editor";
 import { setSharedStateFromJson } from "@/vite-plus/inject/observability/shared-state-inspection";
 import {
@@ -34,9 +34,9 @@ import {
   selectionOutline,
   windowOutline,
 } from "@/vite-plus/inject/devtools/pick-highlight";
-import { DEVTOOLS__LAYOUT_OUTLINE_ID } from "@/config/definitions/ui-ids/devtools-ids";
-import type { CoreRoleView } from "@/ui/runtime/native-orca";
-import { registerHeaderCommand } from "@/ui/regions/header/header-commands";
+import { DEVTOOLS__LAYOUT_OUTLINE_ID } from "@/settings/definitions/ui-ids/devtools-ids";
+import type { CoreRoleView } from "@/app/runtime/native-orca";
+import { registerHeaderCommand } from "@/app/components/header/header-commands";
 import NativeDevtools, {
   layoutOutline,
   type DevtoolsPick,

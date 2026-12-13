@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { NativeJsxDiagnostic } from "@/vite-plus/compiler/native-jsx/compile";
+import type { NativeJsxDiagnostic } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 
 export function checkNativeJsx(diagnostics: NativeJsxDiagnostic[]): { errors: string[] } {
   return {

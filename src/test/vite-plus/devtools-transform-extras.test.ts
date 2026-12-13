@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
 
 function transform(root: string, source: string): string {
-  const id = join(root, "src/ui/builders.ts");
+  const id = join(root, "src/app/builders.ts");
   const { program, errors } = parseSync(id, source);
   assert.deepEqual(errors, []);
   const magicString = new Rolldown.RolldownMagicString(source);
@@ -49,7 +49,7 @@ test.each([
   (_name, statement, expected) => {
     const { code: output } = compileNativeJsx(
       `import { div } from "gpui-kit";\n${statement}`,
-      "src/ui/builders.tsx",
+      "src/app/builders.tsx",
       { profile: "debug", layout: false, arity: new Map() },
     );
     const match = output.match(
@@ -66,10 +66,10 @@ test("inserts configured logpoints before block statements only", async () => {
     await writeFile(
       join(root, ".vite/logpoints.json"),
       JSON.stringify([
-        { file: "src/ui/builders.ts", line: 3, expression: "count + 1" },
-        { file: "src/ui/builders.ts", line: 5, expression: "never" },
-        { file: "src/ui/other.ts", line: 2, expression: "other" },
-        { file: "src/ui/builders.ts", line: 4, expression: " " },
+        { file: "src/app/builders.ts", line: 3, expression: "count + 1" },
+        { file: "src/app/builders.ts", line: 5, expression: "never" },
+        { file: "src/app/other.ts", line: 2, expression: "other" },
+        { file: "src/app/builders.ts", line: 4, expression: " " },
       ]),
     );
     const output = transform(
@@ -86,7 +86,7 @@ test("inserts configured logpoints before block statements only", async () => {
     );
     assert.match(
       output,
-      /__orcaObserveNativeBuilderLogpoint\("src\/ui\/builders\.ts#L3", \(\) => \(count \+ 1\)\);\nconst box/,
+      /__orcaObserveNativeBuilderLogpoint\("src\/app\/builders\.ts#L3", \(\) => \(count \+ 1\)\);\nconst box/,
     );
     assert.equal(output.match(/__orcaObserveNativeBuilderLogpoint\(/g)?.length, 1);
   } finally {
@@ -134,7 +134,7 @@ test.for([
 });
 
 test.each([
-  { file: "src/ui/runtime/native-orca.ts", expected: [] },
+  { file: "src/app/runtime/native-orca.ts", expected: [] },
   { file: "src/vite-plus/inject/devtools/pick-highlight.tsx", expected: ["box"] },
 ])("component markers for $file", ({ file, expected }) => {
   const id = join("/repo", file);

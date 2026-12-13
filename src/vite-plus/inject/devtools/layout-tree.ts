@@ -1,6 +1,6 @@
-import { APP_PREFIX } from "@/config/definitions/app";
-import { DEVTOOLS__COMPONENT_ROW_ID_PREFIX } from "@/config/definitions/ui-ids/devtools-ids";
-import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
+import { APP_PREFIX } from "@/settings/definitions/app";
+import { DEVTOOLS__COMPONENT_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/devtools-ids";
+import { type LayoutConfigNode, parseLayoutConfig } from "@/settings/layouts/layout-schema";
 import type { AotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";

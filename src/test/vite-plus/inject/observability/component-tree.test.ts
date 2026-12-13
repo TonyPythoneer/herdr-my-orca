@@ -1,19 +1,19 @@
 import { expect, test, vi } from "vite-plus/test";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import {
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
   HEADER__TAB_ACTIVE_ID_PREFIX,
   HEADER__TAB_ID_PREFIX,
-} from "@/config/definitions/ui-ids/header-ids";
+} from "@/settings/definitions/ui-ids/header-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 
 const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 1 };
-const sourceId = "src/ui/example.tsx#L5:C2";
-const childSourceId = "src/ui/example.tsx#L9:C3";
+const sourceId = "src/app/example.tsx#L5:C2";
+const childSourceId = "src/app/example.tsx#L9:C3";
 
 function createCollector(limits?: { maxViews?: number; maxNodes?: number; maxDepth?: number }) {
   return createComponentTreeCollector({
-    sourceFiles: ["src/ui/example.tsx"],
+    sourceFiles: ["src/app/example.tsx"],
     staticIds: [HEADER__NEW_TAB_MENU_TRIGGER_ID],
     idPrefixes: [HEADER__TAB_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX],
     limits,
@@ -338,11 +338,11 @@ test.each([
 
 test.each([
   { kind: "secret-provider", src: sourceId },
-  { kind: "div", src: "/private/user/repo/src/ui/example.tsx#L5:C2" },
-  { kind: "div", src: "src/ui/secret-provider.tsx#L5:C2" },
-  { kind: "div", src: "src/ui/../ui/example.tsx#L5:C2" },
-  { kind: "div", src: "src/ui/example.tsx#L-5:C2" },
-  { kind: "div", src: "src/ui/example.tsx#L5:C2\n" },
+  { kind: "div", src: "/private/user/repo/src/app/example.tsx#L5:C2" },
+  { kind: "div", src: "src/app/secret-provider.tsx#L5:C2" },
+  { kind: "div", src: "src/app/../ui/example.tsx#L5:C2" },
+  { kind: "div", src: "src/app/example.tsx#L-5:C2" },
+  { kind: "div", src: "src/app/example.tsx#L5:C2\n" },
 ])("drops unapproved node kinds or source IDs", ({ kind, src }) => {
   const collector = createCollector();
 
@@ -619,8 +619,8 @@ test("caps JSX callsites and publishes only associations to reachable builders",
   const collector = createCollector({ maxNodes: 3 });
   const root = {};
   const unused = {};
-  const invalid = "src/ui/secret-provider.tsx#L5:C2";
-  const another = "src/ui/example.tsx#L10:C1";
+  const invalid = "src/app/secret-provider.tsx#L5:C2";
+  const another = "src/app/example.tsx#L10:C1";
   collector.captureView(view, () => {
     collector.markJsx(unused, "component", another);
     collector.markJsx(root, "component", invalid);

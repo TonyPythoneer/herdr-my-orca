@@ -1,4 +1,4 @@
-import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
+import { type LayoutConfigNode, parseLayoutConfig } from "@/settings/layouts/layout-schema";
 
 export type AotTree = Readonly<{
   buildId: string;

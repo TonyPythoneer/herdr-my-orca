@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "@babel/parser";
+import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+
+type BabelNode = { type: string; start: number; end: number; [key: string]: unknown };
+
+type ModuleNamespace = Record<string, unknown>;
+
+function evaluate(code: string, modules: Record<string, ModuleNamespace>): unknown {
+  const ast = parse(code, {
+    sourceType: "module",
+    plugins: ["typescript"],
+  }) as unknown as { program: { body: BabelNode[] } };
+  const locals: string[] = [];
+  const values: unknown[] = [];
+  const ranges: Array<{ start: number; end: number }> = [];
+  for (const statement of ast.program.body) {
+    if (statement.type !== "ImportDeclaration") continue;
+    ranges.push({ start: statement.start, end: statement.end });
+    const specifier = statement.source as { value: string };
+    const namespace = modules[specifier.value];
+    if (!namespace) throw new Error(`unregistered layout module ${specifier.value}`);
+    for (const item of (statement.specifiers as BabelNode[] | undefined) ?? []) {
+      const local = item.local as { name: string };
+      locals.push(local.name);
+      if (item.type === "ImportNamespaceSpecifier") {
+        values.push(namespace);
+      } else if (item.type === "ImportDefaultSpecifier") {
+        values.push(namespace.default);
+      } else {
+        const imported = item.imported as { name: string };
+        values.push(namespace[imported.name]);
+      }
+    }
+  }
+  let stripped = code;
+  for (const range of [...ranges].sort((a, b) => b.start - a.start)) {
+    stripped = stripped.slice(0, range.start) + stripped.slice(range.end);
+  }
+  const body = stripped.replace(/\bexport\s+default\s+/, "return ");
+  const run = new Function(...locals, body) as (...args: unknown[]) => unknown;
+  return run(...values);
+}
+
+export function loadLayout(
+  root: string,
+  path: string,
+  modules: Record<string, ModuleNamespace>,
+): unknown {
+  const source = readFileSync(join(root, path), "utf8");
+  const sfc = parseHerdr(source, path);
+  const { code } = compileLayout(sfc, { profile: "production", arity: new Map() });
+  return evaluate(code, modules);
+}

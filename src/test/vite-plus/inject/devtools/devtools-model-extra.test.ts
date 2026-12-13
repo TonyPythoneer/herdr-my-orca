@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type {
   ComponentTreeJsxCallsite,
   ComponentTreeSnapshot,
@@ -25,7 +25,7 @@ const node = (nodeId: number, overrides: NodeSpec = {}): ComponentTreeView["node
   ({
     nodeId,
     kind: "div",
-    sourceId: `src/ui/x.tsx#L${nodeId}:C1`,
+    sourceId: `src/app/x.tsx#L${nodeId}:C1`,
     childIds: [],
     coverage: "observed",
     ...overrides,
@@ -36,7 +36,7 @@ const callsite = (
 ): ComponentTreeJsxCallsite =>
   ({
     kind: "component",
-    sourceId: `src/ui/x.tsx#L${overrides.instanceId}:C9`,
+    sourceId: `src/app/x.tsx#L${overrides.instanceId}:C9`,
     ...overrides,
   }) as ComponentTreeJsxCallsite;
 
@@ -110,11 +110,11 @@ test("changed props are starred in the inspected values", () => {
       renderId: 1,
       instanceId: 1,
       nodeId: 10,
-      jsxSourceId: "src/ui/x.tsx#L1:C9",
+      jsxSourceId: "src/app/x.tsx#L1:C9",
     },
   });
   expect(model.details?.props).toEqual(["* label = one", "count = 2"]);
-  expect(model.details?.editTarget).toEqual({ kind: "jsx", sourceId: "src/ui/x.tsx#L1:C9" });
+  expect(model.details?.editTarget).toEqual({ kind: "jsx", sourceId: "src/app/x.tsx#L1:C9" });
 });
 
 test("a callsite without a builder node reports an unavailable builder", () => {
@@ -252,10 +252,10 @@ test("event details cover every observed target kind", () => {
       event(1, { kind: "task", taskId: 1, sourceId: "src/task.ts" }),
       event(2, {
         kind: "invalidation-callsite",
-        sourceId: "src/ui/x.ts#L1:C1",
+        sourceId: "src/app/x.ts#L1:C1",
         causeActionId: "save-options",
       }),
-      event(3, { kind: "invalidation-callsite", sourceId: "src/ui/x.ts#L2:C1" }),
+      event(3, { kind: "invalidation-callsite", sourceId: "src/app/x.ts#L2:C1" }),
       event(4, { kind: "user-action", actionId: "toggle" }),
       event(5, { kind: "store-action", actionId: "write" }),
       event(6, { kind: "storage-operation", operationId: "read" }),
@@ -265,8 +265,8 @@ test("event details cover every observed target kind", () => {
   });
   expect(model.events.map((row) => row.detail)).toEqual([
     "src/task.ts",
-    "src/ui/x.ts#L1:C1 ← save-options",
-    "src/ui/x.ts#L2:C1",
+    "src/app/x.ts#L1:C1 ← save-options",
+    "src/app/x.ts#L2:C1",
     "user action",
     "store action",
     "storage operation",
@@ -280,7 +280,7 @@ test("devtools-internal events stay out of the public feed", () => {
       event(1, { kind: "task", taskId: 1, sourceId: "src/task.ts" }),
       event(2, {
         kind: "component",
-        symbolId: "src/ui/devtools/x.tsx#L1:C1",
+        symbolId: "src/app/devtools/x.tsx#L1:C1",
         callId: 1,
         ownerView: { roleId: MOD__DEVTOOLS_ID, runtimeInstanceId: 2 },
       }),
@@ -318,7 +318,7 @@ test("a single enabled picker candidate previews its builder row", () => {
   expect(model.picker.candidates).toHaveLength(1);
   expect(model.picker.candidates[0]?.label).toContain("#10");
   expect(model.details?.title).toContain("#10");
-  expect(model.details?.builderSourceId).toBe("src/ui/x.tsx#L10:C1");
+  expect(model.details?.builderSourceId).toBe("src/app/x.tsx#L10:C1");
 });
 
 test("collecting outside the components mode hides the rows", () => {

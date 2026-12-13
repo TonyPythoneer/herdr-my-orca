@@ -9,7 +9,7 @@ import { devtoolsView } from "@/vite-plus/inject/devtools/devtools-view";
 
 test("renders accessible native DevTools controls and routes inspector actions", () => {
   const runtime = setAgentConfigRuntime({ key: "devtools-test", argv: [] });
-  const sourceId = "src/ui/header.tsx#L7:C2";
+  const sourceId = "src/app/header.tsx#L7:C2";
   const selection = { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 };
   const linkedRow = {
     id: "devtools--component-row-11-3-1",

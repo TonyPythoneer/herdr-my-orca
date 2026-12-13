@@ -1,0 +1,884 @@
+<script setup lang="ts">
+import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import {
+  NEW_TAB_MENU__MODEL_PICKER_ID,
+  NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
+  NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
+  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
+  NEW_TAB_MENU__POPUP_ID,
+  NEW_TAB_MENU__TIP_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import { formatShortcut } from "@/app/components/shortcut-caps";
+import {
+  FREEBUFF__AGENT_NAME,
+  FREEBUFF__APP_ID,
+  FREEBUFF__TERMINAL_LABEL,
+} from "@/settings/definitions/freebuff";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "@/settings/definitions/layout-ids";
+import type {
+  AsyncContext,
+  Context,
+  FocusHandle,
+  KeyEvent,
+  MouseMoveEvent,
+  NativeElement,
+} from "gpui-kit";
+import { defineModel, type Model } from "@/app/runtime/model";
+import { checking, spaces, props as hostProps, closeOverlay, keys, window as appWindow, exec } from "herdr";
+import {
+  agentInventoryState,
+  agentLaunchOptionsState,
+  newTabMenuBoundsState,
+  railOrderState,
+} from "@/app/stores/agents/agent-manager-state";
+import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
+import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";
+import { detectFreebuff } from "@/app/apis/agents/freebuff";
+import {
+  createNewTabMenuAgentCatalog,
+  type NewTabMenuInventory,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";
+import { createNewTabMenuModelSelection } from "@/app/overlays/new-tab-menu/new-tab-menu-model-selection";
+import {
+  MenuAgentArrow,
+  MenuFilterRow,
+  MenuHeading,
+  MenuIcon,
+  MenuItemRow,
+  MenuTipCard,
+  type MenuRow,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+import {
+  emptyAgentState,
+  freebuffRun,
+  freebuffVisible,
+  installedEnabledAgents,
+  type AgentRow,
+} from "@/app/overlays/new-tab-menu/rows";
+import { readManagerSettings } from "@/app/services/agent/manager-config";
+import { ModelRow } from "@/app/stores/provider/model-cache";
+import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
+import { buildLaunchArgv } from "@/app/services/agent/launch-args";
+import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
+import {
+  NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
+  NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX,
+  NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
+  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
+  NEW_TAB_MENU__AGENT_GAP_PX,
+  NEW_TAB_MENU__AGENT_VIEW_PADDING_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
+  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
+  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
+  NEW_TAB_MENU__PADDING_PX,
+  NEW_TAB_MENU__PANEL_GAP_PX,
+  NEW_TAB_MENU__PANEL_RADIUS_PX,
+  NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX,
+  NEW_TAB_MENU__PANEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__PICKER_PADDING_PX,
+  NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX,
+  NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS,
+  NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
+  NEW_TAB_MENU__WINDOW_MARGIN_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+
+type Edge = { key: string; left: number; right: number; bottom: number };
+type MenuEdge = { left: number; right: number; bottom: number };
+
+export let disabledAgents = new Set<string>();
+
+export const AGENT_VIEW =
+  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
+  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
+  NEW_TAB_MENU__AGENT_VIEW_PADDING_PX;
+
+let catalog = createNewTabMenuAgentCatalog();
+let modelSelection = createNewTabMenuModelSelection();
+let at = 0;
+let cursorVisible = false;
+let selectedItemId: string | null = null;
+let hoveredItemId: string | null = null;
+let focusedTarget: "menu" | "filter" | null = null;
+let closed = false;
+let agentAt = 0;
+let tipHot: string | null = null;
+let handle: FocusHandle;
+let input: Model;
+let machine: string | null = null;
+let disabled = new Set<string>();
+let disabledReady = false;
+let herdrEnv = true;
+let herdrEnvReady = false;
+let freebuff: boolean | undefined;
+let hoverAgent: AgentRow | null = null;
+let menuEdge: MenuEdge | null = null;
+let rowEdge: Edge | null = null;
+let highlightedReady = (() => {
+  Object.defineProperty(this, "highlightedItemId", {
+    configurable: true,
+    get() {
+      return this.list()[this.at]?.id ?? null;
+    },
+  });
+  return true;
+})();
+let body = () => this.renderMain();
+
+function uniqueModelRows(models: ModelRow[]): ModelRow[] {
+  const seen = new Set(["default"]);
+  return models.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+type MenuState = {
+  agents: AgentRow[] | null;
+  disabled: Set<string>;
+  herdrEnv: boolean;
+  freebuff: boolean | undefined;
+  ready: boolean;
+};
+
+function launchTarget(agent: AgentRow, unofficial: boolean, state: MenuState): AgentRow | null {
+  if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
+  return (
+    installedEnabledAgents(state.agents, state.disabled).find((item) => item.key === agent.key) ??
+    null
+  );
+}
+
+function agentLaunchOptionsX(left: number, right: number, windowWidth: number): number {
+  return Math.max(
+    NEW_TAB_MENU__WINDOW_MARGIN_PX,
+    Math.min(
+      (left + right) / 2 - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX / 2,
+      windowWidth - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+    ),
+  );
+}
+
+function menuWidth(n: number): number {
+  if (n > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT) return NEW_TAB_MENU__AGENT_MENU_WIDTH_PX;
+  return (
+    2 * NEW_TAB_MENU__PADDING_PX +
+    Math.max(
+      NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
+      n * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + (n - 1) * NEW_TAB_MENU__AGENT_GAP_PX,
+    )
+  );
+}
+
+function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
+  const saved = railOrderState.get();
+  const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
+  const rank = (row: MenuRow): number => {
+    const i = order.indexOf(row.tip ?? "");
+    return i < 0 ? order.length : i;
+  };
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+}
+
+function shortcut(name: string): string {
+  const k = keys().find((b) => b.section === "global" && shortcutMatchesAction(b.action, name));
+  return formatShortcut(k?.keys ?? "", appWindow()?.platform === "macos");
+}
+
+function resolveFreebuff(
+  detected: boolean | undefined,
+  inventory: NewTabMenuInventory | null,
+  disabled: Set<string>,
+): boolean | undefined {
+  const found =
+    detected === undefined && typeof inventory?.freebuff === "boolean"
+      ? inventory.freebuff
+      : detected;
+  return found === true && disabled.has(FREEBUFF__APP_ID) ? false : found;
+}
+
+function firstPaintDisabled(
+  machine: string | null,
+  inventory: NewTabMenuInventory | null,
+): Set<string> {
+  if (machine) return new Set();
+  return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
+}
+
+function iconTooltip(row: MenuRow): string | undefined {
+  if (row.config || row.tip) return undefined;
+  return row.hint ? `${row.label}  ${row.hint}` : row.label;
+}
+
+function initImpl(cx: AsyncContext): void {
+  this.closed = false;
+  this.at = 0;
+  this.cursorVisible = false;
+  this.selectedItemId = null;
+  this.hoveredItemId = null;
+  this.agentAt = 0;
+  this.tipHot = null;
+  this.modelSelection.reset();
+  this.handle = cx.focus_handle();
+  this.focusedTarget = "menu";
+  this.handle.focus();
+  this.closeAgentLaunchOptions();
+  this.input = defineModel({
+    placeholder: "Search models…",
+    onUpdateValue: (value) => {
+      this.modelSelection.state.filter = value;
+      this.at = 0;
+      this.cursorVisible = true;
+    },
+    onSubmit: (_value, eventCx) => this.choose(this.at, eventCx),
+  });
+
+  const activeMachine = spaces().find((s) => s.active)?.machine ?? null;
+  this.machine = activeMachine;
+  const remembered = cachedAgentBar(activeMachine);
+  const restored = this.catalog.restore(
+    activeMachine,
+    activeMachine ? null : agentInventoryState.get(),
+    remembered,
+  );
+  const inventory = restored.inventory;
+  this.restoreFirstPaint(activeMachine, inventory);
+  if (this.freebuff === undefined) this.freebuff = remembered?.freebuff;
+
+  cx.spawn((taskCx) => this.loadManager(taskCx));
+  if (!checking()) {
+    cx.spawn(async (taskCx) => {
+      const freebuff = await detectFreebuff(exec, activeMachine);
+      if (this.closed) return;
+      this.freebuff = freebuff;
+      this.cacheAgentBar();
+      taskCx.notify();
+    });
+  }
+  cx.spawn(async (taskCx) => {
+    const changed = await this.catalog.refresh(
+      activeMachine,
+      inventory?.agents ?? restored.cached ?? null,
+      () => this.machine === activeMachine,
+    );
+    this.cacheAgentBar();
+    if (changed && !this.closed) taskCx.notify();
+  });
+}
+
+function restoreFirstPaint(activeMachine: string | null, inventory: NewTabMenuInventory | null): void {
+  this.disabled = firstPaintDisabled(activeMachine, inventory);
+  this.disabledReady = Array.isArray(inventory?.disabled) || Boolean(activeMachine);
+  this.restoreInventoryOptions(inventory);
+}
+
+function restoreInventoryOptions(inventory: NewTabMenuInventory | null): void {
+  this.herdrEnvReady = typeof inventory?.herdrEnv === "boolean";
+  this.herdrEnv = this.herdrEnvReady ? Boolean(inventory?.herdrEnv) : true;
+  this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : undefined;
+}
+
+function cacheAgentBar(): void {
+  const state = this.currentState();
+  if (!state.ready || !state.agents) return;
+  rememberAgentBar(this.machine, {
+    agents: state.agents,
+    disabled: [...state.disabled],
+    herdrEnv: state.herdrEnv,
+    freebuff: this.freebuff,
+  });
+}
+
+async function loadManager(taskCx: Context): Promise<void> {
+  const manager = await readManagerSettings();
+  if (this.closed) return;
+  this.disabled = this.machine ? new Set() : manager.disabled;
+  this.herdrEnv = manager.herdrEnv;
+  if (!this.machine) disabledAgents = new Set(this.disabled);
+  this.disabledReady = true;
+  this.herdrEnvReady = true;
+  this.cacheAgentBar();
+  taskCx.notify();
+}
+
+function machineChanged(): boolean {
+  return (spaces().find((s) => s.active)?.machine ?? null) !== this.machine;
+}
+
+function currentState(): MenuState {
+  const inventoryValue = this.machine ? null : agentInventoryState.get();
+  const inventory = this.catalog.inventory(inventoryValue);
+  const agents = this.catalog.current(inventoryValue);
+  const currentDisabled = new Set<string>(
+    Array.isArray(inventory?.disabled) ? inventory.disabled : this.disabled,
+  );
+  const currentHerdrEnv = typeof inventory?.herdrEnv === "boolean" ? inventory.herdrEnv : this.herdrEnv;
+  return {
+    agents,
+    disabled: currentDisabled,
+    herdrEnv: currentHerdrEnv,
+    freebuff: resolveFreebuff(this.freebuff, inventory, currentDisabled),
+    ready: this.disabledReady && this.herdrEnvReady && Boolean(agents),
+  };
+}
+
+function createRows(): MenuRow[] {
+  return [
+    {
+      label: "New Terminal",
+      icon: "square-terminal",
+      hint: shortcut(`${MOD__HEADER_ID}.new-tab`),
+      tip: "new-terminal",
+      id: "new-terminal",
+      run: openNewTabInActiveSpace,
+    },
+  ];
+}
+
+function agentRows(): MenuRow[] {
+  const state = this.currentState();
+  if (!state.ready) return [];
+  const official = installedEnabledAgents(state.agents, state.disabled);
+  const showFreebuff = freebuffVisible(state.freebuff);
+  if (!official.length && state.freebuff === undefined) return [];
+  const rows: MenuRow[] = official.map((a) => ({
+    label: a.name ?? a.key ?? "",
+    program: a,
+    hint: "",
+    id: a.key,
+    ...this.agentAction(a),
+  }));
+  if (showFreebuff) {
+    const freebuffAgent = {
+      key: FREEBUFF__APP_ID,
+      name: FREEBUFF__AGENT_NAME,
+      run: freebuffRun(state.agents),
+    };
+    rows.push({
+      label: FREEBUFF__AGENT_NAME,
+      hint: "",
+      image: "freebuff.png",
+      section: "Unofficial",
+      tip: FREEBUFF__TERMINAL_LABEL,
+      id: FREEBUFF__APP_ID,
+      run: () => this.launch(freebuffAgent, undefined, true),
+    });
+  }
+  const settings: MenuRow = {
+    label: "Agent Settings",
+    icon: "bot",
+    settings: true,
+    id: "settings",
+    run: () =>
+      run(HERDR__COMMAND_ID.layoutSelect, {
+        stack: LAYOUT__MAIN_CONTENT_ID,
+        child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
+      }),
+  };
+  if (emptyAgentState(official.length, showFreebuff)) return [settings];
+  return [...rows, settings];
+}
+
+function agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
+  if (hasAgentLaunchOptions(agent.key))
+    return { run: () => this.launchConfigured(agent), config: agent };
+  if (Object.hasOwn(NEW_TAB_MENU__MODEL_SPECS, agent.key ?? ""))
+    return { stay: (cx) => this.pickModel(agent, cx) };
+  return { run: () => this.launch(agent) };
+}
+
+function modelRows(): MenuRow[] {
+  const { agent, models, failed, filter } = this.modelSelection.state;
+  if (!agent) return [];
+  const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
+  const modelRows = seed?.models ?? models;
+  const rows: MenuRow[] = [
+    {
+      label: "Default",
+      hint: "its own",
+      id: `${agent.key}-default`,
+      run: () => this.launch(agent),
+    },
+  ];
+  if (!modelRows)
+    return [
+      ...rows,
+      {
+        label: failed ? "Could not list its models" : "Asking the agent…",
+        disabled: true,
+        id: `${agent.key}-error`,
+      },
+    ];
+  const all = uniqueModelRows(modelRows);
+  const q = filter.trim().toLowerCase();
+  const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
+  return [
+    ...rows,
+    ...(all.length
+      ? matching.map((m) => ({
+          label: m.label,
+          hint: m.id,
+          id: `${agent.key}-${m.id}`,
+          run: () => this.launch(agent, m.id),
+        }))
+      : [{ label: "No models listed", disabled: true, id: `${agent.key}-none` }]),
+    ...(all.length && q && !matching.length
+      ? [{ label: "No models match", disabled: true, id: `${agent.key}-no-match` }]
+      : []),
+  ];
+}
+
+function list(): MenuRow[] {
+  return this.modelSelection.state.agent
+    ? this.modelRows()
+    : [...this.createRows(), ...this.agentRows()];
+}
+
+function wheel(rows: number): { start: number; rows: MenuRow[] } {
+  const visibleRows = this.list();
+  const start = Math.max(0, Math.min(this.at - rows + 1, visibleRows.length - rows));
+  return { start, rows: visibleRows.slice(start, start + rows) };
+}
+
+function move(dir: number): void {
+  this.cursorVisible = true;
+  const visibleRows = this.list();
+  for (let n = 0, i = this.at; n < visibleRows.length; n++) {
+    i = (i + dir + visibleRows.length) % visibleRows.length;
+    if (!visibleRows[i].disabled) {
+      this.at = i;
+      return;
+    }
+  }
+}
+
+function edge(toEnd: boolean): void {
+  this.cursorVisible = true;
+  const visibleRows = this.list();
+  const i = toEnd
+    ? visibleRows.map((r) => !r.disabled).lastIndexOf(true)
+    : visibleRows.findIndex((r) => !r.disabled);
+  if (i >= 0) this.at = i;
+}
+
+function pickModel(agent: AgentRow, cx: Context): void {
+  const request = this.modelSelection.select(agent, this.at);
+  this.at = 0;
+  this.cursorVisible = false;
+  this.input.set("");
+  this.focusedTarget = "filter";
+  this.input.focus();
+  cx.timer.after(0, () => this.input.focus());
+  if (request === null) return;
+  cx.spawn(async (taskCx) => {
+    await this.modelSelection.load(agent, request);
+    if (!this.closed) taskCx.notify();
+  });
+}
+
+function back(): void {
+  this.at = this.modelSelection.state.backAt;
+  this.cursorVisible = false;
+  this.modelSelection.back();
+  this.focusedTarget = "menu";
+  this.handle.focus();
+}
+
+function launchConfigured(agent: AgentRow): void {
+  const state = this.currentState();
+  const current = installedEnabledAgents(state.agents, state.disabled).find(
+    (item) => item.key === agent.key,
+  );
+  if (!state.ready || !current || this.machineChanged()) return;
+  this.hoverConfig(current, true, true);
+}
+
+function launch(agent: AgentRow, model?: string, unofficial = false): void {
+  const state = this.currentState();
+  if (!state.ready || this.machineChanged()) return;
+  const target = launchTarget(agent, unofficial, state);
+  if (!target) return;
+  const activeSpace = spaces().find((s) => s.active);
+  run(HERDR__COMMAND_ID.tabNew, {
+    space: activeSpace?.id,
+    ...(activeSpace?.folder ? { folder: activeSpace.folder } : {}),
+    argv: buildLaunchArgv(target, model, state.herdrEnv),
+  });
+}
+
+function choose(i: number, cx: Context): void {
+  const row = this.list()[i];
+  if (!row || row.disabled) return;
+  this.selectedItemId = row.id;
+  if (row.stay) {
+    row.stay(cx);
+    cx.notify();
+    return;
+  }
+  this.closeMenu();
+  row.run?.();
+}
+
+function hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void {
+  if (!hovered) return;
+  const open = agentLaunchOptionsState.get();
+  if (open?.key === agent.key && !launchNow) return;
+  if (open?.id) closeOverlay(open.id);
+  const id = openOverlay({
+    mod: MOD__AGENT_LAUNCH_OPTIONS_ID,
+    kind: "window",
+    width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
+    at: this.agentLaunchOptionsAt(agent),
+    props: {
+      menu: (hostProps() as { overlay?: string } | null)?.overlay,
+      space: spaces().find((s) => s.active)?.id,
+      name: agent.name,
+      key: agent.key,
+      argv: agent.run,
+      icon: agent.icon,
+      tint: agent.tint,
+      launchNow,
+    },
+  });
+  agentLaunchOptionsState.set({ id, key: agent.key });
+}
+
+function closeAgentLaunchOptions(): void {
+  const open = agentLaunchOptionsState.get();
+  if (!open) return;
+  if (open.id) closeOverlay(open.id);
+  agentLaunchOptionsState.set(null);
+}
+
+function closeMenu(): void {
+  this.closeAgentLaunchOptions();
+  const overlay = (hostProps() as { overlay?: string } | null)?.overlay;
+  if (overlay) closeOverlay(overlay);
+  newTabMenuBoundsState.set(null);
+}
+
+function trackBounds(e: MouseMoveEvent): void {
+  if (!e.local_position || !e.bounds) return;
+  const left = e.position.x - e.local_position.x;
+  const top = e.position.y - e.local_position.y;
+  const bounds = {
+    left,
+    top,
+    right: left + e.bounds.width,
+    bottom: top + e.bounds.height,
+  };
+  const previous = newTabMenuBoundsState.get();
+  if (
+    previous?.left === bounds.left &&
+    previous.top === bounds.top &&
+    previous.right === bounds.right &&
+    previous.bottom === bounds.bottom
+  )
+    return;
+  newTabMenuBoundsState.set(bounds);
+}
+
+function trackMenu(e: MouseMoveEvent): void {
+  if (!e.local_position || !e.bounds) return;
+  const left = e.position.x - e.local_position.x;
+  this.menuEdge = {
+    left,
+    right: left + e.bounds.width,
+    bottom: e.position.y - e.local_position.y + e.bounds.height + NEW_TAB_MENU__PADDING_PX,
+  };
+  this.openHover();
+}
+
+function openHover(): void {
+  if (!this.hoverAgent || !this.menuEdge) return;
+  this.rowEdge = {
+    key: String(this.hoverAgent.key),
+    left: this.menuEdge.left,
+    right: this.menuEdge.right,
+    bottom: this.menuEdge.bottom,
+  };
+  this.hoverConfig(this.hoverAgent, true);
+}
+
+function agentLaunchOptionsAt(agent: AgentRow): "pointer" | { x: number; y: number } {
+  const r = this.rowEdge;
+  if (!r || r.key !== agent.key) return "pointer";
+  const vp =
+    (
+      globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
+    )?.viewport_size?.() ?? null;
+  const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
+  if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
+  return {
+    x: agentLaunchOptionsX(r.left, r.right, vp.width),
+    y: Math.max(
+      NEW_TAB_MENU__WINDOW_MARGIN_PX,
+      Math.min(
+        y,
+        vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+      ),
+    ),
+  };
+}
+
+function iconButton(row: MenuRow, i: number): NativeElement {
+  let id: string;
+  if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
+  else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
+  else id = `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`;
+  return (
+    <h_flex
+      id={id}
+      size={NEW_TAB_MENU__AGENT_CELL_WIDTH_PX}
+      flex_none
+      items_center
+      justify_center
+      rounded={NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX}
+      cursor_pointer
+      bg={this.cursorVisible && i === this.at ? $theme.selected : undefined}
+      hover={(s) => s.bg($theme.hover)}
+      role="button"
+      accessibility_label={row.label}
+      tooltip={iconTooltip(row)}
+      on_mouse_move={(e, cx) => {
+        if (!e.local_position || !e.bounds) return;
+        if (!row.config) {
+          this.hoverAgent = null;
+          this.closeAgentLaunchOptions();
+        } else {
+          this.hoverAgent = row.config;
+          this.openHover();
+        }
+        this.hoveredItemId = row.id;
+        if (this.at !== i || !this.cursorVisible) {
+          this.at = i;
+          this.cursorVisible = true;
+          cx.notify();
+        }
+      }}
+      on_hover={(hovered, cx) => {
+        if (hovered) this.hoveredItemId = row.id;
+        else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
+        if (row.tip) {
+          const next = hovered ? row.tip : null;
+          if (this.tipHot !== next) {
+            this.tipHot = next;
+            cx.notify();
+          }
+        }
+        if (!hovered && this.hoverAgent === (row.config ?? null)) this.hoverAgent = null;
+      }}
+      on_click={(_e, cx) => this.choose(i, cx)}
+    >
+      <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} />
+    </h_flex>
+  );
+}
+
+function operationBar(): NativeElement {
+  const row = this.createRows()[0];
+  return <h_flex items_center>{this.tipButton(row, 0)}</h_flex>;
+}
+
+function tipButton(row: MenuRow, i: number): NativeElement {
+  const triggerButton = this.iconButton(row, i);
+  if (!row.tip) return triggerButton;
+  return (
+    <HoverCard
+      id={`${NEW_TAB_MENU__TIP_ID_PREFIX}${row.tip}`}
+      flex_none
+      anchor="top_center"
+      open_delay={NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS}
+      close_delay={NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS}
+      trigger={triggerButton}
+      content={this.tipHot === row.tip ? <MenuTipCard row={row} /> : <div />}
+    />
+  );
+}
+
+function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: MenuRow | undefined } {
+  const rows = this.agentRows();
+  return {
+    official: rows.filter((row) => !row.section && !row.settings),
+    unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
+    settings: rows.find((row) => row.settings),
+  };
+}
+
+function agentBar(): NativeElement {
+  const groups = this.agentGroups();
+  const rows = [
+    ...groups.official,
+    ...groups.unofficial,
+    ...(groups.settings ? [groups.settings] : []),
+  ];
+  const last = Math.max(0, rows.length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
+  const scrollAt = Math.max(0, Math.min(this.agentAt, last));
+  const overflow = rows.length > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT;
+  const strip = (
+    <h_flex
+      relative
+      flex_none
+      items_center
+      gap={NEW_TAB_MENU__AGENT_GAP_PX}
+      left={-scrollAt * (NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + NEW_TAB_MENU__AGENT_GAP_PX)}
+      transition={[
+        "left",
+        { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" },
+      ]}
+    >
+      {rows.map((row, n) => this.tipButton(row, 1 + n))}
+    </h_flex>
+  );
+  const viewport = (
+    <div w={AGENT_VIEW} flex_none overflow_x_hidden>
+      {strip}
+    </div>
+  );
+  return (
+    <h_flex
+      w_full
+      items_center
+      justify_center
+      gap={NEW_TAB_MENU__AGENT_GAP_PX}
+      on_mouse_move={(e) => this.trackMenu(e)}
+      on_scroll_wheel={(e, cx) => {
+        if (!e.delta.y || !overflow) return;
+        this.agentAt = Math.max(0, Math.min(this.agentAt + (e.delta.y > 0 ? 1 : -1), last));
+        cx.stop_propagation();
+        cx.notify();
+      }}
+    >
+      {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={scrollAt > 0} />}
+      {overflow && viewport}
+      {overflow && <MenuAgentArrow menu={this} dir={1} enabled={scrollAt < last} />}
+      {!overflow && (
+        <h_flex items_center gap={NEW_TAB_MENU__AGENT_GAP_PX}>
+          {rows.map((row, n) => this.tipButton(row, 1 + n))}
+        </h_flex>
+      )}
+    </h_flex>
+  );
+}
+
+function handleMouseDownOut(): void {
+  if (!agentLaunchOptionsState.get()) this.closeMenu();
+}
+
+function handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
+  if (e.key === "down" || e.key === "right") this.move(1);
+  else if (e.key === "up" || e.key === "left") this.move(-1);
+  else if (e.key === "home") this.edge(false);
+  else if (e.key === "end") this.edge(true);
+  else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(this.at, cx);
+  else if (e.key === KEYBOARD__ESCAPE_KEY) {
+    if (!picking) return this.closeMenu();
+    this.back();
+  } else return;
+  cx.notify();
+}
+
+function closeImpl(): void {
+  this.closed = true;
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function renderMain(): NativeElement {
+  return this.modelSelection.state.agent ? this.renderPicker() : this.renderPalette();
+}
+
+function renderPalette(): NativeElement {
+  return (
+    <v_flex
+      id={NEW_TAB_MENU__POPUP_ID}
+      track_focus={this.handle}
+      w={this.menuWidth(this.agentRows().length)}
+      p={NEW_TAB_MENU__PADDING_PX}
+      gap={NEW_TAB_MENU__PANEL_GAP_PX}
+      bg={$theme.popover}
+      rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
+      border_1
+      border_color={$theme.border}
+      shadow_md
+      on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
+      on_mouse_move={(e) => this.trackBounds(e)}
+      on_mouse_down_out={() => this.handleMouseDownOut()}
+      text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
+      on_key_down={(e, cx) => this.handleKeyDown(e, cx, null)}
+      on_scroll_wheel={(e, cx) => {
+        if (!e.delta.y) return;
+        this.move(e.delta.y > 0 ? 1 : -1);
+        cx.notify();
+      }}
+    >
+      {this.operationBar()}
+      <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={$theme.border} />
+      {this.agentBar()}
+    </v_flex>
+  );
+}
+
+function renderPicker(): NativeElement {
+  const picking = this.modelSelection.state.agent;
+  const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
+  return (
+    <v_flex
+      id={NEW_TAB_MENU__MODEL_PICKER_ID}
+      track_focus={this.handle}
+      w_full
+      min_h={0}
+      p={NEW_TAB_MENU__PICKER_PADDING_PX}
+      bg={$theme.popover}
+      rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
+      border_1
+      border_color={$theme.border}
+      shadow_md
+      on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
+      on_mouse_move={(e) => this.trackBounds(e)}
+      on_mouse_down_out={() => this.handleMouseDownOut()}
+      text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
+      on_key_down={(e, cx) => this.handleKeyDown(e, cx, picking)}
+      on_scroll_wheel={(e, cx) => {
+        if (!e.delta.y) return;
+        this.move(e.delta.y > 0 ? 1 : -1);
+        cx.notify();
+      }}
+    >
+      <MenuHeading label={picking?.name ?? ""} />
+      <MenuFilterRow menu={this} />
+      {page.rows.map((row, j) => (
+        <MenuItemRow menu={this} row={row} index={page.start + j} />
+      ))}
+      <MenuItemRow
+        menu={this}
+        row={{ label: "Back", icon: "chevron-left", sep: true, id: "back" }}
+        index={-1}
+        onActivate={(clickCx) => {
+          this.back();
+          clickCx.notify();
+        }}
+      />
+    </v_flex>
+  );
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+{{ this.body() }}
+</template>

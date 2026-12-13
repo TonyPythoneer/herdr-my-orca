@@ -8,7 +8,10 @@
     "@tabler/icons": "3.56.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "catalog:",
+    "@vue/compiler-core": "3.5.47",
+    "@vue/compiler-sfc": "3.5.47",
     "magic-string": "1.4.5",
+    "unplugin": "2.3.11",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },

@@ -1,4 +1,4 @@
-import { readCoreRole } from "@/config/definitions/core-mod-roles";
+import { readCoreRole } from "@/settings/definitions/core-mod-roles";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -146,7 +146,7 @@ export function sourceImpact(indexed: Indexed, term: string) {
   const file = sourceFileFor(indexed, term);
   if (!file) return null;
   const configFiles = (indexed.sourceRelations.imports[file] ?? []).filter((path) =>
-    path.startsWith("src/config/"),
+    path.startsWith("src/settings/"),
   );
   const source = readFileSync(join(indexed.root, file), "utf8");
   const configs = readConfigIndex(indexed.root)

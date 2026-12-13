@@ -1,0 +1,235 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION,
+} from "@/settings/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { type Color, type NativeElement } from "gpui-kit";
+import { layout, spaces, closeOverlay } from "herdr";
+import { usageStatsOverlayState } from "@/app/stores/usage/usage-stats-state";
+import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { USAGE_STATS__ROUTE } from "@/settings/definitions/usage-stats-storage";
+import {
+  USAGE_STATS__DIALOG_HEIGHT_SHARE,
+  USAGE_STATS__DIALOG_WIDTH_SHARE,
+} from "@/settings/ui-settings/usage-stats-layout";
+import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
+import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { OButton } from "@/app/components/button";
+import {
+  BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+  BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
+  BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  BOTTOM_NAVIGATION__HELP_TOOLTIP_ID,
+  BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID,
+  BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+  BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
+  BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+  BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
+} from "@/settings/definitions/ui-ids/bottom-navigation-ids";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+  LAYOUT__TASKS_PAGE_ID,
+} from "@/settings/definitions/layout-ids";
+import {
+  BOTTOM_NAVIGATION__BUTTON_PX,
+  BOTTOM_NAVIGATION__DIVIDER_PX,
+  BOTTOM_NAVIGATION__ICON_PX,
+  BOTTOM_NAVIGATION__RADIUS_PX,
+} from "@/settings/ui-settings/bottom-navigation-layout";
+import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import { LayoutNode } from "@/app/models/layout";
+
+type SharedAssetPath = `${typeof PRODUCT_ASSET_PREFIX__ASSETS}${string}`;
+
+const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
+const COMMAND = {
+  selectLayout: HERDR__COMMAND_ID.layoutSelect,
+  agentSettings: `${MOD__HEADER_ID}.agent-settings`,
+  settings: "app.settings",
+  palette: "app.palette",
+} as const;
+
+const SHARED_ASSET_PATHS: Readonly<Partial<Record<string, SharedAssetPath>>> = Object.freeze({});
+
+function find(node: LayoutNode | null | undefined, id: string): LayoutNode | null {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function activePage(): string | null {
+  const page = find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.active;
+  return typeof page === "string" ? page : null;
+}
+
+function appPage(): string {
+  const activeSpace = (spaces() ?? []).find((space) => space.active);
+  return settingsReturnPage(
+    null,
+    find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.children,
+    activeSpace,
+  );
+}
+
+function toggleAgentsPage(): void {
+  const page = activePage();
+  if (page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID)
+    run(COMMAND.selectLayout, { stack: LAYOUT__MAIN_CONTENT_ID, child: appPage() });
+  else run(COMMAND.agentSettings);
+}
+
+function toggleTasksPage(): void {
+  run(COMMAND.selectLayout, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: activePage() === LAYOUT__TASKS_PAGE_ID ? appPage() : LAYOUT__TASKS_PAGE_ID,
+  });
+}
+
+const openStatsDialog = (): string | null => {
+  return usageStatsOverlayState.get();
+};
+
+function toggleStatsDialog(): void {
+  const open = openStatsDialog();
+  if (open) {
+    closeOverlay(open);
+    usageStatsOverlayState.set(null);
+    return;
+  }
+  openOverlay({
+    mod: MOD__BOTTOM_NAVIGATION_ID,
+    kind: "dialog",
+    width: USAGE_STATS__DIALOG_WIDTH_SHARE,
+    height: USAGE_STATS__DIALOG_HEIGHT_SHARE,
+    props: { route: USAGE_STATS__ROUTE },
+  });
+}
+
+function tint(hex: Color, alpha: number): Color {
+  const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
+}
+
+function sharedAsset(path: string): SharedAssetPath {
+  return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
+}
+
+type NavButton = {
+  id: string;
+  tooltipId: string;
+  icon: string;
+  label: string;
+  onActivate: () => void;
+  active?: (page: string | null) => boolean;
+};
+
+export const NAV_BUTTONS: readonly NavButton[] = [
+  {
+    id: BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
+    icon: "bot",
+    label: "Agents",
+    onActivate: toggleAgentsPage,
+    active: (page) =>
+      page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
+    icon: "chart-column",
+    label: "Stats",
+    onActivate: toggleStatsDialog,
+    active: () => openStatsDialog() !== null,
+  },
+  {
+    id: BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
+    icon: "clock",
+    label: "Tasks",
+    onActivate: toggleTasksPage,
+    active: (page) => page === LAYOUT__TASKS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID,
+    icon: "settings",
+    label: "Settings",
+    onActivate: () => run(COMMAND.settings),
+  },
+  {
+    id: BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__HELP_TOOLTIP_ID,
+    icon: "circle-help",
+    label: "Help",
+    onActivate: () => run(COMMAND.palette),
+  },
+];
+
+function navButton(
+  { id, tooltipId, icon, label, onActivate, active: isActive }: NavButton,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+  { iconSizePx = BOTTOM_NAVIGATION__ICON_PX }: { iconSizePx?: number } = {},
+): NativeElement {
+  const active = isActive?.(page) ?? false;
+  return hoverTooltip(
+    <OButton
+      shape="icon"
+      id={id}
+      label={label}
+      icon={
+        <svg path={sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)} size={iconSizePx} />
+      }
+      boxSizePx={BOTTOM_NAVIGATION__BUTTON_PX}
+      boxRadiusPx={BOTTOM_NAVIGATION__RADIUS_PX}
+      active={active}
+      onClick={onActivate}
+    />,
+    label,
+    { id: tooltipId, arrow },
+  );
+}
+
+type DividerSizes = { widthPx?: number; heightPx?: number };
+
+export function Divider({
+  widthPx = 1,
+  heightPx = BOTTOM_NAVIGATION__DIVIDER_PX,
+}: DividerSizes = {}): NativeElement {
+  return <div w={widthPx} h={heightPx} flex_none bg={tint($theme.muted, 0.5)} />;
+}
+
+function navItem(index: number): NavButton {
+  const button = NAV_BUTTONS[index];
+  if (!button) throw new Error(`missing navigation button at index ${index}`);
+  return button;
+}
+
+export function AgentsSettingsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(0), arrow, page);
+}
+
+export function StatsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(1), arrow, page);
+}
+
+export function TasksButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(2), arrow, page);
+}
+
+export function SettingsButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(3), arrow, page);
+}
+
+export function HelpButton(arrow: HoverTooltipArrow, page: string | null): NativeElement {
+  return navButton(navItem(4), arrow, page);
+}

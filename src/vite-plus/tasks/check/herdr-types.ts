@@ -4,13 +4,19 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { generateNativeJsxTypes, methodArity } from "../../compiler/native-jsx/generate-types";
+import {
+  generateNativeJsxTypes,
+  methodArity,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { NATIVE_TAGS } from "../../config/native-tags";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const OUTPUT = join(ROOT, "src/types/herdr/host.d.ts");
 const NATIVE_JSX_OUTPUT = join(ROOT, "src/types/herdr/native-jsx.d.ts");
-const METHOD_ARITY_OUTPUT = join(ROOT, "src/vite-plus/compiler/native-jsx/method-arity.json");
+const METHOD_ARITY_OUTPUT = join(
+  ROOT,
+  "src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/method-arity.json",
+);
 const RELEASE = JSON.parse(readFileSync(join(ROOT, "src/types/herdr/release.json"), "utf8")) as {
   version: string;
 };

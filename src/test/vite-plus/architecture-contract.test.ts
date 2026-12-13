@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
@@ -44,8 +44,8 @@ it("rejects config that value-imports implementation and accepts type-only refer
   assert.equal(
     ruleErrors(
       [
-        ["src/config/a.ts", 'import { x } from "../services/s.js";'],
-        ["src/services/s.ts", "export const x = 1;"],
+        ["src/settings/a.ts", 'import { x } from "@/app/services/s.js";'],
+        ["src/app/services/s.ts", "export const x = 1;"],
       ],
       rule,
     ).length,
@@ -54,8 +54,8 @@ it("rejects config that value-imports implementation and accepts type-only refer
   assert.deepEqual(
     ruleErrors(
       [
-        ["src/config/a.ts", 'import type { X } from "../services/s.js";'],
-        ["src/services/s.ts", "export type X = 1;"],
+        ["src/settings/a.ts", 'import type { X } from "@/app/services/s.js";'],
+        ["src/app/services/s.ts", "export type X = 1;"],
       ],
       rule,
     ),
@@ -72,7 +72,7 @@ it.each([
   ],
 ] as const)("checks UI TypeScript element imports: %s", (_name, source, expectedCount) => {
   assert.equal(
-    ruleErrors([["src/ui/x.ts", source]], "ui-ts-builds-elements").length,
+    ruleErrors([["src/app/x.ts", source]], "ui-ts-builds-elements").length,
     expectedCount,
   );
 });
@@ -82,7 +82,7 @@ it("rejects runtime layers that value-import tooling and accepts tooling importi
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s.ts", 'import { t } from "../vite-plus/tasks/t.js";'],
+        ["src/app/services/s.ts", 'import { t } from "@/vite-plus/tasks/t.js";'],
         ["src/vite-plus/tasks/t.ts", "export const t = 1;"],
       ],
       rule,
@@ -91,8 +91,8 @@ it("rejects runtime layers that value-import tooling and accepts tooling importi
   );
   assert.deepEqual(
     errorsFor([
-      ["src/vite-plus/tasks/t.ts", 'import { s } from "../../services/s.js";'],
-      ["src/services/s.ts", "export const s = 1;"],
+      ["src/vite-plus/tasks/t.ts", 'import { s } from "@/app/services/s.js";'],
+      ["src/app/services/s.ts", "export const s = 1;"],
     ]),
     [],
   );
@@ -102,12 +102,17 @@ it("rejects product imports from injected runtime", () => {
   assert.deepEqual(
     ruleErrors(
       [
-        ["src/ui/x.ts", 'import { record } from "@/vite-plus/inject/observability/recorder";'],
+        [
+          "src/app/components/x.ts",
+          'import { record } from "@/vite-plus/inject/observability/recorder";',
+        ],
         ["src/vite-plus/inject/observability/recorder.ts", "export const record = () => {};"],
       ],
       "product-imports-inject",
     ),
-    ["product-imports-inject: src/ui/x.ts: imports src/vite-plus/inject/observability/recorder.ts"],
+    [
+      "product-imports-inject: src/app/components/x.ts: imports src/vite-plus/inject/observability/recorder.ts",
+    ],
   );
 });
 
@@ -115,7 +120,7 @@ it("rejects runtime value imports from tests and type declarations", () => {
   for (const layer of ["test", "types"]) {
     const errors = ruleErrors(
       [
-        ["src/services/s.ts", `import { t } from "../${layer}/t.js";`],
+        ["src/app/services/s.ts", `import { t } from "@/${layer}/t.js";`],
         [`src/${layer}/t.ts`, "export const t = 1;"],
       ],
       "runtime-imports-tooling",
@@ -129,8 +134,8 @@ it("rejects primitives that import product components and accepts primitives imp
   assert.equal(
     ruleErrors(
       [
-        ["src/ui/primitives/p.ts", 'import { c } from "../components/c.js";'],
-        ["src/ui/components/c.ts", "export const c = 1;"],
+        ["src/app/components/button.tsx", 'import { s } from "@/app/stores/s.js";'],
+        ["src/app/stores/s.ts", "export const s = 1;"],
       ],
       rule,
     ).length,
@@ -138,8 +143,8 @@ it("rejects primitives that import product components and accepts primitives imp
   );
   assert.deepEqual(
     errorsFor([
-      ["src/ui/primitives/p.ts", 'import { k } from "../../config/k.js";'],
-      ["src/config/k.ts", "export const k = 1;"],
+      ["src/app/components/button.tsx", 'import { k } from "@/settings/k.js";'],
+      ["src/settings/k.ts", "export const k = 1;"],
     ]),
     [],
   );
@@ -150,8 +155,8 @@ it("rejects primitives that import business services and accepts type-only refer
   assert.equal(
     ruleErrors(
       [
-        ["src/ui/primitives/p.ts", 'import { s } from "../../services/s.js";'],
-        ["src/services/s.ts", "export const s = 1;"],
+        ["src/app/components/button.tsx", 'import { s } from "@/app/services/s.js";'],
+        ["src/app/services/s.ts", "export const s = 1;"],
       ],
       rule,
     ).length,
@@ -159,8 +164,8 @@ it("rejects primitives that import business services and accepts type-only refer
   );
   assert.deepEqual(
     errorsFor([
-      ["src/ui/primitives/p.ts", 'import type { S } from "../../services/s.js";'],
-      ["src/services/s.ts", "export type S = number;"],
+      ["src/app/components/button.tsx", 'import type { S } from "@/app/services/s.js";'],
+      ["src/app/services/s.ts", "export type S = number;"],
     ]),
     [],
   );
@@ -171,8 +176,8 @@ it("rejects models that value-import implementation and accepts type-only import
   assert.equal(
     ruleErrors(
       [
-        ["src/models/x/c.ts", 'import { v } from "../../ui/components/v.js";'],
-        ["src/ui/components/v.ts", "export const v = 1;"],
+        ["src/app/models/x/c.ts", 'import { v } from "@/app/components/v.js";'],
+        ["src/app/components/v.ts", "export const v = 1;"],
       ],
       rule,
     ).length,
@@ -180,8 +185,8 @@ it("rejects models that value-import implementation and accepts type-only import
   );
   assert.deepEqual(
     errorsFor([
-      ["src/models/x/c.ts", 'import type { V } from "../../ui/components/v.js";'],
-      ["src/ui/components/v.ts", "export type V = 1;"],
+      ["src/app/models/x/c.ts", 'import type { V } from "@/app/components/v.js";'],
+      ["src/app/components/v.ts", "export type V = 1;"],
     ]),
     [],
   );
@@ -192,8 +197,8 @@ it("rejects services that value-import UI and accepts service-to-service imports
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s/a.ts", 'import { d } from "../../ui/components/d/d.js";'],
-        ["src/ui/components/d/d.ts", "export const d = 1;"],
+        ["src/app/services/s/a.ts", 'import { d } from "@/app/components/d/d.js";'],
+        ["src/app/components/d/d.ts", "export const d = 1;"],
       ],
       rule,
     ).length,
@@ -201,8 +206,8 @@ it("rejects services that value-import UI and accepts service-to-service imports
   );
   assert.deepEqual(
     errorsFor([
-      ["src/services/s/a.ts", 'import { b } from "../t/b.js";'],
-      ["src/services/t/b.ts", "export const b = 1;"],
+      ["src/app/services/s/a.ts", 'import { b } from "../t/b.js";'],
+      ["src/app/services/t/b.ts", "export const b = 1;"],
     ]),
     [],
   );
@@ -211,15 +216,15 @@ it("rejects services that value-import UI and accepts service-to-service imports
 it("resolves source aliases for layer contracts and reports missing alias targets", () => {
   const forbiddenImport = ruleErrors(
     [
-      ["src/services/s.ts", 'import { c } from "@/ui/components/c.js";'],
-      ["src/ui/components/c.ts", "export const c = 1;"],
+      ["src/app/services/s.ts", 'import { c } from "@/app/components/c.js";'],
+      ["src/app/components/c.tsx", "export const c = 1;"],
     ],
     "services-import-ui",
   );
   assert.equal(forbiddenImport.length, 1);
   assert.deepEqual(
-    errorsFor([["src/services/s.ts", 'import { missing } from "@/ui/missing.js";']]),
-    ["unresolved-import: src/services/s.ts: @/ui/missing.js"],
+    errorsFor([["src/app/services/s.ts", 'import { missing } from "@/app/missing.js";']]),
+    ["unresolved-import: src/app/services/s.ts: @/app/missing.js"],
   );
 });
 
@@ -227,8 +232,8 @@ it("rejects a dynamic import that reaches a forbidden layer", () => {
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s.ts", 'export const load = () => import("../ui/components/c.js");'],
-        ["src/ui/components/c.ts", "export const c = 1;"],
+        ["src/app/services/s.ts", 'export const load = () => import("@/app/components/c.js");'],
+        ["src/app/components/c.tsx", "export const c = 1;"],
       ],
       "services-import-ui",
     ).length,
@@ -239,17 +244,17 @@ it("rejects a dynamic import that reaches a forbidden layer", () => {
 it("rejects state, service, and model layers that value-import a UI library", () => {
   const rule = "non-ui-layer-renders";
   assert.equal(
-    ruleErrors([["src/services/r.ts", 'import { h_flex } from "gpui-base";']], rule).length,
+    ruleErrors([["src/app/services/r.ts", 'import { h_flex } from "gpui-base";']], rule).length,
     1,
   );
   assert.equal(
-    ruleErrors([["src/stores/f.ts", 'export { div } from "gpui-kit";']], rule).length,
+    ruleErrors([["src/app/stores/f.ts", 'export { div } from "gpui-kit";']], rule).length,
     1,
   );
   assert.deepEqual(
     errorsFor([
       [
-        "src/services/r.ts",
+        "src/app/services/r.ts",
         'import type { Context } from "gpui-kit";\nimport { exec } from "herdr";',
       ],
     ]),
@@ -262,9 +267,9 @@ it("rejects non-UI layers that reach UI libraries through re-export chains", () 
     assert.equal(
       ruleErrors(
         [
-          [`src/${layer}/render.ts`, 'import { row } from "../ui/components/exports.js";'],
-          ["src/ui/components/exports.ts", 'export * from "./elements.js";'],
-          ["src/ui/components/elements.ts", 'export { h_flex as row } from "gpui-base";'],
+          [`src/app/${layer}/render.ts`, 'import { row } from "@/app/components/exports.js";'],
+          ["src/app/components/exports.ts", 'export * from "./elements.js";'],
+          ["src/app/components/elements.ts", 'export { h_flex as row } from "gpui-base";'],
         ],
         "non-ui-layer-renders",
       ).length,
@@ -274,14 +279,14 @@ it("rejects non-UI layers that reach UI libraries through re-export chains", () 
 
 it("rejects services that launder UI imports through named and star re-exports", () => {
   for (const reExport of [
-    'export * from "../ui/components/widget/widget.js";',
-    'export { Widget } from "../ui/components/widget/widget.js";',
+    'export * from "@/app/components/widget/widget.js";',
+    'export { Widget } from "@/app/components/widget/widget.js";',
   ])
     assert.equal(
       ruleErrors(
         [
-          ["src/services/exports.ts", reExport],
-          ["src/ui/components/widget/widget.ts", "export const Widget = {};"],
+          ["src/app/services/exports.ts", reExport],
+          ["src/app/components/widget/widget.ts", "export const Widget = {};"],
         ],
         "services-import-ui",
       ).length,
@@ -290,56 +295,56 @@ it("rejects services that launder UI imports through named and star re-exports",
   assert.ok(
     ruleErrors(
       [
-        ["src/services/api.ts", 'export { Widget } from "./exports.js";'],
-        ["src/services/exports.ts", 'export * from "../ui/components/widget/widget.js";'],
-        ["src/ui/components/widget/widget.ts", "export const Widget = {};"],
+        ["src/app/services/api.ts", 'export { Widget } from "./exports.js";'],
+        ["src/app/services/exports.ts", 'export * from "@/app/components/widget/widget.js";'],
+        ["src/app/components/widget/widget.ts", "export const Widget = {};"],
       ],
       "services-import-ui",
     ).some((error) =>
-      error.startsWith("services-import-ui: src/services/api.ts: indirectly imports"),
+      error.startsWith("services-import-ui: src/app/services/api.ts: indirectly imports"),
     ),
   );
 });
 
 it("rejects an import cycle among runtime modules and accepts a one-way chain", () => {
   const cycle = errorsFor([
-    ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
-    ["src/services/b.ts", 'import { a } from "./a.js";\nexport const b = a;'],
+    ["src/app/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
+    ["src/app/services/b.ts", 'import { a } from "./a.js";\nexport const b = a;'],
   ]);
   assert.deepEqual(
     cycle.filter((error) => error.startsWith("circular-dependency:")),
-    ["circular-dependency: src/services/a.ts <-> src/services/b.ts"],
+    ["circular-dependency: src/app/services/a.ts <-> src/app/services/b.ts"],
   );
   assert.deepEqual(
     errorsFor([
-      ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
-      ["src/services/b.ts", "export const b = 1;"],
+      ["src/app/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
+      ["src/app/services/b.ts", "export const b = 1;"],
     ]),
     [],
   );
 });
 
 it("rejects Python source under src", () => {
-  assert.deepEqual(errorsFor([["src/services/x.py", "print(1)"]]), [
-    "python-source-forbidden: src/services/x.py",
+  assert.deepEqual(errorsFor([["src/app/services/x.py", "print(1)"]]), [
+    "python-source-forbidden: src/app/services/x.py",
   ]);
   assert.deepEqual(errorsFor([[".github/scripts/x.py", "print(1)"]]), []);
 });
 
 it("rejects a Python command literal in runtime sources", () => {
   assert.deepEqual(
-    errorsFor([["src/services/runner.ts", 'exec("python3", ["-c", "print(1)"]);']]),
-    ["python-runtime-dependency: src/services/runner.ts:1"],
+    errorsFor([["src/app/services/runner.ts", 'exec("python3", ["-c", "print(1)"]);']]),
+    ["python-runtime-dependency: src/app/services/runner.ts:1"],
   );
 });
 
 it("rejects a Python shell invocation in runtime shell assets and strings", () => {
-  assert.deepEqual(errorsFor([["src/services/install.sh", "python3 -c 'print(1)'"]]), [
-    "python-runtime-dependency: src/services/install.sh:1",
+  assert.deepEqual(errorsFor([["src/app/services/install.sh", "python3 -c 'print(1)'"]]), [
+    "python-runtime-dependency: src/app/services/install.sh:1",
   ]);
   assert.deepEqual(
-    errorsFor([["src/services/launch.ts", "const snippet = `python3 -I script.py`;"]]),
-    ["python-runtime-dependency: src/services/launch.ts:1"],
+    errorsFor([["src/app/services/launch.ts", "const snippet = `python3 -I script.py`;"]]),
+    ["python-runtime-dependency: src/app/services/launch.ts:1"],
   );
 });
 
@@ -359,7 +364,7 @@ it("allows Python in test fixtures and in the checker's own messages", () => {
     [],
   );
   assert.deepEqual(
-    errorsFor([["src/services/messages.ts", 'const message = "python-source-forbidden";']]),
+    errorsFor([["src/app/services/messages.ts", 'const message = "python-source-forbidden";']]),
     [],
   );
 });
@@ -369,8 +374,8 @@ it("rejects stylesheets that import state and accepts config and the styles runt
   assert.equal(
     ruleErrors(
       [
-        ["src/ui/components/x.styles.ts", 'import { s } from "@/stores/s.js";'],
-        ["src/stores/s.ts", "export const s = 1;"],
+        ["src/app/components/x.styles.ts", 'import { s } from "@/app/stores/s.js";'],
+        ["src/app/stores/s.ts", "export const s = 1;"],
       ],
       rule,
     ).length,
@@ -379,11 +384,11 @@ it("rejects stylesheets that import state and accepts config and the styles runt
   assert.deepEqual(
     errorsFor([
       [
-        "src/ui/components/x.styles.ts",
-        'import { defineStyles } from "@/ui/runtime/styles.js";\nimport { X } from "@/config/ui-settings/x.js";',
+        "src/app/components/x.styles.ts",
+        'import { defineStyles } from "@/app/runtime/styles.js";\nimport { X } from "@/settings/ui-settings/x.js";',
       ],
-      ["src/ui/runtime/styles.ts", "export const defineStyles = 1;"],
-      ["src/config/ui-settings/x.ts", "export const X = 1;"],
+      ["src/app/runtime/styles.ts", "export const defineStyles = 1;"],
+      ["src/settings/ui-settings/x.ts", "export const X = 1;"],
     ]),
     [],
   );
@@ -398,16 +403,16 @@ it("rejects a reintroduced src/mods directory", () => {
 
 it("rejects generic architecture directories under src and accepts semantic owners", () => {
   for (const generic of ["shared", "common", "helpers", "utils", "containers", "misc"])
-    assert.deepEqual(errorsFor([[`src/services/${generic}/x.ts`, "export {};"]]), [
-      `generic-architecture-directory: src/services/${generic}/x.ts`,
+    assert.deepEqual(errorsFor([[`src/app/services/${generic}/x.ts`, "export {};"]]), [
+      `generic-architecture-directory: src/app/services/${generic}/x.ts`,
     ]);
-  assert.deepEqual(errorsFor([["src/services/tabs/x.ts", "export {};"]]), []);
+  assert.deepEqual(errorsFor([["src/app/services/tabs/x.ts", "export {};"]]), []);
 });
 
 it("fails closed on source that cannot be parsed", () => {
-  const errors = errorsFor([["src/services/broken.ts", "export const = ;"]]);
+  const errors = errorsFor([["src/app/services/broken.ts", "export const = ;"]]);
   assert.equal(errors.length, 1);
-  assert.ok(errors[0].startsWith("unparseable: src/services/broken.ts:"));
+  assert.ok(errors[0].startsWith("unparseable: src/app/services/broken.ts:"));
   const testErrors = errorsFor([["src/test/broken.test.ts", "export const = ;"]]);
   assert.equal(testErrors.length, 1);
   assert.ok(testErrors[0].startsWith("unparseable: src/test/broken.test.ts:"));
@@ -415,13 +420,15 @@ it("fails closed on source that cannot be parsed", () => {
 
 it("rejects a relative import in src that resolves to no file and accepts one that resolves", () => {
   assert.deepEqual(
-    errorsFor([["src/services/a.ts", 'import { x } from "./missing.js";\nexport const a = x;']]),
-    ["unresolved-import: src/services/a.ts: ./missing.js"],
+    errorsFor([
+      ["src/app/services/a.ts", 'import { x } from "./missing.js";\nexport const a = x;'],
+    ]),
+    ["unresolved-import: src/app/services/a.ts: ./missing.js"],
   );
   assert.deepEqual(
     errorsFor([
-      ["src/services/a.ts", 'import { x } from "./b.js";\nexport const a = x;'],
-      ["src/services/b.ts", "export const x = 1;"],
+      ["src/app/services/a.ts", 'import { x } from "./b.js";\nexport const a = x;'],
+      ["src/app/services/b.ts", "export const x = 1;"],
     ]),
     [],
   );
@@ -432,9 +439,9 @@ it("resolves internal JSON modules through the src alias", () => {
     errorsFor([
       [
         "src/vite-plus/runtime.ts",
-        'import methods from "@/vite-plus/compiler/native-jsx/methods.json";',
+        'import methods from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json";',
       ],
-      ["src/vite-plus/compiler/native-jsx/methods.json", "{}"],
+      ["src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json", "{}"],
     ]),
     [],
   );
@@ -445,18 +452,18 @@ it("rejects stores that reach UI through a multi-hop chain and accepts type-only
   assert.ok(
     ruleErrors(
       [
-        ["src/stores/x/c.ts", 'import { a } from "../../services/a.js";'],
-        ["src/services/a.ts", 'export { b } from "./b.js";'],
-        ["src/services/b.ts", 'export * from "../ui/components/w/w.js";'],
-        ["src/ui/components/w/w.ts", "export const b = 1;"],
+        ["src/app/stores/x/c.ts", 'import { a } from "../../services/a.js";'],
+        ["src/app/services/a.ts", 'export { b } from "./b.js";'],
+        ["src/app/services/b.ts", 'export * from "@/app/components/w/w.js";'],
+        ["src/app/components/w/w.ts", "export const b = 1;"],
       ],
       rule,
-    ).some((error) => error.startsWith(`${rule}: src/stores/x/c.ts: indirectly imports`)),
+    ).some((error) => error.startsWith(`${rule}: src/app/stores/x/c.ts: indirectly imports`)),
   );
   assert.deepEqual(
     errorsFor([
-      ["src/stores/x/c.ts", 'export type * from "../../ui/components/w/w.js";'],
-      ["src/ui/components/w/w.ts", "export type B = 1;"],
+      ["src/app/stores/x/c.ts", 'export type * from "@/app/components/w/w.js";'],
+      ["src/app/components/w/w.ts", "export type B = 1;"],
     ]),
     [],
   );
@@ -466,8 +473,11 @@ it("rejects a dynamic import that reaches a UI library through another module", 
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s.ts", 'export const load = () => import("../ui/primitives/p.js");'],
-        ["src/ui/primitives/p.ts", 'export { div } from "gpui-kit";'],
+        [
+          "src/app/services/s.ts",
+          'export const load = () => import("@/app/components/button.tsx");',
+        ],
+        ["src/app/components/button.tsx", 'export { div } from "gpui-kit";'],
       ],
       "non-ui-layer-renders",
     ).length,
@@ -476,8 +486,8 @@ it("rejects a dynamic import that reaches a UI library through another module", 
 });
 
 it("rejects generic directories at any depth and the src/mods directory itself", () => {
-  assert.deepEqual(errorsFor([["src/ui/panel/utils/x.ts", "export {};"]]), [
-    "generic-architecture-directory: src/ui/panel/utils/x.ts",
+  assert.deepEqual(errorsFor([["src/app/components/panel/utils/x.ts", "export {};"]]), [
+    "generic-architecture-directory: src/app/components/panel/utils/x.ts",
   ]);
   assert.deepEqual(errorsFor([["src/shared/x.ts", "export {};"]]), [
     "generic-architecture-directory: src/shared/x.ts",
@@ -485,17 +495,109 @@ it("rejects generic directories at any depth and the src/mods directory itself",
   assert.deepEqual(errorsFor([["src/mods", "export {};"]]), [
     "mods-directory-reintroduced: src/mods",
   ]);
-  assert.deepEqual(errorsFor([["src/ui/utilsx/x.ts", "export {};"]]), []);
+  assert.deepEqual(errorsFor([["src/app/components/utilsx/x.ts", "export {};"]]), []);
 });
 
 it("keeps product state in stores and UI code in the UI tree", () => {
-  assert.deepEqual(errorsFor([["src/stores/agent/state.ts", "export {}; "]]), []);
-  assert.deepEqual(errorsFor([["src/ui/pages/welcome/page.ts", "export {}; "]]), []);
+  assert.deepEqual(errorsFor([["src/app/stores/agent/state.ts", "export {}; "]]), []);
+  assert.deepEqual(errorsFor([["src/app/pages/welcome/page.ts", "export {}; "]]), []);
   assert.deepEqual(
     errorsFor([
-      ["src/models/agent.ts", 'import { view } from "../ui/pages/welcome/page.js";'],
-      ["src/ui/pages/welcome/page.ts", "export const view = 1;"],
+      ["src/app/models/agent.ts", 'import { view } from "@/app/pages/welcome/page.js";'],
+      ["src/app/pages/welcome/page.ts", "export const view = 1;"],
     ]).filter((error) => error.startsWith("models-import-implementation:")).length,
     1,
   );
+});
+
+const rulesOf = (entries: [string, string][]): string[] =>
+  [...new Set(errorsFor(entries).map((error) => error.split(":")[0]!))].sort();
+
+it.each([
+  {
+    name: "ui may read stores",
+    files: [
+      ["src/app/components/footer/a.ts", 'import { s } from "@/app/stores/s";'] as [string, string],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: [] as string[],
+  },
+  {
+    name: "stores may not import ui",
+    files: [
+      ["src/app/stores/s.ts", 'import { a } from "@/app/components/footer/a";'] as [string, string],
+      ["src/app/components/footer/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["stores-import-ui"],
+  },
+  {
+    name: "apis may not import stores",
+    files: [
+      ["src/app/apis/native/herdr/async-state.ts", 'import { s } from "@/app/stores/s";'] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["apis-import-application"],
+  },
+  {
+    name: "layout may not import ui",
+    files: [
+      ["src/app/layouts/x.ts", 'import { a } from "@/app/components/footer/a";'] as [
+        string,
+        string,
+      ],
+      ["src/app/components/footer/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["app-imports-native-ui"],
+  },
+  {
+    name: "settings may not import runtime",
+    files: [
+      ["src/settings/keys.ts", 'import { s } from "@/app/stores/s";'] as [string, string],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["config-imports-runtime"],
+  },
+  {
+    name: "old paths unchanged",
+    files: [
+      ["src/app/stores/s.ts", 'import { a } from "@/app/components/a";'] as [string, string],
+      ["src/app/components/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["stores-import-ui"],
+  },
+])("reads src/app layers: $name", ({ files, rules }) => {
+  assert.deepEqual(rulesOf(files), rules);
+});
+
+const herdr = (script: string, template = "<div />"): string =>
+  `<script setup lang="ts">${script}</script>\n<template>${template}</template>`;
+
+it.each([
+  {
+    name: "layout herdr script may not import stores",
+    files: [
+      ["src/app/layouts/main.herdr", herdr('import { s } from "@/app/stores/s";')] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["app-imports-runtime-state"],
+  },
+  {
+    name: "component herdr script may read stores",
+    files: [
+      ["src/app/components/footer/A.herdr", herdr('import { s } from "@/app/stores/s";')] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: [] as string[],
+  },
+])("checks herdr script imports: $name", ({ files, rules }) => {
+  assert.deepEqual(rulesOf(files), rules);
 });

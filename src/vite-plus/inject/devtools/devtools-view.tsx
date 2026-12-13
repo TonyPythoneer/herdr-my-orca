@@ -1,7 +1,7 @@
 import { Button, h_flex, TextView, v_flex } from "gpui-base";
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
 
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import {
   DEVTOOLS__BUILDERS_TAB_BUTTON_ID,
   DEVTOOLS__CLOSE_BUTTON_ID,
@@ -21,7 +21,7 @@ import {
   DEVTOOLS__TREE_NEXT_ID,
   DEVTOOLS__TREE_PAGE_ID_PREFIX,
   DEVTOOLS__TREE_PREVIOUS_ID,
-} from "@/config/definitions/ui-ids/devtools-ids";
+} from "@/settings/definitions/ui-ids/devtools-ids";
 import { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
 
 export type DevtoolsMode = "components" | "builders" | "events" | "console" | "state" | "registry";

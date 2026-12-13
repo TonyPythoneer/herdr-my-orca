@@ -598,7 +598,7 @@ function sourceLocation(file: string, root: string): SourceLocation | undefined 
 }
 
 function codeSourceLocation(symbolId: string, root: string): SourceLocation | undefined {
-  const match = /^(src\/.+\.tsx?)#L(\d+):C(\d+)$/.exec(symbolId);
+  const match = /^(src\/.+\.(?:tsx?|herdr))#L(\d+):C(\d+)$/.exec(symbolId);
   if (!match) return moduleSourceLocation(symbolId, root);
   const source = sourceLocation(match[1], root);
   if (!source) return;
@@ -606,12 +606,12 @@ function codeSourceLocation(symbolId: string, root: string): SourceLocation | un
 }
 
 function moduleSourceLocation(sourceId: string, root: string): SourceLocation | undefined {
-  const match = /^(src\/.+\.tsx?)#herdr\.(?:exec|run)$/.exec(sourceId);
+  const match = /^(src\/.+\.(?:tsx?|herdr))#herdr\.(?:exec|run)$/.exec(sourceId);
   return match ? sourceLocation(match[1], root) : undefined;
 }
 
 function actionSourceLocation(actionId: string, root: string): SourceLocation | undefined {
-  const match = /^(src\/.+\.tsx?)#([A-Za-z_$][\w$]*)$/.exec(actionId);
+  const match = /^(src\/.+\.(?:tsx?|herdr))#([A-Za-z_$][\w$]*)$/.exec(actionId);
   if (!match) return;
   return sourceLocation(match[1], root);
 }

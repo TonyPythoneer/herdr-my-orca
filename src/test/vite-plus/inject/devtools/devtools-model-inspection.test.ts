@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type {
   ComponentTreeJsxCallsite,
   ComponentTreeSnapshot,
@@ -11,7 +11,7 @@ import { createDevtoolsModel } from "@/vite-plus/inject/devtools/devtools-model"
 
 const inspection: ComponentInspection = {
   name: "OButton",
-  sourceId: "src/ui/x.tsx#L1:C9",
+  sourceId: "src/app/x.tsx#L1:C9",
   props: { id: '"a"', size: '"sm"' },
   provenance: { id: "passed", size: "passed", variant: "default" },
   styles: {
@@ -36,7 +36,7 @@ const site = (overrides: Partial<ComponentTreeJsxCallsite> = {}): ComponentTreeJ
     nodeId: 10,
     kind: "component",
     name: "OButton",
-    sourceId: "src/ui/x.tsx#L1:C9",
+    sourceId: "src/app/x.tsx#L1:C9",
     inspection,
     ...overrides,
   }) as ComponentTreeJsxCallsite;
@@ -51,7 +51,7 @@ const treeView = (sites: ComponentTreeJsxCallsite[]): ComponentTreeView =>
       {
         nodeId: 10,
         kind: "div",
-        sourceId: "src/ui/x.tsx#L2:C1",
+        sourceId: "src/app/x.tsx#L2:C1",
         childIds: [],
         coverage: "observed",
       },
@@ -86,7 +86,7 @@ const selection = {
   renderId: 1,
   instanceId: 1,
   nodeId: 10,
-  jsxSourceId: "src/ui/x.tsx#L1:C9",
+  jsxSourceId: "src/app/x.tsx#L1:C9",
 };
 
 describe("selected component details", () => {
@@ -152,19 +152,19 @@ describe("state and registry tabs", () => {
         layout: { id: "root", type: "column" },
         callsites: {},
         components: {
-          OButton: "src/ui/components/button.tsx",
-          OSwitch: "src/ui/components/switch.tsx",
+          OButton: "src/app/components/button.tsx",
+          OSwitch: "src/app/components/switch.tsx",
         },
       } as never,
     });
     expect(model.registry).toEqual([
       {
         name: "OButton",
-        file: "src/ui/components/button.tsx",
+        file: "src/app/components/button.tsx",
         uses: 2,
         variants: "variant: solid | ghost; size: sm | md",
       },
-      { name: "OSwitch", file: "src/ui/components/switch.tsx", uses: 0, variants: "" },
+      { name: "OSwitch", file: "src/app/components/switch.tsx", uses: 0, variants: "" },
     ]);
   });
 });

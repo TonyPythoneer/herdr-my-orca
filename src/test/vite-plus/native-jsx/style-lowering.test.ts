@@ -1,9 +1,12 @@
 import { describe, expect, test } from "vite-plus/test";
 import { parseSync } from "vite-plus";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
-import { lowerStyle, type StyleReader } from "@/vite-plus/compiler/native-jsx/style-lowering";
-import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
-import type { Style } from "@/ui/runtime/style-properties";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import {
+  lowerStyle,
+  type StyleReader,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/style-lowering";
+import { applyStyle, resolveStyles } from "@/app/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
 
 const SETTINGS = `
 export const BUTTON__WIDTH_PX = 99;
@@ -11,8 +14,8 @@ export const BUTTON__HEIGHT_PX = 30;
 `;
 
 const STYLES = `
-import { defineStyles } from "@/ui/runtime/styles";
-import { BUTTON__HEIGHT_PX } from "@/config/ui-settings/button";
+import { defineStyles } from "@/app/runtime/styles";
+import { BUTTON__HEIGHT_PX } from "@/settings/ui-settings/button";
 export const buttonStyles = defineStyles("button", {
   slots: {
     base: {
@@ -40,15 +43,15 @@ export const buttonStyles = defineStyles("button", {
 `;
 
 const FILES: Record<string, string> = {
-  "src/ui/components/button.styles.ts": STYLES,
-  "src/config/ui-settings/button.ts": SETTINGS,
+  "src/app/components/button.styles.ts": STYLES,
+  "src/settings/ui-settings/button.ts": SETTINGS,
 };
 
 const reader: StyleReader = (file) =>
   FILES[file] === undefined ? undefined : { file, code: FILES[file] };
 
 const source = (code: string) => ({
-  file: "src/ui/components/button.tsx",
+  file: "src/app/components/button.tsx",
   code,
   read: reader,
 });
@@ -65,13 +68,13 @@ describe("lowerStyle", () => {
     },
     {
       name: "lowers a literal resolveStyles selection",
-      code: `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" });\nconst el = <div style={s.base} />;`,
+      code: `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" });\nconst el = <div style={s.base} />;`,
       expected:
         ".w_full().h(24).px(8).rounded(4).bg(__theme.accent).hover((el) => el.bg(__theme.surface_hover))",
     },
     {
       name: "resolves a ui-settings constant",
-      code: `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "ghost", size: "md" });\nconst el = <div style={s.base} />;`,
+      code: `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "ghost", size: "md" });\nconst el = <div style={s.base} />;`,
       expected:
         ".w_full().h(30).px(8).rounded(6).bg(__theme.clear).hover((el) => el.bg(__theme.surface_hover))",
     },
@@ -82,7 +85,7 @@ describe("lowerStyle", () => {
   });
 
   test("emits an applicator for a dynamic selection", () => {
-    const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant, size });\nconst el = <div style={s.base} />;`;
+    const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant, size });\nconst el = <div style={s.base} />;`;
     const lowered = lowerStyle(source(code), expressionOf(code));
     expect("applicator" in lowered).toBe(true);
     if (!("applicator" in lowered)) return;
@@ -100,7 +103,7 @@ describe("lowerStyle", () => {
   });
 
   test("emits a guarded runtime application when ui is passed", () => {
-    const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" }, props.ui);\nconst el = <div style={s.base} />;`;
+    const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" }, props.ui);\nconst el = <div style={s.base} />;`;
     const lowered = lowerStyle({ ...source(code), element: "builder" }, expressionOf(code));
     expect("runtime" in lowered).toBe(true);
     if (!("runtime" in lowered)) return;
@@ -118,7 +121,7 @@ describe("lowerStyle", () => {
     },
     {
       name: "reports a non-literal value that is not a ui-settings constant",
-      code: `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: someValue(), size: "sm" });\nconst el = <div style={s.base} />;`,
+      code: `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: someValue(), size: "sm" });\nconst el = <div style={s.base} />;`,
       message: "selection values must be",
     },
     {
@@ -135,12 +138,12 @@ describe("lowerStyle", () => {
   });
 
   test("reports a spread inside a styles file", () => {
-    FILES["src/ui/components/spread.styles.ts"] =
-      'import { defineStyles } from "@/ui/runtime/styles";\nexport const spreadStyles = defineStyles("spread", { slots: { ...base } });\n';
+    FILES["src/app/components/spread.styles.ts"] =
+      'import { defineStyles } from "@/app/runtime/styles";\nexport const spreadStyles = defineStyles("spread", { slots: { ...base } });\n';
     const code =
       'import { spreadStyles } from "./spread.styles";\nconst el = <div style={spreadStyles.slots.base} />;';
     const lowered = lowerStyle(source(code), expressionOf(code));
-    delete FILES["src/ui/components/spread.styles.ts"];
+    delete FILES["src/app/components/spread.styles.ts"];
     expect("diagnostic" in lowered).toBe(true);
     if (!("diagnostic" in lowered)) return;
     expect(lowered.diagnostic).toContain("spreads are not supported");
@@ -148,7 +151,7 @@ describe("lowerStyle", () => {
 });
 
 function expressionOf(code: string): unknown {
-  const parsed = parseSync("src/ui/components/button.tsx", code, {
+  const parsed = parseSync("src/app/components/button.tsx", code, {
     lang: "tsx",
     sourceType: "module",
   });
@@ -172,7 +175,7 @@ function expressionOf(code: string): unknown {
 
 describe("compileNativeJsx style prop", () => {
   const compile = (code: string) =>
-    compileNativeJsx(code, "src/ui/components/button.tsx", {
+    compileNativeJsx(code, "src/app/components/button.tsx", {
       profile: "production",
       layout: false,
       arity: new Map(),
@@ -205,14 +208,14 @@ describe("compileNativeJsx style prop", () => {
   });
 
   test("lowers a literal resolveStyles selection without runtime helpers", () => {
-    const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" });\nconst view = () => <div style={s.base} />;`;
+    const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" });\nconst view = () => <div style={s.base} />;`;
     const result = compile(code);
     expect(result.code).toContain(".w_full().h(24).px(8).rounded(4)");
     expect(result.code).not.toContain("applyStyle(");
   });
 
   test("emits an applicator for a dynamic selection", () => {
-    const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst view = ({ variant, size }) => {\n  const s = resolveStyles(buttonStyles, { variant, size });\n  return <div style={s.base} />;\n};`;
+    const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst view = ({ variant, size }) => {\n  const s = resolveStyles(buttonStyles, { variant, size });\n  return <div style={s.base} />;\n};`;
     const result = compile(code);
     expect(result.code).toContain("function __style_base_");
     expect(result.code).toContain('if (variant === "solid")');
@@ -259,7 +262,7 @@ describe("lowered chain equals applyStyle", () => {
       const resolved = resolveStyles(styles, { variant, size });
       for (const [slot, style] of Object.entries(resolved)) {
         test(`matches ${slot} for ${variant}/${size}`, () => {
-          const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "${variant}", size: "${size}" });\nconst el = <div style={s.${slot}} />;`;
+          const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "${variant}", size: "${size}" });\nconst el = <div style={s.${slot}} />;`;
           const lowered = lowerStyle(source(code), expressionOf(code));
           expect("chain" in lowered).toBe(true);
           if (!("chain" in lowered)) return;
@@ -281,7 +284,7 @@ describe("lowered chain equals applyStyle", () => {
       ui: { base: { radius: 2, hover: { background: "muted" } } },
     },
   ])("matches a ui override that $name", ({ ui }) => {
-    const code = `${PRELUDE}import { resolveStyles } from "@/ui/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" }, ui);\nconst el = <div style={s.base} />;`;
+    const code = `${PRELUDE}import { resolveStyles } from "@/app/runtime/styles";\nconst s = resolveStyles(buttonStyles, { variant: "solid", size: "sm" }, ui);\nconst el = <div style={s.base} />;`;
     const expected = resolveStyles(styles, { variant: "solid", size: "sm" }, ui as never).base;
     const appliedLog: Log = [];
     applyStyle(recorder(appliedLog) as never, expected as Style, themeValues);

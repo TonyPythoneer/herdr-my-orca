@@ -12,20 +12,26 @@ const [
   buildManifestsModule,
   nativeJsxModule,
   aotTreeModule,
+  herdrCompilerModule,
+  herdrComponentsModule,
 ] = (await Promise.all([
   loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
   loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
-  loadSourceModule("src/vite-plus/compiler/native-jsx/plugin.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin.ts"),
   loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/index.ts"),
+  loadSourceModule("src/vite-plus/plugins/unplugin-herdr-components/index.ts"),
 ])) as [
   typeof import("./src/vite-plus/config/build-id"),
   typeof import("./src/vite-plus/config/build-profile"),
   typeof import("./src/vite-plus/config/instrumentation"),
   typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
-  typeof import("./src/vite-plus/compiler/native-jsx/plugin"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin"),
   typeof import("./src/vite-plus/config/aot-tree-plugin"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/index"),
+  typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
 ];
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
@@ -33,12 +39,14 @@ const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instr
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const nativeJsxPlugin = nativeJsxModule.default;
 const { aotTreePlugin } = aotTreeModule;
+const herdrAppFrameworkCompiler = herdrCompilerModule.default;
+const herdrComponents = herdrComponentsModule.default;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
 const buildId = createBuildId(root, buildProfile);
 const nativeOrcaEntries = {
-  production: "src/ui/runtime/native-orca.ts",
+  production: "src/app/runtime/native-orca.ts",
   profiling: "src/vite-plus/inject/entries/observed.ts",
   debug: "src/vite-plus/inject/entries/debug.ts",
 };
@@ -55,8 +63,12 @@ const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
 const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
+const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
+const herdrAutoImport = herdrComponents.vite({ root });
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 const buildPlugins = [
+  herdrAutoImport,
+  herdrCompiler,
   nativeJsx,
   ...instrumentationPlugins,
   ...(buildProfile === "debug"
@@ -65,7 +77,7 @@ const buildPlugins = [
 ];
 
 export default defineConfig({
-  plugins: [nativeJsx],
+  plugins: [herdrAutoImport, herdrCompiler, nativeJsx],
   resolve: {
     alias: { "@": `${root}/src` },
   },

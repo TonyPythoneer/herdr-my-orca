@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { keys, props as hostProps } from "herdr";
+import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/settings/definitions/layout-ids";
+import { MOD__FLOATING_WORKSPACE_ID } from "@/settings/definitions/mod-ids";
+import { find, layoutTree } from "@/app/components/header/header-layout";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import {
+  floatingWorkspaceAttentionState,
+  floatingWorkspaceHiddenState,
+  floatingWorkspaceOpenState,
+} from "@/app/stores/workspace/floating-workspace-state";
+import { floatingWorkspaceToggle } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
+import { openFloatingWorkspaceMenu } from "@/app/components/footer/floating-workspace/floating-workspace-menu";
+import FloatingMenu from "@/app/components/footer/floating-workspace/FloatingMenu.herdr";
+import { FLOATING_WORKSPACE_MENU_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
+
+export { FLOATING_WORKSPACE_MENU_COPY };
+
+let menuOverlay: string | undefined;
+let tooltipArrow = new HoverTooltipArrow();
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
+
+function inputOverlay(input: unknown): string | undefined {
+  if (
+    !!input &&
+    typeof input === "object" &&
+    "route" in input &&
+    input.route === "floating-workspace-menu" &&
+    "overlay" in input &&
+    typeof input.overlay === "string"
+  ) {
+    return input.overlay;
+  }
+  return undefined;
+}
+
+let body: () => NativeElement = () => {
+  const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
+  if (slot?.hidden) return fit.render(null);
+  if (floatingWorkspaceHiddenState.get() === true) return fit.render(null);
+  const labelOpen = floatingWorkspaceOpenState.get() === true;
+  const attention = !labelOpen && floatingWorkspaceAttentionState.get() === true;
+  const chord =
+    (keys() ?? []).find((key) =>
+      shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
+    )?.keys ?? "";
+  return fit.render(
+    floatingWorkspaceToggle(labelOpen, attention, chord, {
+      onClick: () => {
+        floatingWorkspaceHiddenState.set(false);
+        run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+      },
+      onContextMenu: openFloatingWorkspaceMenu,
+      arrow: tooltipArrow,
+    }),
+  );
+};
+
+const input: unknown = hostProps();
+const detected = inputOverlay(input);
+if (detected) {
+  this.menuOverlay = detected;
+}
+</script>
+<template>
+<FloatingMenu h-if="this.menuOverlay" :overlay="this.menuOverlay" />
+<div h-else>{{ this.body() }}</div>
+</template>

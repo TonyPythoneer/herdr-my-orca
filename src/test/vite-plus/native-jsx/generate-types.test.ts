@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   generateNativeJsxTypes,
   methodArity,
-} from "@/vite-plus/compiler/native-jsx/generate-types";
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 
 const TAGS = {
   div: { factory: "div", from: "gpui-kit", args: [] },
@@ -150,7 +150,7 @@ describe("generateNativeJsxTypes tags", () => {
     },
     {
       name: "the style type is imported",
-      line: 'import type { Style } from "@/ui/runtime/style-properties";',
+      line: 'import type { Style } from "@/app/runtime/style-properties";',
     },
   ])("$name", ({ line }) => {
     expect(output.split("\n")).toContain(line);

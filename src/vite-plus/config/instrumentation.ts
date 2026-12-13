@@ -692,7 +692,7 @@ export function createDevtoolsInstrumentationPlugin(
   return {
     name: "orca:devtools-instrumentation",
     transform: {
-      filter: { id: /\.[cm]?[jt]sx?(?:[?#].*)?$/, moduleType: ["ts", "tsx"] },
+      filter: { id: /\.(?:[cm]?[jt]s|[tj]sx|herdr)(?:[?#].*)?$/, moduleType: ["ts", "tsx", "js"] },
       handler(this: TransformContext, code: string, id: string, meta: TransformMeta) {
         const path = relativeSourcePath(root, id);
         if (!path) return null;
@@ -747,8 +747,8 @@ type LogpointSite = Readonly<{ offset: number; id: string; expression: string }>
 type DebugUiOptions = Readonly<{ logpoints: readonly Logpoint[]; components: boolean }>;
 type ComponentSite = Readonly<{ start: number; end: number; name: string; sourceId: string }>;
 
-export const COMPONENT_MARKED_PREFIXES = ["src/ui/", "src/vite-plus/inject/devtools/"];
-export const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/"];
+export const COMPONENT_MARKED_PREFIXES = ["src/app/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_EXCLUDED_PREFIXES = ["src/app/runtime/"];
 const NESTED_FUNCTIONS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -1312,14 +1312,14 @@ export function componentTreeBuildOptions(root: string): {
   staticIds: string[];
   idPrefixes: string[];
 } {
-  const sourceFiles = ["src/ui", "src/vite-plus/inject/devtools"]
+  const sourceFiles = ["src/app", "src/vite-plus/inject/devtools"]
     .flatMap((directory) =>
       readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && /\.[cm]?tsx?$/.test(entry.name))
         .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/")),
     )
     .sort();
-  const directory = join(root, "src/config/definitions/ui-ids");
+  const directory = join(root, "src/settings/definitions/ui-ids");
   const ids = readdirSync(directory)
     .filter((name) => name.endsWith(".ts"))
     .sort()

@@ -1,5 +1,5 @@
 import { runPiProviderContract } from "@/test/support/pi-provider-contract";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

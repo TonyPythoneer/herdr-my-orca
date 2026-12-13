@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vite-plus/test";
 import { type DevtoolsViewModel, escapeHtml } from "@/vite-plus/inject/devtools/devtools-view";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";
 import { aotFixture } from "@/test/support/aot-tree-fixture";
@@ -10,7 +10,7 @@ import NativeDevtools, {
   type DevtoolsActions,
 } from "@/vite-plus/inject/devtools/native-devtools";
 
-const sourceId = "src/ui/Component.tsx#L1:C1";
+const sourceId = "src/app/Component.tsx#L1:C1";
 
 test.for([
   ["a number", "p=24", { key: "p", value: 24 }],
@@ -24,7 +24,7 @@ test.for([
 });
 
 function capturedCollector() {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 21 };
   const root = {
     child() {
@@ -120,7 +120,7 @@ test("applying an edit sends the override for the selected item and clears the f
 });
 
 test("the Components tab nests named components by builder containment", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 22 };
   const make = () => ({
     child() {
@@ -357,7 +357,7 @@ test("opening DevTools during the app's warm-up waits before recording", () => {
 });
 
 test("reopening DevTools shows the last captured tree at once while it refreshes", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 31 }, () => {
     const root = { child: () => root };
     collector.markBuilder(root, { kind: "div", sourceId });

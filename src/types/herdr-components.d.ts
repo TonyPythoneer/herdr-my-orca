@@ -1,0 +1,35 @@
+declare const herdrComponents: {
+  AgentLaunchOptions: (typeof import("@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr"))["default"];
+  AgentsAndUpdatesButton: (typeof import("@/app/components/footer/attention/AgentsAndUpdatesButton.herdr"))["default"];
+  AgentSettings: (typeof import("@/app/pages/agent-settings/AgentSettings.herdr"))["default"];
+  Changes: (typeof import("@/app/components/right-sidebar/Changes.herdr"))["default"];
+  Confirm: (typeof import("@/app/overlays/dialogs/Confirm.herdr"))["default"];
+  Diff: (typeof import("@/app/components/terminal-panel/Diff.herdr"))["default"];
+  Files: (typeof import("@/app/components/right-sidebar/file-explorer/Files.herdr"))["default"];
+  FloatingMenu: (typeof import("@/app/components/footer/floating-workspace/FloatingMenu.herdr"))["default"];
+  FloatingWorkspace: (typeof import("@/app/components/floating/FloatingWorkspace.herdr"))["default"];
+  FloatingWorkspaceButton: (typeof import("@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr"))["default"];
+  HandoffDialog: (typeof import("@/app/overlays/agent-handoff/HandoffDialog.herdr"))["default"];
+  KeepAwake: (typeof import("@/app/components/footer/keep-awake/KeepAwake.herdr"))["default"];
+  KeepAwakeMenu: (typeof import("@/app/components/footer/keep-awake/KeepAwakeMenu.herdr"))["default"];
+  Menu: (typeof import("@/app/overlays/context-menu/Menu.herdr"))["default"];
+  Navigation: (typeof import("@/app/components/footer/navigation/Navigation.herdr"))["default"];
+  NewTabMenu: (typeof import("@/app/overlays/new-tab-menu/NewTabMenu.herdr"))["default"];
+  PaneHeader: (typeof import("@/app/components/terminal-panel/PaneHeader.herdr"))["default"];
+  PortsButton: (typeof import("@/app/components/footer/ports/PortsButton.herdr"))["default"];
+  ResourceManagerButton: (typeof import("@/app/components/footer/resource-manager/ResourceManagerButton.herdr"))["default"];
+  RightSidebarAgents: (typeof import("@/app/components/right-sidebar/RightSidebarAgents.herdr"))["default"];
+  RightSidebarHeader: (typeof import("@/app/components/right-sidebar/RightSidebarHeader.herdr"))["default"];
+  RightSidebarPlaceholders: (typeof import("@/app/components/right-sidebar/RightSidebarPlaceholders.herdr"))["default"];
+  SidebarProjects: (typeof import("@/app/components/left-sidebar/SidebarProjects.herdr"))["default"];
+  SplitMenu: (typeof import("@/app/overlays/split-menu/SplitMenu.herdr"))["default"];
+  StatusBarButton: (typeof import("@/app/components/footer/status-bar/StatusBarButton.herdr"))["default"];
+  Tabs: (typeof import("@/app/components/header/Tabs.herdr"))["default"];
+  Tasks: (typeof import("@/app/pages/tasks/Tasks.herdr"))["default"];
+  WelcomePage: (typeof import("@/app/pages/welcome/WelcomePage.herdr"))["default"];
+  WorkspaceCleanupButton: (typeof import("@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr"))["default"];
+  WorkspaceSettings: (typeof import("@/app/components/left-sidebar/WorkspaceSettings.herdr"))["default"];
+  Worktree: (typeof import("@/app/overlays/worktree-dialog/Worktree.herdr"))["default"];
+};
+
+export default herdrComponents;

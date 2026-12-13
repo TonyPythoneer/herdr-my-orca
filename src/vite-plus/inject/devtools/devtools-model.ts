@@ -8,11 +8,11 @@ import type {
   ComponentTreeView,
 } from "@/vite-plus/inject/observability/component-tree";
 import type { ObservationRecordingSnapshot } from "@/vite-plus/inject/observability/recorder";
-import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
+import { MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";
 import {
   DEVTOOLS__BUILDER_ROW_ID_PREFIX,
   DEVTOOLS__COMPONENT_ROW_ID_PREFIX,
-} from "@/config/definitions/ui-ids/devtools-ids";
+} from "@/settings/definitions/ui-ids/devtools-ids";
 import { type AotTree, bundledAotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import {
   aotLayoutTree,

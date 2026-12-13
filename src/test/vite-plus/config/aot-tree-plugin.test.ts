@@ -25,29 +25,29 @@ function renderChunkOf(plugin: Plugin): RenderChunk {
 test.for([
   [
     "observeNativeBuilder",
-    'observeNativeBuilder(x, "div", "src/ui/a.tsx#L1:C2", "")',
-    { "src/ui/a.tsx#L1:C2": "div" },
+    'observeNativeBuilder(x, "div", "src/app/a.tsx#L1:C2", "")',
+    { "src/app/a.tsx#L1:C2": "div" },
   ],
   [
     "observeComponent",
-    'observeComponent("IconButton", "src/ui/b.tsx#L3:C4", IconButton)',
-    { "src/ui/b.tsx#L3:C4": "IconButton" },
+    'observeComponent("IconButton", "src/app/b.tsx#L3:C4", IconButton)',
+    { "src/app/b.tsx#L3:C4": "IconButton" },
   ],
   [
     "builder marker",
-    '__orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/c.tsx#L5:C6", ".gap(2)")',
-    { "src/ui/c.tsx#L5:C6": "h_flex" },
+    '__orcaObserveNativeBuilder(h_flex(), "h_flex", "src/app/c.tsx#L5:C6", ".gap(2)")',
+    { "src/app/c.tsx#L5:C6": "h_flex" },
   ],
   [
     "component marker",
-    '__orcaObserveNativeBuilderComponent("navButton", "src/ui/d.tsx#L7:C1", v)',
-    { "src/ui/d.tsx#L7:C1": "navButton" },
+    '__orcaObserveNativeBuilderComponent("navButton", "src/app/d.tsx#L7:C1", v)',
+    { "src/app/d.tsx#L7:C1": "navButton" },
   ],
   ["not a sourceId", 'f("a", "b")', {}],
   [
     "first name wins",
-    'g("one", "src/ui/e.tsx#L1:C1"); g("two", "src/ui/e.tsx#L1:C1")',
-    { "src/ui/e.tsx#L1:C1": "one" },
+    'g("one", "src/app/e.tsx#L1:C1"); g("two", "src/app/e.tsx#L1:C1")',
+    { "src/app/e.tsx#L1:C1": "one" },
   ],
 ] as const)("collectAotCallsites reads %s", ([, code, expected]) => {
   expect(collectAotCallsites(code)).toEqual(expected);
@@ -86,13 +86,13 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
   const dir = await mkdtemp(join(tmpdir(), "aot-"));
   const layoutFile = join(dir, "layout.json");
   await writeFile(layoutFile, '{"id":"root","type":"column"}');
-  await mkdir(join(dir, "src/ui/components"), { recursive: true });
+  await mkdir(join(dir, "src/app/components"), { recursive: true });
   await writeFile(
-    join(dir, "src/ui/components/button.tsx"),
+    join(dir, "src/app/components/button.tsx"),
     "export function OButton() {}\nexport const OSwitch = 1;\nexport function helper() {}\n",
   );
   try {
-    const code = `c("div", "src/ui/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
+    const code = `c("div", "src/app/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
     const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9", root: dir }))(code) as {
       code: string;
     };
@@ -102,10 +102,10 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
     expect(embedded).toEqual({
       buildId: "b9",
       layout: { id: "root", type: "column" },
-      callsites: { "src/ui/a.tsx#L1:C1": "div" },
+      callsites: { "src/app/a.tsx#L1:C1": "div" },
       components: {
-        OButton: "src/ui/components/button.tsx",
-        OSwitch: "src/ui/components/button.tsx",
+        OButton: "src/app/components/button.tsx",
+        OSwitch: "src/app/components/button.tsx",
       },
     });
   } finally {

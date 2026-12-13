@@ -1,4 +1,4 @@
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 
 export function modManifestFiles(profile: BuildProfile = "production"): Map<string, Buffer> {

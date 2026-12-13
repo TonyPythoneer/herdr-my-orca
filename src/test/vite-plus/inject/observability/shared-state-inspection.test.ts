@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { defineState } from "@/stores/shared-state";
+import { defineState } from "@/app/stores/shared-state";
 import {
   inspectSharedStates,
   setSharedStateFromJson,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import * as productAssets from "@/config/definitions/product-assets";
+import * as productAssets from "@/settings/definitions/product-assets";
 
 const LIBRARY_ICON_STROKE_WIDTHS = new Map<string, string>([
   [productAssets.PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG, "1.5"],
@@ -33,7 +33,7 @@ const LIBRARY_ICON_STROKE_WIDTHS = new Map<string, string>([
 
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
-export const VISUAL_SOURCE_DIR = "src/ui/icons";
+export const VISUAL_SOURCE_DIR = "src/app/assets";
 export const TABLER_ICON_DIRECTORY = "node_modules/@tabler/icons/icons/outline";
 
 export const TABLER_ICON_NAMES: Record<string, string> = {

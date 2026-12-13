@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+let viewReady = (() => {
+  const Core = createAgentConfigClass();
+  const descriptors = Object.getOwnPropertyDescriptors(Core.prototype);
+  Reflect.deleteProperty(descriptors, "constructor");
+  Object.defineProperties(this, descriptors);
+  return true;
+})();
+let body = () => this.renderSelf();
+
+function renderSelf(): NativeElement {
+  return <div />;
+}
+</script>
+<template>
+{{ this.body() }}
+</template>

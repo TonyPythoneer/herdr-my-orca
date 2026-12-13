@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { it, vi } from "vite-plus/test";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { callsOf as kitCalls } from "@/test/stubs/gpui-kit";
 import { callsOf as baseCalls } from "@/test/stubs/gpui-base";
 import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";

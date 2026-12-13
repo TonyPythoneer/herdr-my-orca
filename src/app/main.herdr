@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import FloatingWorkspaceButton from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
+import * as MOD_IDS from "@/settings/definitions/mod-ids";
+import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
+import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
+import Confirm from "@/app/overlays/dialogs/Confirm.herdr";
+import Menu from "@/app/overlays/context-menu/Menu.herdr";
+import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
+import SplitMenu from "@/app/overlays/split-menu/SplitMenu.herdr";
+import Worktree from "@/app/overlays/worktree-dialog/Worktree.herdr";
+import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
+import Diff from "@/app/components/terminal-panel/Diff.herdr";
+import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
+import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
+import WorkspaceCleanupButton from "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr";
+import StatusBarButton from "@/app/components/footer/status-bar/StatusBarButton.herdr";
+import PortsButton from "@/app/components/footer/ports/PortsButton.herdr";
+import Tabs from "@/app/components/header/Tabs.herdr";
+import FloatingWorkspace from "@/app/components/floating/FloatingWorkspace.herdr";
+import WorkspaceSettings from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
+import SidebarProjects from "@/app/components/left-sidebar/SidebarProjects.herdr";
+import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
+import WelcomePage from "@/app/pages/welcome/WelcomePage.herdr";
+import AgentSettings from "@/app/pages/agent-settings/AgentSettings.herdr";
+import Tasks from "@/app/pages/tasks/Tasks.herdr";
+import RightSidebarHeader from "@/app/components/right-sidebar/RightSidebarHeader.herdr";
+import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
+import RightSidebarAgents from "@/app/components/right-sidebar/RightSidebarAgents.herdr";
+import RightSidebarPlaceholders from "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr";
+import Changes from "@/app/components/right-sidebar/Changes.herdr";
+</script>
+<template>
+<app layout="main">
+  <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" />
+  <Confirm :role="MOD_IDS.MOD__CONFIRM_ID" />
+  <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" />
+  <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" />
+  <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" />
+  <Worktree :role="MOD_IDS.MOD__WORKTREE_ID" />
+  <HandoffDialog :role="MOD_IDS.MOD__HANDOFF_ID" />
+  <Diff :role="MOD_IDS.MOD__DIFF_ID" />
+  <Navigation :role="MOD_IDS.MOD__BOTTOM_NAVIGATION_ID" />
+  <AgentsAndUpdatesButton :role="MOD_IDS.MOD__BOTTOM_ATTENTION_ID" />
+  <KeepAwake :role="MOD_IDS.MOD__BOTTOM_KEEP_AWAKE_ID" />
+  <ResourceManagerButton :role="MOD_IDS.MOD__BOTTOM_RESOURCE_MANAGER_ID" />
+  <FloatingWorkspaceButton :role="MOD_IDS.MOD__BOTTOM_FLOATING_WORKSPACE_ID" />
+  <WorkspaceCleanupButton :role="MOD_IDS.MOD__BOTTOM_WORKSPACE_CLEANUP_ID" />
+  <StatusBarButton :role="MOD_IDS.MOD__BOTTOM_STATUS_BAR_ID" />
+  <PortsButton :role="MOD_IDS.MOD__STATUS_PORTS_ID" />
+  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.tsx" />
+  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-provider.ts" />
+  <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />
+</app>
+</template>

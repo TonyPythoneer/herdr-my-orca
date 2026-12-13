@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
-import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
-import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
-import { appendChild, applyNativeProps, withProp } from "@/vite-plus/compiler/native-jsx/runtime";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import nativeJsxPlugin from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin";
+import {
+  appendChild,
+  applyNativeProps,
+  withProp,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
 import {
   clearDevtoolsOverrides,
   overrideJsxProps,
@@ -13,7 +17,7 @@ import { callsOf, div } from "@/test/stubs/gpui-kit";
 
 const HOST = readFileSync("src/types/herdr/host.d.ts", "utf8");
 const ARITY = methodArity(HOST);
-const ID = "src/ui/example.tsx";
+const ID = "src/app/example.tsx";
 
 type CompileRow = {
   name: string;
@@ -56,21 +60,21 @@ const ROWS: CompileRow[] = [
     name: "evaluates a computed prop once and keeps its precedence",
     source: "const el = <div opacity={a ? undefined : x} />;",
     output:
-      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
+      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
     rules: [],
   },
   {
     name: "evaluates a called prop value once",
     source: "const el = <div px={f()} />;",
     output:
-      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
+      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
     rules: [],
   },
   {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
-      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
+      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
     rules: [],
   },
   {
@@ -180,21 +184,21 @@ const ROWS: CompileRow[] = [
     name: "renders a conditional child through the helper",
     source: "const el = <div>{cond && <div />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
     rules: [],
   },
   {
     name: "leaves a conditional unregistered tag untouched",
     source: "const el = <div>{cond && <a />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
     rules: ["unregistered"],
   },
   {
     name: "renders a ternary child through the helper",
     source: "const el = <div>{cond ? <div /> : <h_flex />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
     rules: [],
   },
   {
@@ -214,14 +218,14 @@ const ROWS: CompileRow[] = [
     name: "renders an unknown child through the helper",
     source: "const el = <div>{x}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
     rules: [],
   },
   {
     name: "nests two unknown children",
     source: "const el = <div>{x}{y}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
     rules: [],
   },
   {
@@ -271,7 +275,7 @@ const ROWS: CompileRow[] = [
     name: "renders a dynamic fragment child through the helper",
     source: "const el = <div><>{x}</></div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
     rules: [],
   },
   {
@@ -329,7 +333,7 @@ const ROWS: CompileRow[] = [
     name: "keeps prop order around dynamic props",
     source: "const el = <div gap={8} px={v} mt={2} />;",
     output:
-      'import { withProp } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
+      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
     rules: [],
   },
   {
@@ -372,7 +376,7 @@ const ROWS: CompileRow[] = [
     name: "appends a spread child",
     source: "const el = <div>{...items}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
     rules: [],
   },
   {
@@ -397,7 +401,7 @@ const ROWS: CompileRow[] = [
     name: "appends a conditional element and an empty fragment child",
     source: "const el = <div>{cond ? <span /> : <></>}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
     rules: ["unregistered"],
   },
   {
@@ -405,7 +409,7 @@ const ROWS: CompileRow[] = [
     source:
       "const { a, b: c = 1, ...rest } = x;\nconst [d, ...tail] = y;\nconst el = <div>{a}{c}{rest}{d}{tail}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
+      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
     rules: [],
   },
 ];
@@ -598,39 +602,39 @@ describe("native-jsx plugin", () => {
 
   test.for([
     [
-      "src/app.tsx",
+      "src/app/runtime/native-orca.tsx",
       'const el = <column gap={4}><block id="a" /></column>;',
       'jsx("column", { type: "column", gap: 4, children: jsx("block", { type: "block", id: "a" }) })',
     ],
     [
-      "src/config/layouts/main.tsx",
+      "src/settings/layouts/main.tsx",
       'const el = <row gap={4} a="b" />;',
       'jsx("row", { type: "row", gap: 4, a: "b" })',
     ],
   ])("routes layout JSX through the layout runtime", ([path, code, expected]) => {
     const result = handler().call(context, code, `${process.cwd()}/${path}`) as { code: string };
     expect(normalize(result.code)).toContain(normalize(expected));
-    expect(result.code).toContain('from "@/config/layouts/jsx-runtime"');
+    expect(result.code).toContain('from "@/settings/layouts/jsx-runtime"');
   });
 
   test("returns null when nothing changed", () => {
     const code = "const value = 1;";
-    expect(handler().call(context, code, `${process.cwd()}/src/ui/plain.tsx`)).toBeNull();
+    expect(handler().call(context, code, `${process.cwd()}/src/app/plain.tsx`)).toBeNull();
   });
 
   test("transforms a native source", () => {
     const code = "const el = <div />;";
-    const result = handler().call(context, code, `${process.cwd()}/src/ui/view.tsx`) as {
+    const result = handler().call(context, code, `${process.cwd()}/src/app/view.tsx`) as {
       code: string;
       map: { sources: string[] };
     };
     expect(normalize(result.code)).toBe('import { div } from "gpui-kit"; const el = div();');
-    expect(result.map.sources).toEqual(["src/ui/view.tsx"]);
+    expect(result.map.sources).toEqual(["src/app/view.tsx"]);
   });
 
   test("fails on spread props", () => {
     const code = "const el = <div {...p} />;";
-    expect(() => handler().call(context, code, `${process.cwd()}/src/ui/view.tsx`)).toThrow(
+    expect(() => handler().call(context, code, `${process.cwd()}/src/app/view.tsx`)).toThrow(
       "spread props are not supported on <div>; pass named props instead",
     );
   });
@@ -709,7 +713,7 @@ describe("native-jsx theme macro", () => {
   });
 
   test("reports $theme in a .ts file", () => {
-    const result = compileNativeJsx("const c = () => $theme.raised;", "src/ui/example.ts", {
+    const result = compileNativeJsx("const c = () => $theme.raised;", "src/app/example.ts", {
       profile: "production",
       layout: false,
       arity: ARITY,
@@ -773,7 +777,7 @@ describe("native-jsx profile instrumentation", () => {
       profile: "debug",
       source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
       statement:
-        'const el = __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C12", ".gap(2)").gap(2);',
+        'const el = __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/app/example.tsx#L2:C12", ".gap(2)").gap(2);',
       observations: 1,
     },
     {
@@ -781,7 +785,7 @@ describe("native-jsx profile instrumentation", () => {
       profile: "debug",
       source: 'import { Button } from "gpui-base";\nconst el = Button.new(id).child(x);',
       statement:
-        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "Button", "src/ui/example.tsx#L2:C12"), "child").child(x);',
+        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "Button", "src/app/example.tsx#L2:C12"), "child").child(x);',
       observations: 1,
     },
     {
@@ -789,7 +793,7 @@ describe("native-jsx profile instrumentation", () => {
       profile: "debug",
       source: 'import { h_flex } from "gpui-base";\nconst el = <h_flex>{h_flex().gap(2)}</h_flex>;',
       statement:
-        'const el = observeComponentRender("src/ui/example.tsx#L2:C12", () => observeAppendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/ui/example.tsx#L2:C12", {})), "h_flex", "src/ui/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C21", ".gap(2)").gap(2)));',
+        'const el = observeComponentRender("src/app/example.tsx#L2:C12", () => observeAppendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/app/example.tsx#L2:C12", {})), "h_flex", "src/app/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/app/example.tsx#L2:C21", ".gap(2)").gap(2)));',
       observations: 2,
     },
     {
@@ -829,7 +833,7 @@ describe("native-jsx profile instrumentation", () => {
       profile: "profiling" as const,
       assertions: (code: string) => {
         expect(code).toContain(
-          'observeComponentRender("src/ui/example.tsx#L1:C12", () => div().px(2))',
+          'observeComponentRender("src/app/example.tsx#L1:C12", () => div().px(2))',
         );
         expect(code).toContain(
           'import { observeComponentRender } from "@/vite-plus/inject/observability/recorder"',
@@ -843,16 +847,16 @@ describe("native-jsx profile instrumentation", () => {
       profile: "debug" as const,
       assertions: (code: string) => {
         expect(code).toContain(
-          'applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 }))',
+          'applyNativeProps(div(), overrideJsxProps("src/app/example.tsx#L1:C12", { px: 2 }))',
         );
         expect(code).toContain(
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2")',
+          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/example.tsx#L1:C12", { px: 2 })), "div", "src/app/example.tsx#L1:C12", "px=2")',
         );
         expect(code).toContain(
           'import { observeNativeBuilder, overrideJsxProps } from "@/vite-plus/inject/entries/debug"',
         );
         expect(code).toContain(
-          'import { applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime"',
+          'import { applyNativeProps } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"',
         );
         expect(code).toContain(
           'import { observeComponentRender } from "@/vite-plus/inject/observability/recorder"',
@@ -875,7 +879,7 @@ describe("native-jsx profile instrumentation", () => {
     { name: "no id", id: "", tail: '""));' },
   ] as const)("debug passes the semantic id of $name to the observer", ({ id, tail }) => {
     const code = compile(`const el = <div ${id} />;`, "debug").code;
-    expect(code.endsWith(`"div", "src/ui/example.tsx#L1:C12", ${tail}`)).toBe(true);
+    expect(code.endsWith(`"div", "src/app/example.tsx#L1:C12", ${tail}`)).toBe(true);
   });
 
   test.for([{ profile: "production" as const }, { profile: "profiling" as const }])(
@@ -891,7 +895,7 @@ describe("native-jsx profile instrumentation", () => {
   test("debug observes function components by name", () => {
     const code = compile("const el = <IconButton id={x} />;", "debug").code;
     expect(code).toContain(
-      '((__p) => observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton, __p)(__p))({ id: x })',
+      '((__p) => observeComponent("IconButton", "src/app/example.tsx#L1:C12", IconButton, __p)(__p))({ id: x })',
     );
   });
 
@@ -913,7 +917,7 @@ describe("native-jsx profile instrumentation", () => {
   });
 
   test("applies a configured JSX override to the compiled builder props", () => {
-    const sourceId = "src/ui/example.tsx#L1:C12";
+    const sourceId = "src/app/example.tsx#L1:C12";
     const calls: unknown[][] = [];
     const builder = {
       px(value: number) {
@@ -968,29 +972,29 @@ describe("native-jsx profile instrumentation", () => {
       name: "an element child",
       source: "const el = <div px={2}><v_flex /></div>;",
       contains:
-        'observeNativeBuilderMethod(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2"), "child").child(observeComponentRender("src/ui/example.tsx#L1:C24", () => observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/ui/example.tsx#L1:C24", {})), "v_flex", "src/ui/example.tsx#L1:C24", "")))',
+        'observeNativeBuilderMethod(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/example.tsx#L1:C12", { px: 2 })), "div", "src/app/example.tsx#L1:C12", "px=2"), "child").child(observeComponentRender("src/app/example.tsx#L1:C24", () => observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/example.tsx#L1:C24", {})), "v_flex", "src/app/example.tsx#L1:C24", "")))',
     },
     {
       name: "an array literal child",
       source: "const el = <div>{[a, b]}</div>;",
-      contains: '"div", "src/ui/example.tsx#L1:C12", ""), "children").children([a, b])',
+      contains: '"div", "src/app/example.tsx#L1:C12", ""), "children").children([a, b])',
     },
     {
       name: "an array producing child",
       source: "const el = <div>{rows.map((row) => row)}</div>;",
       contains:
-        '"div", "src/ui/example.tsx#L1:C12", ""), "children").children(rows.map((row) => row))',
+        '"div", "src/app/example.tsx#L1:C12", ""), "children").children(rows.map((row) => row))',
     },
     {
       name: "a dynamic child",
       source: "const el = <div>{label}</div>;",
       contains:
-        'observeAppendChild(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", {})), "div", "src/ui/example.tsx#L1:C12", ""), label)',
+        'observeAppendChild(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/example.tsx#L1:C12", {})), "div", "src/app/example.tsx#L1:C12", ""), label)',
     },
     {
       name: "a text child stays a direct child",
       source: "const el = <div>Label</div>;",
-      contains: '"div", "src/ui/example.tsx#L1:C12", "").child("Label")',
+      contains: '"div", "src/app/example.tsx#L1:C12", "").child("Label")',
     },
   ])("debug builders attach $name through the DevTools observer", ({ source, contains }) => {
     expect(compile(source, "debug").code).toContain(contains);
