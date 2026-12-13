@@ -14,11 +14,11 @@ const plugin = herdrAppFrameworkCompiler({ root, profile: "production" });
 
 type TransformResult = { code: string } | string | null | undefined;
 
-function transformCode(code: string, id: string): string {
+async function transformCode(code: string, id: string): Promise<string> {
   const transform = plugin.transform as unknown as {
-    handler: (code: string, id: string) => TransformResult;
+    handler: (code: string, id: string) => Promise<TransformResult>;
   };
-  const result = transform.handler.call(
+  const result = await transform.handler.call(
     {
       error: (message: string): never => {
         throw new Error(message);
@@ -48,8 +48,8 @@ test.each([
     expectedFragment: "export default function Label(props)",
     expectedNull: false,
   },
-])("$name", ({ code, id, expectedFragment, expectedNull }) => {
-  const output = transformCode(code, id);
+])("$name", async ({ code, id, expectedFragment, expectedNull }) => {
+  const output = await transformCode(code, id);
   if (expectedNull) {
     expect(output).toBe("");
   } else {

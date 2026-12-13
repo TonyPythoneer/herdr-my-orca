@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
@@ -132,4 +134,61 @@ test.each([
   },
 ])("$name", ({ kind, script, message }) => {
   expect(messageOf(() => compile(script, "<div />", kind as ComponentKind))).toBe(message);
+});
+
+const KEEP_AWAKE = "src/app/components/footer/keep-awake/KeepAwake.herdr";
+const KEEP_AWAKE_MENU = "src/app/components/footer/keep-awake/KeepAwakeMenu.herdr";
+
+function readComponent(path: string): string {
+  return readFileSync(fileURLToPath(new URL(`../../../../../${path}`, import.meta.url)), "utf8");
+}
+
+test("KeepAwake compiles as a View", () => {
+  const sfc = parseHerdr(readComponent(KEEP_AWAKE), KEEP_AWAKE);
+  const compiled = compileComponent(sfc, {
+    kind: "view",
+    profile: "production",
+    arity: methodArity(""),
+  });
+  expect(compiled.kind).toBe("view");
+  expect(normalize(compiled.code)).toContain("export default class KeepAwake");
+});
+
+test("KeepAwakeMenu compiles as a function", () => {
+  const sfc = parseHerdr(readComponent(KEEP_AWAKE_MENU), KEEP_AWAKE_MENU);
+  const compiled = compileComponent(sfc, {
+    kind: "function",
+    profile: "production",
+    arity: methodArity(""),
+  });
+  expect(compiled.kind).toBe("function");
+  expect(normalize(compiled.code)).toContain("export default function KeepAwakeMenu(props)");
+});
+
+test("KeepAwakeMenu with a let", () => {
+  const source = readComponent(KEEP_AWAKE_MENU).replace(
+    '<script setup lang="ts">',
+    '<script setup lang="ts">\nlet x = 1;',
+  );
+  const sfc = parseHerdr(source, KEEP_AWAKE_MENU);
+  expect(
+    messageOf(() =>
+      compileComponent(sfc, { kind: "function", profile: "production", arity: methodArity("") }),
+    ),
+  ).toBe(
+    `${KEEP_AWAKE_MENU}:2:1 function Components cannot hold state; bind this Component to a role or move the state to its View`,
+  );
+});
+
+test("KeepAwake with v-for", () => {
+  const source = readComponent(KEEP_AWAKE).replace(
+    '<KeepAwakeMenu h-if="this.menu"',
+    '<KeepAwakeMenu v-for="option in options"',
+  );
+  const sfc = parseHerdr(source, KEEP_AWAKE);
+  expect(
+    messageOf(() =>
+      compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
+    ),
+  ).toBe(`${KEEP_AWAKE}:133:16 v-for is not a Herdr directive; use h-for`);
 });

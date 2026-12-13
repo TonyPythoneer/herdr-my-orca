@@ -22,7 +22,7 @@ export function componentDeclarations(graph: HerdrGraph): string {
   }
   const lines = entries.map(
     (entry) =>
-      `  ${entry.name}: typeof import("${componentImportSpecifier(entry.path)}")["default"];`,
+      `  ${entry.name}: (typeof import("${componentImportSpecifier(entry.path)}"))["default"];`,
   );
   return `declare const herdrComponents: {\n${lines.join("\n")}\n};\n\nexport default herdrComponents;\n`;
 }

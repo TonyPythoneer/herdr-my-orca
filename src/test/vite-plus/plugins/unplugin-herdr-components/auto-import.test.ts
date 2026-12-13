@@ -103,7 +103,7 @@ test("duplicate name", () => {
 
 test("declarations", () => {
   expect(componentDeclarations(graphOf([KEEP_AWAKE_MENU]))).toContain(
-    'KeepAwakeMenu: typeof import("@/app/components/footer/keep-awake/KeepAwakeMenu.herdr")["default"];',
+    'KeepAwakeMenu: (typeof import("@/app/components/footer/keep-awake/KeepAwakeMenu.herdr"))["default"];',
   );
 });
 

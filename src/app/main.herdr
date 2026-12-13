@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as MOD_IDS from "@/config/definitions/mod-ids";
+import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
 import Confirm from "@/ui/overlays/dialogs/native-confirm";
 import Menu from "@/ui/overlays/context-menu/native-context-menu";
@@ -10,7 +11,6 @@ import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
 import Diff from "@/ui/pages/diff/native-diff";
 import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 import AgentsAndUpdatesButton from "@/ui/regions/bottom-attention/native-bottom-attention";
-import KeepComputerAwakeButton from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
 import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import FloatingWorkspaceButton from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
 import WorkspaceCleanupButton from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
@@ -42,7 +42,7 @@ import Changes from "@/ui/regions/source-control/native-source-control";
   <Diff :role="MOD_IDS.MOD__DIFF_ID" />
   <Navigation :role="MOD_IDS.MOD__BOTTOM_NAVIGATION_ID" />
   <AgentsAndUpdatesButton :role="MOD_IDS.MOD__BOTTOM_ATTENTION_ID" />
-  <KeepComputerAwakeButton :role="MOD_IDS.MOD__BOTTOM_KEEP_AWAKE_ID" />
+  <KeepAwake :role="MOD_IDS.MOD__BOTTOM_KEEP_AWAKE_ID" />
   <ResourceManagerButton :role="MOD_IDS.MOD__BOTTOM_RESOURCE_MANAGER_ID" />
   <FloatingWorkspaceButton :role="MOD_IDS.MOD__BOTTOM_FLOATING_WORKSPACE_ID" />
   <WorkspaceCleanupButton :role="MOD_IDS.MOD__BOTTOM_WORKSPACE_CLEANUP_ID" />

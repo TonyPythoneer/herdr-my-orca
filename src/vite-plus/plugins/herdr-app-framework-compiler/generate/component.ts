@@ -456,6 +456,7 @@ function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: s
   const parts = [
     importsText(code, statements),
     `export default class ${sfc.name} {`,
+    `constructor(props) { this.props = props; }`,
     fields.join("\n"),
     "init(props, cx) {",
     rewrittenInit.join("\n"),
@@ -465,10 +466,18 @@ function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: s
     `return (${rewriteStateRefs(jsx, stateNames)});`,
     "}",
     "update(props) { this.props = props; }",
-    "close(cx) { for (const callback of this.__closeCallbacks) { callback(cx); } }",
+    "async close(cx) { for (const callback of this.__closeCallbacks) { await callback(cx); } }",
     "}",
   ];
   return parts.filter((part) => part.trim() !== "").join("\n");
+}
+
+function rootExpression(jsx: string): string {
+  const trimmed = jsx.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    return trimmed.slice(1, -1);
+  }
+  return jsx;
 }
 
 export function compileComponent(
@@ -485,7 +494,7 @@ export function compileComponent(
   for (const statement of statements) {
     checkStatement(statement, context);
   }
-  const jsx = lowerTemplate(sfc);
+  const jsx = rootExpression(lowerTemplate(sfc));
   const moduleCode =
     options.kind === "view"
       ? viewModule(sfc, code, statements, jsx)

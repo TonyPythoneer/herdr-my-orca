@@ -28,7 +28,7 @@ import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
 import PaneHeader from "@/ui/regions/pane-header/native-pane-header";
 import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 import AgentsAndUpdatesButton from "@/ui/regions/bottom-attention/native-bottom-attention";
-import KeepComputerAwakeButton from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
+import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import FloatingWorkspaceButton from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
 import WorkspaceCleanupButton from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
@@ -66,7 +66,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "@/ui/regions/pane-header/native-pane-header": { default: PaneHeader },
   "@/ui/regions/bottom-navigation/native-bottom-navigation": { default: Navigation },
   "@/ui/regions/bottom-attention/native-bottom-attention": { default: AgentsAndUpdatesButton },
-  "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake": { default: KeepComputerAwakeButton },
+  "@/app/components/footer/keep-awake/KeepAwake.herdr": { default: KeepAwake },
   "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager": {
     default: ResourceManagerButton,
   },
@@ -204,7 +204,7 @@ test.each([
   {
     name: "MOD__BOTTOM_KEEP_AWAKE_ID",
     role: modIds.MOD__BOTTOM_KEEP_AWAKE_ID,
-    view: KeepComputerAwakeButton,
+    view: KeepAwake,
   },
   {
     name: "MOD__BOTTOM_RESOURCE_MANAGER_ID",
@@ -245,6 +245,10 @@ test("plugin route compiles main.herdr", () => {
   expect(routedEntries).toHaveLength(32);
 });
 
+const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
+  ["MOD__BOTTOM_KEEP_AWAKE_ID:main.js", "src/app/components/footer/keep-awake/KeepAwake.herdr"],
+]);
+
 test("entries match build-entries.json", async () => {
   const { entries } = await loadMain();
   const expected = loadSourceEntries();
@@ -256,6 +260,7 @@ test("entries match build-entries.json", async () => {
   );
   for (const entry of entries) {
     if (entry.mod === "MOD__CORE_ID" && entry.file === "main.js") continue;
-    expect(entry.source).toBe(expectedSources.get(`${entry.mod}:${entry.file}`));
+    const key = `${entry.mod}:${entry.file}`;
+    expect(entry.source).toBe(MIGRATED_SOURCES.get(key) ?? expectedSources.get(key));
   }
 });

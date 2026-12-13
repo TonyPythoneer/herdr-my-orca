@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Plugin } from "vite-plus";
+import { transformWithOxc, type Plugin } from "vite-plus";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { compileComponent } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/component";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
@@ -69,25 +69,28 @@ export default function herdrAppFrameworkCompiler({
     enforce: "pre",
     transform: {
       filter: { id: /\.herdr(?:[?#].*)?$/ },
-      handler(code: string, id: string) {
+      async handler(code: string, id: string) {
         if (!isHerdrId(id)) {
           return null;
         }
         const path = sourceRelativePath(root, id);
         const sfc = parseHerdr(code, path);
+        let compiled: { code: string; map: unknown };
         if (isLayoutPath(path)) {
-          const compiled = compileLayout(sfc, { profile, arity: methodArity() });
-          return { code: compiled.code, map: compiled.map };
-        }
-        if (path === APP_MAIN) {
+          compiled = compileLayout(sfc, { profile, arity: methodArity() });
+        } else if (path === APP_MAIN) {
           const layout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
-          const compiled = compileMain(sfc, layout, getGraph());
-          return { code: compiled.code, map: compiled.map };
+          compiled = compileMain(sfc, layout, getGraph());
+        } else {
+          const currentGraph = getGraph();
+          const kind = currentGraph.views.has(sfc.name) ? "view" : "function";
+          compiled = compileComponent(sfc, { kind, profile, arity: methodArity() });
         }
-        const currentGraph = getGraph();
-        const kind = currentGraph.views.has(sfc.name) ? "view" : "function";
-        const compiled = compileComponent(sfc, { kind, profile, arity: methodArity() });
-        return { code: compiled.code, map: compiled.map };
+        const stripped = await transformWithOxc(compiled.code, path, {
+          lang: "ts",
+          sourcemap: true,
+        });
+        return { code: stripped.code, map: stripped.map };
       },
     },
   };

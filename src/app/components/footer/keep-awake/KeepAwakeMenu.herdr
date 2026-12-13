@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { closeOverlay, props as hostProps } from "herdr";
+import {
+  BOTTOM_KEEP_AWAKE__MENU_ID,
+  BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX,
+  BOTTOM_KEEP_AWAKE__TOGGLE_ID,
+} from "@/config/definitions/ui-ids/bottom-keep-awake-ids";
+import * as UI from "@/config/ui-settings/bottom-keep-awake-layout";
+import { keepAwakeModeRequestState } from "@/stores/workspace/keep-awake-state";
+import type { KeepAwakeMode, KeepAwakeStatus } from "@/services/workspace/keep-awake";
+import {
+  KEEP_AWAKE_COPY as COPY,
+  modeLabel,
+} from "@/app/components/footer/keep-awake/keep-awake-copy";
+
+const props = defineProps<{ overlay: string; status: KeepAwakeStatus }>();
+const panelHeight = (hostProps() as { panelHeight?: number } | null)?.panelHeight;
+const sized = typeof panelHeight === "number";
+const details = `${modeLabel(props.status.mode)} · ${props.status.active ? COPY.active : COPY.inactive}`;
+const options: ReadonlyArray<{ mode: KeepAwakeMode; label: string; description: string }> = [
+  { mode: "on", label: COPY.on, description: COPY.onDescription },
+  { mode: "agent", label: COPY.agent, description: COPY.agentDescription },
+  { mode: "off", label: COPY.off, description: COPY.offDescription },
+];
+
+function choose(mode: KeepAwakeMode): void {
+  keepAwakeModeRequestState.set(mode);
+  closeOverlay(props.overlay);
+}
+</script>
+<template>
+<v_flex w_full :h="sized ? panelHeight : undefined" :size_full="!sized">
+  <div flex_1 w_full @mouse_down="['left', () => closeOverlay(props.overlay)]" />
+  <v_flex
+    flex_shrink={1}
+    :min_h="0"
+    max_h_full
+    shadow_lg
+    :id="BOTTOM_KEEP_AWAKE__MENU_ID"
+    :w="UI.KEEP_AWAKE__MENU_WIDTH_PX"
+    :p="UI.KEEP_AWAKE__MENU_PADDING_PX"
+    :bg="$theme.popover"
+    :text_color="$theme.foreground"
+    border_1
+    :border_color="$theme.border"
+    :rounded="UI.KEEP_AWAKE__MENU_RADIUS_PX"
+  >
+    <h_flex
+      items_center
+      :gap="UI.KEEP_AWAKE__LABEL_GAP_PX"
+      :px="UI.KEEP_AWAKE__ROW_PADDING_X_PX"
+      :pt="UI.KEEP_AWAKE__LABEL_PADDING_TOP_PX"
+      :pb="UI.KEEP_AWAKE__LABEL_PADDING_BOTTOM_PX"
+      :text_size="UI.KEEP_AWAKE__SMALL_TEXT_SIZE_PX"
+      :text_color="$theme.muted"
+    >
+      <div font_semibold>{{ COPY.title }}</div>
+      <div>{{ details }}</div>
+    </h_flex>
+    <div :h="1" :mx="-UI.KEEP_AWAKE__MENU_PADDING_PX" :my="UI.KEEP_AWAKE__MENU_PADDING_PX" :bg="$theme.border" />
+    <v_flex :id="BOTTOM_KEEP_AWAKE__TOGGLE_ID" role="radio_group" :accessibility_label="COPY.title">
+      <h_flex
+        h-for="option in options"
+        :id="`${BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX}${option.mode}`"
+        relative
+        items_center
+        :pl="UI.KEEP_AWAKE__RADIO_INSET_PX"
+        :pr="UI.KEEP_AWAKE__ROW_PADDING_X_PX"
+        :py="UI.KEEP_AWAKE__RADIO_PADDING_Y_PX"
+        :rounded="UI.KEEP_AWAKE__MENU_RADIUS_PX"
+        role="radio_button"
+        :checked="option.mode === props.status.mode"
+        :accessibility_label="`${option.label}, ${option.description}`"
+        :tab_index="0"
+        cursor_pointer
+        :hover="(style) => style.bg($theme.hover)"
+        :focus="(style) => style.bg($theme.hover)"
+        @click="() => choose(option.mode)"
+        @key_down="(event, cx) => { if (event.key !== 'enter' && event.key !== 'space') return; cx.stop_propagation(); choose(option.mode); }"
+      >
+        <h_flex
+          h-if="option.mode === props.status.mode"
+          absolute
+          :left="UI.KEEP_AWAKE__RADIO_INDICATOR_LEFT_PX"
+          :size="UI.KEEP_AWAKE__RADIO_INDICATOR_BOX_PX"
+          items_center
+          justify_center
+        >
+          <div :size="UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX" rounded_full :bg="$theme.foreground" />
+        </h_flex>
+        <v_flex>
+          <div>{{ option.label }}</div>
+          <div :text_size="UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX" :text_color="$theme.muted">
+            {{ option.description }}
+          </div>
+        </v_flex>
+      </h_flex>
+    </v_flex>
+  </v_flex>
+</v_flex>
+</template>
