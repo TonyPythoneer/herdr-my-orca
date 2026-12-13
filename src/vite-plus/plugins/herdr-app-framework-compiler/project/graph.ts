@@ -73,10 +73,13 @@ function fail(path: string, loc: SourceLocation, text: string): never {
   throw new HerdrCompileError(path, loc.start.line, loc.start.column, text);
 }
 
-function roleTagNames(files: readonly HerdrFile[], read: (path: string) => string): Set<string> {
+function parsedFiles(files: readonly HerdrFile[], read: (path: string) => string) {
+  return files.map((file) => ({ file, sfc: parseHerdr(read(file.path), file.path) }));
+}
+
+function roleTagNames(parsed: readonly { sfc: ReturnType<typeof parseHerdr> }[]): Set<string> {
   const names = new Set<string>();
-  for (const file of files) {
-    const sfc = parseHerdr(read(file.path), file.path);
+  for (const { sfc } of parsed) {
     for (const use of tagUses(sfc)) {
       if (use.role) names.add(use.tag);
     }
@@ -159,14 +162,12 @@ function fileTargets(
 }
 
 function collectEdges(
-  files: readonly HerdrFile[],
-  read: (path: string) => string,
+  parsed: ReturnType<typeof parsedFiles>,
   byName: ReadonlyMap<string, HerdrFile>,
 ): Collected {
   const views = new Set<string>();
   const edges = new Map<string, readonly string[]>();
-  for (const file of files) {
-    const sfc = parseHerdr(read(file.path), file.path);
+  for (const { file, sfc } of parsed) {
     const known = importedNames(sfc.script?.content ?? null);
     const targets = fileTargets(file, tagUses(sfc), known, byName, views);
     edges.set(isEntryPath(file.path) ? file.path : file.name, targets);
@@ -225,8 +226,9 @@ export function buildGraph(
   files: readonly HerdrFile[],
   read: (path: string) => string,
 ): HerdrGraph {
-  const byName = indexFiles(files, roleTagNames(files, read));
-  const collected = collectEdges(files, read, byName);
+  const parsed = parsedFiles(files, read);
+  const byName = indexFiles(files, roleTagNames(parsed));
+  const collected = collectEdges(parsed, byName);
   const namedEdges = namedEdgeMap(files, collected.edges);
   checkCycles(namedEdges, byName);
   const reachable = reachableNames(collected, namedEdges);

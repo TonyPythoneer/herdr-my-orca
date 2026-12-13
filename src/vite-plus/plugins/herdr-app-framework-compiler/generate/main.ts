@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { parse as parseBabel } from "@babel/parser";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
@@ -227,8 +228,30 @@ function entryElements(sfc: HerdrSfc): Entry[] {
   return entries;
 }
 
+type MainEntriesCache = { fingerprint: string; entries: Entry[] };
+
+const mainEntriesCache = new Map<string, MainEntriesCache>();
+
+function fingerprintOf(root: string, paths: readonly string[]): string {
+  const hash = createHash("sha256");
+  for (const path of paths) {
+    hash.update(path);
+    hash.update("\0");
+    hash.update(readFileSync(join(root, path)));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
 export function mainEntries(root: string): MainEntry[] {
-  const graph = buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
+  const files = discoverHerdr(root);
+  const fingerprint = fingerprintOf(
+    root,
+    files.map((file) => file.path),
+  );
+  const cached = mainEntriesCache.get(root);
+  if (cached?.fingerprint === fingerprint) return cached.entries.map((entry) => ({ ...entry }));
+  const graph = buildGraph(files, (path) => readFileSync(join(root, path), "utf8"));
   const sfc = parseHerdr(readFileSync(join(root, APP_MAIN), "utf8"), APP_MAIN);
   const layout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
   const info = scriptInfo(sfc);
@@ -240,7 +263,8 @@ export function mainEntries(root: string): MainEntry[] {
     entries.push({ mod: resolved.roleName, file: "main.js", source: resolved.source });
   }
   entries.push(...entryElements(sfc));
-  return entries;
+  mainEntriesCache.set(root, { fingerprint, entries });
+  return entries.map((entry) => ({ ...entry }));
 }
 
 export function compileMain(
