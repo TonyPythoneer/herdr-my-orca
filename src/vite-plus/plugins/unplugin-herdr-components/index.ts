@@ -30,8 +30,10 @@ function isLayoutFile(file: string): boolean {
   return false;
 }
 
+const NOT_COMPONENTS = new Set(["HerdrPage", "TerminalPanel"]);
+
 function isComponentTag(tag: string): boolean {
-  return /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS);
+  return /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS) && !NOT_COMPONENTS.has(tag);
 }
 
 function collectTags(node: unknown, found: TagUse[]): void {

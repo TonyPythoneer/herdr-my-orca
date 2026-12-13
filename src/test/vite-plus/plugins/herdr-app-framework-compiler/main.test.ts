@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import * as modIds from "@/settings/definitions/mod-ids";
+import * as bottomBarRegions from "@/settings/layouts/bottom-bar-regions";
+import * as bottomStatusBarLayout from "@/settings/ui-settings/bottom-status-bar-layout";
+import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
+import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-layout";
 import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
 import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
@@ -45,6 +49,19 @@ type CompiledMain = { roles: Record<string, unknown>; entries: Entry[] };
 
 const MODULES: Record<string, Record<string, unknown>> = {
   "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
+  "@/settings/layouts/bottom-bar-regions": bottomBarRegions as unknown as Record<string, unknown>,
+  "@/settings/ui-settings/bottom-status-bar-layout": bottomStatusBarLayout as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/agent-settings/sidebar": agentSidebar as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/sidebar-projects-layout": sidebarProjectsLayout as unknown as Record<
+    string,
+    unknown
+  >,
   "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr": { default: AgentLaunchOptions },
   "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr": {
     default: RightSidebarPlaceholders,

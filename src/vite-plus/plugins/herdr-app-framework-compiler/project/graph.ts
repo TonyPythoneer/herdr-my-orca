@@ -8,12 +8,18 @@ import {
   type HerdrGraph,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
+import {
+  PAGE_TAG,
+  TERMINAL_PANEL_TAG,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 type TagUse = { tag: string; loc: SourceLocation; role: boolean };
 
 function isComponentTag(tag: string): boolean {
-  return /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS);
+  return (
+    /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS) && tag !== PAGE_TAG && tag !== TERMINAL_PANEL_TAG
+  );
 }
 
 function hasRole(element: ElementNode): boolean {
