@@ -22,11 +22,11 @@ export async function readLocalUsage(
   force = false,
   enabledAgents?: ReadonlySet<string> | null,
 ): Promise<UsageReading[]> {
-  const installed = await knownAgents()
-    .then(
-      (agents) => new Set(agents.filter((agent) => agent.installed).map((agent) => agent.run[0])),
-    )
-    .catch(() => null);
+  const detected = await knownAgents().catch(() => null);
+  const installed =
+    detected === null
+      ? null
+      : new Set(detected.filter((agent) => agent.installed).map((agent) => agent.run[0]));
   const localKeys: Readonly<Record<string, string>> = {
     claude: "claude",
     codex: "codex",
@@ -42,10 +42,13 @@ export async function readLocalUsage(
             .filter((key): key is string => Boolean(key)),
         );
   }
-  const readings = await checkLocalUsage(exec, active, force);
+  const localRead = checkLocalUsage(exec, active, force);
+  const codexWillRun = !active || active.has("codex");
+  const codexReset = codexWillRun ? readCodexResetOffer() : Promise.resolve(null);
+  const readings = await localRead;
   const codex = readings.find((reading) => reading.provider === "codex");
   if (codex?.status === "ok") {
-    const offer = await readCodexResetOffer();
+    const offer = await codexReset.catch(() => null);
     if (offer) {
       codex.resetCreditCount = offer.count;
       codex.resetCreditNextExpiry = offer.nextExpiresAt ?? null;
@@ -109,7 +112,7 @@ export function formatUsageDetailParts(
   return reading.buckets.map((bucket) => [
     `${remaining ? 100 - bucket.usedPercent : bucket.usedPercent}%`,
     bucket.idleText ??
-      (bucket.label === "5h" || bucket.label === "wk"
+      (bucket.resetTime
         ? formatResetTime(bucket.resetTime)
         : (bucket.label ?? bucket.name ?? bucket.window ?? "")),
   ]);
@@ -154,6 +157,7 @@ export function usageProviderLabel(provider: string): string {
 export function usageBucketDetail(bucket: UsageReading["buckets"][number]): string {
   let name = bucket.label || bucket.name || bucket.window || "Usage";
   if (bucket.windowMinutes === USAGE__SESSION_WINDOW_MINUTES) name = "Session";
+  if (bucket.windowMinutes >= 43200) name = "Monthly";
   if (bucket.windowMinutes === USAGE__WEEKLY_WINDOW_MINUTES && ["wk", "7d"].includes(name))
     name = "Weekly";
   const reset = bucket.resetTime ? new Date(bucket.resetTime) : null;

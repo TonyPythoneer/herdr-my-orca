@@ -844,7 +844,7 @@ test("claude status lines label monthly and unknown windows", () => {
   assert.deepEqual(
     codex.buckets.map((bucket) => [bucket.kind, bucket.label, bucket.idleText]),
     [
-      ["monthly", "43200m", "30d"],
+      ["monthly", "30d", "30d"],
       ["weekly", "90m", undefined],
     ],
   );

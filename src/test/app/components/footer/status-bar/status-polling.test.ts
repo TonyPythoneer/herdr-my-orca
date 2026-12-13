@@ -4,7 +4,10 @@ import {
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
 } from "@/settings/definitions/bottom-status-bar-state";
 import { BOTTOM_STATUS_BAR__LOCAL_POLL_INTERVAL_MS } from "@/settings/system-settings/bottom-status-bar-policy";
-import { USAGE__AGENT_SWITCH_POLL_INTERVAL_MS } from "@/settings/system-settings/usage-policy";
+import {
+  USAGE__AGENT_SWITCH_POLL_INTERVAL_MS,
+  USAGE__LOCAL_PENDING_TIMEOUT_MS,
+} from "@/settings/system-settings/usage-policy";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -284,6 +287,51 @@ test("the switch timer reaches the coordinator's refresh request handler", async
   assert.equal(switches.mock.calls.length, 1);
   assert.equal(refresh.mock.calls.length, 1);
   switches.mockRestore();
+  coordinator.stop();
+});
+
+test("the coordinator skips extended usage when only codex is installed", async () => {
+  resetHost();
+  cliUpdateCheck.mockResolvedValue(null);
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  const coordinator = new StatusUsageCoordinator();
+  world.shared["agent-manager.inventory"] = {
+    disabled: [],
+    agents: [{ key: "codex", installed: true }],
+  };
+  coordinator.start(cx, () => undefined);
+  await jobs[0](cx);
+  const before = jobs.length;
+  coordinator.refreshUsage(cx, true);
+  const spawned = jobs.slice(before);
+  assert.equal(coordinator.isUsageRefreshPending, true);
+  assert.deepEqual(coordinator.pendingExtendedProviders, []);
+  assert.ok(spawned.every((job) => !job.toString().includes("readExtendedUsage")));
+  coordinator.stop();
+});
+
+test("a stuck local refresh stops pending after the timeout and can restart", async () => {
+  resetHost();
+  cliUpdateCheck.mockResolvedValue(null);
+  world.shared["agent-manager.inventory"] = {
+    disabled: [],
+    agents: [{ key: "codex", installed: true }],
+  };
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  const coordinator = new StatusUsageCoordinator();
+  coordinator.start(cx, () => undefined);
+  await jobs[0](cx);
+  coordinator.refreshUsage(cx, true);
+  assert.equal(coordinator.isRefreshing, true);
+  assert.equal(coordinator.isUsageRefreshPending, true);
+  coordinator.refreshingAt = Date.now() - USAGE__LOCAL_PENDING_TIMEOUT_MS;
+  assert.equal(coordinator.isUsageRefreshPending, false);
+  const before = jobs.length;
+  coordinator.refreshUsage(cx, true);
+  assert.ok(jobs.length > before);
+  assert.equal(coordinator.isRefreshing, true);
   coordinator.stop();
 });
 

@@ -690,7 +690,7 @@ test("a failed agent list probes every CLI, and the refresh icon spins while a r
   };
   view.usage.refreshUsage(fakeCx({ spawn: (job) => jobs.push(job) }), true);
   await jobs[1](fakeCx());
-  assert.deepEqual(probed, ["claude", "codex", "opencode"]);
+  assert.deepEqual(probed, ["claude", "codex", "opencode", "codex"]);
   assert.equal(view.usage.isRefreshing, false);
 
   view.usage.isRefreshing = true;

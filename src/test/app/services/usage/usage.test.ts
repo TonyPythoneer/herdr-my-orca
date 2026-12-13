@@ -380,6 +380,21 @@ test("checkAllProviderUsage returns one flat reading list, antigravity first", a
   assert.equal(failing.providers[0].status, "error");
 });
 
+test("checkAllProviderUsage skips extended providers when only codex is enabled", async () => {
+  const calls: string[] = [];
+  const exec: ExecFn = async (cmd) => {
+    calls.push(cmd);
+    return { code: 0, stdout: "" };
+  };
+  const all = await checkAllProviderUsage({
+    exec,
+    home: null,
+    enabledAgents: new Set(["codex"]),
+  });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(all.providers, []);
+});
+
 test("formatWindowLabel names whole weeks, days and hours and falls back to minutes", () => {
   assert.equal(formatWindowLabel(20160), "2wk");
   assert.equal(formatWindowLabel(2880), "2d");
