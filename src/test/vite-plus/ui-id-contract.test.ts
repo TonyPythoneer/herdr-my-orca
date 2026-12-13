@@ -418,3 +418,39 @@ it("rejects one index-based dynamic ID as its only fault and accepts a stable do
   );
   assert.deepEqual(stable.errors, []);
 });
+
+it("applies the same rules to herdr script and template ids", () => {
+  const valid = checkContract(
+    new Map([
+      [`${definitions}footer-ids.ts`, 'export const FOOTER__X_ID = "footer--x";'],
+      [
+        "src/app/components/footer/A.herdr",
+        [
+          'import { FOOTER__X_ID } from "@/config/definitions/ui-ids/footer-ids";',
+          '<script setup lang="ts">const props = defineProps<{ label: string }>();</script>',
+          '<template><Button :id="FOOTER__X_ID" @click="f" tooltip="X" /></template>',
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.hardcodedSites, []);
+
+  const missing = checkContract(
+    new Map([["src/app/components/footer/A.herdr", '<template><Button @click="f" /></template>']]),
+  );
+  assert.deepEqual(missing.errors, []);
+  assert.deepEqual(missing.hardcodedSites, []);
+
+  const hardcoded = checkContract(
+    new Map([
+      [
+        "src/app/components/footer/A.herdr",
+        '<script setup lang="ts">const x = foo.id("footer--literal");</script><template><div /></template>',
+      ],
+    ]),
+  );
+  assert.deepEqual(hardcoded.hardcodedSites, [
+    'src/app/components/footer/A.herdr: .id("footer--literal")',
+  ]);
+});

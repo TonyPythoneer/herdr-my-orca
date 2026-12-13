@@ -15,6 +15,7 @@ const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\b(?:OButton|ODropdownMenu|OSelectMenu|renderMenuItem|OSelectMenuTrigger|OSelectMenuList|selectionScrollArea)(?:\.new)?|\bowner\.button|\bgatewayField|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
 const scannedDirs = ["src/ui/"];
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 export type ContractReport = {
   errors: string[];
@@ -180,6 +181,13 @@ function checkInjectedPrefixes(
       );
 }
 
+function scannedTextOf(path: string, text: string): string | undefined {
+  const isHerdr = path.startsWith("src/app/") && path.endsWith(".herdr");
+  if (isHerdr) return parseHerdr(text, path).script?.content ?? "";
+  if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) return undefined;
+  return text;
+}
+
 export function checkContract(files: Map<string, string>): ContractReport {
   const report: ContractReport = {
     errors: [],
@@ -199,17 +207,18 @@ export function checkContract(files: Map<string, string>): ContractReport {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);
     }
-    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) continue;
-    checkImports(path, text, files, report);
-    collectHardcodedSites(path, text, report);
-    collectDynamicIdentityViolations(path, text, report);
-    for (const [, name, expression] of text.matchAll(injectedBindingPattern))
+    const scanned = scannedTextOf(path, text);
+    if (scanned === undefined) continue;
+    checkImports(path, scanned, files, report);
+    collectHardcodedSites(path, scanned, report);
+    collectDynamicIdentityViolations(path, scanned, report);
+    for (const [, name, expression] of scanned.matchAll(injectedBindingPattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name, expression] of text.matchAll(injectedJsxBindingPattern))
+    for (const [, name, expression] of scanned.matchAll(injectedJsxBindingPattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name, expression] of text.matchAll(injectedVariablePattern))
+    for (const [, name, expression] of scanned.matchAll(injectedVariablePattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name] of text.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
+    for (const [, name] of scanned.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
   }
   checkInjectedPrefixes(injectedBindings, injectedUses, report);
   return report;

@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
+import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -82,10 +84,22 @@ const isNode = (value: unknown): value is AstNode =>
 const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
 
+const appUiFolders = new Set(["components", "pages", "overlays", "assets"]);
+const appLayerFolders = new Set(["apis", "models", "services", "storage", "stores"]);
+
+const appLayerOf = (next: string | undefined): string | undefined => {
+  if (next === "layouts") return "app";
+  if (next === "main.herdr" || (next && appUiFolders.has(next))) return "ui";
+  if (next && appLayerFolders.has(next)) return next;
+  return undefined;
+};
+
 const layerOf = (path: string): string | undefined => {
-  const [top, layer] = path.split("/");
+  const [top, layer, next] = path.split("/");
   if (top !== "src") return undefined;
   if (layer === "app.tsx") return "app";
+  if (layer === "settings") return "config";
+  if (layer === "app") return appLayerOf(next);
   return sourceLayers.includes(layer ?? "") ? layer : undefined;
 };
 
@@ -294,6 +308,31 @@ function checkBareVitestImport(path: string, modules: Module[], errors: string[]
       errors.push(`bare-vitest-import: ${path}: imports ${specifier}`);
 }
 
+function herdrScriptOf(path: string, text: string, errors: string[]): string | undefined {
+  try {
+    return parseHerdr(text, path).script?.content;
+  } catch (error) {
+    if (error instanceof HerdrCompileError) {
+      errors.push(`unparseable: ${error.message}`);
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+function modulesOrError(path: string, script: string, errors: string[]): Module[] | undefined {
+  try {
+    return modulesOf(script, true);
+  } catch (error) {
+    errors.push(`unparseable: ${path}: ${errorText(error)}`);
+    return undefined;
+  }
+}
+
+function scriptOf(path: string, text: string, errors: string[]): string | undefined {
+  return path.endsWith(".herdr") ? herdrScriptOf(path, text, errors) : text;
+}
+
 function checkSourceFile(
   path: string,
   text: string,
@@ -301,13 +340,10 @@ function checkSourceFile(
   errors: string[],
   dependencies: ArchitectureDependencies,
 ): number {
-  let modules: Module[];
-  try {
-    modules = modulesOf(text, true);
-  } catch (error) {
-    errors.push(`unparseable: ${path}: ${errorText(error)}`);
-    return 0;
-  }
+  const script = scriptOf(path, text, errors);
+  if (script === undefined) return 0;
+  const modules = modulesOrError(path, script, errors);
+  if (modules === undefined) return 0;
   checkBareVitestImport(path, modules, errors);
   if (isTestFile(path)) return 0;
   checkUiTsElements(path, modules, errors);
@@ -432,7 +468,10 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
     if (path.startsWith("src/") && path.endsWith(".py"))
       errors.push(`python-source-forbidden: ${path}`);
     checkPythonRuntimeDependency(path, text, errors);
-    if ((path.startsWith("src/") || path.startsWith(".github/scripts/")) && /\.tsx?$/.test(path))
+    if (
+      (path.startsWith("src/") || path.startsWith(".github/scripts/")) &&
+      /\.(?:tsx?|herdr)$/.test(path)
+    )
       runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
   }
   checkIndirectNonUiImports(files, dependencies, errors);
@@ -454,7 +493,9 @@ function loadFiles(): Map<string, string> {
     .filter(
       (path) =>
         existsSync(resolve(root, path)) &&
-        [".ts", ".tsx", ".js", ".json", ".py", ".sh"].some((extension) => path.endsWith(extension)),
+        [".ts", ".tsx", ".js", ".json", ".py", ".sh", ".herdr"].some((extension) =>
+          path.endsWith(extension),
+        ),
     );
   return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }

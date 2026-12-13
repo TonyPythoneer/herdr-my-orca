@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import * as MOD_IDS from "@/config/definitions/mod-ids";
+import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
+import Confirm from "@/ui/overlays/dialogs/native-confirm";
+import Menu from "@/ui/overlays/context-menu/native-context-menu";
+import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
+import SplitMenu from "@/ui/overlays/split-menu/native-split-menu";
+import Worktree from "@/ui/overlays/worktree-dialog/native-worktree-dialog";
+import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
+import Diff from "@/ui/pages/diff/native-diff";
+import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import AgentsAndUpdatesButton from "@/ui/regions/bottom-attention/native-bottom-attention";
+import KeepComputerAwakeButton from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
+import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
+import FloatingWorkspaceButton from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
+import WorkspaceCleanupButton from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
+import StatusBarButton from "@/ui/regions/bottom-status-bar/native-bottom-status-bar";
+import PortsButton from "@/ui/regions/bottom-ports/native-bottom-ports";
+import Tabs from "@/ui/regions/header/native-tab-bar";
+import FloatingWorkspace from "@/ui/overlays/floating-workspace/native-floating-workspace";
+import WorkspaceSettings from "@/ui/pages/workspace-settings/native-workspace-settings";
+import SidebarProjects from "@/ui/regions/left-sidebar/native-sidebar-projects";
+import PaneHeader from "@/ui/regions/pane-header/native-pane-header";
+import WelcomePage from "@/ui/pages/welcome/native-welcome-page";
+import AgentSettings from "@/ui/pages/agent-settings/native-agent-settings";
+import Tasks from "@/ui/pages/tasks/native-tasks";
+import RightSidebarHeader from "@/ui/regions/right-sidebar/native-right-sidebar-header";
+import Files from "@/ui/regions/right-sidebar/file-explorer/native-file-explorer";
+import RightSidebarAgents from "@/ui/regions/right-sidebar/native-right-sidebar-agents";
+import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
+import Changes from "@/ui/regions/source-control/native-source-control";
+</script>
+<template>
+<app layout="main">
+  <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" />
+  <Confirm :role="MOD_IDS.MOD__CONFIRM_ID" />
+  <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" />
+  <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" />
+  <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" />
+  <Worktree :role="MOD_IDS.MOD__WORKTREE_ID" />
+  <HandoffDialog :role="MOD_IDS.MOD__HANDOFF_ID" />
+  <Diff :role="MOD_IDS.MOD__DIFF_ID" />
+  <Navigation :role="MOD_IDS.MOD__BOTTOM_NAVIGATION_ID" />
+  <AgentsAndUpdatesButton :role="MOD_IDS.MOD__BOTTOM_ATTENTION_ID" />
+  <KeepComputerAwakeButton :role="MOD_IDS.MOD__BOTTOM_KEEP_AWAKE_ID" />
+  <ResourceManagerButton :role="MOD_IDS.MOD__BOTTOM_RESOURCE_MANAGER_ID" />
+  <FloatingWorkspaceButton :role="MOD_IDS.MOD__BOTTOM_FLOATING_WORKSPACE_ID" />
+  <WorkspaceCleanupButton :role="MOD_IDS.MOD__BOTTOM_WORKSPACE_CLEANUP_ID" />
+  <StatusBarButton :role="MOD_IDS.MOD__BOTTOM_STATUS_BAR_ID" />
+  <PortsButton :role="MOD_IDS.MOD__STATUS_PORTS_ID" />
+  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.tsx" />
+  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/apis/agents/pi-provider.ts" />
+  <entry mod="MOD__CORE_ID" file="main.js" source="src/app/main.herdr" />
+</app>
+</template>

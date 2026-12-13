@@ -499,3 +499,95 @@ it("keeps product state in stores and UI code in the UI tree", () => {
     1,
   );
 });
+
+const rulesOf = (entries: [string, string][]): string[] =>
+  [...new Set(errorsFor(entries).map((error) => error.split(":")[0]!))].sort();
+
+it.each([
+  {
+    name: "ui may read stores",
+    files: [
+      ["src/app/components/footer/a.ts", 'import { s } from "@/app/stores/s";'] as [string, string],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: [] as string[],
+  },
+  {
+    name: "stores may not import ui",
+    files: [
+      ["src/app/stores/s.ts", 'import { a } from "@/app/components/footer/a";'] as [string, string],
+      ["src/app/components/footer/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["stores-import-ui"],
+  },
+  {
+    name: "apis may not import stores",
+    files: [
+      ["src/app/apis/native/herdr/async-state.ts", 'import { s } from "@/app/stores/s";'] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["apis-import-application"],
+  },
+  {
+    name: "layout may not import ui",
+    files: [
+      ["src/app/layouts/x.ts", 'import { a } from "@/app/components/footer/a";'] as [
+        string,
+        string,
+      ],
+      ["src/app/components/footer/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["app-imports-native-ui"],
+  },
+  {
+    name: "settings may not import runtime",
+    files: [
+      ["src/settings/keys.ts", 'import { s } from "@/app/stores/s";'] as [string, string],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["config-imports-runtime"],
+  },
+  {
+    name: "old paths unchanged",
+    files: [
+      ["src/stores/s.ts", 'import { a } from "@/ui/components/a";'] as [string, string],
+      ["src/ui/components/a.ts", "export const a = 1;"] as [string, string],
+    ],
+    rules: ["stores-import-ui"],
+  },
+])("reads src/app layers: $name", ({ files, rules }) => {
+  assert.deepEqual(rulesOf(files), rules);
+});
+
+const herdr = (script: string, template = "<div />"): string =>
+  `<script setup lang="ts">${script}</script>\n<template>${template}</template>`;
+
+it.each([
+  {
+    name: "layout herdr script may not import stores",
+    files: [
+      ["src/app/layouts/main.herdr", herdr('import { s } from "@/app/stores/s";')] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: ["app-imports-runtime-state"],
+  },
+  {
+    name: "component herdr script may read stores",
+    files: [
+      ["src/app/components/footer/A.herdr", herdr('import { s } from "@/app/stores/s";')] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/s.ts", "export const s = 1;"] as [string, string],
+    ],
+    rules: [] as string[],
+  },
+])("checks herdr script imports: $name", ({ files, rules }) => {
+  assert.deepEqual(rulesOf(files), rules);
+});
