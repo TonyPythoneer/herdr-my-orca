@@ -6,11 +6,11 @@ import KeepComputerAwakeButton from "@/app/components/footer/keep-awake/KeepAwak
 import {
   KEEP_AWAKE__MODE_REQUEST_KEY,
   KEEP_AWAKE__STATUS_KEY,
-} from "@/services/workspace/keep-awake";
+} from "@/app/services/workspace/keep-awake";
 import {
   BOTTOM_KEEP_AWAKE__SEGMENT_ID,
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
-} from "@/config/definitions/ui-ids/bottom-keep-awake-ids";
+} from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
 import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
 import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
 

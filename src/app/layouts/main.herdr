@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { APP_PREFIX } from "@/config/definitions/app";
-import * as MOD_IDS from "@/config/definitions/mod-ids";
+import { APP_PREFIX } from "@/settings/definitions/app";
+import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import {
   BOTTOM_BAR__FILL,
   BOTTOM_BAR__LEFT_REGION,
   BOTTOM_BAR__RIGHT_REGION,
   BOTTOM_BAR__RIGHT_REGION_PX,
-} from "@/config/layouts/bottom-bar-regions";
-import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status-bar-layout";
-import { SIDEBAR__WIDTH_PX } from "@/config/ui-settings/agent-settings/sidebar";
+} from "@/settings/layouts/bottom-bar-regions";
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
+import { SIDEBAR__WIDTH_PX } from "@/settings/ui-settings/agent-settings/sidebar";
 import {
   LEFT_SIDEBAR__DEFAULT_WIDTH_PX,
   LEFT_SIDEBAR__MAX_WIDTH_PX,
-} from "@/config/ui-settings/sidebar-projects-layout";
+} from "@/settings/ui-settings/sidebar-projects-layout";
 </script>
 <template>
 <column

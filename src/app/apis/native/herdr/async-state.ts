@@ -120,7 +120,7 @@ function execute<T, A extends unknown[]>(
   cx: Context | AsyncContext,
   args: A,
 ): void {
-  if (holder.disposed) {
+  if (holder.disposed || !cx) {
     return;
   }
   if (config.concurrency === "skip" && holder.status === "running") {
@@ -132,19 +132,32 @@ function execute<T, A extends unknown[]>(
   if (config.concurrency === "replace") {
     holder.task?.cancel();
   }
-  holder.task = cx.spawn(
-    (jobCx: AsyncContext) =>
-      runJob({
-        holder,
-        sharedKey: config.sharedKey,
-        gen,
-        executeCx: cx,
-        jobCx,
-        run: config.run,
-        args,
-      }),
-    { owner: config.viewOwner },
-  );
+  holder.task =
+    config.sharedKey !== null
+      ? cx.spawn(
+          (jobCx: AsyncContext) =>
+            runJob({
+              holder,
+              sharedKey: config.sharedKey,
+              gen,
+              executeCx: cx,
+              jobCx,
+              run: config.run,
+              args,
+            }),
+          { owner: null },
+        )
+      : cx.spawn((jobCx: AsyncContext) =>
+          runJob({
+            holder,
+            sharedKey: config.sharedKey,
+            gen,
+            executeCx: cx,
+            jobCx,
+            run: config.run,
+            args,
+          }),
+        );
 }
 
 function cancel<T>(holder: Holder<T>, sharedKey: string | null): void {

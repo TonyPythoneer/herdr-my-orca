@@ -40,7 +40,7 @@ function scriptStatements(sfc: HerdrSfc): string[] {
   const content = sfc.script.content;
   const ast = parseBabel(content, {
     sourceType: "module",
-    plugins: ["typescript"],
+    plugins: ["typescript", "jsx"],
   }) as unknown as BabelNode;
   const body = ((ast.program as BabelNode).body as BabelNode[] | undefined) ?? [];
   return body

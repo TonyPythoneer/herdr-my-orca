@@ -4,10 +4,10 @@ import {
   BOTTOM_KEEP_AWAKE__MENU_ID,
   BOTTOM_KEEP_AWAKE__MODE_OPTION_ID_PREFIX,
   BOTTOM_KEEP_AWAKE__TOGGLE_ID,
-} from "@/config/definitions/ui-ids/bottom-keep-awake-ids";
-import * as UI from "@/config/ui-settings/bottom-keep-awake-layout";
-import { keepAwakeModeRequestState } from "@/stores/workspace/keep-awake-state";
-import type { KeepAwakeMode, KeepAwakeStatus } from "@/services/workspace/keep-awake";
+} from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
+import * as UI from "@/settings/ui-settings/bottom-keep-awake-layout";
+import { keepAwakeModeRequestState } from "@/app/stores/workspace/keep-awake-state";
+import type { KeepAwakeMode, KeepAwakeStatus } from "@/app/services/workspace/keep-awake";
 import {
   KEEP_AWAKE_COPY as COPY,
   modeLabel,

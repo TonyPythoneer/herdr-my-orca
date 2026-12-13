@@ -51,7 +51,7 @@ function collectTags(node: unknown, found: TagUse[]): void {
 function importedNames(content: string | null): Set<string> {
   const names = new Set<string>();
   if (!content) return names;
-  const ast = parseBabel(content, { sourceType: "module", plugins: ["typescript"] });
+  const ast = parseBabel(content, { sourceType: "module", plugins: ["typescript", "jsx"] });
   const body = (ast.program.body ?? []) as unknown as Array<Record<string, unknown>>;
   for (const statement of body) {
     if (statement.type !== "ImportDeclaration" || !Array.isArray(statement.specifiers)) continue;

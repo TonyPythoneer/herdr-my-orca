@@ -67,7 +67,7 @@ describe("createAsyncState", () => {
 
     state.execute(host.cx);
     expect(host.spawns).toHaveLength(1);
-    expect(host.spawns[0]!.owner).toBe(view);
+    expect(host.spawns[0]!.owner).toBeUndefined();
     expect(run).toHaveBeenCalledTimes(0);
     expect(snapshotOf(state)).toEqual({ status: "idle", data: undefined, error: undefined });
 

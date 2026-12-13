@@ -44,7 +44,7 @@ function buildEntry(root: string, row: RawBuildEntry): BuildEntry {
   );
   assert.ok(
     typeof row.source === "string" &&
-      /^src\/(?:[\w.-]+\/)*[\w.-]+\.tsx?$/.test(row.source) &&
+      /^src\/(?:[\w.-]+\/)*[\w.-]+\.(?:tsx?|herdr)$/.test(row.source) &&
       isPlainRelativePath(row.source) &&
       !row.source.split("/").includes("test"),
     `build entry source must be a non-test src TypeScript file: ${row.source}`,
@@ -75,9 +75,12 @@ function astNode(value: unknown): AstNode | undefined {
 function sourceFile(root: string, specifier: string): string {
   assert.ok(specifier.startsWith("@/"), `role view import must use the @/ alias: ${specifier}`);
   const base = `src/${specifier.slice("@/".length)}`;
-  const file = [`${base}.ts`, `${base}.tsx`].find((candidate) =>
-    existsSync(resolve(root, candidate)),
-  );
+  const exact = base.endsWith(".herdr") ? base : undefined;
+  const file =
+    (exact && existsSync(resolve(root, exact)) ? exact : undefined) ??
+    [`${base}.ts`, `${base}.tsx`, `${base}.herdr`].find((candidate) =>
+      existsSync(resolve(root, candidate)),
+    );
   assert.ok(file, `missing role view for import ${specifier}`);
   return file;
 }

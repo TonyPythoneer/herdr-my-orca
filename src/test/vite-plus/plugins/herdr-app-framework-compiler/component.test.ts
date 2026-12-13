@@ -83,12 +83,133 @@ test.each([
 
 test.each([
   {
+    name: "named exports are hoisted to module level in a view",
+    kind: "view",
+    script: 'export const COPY = { label: "x" };\nconst local = COPY.label;\n',
+    template: "<div>{{ local }}</div>",
+    fragments: ["export const COPY", "const local = COPY.label"],
+    absent: "export default class Label { export",
+  },
+  {
+    name: "named exports are hoisted to module level in a function",
+    kind: "function",
+    script: 'export const COPY = { label: "x" };\nconst local = COPY.label;\n',
+    template: "<div>{{ local }}</div>",
+    fragments: ["export const COPY"],
+    absent: "export default function Label(props) { export",
+  },
+  {
+    name: "shorthand state properties expand to explicit fields",
+    kind: "view",
+    script: "let arrow = 1; const opts = { arrow };",
+    template: "<div>{{ opts.arrow }}</div>",
+    fragments: ["arrow: this.arrow"],
+    absent: "{ this.arrow }",
+  },
+  {
+    name: "script jsx inside a view method",
+    kind: "view",
+    script: "let label = 'x'; function badge() { return <div>{label}</div>; }",
+    template: "<div>{{ badge() }}</div>",
+    fragments: ["badge() { return appendChild(div(), this.label); }", "this.badge()"],
+    absent: "",
+  },
+  {
+    name: "script functions become view methods",
+    kind: "view",
+    script: "let count = 0; function inc() { count += 1; }\ninc();",
+    template: "<div>{{ count }}</div>",
+    fragments: ["inc() { this.count += 1; }", "this.inc();", "this.count"],
+    absent: "function inc",
+  },
+  {
+    name: "init state assignment does not clobber constructor state",
+    kind: "view",
+    script: "let count = 0;",
+    template: "<div>{{ count }}</div>",
+    fragments: ["constructor(props) { this.props = props; this.count = 0;", "this.count ??= 0;"],
+    absent: "",
+  },
+  {
+    name: "view method calls to sibling script functions rewrite to this",
+    kind: "view",
+    script:
+      "let count = 0; function inc() { count += 1; } function incTwice() { inc(); inc(); }\nincTwice();",
+    template: "<div>{{ count }}</div>",
+    fragments: ["incTwice() { this.inc(); this.inc(); }", "this.incTwice();"],
+    absent: "{ inc();",
+  },
+  {
+    name: "bare calls to imported names are not rewritten to methods",
+    kind: "view",
+    script:
+      'import { foo } from "@/x"; let count = 0; function foo() { count += 1; } function bar() { return foo(); }\nbar();',
+    template: "<div>{{ count }}</div>",
+    fragments: ["bar() { return foo(); }", "this.bar();", "foo() { this.count += 1; }"],
+    absent: "return this.foo()",
+  },
+  {
+    name: "view method with destructured parameters keeps its body intact",
+    kind: "view",
+    script:
+      "let count = 0; function add({ delta = 1 }: { delta?: number } = {}) { count += delta; return count; }\nadd({ delta: 2 });",
+    template: "<div>{{ count }}</div>",
+    fragments: [
+      "add({ delta = 1 }",
+      "this.count += delta; return this.count;",
+      "this.add({ delta: 2 });",
+    ],
+    absent: "}: { delta?: number } = {}) { delta",
+  },
+  {
     name: "view state references are rewritten to fields",
     kind: "view",
     script: "let open = false; function toggle() { open = !open; }",
     template: "<div>{{ open ? 'y' : 'n' }}</div>",
-    fragments: ["private open", "this.open = false", "this.open = !this.open", "this.open"],
+    fragments: [
+      "private open",
+      "constructor(props) { this.props = props; this.open = false;",
+      "this.open = false",
+      "this.open = !this.open",
+      "this.open",
+    ],
     absent: "",
+  },
+  {
+    name: "local declaration shadows state for later uses in the same block",
+    kind: "view",
+    script:
+      "let error = 'state'; function read() { const error = 'local'; return error; } function readState() { return error; }",
+    template: "<div>{{ error }}</div>",
+    fragments: ["read() { const error = 'local'; return error; }", "return this.error;"],
+    absent: "return this.error; } readState",
+  },
+  {
+    name: "for loop variable shadows state",
+    kind: "view",
+    script:
+      "let item = 0; function total() { let sum = 0; for (const item of [1, 2]) { sum += item; } return sum + item; }",
+    template: "<div>{{ item }}</div>",
+    fragments: ["sum += item;", "return sum + this.item;"],
+    absent: "sum += this.item;",
+  },
+  {
+    name: "type alias declarations keep their parameter names",
+    kind: "view",
+    script:
+      "let at = 0; type Action = (args: string, at: number) => void; const run: Action = (_args, at) => { at = at; };",
+    template: "<div>{{ at }}</div>",
+    fragments: ["type Action = (args: string, at: number) => void;", "this.at"],
+    absent: "args: string, this.at",
+  },
+  {
+    name: "type property names are not rewritten as state",
+    kind: "view",
+    script:
+      "let overlay = false; const read = (input: { overlay?: string; overlay(): void } | null) => overlay ? input?.overlay : undefined;",
+    template: "<div>{{ read(null) }}</div>",
+    fragments: ["overlay?: string", "this.overlay ? input?.overlay"],
+    absent: "this.overlay?:",
   },
 ])("$name", ({ kind, script, template, fragments, absent }) => {
   const code = normalize(compile(script, template, kind as ComponentKind).code);

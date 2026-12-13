@@ -140,6 +140,25 @@ it("pairs each role with the view its own import names, not its position", () =>
   expect(sources).toEqual({ MOD__HEADER_ID: "src/ui/other.tsx", MOD__DIFF_ID: DEMO });
 });
 
+it("resolves a role view import that names a .herdr file", () => {
+  const root = fixture();
+  writeFixtureFile(root, "src/app/components/footer/keep-awake/KeepAwake.herdr", "<template />\n");
+  writeFixtureFile(
+    root,
+    "src/ui/runtime/native-orca.ts",
+    'import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";\nconst roles = { [MOD__HEADER_ID]: KeepAwake };\nexport default roles;\n',
+  );
+  writeFixedBuildSources(root);
+  const sources = Object.fromEntries(
+    loadSourceEntries(root)
+      .filter((entry) => entry.mod !== "MOD__CORE_ID" && entry.mod !== "MOD__DEVTOOLS_ID")
+      .map((entry) => [entry.mod, entry.source]),
+  );
+  expect(sources).toEqual({
+    MOD__HEADER_ID: "src/app/components/footer/keep-awake/KeepAwake.herdr",
+  });
+});
+
 it("the checkout builds exactly the core main.js and the pi-provider.js", () => {
   expect(loadBuildEntries().map(({ mod, file }) => [mod, file])).toEqual([
     ["MOD__CORE_ID", "main.js"],

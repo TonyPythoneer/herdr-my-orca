@@ -1,0 +1,933 @@
+<script setup lang="ts">
+import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { MOD__DIFF_ID, MOD__FILES_ID, MOD__CHANGES_ID } from "@/settings/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import {
+  SOURCE_CONTROL__CHANGES_SECTION_ID,
+  SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
+  SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID,
+  SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/source-control-ids";
+import type { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
+import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { focused, panes, watchFolder } from "herdr";
+import { diffTargetState } from "@/app/stores/workspace/diff-target-state";
+import { nextCommand, run } from "@/app/apis/native/herdr/core-routing";
+import { commitAndPush, commitArgs } from "@/app/services/source-control/commit-push";
+import { prepareCreatePr, createPr, type PrSnapshot } from "@/app/services/source-control/create-pr";
+import {
+  sameOperationTarget,
+  type CapturedTarget,
+  type OperationTarget,
+} from "@/app/models/source-control/operation-target";
+import { gitIn, ghIn, runGit } from "@/app/apis/system/git/commands";
+import {
+  REMOTE_COMMANDS,
+  discardFileCommands,
+  discardPathsInTree,
+  rebaseOntoRemoteBase,
+  resolveConflictFile,
+  runGitSequence,
+  stageAllCommands,
+  stageCommands,
+  unstageCommands,
+} from "@/app/apis/system/git/operations";
+import { commitActionFor, type CommitAction } from "@/app/services/source-control/commit-action";
+import {
+  isKeepDeletion,
+  type Entry,
+  type Resolution,
+  type Section,
+} from "@/app/models/source-control/change-status";
+import {
+  assertDiscardUnchanged,
+  discardSnapshot,
+} from "@/app/services/source-control/discard-snapshot";
+import {
+  displayPushDestination,
+  forcePushConfirmed,
+  forcePushTarget,
+  pushConfigured,
+  type ForcePushTarget,
+} from "@/app/models/source-control/push-target";
+import { loadRepositoryStatus } from "@/app/stores/workspace/repository-status";
+import { beginOperation, endOperation } from "@/app/components/right-sidebar/operation-state";
+import { rightSidebarFrame } from "@/app/components/right-sidebar/right-sidebar-motion";
+import { OButton } from "@/app/components/button";
+import {
+  SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
+  SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
+  SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
+} from "@/settings/ui-settings/source-control-dialogs";
+import {
+  SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX,
+  SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__NOTE_PADDING_X_PX,
+  SOURCE_CONTROL__NOTE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import {
+  SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
+  SOURCE_CONTROL__REFRESH_INTERVAL_MS,
+} from "@/settings/system-settings/source-control";
+import { dialogShell, windowHandle } from "@/app/components/right-sidebar/dialog-shell";
+import { relPath } from "@/app/components/right-sidebar/change-presentation";
+import { commitForm } from "@/app/components/right-sidebar/commit-form-view";
+import {
+  emptyState,
+  sectionNodes,
+  tooManyBanner,
+} from "@/app/components/right-sidebar/change-list-view";
+import { entryMenuView } from "@/app/components/right-sidebar/entry-menu-view";
+import { createPrDialog, createPrFields } from "@/app/components/right-sidebar/create-pr-dialog";
+import {
+  getMainChangesView,
+  setMainChangesView,
+} from "@/app/components/right-sidebar/main-changes-view";
+import { OpenTarget, EntryLike } from "@/app/components/right-sidebar/changes-host";
+import { hostProps, key, location } from "@/app/components/right-sidebar/workspace-location";
+
+type DiscardCancelButtonSizes = { labelSizePx?: number; buttonHeightPx?: number };
+type CreatePrFields = { title: string; body: string; draft: boolean };
+
+export const DISCARD_COPY = {
+  delete: {
+    title: (name: string) => `Delete "${name}"?`,
+    text: "This will permanently delete this file. This cannot be undone.",
+    label: "Delete",
+  },
+  restore: {
+    title: (name: string) => `Restore "${name}"?`,
+    text: "This will restore the last staged version and discard the deletion. This cannot be undone.",
+    label: "Restore",
+  },
+  discard: {
+    title: (name: string) => `Discard changes to "${name}"?`,
+    text: "This will revert the unstaged changes to this file. This cannot be undone.",
+    label: "Discard",
+  },
+};
+
+let files: Entry[];
+let hiddenSections: ReadonlySet<Section> | undefined;
+let message: string;
+let handle: FocusHandle;
+let sectionViewFocus: Record<string, FocusHandle>;
+let hoveredFilePath: string | null;
+let collapsed: Record<string, boolean>;
+let busy: boolean;
+let busyReason: string | null;
+let isCommitMessageFocused: boolean;
+let isCommitMenuOpen: boolean;
+let input: TextareaModel;
+let context: string | undefined;
+let root: string | null;
+let on: string | null | undefined;
+let loading: boolean;
+let error: string | null;
+let note: string | null;
+let limited: boolean;
+let watched: string | null | undefined;
+let folderWatch: ReturnType<typeof watchFolder> | null;
+let watchGeneration: number;
+let refreshTimer: Task | null;
+let closed: boolean;
+let openTarget: OpenTarget | undefined;
+let body = (cx: Context) => this.renderMain(cx);
+
+function DiscardCancelButton({
+  labelSizePx = 11,
+  buttonHeightPx = SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
+}: DiscardCancelButtonSizes = {}) {
+  return (
+    <OButton
+      shape="dialog"
+      id={SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID}
+      label="Cancel"
+      boxHeightPx={buttonHeightPx}
+      boxFontSizePx={labelSizePx}
+      boxColor={$theme.muted}
+      boxBorderColor={$theme.border}
+      boxHoverBackground={$theme.hover}
+      onClick={() => {
+        windowHandle().close_dialog();
+      }}
+    />
+  );
+}
+
+function discardKind(f: Entry): keyof typeof DISCARD_COPY {
+  if (f.fresh) return "delete";
+  return f.status === "D" ? "restore" : "discard";
+}
+
+function rootKeyDown(view: Changes) {
+  return (e: KeyEvent, eventCx: Context): void => {
+    if (e.key === KEYBOARD__ESCAPE_KEY) {
+      if (view.isCommitMenuOpen) {
+        view.isCommitMenuOpen = false;
+        eventCx.notify();
+        return;
+      }
+      if (view.isCommitMessageFocused) {
+        view.isCommitMessageFocused = false;
+        view.handle.focus();
+        eventCx.stop_propagation();
+        eventCx.notify();
+        return;
+      }
+    }
+    if (
+      e.key === KEYBOARD__ENTER_KEY &&
+      !e.modifiers.alt &&
+      !e.modifiers.shift &&
+      (e.modifiers.platform || e.modifiers.control)
+    ) {
+      eventCx.stop_propagation();
+      view.runPrimary(eventCx);
+    }
+  };
+}
+
+function initImpl(cx: Context): void {
+  this.closed = false;
+  this.folderWatch = null;
+  this.watchGeneration = 0;
+  if (hostProps()?.tab !== "entry-menu") setMainChangesView(this);
+  this.files = [];
+  this.message = "";
+  this.handle = cx.focus_handle();
+  this.sectionViewFocus = { changes: cx.focus_handle(), staged: cx.focus_handle() };
+  this.hoveredFilePath = null;
+  this.collapsed = {};
+  endOperation(this);
+  this.isCommitMessageFocused = false;
+  this.isCommitMenuOpen = false;
+  this.input = defineTextareaModel({
+    placeholder: "Message",
+    rows: 2,
+    onUpdateValue: (value) => {
+      this.message = value;
+    },
+    onFocus: () => {
+      this.isCommitMessageFocused = true;
+    },
+    onBlur: () => {
+      this.isCommitMessageFocused = false;
+    },
+  });
+  this.input.state.set_auto_grow(2, 12);
+  this.refresh(cx);
+  this.refreshTimer = cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => {
+    if (!this.closed) this.refresh(timerCx);
+  });
+  cx.spawn(async (taskCx) => {
+    while (!this.closed) {
+      const c = await nextCommand();
+      if (this.closed) return;
+      if (c === "refresh") this.refresh(taskCx);
+      taskCx.notify();
+    }
+  });
+}
+
+function closeImpl(): void {
+  this.closed = true;
+  this.refreshTimer?.cancel();
+  this.refreshTimer = null;
+  this.stopWatching();
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function watch(root: string, cx: Context): void {
+  if (this.on || this.watched === root) return;
+  this.stopWatching();
+  this.watched = root;
+  const generation = ++this.watchGeneration;
+  cx.spawn(async (taskCx) => {
+    try {
+      while (!this.closed && this.watchGeneration === generation && this.watched === root) {
+        const folderWatchNow = watchFolder(root);
+        this.folderWatch = folderWatchNow;
+        await folderWatchNow;
+        if (!this.closed && this.watchGeneration === generation && this.watched === root)
+          this.refresh(taskCx);
+      }
+    } catch {
+      if (this.watchGeneration === generation) this.watched = null;
+    } finally {
+      if (this.watchGeneration === generation) this.folderWatch = null;
+    }
+  });
+}
+
+function stopWatching(): void {
+  this.watchGeneration++;
+  this.watched = null;
+  this.folderWatch?.cancel();
+  this.folderWatch = null;
+}
+
+function refresh(cx: Context): void {
+  if (this.closed || this.busy) return;
+  const { cwd, on: hostOn } = location(),
+    activeContext = key();
+  if (activeContext !== this.context) this.resetForContext(activeContext);
+  if (!cwd || this.loading) return;
+  this.loading = true;
+  cx.spawn(async (taskCx) => {
+    try {
+      await this.readChanges(cwd, hostOn, activeContext, taskCx);
+    } catch (e) {
+      if (!this.closed && this.context === activeContext && key() === activeContext) this.error = String(e);
+    } finally {
+      this.loading = false;
+      if (!this.closed && (this.context !== activeContext || key() !== activeContext)) this.refresh(taskCx);
+      taskCx.notify();
+    }
+  });
+}
+
+function resetForContext(activeContext: string): void {
+  this.stopWatching();
+  this.context = activeContext;
+  this.root = null;
+  this.files = [];
+  this.hiddenSections = undefined;
+  this.message = "";
+  this.input.set("");
+  this.error = null;
+  this.note = null;
+  this.watched = null;
+  this.limited = false;
+}
+
+async function readChanges(
+  cwd: string,
+  hostOn: string | null,
+  activeContext: string,
+  taskCx: Context,
+): Promise<void> {
+  const isCurrent = () => !this.closed && this.context === activeContext && key() === activeContext;
+  const result = await loadRepositoryStatus(
+    cwd,
+    hostOn,
+    SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
+    runGit,
+    isCurrent,
+  );
+  if (result.stale || !isCurrent()) return;
+  this.hiddenSections = result.hiddenSections;
+  this.limited = result.limited;
+  if (!result.root) {
+    this.stopWatching();
+    this.root = null;
+    this.files = [];
+    this.error = "Source Control is only available for Git repositories";
+    return;
+  }
+  this.root = result.root;
+  this.on = hostOn;
+  this.files = result.files;
+  this.error = null;
+  this.watch(result.root, taskCx);
+}
+
+function primaryAction(): CommitAction {
+  return commitActionFor({
+    files: this.files,
+    hiddenSections: this.hiddenSections,
+    message: this.message,
+    busy: this.busy,
+    busyReason: this.busyReason,
+  });
+}
+
+function finishOperation(cx: Context): void {
+  endOperation(this);
+  this.refresh(cx);
+  cx.notify();
+}
+
+function runPrimary(cx: Context): void {
+  const action = this.primaryAction();
+  if (action.disabled || !this.root || this.busy || this.loading) return;
+  if (action.kind === "stage") this.apply(stageAllCommands(), cx);
+  else
+    this.apply([commitArgs(this.message.trim())], cx, () => {
+      this.message = "";
+      this.input.set("");
+    });
+}
+
+function runCommitAndPush(cx: Context): void {
+  const action = this.primaryAction();
+  if (
+    action.disabled ||
+    action.kind !== "commit" ||
+    !this.root ||
+    this.busy ||
+    this.loading ||
+    key() !== this.context
+  )
+    return;
+  const root = this.root,
+    hostOn = this.on,
+    activeContext = this.context,
+    message = this.message.trim();
+  beginOperation(this, "Commit in progress…");
+  cx.spawn(async (taskCx) => {
+    try {
+      const git = gitIn({ root, on: hostOn });
+      const pushed = await commitAndPush(
+        (step) =>
+          step === "commit"
+            ? git(commitArgs(message))
+            : pushConfigured(git, () => key() === activeContext),
+        () => key() === activeContext,
+        () => {
+          if (this.message.trim() === message) {
+            this.message = "";
+            this.input.set("");
+          }
+          this.busyReason = "Push in progress…";
+          taskCx.notify();
+        },
+      );
+      if (pushed && key() === activeContext) this.note = "Push completed.";
+    } catch (e) {
+      if (key() === activeContext) this.note = String(e).trim();
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+  cx.notify();
+}
+
+function runPush(cx: Context): void {
+  if (!this.root || this.busy || this.loading || key() !== this.context) return;
+  const root = this.root,
+    hostOn = this.on,
+    activeContext = this.context;
+  beginOperation(this, "Push in progress…");
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const r = await pushConfigured(gitIn({ root, on: hostOn }), () => key() === activeContext);
+      if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "Push failed");
+      if (key() === activeContext) this.note = "Push completed.";
+    } catch (e) {
+      if (key() === activeContext) this.note = String((e as { message?: unknown }).message || e).trim();
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+}
+
+function runSync(cx: Context): void {
+  if (!this.root || this.busy || this.loading) return;
+  this.apply(REMOTE_COMMANDS.sync, cx);
+}
+
+function runFetch(cx: Context): void {
+  if (!this.root || this.busy || this.loading) return;
+  this.apply(REMOTE_COMMANDS.fetch, cx);
+}
+
+function runPull(cx: Context): void {
+  if (!this.root || this.busy || this.loading) return;
+  this.apply(REMOTE_COMMANDS.pull, cx);
+}
+
+function runForcePush(cx: Context): void {
+  if (!this.root || this.busy || this.loading || key() !== this.context) return;
+  const captured = this.operationTarget(),
+    git = gitIn(captured);
+  beginOperation(this, "Checking Force Push target…");
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const target = await forcePushTarget(git);
+      if (!this.matchesTarget(captured)) return;
+      windowHandle().open_dialog(this.forcePushDialog(captured, target));
+    } catch (e) {
+      if (this.matchesTarget(captured))
+        this.note = String((e as { message?: unknown }).message || e);
+    } finally {
+      endOperation(this);
+      taskCx.notify();
+    }
+  });
+}
+
+function forcePushDialog(captured: CapturedTarget, target: ForcePushTarget): () => NativeElement {
+  const destination = displayPushDestination(target.destination);
+  return () =>
+    dialogShell(SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?", [
+      <div text_size={12} text_color={$theme.muted}>
+        {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
+      </div>,
+      <h_flex justify_end gap={8}>
+        <OButton
+          shape="dialog"
+          id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
+          label="Cancel"
+          boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+          boxBorderColor={$theme.border}
+          boxColor={$theme.muted}
+          onClick={() => windowHandle().close_dialog()}
+        />
+        <OButton
+          shape="dialog"
+          id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
+          label="Force Push"
+          boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+          boxBackground={$theme.blocked}
+          boxColor={$theme.canvas}
+          onClick={(_e, eventCx) => {
+            windowHandle().close_dialog();
+            this.confirmForcePush(captured, target, eventCx);
+          }}
+        />
+      </h_flex>,
+    ]);
+}
+
+function confirmForcePush(captured: CapturedTarget, target: ForcePushTarget, cx: Context): void {
+  if (!this.matchesTarget(captured) || this.busy || this.loading) {
+    this.note =
+      "Workspace or host changed, or an operation is in progress. Force Push cancelled.";
+    cx.notify();
+    return;
+  }
+  const git = gitIn(captured);
+  beginOperation(this, "Force Push in progress…");
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const r = await forcePushConfirmed(git, target, () => this.matchesTarget(captured));
+      if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "Force Push failed");
+      if (this.matchesTarget(captured)) this.note = "Push completed.";
+    } catch (e) {
+      if (this.matchesTarget(captured))
+        this.note = String((e as { message?: unknown }).message || e);
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+}
+
+function runPublish(cx: Context): void {
+  if (!this.root || this.busy || this.loading) return;
+  this.apply(REMOTE_COMMANDS.publish, cx);
+}
+
+function runRebase(cx: Context): void {
+  const root = this.root,
+    hostOn = this.on,
+    activeContext = this.context;
+  if (!root || this.busy || this.loading) return;
+  beginOperation(this);
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      await rebaseOntoRemoteBase(gitIn({ root, on: hostOn }));
+    } catch (e) {
+      if (key() === activeContext) this.note = String(e).trim();
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+}
+
+function openCreatePrDialog(cx: Context): void {
+  const target = this.operationTarget();
+  if (!this.matchesTarget(target) || this.busy || this.loading) return;
+  const git = gitIn(target),
+    gh = ghIn(target);
+  beginOperation(this, "Checking GitHub branch…");
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const snapshot = await prepareCreatePr(git, gh);
+      if (!this.matchesTarget(target)) return;
+      this.showCreatePrDialog(target, snapshot);
+    } catch (e) {
+      if (this.matchesTarget(target))
+        this.note = `Cannot prepare PR: ${(e as { message?: unknown }).message || e}`;
+    } finally {
+      endOperation(this);
+      taskCx.notify();
+    }
+  });
+}
+
+function showCreatePrDialog(target: CapturedTarget, snapshot: PrSnapshot): void {
+  const form = createPrFields(this.message.trim() || snapshot.branch, (fields, cx) =>
+    this.submitCreatePr(target, snapshot, fields, cx),
+  );
+  windowHandle().open_dialog(() => createPrDialog(this, target, snapshot, form));
+}
+
+function submitCreatePr(
+  target: CapturedTarget,
+  snapshot: PrSnapshot,
+  { title, body, draft }: CreatePrFields,
+  cx: Context,
+): void {
+  if (!this.matchesTarget(target) || this.busy || this.loading) return;
+  beginOperation(this, "Creating pull request…");
+  cx.notify();
+  const git = gitIn(target),
+    gh = ghIn(target);
+  cx.spawn(async (taskCx) => {
+    try {
+      const pr = await createPr({
+        snapshot,
+        git,
+        gh,
+        current: () => this.matchesTarget(target),
+        title,
+        body,
+        draft,
+      });
+      if (this.matchesTarget(target)) this.note = `Created PR #${pr.number}: ${pr.url}`;
+    } catch (e) {
+      if (this.matchesTarget(target))
+        this.note = String((e as { message?: unknown }).message || e);
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+}
+
+function operationTarget(): CapturedTarget {
+  return { root: this.root, on: this.on, context: this.context };
+}
+
+function matchesTarget(expected: OperationTarget): boolean {
+  return sameOperationTarget(expected, { ...this.operationTarget(), activeContext: key() });
+}
+
+function prepareDiscard(
+  target: CapturedTarget,
+  paths: string[],
+  cx: Context,
+  open: (snapshot: string) => void,
+): void {
+  if (!this.matchesTarget(target) || this.busy || this.loading) return;
+  beginOperation(this);
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const snapshot = await discardSnapshot(target, paths);
+      if (this.matchesTarget(target)) open(snapshot);
+    } catch (e) {
+      if (this.matchesTarget(target))
+        this.note = `Cannot prepare discard: ${(e as { message?: unknown }).message || e}`;
+    } finally {
+      this.busy = false;
+      taskCx.notify();
+    }
+  });
+}
+
+function verifyDiscard(
+  target: CapturedTarget,
+  paths: string[],
+  snapshot: string,
+  cx: Context,
+  perform: (cx: Context) => void,
+): void {
+  if (!this.matchesTarget(target) || this.busy || this.loading) {
+    this.note = "Workspace or host changed, or an operation is in progress. Action cancelled.";
+    cx.notify();
+    return;
+  }
+  beginOperation(this);
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    let verified = false;
+    try {
+      await assertDiscardUnchanged(target, paths, snapshot);
+      verified = this.matchesTarget(target);
+    } catch (e) {
+      if (this.matchesTarget(target))
+        this.note = `Discard cancelled: ${(e as { message?: unknown }).message || e}`;
+    } finally {
+      this.busy = false;
+      taskCx.notify();
+    }
+    if (verified && this.matchesTarget(target)) perform(taskCx);
+  });
+}
+
+function apply(
+  commands: string[][],
+  cx: Context,
+  done?: (() => void) | null,
+  expected: OperationTarget = this.operationTarget(),
+): void {
+  if (!this.matchesTarget(expected) || this.busy || this.loading) {
+    this.note = "Workspace or host changed, or an operation is in progress. Action cancelled.";
+    cx.notify();
+    return;
+  }
+  const root = this.root,
+    hostOn = this.on,
+    activeContext = this.context;
+  this.busy = true;
+  this.busyReason = commands[0]?.[0] === "commit" ? "Commit in progress…" : null;
+  this.note = null;
+  cx.spawn(async (taskCx) => {
+    try {
+      await runGitSequence(gitIn({ root, on: hostOn }), commands, () => key() === activeContext);
+      if (key() === activeContext && done) done();
+    } catch (e) {
+      if (key() === activeContext) this.note = String(e).trim();
+    } finally {
+      this.finishOperation(taskCx);
+    }
+  });
+  cx.notify();
+}
+
+function stagePaths(paths: string[], cx: Context): void {
+  this.apply(stageCommands(paths), cx);
+}
+
+function unstagePaths(paths: string[], cx: Context): void {
+  this.apply(unstageCommands(paths), cx);
+}
+
+function openDiff(
+  f: EntryLike,
+  root: string | null | undefined = this.root,
+  hostOn: string | null | undefined = location().on,
+): void {
+  if (f.section === "conflicts") return this.openEntry(f, root);
+  if (!root) return;
+  const target = {
+    root,
+    on: hostOn,
+    all: Boolean(f.all),
+    sectionAll: Boolean(f.sectionAll),
+    paths: f.paths,
+    limited: Boolean(f.limited),
+    path: f.path,
+    section: f.section,
+    status: f.status,
+  };
+  diffTargetState.set(target);
+  const tab = focused()?.tab,
+    inTab = panes().filter((p) => p.tab === tab);
+  if (inTab.some((p) => p.mod === MOD__DIFF_ID)) {
+    run(`${MOD__DIFF_ID}.show`);
+    return;
+  }
+  const host = inTab.find((p) => p.focused && !p.mod) ?? inTab.find((p) => !p.mod);
+  if (host)
+    run(PANE__COMMAND_ID.split, {
+      direction: "right",
+      pane: host.pane,
+      mod: MOD__DIFF_ID,
+      props: target,
+    });
+  else run(HERDR__COMMAND_ID.tabNew, { mod: MOD__DIFF_ID, props: target });
+}
+
+function openEntry(f: EntryLike, root: string | null | undefined = this.root): void {
+  const cwd = location().cwd;
+  if (!root || !cwd) return;
+  const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
+  run(HERDR__COMMAND_ID.tabNew, { mod: MOD__FILES_ID, props: { file } });
+}
+
+function resolveConflict(
+  f: Entry,
+  resolution: Resolution,
+  cx: Context,
+  target: OperationTarget = this.operationTarget(),
+): void {
+  if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
+  const { root, on: hostOn, context: activeContext } = target;
+  beginOperation(this);
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      await resolveConflictFile(gitIn({ root, on: hostOn }), f.path, resolution, () =>
+        this.matchesTarget(target),
+      );
+      getMainChangesView()?.refresh(taskCx);
+      run(`${MOD__CHANGES_ID}.refresh`);
+    } catch (e) {
+      if (key() === activeContext) this.note = String(e).trim();
+    } finally {
+      this.busy = false;
+      this.refresh(taskCx);
+      taskCx.notify();
+    }
+  });
+}
+
+function confirmDiscard(f: Entry, name: string, cx: Context): void {
+  const target = this.operationTarget(),
+    deleting = f.fresh;
+  const copy = DISCARD_COPY[this.discardKind(f)];
+  const command = discardFileCommands(f.path, deleting);
+  this.prepareDiscard(target, [f.path], cx, (snapshot) =>
+    windowHandle().open_dialog(() =>
+      dialogShell(SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name), [
+        <div text_size={12} text_color={$theme.muted}>
+          {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
+        </div>,
+        <h_flex justify_end gap={8}>
+          {this.DiscardCancelButton()}
+          <OButton
+            shape="dialog"
+            id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
+            label={copy.label}
+            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            boxFontSizePx={11}
+            boxBackground={deleting ? $theme.blocked : $theme.done}
+            boxColor={$theme.canvas}
+            onClick={(_e, eventCx) => {
+              windowHandle().close_dialog();
+              this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
+                this.apply(command, callbackCx, null, target),
+              );
+            }}
+          />
+        </h_flex>,
+      ]),
+    ),
+  );
+}
+
+function confirmDiscardAll(sectionKey: string, paths: string[], cx: Context): void {
+  if (!paths.length || this.busy) return;
+  const target = this.operationTarget(),
+    area = sectionKey === "staged" ? "staged" : "changes";
+  const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
+  this.prepareDiscard(target, paths, cx, (snapshot) =>
+    windowHandle().open_dialog(() =>
+      dialogShell(SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?", [
+        <div
+          id={SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID}
+          max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
+          overflow_y_scrollbar
+          text_size={12}
+          text_color={$theme.muted}
+        >
+          {(area === "staged"
+            ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
+            : `This will revert the unstaged changes to ${count}. This cannot be undone.`) +
+            `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`}
+        </div>,
+        <h_flex justify_end gap={8}>
+          {this.DiscardCancelButton()}
+          <OButton
+            shape="dialog"
+            id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
+            label="Discard all"
+            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
+            boxFontSizePx={11}
+            boxBackground={$theme.blocked}
+            boxColor={$theme.canvas}
+            onClick={(_e, eventCx) => {
+              windowHandle().close_dialog();
+              this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
+                this.discardPaths(paths, area, callbackCx, target),
+              );
+            }}
+          />
+        </h_flex>,
+      ]),
+    ),
+  );
+}
+
+function discardPaths(
+  paths: string[],
+  area: string,
+  cx: Context,
+  expected: OperationTarget = this.operationTarget(),
+): void {
+  const root = this.root,
+    hostOn = this.on,
+    activeContext = this.context;
+  if (!this.matchesTarget(expected) || this.busy || this.loading) {
+    this.note = "Workspace or host changed, or an operation is in progress. Action cancelled.";
+    cx.notify();
+    return;
+  }
+  const git = gitIn({ root, on: hostOn });
+  beginOperation(this);
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      await discardPathsInTree(git, paths, area, () => key() === activeContext);
+    } catch (e) {
+      if (key() === activeContext) this.note = String(e).trim();
+    } finally {
+      this.busy = false;
+      this.refresh(taskCx);
+      taskCx.notify();
+    }
+  });
+}
+
+function renderMain(cx: Context): NativeElement {
+  return rightSidebarFrame(this.renderBody(cx));
+}
+
+function renderBody(cx: Context): NativeElement {
+  if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
+  this.openTarget = (diffTargetState.get() as OpenTarget | null) ?? undefined;
+  const action = this.primaryAction();
+  if (hostProps()?.tab === "entry-menu") return entryMenuView(this, cx);
+  return (
+    <v_flex
+      id={SOURCE_CONTROL__CHANGES_SECTION_ID}
+      size_full
+      min_h={0}
+      overflow_hidden
+      text_color={$theme.foreground}
+      text_size={13}
+      track_focus={this.handle}
+      on_key_down={this.rootKeyDown(this)}
+    >
+      {commitForm(this, action, cx)}
+      {this.limited && tooManyBanner(this, cx)}
+      <v_flex id={SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID} flex_1 min_h={0} overflow_y_scrollbar>
+        {sectionNodes(this, cx)}
+        {!this.files.length && emptyState(this)}
+      </v_flex>
+      {Boolean(this.note) && (
+        <div
+          px={SOURCE_CONTROL__NOTE_PADDING_X_PX}
+          pb={SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX}
+          text_size={SOURCE_CONTROL__NOTE_TEXT_SIZE_PX}
+          text_color={this.note === "Push completed." ? $theme.ansi2 : $theme.ansi1}
+        >
+          {this.note as string}
+        </div>
+      )}
+    </v_flex>
+  );
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+{{ this.body(cx) }}
+</template>

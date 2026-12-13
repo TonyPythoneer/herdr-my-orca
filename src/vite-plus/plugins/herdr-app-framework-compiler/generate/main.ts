@@ -128,7 +128,7 @@ function scriptInfo(sfc: HerdrSfc): ScriptInfo {
   const content = sfc.script.content;
   const ast = parseBabel(content, {
     sourceType: "module",
-    plugins: ["typescript"],
+    plugins: ["typescript", "jsx"],
   }) as unknown as BabelNode;
   const body = ((ast.program as BabelNode).body as BabelNode[] | undefined) ?? [];
   const statements: string[] = [];

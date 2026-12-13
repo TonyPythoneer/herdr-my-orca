@@ -1,0 +1,6 @@
+export const KEEP_AWAKE__POLL_INTERVAL_MS = 1000;
+export const KEEP_AWAKE__VERIFY_INTERVAL_MS = 5_000;
+export const KEEP_AWAKE__LEASE_SECONDS = 120;
+export const KEEP_AWAKE__LEASE_RENEW_MS = 60_000;
+export const KEEP_AWAKE__RETRY_MS = 30_000;
+export const KEEP_AWAKE__MAX_RETRY_FACTOR = 16;

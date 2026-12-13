@@ -83,6 +83,12 @@ test.each([
   }
 });
 
+test("tolerates jsx in the script while collecting imports", () => {
+  const source =
+    '<script setup lang="ts">\nconst badge = <div>hi</div>;\nimport KeepAwakeMenu from "./KeepAwakeMenu.herdr";\n</script>\n<template>\n<KeepAwakeMenu />\n</template>';
+  expect(injectComponentImports(source, "x.herdr", graphOf([KEEP_AWAKE_MENU]))).toBe(source);
+});
+
 test("ignores .ts modules", () => {
   const source = "<template>\n<Foo />\n</template>";
   expect(messageOf(() => injectComponentImports(source, "x.herdr", graphOf([])))).toBe(

@@ -1,0 +1,13 @@
+export const FOOTER_SEGMENTS__GROUP_GAP_PX = 16;
+
+export const FOOTER_SEGMENTS__STRIP_GAP_PX = 12;
+
+export const FOOTER_SEGMENTS__BAR_PADDING_X_PX = 12;
+
+export const FOOTER_SEGMENTS__ATTENTION_PILL_PULL_PX = 4;
+
+export const FOOTER_CONTROL__HOVER_ALPHA = 0.7;
+
+export const FOOTER_PANEL__OFFSET_PX = 8;
+
+export const FOOTER_PANEL__WINDOW_MARGIN_PX = 8;

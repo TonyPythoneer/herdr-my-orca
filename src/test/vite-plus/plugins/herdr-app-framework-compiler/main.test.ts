@@ -2,85 +2,87 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "@babel/parser";
-import * as modIds from "@/config/definitions/mod-ids";
+import * as modIds from "@/settings/definitions/mod-ids";
 import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
 import { entries as routedEntries, roles as routedRoles } from "@/app/main.herdr";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
-import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
-import SidebarProjects from "@/ui/regions/left-sidebar/native-sidebar-projects";
-import PortsButton from "@/ui/regions/bottom-ports/native-bottom-ports";
-import Confirm from "@/ui/overlays/dialogs/native-confirm";
-import WelcomePage from "@/ui/pages/welcome/native-welcome-page";
-import FloatingWorkspace from "@/ui/overlays/floating-workspace/native-floating-workspace";
-import SplitMenu from "@/ui/overlays/split-menu/native-split-menu";
-import Tasks from "@/ui/pages/tasks/native-tasks";
-import WorkspaceSettings from "@/ui/pages/workspace-settings/native-workspace-settings";
-import RightSidebarAgents from "@/ui/regions/right-sidebar/native-right-sidebar-agents";
-import RightSidebarHeader from "@/ui/regions/right-sidebar/native-right-sidebar-header";
-import Diff from "@/ui/pages/diff/native-diff";
-import Worktree from "@/ui/overlays/worktree-dialog/native-worktree-dialog";
-import Menu from "@/ui/overlays/context-menu/native-context-menu";
-import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
-import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
-import PaneHeader from "@/ui/regions/pane-header/native-pane-header";
-import Navigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
-import AgentsAndUpdatesButton from "@/ui/regions/bottom-attention/native-bottom-attention";
+import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
+import RightSidebarPlaceholders from "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr";
+import SidebarProjects from "@/app/components/left-sidebar/SidebarProjects.herdr";
+import PortsButton from "@/app/components/footer/ports/PortsButton.herdr";
+import Confirm from "@/app/overlays/dialogs/Confirm.herdr";
+import WelcomePage from "@/app/pages/welcome/WelcomePage.herdr";
+import FloatingWorkspace from "@/app/components/floating/FloatingWorkspace.herdr";
+import SplitMenu from "@/app/overlays/split-menu/SplitMenu.herdr";
+import Tasks from "@/app/pages/tasks/Tasks.herdr";
+import WorkspaceSettings from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
+import RightSidebarAgents from "@/app/components/right-sidebar/RightSidebarAgents.herdr";
+import RightSidebarHeader from "@/app/components/right-sidebar/RightSidebarHeader.herdr";
+import Diff from "@/app/components/terminal-panel/Diff.herdr";
+import Worktree from "@/app/overlays/worktree-dialog/Worktree.herdr";
+import Menu from "@/app/overlays/context-menu/Menu.herdr";
+import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
+import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
+import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
+import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
 import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
-import ResourceManagerButton from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
-import FloatingWorkspaceButton from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
-import WorkspaceCleanupButton from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
-import AgentSettings from "@/ui/pages/agent-settings/native-agent-settings";
-import Files from "@/ui/regions/right-sidebar/file-explorer/native-file-explorer";
-import StatusBarButton from "@/ui/regions/bottom-status-bar/native-bottom-status-bar";
-import Changes from "@/ui/regions/source-control/native-source-control";
-import Tabs from "@/ui/regions/header/native-tab-bar";
+import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
+import FloatingWorkspaceButton from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
+import WorkspaceCleanupButton from "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr";
+import AgentSettings from "@/app/pages/agent-settings/AgentSettings.herdr";
+import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
+import StatusBarButton from "@/app/components/footer/status-bar/StatusBarButton.herdr";
+import Changes from "@/app/components/right-sidebar/Changes.herdr";
+import Tabs from "@/app/components/header/Tabs.herdr";
 
 type BabelNode = { type: string; start: number; end: number; [key: string]: unknown };
 type Entry = { mod: string; file: string; source: string };
 type CompiledMain = { roles: Record<string, unknown>; entries: Entry[] };
 
 const MODULES: Record<string, Record<string, unknown>> = {
-  "@/config/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
-  "@/ui/overlays/agent-launch-options/native-agent-launch-options": { default: AgentLaunchOptions },
-  "@/ui/regions/right-sidebar/native-right-sidebar-placeholders": {
+  "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
+  "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr": { default: AgentLaunchOptions },
+  "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr": {
     default: RightSidebarPlaceholders,
   },
-  "@/ui/regions/left-sidebar/native-sidebar-projects": { default: SidebarProjects },
-  "@/ui/regions/bottom-ports/native-bottom-ports": { default: PortsButton },
-  "@/ui/overlays/dialogs/native-confirm": { default: Confirm },
-  "@/ui/pages/welcome/native-welcome-page": { default: WelcomePage },
-  "@/ui/overlays/floating-workspace/native-floating-workspace": { default: FloatingWorkspace },
-  "@/ui/overlays/split-menu/native-split-menu": { default: SplitMenu },
-  "@/ui/pages/tasks/native-tasks": { default: Tasks },
-  "@/ui/pages/workspace-settings/native-workspace-settings": { default: WorkspaceSettings },
-  "@/ui/regions/right-sidebar/native-right-sidebar-agents": { default: RightSidebarAgents },
-  "@/ui/regions/right-sidebar/native-right-sidebar-header": { default: RightSidebarHeader },
-  "@/ui/pages/diff/native-diff": { default: Diff },
-  "@/ui/overlays/worktree-dialog/native-worktree-dialog": { default: Worktree },
-  "@/ui/overlays/context-menu/native-context-menu": { default: Menu },
-  "@/ui/overlays/new-tab-menu/native-new-tab-menu": { default: NewTabMenu },
-  "@/ui/overlays/agent-handoff/native-agent-handoff": { default: HandoffDialog },
-  "@/ui/regions/pane-header/native-pane-header": { default: PaneHeader },
-  "@/ui/regions/bottom-navigation/native-bottom-navigation": { default: Navigation },
-  "@/ui/regions/bottom-attention/native-bottom-attention": { default: AgentsAndUpdatesButton },
+  "@/app/components/left-sidebar/SidebarProjects.herdr": { default: SidebarProjects },
+  "@/app/components/footer/ports/PortsButton.herdr": { default: PortsButton },
+  "@/app/overlays/dialogs/Confirm.herdr": { default: Confirm },
+  "@/app/pages/welcome/WelcomePage.herdr": { default: WelcomePage },
+  "@/app/components/floating/FloatingWorkspace.herdr": { default: FloatingWorkspace },
+  "@/app/overlays/split-menu/SplitMenu.herdr": { default: SplitMenu },
+  "@/app/pages/tasks/Tasks.herdr": { default: Tasks },
+  "@/app/components/left-sidebar/WorkspaceSettings.herdr": { default: WorkspaceSettings },
+  "@/app/components/right-sidebar/RightSidebarAgents.herdr": { default: RightSidebarAgents },
+  "@/app/components/right-sidebar/RightSidebarHeader.herdr": { default: RightSidebarHeader },
+  "@/app/components/terminal-panel/Diff.herdr": { default: Diff },
+  "@/app/overlays/worktree-dialog/Worktree.herdr": { default: Worktree },
+  "@/app/overlays/context-menu/Menu.herdr": { default: Menu },
+  "@/app/overlays/new-tab-menu/NewTabMenu.herdr": { default: NewTabMenu },
+  "@/app/overlays/agent-handoff/HandoffDialog.herdr": { default: HandoffDialog },
+  "@/app/components/terminal-panel/PaneHeader.herdr": { default: PaneHeader },
+  "@/app/components/footer/navigation/Navigation.herdr": { default: Navigation },
+  "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr": {
+    default: AgentsAndUpdatesButton,
+  },
   "@/app/components/footer/keep-awake/KeepAwake.herdr": { default: KeepAwake },
-  "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager": {
+  "@/app/components/footer/resource-manager/ResourceManagerButton.herdr": {
     default: ResourceManagerButton,
   },
-  "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace": {
+  "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr": {
     default: FloatingWorkspaceButton,
   },
-  "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup": {
+  "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr": {
     default: WorkspaceCleanupButton,
   },
-  "@/ui/pages/agent-settings/native-agent-settings": { default: AgentSettings },
-  "@/ui/regions/right-sidebar/file-explorer/native-file-explorer": { default: Files },
-  "@/ui/regions/bottom-status-bar/native-bottom-status-bar": { default: StatusBarButton },
-  "@/ui/regions/source-control/native-source-control": { default: Changes },
-  "@/ui/regions/header/native-tab-bar": { default: Tabs },
+  "@/app/pages/agent-settings/AgentSettings.herdr": { default: AgentSettings },
+  "@/app/components/right-sidebar/file-explorer/Files.herdr": { default: Files },
+  "@/app/components/footer/status-bar/StatusBarButton.herdr": { default: StatusBarButton },
+  "@/app/components/right-sidebar/Changes.herdr": { default: Changes },
+  "@/app/components/header/Tabs.herdr": { default: Tabs },
 };
 
 function evaluate(code: string): CompiledMain {
@@ -247,6 +249,61 @@ test("plugin route compiles main.herdr", () => {
 
 const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
   ["MOD__BOTTOM_KEEP_AWAKE_ID:main.js", "src/app/components/footer/keep-awake/KeepAwake.herdr"],
+  [
+    "MOD__BOTTOM_ATTENTION_ID:main.js",
+    "src/app/components/footer/attention/AgentsAndUpdatesButton.herdr",
+  ],
+  ["MOD__STATUS_PORTS_ID:main.js", "src/app/components/footer/ports/PortsButton.herdr"],
+  [
+    "MOD__BOTTOM_RESOURCE_MANAGER_ID:main.js",
+    "src/app/components/footer/resource-manager/ResourceManagerButton.herdr",
+  ],
+  [
+    "MOD__BOTTOM_FLOATING_WORKSPACE_ID:main.js",
+    "src/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr",
+  ],
+  [
+    "MOD__BOTTOM_WORKSPACE_CLEANUP_ID:main.js",
+    "src/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr",
+  ],
+  ["MOD__BOTTOM_NAVIGATION_ID:main.js", "src/app/components/footer/navigation/Navigation.herdr"],
+  [
+    "MOD__BOTTOM_STATUS_BAR_ID:main.js",
+    "src/app/components/footer/status-bar/StatusBarButton.herdr",
+  ],
+  ["MOD__HEADER_ID:main.js", "src/app/components/header/Tabs.herdr"],
+  ["MOD__SIDEBAR_PROJECTS_ID:main.js", "src/app/components/left-sidebar/SidebarProjects.herdr"],
+  ["MOD__WORKSPACE_SETTINGS_ID:main.js", "src/app/components/left-sidebar/WorkspaceSettings.herdr"],
+  ["MOD__PANE_HEADER_ID:main.js", "src/app/components/terminal-panel/PaneHeader.herdr"],
+  ["MOD__DIFF_ID:main.js", "src/app/components/terminal-panel/Diff.herdr"],
+  [
+    "MOD__RIGHT_SIDEBAR_AGENTS_ID:main.js",
+    "src/app/components/right-sidebar/RightSidebarAgents.herdr",
+  ],
+  [
+    "MOD__RIGHT_SIDEBAR_HEADER_ID:main.js",
+    "src/app/components/right-sidebar/RightSidebarHeader.herdr",
+  ],
+  [
+    "MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID:main.js",
+    "src/app/components/right-sidebar/RightSidebarPlaceholders.herdr",
+  ],
+  ["MOD__FILES_ID:main.js", "src/app/components/right-sidebar/file-explorer/Files.herdr"],
+  ["MOD__CHANGES_ID:main.js", "src/app/components/right-sidebar/Changes.herdr"],
+  ["MOD__FLOATING_WORKSPACE_ID:main.js", "src/app/components/floating/FloatingWorkspace.herdr"],
+  ["MOD__CONFIRM_ID:main.js", "src/app/overlays/dialogs/Confirm.herdr"],
+  [
+    "MOD__AGENT_LAUNCH_OPTIONS_ID:main.js",
+    "src/app/overlays/agent-launch-options/AgentLaunchOptions.herdr",
+  ],
+  ["MOD__NEW_TAB_MENU_ID:main.js", "src/app/overlays/new-tab-menu/NewTabMenu.herdr"],
+  ["MOD__WORKTREE_ID:main.js", "src/app/overlays/worktree-dialog/Worktree.herdr"],
+  ["MOD__CONTEXT_MENU_ID:main.js", "src/app/overlays/context-menu/Menu.herdr"],
+  ["MOD__HANDOFF_ID:main.js", "src/app/overlays/agent-handoff/HandoffDialog.herdr"],
+  ["MOD__SPLIT_MENU_ID:main.js", "src/app/overlays/split-menu/SplitMenu.herdr"],
+  ["MOD__WELCOME_PAGE_ID:main.js", "src/app/pages/welcome/WelcomePage.herdr"],
+  ["MOD__AGENT_SETTINGS_ID:main.js", "src/app/pages/agent-settings/AgentSettings.herdr"],
+  ["MOD__TASKS_ID:main.js", "src/app/pages/tasks/Tasks.herdr"],
 ]);
 
 test("entries match build-entries.json", async () => {

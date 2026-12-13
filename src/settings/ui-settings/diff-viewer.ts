@@ -1,0 +1,9 @@
+export const DIFF_VIEWER__MIN_WIDTH_PX = 300;
+export const DIFF_VIEWER__CHARACTER_WIDTH_PX = 7;
+export const DIFF_VIEWER__GUTTER_WIDTH_PX = 50;
+export const DIFF_VIEWER__ROW_HEIGHT_PX = 20;
+export const DIFF_VIEWER__ROW_PADDING_PX = 12;
+export const DIFF_VIEWER__ROW_GAP_PX = 10;
+export const DIFF_VIEWER__ROW_GUTTER_WIDTH_PX = 34;
+export const DIFF_VIEWER__FONT_SIZE_PX = 11;
+export const DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX = 22;

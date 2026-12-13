@@ -78,7 +78,7 @@ function scriptBody(sfc: HerdrSfc): BabelNode[] {
   try {
     const ast = parseBabel(sfc.script.content, {
       sourceType: "module",
-      plugins: ["typescript"],
+      plugins: ["typescript", "jsx"],
     }) as unknown as BabelNode;
     return ((ast.program as BabelNode).body as BabelNode[] | undefined) ?? [];
   } catch (error) {

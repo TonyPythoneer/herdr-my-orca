@@ -1,0 +1,13 @@
+export const TASKS__PAGE_CONTENT_ID = "tasks--page-content";
+export const TASKS__TASK_EDITOR_FORM_ID = "tasks--task-editor-form";
+export const TASKS__PAGE_ROOT_ID = "tasks--page-root";
+export const TASKS__BACK_BUTTON_ID = "tasks--back-button";
+export const TASKS__TASK_ITEM_ID_PREFIX = "tasks--task-item-";
+export const TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX = "tasks--reset-h5-";
+export const TASKS__ADD_TASK_BUTTON_ID = "tasks--add-task-button";
+export const TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID = "tasks--toggle-json-editor-button";
+export const TASKS__SAVE_JSON_BUTTON_ID = "tasks--save-json-button";
+export const TASKS__CANCEL_JSON_EDIT_BUTTON_ID = "tasks--cancel-json-edit-button";
+export const TASKS__RUN_TASK_BUTTON_ID_PREFIX = "tasks--run-task-button-";
+export const TASKS__DELETE_TASK_BUTTON_ID_PREFIX = "tasks--delete-task-button-";
+export const TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX = "tasks--toggle-task-enabled-switch-";

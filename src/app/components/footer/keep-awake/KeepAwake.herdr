@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { PathBuilder } from "gpui-kit";
 import { props as hostProps } from "herdr";
-import { nextCommand } from "@/apis/native/herdr/core-routing";
+import { nextCommand } from "@/app/apis/native/herdr/core-routing";
 import { createAsyncState } from "@/app/apis/native/herdr/async-state";
 import KeepAwakeMenu from "@/app/components/footer/keep-awake/KeepAwakeMenu.herdr";
-import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/layout-ids";
-import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
-import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "@/config/definitions/product-assets";
+import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/layout-ids";
+import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/mod-ids";
+import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "@/settings/definitions/product-assets";
 import {
   BOTTOM_KEEP_AWAKE__SEGMENT_ID,
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
-} from "@/config/definitions/ui-ids/bottom-keep-awake-ids";
-import * as UI from "@/config/ui-settings/bottom-keep-awake-layout";
+} from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
+import * as UI from "@/settings/ui-settings/bottom-keep-awake-layout";
 import {
   HOVER_TOOLTIP__ARROW_HEIGHT_PX,
   HOVER_TOOLTIP__ARROW_WIDTH_PX,
@@ -23,22 +23,22 @@ import {
   HOVER_TOOLTIP__PADDING_X_PX,
   HOVER_TOOLTIP__PADDING_Y_PX,
   HOVER_TOOLTIP__RADIUS_PX,
-} from "@/config/ui-settings/primitives/hover-tooltip-geometry";
-import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/config/system-settings/keep-awake-policy";
-import { showFooterSegment } from "@/ui/regions/bottom-status-bar/footer-segment-slots";
+} from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
+import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/settings/system-settings/keep-awake-policy";
+import { showFooterSegment } from "@/app/components/footer/status-bar/footer-segment-slots";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
-} from "@/ui/regions/bottom-status-bar/footer-panel-state";
-import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
-import { footerControlHover } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
-import { openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
-import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
+} from "@/app/components/footer/status-bar/footer-panel-state";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {
   keepAwakeModeRequestState,
   keepAwakeStatusState,
-} from "@/stores/workspace/keep-awake-state";
-import { keepAwake } from "@/services/workspace/keep-awake";
+} from "@/app/stores/workspace/keep-awake-state";
+import { keepAwake } from "@/app/services/workspace/keep-awake";
 import {
   KEEP_AWAKE_COPY as COPY,
   modeLabel,

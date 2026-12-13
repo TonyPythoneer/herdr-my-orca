@@ -109,25 +109,51 @@ function collectPattern(pattern: BabelNode | undefined, names: Set<string>): voi
   }
 }
 
-function boundNamesOf(node: BabelNode): Set<string> {
-  const names = new Set<string>();
+function collectBinding(pattern: BabelNode | undefined, names: Set<string>): void {
+  if (!pattern) {
+    return;
+  }
+  if (pattern.type === "VariableDeclaration") {
+    for (const declarator of (pattern.declarations ?? []) as BabelNode[]) {
+      collectPattern(declarator.id as BabelNode, names);
+    }
+    return;
+  }
+  collectPattern(pattern, names);
+}
+
+function paramBindingsOf(node: BabelNode): BabelNode[] {
   if (
     node.type === "ArrowFunctionExpression" ||
     node.type === "FunctionExpression" ||
     node.type === "FunctionDeclaration"
   ) {
-    for (const param of (node.params ?? []) as BabelNode[]) {
-      collectPattern(param, names);
-    }
+    return (node.params ?? []) as BabelNode[];
+  }
+  return [];
+}
+
+function loopBindingOf(node: BabelNode): BabelNode | undefined {
+  if (
+    node.type === "ForStatement" ||
+    node.type === "ForInStatement" ||
+    node.type === "ForOfStatement"
+  ) {
+    return (node.init ?? node.left) as BabelNode | undefined;
+  }
+  return undefined;
+}
+
+function boundNamesOf(node: BabelNode): Set<string> {
+  const names = new Set<string>();
+  for (const param of paramBindingsOf(node)) {
+    collectPattern(param, names);
   }
   if (node.type === "CatchClause") {
     collectPattern(node.param as BabelNode, names);
   }
-  if (node.type === "VariableDeclaration") {
-    for (const declarator of (node.declarations ?? []) as BabelNode[]) {
-      collectPattern(declarator.id as BabelNode, names);
-    }
-  }
+  collectBinding(node, names);
+  collectBinding(loopBindingOf(node), names);
   return names;
 }
 
@@ -155,16 +181,117 @@ function blockedFor(node: BabelNode, blocked: ReadonlySet<string>): Set<string> 
   return next;
 }
 
+const SKIPPED_CHILD_KEYS = new Set([
+  "loc",
+  "start",
+  "end",
+  "typeAnnotation",
+  "typeParameters",
+  "typeArguments",
+  "returnType",
+  "implements",
+]);
+const TYPE_ONLY_STATEMENTS = new Set([
+  "TSTypeAliasDeclaration",
+  "TSInterfaceDeclaration",
+  "TSDeclareFunction",
+]);
+const MEMBER_TYPES = new Set(["MemberExpression", "OptionalMemberExpression"]);
+const OBJECT_ENTRY_TYPES = new Set(["ObjectProperty", "ObjectMethod"]);
+const NAMED_ENTRY_TYPES = new Set([
+  "TSPropertySignature",
+  "TSMethodSignature",
+  "TSEnumMember",
+  "ClassProperty",
+  "ClassMethod",
+  "ClassPrivateProperty",
+  "ClassPrivateMethod",
+]);
+
+function isNamedChild(node: BabelNode, key: string): boolean {
+  return NAMED_ENTRY_TYPES.has(node.type) && (key === "key" || key === "id") && !node.computed;
+}
+
 function isSkippedChild(node: BabelNode, key: string): boolean {
-  if (key === "loc" || key === "start" || key === "end") {
+  if (SKIPPED_CHILD_KEYS.has(key)) {
     return true;
   }
-  const isMember = node.type === "MemberExpression" || node.type === "OptionalMemberExpression";
-  if (isMember && key === "property" && !node.computed) {
+  if (MEMBER_TYPES.has(node.type) && key === "property" && !node.computed) {
     return true;
   }
-  const isObjectEntry = node.type === "ObjectProperty" || node.type === "ObjectMethod";
-  return isObjectEntry && key === "key" && !node.computed;
+  if (OBJECT_ENTRY_TYPES.has(node.type) && key === "key" && !node.computed) {
+    return true;
+  }
+  return isNamedChild(node, key) || (node.type === "TSQualifiedName" && key === "right");
+}
+
+type StateReplacement = { start: number; end: number; text?: string };
+
+function shorthandReplacement(
+  node: BabelNode,
+  names: ReadonlySet<string>,
+  bound: ReadonlySet<string>,
+): StateReplacement | undefined {
+  if (node.type !== "ObjectProperty" || node.shorthand !== true) {
+    return undefined;
+  }
+  const value = node.value as BabelNode | undefined;
+  const key = node.key as BabelNode | undefined;
+  if (!value || !key || value.type !== "Identifier" || typeof value.name !== "string") {
+    return undefined;
+  }
+  if (!names.has(value.name) || bound.has(value.name)) {
+    return undefined;
+  }
+  return { start: key.start, end: value.end, text: `${value.name}: this.${value.name}` };
+}
+
+function addDeclaredNames(statement: BabelNode, bound: Set<string>): void {
+  if (statement.type === "VariableDeclaration") {
+    for (const name of boundNamesOf(statement)) {
+      bound.add(name);
+    }
+    return;
+  }
+  if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
+    const id = statement.id as BabelNode | undefined;
+    if (id && typeof id.name === "string") {
+      bound.add(id.name);
+    }
+  }
+}
+
+function blockRanges(
+  statements: BabelNode[],
+  names: ReadonlySet<string>,
+  seen: Set<object>,
+  blocked: ReadonlySet<string>,
+): StateReplacement[] {
+  const current = new Set(blocked);
+  const ranges: StateReplacement[] = [];
+  for (const statement of statements) {
+    ranges.push(...stateRangesIn(statement, names, seen, current));
+    addDeclaredNames(statement, current);
+  }
+  return ranges;
+}
+
+function nodeRanges(
+  node: BabelNode,
+  names: ReadonlySet<string>,
+  seen: Set<object>,
+  blocked: ReadonlySet<string>,
+): StateReplacement[] {
+  const bound = blockedFor(node, blocked);
+  const shorthand = shorthandReplacement(node, names, bound);
+  if (shorthand) {
+    return [shorthand];
+  }
+  const own = ownRangeOf(node, names, bound);
+  const childRanges = Object.entries(node)
+    .filter(([key]) => !isSkippedChild(node, key))
+    .flatMap(([, child]) => stateRangesIn(child, names, seen, bound));
+  return own ? [own, ...childRanges] : childRanges;
 }
 
 function stateRangesIn(
@@ -172,7 +299,7 @@ function stateRangesIn(
   names: ReadonlySet<string>,
   seen: Set<object>,
   blocked: ReadonlySet<string>,
-): { start: number; end: number }[] {
+): StateReplacement[] {
   if (!value || typeof value !== "object" || seen.has(value)) {
     return [];
   }
@@ -184,12 +311,13 @@ function stateRangesIn(
   if (!isNode(node)) {
     return Object.values(value).flatMap((child) => stateRangesIn(child, names, seen, blocked));
   }
-  const bound = blockedFor(node, blocked);
-  const own = ownRangeOf(node, names, bound);
-  const childRanges = Object.entries(node)
-    .filter(([key]) => !isSkippedChild(node, key))
-    .flatMap(([, child]) => stateRangesIn(child, names, seen, bound));
-  return own ? [own, ...childRanges] : childRanges;
+  if (TYPE_ONLY_STATEMENTS.has(node.type)) {
+    return [];
+  }
+  if (node.type === "BlockStatement" || node.type === "Program" || node.type === "StaticBlock") {
+    return blockRanges((node.body ?? []) as BabelNode[], names, seen, blocked);
+  }
+  return nodeRanges(node, names, seen, blocked);
 }
 
 function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
@@ -212,7 +340,9 @@ function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
     if (range.start < cursor) {
       continue;
     }
-    result += code.slice(cursor, range.start) + "this." + code.slice(range.start, range.end);
+    result +=
+      code.slice(cursor, range.start) +
+      (range.text ?? "this." + code.slice(range.start, range.end));
     cursor = range.end;
   }
   return result + code.slice(cursor);
@@ -223,7 +353,7 @@ function parseScript(code: string, context: Context): BabelNode[] {
   try {
     const ast = parse(code, {
       sourceType: "module",
-      plugins: ["typescript"],
+      plugins: ["typescript", "jsx"],
     }) as unknown as BabelNode;
     program = ast.program as BabelNode;
   } catch (error) {
@@ -339,6 +469,16 @@ function declaratorName(declarator: BabelNode): string | undefined {
   return id.name;
 }
 
+function exportsText(code: string, statements: BabelNode[]): string {
+  return statements
+    .filter(
+      (statement) =>
+        statement.type === "ExportNamedDeclaration" || statement.type === "ExportAllDeclaration",
+    )
+    .map((statement) => slice(code, statement))
+    .join("\n");
+}
+
 function importsText(code: string, statements: BabelNode[]): string {
   return statements
     .filter((statement) => statement.type === "ImportDeclaration")
@@ -348,12 +488,18 @@ function importsText(code: string, statements: BabelNode[]): string {
 
 function functionModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: string): string {
   const body = statements
-    .filter((statement) => statement.type !== "ImportDeclaration")
+    .filter(
+      (statement) =>
+        statement.type !== "ImportDeclaration" &&
+        statement.type !== "ExportNamedDeclaration" &&
+        statement.type !== "ExportAllDeclaration",
+    )
     .map((statement) => declarationText(code, statement))
     .filter((text): text is string => text !== null)
     .join("\n");
   const parts = [
     importsText(code, statements),
+    exportsText(code, statements),
     `export default function ${sfc.name}(props) {`,
     body,
     `return (${jsx});`,
@@ -390,10 +536,133 @@ function isStateStatement(statement: BabelNode): boolean {
   );
 }
 
+function viewMethodNamesOf(statements: BabelNode[]): Set<string> {
+  const names = new Set<string>();
+  const imported = new Set<string>();
+  for (const statement of statements) {
+    if (statement.type === "FunctionDeclaration") {
+      const id = statement.id as BabelNode | undefined;
+      if (id && typeof id.name === "string") {
+        names.add(id.name);
+      }
+    }
+    if (statement.type === "ImportDeclaration") {
+      for (const specifier of (statement.specifiers ?? []) as BabelNode[]) {
+        const local = specifier.local as BabelNode | undefined;
+        if (local && typeof local.name === "string") {
+          imported.add(local.name);
+        }
+      }
+    }
+  }
+  for (const name of imported) {
+    names.delete(name);
+  }
+  return names;
+}
+
+function viewMethodParams(code: string, statement: BabelNode): string {
+  return ((statement.params ?? []) as BabelNode[]).map((param) => slice(code, param)).join(", ");
+}
+
+function rewrittenBodyInner(rewritten: string): string {
+  const fallback = rewritten.slice(rewritten.indexOf("{") + 1, rewritten.lastIndexOf("}"));
+  try {
+    const ast = parse(rewritten, {
+      sourceType: "module",
+      plugins: ["typescript", "jsx"],
+    }) as unknown as BabelNode;
+    const program = ast.program as BabelNode | undefined;
+    const declaration = (program?.body as BabelNode[] | undefined)?.[0];
+    const body = declaration?.body as BabelNode | undefined;
+    if (body && typeof body.start === "number" && typeof body.end === "number") {
+      return rewritten.slice(body.start + 1, body.end - 1);
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+function viewMethodLines(
+  code: string,
+  statement: BabelNode,
+  stateNames: ReadonlySet<string>,
+  methodNames: ReadonlySet<string>,
+): string[] {
+  const id = statement.id as BabelNode;
+  const name = id.name as string;
+  const body = statement.body as BabelNode | undefined;
+  const bodyText = body ? slice(code, body) : "{}";
+  const inner = bodyText.startsWith("{") ? bodyText.slice(1, -1) : bodyText;
+  const asyncPrefix = statement.async === true ? "async " : "";
+  const wrapped = `${asyncPrefix}function __method(${viewMethodParams(code, statement)}) {${inner}}`;
+  const rewritten = rewriteMethodCalls(rewriteStateRefs(wrapped, stateNames), methodNames);
+  const rewrittenInner = rewrittenBodyInner(rewritten);
+  return [`${asyncPrefix}${name}(${viewMethodParams(code, statement)}) {${rewrittenInner}}`];
+}
+
+function viewMethodLinesOf(
+  code: string,
+  statements: BabelNode[],
+  stateNames: ReadonlySet<string>,
+  methodNames: ReadonlySet<string>,
+): string[] {
+  return statements.flatMap((statement) =>
+    statement.type === "FunctionDeclaration"
+      ? viewMethodLines(code, statement, stateNames, methodNames)
+      : [],
+  );
+}
+
+function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): string {
+  if (methodNames.size === 0 || code.trim() === "") {
+    return code;
+  }
+  let ast: BabelNode;
+  try {
+    ast = parse(code, {
+      sourceType: "module",
+      plugins: ["typescript", "jsx"],
+    }) as unknown as BabelNode;
+  } catch {
+    return code;
+  }
+  const ranges: { start: number; end: number }[] = [];
+  walk(
+    ast,
+    (node) => {
+      const callee = node.callee as BabelNode | undefined;
+      if (
+        (node.type === "CallExpression" || node.type === "OptionalCallExpression") &&
+        callee &&
+        callee.type === "Identifier" &&
+        typeof callee.name === "string" &&
+        methodNames.has(callee.name)
+      ) {
+        ranges.push({ start: callee.start, end: callee.end });
+      }
+    },
+    new Set(),
+  );
+  ranges.sort((a, b) => a.start - b.start);
+  let result = "";
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.start < cursor) {
+      continue;
+    }
+    result += code.slice(cursor, range.start) + "this." + code.slice(range.start, range.end);
+    cursor = range.end;
+  }
+  return result + code.slice(cursor);
+}
+
 function stateStatementLines(
   code: string,
   statement: BabelNode,
   stateNames: ReadonlySet<string>,
+  nullish = false,
 ): string[] {
   const lines: string[] = [];
   const patterns: BabelNode[] = [];
@@ -404,7 +673,8 @@ function stateStatementLines(
     const name = declaratorName(declarator);
     if (name && stateNames.has(name)) {
       const init = declarator.init as BabelNode | undefined;
-      lines.push(`this.${name} = ${init ? slice(code, init) : "undefined"};`);
+      const operator = nullish ? "??=" : "=";
+      lines.push(`this.${name} ${operator} ${init ? slice(code, init) : "undefined"};`);
     } else if (!name) {
       patterns.push(declarator);
     }
@@ -415,6 +685,16 @@ function stateStatementLines(
     );
   }
   return lines;
+}
+
+function stateStatementLinesFor(
+  code: string,
+  statements: BabelNode[],
+  stateNames: ReadonlySet<string>,
+): string[] {
+  return statements.flatMap((statement) =>
+    isStateStatement(statement) ? stateStatementLines(code, statement, stateNames) : [],
+  );
 }
 
 function viewInitBody(
@@ -431,8 +711,14 @@ function viewInitBody(
     if (statement.type === "ImportDeclaration") {
       continue;
     }
+    if (statement.type === "ExportNamedDeclaration" || statement.type === "ExportAllDeclaration") {
+      continue;
+    }
     if (isStateStatement(statement)) {
-      initBody.push(...stateStatementLines(code, statement, stateNames));
+      initBody.push(...stateStatementLines(code, statement, stateNames, true));
+      continue;
+    }
+    if (statement.type === "FunctionDeclaration") {
       continue;
     }
     const text = declarationText(code, statement);
@@ -445,28 +731,37 @@ function viewInitBody(
 
 function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: string): string {
   const stateNames = stateNamesOf(statements);
+  const methodNames = viewMethodNamesOf(statements);
   const fields: string[] = [
     "private props: any;",
     "private __closeCallbacks: Array<(cx: any) => void> = [];",
     ...[...stateNames].map((field) => `private ${field}: any;`),
   ];
   const rewrittenInit = viewInitBody(code, statements, stateNames).map((line) =>
-    rewriteStateRefs(line, stateNames),
+    rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+  );
+  const constructorInit = stateStatementLinesFor(code, statements, stateNames).map((line) =>
+    rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+  );
+  const methods = viewMethodLinesOf(code, statements, stateNames, methodNames).map((line) =>
+    rewriteMethodCalls(line, methodNames),
   );
   const parts = [
     importsText(code, statements),
+    exportsText(code, statements),
     `export default class ${sfc.name} {`,
-    `constructor(props) { this.props = props; }`,
+    `constructor(props) { this.props = props; ${constructorInit.join(" ")} }`,
     fields.join("\n"),
     "init(props, cx) {",
     rewrittenInit.join("\n"),
     "}",
     "render(cx) {",
     "const props = this.props;",
-    `return (${rewriteStateRefs(jsx, stateNames)});`,
+    `return (${rewriteMethodCalls(rewriteStateRefs(jsx, stateNames), methodNames)});`,
     "}",
     "update(props) { this.props = props; }",
     "async close(cx) { for (const callback of this.__closeCallbacks) { await callback(cx); } }",
+    ...methods,
     "}",
   ];
   return parts.filter((part) => part.trim() !== "").join("\n");

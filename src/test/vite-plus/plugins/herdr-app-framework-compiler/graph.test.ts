@@ -105,6 +105,16 @@ test("role reference in layout", () => {
   expect(graph.edges.get("src/app/layouts/main.herdr") ?? []).not.toContain("Tabs");
 });
 
+test("native tag name is allowed as a role view", () => {
+  const graph = graphOf({
+    "src/app/components/header/Tabs.herdr": sfc("<div />"),
+    "src/app/layouts/main.herdr": sfc('<Tabs :role="X" />'),
+    "src/app/main.herdr": sfc("<div />"),
+  });
+  expect(graph.views.has("Tabs")).toBe(true);
+  expect(graph.byName.get("Tabs")?.path).toBe("src/app/components/header/Tabs.herdr");
+});
+
 test("explicit import is known", () => {
   const graph = graphOf({
     "A.herdr": sfc("<Foo />", 'import Foo from "@/ui/x";'),

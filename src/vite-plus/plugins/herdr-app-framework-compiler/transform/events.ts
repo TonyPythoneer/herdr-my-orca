@@ -59,7 +59,7 @@ function failAt(file: string, loc: SourceLocation, node: BabelNode, text: string
 
 function parseTemplateExpression(expression: string, loc: SourceLocation, file: string): BabelNode {
   try {
-    return parseExpression(expression, { plugins: ["typescript"] }) as unknown as BabelNode;
+    return parseExpression(expression, { plugins: ["typescript", "jsx"] }) as unknown as BabelNode;
   } catch (error) {
     const babelError = error as { loc?: BabelPosition | null; message?: string };
     if (babelError.loc) {

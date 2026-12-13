@@ -1,0 +1,164 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import { closeOverlay, props as hostProps } from "herdr";
+import { coreModRef } from "@/settings/definitions/core-mod-roles";
+import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/settings/definitions/layout-ids";
+import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/settings/definitions/mod-ids";
+import type { WorkspaceCleanupSnapshot } from "@/settings/definitions/workspace-cleanup-state";
+import {
+  workspaceCleanupActionState,
+  workspaceCleanupSnapshotState,
+} from "@/app/stores/workspace/workspace-cleanup-state";
+import * as UI from "@/settings/ui-settings/bottom-workspace-cleanup-layout";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
+import {
+  workspaceCleanupBar,
+  workspaceCleanupCardPanel,
+  type WorkspaceCleanupPopupEvent,
+} from "@/app/components/footer/workspace-cleanup/workspace-cleanup-chip";
+
+let overlay = false;
+let fading = false;
+let finishRunId: string | null = null;
+let fadeTimer: { cancel(): void } | undefined;
+let dismissTimer: { cancel(): void } | undefined;
+let pointer: WorkspaceCleanupPopupEvent | undefined;
+let context: Context | undefined;
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID);
+let minimizedOverride: { runId: string; value: boolean } | null = null;
+let openCardRunId: string | null = null;
+let openCardOverlay: string | null = null;
+
+let isMinimized = (snapshot: WorkspaceCleanupSnapshot): boolean => {
+  const override = this.minimizedOverride;
+  return override !== null && override.runId === snapshot.runId
+    ? override.value
+    : snapshot.minimized;
+};
+
+let closeCleanupCard = (): void => {
+  if (this.openCardOverlay) closeOverlay(this.openCardOverlay);
+  this.openCardOverlay = null;
+};
+
+let openCleanupCard = (snapshot: WorkspaceCleanupSnapshot, event: WorkspaceCleanupPopupEvent): void => {
+  this.openCardOverlay = openFooterPanel({
+    ...coreModRef(MOD__BOTTOM_WORKSPACE_CLEANUP_ID, {
+      route: "cleanup-progress",
+      runId: snapshot.runId,
+    }),
+    key: "cleanup-progress",
+    width: UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX,
+    trigger: event.bounds,
+  });
+  this.openCardRunId = snapshot.runId;
+};
+
+let triggerCleanupProgress = (
+  snapshot: WorkspaceCleanupSnapshot,
+  event: WorkspaceCleanupPopupEvent,
+): void => {
+  const nextMinimized = !this.isMinimized(snapshot);
+  this.minimizedOverride = { runId: snapshot.runId, value: nextMinimized };
+  const nextSnapshot = { ...snapshot, minimized: nextMinimized };
+  workspaceCleanupActionState.set({ type: "toggle-card", runId: snapshot.runId });
+  workspaceCleanupSnapshotState.set(nextSnapshot);
+  if (nextMinimized) {
+    this.openCardRunId = null;
+    this.closeCleanupCard();
+    return;
+  }
+  this.openCleanupCard(snapshot, event);
+};
+
+let cancelFinishTimers = (): void => {
+  this.fadeTimer?.cancel();
+  this.dismissTimer?.cancel();
+  this.fadeTimer = undefined;
+  this.dismissTimer = undefined;
+  this.finishRunId = null;
+  this.fading = false;
+};
+
+let scheduleCleanFinish = (snapshot: WorkspaceCleanupSnapshot): void => {
+  const shouldExpire = snapshot.finished && snapshot.failures === 0 && this.isMinimized(snapshot);
+  if (!shouldExpire) {
+    this.cancelFinishTimers();
+    return;
+  }
+  if (this.finishRunId === snapshot.runId) return;
+  this.cancelFinishTimers();
+  this.finishRunId = snapshot.runId;
+  this.fadeTimer = this.context?.timer.after(UI.WORKSPACE_CLEANUP__FINISH_HOLD_MS, (cx) => {
+    this.fading = true;
+    cx.notify();
+    this.dismissTimer = cx.timer.after(UI.WORKSPACE_CLEANUP__FADE_MS, (dismissCx) => {
+      if (this.minimizedOverride?.runId === snapshot.runId) this.minimizedOverride = null;
+      workspaceCleanupSnapshotState.set(null);
+      this.fading = false;
+      this.finishRunId = null;
+      dismissCx.notify();
+    });
+  });
+};
+
+let body: () => NativeElement = () => {
+  if (this.overlay || (hostProps() as { route?: string } | null)?.route === "cleanup-progress") {
+    const cardSnapshot = workspaceCleanupSnapshotState.get();
+    const cardOverlay = String((hostProps() as { overlay?: unknown } | null)?.overlay ?? "");
+    if (cardSnapshot === null) return workspaceCleanupCardPanel(cardOverlay, null, () => undefined);
+    return workspaceCleanupCardPanel(cardOverlay, cardSnapshot, () => {
+      this.minimizedOverride = { runId: cardSnapshot.runId, value: true };
+      this.openCardRunId = null;
+      workspaceCleanupActionState.set({ type: "toggle-card", runId: cardSnapshot.runId });
+      workspaceCleanupSnapshotState.set({ ...cardSnapshot, minimized: true });
+      this.closeCleanupCard();
+    });
+  }
+  const snapshot = workspaceCleanupSnapshotState.get();
+  if (snapshot === null) return this.fit.render(null);
+  this.scheduleCleanFinish(snapshot);
+  const minimizedValue = this.isMinimized(snapshot);
+  if (!minimizedValue && this.openCardRunId !== snapshot.runId) {
+    const viewport = (
+      globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
+    )?.viewport_size?.() ?? { width: 1280, height: 800 };
+    this.openCleanupCard(snapshot, {
+      position: { x: viewport.width - 8, y: viewport.height - 32 },
+    });
+  }
+  return this.fit.render(
+    workspaceCleanupBar(snapshot, minimizedValue, this.fading, {
+      onPointer: (event) => {
+        this.pointer = event;
+      },
+      pointer: () => this.pointer,
+      onTrigger: (triggerSnapshot, triggerEvent) =>
+        this.triggerCleanupProgress(triggerSnapshot, triggerEvent),
+    }),
+  );
+};
+
+onInit((cx) => {
+  this.context = cx;
+  this.overlay = (hostProps() as { route?: string } | null)?.route === "cleanup-progress";
+});
+onClose(() => {
+  this.fadeTimer?.cancel();
+  this.dismissTimer?.cancel();
+  if (this.overlay) {
+    const value = workspaceCleanupSnapshotState.get();
+    if (value !== null && !this.isMinimized(value)) {
+      this.minimizedOverride = { runId: value.runId, value: true };
+      workspaceCleanupActionState.set({ type: "toggle-card", runId: value.runId });
+      workspaceCleanupSnapshotState.set({ ...value, minimized: true });
+    }
+    this.openCardRunId = null;
+  }
+  this.context = undefined;
+});
+</script>
+<template>
+<div>{{ this.body() }}</div>
+</template>

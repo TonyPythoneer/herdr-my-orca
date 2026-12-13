@@ -49,7 +49,7 @@ function tagUses(sfc: ReturnType<typeof parseHerdr>): TagUse[] {
 function importedNames(script: string | null): Set<string> {
   const names = new Set<string>();
   if (!script) return names;
-  const ast = parse(script, { sourceType: "module", plugins: ["typescript"] });
+  const ast = parse(script, { sourceType: "module", plugins: ["typescript", "jsx"] });
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) {
       for (const child of node) visit(child);
@@ -73,11 +73,25 @@ function fail(path: string, loc: SourceLocation, text: string): never {
   throw new HerdrCompileError(path, loc.start.line, loc.start.column, text);
 }
 
-function indexFiles(files: readonly HerdrFile[]): Map<string, HerdrFile> {
+function roleTagNames(files: readonly HerdrFile[], read: (path: string) => string): Set<string> {
+  const names = new Set<string>();
+  for (const file of files) {
+    const sfc = parseHerdr(read(file.path), file.path);
+    for (const use of tagUses(sfc)) {
+      if (use.role) names.add(use.tag);
+    }
+  }
+  return names;
+}
+
+function indexFiles(
+  files: readonly HerdrFile[],
+  roleNames: ReadonlySet<string>,
+): Map<string, HerdrFile> {
   const byName = new Map<string, HerdrFile>();
   for (const file of files) {
     if (isEntryPath(file.path)) continue;
-    if (RESERVED_NAMES.has(file.name)) {
+    if (RESERVED_NAMES.has(file.name) && !roleNames.has(file.name)) {
       throw new HerdrCompileError(file.path, 1, 1, `${file.name} is a reserved name`);
     }
     const seen = byName.get(file.name);
@@ -211,7 +225,7 @@ export function buildGraph(
   files: readonly HerdrFile[],
   read: (path: string) => string,
 ): HerdrGraph {
-  const byName = indexFiles(files);
+  const byName = indexFiles(files, roleTagNames(files, read));
   const collected = collectEdges(files, read, byName);
   const namedEdges = namedEdgeMap(files, collected.edges);
   checkCycles(namedEdges, byName);
