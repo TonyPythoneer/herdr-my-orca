@@ -1,0 +1,2 @@
+<script setup lang="ts">const props = defineProps<{ initial: number }>();</script>
+<template><v_flex gap="4"><div>{{ props.initial }}</div></v_flex></template>

@@ -14,6 +14,10 @@ const [
   aotTreeModule,
   herdrCompilerModule,
   herdrComponentsModule,
+  devtoolsGateModule,
+  inspectionSessionModule,
+  snapshotWriterModule,
+  devtoolsPluginModule,
 ] = (await Promise.all([
   loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
@@ -23,6 +27,14 @@ const [
   loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
   loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/index.ts"),
   loadSourceModule("src/vite-plus/plugins/unplugin-herdr-components/index.ts"),
+  loadSourceModule("src/vite-plus/config/devtools-gate.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/inspection/session.ts"),
+  loadSourceModule(
+    "src/vite-plus/plugins/herdr-app-framework-compiler/inspection/snapshot-writer.ts",
+  ),
+  loadSourceModule(
+    "src/vite-plus/plugins/herdr-app-framework-compiler/integration/devtools-plugin.ts",
+  ),
 ])) as [
   typeof import("./src/vite-plus/config/build-id"),
   typeof import("./src/vite-plus/config/build-profile"),
@@ -32,6 +44,10 @@ const [
   typeof import("./src/vite-plus/config/aot-tree-plugin"),
   typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/index"),
   typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
+  typeof import("./src/vite-plus/config/devtools-gate"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/inspection/session"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/inspection/snapshot-writer"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/integration/devtools-plugin"),
 ];
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
@@ -41,6 +57,10 @@ const nativeJsxPlugin = nativeJsxModule.default;
 const { aotTreePlugin } = aotTreeModule;
 const herdrAppFrameworkCompiler = herdrCompilerModule.default;
 const herdrComponents = herdrComponentsModule.default;
+const { devtoolsActive } = devtoolsGateModule;
+const { createInspectionSession } = inspectionSessionModule;
+const { inspectionWriter } = snapshotWriterModule;
+const { herdrDevtools } = devtoolsPluginModule;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
@@ -66,6 +86,7 @@ const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
 const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
 const herdrAutoImport = herdrComponents.vite({ root });
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
+const devtoolsOn = buildProfile === "debug" && devtoolsActive(root);
 const buildPlugins = [
   herdrAutoImport,
   herdrCompiler,
@@ -75,9 +96,29 @@ const buildPlugins = [
     ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
     : []),
 ];
+function debugEntryPlugins(packName: string) {
+  if (!devtoolsOn) return buildPlugins;
+  const session = createInspectionSession();
+  const compiler = herdrAppFrameworkCompiler({ root, profile: buildProfile, inspection: session });
+  const writer = inspectionWriter({
+    root,
+    buildId,
+    profile: buildProfile,
+    entryName: packName,
+    session,
+  });
+  return [
+    herdrAutoImport,
+    compiler,
+    nativeJsx,
+    ...instrumentationPlugins,
+    aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root }),
+    writer,
+  ];
+}
 
 export default defineConfig({
-  plugins: [herdrAutoImport, herdrCompiler, nativeJsx],
+  plugins: [herdrAutoImport, herdrCompiler, nativeJsx, herdrDevtools({ root })],
   resolve: {
     alias: { "@": `${root}/src` },
   },
@@ -100,6 +141,10 @@ export default defineConfig({
       },
       dev: {
         command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/dev.ts",
+        cache: false,
+      },
+      devtools: {
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/devtools.ts",
         cache: false,
       },
       build: {
@@ -183,6 +228,7 @@ export default defineConfig({
     ],
   },
   pack: profileBuildEntries.map(({ source, packName }) => ({
+    ...(devtoolsOn ? { devtools: { ui: false } } : {}),
     entry: { [packName]: source },
     tsconfig: buildProfile === "production" ? "tsconfig.json" : "tsconfig.devtools.json",
     define: {
@@ -199,7 +245,7 @@ export default defineConfig({
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,
-    plugins: buildPlugins,
+    plugins: debugEntryPlugins(packName),
   })),
   test: {
     testTimeout: 30000,
