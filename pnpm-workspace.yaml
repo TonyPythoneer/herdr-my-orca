@@ -6,6 +6,3 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"
-permissions:
-  "@vitejs/devtools-kit":
-    skills: true
