@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type MenuClass from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
 import { AGENT_BAR_CACHE_KEY } from "@/app/stores/agent/agent-bar-cache";

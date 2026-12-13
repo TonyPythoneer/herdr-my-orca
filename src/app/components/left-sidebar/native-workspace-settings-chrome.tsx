@@ -47,7 +47,7 @@ import { layout } from "herdr";
 import { leftSidebarOpenPxState } from "@/app/stores/workspace/header-state";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { OButton } from "@/app/components/button";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import {
   activeFilterCount,
   readOptions,

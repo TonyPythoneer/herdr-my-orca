@@ -1,4 +1,4 @@
-import { isCoreRole, type CoreRole } from "@/config/definitions/core-mod-roles";
+import { isCoreRole, type CoreRole } from "@/settings/definitions/core-mod-roles";
 import type { ComponentInspection } from "@/vite-plus/inject/observability/component-inspection";
 import {
   changedFields,

@@ -17,7 +17,7 @@ import {
 } from "@/settings/definitions/ui-ids/agent-sessions-ids";
 import type { Color, Context, NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import { OInput } from "@/app/components/input";
 import type { AgentInfo, Program, Status } from "herdr";
 import { rightSidebarFrame } from "@/app/components/right-sidebar/right-sidebar-motion";

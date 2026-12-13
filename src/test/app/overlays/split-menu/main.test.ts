@@ -1,6 +1,6 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { createHash } from "node:crypto";
 import type { Context, KeyEvent } from "@/test/stubs/gpui-kit";
 

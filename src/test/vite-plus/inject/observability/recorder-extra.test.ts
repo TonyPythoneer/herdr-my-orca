@@ -226,17 +226,17 @@ test("storage operations record failures and rethrow them", async () => {
 
 test("invalidation requests handle optional contexts and failures", async () => {
   const rec = await fresh();
-  expect(rec.observeInvalidationRequest("src/ui/x.ts", null, () => "skipped", true)).toBe(
+  expect(rec.observeInvalidationRequest("src/app/x.ts", null, () => "skipped", true)).toBe(
     "skipped",
   );
   expect(() =>
-    rec.observeInvalidationRequest("src/ui/x.ts", {}, () => {
+    rec.observeInvalidationRequest("src/app/x.ts", {}, () => {
       throw new Error("invalidate");
     }),
   ).toThrow("invalidate");
   const events = await eventsOf(rec);
   expect(eventsFor(events, "invalidation.request")).toMatchObject([
-    { outcome: "error", target: { kind: "invalidation-callsite", sourceId: "src/ui/x.ts" } },
+    { outcome: "error", target: { kind: "invalidation-callsite", sourceId: "src/app/x.ts" } },
   ]);
 });
 

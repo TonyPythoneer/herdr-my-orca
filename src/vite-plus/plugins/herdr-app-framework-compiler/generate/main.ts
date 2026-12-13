@@ -1,14 +1,23 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseBabel } from "@babel/parser";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import MagicString from "magic-string";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
-import type { HerdrSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import {
+  parseHerdr,
+  type HerdrSfc,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import { readDirectives } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/template";
-import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
+import {
+  APP_MAIN,
+  LAYOUT_MAIN,
+  type HerdrGraph,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
+import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
+import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
-import type { NativeJsxMap } from "@/vite-plus/compiler/native-jsx/compile";
+import type { NativeJsxMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 
 type BabelNode = {
   type: string;
@@ -20,6 +29,7 @@ type BabelNode = {
 type RawBinding = { tag: string; roleExpr: string; loc: SourceLocation; file: string };
 type ResolvedBinding = { tag: string; roleExpr: string; roleName: string; source: string };
 type Entry = { mod: string; file: string; source: string };
+export type MainEntry = Entry;
 
 function failAt(file: string, loc: SourceLocation, text: string): never {
   throw new HerdrCompileError(file, loc.start.line, loc.start.column, text);
@@ -158,13 +168,13 @@ function aliasToSourcePath(specifier: string, fromFile: string): string {
   return segments.join("/");
 }
 
-function resolveSource(specifier: string, fromFile: string): string | undefined {
+function resolveSource(specifier: string, fromFile: string, root: string): string | undefined {
   const base = aliasToSourcePath(specifier, fromFile);
   if (base.endsWith(".herdr") || base.endsWith(".ts") || base.endsWith(".tsx")) {
-    return existsSync(join(process.cwd(), base)) ? base : undefined;
+    return existsSync(join(root, base)) ? base : undefined;
   }
   for (const candidate of [`${base}.ts`, `${base}.tsx`]) {
-    if (existsSync(join(process.cwd(), candidate))) {
+    if (existsSync(join(root, candidate))) {
       return candidate;
     }
   }
@@ -176,11 +186,12 @@ function resolveBinding(
   info: ScriptInfo,
   graph: HerdrGraph,
   synthesized: string[],
+  root: string,
 ): ResolvedBinding {
   const roleName = roleConstantName(binding.roleExpr, binding);
   const specifier = info.imports.get(binding.tag);
   if (specifier) {
-    const source = resolveSource(specifier, binding.file);
+    const source = resolveSource(specifier, binding.file, root);
     if (!source) {
       failAt(binding.file, binding.loc, `cannot resolve source for ${binding.tag}`);
     }
@@ -216,10 +227,27 @@ function entryElements(sfc: HerdrSfc): Entry[] {
   return entries;
 }
 
+export function mainEntries(root: string): MainEntry[] {
+  const graph = buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
+  const sfc = parseHerdr(readFileSync(join(root, APP_MAIN), "utf8"), APP_MAIN);
+  const layout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
+  const info = scriptInfo(sfc);
+  const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
+  const synthesized: string[] = [];
+  const entries: Entry[] = [];
+  for (const binding of bindings) {
+    const resolved = resolveBinding(binding, info, graph, synthesized, root);
+    entries.push({ mod: resolved.roleName, file: "main.js", source: resolved.source });
+  }
+  entries.push(...entryElements(sfc));
+  return entries;
+}
+
 export function compileMain(
   sfc: HerdrSfc,
   layout: HerdrSfc,
   graph: HerdrGraph,
+  root: string = process.cwd(),
 ): { code: string; map: NativeJsxMap } {
   const info = scriptInfo(sfc);
   const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
@@ -227,7 +255,7 @@ export function compileMain(
   const rolesLines: string[] = [];
   const entries: Entry[] = [];
   for (const binding of bindings) {
-    const resolved = resolveBinding(binding, info, graph, synthesized);
+    const resolved = resolveBinding(binding, info, graph, synthesized, root);
     rolesLines.push(`  [${resolved.roleExpr}]: ${resolved.tag}`);
     entries.push({ mod: resolved.roleName, file: "main.js", source: resolved.source });
   }

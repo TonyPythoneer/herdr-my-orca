@@ -1,7 +1,7 @@
 import { OTextarea } from "@/app/components/input";
 import { PRODUCT_ASSET__SAVE_SVG } from "@/settings/definitions/product-assets";
 import { type Color, type Context, type Element } from "gpui-kit";
-import type { TextareaModel } from "@/ui/runtime/model";
+import type { TextareaModel } from "@/app/runtime/model";
 import { settings } from "herdr";
 import { OButton } from "@/app/components/button";
 import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-launch-options-ids";

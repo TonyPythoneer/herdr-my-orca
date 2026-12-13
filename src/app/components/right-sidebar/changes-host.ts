@@ -1,5 +1,5 @@
 import type { Context, FocusHandle } from "gpui-kit";
-import type { TextareaModel } from "@/ui/runtime/model";
+import type { TextareaModel } from "@/app/runtime/model";
 import type { Entry, Resolution, Section } from "@/app/models/source-control/change-status";
 import type { CommitAction } from "@/app/services/source-control/commit-action";
 import type { CapturedTarget, OperationTarget } from "@/app/models/source-control/operation-target";

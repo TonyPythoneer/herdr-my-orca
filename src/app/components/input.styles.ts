@@ -1,4 +1,4 @@
-import { defineStyles } from "@/ui/runtime/styles";
+import { defineStyles } from "@/app/runtime/styles";
 
 export type InputSlot = "root" | "base" | "leading" | "trailing";
 

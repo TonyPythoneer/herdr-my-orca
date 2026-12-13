@@ -48,7 +48,7 @@ import { formatResetDuration } from "@/app/models/usage";
 import { usageBucketDetail, usageProviderLabel } from "@/app/services/usage/usage-sources";
 import { UsageBucket, UsageReading, UsageRowState } from "@/app/stores/usage/usage";
 import { Cx } from "@/app/apis/native/herdr/follow-terminal";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
 import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
 import {

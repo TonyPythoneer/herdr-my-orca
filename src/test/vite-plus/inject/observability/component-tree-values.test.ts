@@ -1,8 +1,8 @@
 import { expect, test, vi } from "vite-plus/test";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 
-const sourceId = "src/ui/Component.tsx#L1:C1";
+const sourceId = "src/app/Component.tsx#L1:C1";
 
 function builder(): object {
   return {
@@ -13,7 +13,7 @@ function builder(): object {
 }
 
 test("stores the style chain, JSX props with changed keys and view state with changed fields", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 7 };
   const render = (title: string, count: number) =>
     collector.captureView(
@@ -41,7 +41,7 @@ test("stores the style chain, JSX props with changed keys and view state with ch
 });
 
 test("reports changed props per occurrence of a repeated callsite", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 8 };
   const render = (labels: readonly string[]) =>
     collector.captureView(view, () => {
@@ -64,7 +64,7 @@ test("reports changed props per occurrence of a repeated callsite", () => {
 });
 
 test("highlights are kept per view and removed when the view closes", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const bounds = { x: 1, y: 2, width: 3, height: 4 };
   collector.setHighlight(9, bounds);
   expect(collector.highlightFor(9)).toEqual(bounds);
@@ -76,7 +76,7 @@ test("highlights are kept per view and removed when the view closes", () => {
 });
 
 test("reports the native source of a builder only while its render is captured", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 10 };
   const root = builder();
   let inside: string | undefined;
@@ -90,7 +90,7 @@ test("reports the native source of a builder only while its render is captured",
 });
 
 test("pointer bounds are stored without notifying listeners and appear in the next snapshot", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 11 };
   const root = builder();
   collector.captureView(view, () => {
@@ -109,7 +109,7 @@ test("pointer bounds are stored without notifying listeners and appear in the ne
 });
 
 test("component markers attach only to builders observed in the current render", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 12 };
   const root = builder();
   collector.captureView(view, () => {
@@ -127,7 +127,7 @@ test("component markers attach only to builders observed in the current render",
 });
 
 test("the outermost component marker on a builder replaces inner helper markers", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 14 };
   const root = builder();
   collector.captureView(view, () => {
@@ -147,7 +147,7 @@ test("the outermost component marker on a builder replaces inner helper markers"
 });
 
 test("recording can be turned off, which keeps the last views and skips capture", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 13 };
   const render = () =>
     collector.captureView(view, () => {
@@ -169,7 +169,7 @@ test("recording can be turned off, which keeps the last views and skips capture"
 });
 
 test("a capture that runs past its time budget stops recording and reports the drops", () => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 14 };
   let now = 1_000;
   const clock = vi.spyOn(Date, "now").mockImplementation(() => now);

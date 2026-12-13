@@ -12,16 +12,16 @@ import {
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
 import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
-import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
+import { handler, resetHost, treeOf, world } from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiKit(),
 );
 vi.mock("@/test/stubs/gpui-base.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiBase(),
 );
 vi.mock("@/test/stubs/herdr.ts", async () => {
-  const { herdr, world } = await import("@/test/ui/regions/bottom-status-bar/host");
+  const { herdr, world } = await import("@/test/app/components/footer/status-bar/host");
   return herdr({
     writeTextFile: (path: string, text: string) => {
       world.runs.push(["writeTextFile", { path, text }]);

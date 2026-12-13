@@ -48,7 +48,7 @@ import {
   setCatalogEntry,
 } from "@/app/services/agent/agent-configuration";
 import type { Context, KeyEvent, MouseButtonEvent, ViewClass } from "gpui-kit";
-import { defineModel, defineTextareaModel, type Model } from "@/ui/runtime/model";
+import { defineModel, defineTextareaModel, type Model } from "@/app/runtime/model";
 import { checking, props, closeOverlay, spaces } from "herdr";
 import {
   agentLaunchOptionsState,

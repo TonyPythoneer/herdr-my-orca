@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import {
   generateNativeJsxTypes,
   methodArity,
-} from "@/vite-plus/compiler/native-jsx/generate-types";
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
 const HOST = readFileSync("src/types/herdr/host.d.ts", "utf8");

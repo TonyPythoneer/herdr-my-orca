@@ -1,4 +1,4 @@
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";

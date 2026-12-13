@@ -14,20 +14,20 @@ import {
   ResourceManagerDropdownMenu,
   type ResourcePopoverActions,
 } from "@/app/components/footer/resource-manager/resource-manager-popover";
-import { fakeCx, handler, resetHost, treeOf } from "@/test/ui/regions/bottom-status-bar/host";
+import { fakeCx, handler, resetHost, treeOf } from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiKit(),
 );
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const host = await import("@/test/ui/regions/bottom-status-bar/host");
+  const host = await import("@/test/app/components/footer/status-bar/host");
   return host.gpuiBase({
     Tab: { new: (id: string) => host.gpuiKit().div().id(id) },
     Tabs: { new: (id: string) => host.gpuiKit().div().id(id) },
   });
 });
 vi.mock("@/test/stubs/herdr.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
+  (await import("@/test/app/components/footer/status-bar/host")).herdr({
     agents: () => [],
     terminals: () => [],
   }),

@@ -28,7 +28,7 @@ export function collectAotCallsites(code: string): Record<string, string> {
 const COMPONENT_EXPORT = /export (?:function|const) (O[A-Z]\w*)/g;
 
 export function collectAotComponents(root: string): Record<string, string> {
-  const directory = join(root, "src/ui/components");
+  const directory = join(root, "src/app/components");
   const components: Record<string, string> = {};
   for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".tsx")) continue;

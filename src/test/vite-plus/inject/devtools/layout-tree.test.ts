@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { MAIN_LAYOUT } from "@/app";
-import type { LayoutConfigNode } from "@/config/layouts/layout-schema";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
 import { aotFixture, preorderIds } from "@/test/support/aot-tree-fixture";
 import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
@@ -187,11 +187,11 @@ function sourceRow(sourceId: string): DevtoolsRow {
 }
 
 test("component rows missing from the AOT callsites are marked", () => {
-  const callsites = { "src/ui/known.tsx#L1:C1": "BottomNavigation.render" };
+  const callsites = { "src/app/known.tsx#L1:C1": "BottomNavigation.render" };
   const tree = aotLayoutTree(aotFixture(fixture, callsites), fixture);
   const rows = layoutComponentRows(
     [view("orca-bottom-keep-awake", 1)],
-    () => [sourceRow("src/ui/known.tsx#L1:C1"), sourceRow("src/ui/new.tsx#L9:C9")],
+    () => [sourceRow("src/app/known.tsx#L1:C1"), sourceRow("src/app/new.tsx#L9:C9")],
     tree,
     callsites,
   );
@@ -199,8 +199,8 @@ test("component rows missing from the AOT callsites are marked", () => {
     .filter((row) => row.label === "BottomNavigation.render")
     .map((row) => row.description);
   expect(descriptions).toEqual([
-    "src/ui/known.tsx#L1:C1 → native",
-    "src/ui/new.tsx#L9:C9 → native · not in AOT",
+    "src/app/known.tsx#L1:C1 → native",
+    "src/app/new.tsx#L9:C9 → native · not in AOT",
   ]);
 });
 

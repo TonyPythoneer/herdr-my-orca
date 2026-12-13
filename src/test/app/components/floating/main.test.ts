@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { afterEach, beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,

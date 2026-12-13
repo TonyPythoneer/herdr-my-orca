@@ -9,7 +9,7 @@ import type {
   View,
   Window as GpuiWindow,
 } from "gpui-kit";
-import { copyText } from "@/apis/system/clipboard";
+import { copyText } from "@/app/apis/system/clipboard";
 import {
   inspectSharedStates,
   type StateInspection,
@@ -18,7 +18,7 @@ import {
   DEVTOOLS__EDIT_INPUT_ID,
   DEVTOOLS__LAYOUT_OUTLINE_ID,
   DEVTOOLS__SEARCH_INPUT_ID,
-} from "@/config/definitions/ui-ids/devtools-ids";
+} from "@/settings/definitions/ui-ids/devtools-ids";
 import {
   type ConsoleEntry,
   getConsoleEntries,
@@ -35,8 +35,8 @@ import {
   withoutObservation,
   type ObservationRecordingSnapshot,
 } from "@/vite-plus/inject/observability/recorder";
-import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
-import { parseLayoutConfig } from "@/config/layouts/layout-schema";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { parseLayoutConfig } from "@/settings/layouts/layout-schema";
 import { type AotTree, bundledAotTree } from "@/vite-plus/inject/devtools/aot-tree";
 import {
   type LayoutRect,

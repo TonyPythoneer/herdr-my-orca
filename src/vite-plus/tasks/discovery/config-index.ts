@@ -9,7 +9,7 @@ export type ConfigEntry = {
   declaration: string;
 };
 
-const CONFIG_ROOT = "src/config";
+const CONFIG_ROOT = "src/settings";
 const CATEGORIES = new Set([
   "definitions",
   "keys",

@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as worktreePlan from "@/services/worktrees/worktree-plan";
+import * as worktreePlan from "@/app/services/worktrees/worktree-plan";
 import {
   BASELINE_DEPENDENCIES,
   BASELINE_ENTRY,

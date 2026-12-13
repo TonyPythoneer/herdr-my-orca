@@ -191,11 +191,11 @@ test("apply requires an installed home and explains the missing mods folder", as
 test("componentTreeBuildOptions collects marked sources and exported UI id literals", async () => {
   await withTemp(async (root) => {
     await seed(root, {
-      "src/ui/alpha.ts": "export const a = 1;",
-      "src/ui/nested/beta.tsx": "export const b = 2;",
-      "src/ui/notes.md": "ignored",
+      "src/app/alpha.ts": "export const a = 1;",
+      "src/app/nested/beta.tsx": "export const b = 2;",
+      "src/app/notes.md": "ignored",
       "src/vite-plus/inject/devtools/tools.mts": "export const c = 3;",
-      "src/config/definitions/ui-ids/ids.ts": [
+      "src/settings/definitions/ui-ids/ids.ts": [
         'export const ALPHA_ID = "alpha";',
         'export const BETA_ID_PREFIX = "beta-";',
         "export const BROKEN = other;",
@@ -205,15 +205,15 @@ test("componentTreeBuildOptions collects marked sources and exported UI id liter
         "export { external };",
         "const NOT_EXPORTED = 'no';",
       ].join("\n"),
-      "src/config/definitions/ui-ids/README.md": "ignored",
+      "src/settings/definitions/ui-ids/README.md": "ignored",
     });
     const options = componentTreeBuildOptions(root);
     assert.deepEqual(options, {
       root,
       editor: "code",
       sourceFiles: [
-        "src/ui/alpha.ts",
-        "src/ui/nested/beta.tsx",
+        "src/app/alpha.ts",
+        "src/app/nested/beta.tsx",
         "src/vite-plus/inject/devtools/tools.mts",
       ],
       staticIds: ["alpha"],

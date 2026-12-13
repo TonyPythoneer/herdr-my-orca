@@ -10,7 +10,7 @@ it("accepts the default app naming", () => {
 
 async function assertNamingWith(name: string, prefix: string): Promise<void> {
   vi.resetModules();
-  vi.doMock("../../../src/config/definitions/app.ts", () => ({
+  vi.doMock("../../../src/settings/definitions/app.ts", () => ({
     APP_NAME: name,
     APP_PREFIX: prefix,
     APP_RESERVED_PREFIXES: ["herdr", "gpui", "app", "mod"],
@@ -20,7 +20,7 @@ async function assertNamingWith(name: string, prefix: string): Promise<void> {
 }
 
 afterEach(() => {
-  vi.doUnmock("../../../src/config/definitions/app.ts");
+  vi.doUnmock("../../../src/settings/definitions/app.ts");
   vi.resetModules();
 });
 

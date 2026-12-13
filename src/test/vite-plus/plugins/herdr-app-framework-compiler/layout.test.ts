@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "@babel/parser";
-import * as appDef from "@/config/definitions/app";
-import * as layoutIds from "@/config/definitions/layout-ids";
-import * as modIds from "@/config/definitions/mod-ids";
-import { MAIN_LAYOUT } from "@/config/layouts/main";
-import * as bottomBarRegions from "@/config/layouts/bottom-bar-regions";
-import * as layoutRuntime from "@/config/layouts/jsx-runtime";
-import * as coreModRoles from "@/config/definitions/core-mod-roles";
-import * as bottomStatusBarLayout from "@/config/ui-settings/bottom-status-bar-layout";
-import * as sidebarProjectsLayout from "@/config/ui-settings/sidebar-projects-layout";
-import * as agentSidebar from "@/config/ui-settings/agent-settings/sidebar";
-import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
+import * as appDef from "@/settings/definitions/app";
+import * as layoutIds from "@/settings/definitions/layout-ids";
+import * as modIds from "@/settings/definitions/mod-ids";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+import * as bottomBarRegions from "@/settings/layouts/bottom-bar-regions";
+import * as layoutRuntime from "@/settings/layouts/jsx-runtime";
+import * as coreModRoles from "@/settings/definitions/core-mod-roles";
+import * as bottomStatusBarLayout from "@/settings/ui-settings/bottom-status-bar-layout";
+import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-layout";
+import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
@@ -20,20 +20,40 @@ import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/par
 type BabelNode = { type: string; start: number; end: number; [key: string]: unknown };
 
 const MODULES: Record<string, Record<string, unknown>> = {
-  "@/config/layouts/jsx-runtime": layoutRuntime as unknown as Record<string, unknown>,
-  "@/config/definitions/core-mod-roles": coreModRoles as unknown as Record<string, unknown>,
-  "@/config/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
-  "@/config/layouts/bottom-bar-regions": bottomBarRegions as unknown as Record<string, unknown>,
-  "@/config/ui-settings/bottom-status-bar-layout": bottomStatusBarLayout as unknown as Record<
+  "@/settings/layouts/jsx-runtime": layoutRuntime as unknown as Record<string, unknown>,
+  "@/settings/layouts/jsx-runtime": layoutRuntime as unknown as Record<string, unknown>,
+  "@/settings/definitions/core-mod-roles": coreModRoles as unknown as Record<string, unknown>,
+  "@/settings/definitions/core-mod-roles": coreModRoles as unknown as Record<string, unknown>,
+  "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
+  "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
+  "@/settings/layouts/bottom-bar-regions": bottomBarRegions as unknown as Record<string, unknown>,
+  "@/settings/layouts/bottom-bar-regions": bottomBarRegions as unknown as Record<string, unknown>,
+  "@/settings/ui-settings/bottom-status-bar-layout": bottomStatusBarLayout as unknown as Record<
     string,
     unknown
   >,
-  "@/config/ui-settings/sidebar-projects-layout": sidebarProjectsLayout as unknown as Record<
+  "@/settings/ui-settings/bottom-status-bar-layout": bottomStatusBarLayout as unknown as Record<
     string,
     unknown
   >,
-  "@/config/ui-settings/agent-settings/sidebar": agentSidebar as unknown as Record<string, unknown>,
-  "@/config/definitions/app": appDef as unknown as Record<string, unknown>,
+  "@/settings/ui-settings/sidebar-projects-layout": sidebarProjectsLayout as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/sidebar-projects-layout": sidebarProjectsLayout as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/agent-settings/sidebar": agentSidebar as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/agent-settings/sidebar": agentSidebar as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/definitions/app": appDef as unknown as Record<string, unknown>,
+  "@/settings/definitions/app": appDef as unknown as Record<string, unknown>,
 };
 
 function compileOnly(source: string, file: string): string {
@@ -94,7 +114,7 @@ function messageOf(run: () => unknown): string {
 }
 
 const MOD_SCRIPT =
-  '<script setup lang="ts">import * as MOD_IDS from "@/config/definitions/mod-ids";</script>\n';
+  '<script setup lang="ts">import * as MOD_IDS from "@/settings/definitions/mod-ids";</script>\n';
 
 function coreRef(role: string, props?: Record<string, unknown>): Record<string, unknown> {
   return { mod: modIds.MOD__CORE_ID, props: { ...props, role } };
@@ -173,7 +193,7 @@ test.each([
   {
     name: "h-for over BOTTOM_BAR__LEFT_REGION",
     source:
-      '<script setup lang="ts">import { BOTTOM_BAR__LEFT_REGION } from "@/config/layouts/bottom-bar-regions";</script>\n' +
+      '<script setup lang="ts">import { BOTTOM_BAR__LEFT_REGION } from "@/settings/layouts/bottom-bar-regions";</script>\n' +
       '<template><row id="left-region">' +
       '<block h-for="slot in BOTTOM_BAR__LEFT_REGION" :id="slot.id" :role="slot.mod" :size="{ px: slot.px }" />' +
       "</row></template>",

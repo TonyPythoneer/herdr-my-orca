@@ -39,7 +39,7 @@ import {
   type RowDescriptor,
   type Workspace,
 } from "@/app/services/worktrees/worktree-plan";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { NativeElement } from "gpui-kit";
 import { spaces, type PaneInfo } from "herdr";
 import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";

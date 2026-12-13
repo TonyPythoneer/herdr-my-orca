@@ -4,7 +4,7 @@ import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
-const definitionsDir = "src/config/definitions/ui-ids/";
+const definitionsDir = "src/settings/definitions/ui-ids/";
 const definitionPattern = /export const ([^\s=]+)\s*=\s*([^;]+);/g;
 const constantName = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?$/;
 const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,7 +14,7 @@ const genericSemanticNames =
 const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\b(?:OButton|ODropdownMenu|OSelectMenu|renderMenuItem|OSelectMenuTrigger|OSelectMenuList|selectionScrollArea)(?:\.new)?|\bowner\.button|\bgatewayField|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
-const scannedDirs = ["src/ui/"];
+const scannedDirs = ["src/app/"];
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 export type ContractReport = {

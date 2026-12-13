@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
-import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 
 const ARITY = methodArity(readFileSync("src/types/herdr/host.d.ts", "utf8"));
 
@@ -14,7 +14,7 @@ type MigratedViewCase = {
 
 const CASES: readonly MigratedViewCase[] = [
   {
-    file: "src/ui/pages/workspace-settings/project-folder-review-view.tsx",
+    file: "src/app/components/left-sidebar/project-folder-review-view.tsx",
     chains: [
       "v_flex().gap(4).flex_1().min_h(0).overflow_y_scroll()",
       "h_flex().gap(8).items_center().justify_end()",

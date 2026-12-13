@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test";
-import { appConfig } from "@/ui/app.config";
-import { defineStyles } from "@/ui/runtime/styles";
+import { appConfig } from "@/app/app.config";
+import { defineStyles } from "@/app/runtime/styles";
 import {
   explainStyles,
   inspectComponent,
@@ -86,7 +86,7 @@ describe("inspectComponent", () => {
     const call = callFor({ color: undefined, size: undefined }, undefined, { base: {} });
     const inspection = inspectComponent({
       name: "OWidget",
-      sourceId: "src/ui/example.tsx#L1:C1",
+      sourceId: "src/app/example.tsx#L1:C1",
       props: { id: "a", label: "A", ui: { base: {} }, children: "skipped" },
       calls: [call],
     });

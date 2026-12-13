@@ -3,7 +3,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import RightSidebarHeader from "@/app/components/right-sidebar/RightSidebarHeader.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { VIEW_REVEALS } from "@/app/components/right-sidebar/right-sidebar-tool-views";
 import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 

@@ -1,4 +1,4 @@
-import { defineModel } from "@/ui/runtime/model";
+import { defineModel } from "@/app/runtime/model";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "@/test/stubs/gpui-base";
@@ -6,7 +6,7 @@ import type { Context } from "@/test/stubs/gpui-kit";
 import type { AgentInfo, SpaceInfo } from "@/test/stubs/herdr";
 import { setAgentConfigRuntime } from "@/test/support/agent-config-runtime";
 import Agents from "@/app/components/right-sidebar/RightSidebarAgents.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type { Session } from "@/app/apis/agents/omp-session-history";
 import { focusLiveAgent } from "@/app/services/agent/live-agent-discovery";
 import { resolveProjectScope } from "@/app/services/agent/session-scope";

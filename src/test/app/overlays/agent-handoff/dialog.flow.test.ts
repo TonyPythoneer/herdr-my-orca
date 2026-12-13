@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asRecorder, theme, type Rec } from "@/test/support/recording";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 
 type ExecOptions = { cwd?: string };

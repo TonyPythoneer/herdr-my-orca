@@ -5,8 +5,8 @@ import {
   TOGGLE_SWITCH__WIDTH_PX,
   TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
 } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
-import type { Style } from "@/ui/runtime/style-properties";
-import { resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { resolveStyles } from "@/app/runtime/styles";
 import {
   SWITCH_DISABLED_OPACITY,
   SWITCH_GEOMETRY,

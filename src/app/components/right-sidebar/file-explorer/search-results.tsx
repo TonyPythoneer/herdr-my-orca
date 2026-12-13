@@ -4,7 +4,7 @@ import {
   FILES__SEARCH_SUMMARY_ID,
 } from "@/settings/definitions/ui-ids/files-ids";
 import type { SearchResults } from "@/app/apis/system/files/text-search";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { Context as UiContext, NativeElement } from "gpui-kit";
 
 type ContentSearchResultsOptions = {

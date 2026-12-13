@@ -1,22 +1,23 @@
-import { readCoreRole } from "@/config/definitions/core-mod-roles";
+import { readCoreRole } from "@/settings/definitions/core-mod-roles";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
-import { APP_PREFIX } from "@/config/definitions/app";
-import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
+import { APP_PREFIX } from "@/settings/definitions/app";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
 import {
   isGroupedEntry,
   loadSourceEntries,
   type BuildEntry,
 } from "@/vite-plus/tasks/deploy/build-manifests";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "@/types/herdr/ui-tooling";
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 export const SCHEMA_VERSION = 1;
 
-const UI_ID_SOURCE = "src/config/definitions/ui-ids";
+const UI_ID_SOURCE = "src/settings/definitions/ui-ids";
 const UI_ID_DIRECTORY = fileURLToPath(
-  new URL("../../../config/definitions/ui-ids/", import.meta.url),
+  new URL("../../../settings/definitions/ui-ids/", import.meta.url),
 );
 const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
 const UI_ID_REFERENCE =
@@ -57,7 +58,7 @@ function uiIdDeclarationList(): UiIdDeclaration[] {
 }
 
 function declaredUiIds(body: string, file: string): string[] {
-  if (file.startsWith("src/config/")) return [];
+  if (file.startsWith("src/settings/")) return [];
   const values = new Set(uiIdDeclarationList().map((declaration) => declaration.value));
   return [...body.matchAll(STRING_LITERAL)]
     .map((m) => m[2])
@@ -116,10 +117,10 @@ const NATIVE_EVENT = /(?:\.on_([a-z][a-z0-9_]*)\s*\(|\bon_([a-z][a-z0-9_]*)\s*=)
 export const SHARED_CONTROLS = ["OButton", "OSwitch", "ODropdownMenu", "OSelectMenu"];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/ui/components/button.tsx",
-  "src/ui/components/switch.tsx",
-  "src/ui/components/dropdown-menu.tsx",
-  "src/ui/components/select-menu.tsx",
+  "src/app/components/button.tsx",
+  "src/app/components/switch.tsx",
+  "src/app/components/dropdown-menu.tsx",
+  "src/app/components/select-menu.tsx",
 ]);
 function sharedControlRoles(body: string): string[] {
   if (!CONTROL_CALL.test(body) && !SHARED_CONTROL_TAG.test(body)) return [];
@@ -259,7 +260,7 @@ function readDirFiles(dir: string, prefix = ""): string[] {
       const file = `${prefix}${entry.name}`;
       if (entry.isDirectory()) return readDirFiles(join(dir, entry.name), `${file}/`);
       return entry.isFile() &&
-        /\.(?:js|mjs|ts|tsx|mts)$/.test(entry.name) &&
+        /\.(?:js|mjs|ts|tsx|mts|herdr)$/.test(entry.name) &&
         !SKIP_FILE.test(entry.name)
         ? [file]
         : [];
@@ -497,7 +498,7 @@ type SourceGraph = {
   unresolved: Map<string, string[]>;
 };
 
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs", ".herdr"];
 
 function resolveImport(root: string, importer: string, specifier: string): string | undefined {
   const sourceRoot = join(root, "src");
@@ -585,7 +586,7 @@ function sourceGraph(root: string, files: string[]): SourceGraph {
   const imports = new Map<string, string[]>();
   const unresolved = new Map<string, string[]>();
   for (const file of files) {
-    const source = readFileSync(join(root, file), "utf8");
+    const source = graphSourceOf(file, readFileSync(join(root, file), "utf8"));
     const resolved: string[] = [];
     const parsed = moduleSpecifiers(source);
     const missing = [...parsed.unresolved];
@@ -613,7 +614,18 @@ function reachableSources(imports: Map<string, string[]>, entry: string): string
 }
 
 function sourceFiles(root: string): string[] {
-  return readDirFiles(join(root, "src"), "src/").filter((file) => /\.(?:ts|tsx|mts)$/.test(file));
+  return readDirFiles(join(root, "src"), "src/").filter((file) =>
+    /\.(?:ts|tsx|mts|herdr)$/.test(file),
+  );
+}
+
+function graphSourceOf(file: string, text: string): string {
+  if (!file.endsWith(".herdr")) return text;
+  try {
+    return parseHerdr(text, file).script?.content ?? "";
+  } catch {
+    return text;
+  }
 }
 
 function pageOf(node: LayoutNode, stack: string | null, layout: string): Page | null {
@@ -721,11 +733,12 @@ function componentsFromSources(
   owners: Map<string, Set<string>>,
 ): Component[] {
   return files
-    .filter((file) => /^src\/ui\//.test(file))
+    .filter((file) => /^src\/app\//.test(file))
     .flatMap((file) => {
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";
-      return parseComponents(readFileSync(join(root, file), "utf8"), mod, file);
+      const text = readFileSync(join(root, file), "utf8");
+      return parseComponents(graphSourceOf(file, text), mod, file);
     });
 }
 

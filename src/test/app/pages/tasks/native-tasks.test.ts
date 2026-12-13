@@ -6,7 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import Tasks from "@/app/pages/tasks/Tasks.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { SHARED, type Task } from "@/app/services/tasks/tasks";
 import {
   TASKS__DELETE_TASK_BUTTON_ID_PREFIX,

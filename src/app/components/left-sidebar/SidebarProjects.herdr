@@ -109,7 +109,7 @@ import {
   type ReviewCache,
 } from "@/app/stores/workspace/review-store";
 import { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import {
   Review,
   SidebarCardOwner,
@@ -282,7 +282,7 @@ function readPair(value: string): [string | null, string | undefined] {
   return readRawPair(value) as [string | null, string | undefined];
 }
 
-function initImpl(_props: Record<string, unknown> | undefined, cx: AsyncContext): void {
+function initImpl(cx: AsyncContext): void {
   this.closed = false;
   this.refreshTimers = [];
   this.refreshTimer = null;

@@ -6,7 +6,7 @@ import {
   TAB_BAR__TAB_CONTENT_PADDING_X_PX,
   TAB_BAR__TAB_TEXT_SIZE_PX,
 } from "@/settings/ui-settings/header/tab-bar";
-import { defineStyles } from "@/ui/runtime/styles";
+import { defineStyles } from "@/app/runtime/styles";
 
 export type TabItemSlot =
   | "tabSurface"

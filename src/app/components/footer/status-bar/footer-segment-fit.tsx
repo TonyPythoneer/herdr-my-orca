@@ -9,7 +9,7 @@ import {
 } from "@/settings/layouts/bottom-bar-regions";
 import { find, layoutTree } from "@/app/components/header/header-layout";
 import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import {
   recordRightSlotWidth,
   syncRightRegion,

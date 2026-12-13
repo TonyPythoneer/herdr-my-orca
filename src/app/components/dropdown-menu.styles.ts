@@ -15,8 +15,8 @@ import {
   SELECT_TRIGGER__RADIUS_PX,
   SELECT_VALUE__TEXT_SIZE_PX,
 } from "@/settings/ui-settings/primitives/select-geometry";
-import type { Style } from "@/ui/runtime/style-properties";
-import { defineStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { defineStyles } from "@/app/runtime/styles";
 
 export type MenuItemSlot = "item" | "itemLeading" | "itemLabel" | "itemTrailing";
 export type MenuTriggerSlot = "trigger" | "triggerLabel" | "triggerValue" | "triggerIcon";

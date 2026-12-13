@@ -1,4 +1,4 @@
-import { defineModel } from "@/ui/runtime/model";
+import { defineModel } from "@/app/runtime/model";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";

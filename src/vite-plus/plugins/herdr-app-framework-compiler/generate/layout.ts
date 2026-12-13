@@ -1,5 +1,8 @@
 import { parse as parseBabel } from "@babel/parser";
-import { compileNativeJsx, type NativeJsxMap } from "@/vite-plus/compiler/native-jsx/compile";
+import {
+  compileNativeJsx,
+  type NativeJsxMap,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { CORE_MOD_ROLES_MODULE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";

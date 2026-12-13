@@ -14,7 +14,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 
 vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   div: () => recordedElement("div"),

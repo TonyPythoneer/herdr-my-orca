@@ -25,7 +25,7 @@ import {
   type UserProject,
 } from "@/app/stores/workspace/project-catalog";
 import { workspaceOptions } from "@/app/stores/workspace/persistence";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { Context, NativeElement } from "gpui-kit";
 import { Scrollbar } from "gpui-base";
 import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";

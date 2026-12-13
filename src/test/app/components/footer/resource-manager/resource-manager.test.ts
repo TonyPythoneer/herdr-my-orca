@@ -38,21 +38,21 @@ import {
   resetHost,
   treeOf,
   world,
-} from "@/test/ui/regions/bottom-status-bar/host";
+} from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const host = await import("@/test/ui/regions/bottom-status-bar/host");
+  const host = await import("@/test/app/components/footer/status-bar/host");
   return host.gpuiKit({ PathBuilder: { fill: () => recordedElement("path-builder") } });
 });
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const host = await import("@/test/ui/regions/bottom-status-bar/host");
+  const host = await import("@/test/app/components/footer/status-bar/host");
   return host.gpuiBase({
     Tabs: { new: (id: string) => host.gpuiKit().div().id(id) },
     Tab: { new: (id: string) => host.gpuiKit().div().id(id) },
   });
 });
 vi.mock("@/test/stubs/herdr.ts", async () => {
-  const host = await import("@/test/ui/regions/bottom-status-bar/host");
+  const host = await import("@/test/app/components/footer/status-bar/host");
   const api = host.herdr();
   return {
     ...api,

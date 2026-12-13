@@ -1,2 +1,0 @@
-export const RIGHT_SIDEBAR__VIEW_SWITCHER_ID = "right-sidebar--view-switcher";
-export const RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID = "right-sidebar--width-transition-driver";

@@ -4,7 +4,7 @@ import { bundledAotTree, parseAotTree } from "@/vite-plus/inject/devtools/aot-tr
 const valid = {
   buildId: "b1",
   layout: { id: "root", type: "column", children: [] },
-  callsites: { "src/ui/a.tsx#L1:C1": "div" },
+  callsites: { "src/app/a.tsx#L1:C1": "div" },
 };
 
 test.for([

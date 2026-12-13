@@ -13,7 +13,7 @@ import {
 import type { WorkspaceCleanupSnapshot } from "@/settings/definitions/workspace-cleanup-state";
 import * as UI from "@/settings/ui-settings/bottom-workspace-cleanup-layout";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { footerPanelFrame } from "@/app/components/footer/status-bar/footer-panel";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {

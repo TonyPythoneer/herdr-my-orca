@@ -59,7 +59,7 @@ import {
 import { shortcutCaps } from "@/app/components/shortcut-caps";
 import type { Context, NativeElement } from "gpui-kit";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 
 export type NewTabMenuOwner = {
   input: Model;

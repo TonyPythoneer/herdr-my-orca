@@ -1,9 +1,9 @@
 import type { Color, Context, NativeElement, Role } from "gpui-kit";
 import { theme } from "herdr";
-import type { Style } from "@/ui/runtime/style-properties";
-import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { applyStyle, resolveStyles } from "@/app/runtime/styles";
 import { inputStyles, type InputSlot } from "@/app/components/input.styles";
-import type { Model, TextareaModel } from "@/ui/runtime/model";
+import type { Model, TextareaModel } from "@/app/runtime/model";
 
 export type OInputProps = {
   id?: string;

@@ -50,7 +50,7 @@ import { div, type ClickEvent, type Context, type FocusHandle, type NativeElemen
 import { props as hostProps } from "herdr";
 import { addressForPort, sections, type Port } from "@/app/services/workspace/ports";
 import { OButton } from "@/app/components/button";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { footerPanelFrame } from "@/app/components/footer/status-bar/footer-panel";
 import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";

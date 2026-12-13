@@ -1,6 +1,6 @@
 import { OInput } from "@/app/components/input";
 import { Button as ButtonBuilder } from "gpui-base";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import { svg, type Context, type NativeElement, type Color } from "gpui-kit";
 import { closeOverlay, spaces } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
@@ -25,7 +25,7 @@ import {
   type WorkspaceReviewGroup,
   type WorkspaceSpaceSnapshot,
 } from "@/app/stores/workspace/workspace-space";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { destructiveColor } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
 import { formatSpaceSize } from "@/app/components/footer/resource-manager/workspace-space-row";
 

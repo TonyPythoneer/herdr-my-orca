@@ -37,7 +37,7 @@ import type {
   Color,
 } from "gpui-kit";
 import { Scrollbar, VirtualListScrollHandle, EditorState } from "gpui-base";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import {
   spaces,
   exec,
@@ -63,7 +63,7 @@ import { queueSave } from "@/app/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/app/apis/system/files/editor-path";
 import { type ShellExec, type WorkspaceTarget } from "@/app/apis/system/files/workspace-path";
 import { resolveTreeKey } from "@/app/components/right-sidebar/file-explorer/tree-nav";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { fileIcon } from "@/app/components/right-sidebar/file-explorer/file-icons";
 import {
   copyFileToClipboard,
@@ -422,7 +422,7 @@ function previewPath(path: string, root: string | null): string | null {
   return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
 }
 
-function initImpl(_props: unknown, cx: AsyncContext): void {
+function initImpl(cx: AsyncContext): void {
   if (!hostProps()?.tab) mainFilesView = this;
   this.saved = new Map();
   this.drafts = new Map();

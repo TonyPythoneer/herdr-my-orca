@@ -14,7 +14,7 @@ import {
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { providerIcon, providerList } from "@/app/overlays/agent-launch-options/provider-list";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { SPECS } from "@/app/services/agent/agent-launch";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,

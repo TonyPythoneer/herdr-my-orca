@@ -3,7 +3,7 @@ import { beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { ScrollHandle } from "@/test/stubs/gpui-base";
 import { handler, resetHost, type RecordedNode } from "@/test/support/agent-config-test-host";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   agentListItem,
   agentListView,

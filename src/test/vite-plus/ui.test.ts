@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import {
 } from "@/vite-plus/tasks/discovery/ui";
 import { buildIndex } from "@/vite-plus/tasks/discovery/ui-index";
 import { buildId } from "@/vite-plus/config/build-id";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -95,7 +95,7 @@ it("knownSources returns mod files and shared helper sources", () => {
   const sources = knownSources(index);
   assert.ok(Array.isArray(sources));
   assert.ok(sources.length > 0);
-  assert.ok(sources.includes("src/ui/regions/right-sidebar/file-explorer/content-search.ts"));
+  assert.ok(sources.includes("src/app/components/right-sidebar/file-explorer/content-search.ts"));
 });
 
 it("references finds lines containing a needle in indexed sources", () => {
@@ -111,14 +111,14 @@ it("references returns empty for empty needle", () => {
 
 it("references lists canonical src consumers before delivered mod copies", () => {
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
-  assert.ok(hits.some((hit) => hit.startsWith("src/ui/regions/header/tab-item.tsx:")));
+  assert.ok(hits.some((hit) => hit.startsWith("src/app/components/header/tab-item.tsx:")));
   assert.ok(hits[0].startsWith("src/"));
 });
 
 it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
-  const result = sourceImpact(index, "src/ui/overlays/agent-launch-options/agent-config-view.ts");
+  const result = sourceImpact(index, "src/app/overlays/agent-launch-options/agent-config-view.ts");
   assert.ok(result);
-  assert.equal(result.file, "src/ui/overlays/agent-launch-options/agent-config-view.ts");
+  assert.equal(result.file, "src/app/overlays/agent-launch-options/agent-config-view.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-agent-launch-options`));
   assert.ok(result.tests.some((test) => test.includes("agent-launch")));
   assert.ok(result.delivery.includes(`mods/${APP_PREFIX}/main.js`));
@@ -129,16 +129,18 @@ it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
 it("sourceImpact resolves feature owners with their focused tests and direct config", () => {
   const result = sourceImpact(
     index,
-    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+    "src/app/components/right-sidebar/file-explorer/content-search.ts",
   );
   assert.ok(result);
-  assert.equal(result.file, "src/ui/regions/right-sidebar/file-explorer/content-search.ts");
+  assert.equal(result.file, "src/app/components/right-sidebar/file-explorer/content-search.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-files`));
   assert.ok(
-    result.tests.includes("src/test/ui/regions/right-sidebar/file-explorer/search/search.test.ts"),
+    result.tests.includes(
+      "src/test/app/components/right-sidebar/file-explorer/search/search.test.ts",
+    ),
   );
   assert.deepEqual(result.config, [
-    "FILES__SEARCH_DEBOUNCE_MS (src/config/system-settings/files-policy.ts:7)",
+    "FILES__SEARCH_DEBOUNCE_MS (src/settings/system-settings/files-policy.ts:7)",
   ]);
 });
 
@@ -157,9 +159,7 @@ it("cmdFind prints the canonical entry for a display-name match", () => {
   captureLog();
   cmdFind(index, { _: ["Agent Launch Options"], json: false });
   releaseLog();
-  assert.ok(
-    logged[0].startsWith("src/ui/overlays/agent-launch-options/native-agent-launch-options.ts"),
-  );
+  assert.ok(logged[0].startsWith("src/app/overlays/agent-launch-options/AgentLaunchOptions.herdr"));
   assert.ok(logged[0].includes("  mod  — "));
 });
 
@@ -187,9 +187,9 @@ it("cmdWhere resolves a component to its semantic owner and related tests", () =
   cmdWhere(index, { _: ["Menu"] });
   releaseLog();
   const output = logged.join("\n");
-  assert.match(output, /source:\s+src\/ui\/overlays\/context-menu\/native-context-menu\.ts/);
-  assert.match(output, new RegExp(`owner:\\s+${APP_PREFIX}-context-menu`));
-  assert.match(output, /tests:.*test\/ui\/overlays\/context-menu\/behavior\.test\.ts/);
+  assert.match(output, /source:\s+src\/app\/components\/footer\/keep-awake\/KeepAwake\.herdr/);
+  assert.match(output, new RegExp(`owner:\\s+${APP_PREFIX}-bottom-keep-awake`));
+  assert.match(output, /tests:.*test\/app\/components\/footer\/keep-awake\/keep-awake\.test\.ts/);
 });
 
 it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
@@ -197,21 +197,23 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
   releaseLog();
   assert.ok(
-    logged.some((line) => line.includes("src/ui/regions/left-sidebar/native-sidebar-projects.tsx")),
+    logged.some((line) =>
+      line.includes("src/app/components/left-sidebar/native-sidebar-projects-lists.tsx"),
+    ),
   );
   assert.ok(
-    logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
+    logged.some((line) => line.includes("src/settings/definitions/ui-ids/sidebar-projects-ids.ts")),
   );
 });
 
 it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
   const expected: Record<string, string> = {
     "agent-launch-options--launch-agent-button":
-      "src/ui/overlays/agent-launch-options/agent-config-view-shell.tsx",
+      "src/app/overlays/agent-launch-options/agent-config-view-shell.tsx",
     "agent-settings--launch-agent-button":
-      "src/ui/overlays/agent-launch-options/agent-config-view-shell.tsx",
+      "src/app/overlays/agent-launch-options/agent-config-view-shell.tsx",
     "bottom-status-bar--hosts-segment":
-      "src/ui/regions/bottom-status-bar/native-bottom-status-bar.tsx",
+      "src/app/components/footer/status-bar/StatusBarButton.herdr",
   };
   for (const [id, source] of Object.entries(expected)) {
     logged.length = 0;
@@ -253,7 +255,7 @@ it("cmdOutline identifies the typed entry when it has no named component declara
   assert.ok(
     logged.some((line) =>
       line.includes(
-        `src/ui/overlays/agent-launch-options/native-agent-launch-options.ts -> mods/${APP_PREFIX}/main.js`,
+        `src/app/overlays/agent-launch-options/AgentLaunchOptions.herdr -> mods/${APP_PREFIX}/main.js`,
       ),
     ),
   );
@@ -297,13 +299,13 @@ it("getIndex memoizes the built index", async () => {
 it("sourceImpact resolves path suffixes, entity names and exported declarations", () => {
   assert.equal(
     sourceImpact(index, "content-search.ts")?.file,
-    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+    "src/app/components/right-sidebar/file-explorer/content-search.ts",
   );
   assert.equal(
     sourceImpact(index, "Menu")?.file,
-    "src/ui/overlays/context-menu/native-context-menu.tsx",
+    "src/app/components/footer/keep-awake/KeepAwake.herdr",
   );
-  assert.equal(sourceImpact(index, "splitGlobs")?.file, "src/apis/system/files/text-search.ts");
+  assert.equal(sourceImpact(index, "splitGlobs")?.file, "src/app/apis/system/files/text-search.ts");
   assert.equal(sourceImpact(index, "no-such-symbol-xyz"), null);
 });
 
@@ -327,20 +329,20 @@ it("cmdImpact requires a term and reports unknown terms", () => {
 
 it("cmdImpact prints owners and tests as text and as JSON", () => {
   captureLog();
-  cmdImpact(index, { _: ["src/ui/regions/right-sidebar/file-explorer/content-search.ts"] });
+  cmdImpact(index, { _: ["src/app/components/right-sidebar/file-explorer/content-search.ts"] });
   releaseLog();
   assert.ok(getLog().some((line) => line.startsWith("  owners:")));
   assert.ok(getLog().some((line) => line.startsWith("  tests:")));
 
   captureLog();
   cmdImpact(index, {
-    _: ["src/ui/regions/right-sidebar/file-explorer/content-search.ts"],
+    _: ["src/app/components/right-sidebar/file-explorer/content-search.ts"],
     json: true,
   });
   releaseLog();
   assert.equal(
     JSON.parse(getLog()[0]!).file,
-    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+    "src/app/components/right-sidebar/file-explorer/content-search.ts",
   );
 });
 
@@ -362,7 +364,7 @@ it("cmdWhere resolves a source term to its impact report", () => {
   releaseLog();
   assert.equal(
     getLog()[0],
-    "content-search.ts → src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+    "content-search.ts → src/app/components/right-sidebar/file-explorer/content-search.ts",
   );
   assert.ok(getLog().some((line) => line.startsWith("  owner:")));
 
@@ -371,7 +373,7 @@ it("cmdWhere resolves a source term to its impact report", () => {
   releaseLog();
   assert.equal(
     JSON.parse(getLog()[0]!).file,
-    "src/ui/regions/right-sidebar/file-explorer/content-search.ts",
+    "src/app/components/right-sidebar/file-explorer/content-search.ts",
   );
 });
 
@@ -393,7 +395,7 @@ it("printWhere prints identity, events, purpose and consumers", () => {
     {
       type: "component",
       name: "Card",
-      file: "src/ui/card.ts",
+      file: "src/app/card.ts",
       line: 4,
       label: "Card",
       role: "role",
@@ -401,16 +403,16 @@ it("printWhere prints identity, events, purpose and consumers", () => {
       events: ["click", "hover"],
       description: "a card\n with text",
     } as never,
-    ["src/ui/card.ts:9"],
+    ["src/app/card.ts:9"],
     {
       owner: "mod-a",
       declared: { name: "CARD__ID", value: "card--id", file: "src/ids.ts", line: 2 } as never,
-      source: { name: "Card", file: "src/ui/card.ts", line: 4 },
+      source: { name: "Card", file: "src/app/card.ts", line: 4 },
       consumers: [
         { mod: "mod-b", output: "mods/b/main.js", basis: "import", via: ["a", "b"] } as never,
         { mod: "mod-c", output: "mods/c/main.js", basis: "shared", via: [] } as never,
       ],
-      tests: ["src/ui/card.test.ts"],
+      tests: ["src/app/card.test.ts"],
     },
   );
   releaseLog();
@@ -420,14 +422,14 @@ it("printWhere prints identity, events, purpose and consumers", () => {
   assert.match(output, /role:\s+role/);
   assert.match(output, /canonical: CARD__ID\s+src\/ids\.ts:2/);
   assert.match(output, /identity:\s+suffix/);
-  assert.match(output, /source:\s+src\/ui\/card\.ts:4\s+in Card/);
+  assert.match(output, /source:\s+src\/app\/card\.ts:4\s+in Card/);
   assert.match(output, /events:\s+click, hover/);
   assert.match(output, /purpose: a card with text/);
   assert.match(output, /owner:\s+mod-a/);
   assert.match(output, /consumer: mod-b\s+mods\/b\/main\.js\s+via a > b/);
   assert.match(output, /consumer: mod-c\s+mods\/c\/main\.js\s+via shared manifest/);
-  assert.match(output, /tests:\s+src\/ui\/card\.test\.ts/);
-  assert.match(output, /used by: src\/ui\/card\.ts:9/);
+  assert.match(output, /tests:\s+src\/app\/card\.test\.ts/);
+  assert.match(output, /used by: src\/app\/card\.ts:9/);
 });
 
 it("printWhere reports an unresolved builder and consumer", () => {
@@ -468,16 +470,16 @@ it("cmdAudit groups missing ids by mod and lists duplicate ids", () => {
   const component = {
     mod: "mod-a",
     name: "Button",
-    file: "src/ui/one.ts",
+    file: "src/app/one.ts",
     line: 3,
     kind: "control",
     ids: ["dup--id"],
     labels: [],
     texts: [],
   };
-  const bare = { ...component, name: "Bare", file: "src/ui/three.ts", ids: [] };
+  const bare = { ...component, name: "Bare", file: "src/app/three.ts", ids: [] };
   const fake = {
-    components: [component, { ...component, file: "src/ui/two.ts", line: 8 }, bare],
+    components: [component, { ...component, file: "src/app/two.ts", line: 8 }, bare],
     mods: {},
     ids: {},
     pages: [],
@@ -487,7 +489,7 @@ it("cmdAudit groups missing ids by mod and lists duplicate ids", () => {
   cmdAudit(fake, {});
   releaseLog();
   const output = getLog().join("\n");
-  assert.match(output, /dup--id: src\/ui\/one\.ts:3 and src\/ui\/two\.ts:8/);
+  assert.match(output, /dup--id: src\/app\/one\.ts:3 and src\/app\/two\.ts:8/);
   assert.match(output, /mod-a\s+1/);
 });
 
@@ -495,7 +497,7 @@ it("cmdConfig lists, finds, audits and validates canonical config", () => {
   captureLog();
   cmdConfig(ROOT, { _: ["list"] });
   releaseLog();
-  assert.ok(getLog()[0]!.startsWith("src/config/"));
+  assert.ok(getLog()[0]!.startsWith("src/settings/"));
 
   captureLog();
   cmdConfig(ROOT, { _: ["list"], json: true });
@@ -510,7 +512,7 @@ it("cmdConfig lists, finds, audits and validates canonical config", () => {
   captureLog();
   cmdConfig(ROOT, { _: ["where", "APP_PREFIX"] });
   releaseLog();
-  assert.ok(getLog().some((line) => line.includes("src/config/definitions/app.ts")));
+  assert.ok(getLog().some((line) => line.includes("src/settings/definitions/app.ts")));
 
   captureLog();
   cmdConfig(ROOT, { _: ["audit"], json: true });
@@ -591,7 +593,7 @@ it("quoted keeps only present values", () => {
 
 it("componentLine appends ids, labels, events and a shortened description", () => {
   const line = componentLine({
-    file: "src/ui/x.tsx",
+    file: "src/app/x.tsx",
     line: 3,
     name: "Thing",
     kind: "page",
@@ -600,7 +602,7 @@ it("componentLine appends ids, labels, events and a shortened description", () =
     events: ["click"],
     description: "a".repeat(80),
   } as never);
-  assert.match(line, /src\/ui\/x\.tsx:3/);
+  assert.match(line, /src\/app\/x\.tsx:3/);
   assert.match(line, /id id-a/);
   assert.match(line, /"Save"/);
   assert.match(line, /events click/);

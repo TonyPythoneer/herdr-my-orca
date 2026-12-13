@@ -51,12 +51,7 @@ function failAt(file: string, loc: SourceLocation, text: string): never {
 }
 
 function allowedImport(specifier: string, file: string): boolean {
-  if (
-    specifier === "@/config" ||
-    specifier === "@/settings" ||
-    specifier.startsWith("@/config/") ||
-    specifier.startsWith("@/settings/")
-  ) {
+  if (specifier === "@/settings" || specifier.startsWith("@/settings/")) {
     return true;
   }
   if (!specifier.startsWith(".")) {
@@ -70,7 +65,7 @@ function allowedImport(specifier: string, file: string): boolean {
     else segments.push(part);
   }
   const path = segments.join("/");
-  return path.startsWith("src/config/") || path.startsWith("src/settings/");
+  return path.startsWith("src/settings/");
 }
 
 function scriptBody(sfc: HerdrSfc): BabelNode[] {

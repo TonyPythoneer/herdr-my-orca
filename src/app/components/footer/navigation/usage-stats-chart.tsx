@@ -18,7 +18,7 @@ import {
   USAGE_STATS__SMALL_TEXT_PX,
   USAGE_STATS__TOOLTIP_WIDTH_PX,
 } from "@/settings/ui-settings/usage-stats-layout";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { formatCompactTokens, niceAxisMax, type UsageBucket } from "@/app/models/usage-stats";
 
 type Percent = `${number}%`;

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vite-plus/test";
-import { MOD__CORE_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__CORE_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { buildId } from "@/vite-plus/config/build-id";
 import { buildIndex } from "@/vite-plus/tasks/discovery/ui-index";
 import {
@@ -55,7 +55,7 @@ const RECORDING = {
       kind: "component.render",
       target: {
         kind: "component",
-        symbolId: "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L89:C5",
+        symbolId: "src/app/components/left-sidebar/project-folder-review-view.tsx#L89:C5",
         callId: 1,
       },
       durationMs: 16,
@@ -67,7 +67,7 @@ const RECORDING = {
       kind: "store.action",
       target: {
         kind: "store-action",
-        actionId: "src/stores/workspace/options.ts#writeOptions",
+        actionId: "src/app/stores/workspace/options.ts#writeOptions",
       },
       durationMs: 2,
       outcome: "success",
@@ -78,7 +78,7 @@ const RECORDING = {
       kind: "invalidation.request",
       target: {
         kind: "invalidation-callsite",
-        sourceId: "src/ui/pages/workspace-settings/native-workspace-settings.tsx#L899:C7",
+        sourceId: "src/app/components/left-sidebar/WorkspaceSettings.herdr#L899:C7",
       },
       durationMs: 1,
       outcome: "success",
@@ -89,7 +89,7 @@ const RECORDING = {
       kind: "storage.write",
       target: {
         kind: "storage-operation",
-        operationId: "src/storage/disk/agent-settings.ts#writeSettingsText",
+        operationId: "src/app/storage/disk/agent-settings.ts#writeSettingsText",
       },
       durationMs: 5,
       outcome: "success",
@@ -127,11 +127,11 @@ test.concurrent("reports view lifecycle events by role and source entry", async 
       "herdr.exec and herdr.run calls are counted; other host APIs and task cancellation completion state are not observed.",
     );
     expect(linked.sources[`role:${MOD__HEADER_ID}`]).toEqual({
-      file: "src/ui/regions/header/native-tab-bar.tsx",
+      file: "src/app/components/header/Tabs.herdr",
       output: `mods/${MOD__CORE_ID}/main.js`,
     });
     expect(formatRecordingReport(linked)).toContain(
-      `role:${MOD__HEADER_ID}  src/ui/regions/header/native-tab-bar.tsx`,
+      `role:${MOD__HEADER_ID}  src/app/components/header/Tabs.herdr`,
     );
     expect(formatRecordingReport(linked)).toContain(
       "view.render: n=2 median=35.00 ms p95=50.00 ms max=50.00 ms",
@@ -189,25 +189,25 @@ test.concurrent("links compiler symbols and named store actions to source files"
   expect,
 }) => {
   await withRecording(RECORDING, async (path) => {
-    const symbolId = "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L89:C5";
+    const symbolId = "src/app/components/left-sidebar/project-folder-review-view.tsx#L89:C5";
     const componentReport = linkRecordingSources(
       INDEX,
       recordingReport(path, ROOT, { symbol: symbolId }),
     );
-    const actionId = "src/stores/workspace/options.ts#writeOptions";
+    const actionId = "src/app/stores/workspace/options.ts#writeOptions";
     const actionReport = linkRecordingSources(
       INDEX,
       recordingReport(path, ROOT, { action: actionId }),
     );
 
     expect(componentReport.sources[`symbol:${symbolId}`]).toEqual({
-      file: "src/ui/pages/workspace-settings/project-folder-review-view.tsx",
+      file: "src/app/components/left-sidebar/project-folder-review-view.tsx",
       line: 89,
       column: 5,
       output: `mods/${MOD__CORE_ID}/main.js`,
     });
     expect(actionReport.sources[`action:${actionId}`]).toEqual({
-      file: "src/stores/workspace/options.ts",
+      file: "src/app/stores/workspace/options.ts",
       output: `mods/${MOD__CORE_ID}/main.js`,
     });
   });
@@ -217,12 +217,12 @@ test.concurrent("links invalidation requests to their compiled source callsites"
   expect,
 }) => {
   await withRecording(RECORDING, async (path) => {
-    const sourceId = "src/ui/pages/workspace-settings/native-workspace-settings.tsx#L899:C7";
+    const sourceId = "src/app/components/left-sidebar/WorkspaceSettings.herdr#L899:C7";
     const report = linkRecordingSources(INDEX, recordingReport(path, ROOT, { symbol: sourceId }));
 
     expect(report.events).toHaveLength(1);
     expect(report.sources[`invalidation:${sourceId}`]).toEqual({
-      file: "src/ui/pages/workspace-settings/native-workspace-settings.tsx",
+      file: "src/app/components/left-sidebar/WorkspaceSettings.herdr",
       line: 899,
       column: 7,
       output: `mods/${MOD__CORE_ID}/main.js`,
@@ -233,7 +233,7 @@ test.concurrent("links invalidation requests to their compiled source callsites"
 
 test.concurrent("links storage operations to their boundary source", async ({ expect }) => {
   await withRecording(RECORDING, async (path) => {
-    const operationId = "src/storage/disk/agent-settings.ts#writeSettingsText";
+    const operationId = "src/app/storage/disk/agent-settings.ts#writeSettingsText";
     const report = linkRecordingSources(
       INDEX,
       recordingReport(path, ROOT, { kind: "storage.write" }),
@@ -241,7 +241,7 @@ test.concurrent("links storage operations to their boundary source", async ({ ex
 
     expect(report.events).toHaveLength(1);
     expect(report.sources[`storage:${operationId}`]).toEqual({
-      file: "src/storage/disk/agent-settings.ts",
+      file: "src/app/storage/disk/agent-settings.ts",
       output: `mods/${MOD__CORE_ID}/main.js`,
     });
     expect(formatRecordingReport(report)).toContain(`storage ${operationId}`);
@@ -252,7 +252,7 @@ test.concurrent("filters a linked action trace without treating time order as ca
   expect,
 }) => {
   const traceId = "runtime-1:t9";
-  const actionId = "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled";
+  const actionId = "src/app/pages/agent-settings/AgentSettings.herdr#toggleEnabled";
   const recording = {
     ...RECORDING,
     schemaVersion: 4,
@@ -277,7 +277,7 @@ test.concurrent("filters a linked action trace without treating time order as ca
         target: {
           kind: "task",
           taskId: 4,
-          sourceId: "src/ui/pages/agent-settings/native-agent-settings.ts#L1033:C5",
+          sourceId: "src/app/pages/agent-settings/AgentSettings.herdr#L1033:C5",
         },
         durationMs: 1,
         outcome: "success",
@@ -290,7 +290,7 @@ test.concurrent("filters a linked action trace without treating time order as ca
         target: {
           kind: "api-call",
           apiId: "herdr.run",
-          sourceId: "src/apis/native/herdr/core-routing.ts#herdr.run",
+          sourceId: "src/app/apis/native/herdr/core-routing.ts#herdr.run",
         },
         durationMs: 2,
         outcome: "success",
@@ -303,7 +303,7 @@ test.concurrent("filters a linked action trace without treating time order as ca
         target: {
           kind: "task",
           taskId: 4,
-          sourceId: "src/ui/pages/agent-settings/native-agent-settings.ts#L1033:C5",
+          sourceId: "src/app/pages/agent-settings/AgentSettings.herdr#L1033:C5",
         },
         durationMs: 3,
         outcome: "success",
@@ -332,13 +332,13 @@ test.concurrent("filters a linked action trace without treating time order as ca
     expect(report.events.every((event) => event.traceId === traceId)).toBe(true);
     expect(report.ownerViewRenders.map((event) => event.kind)).toEqual(["view.render"]);
     expect(report.sources[`user-action:${actionId}`]).toMatchObject({
-      file: "src/ui/pages/agent-settings/native-agent-settings.ts",
+      file: "src/app/pages/agent-settings/AgentSettings.herdr",
       output: expect.stringMatching(/^mods\/.+\/main\.js$/),
     });
     expect(
-      report.sources["api:herdr.run:src/apis/native/herdr/core-routing.ts#herdr.run"],
+      report.sources["api:herdr.run:src/app/apis/native/herdr/core-routing.ts#herdr.run"],
     ).toMatchObject({
-      file: "src/apis/native/herdr/core-routing.ts",
+      file: "src/app/apis/native/herdr/core-routing.ts",
       output: expect.stringMatching(/^mods\/.+\/main\.js$/),
     });
     expect(actionReport.events.map((event) => event.kind)).toEqual(["user.action"]);
@@ -616,7 +616,10 @@ test.concurrent("formats every target kind, odd node counts and an empty report"
       sequence: 2,
       timestampMs: 1002,
       kind: "store.action",
-      target: { kind: "store-action", actionId: "src/stores/workspace/options.ts#writeOptions" },
+      target: {
+        kind: "store-action",
+        actionId: "src/app/stores/workspace/options.ts#writeOptions",
+      },
       durationMs: 2,
       outcome: "success",
     },
@@ -626,7 +629,7 @@ test.concurrent("formats every target kind, odd node counts and an empty report"
       kind: "user.action",
       target: {
         kind: "user-action",
-        actionId: "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+        actionId: "src/app/pages/agent-settings/AgentSettings.herdr#toggleEnabled",
         ownerView: { roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
       },
       durationMs: 3,
@@ -638,7 +641,7 @@ test.concurrent("formats every target kind, odd node counts and an empty report"
       kind: "component.render",
       target: {
         kind: "component",
-        symbolId: "src/ui/pages/agent-settings/native-agent-settings.ts#L1:C1",
+        symbolId: "src/app/pages/agent-settings/AgentSettings.herdr#L1:C1",
         callId: 1,
         ownerView: { roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
       },
@@ -651,7 +654,7 @@ test.concurrent("formats every target kind, odd node counts and an empty report"
       kind: "storage.write",
       target: {
         kind: "storage-operation",
-        operationId: "src/storage/disk/agent-settings.ts#missing",
+        operationId: "src/app/storage/disk/agent-settings.ts#missing",
       },
       durationMs: 5,
       outcome: "success",
@@ -671,16 +674,16 @@ test.concurrent("formats every target kind, odd node counts and an empty report"
 
     expect(report.viewRenders[MOD__HEADER_ID]?.nodeCountMedian).toBe(7);
     expect(text).toContain(`role ${MOD__HEADER_ID} #1`);
-    expect(text).toContain("action src/stores/workspace/options.ts#writeOptions");
+    expect(text).toContain("action src/app/stores/workspace/options.ts#writeOptions");
     expect(text).toContain(
-      "user action src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+      "user action src/app/pages/agent-settings/AgentSettings.herdr#toggleEnabled",
     );
     expect(text).toContain("owner " + MOD__HEADER_ID + " #1");
-    expect(text).toContain("storage src/storage/disk/agent-settings.ts#missing");
+    expect(text).toContain("storage src/app/storage/disk/agent-settings.ts#missing");
     expect(text).toContain("herdr.exec src/missing/file.ts#herdr.exec");
     expect(text).toContain("  api:herdr.exec:src/missing/file.ts#herdr.exec  unresolved");
     expect(text).toContain(
-      "  storage:src/storage/disk/agent-settings.ts#missing  src/storage/disk/agent-settings.ts → mods/orca/main.js",
+      "  storage:src/app/storage/disk/agent-settings.ts#missing  src/app/storage/disk/agent-settings.ts → mods/orca/main.js",
     );
   });
 
@@ -706,7 +709,10 @@ test.concurrent("filters non-view events out of a role query and omits older tim
       sequence: 1,
       timestampMs: 1001,
       kind: "store.action",
-      target: { kind: "store-action", actionId: "src/stores/workspace/options.ts#writeOptions" },
+      target: {
+        kind: "store-action",
+        actionId: "src/app/stores/workspace/options.ts#writeOptions",
+      },
       durationMs: 1,
       outcome: "success",
     },
@@ -717,7 +723,7 @@ test.concurrent("filters non-view events out of a role query and omits older tim
       target: {
         kind: "api-call",
         apiId: "herdr.run",
-        sourceId: "src/apis/native/herdr/core-routing.ts#herdr.run",
+        sourceId: "src/app/apis/native/herdr/core-routing.ts#herdr.run",
       },
       durationMs: 2,
       outcome: "success",
@@ -726,7 +732,11 @@ test.concurrent("filters non-view events out of a role query and omits older tim
       sequence: 3,
       timestampMs: 1003,
       kind: "task.create",
-      target: { kind: "task", taskId: 1, sourceId: "src/apis/native/herdr/core-routing.ts#L1:C1" },
+      target: {
+        kind: "task",
+        taskId: 1,
+        sourceId: "src/app/apis/native/herdr/core-routing.ts#L1:C1",
+      },
       durationMs: 3,
       outcome: "success",
     },
@@ -736,7 +746,7 @@ test.concurrent("filters non-view events out of a role query and omits older tim
       kind: "invalidation.request",
       target: {
         kind: "invalidation-callsite",
-        sourceId: "src/apis/native/herdr/core-routing.ts#L1:C1",
+        sourceId: "src/app/apis/native/herdr/core-routing.ts#L1:C1",
       },
       durationMs: 4,
       outcome: "success",
@@ -747,7 +757,7 @@ test.concurrent("filters non-view events out of a role query and omits older tim
       kind: "storage.read",
       target: {
         kind: "storage-operation",
-        operationId: "src/storage/disk/agent-settings.ts#readSettingsFile",
+        operationId: "src/app/storage/disk/agent-settings.ts#readSettingsFile",
       },
       durationMs: 5,
       outcome: "success",

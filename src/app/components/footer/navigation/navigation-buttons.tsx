@@ -12,7 +12,7 @@ import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
 } from "@/settings/ui-settings/usage-stats-layout";
-import { settingsReturnPage } from "@/ui/pages/agent-settings/agent-settings-route";
+import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
 import { OButton } from "@/app/components/button";
 import {

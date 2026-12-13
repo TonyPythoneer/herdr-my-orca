@@ -8,8 +8,8 @@ import {
   ICON_BUTTON__RADIUS_PX,
   ICON_BUTTON__SIZE_PX,
 } from "@/settings/ui-settings/primitives/icon-button-geometry";
-import type { Style } from "@/ui/runtime/style-properties";
-import { defineStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { defineStyles } from "@/app/runtime/styles";
 
 export type ButtonSlot = "base" | "icon" | "label";
 

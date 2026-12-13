@@ -10,7 +10,7 @@ import {
   SOURCE_CONTROL__RENAMED_COLOR,
 } from "@/settings/ui-settings/source-control-status-colors";
 import type { Resolution } from "@/app/models/source-control/change-status";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { windowValue } from "@/app/components/right-sidebar/dialog-shell";
 
 export function relPath(from: string, to: string): string {

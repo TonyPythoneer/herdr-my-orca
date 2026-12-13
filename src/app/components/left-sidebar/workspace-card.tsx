@@ -52,7 +52,7 @@ import {
   type Workspace,
 } from "@/app/services/worktrees/worktree-plan";
 import { lastScannedPorts } from "@/app/services/workspace/ports";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { workspaceDetailsHoverCard } from "@/app/components/left-sidebar/workspace-details-hover-card";
 import type {
   Review,

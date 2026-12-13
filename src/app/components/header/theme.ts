@@ -1,4 +1,4 @@
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { HeaderTheme } from "@/app/components/header/types";
 
 export function headerTheme(): HeaderTheme {

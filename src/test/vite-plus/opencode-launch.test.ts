@@ -9,9 +9,9 @@ type LaunchGlobals = typeof globalThis & {
 };
 
 const host = globalThis as LaunchGlobals;
-const { default: AgentLaunchOptions } =
-  await import("@/ui/overlays/agent-launch-options/native-agent-launch-options");
-const { SPECS } = await import("@/services/agent/agent-launch");
+const { createAgentConfigClass } =
+  await import("@/app/overlays/agent-launch-options/agent-config-view");
+const { SPECS } = await import("@/app/services/agent/agent-launch");
 
 it("OpenCode waits for its variant before opening the tab", async () => {
   host.__herdrProps = () => ({ key: "opencode", argv: ["opencode"] });
@@ -24,6 +24,7 @@ it("OpenCode waits for its variant before opening the tab", async () => {
   const variantStarted = new Promise<void>((resolve) => {
     started = resolve;
   });
+  const AgentLaunchOptions = createAgentConfigClass();
   const view = Object.assign(Object.create(AgentLaunchOptions.prototype), {
     key: "opencode",
     providerId: "none",

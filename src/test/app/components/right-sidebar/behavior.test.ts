@@ -11,7 +11,7 @@ import type { OperationTarget } from "@/app/models/source-control/operation-targ
 import type { EntryLike } from "@/app/components/right-sidebar/changes-host";
 import type { Entry } from "@/app/models/source-control/change-status";
 import type { PrSnapshot } from "@/app/services/source-control/create-pr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   builder,
   cleanse,

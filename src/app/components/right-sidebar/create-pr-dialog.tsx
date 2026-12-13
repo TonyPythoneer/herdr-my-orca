@@ -4,7 +4,7 @@ import {
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "@/settings/ui-settings/source-control-layout";
 import type { Context, NativeElement } from "gpui-kit";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import { OInput } from "@/app/components/input";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "@/settings/ui-settings/source-control-dialogs";
 import {
@@ -13,7 +13,7 @@ import {
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "@/settings/definitions/ui-ids/source-control-ids";
 import { OButton } from "@/app/components/button";
-import { defineForm, type Form } from "@/ui/runtime/form";
+import { defineForm, type Form } from "@/app/runtime/form";
 import type { PrSnapshot } from "@/app/services/source-control/create-pr";
 import type { CapturedTarget } from "@/app/models/source-control/operation-target";
 import { dialogShell, windowHandle } from "@/app/components/right-sidebar/dialog-shell";

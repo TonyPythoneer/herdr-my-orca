@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { MAIN_LAYOUT } from "@/app";
-import { type LayoutConfigNode, parseLayoutConfig } from "@/config/layouts/layout-schema";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+import { type LayoutConfigNode, parseLayoutConfig } from "@/settings/layouts/layout-schema";
 import { windowLayoutBounds, type WindowMetrics } from "@/vite-plus/inject/devtools/layout-bounds";
 
 const MAC: WindowMetrics = {

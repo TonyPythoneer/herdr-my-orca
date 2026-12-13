@@ -14,7 +14,7 @@ import {
 } from "@/settings/definitions/ui-ids/usage-stats-ids";
 import { USAGE_STATS__OVERLAY_KEY } from "@/settings/definitions/usage-stats-storage";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,

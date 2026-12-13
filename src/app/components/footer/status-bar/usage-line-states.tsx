@@ -14,7 +14,7 @@ import { openAgentSettings } from "@/app/components/footer/status-bar/open-agent
 import { usageProviderLabel } from "@/app/services/usage/usage-sources";
 import { formatPoolWindowName, shortenGroup, type UsageReading } from "@/app/stores/usage/usage";
 import { readSettingsText, writeSettingsText } from "@/app/stores/agent/settings";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { providerLogoIcon } from "@/app/components/footer/status-bar/usage-meter";
 

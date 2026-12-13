@@ -7,7 +7,7 @@ import {
   setAgentConfigRuntime,
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { stopsInit } from "@/app/components/left-sidebar/focus";
 import { workspaceCard } from "@/app/components/left-sidebar/workspace-card";
 import Spaces from "@/app/components/left-sidebar/SidebarProjects.herdr";

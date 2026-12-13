@@ -19,16 +19,16 @@ import {
   resetHost,
   treeOf,
   world,
-} from "@/test/ui/regions/bottom-status-bar/host";
+} from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiKit(),
 );
 vi.mock("@/test/stubs/gpui-base.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiBase(),
 );
 vi.mock("@/test/stubs/herdr.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
+  (await import("@/test/app/components/footer/status-bar/host")).herdr({
     closeOverlay: (id: string) => {
       world.runs.push(["closeOverlay", { id }]);
     },

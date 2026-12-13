@@ -61,16 +61,16 @@ describe("createRebuildQueue", () => {
 
 describe("isWatchedPath", () => {
   test.each([
-    ["a TypeScript source", "src/ui/regions/a.ts", true],
-    ["a TSX source", "src/ui/regions/a.tsx", true],
-    ["a JSON config", "src/config/a.json", true],
+    ["a TypeScript source", "src/app/regions/a.ts", true],
+    ["a TSX source", "src/app/regions/a.tsx", true],
+    ["a JSON config", "src/settings/a.json", true],
     ["an SVG asset", "src/assets/a.svg", true],
-    ["a test file", "src/ui/regions/a.test.ts", false],
-    ["a test TSX file", "src/ui/regions/a.test.tsx", false],
+    ["a test file", "src/app/regions/a.test.ts", false],
+    ["a test TSX file", "src/app/regions/a.test.tsx", false],
     ["a dependency file", "node_modules/pkg/a.ts", false],
     ["a distribution file", "dist/mods/orca/a.js", false],
     ["a vite cache file", ".vite/debug/a.json", false],
-    ["an unsupported extension", "src/ui/regions/a.css", false],
+    ["an unsupported extension", "src/app/regions/a.css", false],
   ])("returns %s decision for %s", (_name, path, expected) => {
     expect(isWatchedPath(path as string)).toBe(expected);
   });

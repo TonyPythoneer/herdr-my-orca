@@ -28,7 +28,7 @@ import type {
   NativeElement,
   Task as HostTask,
 } from "gpui-kit";
-import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { defineTextareaModel, type TextareaModel } from "@/app/runtime/model";
 import { OTextarea } from "@/app/components/input";
 import { layout, settings } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";

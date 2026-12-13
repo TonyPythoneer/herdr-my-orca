@@ -1,4 +1,4 @@
-import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
+import { APP_NAME, APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";

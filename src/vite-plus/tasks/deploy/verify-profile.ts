@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseSync } from "vite-plus";
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 
@@ -73,7 +73,7 @@ function checkObservabilityProfile(
       `${profile} output is missing compiled JSX sourceIds`,
     );
     assert.ok(
-      main.content.includes("// src/ui/pages/workspace-settings/project-folder-review-view.tsx"),
+      main.content.includes("// src/app/components/left-sidebar/project-folder-review-view.tsx"),
       `${profile} output is missing the migrated project-folder view`,
     );
   }

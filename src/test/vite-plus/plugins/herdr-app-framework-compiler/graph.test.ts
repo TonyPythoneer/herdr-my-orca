@@ -100,7 +100,7 @@ test("role-only component is not unused", () => {
 test("role reference in layout", () => {
   const graph = graphOf({
     "src/app/layouts/main.herdr": sfc('<Tabs :role="X" />'),
-    "src/app/main.herdr": sfc("<div />", 'import Tabs from "@/ui/regions/header/native-tab-bar";'),
+    "src/app/main.herdr": sfc("<div />", 'import Tabs from "@/app/regions/header/native-tab-bar";'),
   });
   expect(graph.edges.get("src/app/layouts/main.herdr") ?? []).not.toContain("Tabs");
 });
@@ -117,7 +117,7 @@ test("native tag name is allowed as a role view", () => {
 
 test("explicit import is known", () => {
   const graph = graphOf({
-    "A.herdr": sfc("<Foo />", 'import Foo from "@/ui/x";'),
+    "A.herdr": sfc("<Foo />", 'import Foo from "@/app/x";'),
   });
   expect(graph.edges.get("A")).toEqual([]);
 });

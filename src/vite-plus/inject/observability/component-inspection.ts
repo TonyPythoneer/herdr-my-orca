@@ -1,6 +1,6 @@
-import { appConfig } from "@/ui/app.config";
-import type { Style } from "@/ui/runtime/style-properties";
-import { compoundMatches, type AnyStyles } from "@/ui/runtime/styles";
+import { appConfig } from "@/app/app.config";
+import type { Style } from "@/app/runtime/style-properties";
+import { compoundMatches, type AnyStyles } from "@/app/runtime/styles";
 import {
   previewDeep,
   previewDeepFields,

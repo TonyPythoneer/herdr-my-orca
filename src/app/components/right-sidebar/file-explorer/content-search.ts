@@ -1,5 +1,5 @@
 import { FILES__SEARCH_DEBOUNCE_MS } from "@/settings/system-settings/files-policy";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import type { Context as UiContext, Task } from "gpui-kit";
 import { searchResults, splitGlobs, type SearchResults } from "@/app/apis/system/files/text-search";
 import { searchWorkspaceText } from "@/app/apis/system/files/workspace-files";

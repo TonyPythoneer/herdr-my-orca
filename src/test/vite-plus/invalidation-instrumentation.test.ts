@@ -3,7 +3,7 @@ import { SourceMap } from "node:module";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import {
   createDevtoolsInstrumentationPlugin,
   planNativeBuilderInstrumentation,
@@ -224,16 +224,16 @@ test("rewrites only direct context notify calls with collision-safe source ids",
     "thing.notify();",
     "this.notify();",
   ].join("\n");
-  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  const { output } = transform(source, "/repo/src/app/sample.ts");
 
   assert.match(output, /observeInvalidationRequest as __orcaObserveInvalidationRequest\$1/);
   assert.match(
     output,
-    /__orcaObserveInvalidationRequest\$1\("src\/ui\/sample\.ts#L2:C1", cx, \(\) => cx\.notify\(\)\)/,
+    /__orcaObserveInvalidationRequest\$1\("src\/app\/sample\.ts#L2:C1", cx, \(\) => cx\.notify\(\)\)/,
   );
   assert.match(
     output,
-    /__orcaObserveInvalidationRequest\$1\("src\/ui\/sample\.ts#L3:C1", eventCx, \(\) => eventCx\?\.notify\(\), true\)/,
+    /__orcaObserveInvalidationRequest\$1\("src\/app\/sample\.ts#L3:C1", eventCx, \(\) => eventCx\?\.notify\(\), true\)/,
   );
   assert.match(output, /thing\.notify\(\);/);
   assert.match(output, /this\.notify\(\);/);
@@ -271,7 +271,7 @@ test("type-only and unrelated host imports stay untouched", () => {
     'const x = exec("git", ["status"]);',
     "other();",
   ].join("\n");
-  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  const { output } = transform(source, "/repo/src/app/sample.ts");
   assert.match(output, /exec\("git", \["status"\]\);/);
   assert.match(output, /other\(\);/);
   assert.match(output, /observeInvalidationRequest/);
@@ -279,14 +279,14 @@ test("type-only and unrelated host imports stay untouched", () => {
 
 test("a hashbang keeps its own line above the instrumentation", () => {
   const source = ["#!/usr/bin/env node", "cx.notify();"].join("\n");
-  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  const { output } = transform(source, "/repo/src/app/sample.ts");
   assert.match(output, /\n#!\/usr\/bin\/env node\n/);
   assert.match(output, /#L2:C1/);
 });
 
 test("a computed notify member stays untouched beside a real one", () => {
   const source = ['cx["notify"]();', "cx.notify();"].join("\n");
-  const { output } = transform(source, "/repo/src/ui/sample.ts");
+  const { output } = transform(source, "/repo/src/app/sample.ts");
   assert.match(output, /cx\["notify"\]\(\);/);
   assert.match(output, /#L2:C1/);
 });
@@ -309,7 +309,7 @@ test("instruments task lifecycles and imported Herdr command APIs", () => {
       },
     },
     source,
-    "/repo/src/ui/sample.ts",
+    "/repo/src/app/sample.ts",
     { ast: program, magicString: original },
   );
   assert.ok(result);
@@ -317,16 +317,16 @@ test("instruments task lifecycles and imported Herdr command APIs", () => {
 
   assert.match(output, /import \{ exec as __orcaRaw_exec \} from "herdr"/);
   assert.match(output, /const exec = \(\.\.\.args\) => __orcaObserveApiCall\("herdr\.exec"/);
-  assert.match(output, /__orcaObserveTaskSpawn\("src\/ui\/sample\.ts#L2:C1", cx/);
+  assert.match(output, /__orcaObserveTaskSpawn\("src\/app\/sample\.ts#L2:C1", cx/);
   assert.match(
     output,
-    /__orcaObserveTaskCallback\("src\/ui\/sample\.ts#L2:C1", __orcaTaskId, __orcaTraceId/,
+    /__orcaObserveTaskCallback\("src\/app\/sample\.ts#L2:C1", __orcaTaskId, __orcaTraceId/,
   );
-  assert.match(output, /__orcaObserveInvalidationRequest\("src\/ui\/sample\.ts#L2:C/);
-  assert.match(output, /__orcaObserveTaskCancellation\("src\/ui\/sample\.ts#L3:C1", task/);
+  assert.match(output, /__orcaObserveInvalidationRequest\("src\/app\/sample\.ts#L2:C/);
+  assert.match(output, /__orcaObserveTaskCancellation\("src\/app\/sample\.ts#L3:C1", task/);
 });
 
-const builderFixture = "src/ui/builders.tsx";
+const builderFixture = "src/app/builders.tsx";
 
 function transformBuilders(
   source: string,
@@ -355,13 +355,13 @@ test("resolves aliased host factories across functions and excludes shadowed bin
 
   const { output } = transformBuilders(source);
   const factoryLocations = [
-    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/ui\/builders\.tsx#L\d+:C\d+)"/g),
+    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/app\/builders\.tsx#L\d+:C\d+)"/g),
   ].map((match) => match[1]);
   assert.deepEqual(factoryLocations, [
-    "src/ui/builders.tsx#L4:C1",
-    "src/ui/builders.tsx#L4:C8",
-    "src/ui/builders.tsx#L4:C30",
-    "src/ui/builders.tsx#L7:C59",
+    "src/app/builders.tsx#L4:C1",
+    "src/app/builders.tsx#L4:C8",
+    "src/app/builders.tsx#L4:C30",
+    "src/app/builders.tsx#L7:C59",
   ]);
 });
 
@@ -371,7 +371,7 @@ test("keeps nested attachment spans mapped to their original receiver, method, a
     "box().child(box()).children([box(), box()]);",
   ].join("\n");
   const { output, map } = transformBuilders(source);
-  assert.match(output, /src\/ui\/builders\.tsx#L2:C37/);
+  assert.match(output, /src\/app\/builders\.tsx#L2:C37/);
   const generated = output.split("\n").findIndex((line) => line.includes(".child("));
   const line = output.split("\n")[generated] ?? "";
   const sourceMap = new SourceMap(JSON.parse(map.toString()));
@@ -431,7 +431,7 @@ test.for(["production", "profiling"] as const)("leaves builder code alone in %s"
 
 test("leaves native builder chains in TypeScript for the JSX compiler", () => {
   const source = 'import { div } from "gpui-kit";\ndiv().child(div());';
-  const { program } = parseSync("/repo/src/ui/builders.ts", source);
+  const { program } = parseSync("/repo/src/app/builders.ts", source);
   const magicString = new Rolldown.RolldownMagicString(source);
   const result = createDevtoolsInstrumentationPlugin("/repo").transform.handler.call(
     {
@@ -441,7 +441,7 @@ test("leaves native builder chains in TypeScript for the JSX compiler", () => {
       },
     },
     source,
-    "/repo/src/ui/builders.ts",
+    "/repo/src/app/builders.ts",
     { ast: program, magicString },
   );
 
@@ -551,7 +551,7 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
   const { output } = transformBuilders(source);
   assert.match(
     output,
-    /__orcaObserveNativeBuilderId\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.tsx#L2:C14", "\.id\(\\"header--root\\"\)\.track_focus\(focus\)\.size_full\(\)\.on_key_down\(…\)\.when\(…\)"\)\)\.id\("header--root"\)/,
+    /__orcaObserveNativeBuilderId\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/app\/builders\.tsx#L2:C14", "\.id\(\\"header--root\\"\)\.track_focus\(focus\)\.size_full\(\)\.on_key_down\(…\)\.when\(…\)"\)\)\.id\("header--root"\)/,
   );
   assert.match(output, /__orcaObserveNativeBuilderMethod\([^\n]+, "child"\)\.child\(/);
 
@@ -637,7 +637,7 @@ test("keeps debug builder wrapping nested inside existing profiling instrumentat
   const output = magicString.toString();
   assert.match(
     output,
-    /__orcaObserveTaskCallback\([^\n]+\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.tsx#L2:C10"\)\)\)/,
+    /__orcaObserveTaskCallback\([^\n]+\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/app\/builders\.tsx#L2:C10"\)\)\)/,
   );
   assert.equal(transformBuilders(output).output, output);
 });

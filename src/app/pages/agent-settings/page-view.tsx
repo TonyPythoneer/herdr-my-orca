@@ -2,7 +2,7 @@ import { OInput } from "@/app/components/input";
 import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/settings/definitions/product-assets";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
 import { OSwitch } from "@/app/components/switch";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import { layout, settings } from "herdr";
 import { settingsAnchorState, type SettingsAnchor } from "@/app/stores/workspace/header-state";
 import { PERMISSION_LABELS, type Permissions } from "@/app/services/agent/permissions";

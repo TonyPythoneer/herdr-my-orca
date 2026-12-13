@@ -57,7 +57,7 @@ import WelcomePage, {
   welcomePageModel,
   welcomePageView,
 } from "@/app/pages/welcome/WelcomePage.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,

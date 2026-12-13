@@ -6,7 +6,7 @@ import {
 } from "@/settings/definitions/ui-ids/bottom-ports-ids";
 import { afterEach, it, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import type { OverlaySpec } from "@/test/stubs/herdr";
 import PortsButton from "@/app/components/footer/ports/PortsButton.herdr";

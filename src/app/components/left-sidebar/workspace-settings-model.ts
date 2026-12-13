@@ -36,10 +36,10 @@ import {
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
-import { readTheme as readHostTheme } from "@/ui/runtime/theme-color";
+import { readTheme as readHostTheme } from "@/app/runtime/theme-color";
 import { machines, props, window as appWindow } from "herdr";
 import { Color, type Context, type FocusHandle, type KeyEvent } from "gpui-kit";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import {
   parseProjectFolderReview,
   readProjectChoices,

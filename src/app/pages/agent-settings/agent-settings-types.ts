@@ -1,5 +1,5 @@
 import type { ScrollHandle } from "gpui-base";
-import type { Model, TextareaModel } from "@/ui/runtime/model";
+import type { Model, TextareaModel } from "@/app/runtime/model";
 import type { Context, NativeElement } from "gpui-kit";
 import type { NpmStatus } from "@/app/stores/agent/install-status";
 import type { KnownAgent } from "@/app/stores/agent/inventory";

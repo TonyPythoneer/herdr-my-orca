@@ -23,7 +23,9 @@ import {
   showFooterSegment,
 } from "@/app/components/footer/status-bar/footer-segment-slots";
 
-const props = defineProps<{ overlay: string }>();
+const props = defineProps<{ overlay: string; widthPx?: number; heightPx?: number }>();
+const widthPx = props.widthPx ?? UI.FLOATING_WORKSPACE_TOGGLE__MENU_WIDTH_PX;
+const heightPx = props.heightPx ?? UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX;
 
 function moveToggle(): void {
   const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
@@ -58,7 +60,7 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
 <template>
 <v_flex
   :id="FLOATING_WORKSPACE_TOGGLE__MENU_ID"
-  :w="UI.FLOATING_WORKSPACE_TOGGLE__MENU_WIDTH_PX"
+  :w="widthPx"
   :p="6"
   gap={2}
   rounded={6}
@@ -69,7 +71,7 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
 >
   <Button
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID"
-    :h="UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX"
+    :h="heightPx"
     :px="12"
     flex
     items_center
@@ -86,7 +88,7 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
   </Button>
   <Button
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID"
-    :h="UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX"
+    :h="heightPx"
     :px="12"
     flex
     items_center
@@ -103,7 +105,7 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
   </Button>
   <Button
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID"
-    :h="UI.FLOATING_WORKSPACE_TOGGLE__MENU_ITEM_HEIGHT_PX"
+    :h="heightPx"
     :px="12"
     flex
     items_center

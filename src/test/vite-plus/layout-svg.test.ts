@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
-import { MAIN_LAYOUT } from "@/config/layouts/main";
-import { THEMES } from "@/config/themes/index";
+import { APP_NAME, APP_PREFIX } from "@/settings/definitions/app";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+import { THEMES } from "@/settings/themes/index";
 import {
   generateLayoutSvg,
   type LayoutNode,

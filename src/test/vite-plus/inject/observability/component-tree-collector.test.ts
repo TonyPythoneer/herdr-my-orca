@@ -1,16 +1,16 @@
 import { expect, test, vi } from "vite-plus/test";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import {
   createComponentTreeCollector,
   type ComponentTreeCollector,
 } from "@/vite-plus/inject/observability/component-tree";
 
-const SOURCE = "src/ui/example.tsx#L1:C1";
+const SOURCE = "src/app/example.tsx#L1:C1";
 const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 7 };
 
 function collector(options: Parameters<typeof createComponentTreeCollector>[0] = {}) {
   const instance = createComponentTreeCollector({
-    sourceFiles: ["src/ui/example.tsx"],
+    sourceFiles: ["src/app/example.tsx"],
     staticIds: ["header--close-tab"],
     idPrefixes: ["header--tab-active-"],
     ...options,

@@ -32,8 +32,8 @@ import {
   PRODUCT_ASSET__SQUARE_PEN_SIDEBAR_PROJECTS_SVG,
   PRODUCT_ASSET__WORKFLOW_RIGHT_SIDEBAR_HEADER_SVG,
   PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG,
-} from "@/config/definitions/product-assets";
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+} from "@/settings/definitions/product-assets";
+import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 
 const strokeWidthOverrides = [
@@ -166,7 +166,7 @@ test("static delivery assets have one src owner per delivered path", () => {
     if (
       output.startsWith(PRODUCT_ASSET_PREFIX__ASSETS) &&
       /\.(?:svg|png)$/.test(output) &&
-      !source.includes("/src/ui/icons/")
+      !source.includes("/src/app/assets/")
     ) {
       assert.ok(source.includes("/node_modules/@tabler/icons/icons/outline/"), output);
     } else assert.ok(source.startsWith(join(root, "src/")), output);

@@ -45,7 +45,7 @@ test.concurrent.for([
     name: "config list prints config declarations",
     args: ["config", "list"],
     code: 0,
-    match: /src\/config\//,
+    match: /src\/settings\//,
   },
   {
     name: "find prints matches",
@@ -57,11 +57,11 @@ test.concurrent.for([
     name: "where resolves a component",
     args: ["where", "Menu"],
     code: 0,
-    match: /Menu/,
+    match: /menu/,
   },
   {
     name: "impact resolves a source file",
-    args: ["impact", "src/ui/regions/right-sidebar/file-explorer/content-search.ts"],
+    args: ["impact", "src/app/components/right-sidebar/file-explorer/content-search.ts"],
     code: 0,
     match: /search\.ts/,
   },

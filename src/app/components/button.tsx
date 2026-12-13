@@ -13,8 +13,8 @@ import {
   DIALOG_BUTTON__PADDING_Y_PX,
   DIALOG_BUTTON__RADIUS_PX,
 } from "@/settings/ui-settings/primitives/dialog-button-geometry";
-import type { Style } from "@/ui/runtime/style-properties";
-import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { applyStyle, resolveStyles } from "@/app/runtime/styles";
 import {
   dialogButtonStyles,
   iconButtonStyles,

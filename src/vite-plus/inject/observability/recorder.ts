@@ -1,5 +1,5 @@
 import { appHome, writeTextFile } from "herdr";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import {
   RECORDING_SCHEMA_VERSION,
   createObservationTraceId,

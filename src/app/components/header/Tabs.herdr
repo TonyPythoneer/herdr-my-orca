@@ -68,7 +68,7 @@ import {
   settingsReturnPage,
   settingsSidebarPlan,
   type SidebarPlan,
-} from "@/ui/pages/agent-settings/agent-settings-route";
+} from "@/app/pages/agent-settings/agent-settings-route";
 import {
   addEndControls,
   addSidebarToggle,

@@ -8,7 +8,7 @@ import {
   WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
   WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, home, pickFolder, props as hostProps, window as appWindow } from "herdr";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";

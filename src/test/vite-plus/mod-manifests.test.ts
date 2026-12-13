@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 
 test("the merged delivery has exactly one native UI manifest", () => {

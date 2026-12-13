@@ -13,7 +13,7 @@ import {
   PRODUCT_ASSET__X_FILES_SVG,
 } from "@/settings/definitions/product-assets";
 import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import { OInput } from "@/app/components/input";
 import type { NativeElement } from "gpui-kit";
 import type { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";

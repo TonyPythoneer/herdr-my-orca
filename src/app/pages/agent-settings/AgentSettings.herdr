@@ -22,7 +22,7 @@ import {
 } from "@/settings/definitions/agent-settings-selection";
 import type { Context, NativeElement, Task } from "gpui-kit";
 import { ScrollHandle } from "gpui-base";
-import { defineModel, defineTextareaModel } from "@/ui/runtime/model";
+import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import { checking, props as hostProps, terminals } from "herdr";
 import {
   agentInventoryState,

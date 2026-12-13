@@ -1,7 +1,7 @@
 import type { ClickEvent, Color, Context, NativeElement } from "gpui-kit";
 import { theme } from "herdr";
-import type { Style } from "@/ui/runtime/style-properties";
-import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { applyStyle, resolveStyles } from "@/app/runtime/styles";
 import { menuItemStyles, type MenuItemSlot } from "@/app/components/dropdown-menu.styles";
 
 export type MenuItemChild = NativeElement | string | number | boolean | null;

@@ -11,7 +11,7 @@ import {
   fastModeButton,
   type OptionToggleTheme,
 } from "@/app/overlays/agent-launch-options/option-toggles";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const nodeOf = (value: Element): Rec => (value as unknown as { __node: Rec }).__node;

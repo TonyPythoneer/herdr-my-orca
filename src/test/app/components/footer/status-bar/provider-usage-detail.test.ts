@@ -17,7 +17,7 @@ import {
   resetHost,
   treeOf,
   world,
-} from "@/test/ui/regions/bottom-status-bar/host";
+} from "@/test/app/components/footer/status-bar/host";
 import {
   PROVIDER_USAGE_DETAIL__DISPLAY_LEFT_ID_PREFIX,
   PROVIDER_USAGE_DETAIL__DISPLAY_USED_ID_PREFIX,
@@ -33,15 +33,15 @@ import { setAgentSwitches } from "@/app/stores/agent/switches";
 const native = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiKit(),
 );
 vi.mock("@/test/stubs/gpui-base.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase({
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiBase({
     Checkbox: { new: (id: string) => recordedElement("checkbox").id(id) },
   }),
 );
 vi.mock("@/test/stubs/herdr.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
+  (await import("@/test/app/components/footer/status-bar/host")).herdr({
     props: () => native.props,
     closeOverlay: (key: string) => world.runs.push(["closeOverlay", { key }]),
     theme: () => ({ ...world.theme, popover: "#171717", accent: "#404040", background: "#ffffff" }),

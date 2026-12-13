@@ -16,7 +16,7 @@ import Navigation, {
   StatsButton,
   TasksButton,
 } from "@/app/components/footer/navigation/Navigation.herdr";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,

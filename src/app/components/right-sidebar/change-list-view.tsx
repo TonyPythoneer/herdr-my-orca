@@ -42,7 +42,7 @@ import {
 } from "@/app/models/source-control/change-status";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/settings/system-settings/source-control";
 
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { location } from "@/app/components/right-sidebar/workspace-location";
 import { stageAllCommands } from "@/app/apis/system/git/operations";
 import {

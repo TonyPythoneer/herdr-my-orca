@@ -1,8 +1,8 @@
 import type { NativeElement } from "gpui-kit";
-import type { Style } from "@/ui/runtime/style-properties";
-import { resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { resolveStyles } from "@/app/runtime/styles";
 import { formStyles, type FormSlot } from "@/app/components/form.styles";
-import type { Form } from "@/ui/runtime/form";
+import type { Form } from "@/app/runtime/form";
 
 type AnyForm = Form<Record<string, string | boolean>>;
 

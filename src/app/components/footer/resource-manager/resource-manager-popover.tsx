@@ -47,7 +47,7 @@ import {
   RESOURCE_MANAGER__SWATCH_SIZE_PX,
 } from "@/settings/ui-settings/bottom-resource-manager-layout";
 import { OButton } from "@/app/components/button";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { closeOverlay, props } from "herdr";
 import {

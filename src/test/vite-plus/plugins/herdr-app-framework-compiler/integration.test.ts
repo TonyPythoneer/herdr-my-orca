@@ -37,7 +37,7 @@ test.each([
   {
     name: "ignores non-herdr ids",
     code: "export const x = 1;",
-    id: "src/ui/a.tsx",
+    id: "src/app/a.tsx",
     expectedFragment: "",
     expectedNull: true,
   },

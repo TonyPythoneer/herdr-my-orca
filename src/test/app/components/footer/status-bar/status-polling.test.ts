@@ -12,11 +12,11 @@ import {
   startStatusPolling,
 } from "@/app/components/footer/status-bar/status-polling";
 import { CLI_UPDATE_AGENTS } from "@/app/services/system/cli-updates";
-import { fakeCx, resetHost, world } from "@/test/ui/regions/bottom-status-bar/host";
+import { fakeCx, resetHost, world } from "@/test/app/components/footer/status-bar/host";
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
 
 vi.mock("@/test/stubs/herdr.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr(),
+  (await import("@/test/app/components/footer/status-bar/host")).herdr(),
 );
 
 const { cliUpdateCheck } = vi.hoisted(() => ({ cliUpdateCheck: vi.fn() }));

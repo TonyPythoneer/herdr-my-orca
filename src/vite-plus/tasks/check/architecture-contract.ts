@@ -256,10 +256,17 @@ function checkExternalImport(
     errors.push(`non-ui-layer-renders: ${path}: value import of ${specifier}`);
 }
 
+const SHARED_CONTROL_FILES = new Set([
+  "src/app/components/button.tsx",
+  "src/app/components/switch.tsx",
+  "src/app/components/dropdown-menu.tsx",
+  "src/app/components/select-menu.tsx",
+]);
+
 function isUiPrimitiveProductImport(path: string, target: string, targetLayer: string): boolean {
-  if (!path.startsWith("src/ui/primitives/")) return false;
-  if (target.startsWith("src/ui/"))
-    return !target.startsWith("src/ui/primitives/") && !target.startsWith("src/ui/runtime/");
+  if (!SHARED_CONTROL_FILES.has(path)) return false;
+  if (target.startsWith("src/app/"))
+    return !target.startsWith("src/app/components/") && !target.startsWith("src/app/runtime/");
   return ["stores", "storage", "services", "apis"].includes(targetLayer);
 }
 
@@ -268,11 +275,11 @@ function checkProductImport(path: string, layer: string, target: string, errors:
     errors.push(`product-imports-inject: ${path}: imports ${target}`);
 }
 
-const STYLES_RUNTIME = ["src/ui/runtime/styles.ts", "src/ui/runtime/style-properties.ts"];
+const STYLES_RUNTIME = ["src/app/runtime/styles.ts", "src/app/runtime/style-properties.ts"];
 
 function checkStylesPurity(path: string, target: string, errors: string[]): void {
   if (!path.endsWith(".styles.ts")) return;
-  if (target.startsWith("src/config/ui-settings/")) return;
+  if (target.startsWith("src/settings/ui-settings/")) return;
   if (STYLES_RUNTIME.includes(target)) return;
   errors.push(`styles-purity: ${path}: imports ${target}`);
 }
@@ -294,7 +301,7 @@ function checkResolvedImport(
     if (
       from.includes(layer) &&
       to.includes(targetLayer) &&
-      !(path === "src/config/layouts/main.ts" && target === "src/app.tsx")
+      !(path === "src/settings/layouts/main.ts" && target === "src/app/layouts/main.herdr")
     )
       errors.push(`${rule}: ${path}: imports ${target}`);
   if (!runtimeLayers.includes(layer) || !runtimeLayers.includes(targetLayer)) return 0;
@@ -427,7 +434,7 @@ function checkPythonRuntimeDependency(path: string, text: string, errors: string
 }
 
 function checkUiTsElements(path: string, modules: readonly Module[], errors: string[]): void {
-  if (!path.startsWith("src/ui/") || !path.endsWith(".ts")) return;
+  if (!path.startsWith("src/app/") || !path.endsWith(".ts")) return;
   for (const { specifier, importedValues } of modules)
     if (
       uiLibraries.includes(specifier) &&

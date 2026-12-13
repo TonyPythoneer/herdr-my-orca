@@ -1,5 +1,5 @@
 import { shared } from "herdr";
-import { SHARED_STATES, sharedStateByKey } from "@/stores/shared-state";
+import { SHARED_STATES, sharedStateByKey } from "@/app/stores/shared-state";
 import { previewDeep, type ValuePreview } from "@/vite-plus/inject/observability/value-preview";
 
 export type StateInspection = { key: string; value: ValuePreview; parsed: boolean }[];

@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { relative, sep } from "node:path";
 import {
   APP_ROOT,
@@ -24,6 +24,7 @@ function collect(directory: string, root: string, found: HerdrFile[]): void {
 
 export function discoverHerdr(root: string): HerdrFile[] {
   const directory = `${root}/${APP_ROOT}`;
+  if (!existsSync(directory)) return [];
   const found: HerdrFile[] = [];
   collect(directory, root, found);
   return found.sort((left, right) => left.path.localeCompare(right.path));

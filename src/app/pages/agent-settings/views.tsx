@@ -19,7 +19,7 @@ import {
   AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import type { Model, TextareaModel } from "@/ui/runtime/model";
+import type { Model, TextareaModel } from "@/app/runtime/model";
 import { argsEditable, draftRun, formatArgv } from "@/app/stores/agent/state";
 import { installMethodFor } from "@/app/services/agent/install";
 import { sameRun } from "@/app/models/agent-settings";

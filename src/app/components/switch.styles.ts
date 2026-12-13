@@ -11,8 +11,8 @@ import {
   TOGGLE_SWITCH_THUMB__INSET_PX,
   TOGGLE_SWITCH_THUMB__SIZE_PX,
 } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
-import type { Style } from "@/ui/runtime/style-properties";
-import { defineStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { defineStyles } from "@/app/runtime/styles";
 
 export type SwitchSlot = "base" | "track" | "thumb" | "label" | "description";
 

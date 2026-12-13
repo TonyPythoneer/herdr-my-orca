@@ -8,7 +8,7 @@ import {
 import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
 import { activeButtonStyle } from "@/app/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {

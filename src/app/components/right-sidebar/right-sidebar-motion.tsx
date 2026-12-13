@@ -1,7 +1,7 @@
 import { type Color, type NativeElement } from "gpui-kit";
 import { layout, props } from "herdr";
 import { rightSidebarOpenPxState } from "@/app/stores/workspace/header-state";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/settings/ui-settings/sidebar-animation";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/settings/definitions/layout-ids";
 

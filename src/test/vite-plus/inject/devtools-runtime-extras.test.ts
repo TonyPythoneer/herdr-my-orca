@@ -1,8 +1,8 @@
 import { expect, test, vi } from "vite-plus/test";
 import { callsOf } from "@/test/stubs/gpui-kit";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import type { CoreRole } from "@/config/definitions/core-mod-roles";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import type { CoreRole } from "@/settings/definitions/core-mod-roles";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import { getConsoleEntries } from "@/vite-plus/inject/observability/console-capture";
 import DebugOrca, {
   clearDevtoolsHighlights,
@@ -34,11 +34,11 @@ vi.mock("@/vite-plus/inject/devtools/pick-highlight", async (importOriginal) => 
 });
 
 vi.hoisted(() => {
-  vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/ui/example.tsx"] });
+  vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/app/example.tsx"] });
 });
 
 debugComponentTree.setRecording(true);
-const sourceId = "src/ui/example.tsx#L1:C1";
+const sourceId = "src/app/example.tsx#L1:C1";
 
 class CaptureProbe extends DebugOrca {
   run(roleId: CoreRole, instanceId: number, render: () => unknown): unknown {
@@ -116,12 +116,12 @@ test("a throwing render is recorded in the console and rethrown unchanged", () =
 });
 
 test("logpoints record their value and turn a throwing expression into an error entry", () => {
-  observeLogpoint("src/ui/example.tsx#L3", () => ({ count: 2 }));
+  observeLogpoint("src/app/example.tsx#L3", () => ({ count: 2 }));
   expect(getConsoleEntries().at(-1)).toMatchObject({
     level: "log",
-    text: "src/ui/example.tsx#L3 {count}",
+    text: "src/app/example.tsx#L3 {count}",
   });
-  observeLogpoint("src/ui/example.tsx#L4", () => {
+  observeLogpoint("src/app/example.tsx#L4", () => {
     throw new Error("missing value");
   });
   expect(getConsoleEntries().at(-1)).toMatchObject({ level: "error" });
@@ -192,7 +192,7 @@ test("a selected element gets an outline inside it on the next render", () => {
   } finally {
     clearDevtoolsHighlights();
     vi.unstubAllGlobals();
-    vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/ui/example.tsx"] });
+    vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/app/example.tsx"] });
     debugComponentTree.closeView(44);
   }
 });
@@ -265,7 +265,7 @@ test("a selected element without children falls back to window-wide bounds", () 
   } finally {
     clearDevtoolsHighlights();
     vi.unstubAllGlobals();
-    vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/ui/example.tsx"] });
+    vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/app/example.tsx"] });
     debugComponentTree.closeView(45);
   }
 });
@@ -546,7 +546,7 @@ test("the selection outline is attached after the selected builder's own childre
   const id = 111;
   const { probe, cx } = probeWithTimer();
   const attached: unknown[] = [];
-  const sourceId = "src/ui/example.tsx#L1:C1";
+  const sourceId = "src/app/example.tsx#L1:C1";
   const run = () =>
     probe.run(MOD__HEADER_ID, id, () => {
       const root = observeNativeBuilder(boundsBuilder([], [], attached), "h_flex", sourceId);
@@ -578,7 +578,7 @@ test("selecting a component built with fluent calls outlines its root on the nex
   const attached: object[] = [];
   const { code } = compileNativeJsx(
     'import { h_flex } from "gpui-base";\nfunction Header() { return h_flex().gap(2); }',
-    "src/ui/example.tsx",
+    "src/app/example.tsx",
     { profile: "debug", layout: false, arity: new Map() },
   );
   const Header = new Function(
@@ -589,14 +589,14 @@ test("selecting a component built with fluent calls outlines its root on the nex
     const builder = { ...boundsBuilder([], [], attached), gap: () => builder };
     return builder;
   }, observeNativeBuilder);
-  const componentSource = "src/ui/example.tsx#L2:C1";
+  const componentSource = "src/app/example.tsx#L2:C1";
   const run = () =>
     probe.run(MOD__HEADER_ID, id, () => observeComponent("Header", componentSource, Header()));
   try {
     run();
     const view = debugComponentTree.snapshot().views.find((item) => item.runtimeInstanceId === id);
     expect(view).toMatchObject({
-      nodes: [{ nodeId: 1, kind: "h_flex", sourceId: "src/ui/example.tsx#L2:C28" }],
+      nodes: [{ nodeId: 1, kind: "h_flex", sourceId: "src/app/example.tsx#L2:C28" }],
       jsxCallsites: [{ nodeId: 1, kind: "component", name: "Header", sourceId: componentSource }],
     });
     expect(attached).toHaveLength(0);
@@ -814,7 +814,7 @@ test.each(["HoverCard", "Popover"])(
             },
           },
           "div",
-          "src/ui/example.tsx#L2:C1",
+          "src/app/example.tsx#L2:C1",
         );
         const props = overrideJsxProps(sourceId, { trigger });
         const surface = {
@@ -1047,7 +1047,7 @@ test("style overrides ignore builders from another source file", () => {
   try {
     expect(() =>
       probe.run(MOD__HEADER_ID, 145, () =>
-        observeNativeBuilder(recordingBuilder([]), "div", "src/ui/other.tsx#L1:C1"),
+        observeNativeBuilder(recordingBuilder([]), "div", "src/app/other.tsx#L1:C1"),
       ),
     ).not.toThrow();
   } finally {

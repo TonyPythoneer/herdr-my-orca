@@ -11,4 +11,4 @@ export const CONTENT_ATTRIBUTE = "content";
 export const PANE_ATTRIBUTE = "pane";
 export const HEADER_ATTRIBUTE = "header";
 
-export const CORE_MOD_ROLES_MODULE = "@/config/definitions/core-mod-roles";
+export const CORE_MOD_ROLES_MODULE = "@/settings/definitions/core-mod-roles";

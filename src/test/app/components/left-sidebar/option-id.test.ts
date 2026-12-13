@@ -3,7 +3,7 @@ import { test, vi } from "vite-plus/test";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import Nav from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
 import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 
 type Theme = Parameters<Nav["menuRow"]>[2];
 

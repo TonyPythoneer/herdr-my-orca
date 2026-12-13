@@ -2,7 +2,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { diffBody } from "@/app/components/terminal-panel/diff-body";
 import type { DiffRow } from "@/app/models/source-control/diff-rows";
 import type { DiffTarget } from "@/app/apis/system/git/diff-data";

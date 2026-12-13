@@ -71,7 +71,7 @@ import {
   TAB_ITEM_HOVER_LAYER_RADIUS_PX,
   tabItemStyles,
 } from "@/app/components/header/tab-item.styles";
-import { resolveStyles } from "@/ui/runtime/styles";
+import { resolveStyles } from "@/app/runtime/styles";
 
 export function tint(hex: Color, alpha: number): Color {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)

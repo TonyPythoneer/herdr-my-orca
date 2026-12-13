@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
+import { MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { profileFromArgs, type BuildProfile } from "@/vite-plus/config/build-profile";

@@ -13,7 +13,12 @@ import {
   modeLabel,
 } from "@/app/components/footer/keep-awake/keep-awake-copy";
 
-const props = defineProps<{ overlay: string; status: KeepAwakeStatus }>();
+const props = defineProps<{ overlay: string; status: KeepAwakeStatus; widthPx?: number; dividerHeightPx?: number; indicatorLeftPx?: number; indicatorBoxPx?: number; dotSizePx?: number }>();
+const widthPx = props.widthPx ?? UI.KEEP_AWAKE__MENU_WIDTH_PX;
+const dividerHeightPx = props.dividerHeightPx ?? 1;
+const indicatorLeftPx = props.indicatorLeftPx ?? UI.KEEP_AWAKE__RADIO_INDICATOR_LEFT_PX;
+const indicatorBoxPx = props.indicatorBoxPx ?? UI.KEEP_AWAKE__RADIO_INDICATOR_BOX_PX;
+const dotSizePx = props.dotSizePx ?? UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX;
 const panelHeight = (hostProps() as { panelHeight?: number } | null)?.panelHeight;
 const sized = typeof panelHeight === "number";
 const details = `${modeLabel(props.status.mode)} · ${props.status.active ? COPY.active : COPY.inactive}`;
@@ -37,7 +42,7 @@ function choose(mode: KeepAwakeMode): void {
     max_h_full
     shadow_lg
     :id="BOTTOM_KEEP_AWAKE__MENU_ID"
-    :w="UI.KEEP_AWAKE__MENU_WIDTH_PX"
+    :w="widthPx"
     :p="UI.KEEP_AWAKE__MENU_PADDING_PX"
     :bg="$theme.popover"
     :text_color="$theme.foreground"
@@ -57,7 +62,7 @@ function choose(mode: KeepAwakeMode): void {
       <div font_semibold>{{ COPY.title }}</div>
       <div>{{ details }}</div>
     </h_flex>
-    <div :h="1" :mx="-UI.KEEP_AWAKE__MENU_PADDING_PX" :my="UI.KEEP_AWAKE__MENU_PADDING_PX" :bg="$theme.border" />
+    <div :h="dividerHeightPx" :mx="-UI.KEEP_AWAKE__MENU_PADDING_PX" :my="UI.KEEP_AWAKE__MENU_PADDING_PX" :bg="$theme.border" />
     <v_flex :id="BOTTOM_KEEP_AWAKE__TOGGLE_ID" role="radio_group" :accessibility_label="COPY.title">
       <h_flex
         h-for="option in options"
@@ -81,12 +86,12 @@ function choose(mode: KeepAwakeMode): void {
         <h_flex
           h-if="option.mode === props.status.mode"
           absolute
-          :left="UI.KEEP_AWAKE__RADIO_INDICATOR_LEFT_PX"
-          :size="UI.KEEP_AWAKE__RADIO_INDICATOR_BOX_PX"
+          :left="indicatorLeftPx"
+          :size="indicatorBoxPx"
           items_center
           justify_center
         >
-          <div :size="UI.KEEP_AWAKE__RADIO_DOT_SIZE_PX" rounded_full :bg="$theme.foreground" />
+          <div :size="dotSizePx" rounded_full :bg="$theme.foreground" />
         </h_flex>
         <v_flex>
           <div>{{ option.label }}</div>

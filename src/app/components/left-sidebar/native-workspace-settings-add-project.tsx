@@ -26,7 +26,7 @@ import {
   WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
   WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import type { ClickEvent, Context, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, props } from "herdr";
 import {

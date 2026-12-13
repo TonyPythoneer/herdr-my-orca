@@ -33,7 +33,7 @@ import {
 } from "@/app/stores/usage/usage";
 import { usageBucketDetail, usageProviderLabel } from "@/app/services/usage/usage-sources";
 import { Cx } from "@/app/apis/native/herdr/follow-terminal";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { OButton } from "@/app/components/button";
 import { providerLogoIcon, usageBar } from "@/app/components/footer/status-bar/usage-meter";

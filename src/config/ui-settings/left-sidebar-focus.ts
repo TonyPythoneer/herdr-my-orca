@@ -1,1 +1,0 @@
-export const LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS = 750;

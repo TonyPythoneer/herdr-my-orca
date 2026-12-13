@@ -1,5 +1,5 @@
 import type { AsyncContext, Context, View } from "gpui-kit";
-import type { CoreRole } from "@/config/definitions/core-mod-roles";
+import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import {
   nextViewInstanceId,
   observeClose,
@@ -8,7 +8,7 @@ import {
   registerViewOwner,
   unregisterViewOwner,
 } from "@/vite-plus/inject/observability/recorder";
-import Orca from "@/ui/runtime/native-orca";
+import Orca from "@/app/runtime/native-orca";
 
 export default class ObservedOrca extends Orca {
   private roleId?: CoreRole;

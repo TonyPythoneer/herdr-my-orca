@@ -30,7 +30,7 @@ import type {
   MouseMoveEvent,
   NativeElement,
 } from "gpui-kit";
-import { defineModel, type Model } from "@/ui/runtime/model";
+import { defineModel, type Model } from "@/app/runtime/model";
 import { checking, spaces, props as hostProps, closeOverlay, keys, window as appWindow, exec } from "herdr";
 import {
   agentInventoryState,

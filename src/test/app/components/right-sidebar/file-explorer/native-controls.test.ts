@@ -12,7 +12,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type ToolbarButton = Parameters<Files["toolbarButton"]>[0];

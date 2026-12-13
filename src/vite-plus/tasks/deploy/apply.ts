@@ -4,7 +4,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat } from "nod
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { profileFromArgs } from "@/vite-plus/config/build-profile";
 import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";

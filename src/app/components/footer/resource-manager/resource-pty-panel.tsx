@@ -18,7 +18,7 @@ import {
   PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
   PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
 } from "@/settings/definitions/product-assets";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { tabAgentIcon } from "@/app/components/header/tab-item";
 

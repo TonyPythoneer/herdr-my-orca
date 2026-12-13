@@ -15,20 +15,20 @@ import FloatingWorkspaceButton, {
 } from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
 import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
 import FloatingWorkspace from "@/app/components/floating/FloatingWorkspace.herdr";
-import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
+import { handler, resetHost, treeOf, world } from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit({
+  (await import("@/test/app/components/footer/status-bar/host")).gpuiKit({
     PathBuilder: { fill: () => ({ add_polygon: (points: unknown) => ({ build: () => points }) }) },
   }),
 );
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { gpuiBase } = await import("@/test/ui/regions/bottom-status-bar/host");
+  const { gpuiBase } = await import("@/test/app/components/footer/status-bar/host");
   const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return gpuiBase({ HoverCard: { new: (id: string) => recordedElement("HoverCard", id) } });
 });
 vi.mock("@/test/stubs/herdr.ts", async () =>
-  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
+  (await import("@/test/app/components/footer/status-bar/host")).herdr({
     layout: () =>
       (globalThis as { __herdrLayout?: () => unknown }).__herdrLayout?.() ?? {
         id: "root",

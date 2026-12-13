@@ -22,7 +22,7 @@ import {
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { type Color, type Context, type NativeElement } from "gpui-kit";
-import type { Model } from "@/ui/runtime/model";
+import type { Model } from "@/app/runtime/model";
 import { OInput } from "@/app/components/input";
 import { appHome } from "herdr";
 import { keyHint, linkInfo, presetFor } from "@/app/apis/agents/codex-provider";

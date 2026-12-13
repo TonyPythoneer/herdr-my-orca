@@ -7,8 +7,8 @@ import {
   scrolls,
   viewportHeight,
 } from "@/app/components/list-viewport";
-import type { Style } from "@/ui/runtime/style-properties";
-import { applyStyle, resolveStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { applyStyle, resolveStyles } from "@/app/runtime/styles";
 import { selectTriggerStyles, type MenuTriggerSlot } from "@/app/components/dropdown-menu.styles";
 import { renderMenuItem, type MenuItem, type MenuSlots } from "@/app/components/dropdown-menu";
 

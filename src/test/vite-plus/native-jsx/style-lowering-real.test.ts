@@ -3,10 +3,13 @@ import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseSync } from "vite-plus";
 import { expect, test } from "vite-plus/test";
-import { lowerStyle, type StyleReader } from "@/vite-plus/compiler/native-jsx/style-lowering";
+import {
+  lowerStyle,
+  type StyleReader,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/style-lowering";
 import { node, type Recorder } from "@/test/support/recording";
-import type { Style } from "@/ui/runtime/style-properties";
-import { applyStyle, resolveStyles, type AnyStyles } from "@/ui/runtime/styles";
+import type { Style } from "@/app/runtime/style-properties";
+import { applyStyle, resolveStyles, type AnyStyles } from "@/app/runtime/styles";
 
 const ROOT = process.cwd();
 const MAX_FULL_SELECTIONS = 64;
@@ -86,7 +89,7 @@ function selectionsFor(styles: AnyStyles): Record<string, string>[] {
   return coveringSelections(groups, base);
 }
 
-const STYLE_FILES = collectStyleFiles(join(ROOT, "src/ui")).map((full) =>
+const STYLE_FILES = collectStyleFiles(join(ROOT, "src/app")).map((full) =>
   relative(ROOT, full).split(sep).join("/"),
 );
 
@@ -165,7 +168,7 @@ function sourceCodeOf(
     .join(", ");
   return [
     `import { ${stylesCase.exportName} } from ${JSON.stringify(importPathOf(fileCase.file))};`,
-    `import { resolveStyles } from "@/ui/runtime/styles";`,
+    `import { resolveStyles } from "@/app/runtime/styles";`,
     `const s = resolveStyles(${stylesCase.exportName}, { ${selectionText} });`,
     `const el = <div style={s.${slot}} />;`,
   ].join("\n");

@@ -14,7 +14,7 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/source-control-ids";
 import type { Context, FocusHandle, KeyEvent, NativeElement, Task } from "gpui-kit";
-import { defineTextareaModel, type TextareaModel } from "@/ui/runtime/model";
+import { defineTextareaModel, type TextareaModel } from "@/app/runtime/model";
 import { focused, panes, watchFolder } from "herdr";
 import { diffTargetState } from "@/app/stores/workspace/diff-target-state";
 import { nextCommand, run } from "@/app/apis/native/herdr/core-routing";

@@ -1,4 +1,4 @@
-import type { LayoutConfigNode } from "@/config/layouts/layout-schema";
+import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
 
 export type LayoutRect = Readonly<{ x: number; y: number; width: number; height: number }>;
 

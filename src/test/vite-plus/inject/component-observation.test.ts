@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import type { CoreRole } from "@/config/definitions/core-mod-roles";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import type { CoreRole } from "@/settings/definitions/core-mod-roles";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import { getConsoleEntries } from "@/vite-plus/inject/observability/console-capture";
-import { defineStyles, resolveStyles } from "@/ui/runtime/styles";
+import { defineStyles, resolveStyles } from "@/app/runtime/styles";
 import DebugOrca, {
   clearDevtoolsOverrides,
   debugComponentTree,
@@ -14,12 +14,12 @@ import DebugOrca, {
 } from "@/vite-plus/inject/entries/debug";
 
 vi.hoisted(() => {
-  vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/ui/example.tsx"] });
+  vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/app/example.tsx"] });
 });
 
 debugComponentTree.setRecording(true);
-const callSource = "src/ui/example.tsx#L5:C3";
-const definitionSource = "src/ui/example.tsx#L1:C1";
+const callSource = "src/app/example.tsx#L5:C3";
+const definitionSource = "src/app/example.tsx#L1:C1";
 
 class CaptureProbe extends DebugOrca {
   run(roleId: CoreRole, instanceId: number, render: () => unknown): unknown {
@@ -109,18 +109,18 @@ test("style resolutions outside a captured render are not recorded", () => {
 });
 
 test("the compiled debug call passes a single props object through the observer", () => {
-  const { code } = compileNativeJsx("const el = <Widget id={makeId()} />;", "src/ui/example.tsx", {
+  const { code } = compileNativeJsx("const el = <Widget id={makeId()} />;", "src/app/example.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),
   });
   expect(code).toContain(
-    '((__p) => observeComponent("Widget", "src/ui/example.tsx#L1:C12", Widget, __p)(__p))({ id: makeId() })',
+    '((__p) => observeComponent("Widget", "src/app/example.tsx#L1:C12", Widget, __p)(__p))({ id: makeId() })',
   );
 });
 
 test("opening an unobserved source reports to the console instead of running a command", () => {
-  devtoolsActions.openInEditor("src/ui/unknown.tsx#L1:C1");
+  devtoolsActions.openInEditor("src/app/unknown.tsx#L1:C1");
   expect(getConsoleEntries().at(-1)).toMatchObject({ level: "error" });
   expect(getConsoleEntries().at(-1)?.text).toContain("Not an observed source location");
 });

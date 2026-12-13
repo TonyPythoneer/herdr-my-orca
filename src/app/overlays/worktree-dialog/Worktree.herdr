@@ -10,7 +10,7 @@ import {
 } from "@/settings/definitions/ui-ids/worktree-ids";
 import type { AsyncContext, Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 import { Scrollbar } from "gpui-base";
-import { defineForm, type Form } from "@/ui/runtime/form";
+import { defineForm, type Form } from "@/app/runtime/form";
 import { OInput } from "@/app/components/input";
 import { props as hostProps, closeOverlay, spaces, panes, agents, home } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";

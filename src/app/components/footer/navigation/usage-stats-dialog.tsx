@@ -63,7 +63,7 @@ import {
   type UsageAgent,
 } from "@/app/components/footer/navigation/usage-stats-refresh";
 import { sharedEnabledAgents } from "@/app/stores/agent/switches";
-import { fadeColor } from "@/ui/runtime/theme-color";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { OButton } from "@/app/components/button";
 import { logoIcon } from "@/app/components/logo-icon";
 import { usageChart } from "@/app/components/footer/navigation/usage-stats-chart";

@@ -28,7 +28,7 @@ import {
   HOVER_TOOLTIP__RADIUS_PX,
 } from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
 import { formatShortcut, shortcutCaps } from "@/app/components/shortcut-caps";
-import { readTheme } from "@/ui/runtime/theme-color";
+import { readTheme } from "@/app/runtime/theme-color";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,

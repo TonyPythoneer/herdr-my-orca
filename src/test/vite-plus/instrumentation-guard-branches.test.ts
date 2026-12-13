@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import {
   createDevtoolsInstrumentationPlugin,
   planNativeBuilderInstrumentation,
@@ -20,7 +20,7 @@ const ident = (name: string, start = 0): Node => ({
   end: start + name.length,
 });
 
-function parse(source: string, id = "/repo/src/ui/sample.ts"): Node {
+function parse(source: string, id = "/repo/src/app/sample.ts"): Node {
   const { program, errors } = parseSync(id, source);
   assert.deepEqual(errors, []);
   return program as unknown as Node;
@@ -36,7 +36,7 @@ type RunOptions = {
 };
 
 function run(source: string, options: RunOptions = {}): { output: string; result: unknown } {
-  const id = options.id ?? "/repo/src/ui/sample.ts";
+  const id = options.id ?? "/repo/src/app/sample.ts";
   const program = options.ast ? undefined : parse(source, id);
   if (program && options.mutate) options.mutate(program);
   const magicString = new Rolldown.RolldownMagicString(source);
@@ -60,7 +60,7 @@ function run(source: string, options: RunOptions = {}): { output: string; result
 }
 
 function runExpectingError(source: string, options: RunOptions = {}): void {
-  const id = options.id ?? "/repo/src/ui/sample.ts";
+  const id = options.id ?? "/repo/src/app/sample.ts";
   const program = (options.ast ?? parse(source, id)) as Node;
   if (options.mutate) options.mutate(program);
   const plugin = createDevtoolsInstrumentationPlugin(options.root ?? "/repo", options.profile);
@@ -148,15 +148,15 @@ test("alias suffixes skip names already taken in the source", () => {
   const { output } = run(source);
   assert.match(
     output,
-    /__orcaObserveInvalidationRequest\$2\("src\/ui\/sample\.ts#L3:C1", cx, \(\) => cx\.notify\(\)\)/,
+    /__orcaObserveInvalidationRequest\$2\("src\/app\/sample\.ts#L3:C1", cx, \(\) => cx\.notify\(\)\)/,
   );
 });
 
 test.for([
-  { name: "an id outside the root", id: "/elsewhere/src/ui/sample.ts", expected: false },
+  { name: "an id outside the root", id: "/elsewhere/src/app/sample.ts", expected: false },
   { name: "the root itself", id: "/repo", expected: false },
   { name: "a docs file", id: "/repo/docs/guide.md", expected: false },
-  { name: "an id with a query", id: "/repo/src/ui/sample.ts?raw=v1", expected: true },
+  { name: "an id with a query", id: "/repo/src/app/sample.ts?raw=v1", expected: true },
 ])("maps $name to $expected", ({ id, expected }) => {
   const { result } = run("cx.notify();", { id });
   assert.equal(result !== null, expected);
@@ -170,7 +170,7 @@ test("a profiling build instruments without debug UI options", () => {
 test("an invalid AST is reported as an error", () => {
   runExpectingError("cx.notify();", {
     ast: { type: "File" },
-    expect: /invalid Oxc AST for src\/ui\/sample\.ts/,
+    expect: /invalid Oxc AST for src\/app\/sample\.ts/,
   });
 });
 
@@ -180,8 +180,8 @@ test("a missing MagicString is reported as an error", () => {
 
 test("a telemetry module without its exported function is an error", () => {
   runExpectingError("const other = 1;", {
-    id: "/repo/src/stores/workspace/options.ts",
-    expect: /telemetry point src\/stores\/workspace\/options\.ts#writeOptions is missing/,
+    id: "/repo/src/app/stores/workspace/options.ts",
+    expect: /telemetry point src\/app\/stores\/workspace\/options\.ts#writeOptions is missing/,
     mutate(program) {
       program.body.push(
         "junk",
@@ -216,7 +216,7 @@ test("a telemetry module without its exported function is an error", () => {
 
 test("a program without a statement list is an error", () => {
   runExpectingError("const other = 1;", {
-    id: "/repo/src/stores/workspace/options.ts",
+    id: "/repo/src/app/stores/workspace/options.ts",
     expect: /telemetry point .*writeOptions is missing/,
     mutate(program) {
       program.body = "junk";
@@ -237,11 +237,11 @@ test("a hashbang keeps the instrumentation below it", () => {
 
 test("a store action wraps its exported function body", () => {
   const { output } = run("export function writeOptions(next) { return next; }", {
-    id: "/repo/src/stores/workspace/options.ts",
+    id: "/repo/src/app/stores/workspace/options.ts",
   });
   assert.match(
     output,
-    /return __orcaObserveStoreAction\("src\/stores\/workspace\/options\.ts#writeOptions", \(\) => \{ return next; \}\);\}$/,
+    /return __orcaObserveStoreAction\("src\/app\/stores\/workspace\/options\.ts#writeOptions", \(\) => \{ return next; \}\);\}$/,
   );
 });
 
@@ -251,22 +251,24 @@ test("storage telemetry wraps function and variable exports", () => {
     "export const writeSettingsText = (text) => { text.trim(); };",
     "export const helper = compute();",
   ].join("\n");
-  const { output } = run(source, { id: "/repo/src/storage/disk/agent-settings.ts" });
+  const { output } = run(source, { id: "/repo/src/app/storage/disk/agent-settings.ts" });
   assert.match(
     output,
-    /__orcaObserveStorageOperation\("storage\.read", "src\/storage\/disk\/agent-settings\.ts#readSettingsText", \(\) => \{/,
+    /__orcaObserveStorageOperation\("storage\.read", "src\/app\/storage\/disk\/agent-settings\.ts#readSettingsText", \(\) => \{/,
   );
   assert.match(
     output,
-    /__orcaObserveStorageOperation\$1\("storage\.write", "src\/storage\/disk\/agent-settings\.ts#writeSettingsText", \(\) => \{/,
+    /__orcaObserveStorageOperation\$1\("storage\.write", "src\/app\/storage\/disk\/agent-settings\.ts#writeSettingsText", \(\) => \{/,
   );
   assert.match(output, /const helper = compute\(\);/);
 });
 
 test("a user action wraps the class method body", () => {
-  const source = ["class AgentManager {", "  toggleEnabled(next) { return next; }", "}"].join("\n");
+  const source = ["class AgentSettings {", "  toggleEnabled(next) { return next; }", "}"].join(
+    "\n",
+  );
   const { output } = run(source, {
-    id: "/repo/src/ui/pages/agent-settings/native-agent-settings.ts",
+    id: "/repo/src/app/pages/agent-settings/AgentSettings.herdr",
     mutate(program) {
       const body = (program.body[0] as Node).body as Node;
       (body.body as Node[]).unshift(
@@ -284,7 +286,7 @@ test("a user action wraps the class method body", () => {
         "junk",
         { type: "ExportDefaultDeclaration", start: 0, end: 0, declaration: "junk" },
         { type: "ExportNamedDeclaration", start: 0, end: 0, declaration: null },
-        { type: "ClassDeclaration", start: 0, end: 0, id: ident("AgentManager"), body: "junk" },
+        { type: "ClassDeclaration", start: 0, end: 0, id: ident("AgentSettings"), body: "junk" },
         {
           type: "ClassDeclaration",
           start: 0,
@@ -304,13 +306,13 @@ test("a user action wraps the class method body", () => {
   });
   assert.match(
     output,
-    /return __orcaObserveUserAction\("src\/ui\/pages\/agent-settings\/native-agent-settings\.ts#toggleEnabled", this, \(\) => \{/,
+    /return __orcaObserveUserAction\("src\/app\/pages\/agent-settings\/AgentSettings.herdr#toggleEnabled", this, \(\) => \{/,
   );
 });
 
 test("a class method with an unreadable body reports the point as missing", () => {
-  runExpectingError("class AgentManager {\n  toggleEnabled() { return 1; }\n}\n", {
-    id: "/repo/src/ui/pages/agent-settings/native-agent-settings.ts",
+  runExpectingError("class AgentSettings {\n  toggleEnabled() { return 1; }\n}\n", {
+    id: "/repo/src/app/pages/agent-settings/AgentSettings.herdr",
     expect: /telemetry point .*#toggleEnabled is missing/,
     mutate(program) {
       const body = (program.body[0] as Node).body as Node;
@@ -326,9 +328,9 @@ test("a class method with an unreadable body reports the point as missing", () =
 });
 
 test("an exported class is found by the user action lookup", () => {
-  const source = "export class AgentManager {\n  toggleEnabled() { return 1; }\n}\n";
+  const source = "export class AgentSettings {\n  toggleEnabled() { return 1; }\n}\n";
   const { output } = run(source, {
-    id: "/repo/src/ui/pages/agent-settings/native-agent-settings.ts",
+    id: "/repo/src/app/pages/agent-settings/AgentSettings.herdr",
   });
   assert.match(output, /__orcaObserveUserAction\(/);
 });
@@ -487,14 +489,14 @@ test("logpoints attach to switch case statements and skip malformed ones", async
     await writeFile(
       join(root, ".vite/logpoints.json"),
       JSON.stringify([
-        { file: "src/ui/logged.ts", line: 3, expression: "mark()" },
-        { file: "src/ui/logged.ts", line: 9, expression: "never" },
+        { file: "src/app/logged.ts", line: 3, expression: "mark()" },
+        { file: "src/app/logged.ts", line: 9, expression: "never" },
       ]),
     );
     const source = ["switch (value) {", "  case 1:", "    mark();", "}"].join("\n");
     const { output } = run(source, {
       root,
-      id: join(root, "src/ui/logged.ts"),
+      id: join(root, "src/app/logged.ts"),
       mutate(program) {
         const statement = program.body[0] as Node;
         const caseNode = (statement.cases as Node[])[0] as Node;
@@ -503,7 +505,7 @@ test("logpoints attach to switch case statements and skip malformed ones", async
     });
     assert.match(
       output,
-      /__orcaObserveNativeBuilderLogpoint\(".*src\/ui\/logged\.ts#L3", \(\) => \(mark\(\)\)\);\nmark\(\);/,
+      /__orcaObserveNativeBuilderLogpoint\(".*src\/app\/logged\.ts#L3", \(\) => \(mark\(\)\)\);\nmark\(\);/,
     );
   });
 });
@@ -512,7 +514,7 @@ test("a non-array logpoints file is ignored", async () => {
   await withTempRoot(async (root) => {
     await mkdir(join(root, ".vite"), { recursive: true });
     await writeFile(join(root, ".vite/logpoints.json"), JSON.stringify({ entries: [] }));
-    const { result } = run("const x = 1;", { root, id: join(root, "src/ui/logged.ts") });
+    const { result } = run("const x = 1;", { root, id: join(root, "src/app/logged.ts") });
     assert.equal(result, null);
   });
 });
@@ -523,7 +525,7 @@ test("long style chains and long arguments are truncated", () => {
     () => '.bg("0123456789012345678901234567890123456789")',
   ).join("");
   const source = `import { div } from "gpui-kit";\ndiv()${chain};`;
-  const { code } = compileNativeJsx(source, "src/ui/builders.tsx", {
+  const { code } = compileNativeJsx(source, "src/app/builders.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),

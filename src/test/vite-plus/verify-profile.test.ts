@@ -2,13 +2,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "vite-plus/test";
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
 const entry: BuildEntry = {
-  source: "src/ui/main.ts",
+  source: "src/app/main.ts",
   mod: "MOD__CORE_ID",
   file: "main.js",
   output: `mods/${MOD__CORE_ID}/main.js`,
@@ -43,14 +43,14 @@ function bundleFor(profile: BuildProfile): string {
   if (profile === "production") return "production application";
   return [
     ...observabilityMarkers,
-    'observeInvalidationRequest("src/ui/main.ts#L1:C1",',
-    'observeComponentRender("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L1:C1",',
-    "// src/ui/pages/workspace-settings/project-folder-review-view.tsx",
+    'observeInvalidationRequest("src/app/main.ts#L1:C1",',
+    'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
+    "// src/app/components/left-sidebar/project-folder-review-view.tsx",
     ...(profile === "debug"
       ? [
           ...inspectorMarkers,
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L93:C9", {})), "div", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L93:C9", "");',
-          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L215:C10", {})), "v_flex", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
+          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", {})), "div", "src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", "");',
+          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
         ]
       : []),
   ].join("\n");
@@ -106,7 +106,7 @@ test.concurrent.for([
     "a profiling artifact without compiled JSX source IDs",
     (bundle: string) =>
       bundle.replace(
-        'observeComponentRender("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L1:C1",',
+        'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
         "observeComponentRender(sourceId,",
       ),
     /compiled JSX sourceIds/,
@@ -138,7 +138,7 @@ test.concurrent.for([
 });
 
 test.concurrent.for([
-  ["observeComponent(", 'observeComponent("OButton", "src/ui/a.tsx#L1:C1", OButton, __p)(__p)'],
+  ["observeComponent(", 'observeComponent("OButton", "src/app/a.tsx#L1:C1", OButton, __p)(__p)'],
   ["setStyleObserver", "setStyleObserver(report)"],
   ["Unknown shared state key", "Unknown shared state key"],
 ] as const)(
