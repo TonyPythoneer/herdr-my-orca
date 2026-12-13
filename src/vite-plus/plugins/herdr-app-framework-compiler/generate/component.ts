@@ -661,55 +661,74 @@ function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): str
   return result + code.slice(cursor);
 }
 
-function stateStatementLines(
+function stateFieldLines(
   code: string,
   statement: BabelNode,
   stateNames: ReadonlySet<string>,
-  nullish = false,
-): string[] {
-  const lines: string[] = [];
+  methodNames: ReadonlySet<string>,
+): { fields: string[]; patterns: BabelNode[] } {
+  const fields: string[] = [];
   const patterns: BabelNode[] = [];
   for (const declarator of declarationsOf(statement)) {
     if (isMacroCall(declarator.init as BabelNode | undefined)) {
       continue;
     }
     const name = declaratorName(declarator);
-    if (name && stateNames.has(name)) {
-      const init = declarator.init as BabelNode | undefined;
-      const operator = nullish ? "??=" : "=";
-      lines.push(`this.${name} ${operator} ${init ? slice(code, init) : "undefined"};`);
-    } else if (!name) {
+    if (!name) {
       patterns.push(declarator);
+      continue;
+    }
+    if (!stateNames.has(name)) {
+      continue;
+    }
+    const init = declarator.init as BabelNode | undefined;
+    if (init) {
+      const prefix = `this.${name} = `;
+      const rewrittenLine = rewriteMethodCalls(
+        rewriteStateRefs(`${prefix}${slice(code, init)};`, stateNames),
+        methodNames,
+      );
+      fields.push(`${name} = ${rewrittenLine.slice(prefix.length)}`);
     }
   }
-  if (patterns.length > 0) {
-    lines.push(
-      `${statement.kind as string} ${patterns.map((declarator) => slice(code, declarator)).join(", ")};`,
-    );
-  }
-  return lines;
+  return { fields, patterns };
 }
 
-function stateStatementLinesFor(
+function stateFieldLinesFor(
   code: string,
   statements: BabelNode[],
   stateNames: ReadonlySet<string>,
-): string[] {
-  return statements.flatMap((statement) =>
-    isStateStatement(statement) ? stateStatementLines(code, statement, stateNames) : [],
-  );
+  methodNames: ReadonlySet<string>,
+): { fields: string[]; patterns: string[] } {
+  const fields: string[] = [];
+  const patterns: string[] = [];
+  for (const statement of statements) {
+    if (!isStateStatement(statement)) {
+      continue;
+    }
+    const collected = stateFieldLines(code, statement, stateNames, methodNames);
+    fields.push(...collected.fields);
+    if (collected.patterns.length > 0) {
+      patterns.push(
+        `${statement.kind as string} ${collected.patterns.map((declarator) => slice(code, declarator)).join(", ")};`,
+      );
+    }
+  }
+  return { fields, patterns };
 }
 
 function viewInitBody(
   code: string,
   statements: BabelNode[],
   stateNames: ReadonlySet<string>,
+  registersClose: boolean,
 ): string[] {
-  const initBody: string[] = [
-    "this.props = props;",
-    "const onInit = (callback: (cx: any) => void) => { callback(cx); };",
-    "const onClose = (callback: (cx: any) => void) => { this.__closeCallbacks.push(callback); };",
-  ];
+  const initBody: string[] = ["const onInit = (callback: (cx: any) => void) => { callback(cx); };"];
+  if (registersClose) {
+    initBody.push(
+      "const onClose = (callback: (cx: any) => void) => { this.__closeCallbacks.push(callback); };",
+    );
+  }
   for (const statement of statements) {
     if (statement.type === "ImportDeclaration") {
       continue;
@@ -718,7 +737,6 @@ function viewInitBody(
       continue;
     }
     if (isStateStatement(statement)) {
-      initBody.push(...stateStatementLines(code, statement, stateNames, true));
       continue;
     }
     if (statement.type === "FunctionDeclaration") {
@@ -732,18 +750,34 @@ function viewInitBody(
   return initBody;
 }
 
+function usesOnClose(statements: BabelNode[]): boolean {
+  let found = false;
+  for (const statement of statements) {
+    walk(
+      statement,
+      (node) => {
+        if (
+          (node.type === "CallExpression" || node.type === "OptionalCallExpression") &&
+          callName(node) === "onClose"
+        ) {
+          found = true;
+        }
+      },
+      new Set(),
+    );
+  }
+  return found;
+}
+
 function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: string): string {
   const stateNames = stateNamesOf(statements);
   const methodNames = viewMethodNamesOf(statements);
-  const fields: string[] = [
-    "private props: any;",
-    "private __closeCallbacks: Array<(cx: any) => void> = [];",
-    ...[...stateNames].map((field) => `private ${field}: any;`),
-  ];
-  const rewrittenInit = viewInitBody(code, statements, stateNames).map((line) =>
+  const registersClose = usesOnClose(statements);
+  const stateFields = stateFieldLinesFor(code, statements, stateNames, methodNames);
+  const rewrittenInit = viewInitBody(code, statements, stateNames, registersClose).map((line) =>
     rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
   );
-  const constructorInit = stateStatementLinesFor(code, statements, stateNames).map((line) =>
+  const rewrittenPatterns = stateFields.patterns.map((line) =>
     rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
   );
   const methods = viewMethodLinesOf(code, statements, stateNames, methodNames).map((line) =>
@@ -753,17 +787,19 @@ function viewModule(sfc: HerdrSfc, code: string, statements: BabelNode[], jsx: s
     importsText(code, statements),
     exportsText(code, statements),
     `export default class ${sfc.name} {`,
-    `constructor(props) { this.props = props; ${constructorInit.join(" ")} }`,
-    fields.join("\n"),
+    ...(registersClose ? ["private __closeCallbacks: Array<(cx: any) => void> = [];"] : []),
+    ...stateFields.fields,
     "init(props, cx) {",
-    rewrittenInit.join("\n"),
+    [...rewrittenPatterns, ...rewrittenInit].join("\n"),
     "}",
     "render(cx) {",
-    "const props = this.props;",
     `return (${rewriteMethodCalls(rewriteStateRefs(jsx, stateNames), methodNames)});`,
     "}",
-    "update(props) { this.props = props; }",
-    "async close(cx) { for (const callback of this.__closeCallbacks) { await callback(cx); } }",
+    ...(registersClose
+      ? [
+          "async close(cx) { for (const callback of this.__closeCallbacks) { await callback(cx); } }",
+        ]
+      : []),
     ...methods,
     "}",
   ];
