@@ -242,7 +242,7 @@ function shorthandReplacement(
   if (!names.has(value.name) || bound.has(value.name)) {
     return undefined;
   }
-  return { start: key.start, end: value.end, text: `${value.name}: this.${value.name}` };
+  return { start: key.start, end: value.end, text: `${value.name}: __view.${value.name}` };
 }
 
 function addDeclaredNames(statement: OxcNode, bound: Set<string>): void {
@@ -326,7 +326,10 @@ function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
   const parsed = parseOxc(code);
   if (parsed.errors.length > 0) return code;
   const ast = parsed.program as unknown as OxcNode;
-  const ranges = stateRangesIn(ast, names, new Set(), new Set()).sort((a, b) => a.start - b.start);
+  const ranges = stateRangesIn(ast, names, new Set(), new Set()).filter((range) => {
+    const text = code.slice(range.start, range.end);
+    return text === "__view" || !text.startsWith("__view.");
+  });
   let result = "";
   let cursor = 0;
   for (const range of ranges) {
@@ -335,7 +338,7 @@ function rewriteStateRefs(code: string, names: ReadonlySet<string>): string {
     }
     result +=
       code.slice(cursor, range.start) +
-      (range.text ?? "this." + code.slice(range.start, range.end));
+      (range.text ?? "__view." + code.slice(range.start, range.end));
     cursor = range.end;
   }
   return result + code.slice(cursor);
@@ -491,6 +494,117 @@ function functionModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx:
   return parts.filter((part) => part.trim() !== "").join("\n");
 }
 
+type ThisContext = {
+  names: ReadonlySet<string>;
+  edits: StateReplacement[];
+  seen: Set<object>;
+};
+
+function isBlock(node: OxcNode): boolean {
+  return node.type === "BlockStatement" || node.type === "Program" || node.type === "StaticBlock";
+}
+
+function thisMemberName(node: OxcNode): string | undefined {
+  const property = node.property as OxcNode | undefined;
+  return typeof property?.name === "string" ? property.name : undefined;
+}
+
+function isThisOrViewMember(node: OxcNode): boolean {
+  const object = node.object as OxcNode | undefined;
+  return (
+    node.type === "MemberExpression" &&
+    !node.computed &&
+    (object?.type === "ThisExpression" ||
+      (object?.type === "Identifier" && object.name === "__view"))
+  );
+}
+
+function memberEdit(node: OxcNode, text: string): StateReplacement {
+  const object = node.object as OxcNode;
+  const property = node.property as OxcNode;
+  return { start: object.start, end: property.end, text };
+}
+
+function visitBlock(node: OxcNode, context: ThisContext, bound: ReadonlySet<string>): void {
+  const current = new Set(bound);
+  for (const statement of (node.body ?? []) as OxcNode[]) {
+    visitThis(statement, context, current);
+    addDeclaredNames(statement, current);
+  }
+}
+
+function visitThisChildren(node: OxcNode, context: ThisContext, bound: ReadonlySet<string>): void {
+  const next = blockedFor(node, bound);
+  for (const [key, child] of Object.entries(node)) {
+    if (!isSkippedChild(node, key)) visitThis(child, context, next);
+  }
+}
+
+function visitThisNode(node: OxcNode, context: ThisContext, bound: ReadonlySet<string>): boolean {
+  if (node.type === "ClassDeclaration" || node.type === "ClassExpression") {
+    return true;
+  }
+  if (isThisOrViewMember(node)) {
+    const name = thisMemberName(node);
+    if (name && context.names.has(name)) {
+      const text = bound.has(name) ? `__view.${name}` : name;
+      context.edits.push(memberEdit(node, text));
+      return true;
+    }
+  }
+  if (node.type === "ThisExpression") {
+    context.edits.push({ start: node.start, end: node.end, text: "__view" });
+    return true;
+  }
+  return false;
+}
+
+function visitThis(value: unknown, context: ThisContext, bound: ReadonlySet<string>): void {
+  if (!value || typeof value !== "object" || context.seen.has(value)) {
+    return;
+  }
+  context.seen.add(value);
+  if (Array.isArray(value)) {
+    for (const item of value) visitThis(item, context, bound);
+    return;
+  }
+  if (!isNode(value)) {
+    for (const child of Object.values(value)) visitThis(child, context, bound);
+    return;
+  }
+  if (isBlock(value)) {
+    visitBlock(value, context, bound);
+    return;
+  }
+  if (!visitThisNode(value, context, bound)) visitThisChildren(value, context, bound);
+}
+
+function applyEdits(code: string, edits: StateReplacement[]): string {
+  const sorted = [...edits].sort((a, b) => a.start - b.start);
+  let result = "";
+  let cursor = 0;
+  for (const edit of sorted) {
+    if (edit.start < cursor) continue;
+    result += code.slice(cursor, edit.start) + (edit.text ?? "");
+    cursor = edit.end;
+  }
+  return result + code.slice(cursor);
+}
+
+function rewriteThisRefs(
+  code: string,
+  names: ReadonlySet<string>,
+  methodNames: ReadonlySet<string>,
+): string {
+  void methodNames;
+  if (code.trim() === "") return code;
+  const parsed = parseOxc(code);
+  if (parsed.errors.length > 0) return code;
+  const context: ThisContext = { names, edits: [], seen: new Set() };
+  visitThis(parsed.program as unknown as OxcNode, context, new Set());
+  return applyEdits(code, context.edits);
+}
+
 function stateNamesOf(statements: OxcNode[]): Set<string> {
   const names = new Set<string>();
   for (const statement of statements) {
@@ -578,7 +692,11 @@ function viewMethodLines(
   const inner = bodyText.startsWith("{") ? bodyText.slice(1, -1) : bodyText;
   const asyncPrefix = statement.async === true ? "async " : "";
   const wrapped = `${asyncPrefix}function __method(${viewMethodParams(code, statement)}) {${inner}}`;
-  const rewritten = rewriteMethodCalls(rewriteStateRefs(wrapped, stateNames), methodNames);
+  const rewritten = rewriteThisRefs(
+    rewriteMethodCalls(rewriteStateRefs(wrapped, stateNames), methodNames),
+    stateNames,
+    methodNames,
+  );
   const rewrittenInner = rewrittenBodyInner(rewritten);
   return [`${asyncPrefix}${name}(${viewMethodParams(code, statement)}) {${rewrittenInner}}`];
 }
@@ -627,7 +745,7 @@ function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): str
     if (range.start < cursor) {
       continue;
     }
-    result += code.slice(cursor, range.start) + "this." + code.slice(range.start, range.end);
+    result += code.slice(cursor, range.start) + "__view." + code.slice(range.start, range.end);
     cursor = range.end;
   }
   return result + code.slice(cursor);
@@ -655,12 +773,12 @@ function stateFieldLines(
     }
     const init = declarator.init as OxcNode | undefined;
     if (init) {
-      const prefix = `this.${name} = `;
-      const rewrittenLine = rewriteMethodCalls(
-        rewriteStateRefs(`${prefix}${slice(code, init)};`, stateNames),
+      const rewritten = rewriteThisRefs(
+        rewriteMethodCalls(rewriteStateRefs(slice(code, init), stateNames), methodNames),
+        stateNames,
         methodNames,
       );
-      fields.push(`${name} = ${rewrittenLine.slice(prefix.length)}`);
+      fields.push(`${name} = ${rewritten};`);
     }
   }
   return { fields, patterns };
@@ -698,7 +816,7 @@ function viewInitBody(
   const initBody: string[] = ["const onInit = (callback: (cx: any) => void) => { callback(cx); };"];
   if (registersClose) {
     initBody.push(
-      "const onClose = (callback: (cx: any) => void) => { this.__closeCallbacks.push(callback); };",
+      "const onClose = (callback: (cx: any) => void) => { __closeCallbacks.push(callback); };",
     );
   }
   for (const statement of statements) {
@@ -744,33 +862,56 @@ function viewModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx: str
   const registersClose = usesOnClose(statements);
   const stateFields = stateFieldLinesFor(code, statements, stateNames, methodNames);
   const rewrittenInit = viewInitBody(code, statements, stateNames, registersClose).map((line) =>
-    rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+    rewriteThisRefs(
+      rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+      stateNames,
+      methodNames,
+    ),
   );
   const rewrittenPatterns = stateFields.patterns.map((line) =>
-    rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+    rewriteThisRefs(
+      rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
+      stateNames,
+      methodNames,
+    ),
   );
   const methods = viewMethodLinesOf(code, statements, stateNames, methodNames).map((line) =>
-    rewriteMethodCalls(line, methodNames),
+    rewriteThisRefs(line, stateNames, methodNames),
   );
+  const renderedJsx = rewriteThisRefs(
+    rewriteMethodCalls(rewriteStateRefs(jsx, stateNames), methodNames),
+    stateNames,
+    methodNames,
+  );
+  const exposed = [...stateNames].filter((name) => !methodNames.has(name));
+  const fields = exposed
+    .map((name) => `get ${name}() { return ${name}; }, set ${name}(value) { ${name} = value; },`)
+    .join("\n");
+  const declarations = stateNames.size > 0 ? `let ${[...stateNames].join(", ")};` : "";
   const parts = [
     importsText(code, statements),
     exportsText(code, statements),
-    `export default class ${sfc.name} {`,
-    ...(registersClose ? ["private __closeCallbacks: Array<(cx: any) => void> = [];"] : []),
-    ...stateFields.fields,
+    `const ${sfc.name} = function () {`,
+    ...(registersClose ? ["const __closeCallbacks: Array<(cx: any) => void> = [];"] : []),
+    ...(declarations ? [declarations] : []),
+    "const __view: any = {",
+    ...(registersClose ? ["__closeCallbacks,"] : []),
+    fields,
     "init(props, cx) {",
     [...rewrittenPatterns, ...rewrittenInit].join("\n"),
-    "}",
+    "},",
     "render(cx) {",
-    `return (${rewriteMethodCalls(rewriteStateRefs(jsx, stateNames), methodNames)});`,
-    "}",
+    `return (${renderedJsx});`,
+    "},",
     ...(registersClose
-      ? [
-          "async close(cx) { for (const callback of this.__closeCallbacks) { await callback(cx); } }",
-        ]
+      ? ["async close(cx) { for (const callback of __closeCallbacks) { await callback(cx); } },"]
       : []),
-    ...methods,
-    "}",
+    ...methods.map((line) => `${line},`),
+    "};",
+    ...stateFields.fields,
+    "return __view;",
+    "};",
+    `export default ${sfc.name};`,
   ];
   return parts.filter((part) => part.trim() !== "").join("\n");
 }

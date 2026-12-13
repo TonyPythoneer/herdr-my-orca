@@ -63,7 +63,7 @@ afterEach(clearAgentConfigRuntime);
 
 test("an agent catalog scroll wheel only stops propagation", () => {
   const runtime = setAgentConfigRuntime({ key: "settings", argv: [] });
-  const manager = Object.assign(Object.create(AgentManager.prototype), {
+  const manager = Object.assign(new AgentManager(), {
     expanded: new Set(["codex"]),
     installedScroll: {},
     availableScroll: {},
