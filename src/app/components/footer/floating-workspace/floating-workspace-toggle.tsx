@@ -7,6 +7,7 @@ import {
 } from "@/settings/definitions/ui-ids/floating-workspace-toggle-ids";
 import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
 import { type HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 
 export const FLOATING_WORKSPACE_TOGGLE_COPY = {
   show: "Show Floating Workspace",
@@ -60,13 +61,9 @@ function floatingWorkspaceButton(
       items_center
       justify_center
       rounded={UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX}
-      border_1
-      border_color={$theme.border}
-      bg={$theme.raised}
-      text_color={$theme.foreground}
-      shadow_sm
+      text_color={$theme.muted}
       cursor_pointer
-      hover={(style) => style.bg($theme.hover).text_color($theme.foreground)}
+      hover={footerControlHover}
       role="button"
       accessibility_label={
         attention ? `${label}${FLOATING_WORKSPACE_TOGGLE_COPY.newActivity}` : label

@@ -1,7 +1,6 @@
 import * as LAYOUT_IDS from "@/settings/definitions/layout-ids";
 import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import {
-  FOOTER_SEGMENTS__ATTENTION_PILL_PULL_PX,
   FOOTER_SEGMENTS__BAR_PADDING_X_PX,
   FOOTER_SEGMENTS__GROUP_GAP_PX,
   FOOTER_SEGMENTS__STRIP_GAP_PX,
@@ -33,7 +32,7 @@ export const BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT: BottomBarSlot = {
 export const BOTTOM_BAR__ATTENTION_SEGMENT: BottomBarSlot = {
   id: LAYOUT_IDS.LAYOUT__BOTTOM_ATTENTION_ID,
   mod: MOD_IDS.MOD__BOTTOM_ATTENTION_ID,
-  gap: FOOTER_SEGMENTS__GROUP_GAP_PX - FOOTER_SEGMENTS__ATTENTION_PILL_PULL_PX,
+  gap: FOOTER_SEGMENTS__STRIP_GAP_PX,
   px: 1,
 };
 

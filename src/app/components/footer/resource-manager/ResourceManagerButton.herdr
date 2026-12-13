@@ -53,6 +53,10 @@ import {
 } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
 import { workspaceSpaceScanReady } from "@/app/components/footer/resource-manager/workspace-space-row";
 import { resourceTriggerContent } from "@/app/components/footer/resource-manager/resource-trigger";
+import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
 
 export const pendingEndAllRef: { current: ResourceTerminal[] } = { current: [] };
 export const pendingActionRef: { current: ResourceManagerAction | null } = { current: null };
@@ -244,10 +248,12 @@ function renderTrigger() {
 
 function triggerButton(lines: string[], count: number | null, expanded: boolean) {
   return ButtonBuilder.new(RESOURCE_MANAGER__TRIGGER_ID)
-    .h_full()
+    .flex()
+    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
     .px(4)
-    .py(2)
-    .rounded(4)
+    .items_center()
+    .justify_center()
+    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
     .role("button")
     .accessibility_label(lines.join(", "))
     .cursor_pointer()
