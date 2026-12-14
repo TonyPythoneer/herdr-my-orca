@@ -1,11 +1,13 @@
 import {
   PathBuilder,
+  div,
   type Anchor,
   type Color,
   type NativeElement,
   type Window as GpuiWindow,
 } from "gpui-kit";
-import { settings, window as appWindow } from "herdr";
+import { HoverCard, h_flex, v_flex } from "gpui-base";
+import { settings, theme, window as appWindow } from "herdr";
 import {
   HOVER_TOOLTIP__ARROW_HEIGHT_PX,
   HOVER_TOOLTIP__ARROW_WIDTH_PX,
@@ -33,6 +35,7 @@ import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import { appendChild, withProp } from "@/app/runtime/elements";
 
 export type HoverTooltipLine = { text: string; emphasis?: boolean };
 export class HoverTooltipArrow {
@@ -42,18 +45,16 @@ export class HoverTooltipArrow {
   targetCenterX?: number;
 
   anchorTarget(element: NativeElement): NativeElement {
-    return (
-      <div
-        flex_none
-        on_window_mouse_move={({ bounds: { x, width } }, cx) => {
+    return appendChild(
+      div()
+        .flex_none()
+        .on_window_mouse_move(({ bounds: { x, width } }, cx) => {
           const center = x + width / 2;
           if (this.targetCenterX === center) return;
           this.targetCenterX = center;
           cx.notify();
-        }}
-      >
-        {element}
-      </div>
+        }),
+      element,
     );
   }
 
@@ -120,7 +121,7 @@ function arrowRow(
         [percent(tipX), tip],
       ])
       .build();
-    return <div>{hostWindow.paint_path(path, background).w_full().h(height)}</div>;
+    return appendChild(div(), hostWindow.paint_path(path, background).w_full().h(height));
   }
   const path = PathBuilder.fill()
     .add_polygon([
@@ -129,15 +130,13 @@ function arrowRow(
       ["50%", tip],
     ])
     .build();
-  return (
-    <div
-      flex
-      px={HOVER_TOOLTIP__RADIUS_PX}
-      justify_center={align === "center"}
-      justify_end={align === "end"}
-    >
-      {hostWindow.paint_path(path, background).w(width).h(height)}
-    </div>
+  return appendChild(
+    div()
+      .flex()
+      .px(HOVER_TOOLTIP__RADIUS_PX)
+      .when(align === "center", (el) => el.justify_center())
+      .when(align === "end", (el) => el.justify_end()),
+    hostWindow.paint_path(path, background).w(width).h(height),
   );
 }
 
@@ -158,17 +157,9 @@ function popupContent(
     });
   }
   const row = arrowRow(background, side, align, state);
-  return side === "top" ? (
-    <v_flex mb={offset}>
-      {box}
-      {row}
-    </v_flex>
-  ) : (
-    <v_flex mt={offset}>
-      {row}
-      {box}
-    </v_flex>
-  );
+  return side === "top"
+    ? appendChild(appendChild(v_flex().mb(offset), box), row)
+    : appendChild(appendChild(v_flex().mt(offset), row), box);
 }
 
 export function hoverTooltip(
@@ -184,22 +175,20 @@ export function hoverTooltip(
     : [];
   const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
   const colors = tooltipColors(options);
-  return (
-    <HoverCard
-      id={id}
-      anchor={anchor(side, align)}
-      open_delay={HOVER_TOOLTIP__OPEN_DELAY_MS}
-      close_delay={0}
-      trigger={measuredTrigger(trigger, options)}
-      content={
-        options.open === false ? (
-          <div />
-        ) : (
-          popupContent(tooltipBox(lines, caps, options, colors), colors.background, id, options)
-        )
-      }
-    />
-  );
+  return HoverCard.new(id)
+    .anchor(anchor(side, align))
+    .open_delay(HOVER_TOOLTIP__OPEN_DELAY_MS)
+    .close_delay(0)
+    .trigger(measuredTrigger(trigger, options))
+    .content(
+      options.open === false
+        ? div()
+        : popupContent(tooltipBox(lines, caps, options, colors), colors.background, id, options),
+    );
+}
+
+function tokenColor(key: string): Color {
+  return theme()[key] as Color;
 }
 
 function tooltipColors(options: HoverTooltipOptions): {
@@ -216,12 +205,34 @@ function tooltipColors(options: HoverTooltipOptions): {
     ? HOVER_TOOLTIP__DARK_FOREGROUND
     : HOVER_TOOLTIP__LIGHT_FOREGROUND;
   if (options.surface) {
-    backgroundValue = $theme.surface;
-    foregroundValue = $theme.foreground;
+    backgroundValue = tokenColor("surface");
+    foregroundValue = tokenColor("foreground");
   }
   const background = backgroundValue;
   const foreground = foregroundValue;
   return { theme: t, background, foreground };
+}
+
+function shortcutKeyCaps(caps: string[], keySizePx: number): NativeElement {
+  return h_flex()
+    .flex_none()
+    .gap(HOVER_TOOLTIP__KEY_GAP_PX)
+    .children(
+      caps.map((key) =>
+        appendChild(
+          div()
+            .size(keySizePx)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(HOVER_TOOLTIP__KEY_RADIUS_PX)
+            .bg(HOVER_TOOLTIP__KEY_BACKGROUND)
+            .text_color(HOVER_TOOLTIP__KEY_FOREGROUND),
+          key,
+        ),
+      ),
+    );
 }
 
 function tooltipBox(
@@ -231,62 +242,52 @@ function tooltipBox(
   colors: ReturnType<typeof tooltipColors>,
   { keySizePx = HOVER_TOOLTIP__KEY_SIZE_PX }: { keySizePx?: number } = {},
 ): NativeElement {
-  const rows = lines.map((line) => <div font_semibold={Boolean(line.emphasis)}>{line.text}</div>);
-  const keyCaps = (
-    <h_flex flex_none gap={HOVER_TOOLTIP__KEY_GAP_PX}>
-      {caps.map((key) => (
-        <div
-          size={keySizePx}
-          flex_none
-          flex
-          items_center
-          justify_center
-          rounded={HOVER_TOOLTIP__KEY_RADIUS_PX}
-          bg={HOVER_TOOLTIP__KEY_BACKGROUND}
-          text_color={HOVER_TOOLTIP__KEY_FOREGROUND}
-        >
-          {key}
-        </div>
-      ))}
-    </h_flex>
+  const rows = lines.map((line) =>
+    appendChild(
+      div().when(Boolean(line.emphasis), (el) => el.font_semibold()),
+      line.text,
+    ),
   );
-  return (
-    <v_flex
-      px={HOVER_TOOLTIP__PADDING_X_PX}
-      py={HOVER_TOOLTIP__PADDING_Y_PX}
-      rounded={HOVER_TOOLTIP__RADIUS_PX}
-      bg={colors.background}
-      border_1={options.surface === true}
-      border_color={options.surface === true ? colors.theme.border : undefined}
-      text_color={colors.foreground}
-      text_size={HOVER_TOOLTIP__FONT_SIZE_PX}
-      whitespace_normal
-      max_w={options.maxWidth}
-    >
-      {caps.length > 0 ? (
-        <h_flex gap={HOVER_TOOLTIP__KEY_ROW_GAP_PX} items_center>
-          <v_flex>{rows}</v_flex>
-          {keyCaps}
-        </h_flex>
-      ) : (
-        rows
-      )}
-    </v_flex>
+  const keyCaps = shortcutKeyCaps(caps, keySizePx);
+  return appendChild(
+    withProp(
+      withProp(
+        v_flex()
+          .px(HOVER_TOOLTIP__PADDING_X_PX)
+          .py(HOVER_TOOLTIP__PADDING_Y_PX)
+          .rounded(HOVER_TOOLTIP__RADIUS_PX)
+          .bg(colors.background)
+          .when(options.surface === true, (el) => el.border_1()),
+        "border_color",
+        options.surface === true ? colors.theme.border : undefined,
+      )
+        .text_color(colors.foreground)
+        .text_size(HOVER_TOOLTIP__FONT_SIZE_PX)
+        .whitespace_normal(),
+      "max_w",
+      options.maxWidth,
+    ),
+    caps.length > 0
+      ? appendChild(
+          h_flex()
+            .gap(HOVER_TOOLTIP__KEY_ROW_GAP_PX)
+            .items_center()
+            .child(appendChild(v_flex(), rows)),
+          keyCaps,
+        )
+      : rows,
   );
 }
 
 function measuredTrigger(trigger: NativeElement, options: HoverTooltipOptions): NativeElement {
   const state = options.arrow;
   if (!(state instanceof HoverTooltipArrow) || options.open === false) return trigger;
-  return (
-    <div
-      on_mouse_move={({ bounds: { x, width } }, cx) => {
-        if (state.trigger?.x === x && state.trigger.width === width) return;
-        state.trigger = { x, width };
-        cx.notify();
-      }}
-    >
-      {trigger}
-    </div>
+  return appendChild(
+    div().on_mouse_move(({ bounds: { x, width } }, cx) => {
+      if (state.trigger?.x === x && state.trigger.width === width) return;
+      state.trigger = { x, width };
+      cx.notify();
+    }),
+    trigger,
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+import { withProp } from "@/app/runtime/elements";
 
 describe("withProp", () => {
   test.each([

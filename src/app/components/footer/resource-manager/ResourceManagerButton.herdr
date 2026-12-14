@@ -19,7 +19,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/app/components/footer/status-bar/footer-panel-state";
-import { activeButtonStyle } from "@/app/components/button";
+import { activeButtonStyle } from "@/app/components/OButton.herdr";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
 import { FooterSegmentFit, footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { footerPanelFrame, openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";

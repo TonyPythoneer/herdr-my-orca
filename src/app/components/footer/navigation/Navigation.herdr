@@ -26,11 +26,10 @@ import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { USAGE_STATS__DIALOG_HEIGHT_SHARE, USAGE_STATS__DIALOG_WIDTH_SHARE } from "@/settings/ui-settings/usage-stats-layout";
 import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
-import { OButton } from "@/app/components/button";
 import { BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID, BOTTOM_NAVIGATION__HELP_TOOLTIP_ID, BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID, BOTTOM_NAVIGATION__STATS_TOOLTIP_ID, BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID } from "@/settings/definitions/layout-ids";
 import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
-import { MOD__HEADER_ID, MOD__USAGE_STATS_ID } from "@/settings/definitions/mod-ids";
+import { MOD__AGENT_SETTINGS_ID, MOD__HEADER_ID, MOD__USAGE_STATS_ID } from "@/settings/definitions/mod-ids";
 import { LayoutNode } from "@/app/models/layout";
 
 
@@ -101,6 +100,12 @@ export function toggleAgentsPage(): void {
   else run(COMMAND.agentSettings);
 }
 
+export function prefetchAgentSettings(): void {
+  void import("@/app/runtime/native-orca")
+    .then((nativeOrca) => nativeOrca.prefetchRole(MOD__AGENT_SETTINGS_ID))
+    .catch(() => undefined);
+}
+
 export function toggleTasksPage(): void {
   run(COMMAND.selectLayout, {
     stack: LAYOUT__MAIN_CONTENT_ID,
@@ -134,6 +139,7 @@ export const NAV_BUTTONS: readonly NavButton[] = [
     icon: "bot",
     label: "Agents",
     onActivate: toggleAgentsPage,
+    onHoverIntent: prefetchAgentSettings,
     active: (page) =>
       page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID,
   },

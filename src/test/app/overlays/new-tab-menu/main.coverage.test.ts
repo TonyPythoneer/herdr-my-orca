@@ -599,6 +599,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
   assert.deepEqual(overlays, [
     {
       mod: `${APP_PREFIX}-agent-launch-options`,
+      key: "claude",
       kind: "window",
       width: 480,
       at: { x: 8, y: 97 },

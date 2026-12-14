@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
 import { SEARCH_LABEL } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
-import { OInput } from "@/app/components/input";
 import * as ids from "@/settings/definitions/ui-ids/workspace-space-ids";
 import { PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG, PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG } from "@/settings/definitions/product-assets";
 import WorkspaceCleanupIconButton from "@/app/components/footer/resource-manager/WorkspaceCleanupIconButton.herdr";

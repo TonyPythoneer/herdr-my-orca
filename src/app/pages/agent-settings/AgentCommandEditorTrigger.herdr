@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import { OButton } from "@/app/components/button";
 import { PRODUCT_ASSET_PREFIX__AGENT_SETTINGS } from "@/settings/definitions/product-assets";
 import { AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";

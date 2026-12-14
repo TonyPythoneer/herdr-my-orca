@@ -11,7 +11,9 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => {
     _kit: kit,
   };
 });
-import { ODropdownMenu, type MenuItem } from "@/app/components/dropdown-menu";
+import { div } from "@/test/stubs/gpui-kit";
+import ODropdownMenu from "@/app/components/ODropdownMenu.herdr";
+import type { MenuItem } from "@/app/components/dropdown-menu";
 import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
@@ -97,7 +99,7 @@ describe("ODropdownMenu", () => {
       open: true,
       onUpdateOpen: () => undefined,
       trigger: trigger(),
-      slots: { empty: () => <div>Nothing here</div> },
+      slots: { empty: () => div().child("Nothing here") },
     });
     expect(textOf(menu)).toContain("Nothing here");
   });
@@ -130,7 +132,7 @@ describe("ODropdownMenu item behavior", () => {
       open: true,
       onUpdateOpen: () => undefined,
       trigger: trigger(),
-      slots: { special: () => <div>Custom row</div> },
+      slots: { special: () => div().child("Custom row") },
     });
     expect(textOf(menu)).toContain("Custom row");
   });

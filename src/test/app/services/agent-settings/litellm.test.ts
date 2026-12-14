@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "vite-plus/test";
 import {
+  LITELLM_MODES,
   prepareLiteLLMRoute,
   readLiteLLMGatewayStatus,
   saveRemoteLiteLLMSettings,
   setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
 } from "@/app/apis/providers/litellm";
+import { LITELLM_MODES as AGENT_SETTINGS_LITELLM_MODES } from "@/app/pages/agent-settings/agent-settings-litellm";
 
 type Exec = (
   command: string,
@@ -376,4 +378,8 @@ test("an uninstalled or failing quickstart CLI reports not usable", async () => 
     running: false,
     usable: false,
   });
+});
+
+test("the agent settings LiteLLM modes match the gateway modes", () => {
+  assert.deepEqual([...AGENT_SETTINGS_LITELLM_MODES], [...LITELLM_MODES]);
 });

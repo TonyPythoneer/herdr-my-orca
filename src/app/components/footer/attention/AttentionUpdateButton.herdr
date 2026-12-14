@@ -4,7 +4,7 @@ import type { CliUpdate } from "@/app/services/system/cli-updates";
 import type { CliUpdatesPopover, CliUpdateState } from "@/app/components/footer/attention/attention-popover";
 import { outlineButtonProps, updateButtonLabel } from "@/app/components/footer/attention/attention-copy";
 import { ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/attention-ids";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 
 const props = defineProps<{
   popover: CliUpdatesPopover;

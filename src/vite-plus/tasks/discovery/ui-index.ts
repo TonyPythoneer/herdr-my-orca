@@ -126,7 +126,7 @@ export const SHARED_CONTROLS = ["OButton", "OSwitch", "ODropdownMenu", "OSelectM
 
 export const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/switch.tsx",
+  "src/app/components/OSwitch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);

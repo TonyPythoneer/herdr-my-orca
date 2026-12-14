@@ -1,3 +1,4 @@
+<script setup lang="ts">
 import { Button, h_flex, TextView, v_flex } from "gpui-base";
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
 
@@ -23,126 +24,23 @@ import {
   DEVTOOLS__TREE_PREVIOUS_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import { ComponentTreeNodeReference } from "@/vite-plus/inject/observability/component-tree";
+import type {
+  DevtoolsCandidate,
+  DevtoolsConsoleRow,
+  DevtoolsDetails,
+  DevtoolsEditTarget,
+  DevtoolsEventRow,
+  DevtoolsMode,
+  DevtoolsRegistryRow,
+  DevtoolsRow,
+  DevtoolsSelection,
+  DevtoolsStateRow,
+  DevtoolsViewModel,
+  DevtoolsViewProps,
+  TreePagination,
+} from "@/vite-plus/inject/devtools/devtools-view.types";
 
-export type DevtoolsMode = "components" | "builders" | "events" | "console" | "state" | "registry";
-
-export type DevtoolsEditTarget = Readonly<{ kind: "jsx" | "builder"; sourceId: string }>;
-
-export type DevtoolsConsoleRow = Readonly<{ sequence: number; level: string; text: string }>;
-
-type ObservedTarget = ComponentTreeNodeReference & {
-  builderSourceId?: string;
-  semanticId?: string;
-};
-
-export type DevtoolsSelection =
-  | (ObservedTarget & { kind: "jsx"; instanceId: number; jsxSourceId?: string })
-  | (ObservedTarget & { kind: "builder" })
-  | (ComponentTreeNodeReference & { kind: "layout"; layoutId: string });
-
-export type DevtoolsRow = Readonly<{
-  id: string;
-  selection: DevtoolsSelection;
-  group: string;
-  label: string;
-  description: string;
-  depth: number;
-  coverage: string;
-  sourceId?: string;
-  semanticId?: string;
-  nodeId: number;
-  treeKey?: string;
-  expandable?: boolean;
-  expanded?: boolean;
-  toggleOnly?: boolean;
-  revealsNativeTerminal?: boolean;
-  viewIds?: readonly number[];
-}>;
-
-export type DevtoolsDetails = Readonly<{
-  title: string;
-  sourceId?: string;
-  builderSourceId?: string;
-  semanticId?: string;
-  nodeId: number;
-  coverage: string;
-  bounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
-  childIds: readonly number[];
-  linkedRows: readonly DevtoolsRow[];
-  builder?: DevtoolsRow;
-  style?: string;
-  props?: readonly string[];
-  state?: readonly string[];
-  styles?: readonly string[];
-  items?: readonly string[];
-  slots?: readonly string[];
-  form?: readonly string[];
-  editTarget?: DevtoolsEditTarget;
-}>;
-
-export type DevtoolsStateRow = Readonly<{ key: string; value: string; parsed: boolean }>;
-
-export type DevtoolsRegistryRow = Readonly<{
-  name: string;
-  file: string;
-  uses: number;
-  variants: string;
-}>;
-
-export type DevtoolsEventRow = Readonly<{
-  sequence: number;
-  title: string;
-  detail: string;
-  durationMs: number;
-  outcome: string;
-}>;
-
-export type DevtoolsCandidate = Readonly<{
-  reference: ComponentTreeNodeReference;
-  pinned: boolean;
-  label: string;
-  sourceId?: string;
-  bounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
-}>;
-
-export type DevtoolsViewModel = Readonly<{
-  mode: DevtoolsMode;
-  query: string;
-  collecting?: boolean;
-  rows: readonly DevtoolsRow[];
-  selectedRow?: DevtoolsRow;
-  details?: DevtoolsDetails;
-  events: readonly DevtoolsEventRow[];
-  picker: Readonly<{ enabled: boolean; candidates: readonly DevtoolsCandidate[] }>;
-  console: readonly DevtoolsConsoleRow[];
-  stateRows: readonly DevtoolsStateRow[];
-  registry: readonly DevtoolsRegistryRow[];
-  dropped: Readonly<{
-    views: number;
-    nodes: number;
-    attachments: number;
-    jsxCallsites: number;
-    pickCandidates: number;
-    events: number;
-  }>;
-}>;
-
-type DevtoolsViewProps = {
-  model: DevtoolsViewModel;
-  pagination: TreePagination;
-  searchInput: NativeElement;
-  editInput: NativeElement;
-  onApplyEdit(cx: Context): void;
-  onClearEdits(cx: Context): void;
-  onModeChange(mode: DevtoolsMode, cx: Context): void;
-  onSelect(selection: DevtoolsSelection, cx: Context): void;
-  onToggleExpanded(treeKey: string, cx: Context): void;
-  onPickToggle(cx: Context): void;
-  onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
-  onCopySource(sourceId: string, cx: Context): void;
-  onOpenInEditor(sourceId: string, cx: Context): void;
-  onClose(cx: Context): void;
-};
+const props = defineProps<DevtoolsViewProps>();
 
 type Palette = Readonly<{
   background: Color;
@@ -197,15 +95,14 @@ function rowButtonId(selection: DevtoolsSelection): string {
   }
 }
 
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-};
-
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character] ?? character);
+  const htmlEscapes: Readonly<Record<string, string>> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+  };
+  return text.replace(/[&<>"]/g, (character) => htmlEscapes[character] ?? character);
 }
 
 function selectableText(id: string, text: string): NativeElement {
@@ -256,8 +153,9 @@ function TabBar({
   model,
   colors,
   onModeChange,
-  onClose,
-}: Pick<DevtoolsViewProps, "model" | "onModeChange" | "onClose"> & {
+  onRequestClose,
+}: Pick<DevtoolsViewProps, "model" | "onModeChange"> & {
+  onRequestClose: DevtoolsViewProps["onClose"];
   colors: Palette;
 }): NativeElement {
   const tabs: [string, string, DevtoolsMode][] = [
@@ -291,7 +189,7 @@ function TabBar({
         ),
     )
     .child(
-      clickable(DEVTOOLS__CLOSE_BUTTON_ID, "Close Orca DevTools", (cx) => onClose(cx))
+      clickable(DEVTOOLS__CLOSE_BUTTON_ID, "Close Orca DevTools", (cx) => onRequestClose(cx))
         .px(12)
         .h_full()
         .flex()
@@ -402,7 +300,6 @@ function treeRow({
     .child(tag);
 }
 
-type TreePagination = Readonly<{ page: number; selectPage(page: number, cx: Context): void }>;
 
 function treePageRows(
   rows: readonly DevtoolsRow[],
@@ -1121,7 +1018,7 @@ function sidePane(
   return <ConsolePane model={model} colors={colors} />;
 }
 
-export function devtoolsView({
+function devtoolsRoot({
   model,
   pagination,
   searchInput,
@@ -1145,7 +1042,7 @@ export function devtoolsView({
     .size_full()
     .bg(colors.background)
     .text_color(colors.foreground)
-    .child(<TabBar model={model} colors={colors} onModeChange={onModeChange} onClose={onClose} />);
+    .child(<TabBar model={model} colors={colors} onModeChange={onModeChange} onRequestClose={onClose} />);
   if (!tree)
     return root
       .child(sidePane(model, colors, editInput, onApplyEdit))
@@ -1176,3 +1073,7 @@ export function devtoolsView({
     .child(<PickCandidates model={model} colors={colors} onConfirmPick={onConfirmPick} />)
     .child(<StatusBar model={model} colors={colors} />);
 }
+</script>
+<template>
+{{ devtoolsRoot(props) }}
+</template>

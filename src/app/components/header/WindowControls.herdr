@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { svg, type NativeElement } from "gpui-kit";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {

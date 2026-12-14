@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import type { LaunchCommandPreviewInput } from "@/app/overlays/agent-launch-options/command-preview";
 
 const props = defineProps<{ input: LaunchCommandPreviewInput }>();

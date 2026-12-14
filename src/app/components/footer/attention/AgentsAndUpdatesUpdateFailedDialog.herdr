@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { closeOverlay } from "herdr";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { MOD__BOTTOM_STATUS_BAR_ID } from "@/settings/definitions/mod-ids";
 import { ATTENTION__RETRY_BUTTON_ID } from "@/settings/definitions/ui-ids/attention-ids";

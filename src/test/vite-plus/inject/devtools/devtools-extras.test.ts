@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vite-plus/test";
-import { type DevtoolsViewModel, escapeHtml } from "@/vite-plus/inject/devtools/devtools-view";
+import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view.types";
+import { escapeHtml } from "@/vite-plus/inject/devtools/DevtoolsView.herdr";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";

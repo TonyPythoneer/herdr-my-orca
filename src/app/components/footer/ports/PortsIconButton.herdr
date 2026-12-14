@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
-import { OButton } from "@/app/components/button";
 import {
   BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
   BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,

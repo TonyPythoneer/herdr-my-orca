@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OTextarea } from "@/app/components/input";
 import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
 import {
   SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX,

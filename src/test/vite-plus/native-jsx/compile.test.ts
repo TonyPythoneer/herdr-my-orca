@@ -3,11 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import nativeJsxPlugin from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin";
-import {
-  appendChild,
-  applyNativeProps,
-  withProp,
-} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+import { appendChild, applyNativeProps, withProp } from "@/app/runtime/elements";
 import {
   clearDevtoolsOverrides,
   overrideJsxProps,
@@ -60,21 +56,21 @@ const ROWS: CompileRow[] = [
     name: "evaluates a computed prop once and keeps its precedence",
     source: "const el = <div opacity={a ? undefined : x} />;",
     output:
-      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
     rules: [],
   },
   {
     name: "evaluates a called prop value once",
     source: "const el = <div px={f()} />;",
     output:
-      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
     rules: [],
   },
   {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
-      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
     rules: [],
   },
   {
@@ -184,21 +180,21 @@ const ROWS: CompileRow[] = [
     name: "renders a conditional child through the helper",
     source: "const el = <div>{cond && <div />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
     rules: [],
   },
   {
     name: "leaves a conditional unregistered tag untouched",
     source: "const el = <div>{cond && <a />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
     rules: ["unregistered"],
   },
   {
     name: "renders a ternary child through the helper",
     source: "const el = <div>{cond ? <div /> : <h_flex />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
+      'import { appendChild } from "@/app/runtime/elements"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
     rules: [],
   },
   {
@@ -218,14 +214,14 @@ const ROWS: CompileRow[] = [
     name: "renders an unknown child through the helper",
     source: "const el = <div>{x}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
     rules: [],
   },
   {
     name: "nests two unknown children",
     source: "const el = <div>{x}{y}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
     rules: [],
   },
   {
@@ -275,7 +271,7 @@ const ROWS: CompileRow[] = [
     name: "renders a dynamic fragment child through the helper",
     source: "const el = <div><>{x}</></div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
     rules: [],
   },
   {
@@ -333,7 +329,7 @@ const ROWS: CompileRow[] = [
     name: "keeps prop order around dynamic props",
     source: "const el = <div gap={8} px={v} mt={2} />;",
     output:
-      'import { withProp } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
     rules: [],
   },
   {
@@ -376,7 +372,7 @@ const ROWS: CompileRow[] = [
     name: "appends a spread child",
     source: "const el = <div>{...items}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
     rules: [],
   },
   {
@@ -401,7 +397,7 @@ const ROWS: CompileRow[] = [
     name: "appends a conditional element and an empty fragment child",
     source: "const el = <div>{cond ? <span /> : <></>}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
     rules: ["unregistered"],
   },
   {
@@ -409,7 +405,7 @@ const ROWS: CompileRow[] = [
     source:
       "const { a, b: c = 1, ...rest } = x;\nconst [d, ...tail] = y;\nconst el = <div>{a}{c}{rest}{d}{tail}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
     rules: [],
   },
 ];
@@ -860,9 +856,7 @@ describe("native-jsx profile instrumentation", () => {
         expect(code).toContain(
           'import { observeNativeBuilder, overrideJsxProps } from "@/vite-plus/inject/entries/debug"',
         );
-        expect(code).toContain(
-          'import { applyNativeProps } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime"',
-        );
+        expect(code).toContain('import { applyNativeProps } from "@/app/runtime/elements"');
         expect(code).toContain(
           'import { observeComponentRender } from "@/vite-plus/inject/observability/recorder"',
         );

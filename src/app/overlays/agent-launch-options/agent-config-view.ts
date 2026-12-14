@@ -135,6 +135,9 @@ export class AgentConfigCore {
   declare settingsContext: AgentSettingsContext | undefined;
   declare openProps: AgentSettingsContext;
   declare pendingProps: AgentSettingsContext | null;
+  declare initCx: Context | undefined;
+  declare reinitScheduled: boolean;
+  declare loadGeneration: number;
   declare key: AgentKey;
   declare spec: AgentSpec;
   declare values: ValueState;
@@ -178,25 +181,76 @@ export class AgentConfigCore {
   }
 
   update(nextProps: unknown): void {
+    if (this.settingsContext || this.closed) return;
     const incoming = contextFromProps(nextProps);
-    if (incoming && incoming.key !== this.key) this.pendingProps = incoming;
+    if (!incoming) return;
+    if (incoming.key === this.key && !this.pendingProps) {
+      this.openProps = incoming;
+      if (incoming.launchNow) this.scheduleLaunchIfAsked();
+      return;
+    }
+    this.beginAgentSwitch(incoming);
   }
 
-  syncAgentFromProps(cx: Context): void {
-    if (this.settingsContext) return;
+  beginAgentSwitch(incoming: AgentSettingsContext): void {
+    this.pendingProps = incoming;
+    this.models = null;
+    this.error = "";
+    this.open = null;
+    this.scheduleReinit();
+  }
+
+  scheduleLaunchIfAsked(): void {
+    const cx = this.initCx;
+    if (!cx || typeof cx.spawn !== "function") return;
+    cx.spawn((taskCx) => {
+      if (this.closed || this.settingsContext) return;
+      this.launchIfAsked(taskCx);
+    });
+  }
+
+  scheduleReinit(): void {
+    if (this.reinitScheduled || this.closed || this.settingsContext) return;
+    const cx = this.initCx;
+    if (!cx || typeof cx.spawn !== "function") return;
+    this.reinitScheduled = true;
+    cx.spawn((taskCx) => {
+      this.reinitScheduled = false;
+      if (this.closed || !this.pendingProps) return;
+      const next = this.pendingProps;
+      this.pendingProps = null;
+      this.init(next, taskCx);
+      taskCx.notify();
+    });
+  }
+
+  scheduleAgentFromProps(): void {
+    if (this.settingsContext || this.closed) return;
     const incoming = this.pendingProps ?? contextFromProps(props());
-    this.pendingProps = null;
-    if (!incoming?.key) return;
-    if (incoming.key !== this.key) this.init(incoming, cx);
-    else this.openProps = incoming;
+    if (!incoming?.key) {
+      this.pendingProps = null;
+      return;
+    }
+    if (incoming.key === this.key && !this.pendingProps) {
+      this.openProps = incoming;
+      if (incoming.launchNow) this.scheduleLaunchIfAsked();
+      return;
+    }
+    this.beginAgentSwitch(incoming);
   }
 
   close(): void {
     this.closed = true;
+    this.pendingProps = null;
+    this.reinitScheduled = false;
+    this.initCx = undefined;
   }
 
   init(_props: unknown, cx: Context): void {
     this.closed = false;
+    this.initCx = cx;
+    this.reinitScheduled = false;
+    this.loadGeneration = (this.loadGeneration ?? 0) + 1;
     this.openProps = contextFromProps(_props) ?? {};
     this.pendingProps = null;
     this.key = (this.context().key ?? "claude") as AgentKey;
@@ -209,8 +263,17 @@ export class AgentConfigCore {
     this.groupOpen = false;
     this.showHidden = false;
     this.collapsedAdvanced = true;
-    this.snapshot = null;
+    this.snapshot = this.snapshot ?? null;
     this.open = null;
+    this.launched = false;
+    this.launching = false;
+    this.refreshing = false;
+    this.litellmEnabled = false;
+    this.settingsLoaded = false;
+    this.settingsSaveError = null;
+    this.previewKey = null;
+    this.previewResult = null;
+    this.commandPreviewGeneration = (this.commandPreviewGeneration ?? 0) + 1;
 
     this.providers = {};
     this.providerId = "none";
@@ -268,26 +331,33 @@ export class AgentConfigCore {
   }
 
   async loadSavedConfiguration(cx: Context): Promise<void> {
-    await loadAgentConfiguration(this.configurationLoadSteps(), cx);
+    await loadAgentConfiguration(this.configurationLoadSteps(this.loadGeneration), cx);
   }
 
-  configurationLoadSteps(): ConfigurationLoadSteps {
+  configurationLoadSteps(generation: number): ConfigurationLoadSteps {
+    const active = () => generation === this.loadGeneration && !this.closed;
     return {
       read: readStoredAgentConfiguration,
       store: (stored) => {
+        if (!active()) return;
         this.snapshot = stored.snapshot;
         this.litellmEnabled = stored.litellmEnabled;
       },
       parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
-      applySaved: (saved, cx) => this.applySavedConfiguration(saved, cx),
-      markLoaded: () => {
-        if (this.settingsContext) this.settingsLoaded = true;
+      applySaved: async (saved, cx) => {
+        if (active()) await this.applySavedConfiguration(saved, cx);
       },
-      applyCachedModels: (models, saved, cx) => this.applyCachedModelCatalog(models, saved, cx),
-      checkCatalog: (cx, loaded) =>
-        this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels),
+      markLoaded: () => {
+        if (active() && this.settingsContext) this.settingsLoaded = true;
+      },
+      applyCachedModels: (models, saved, cx) => {
+        if (active()) this.applyCachedModelCatalog(models, saved, cx);
+      },
+      checkCatalog: async (cx, loaded) => {
+        if (active()) await this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels);
+      },
       reportError: (error) => {
-        if (!this.models?.length) this.error = modelListErrorMessage(error);
+        if (active() && !this.models?.length) this.error = modelListErrorMessage(error);
       },
     };
   }
@@ -511,9 +581,10 @@ export class AgentConfigCore {
   }
 
   loadOutputStyles(cx: Context): void {
+    const generation = this.loadGeneration;
     cx.spawn(async (taskCx) => {
       const custom = await listCustomOutputStyles();
-      if (this.closed) return;
+      if (this.closed || generation !== this.loadGeneration) return;
       this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
       taskCx.notify();
     });
@@ -589,16 +660,19 @@ export class AgentConfigCore {
     const key = this.key;
     enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
     cx.notify();
+    const generation = this.loadGeneration;
     cx.spawn(async (taskCx) => {
       try {
         const { version, models } = await discoverModelCatalog(this.spec, null, () =>
           this.listModels(),
         );
+        if (generation !== this.loadGeneration || this.closed) return;
         this.models = models;
         const pick = pickModel(models, this.model);
         this.choose(pick, this.effort);
         this.persistModelCatalog(version, models);
       } catch (e) {
+        if (generation !== this.loadGeneration || this.closed) return;
         this.error = modelListErrorMessage(e);
       }
       this.refreshing = false;

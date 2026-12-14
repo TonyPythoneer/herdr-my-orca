@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OButton } from "@/app/components/button";
 import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
 import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";
 import { BOTTOM_PORTS__CLOSE_BUTTON_ID } from "@/settings/definitions/ui-ids/bottom-ports-ids";

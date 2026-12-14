@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OButton } from "@/app/components/button";
 import { fadeColor } from "@/app/runtime/theme-color";
 import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
 import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";

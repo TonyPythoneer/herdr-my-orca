@@ -103,7 +103,7 @@ const spaceFixture = (id: string, machine: string | null): LaunchSpace => ({
 
 const context = asContext({ notify() {} });
 
-function subjectFor(key = "claude") {
+function subjectFor(key = "claude", cx: Context = context) {
   host.__herdrChecking = () => true;
   host.__herdrProps = () => ({ key });
   host.__herdrTheme = () =>
@@ -129,8 +129,30 @@ function subjectFor(key = "claude") {
     );
   const Config = createAgentConfigClass();
   const subject = new Config();
-  subject.init(undefined, context);
+  subject.init(undefined, cx);
   return subject;
+}
+
+function jobCx() {
+  const jobs: Array<(cx: Context) => unknown> = [];
+  let notifications = 0;
+  const cx = asContext({
+    notify() {
+      notifications++;
+    },
+    spawn(job: (cx: Context) => unknown) {
+      jobs.push(job);
+      return 0;
+    },
+  });
+  return {
+    cx,
+    jobs,
+    notifications: () => notifications,
+    run() {
+      for (const job of [...jobs]) job(cx);
+    },
+  };
 }
 
 afterEach(() => {
@@ -295,19 +317,121 @@ it.each([
 it.each([
   ["codex", "pi", "Pi"],
   ["pi", "opencode", "OpenCode"],
-])("reinitialises from %s to %s on update and on live props", (from, to, label) => {
-  const updated = subjectFor(from);
-  updated.update({ key: to, argv: [to] });
-  updated.render(context);
-  assert.equal(updated.key, to);
-  assert.equal(updated.spec.label, label);
+])("defers reinit from %s to %s to a spawn task on update", (from, to, label) => {
+  const rig = jobCx();
+  const subject = subjectFor(from, rig.cx);
+  const styleInputBefore = subject.styleInput;
+  subject.update({ key: to, argv: [to] });
+  assert.equal(subject.key, from);
+  assert.equal(subject.spec.label, SPECS[from as keyof typeof SPECS].label);
+  assert.equal(subject.models, null);
+  assert.equal(subject.pendingProps?.key, to);
+  assert.strictEqual(subject.styleInput, styleInputBefore);
+  assert.equal(rig.jobs.length, 1);
+  rig.run();
+  assert.equal(subject.key, to);
+  assert.equal(subject.spec.label, label);
+  assert.deepEqual(subject.context().argv, [to]);
+  assert.notStrictEqual(subject.styleInput, styleInputBefore);
+  assert.equal(subject.pendingProps, null);
+  assert.equal(subject.values.model, null);
+  assert.ok(rig.notifications() >= 1);
+});
 
-  const live = subjectFor(from);
+it.each([
+  ["codex", "pi", "Pi"],
+  ["pi", "opencode", "OpenCode"],
+])("render schedules reinit from %s to %s without init during render", (from, to, label) => {
+  const rig = jobCx();
+  const subject = subjectFor(from, rig.cx);
+  const styleInputBefore = subject.styleInput;
   host.__herdrProps = () => ({ key: to, argv: [to] });
-  live.render(context);
-  assert.equal(live.key, to);
-  assert.equal(live.spec.label, label);
-  assert.deepEqual(live.context().argv, [to]);
+  subject.render();
+  assert.equal(subject.key, from);
+  assert.strictEqual(subject.styleInput, styleInputBefore);
+  assert.equal(rig.jobs.length, 1);
+  rig.run();
+  assert.equal(subject.key, to);
+  assert.equal(subject.spec.label, label);
+  assert.deepEqual(subject.context().argv, [to]);
+});
+
+it("coalesces rapid agent updates into one reinit", () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  subject.update({ key: "pi", argv: ["pi"] });
+  subject.update({ key: "opencode", argv: ["opencode"] });
+  assert.equal(rig.jobs.length, 1);
+  rig.run();
+  assert.equal(subject.key, "opencode");
+  assert.equal(subject.spec.label, "OpenCode");
+});
+
+it("does not reinit after close and ignores later updates", () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  subject.update({ key: "pi", argv: ["pi"] });
+  subject.close();
+  rig.run();
+  assert.equal(subject.key, "codex");
+  assert.equal(subject.pendingProps, null);
+  subject.update({ key: "opencode", argv: ["opencode"] });
+  assert.equal(subject.pendingProps, null);
+  assert.equal(rig.jobs.length, 1);
+});
+
+it("refreshes open props on a same-key update without reinit", () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  subject.models = [{ id: "m", label: "M", efforts: [], fallbackEffort: "" }];
+  subject.update({ key: "codex", argv: ["codex", "--flag"] });
+  assert.equal(rig.jobs.length, 0);
+  assert.deepEqual(subject.context().argv, ["codex", "--flag"]);
+  assert.equal(subject.models?.length, 1);
+});
+
+it("schedules a launch on a same-key launchNow update", () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  subject.models = [{ id: "m", label: "M", efforts: [], fallbackEffort: "" }];
+  subject.values.model = "m";
+  subject.update({ key: "codex", argv: ["codex"], launchNow: true });
+  assert.equal(rig.jobs.length, 1);
+  assert.equal(subject.launched, false);
+  rig.run();
+  assert.equal(subject.launched, true);
+});
+
+it("ignores agent updates on the settings surface", () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  subject.settingsContext = { key: "codex" };
+  subject.update({ key: "pi", argv: ["pi"] });
+  subject.render();
+  assert.equal(subject.key, "codex");
+  assert.equal(subject.pendingProps, null);
+  assert.equal(rig.jobs.length, 0);
+});
+
+it("ignores a stale configuration load after an agent switch", async () => {
+  const rig = jobCx();
+  const subject = subjectFor("codex", rig.cx);
+  let resolveRead: (value: string | null) => void = () => {};
+  host.__herdrReadTextFile = (path) =>
+    path.endsWith("agent-config.json")
+      ? new Promise((resolve) => {
+          resolveRead = resolve;
+        })
+      : Promise.resolve(null);
+  const loading = subject.loadSavedConfiguration(rig.cx);
+  subject.update({ key: "pi", argv: ["pi"] });
+  rig.run();
+  subject.values.model = "edited";
+  resolveRead(JSON.stringify({ codex: { model: "stale-model" } }));
+  await loading;
+  assert.equal(subject.key, "pi");
+  assert.equal(subject.values.model, "edited");
+  assert.equal(subject.error, "");
 });
 
 it("creates a style for a spec without a style option under the legacy undefined key", async () => {
@@ -1010,7 +1134,7 @@ it("reports save conflicts and write failures and clears the error after a succe
   };
   standalone.persistModelSelectionAndVisibility();
   await standalone.saving;
-  assert.equal(standalone.settingsSaveError, undefined);
+  assert.equal(standalone.settingsSaveError, null);
 });
 
 it("validates style names and cancels naming from the selector and the Escape key", async () => {

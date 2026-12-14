@@ -46,7 +46,7 @@ let arityCache: ReadonlyMap<string, number> | undefined;
 
 function methodArity(): ReadonlyMap<string, number> {
   if (!arityCache) {
-    const file = fileURLToPath(new URL("./native-jsx/method-arity.json", import.meta.url));
+    const file = fileURLToPath(new URL("../../../app/runtime/method-arity.json", import.meta.url));
     const entries = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>;
     arityCache = new Map(Object.entries(entries));
   }

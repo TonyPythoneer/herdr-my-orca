@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { Context } from "gpui-kit";
 import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
-import { OButton } from "@/app/components/button";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
 import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
 
@@ -11,6 +11,7 @@ const props = defineProps<{
     icon: string;
     label: string;
     onActivate: () => void;
+    onHoverIntent?: () => void;
     active?: (page: string | null) => boolean;
   };
   arrow: HoverTooltipArrow;
@@ -28,6 +29,10 @@ function sharedAsset(path: string): string {
 }
 
 const iconPath = sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${props.button.icon}.svg`);
+
+function hoverIntent(hovered: boolean, _cx: Context): void {
+  if (hovered) props.button.onHoverIntent?.();
+}
 </script>
 <template>
 <HoverTooltip :label="props.button.label" :options="{ id: props.button.tooltipId, arrow: props.arrow }">
@@ -39,6 +44,7 @@ const iconPath = sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${props.button.icon}.
     :boxRadiusPx="BOTTOM_NAVIGATION__RADIUS_PX"
     :active="selected"
     :onClick="props.button.onActivate"
+    :onHover="hoverIntent"
   >
     <template #icon>
       <svg :path="iconPath" :size="iconSizePx" />

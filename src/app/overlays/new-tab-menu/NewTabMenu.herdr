@@ -513,6 +513,7 @@ function hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void
   const id = openOverlay({
     mod: MOD__AGENT_LAUNCH_OPTIONS_ID,
     kind: "window",
+    key: String(agent.key),
     width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
     at: this.agentLaunchOptionsAt(agent),
     props: {

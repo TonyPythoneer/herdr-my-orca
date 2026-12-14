@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OInput } from "@/app/components/input";
+import OInput from "@/app/components/OInput.herdr";
 import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 

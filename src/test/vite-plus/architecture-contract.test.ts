@@ -77,6 +77,16 @@ it.each([
   );
 });
 
+it("allows UI TypeScript element imports under components", () => {
+  assert.equal(
+    ruleErrors(
+      [["src/app/components/x.ts", 'import { div } from "gpui-kit";']],
+      "ui-ts-builds-elements",
+    ).length,
+    0,
+  );
+});
+
 it("rejects runtime layers that value-import tooling and accepts tooling importing runtime", () => {
   const rule = "runtime-imports-tooling";
   assert.equal(

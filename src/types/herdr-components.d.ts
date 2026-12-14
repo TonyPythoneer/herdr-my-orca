@@ -270,8 +270,18 @@ declare const herdrComponents: {
   NewTabPalette: (typeof import("@/app/overlays/new-tab-menu/NewTabPalette.herdr"))["default"];
   NewTabPicker: (typeof import("@/app/overlays/new-tab-menu/NewTabPicker.herdr"))["default"];
   NewTabTipButton: (typeof import("@/app/overlays/new-tab-menu/NewTabTipButton.herdr"))["default"];
+  OButton: (typeof import("@/app/components/OButton.herdr"))["default"];
+  ODropdownMenu: (typeof import("@/app/components/ODropdownMenu.herdr"))["default"];
+  OForm: (typeof import("@/app/components/OForm.herdr"))["default"];
+  OFormField: (typeof import("@/app/components/OFormField.herdr"))["default"];
+  OInput: (typeof import("@/app/components/OInput.herdr"))["default"];
   OptionEditorHead: (typeof import("@/app/overlays/agent-launch-options/OptionEditorHead.herdr"))["default"];
   OptionEditorInput: (typeof import("@/app/overlays/agent-launch-options/OptionEditorInput.herdr"))["default"];
+  OSelectMenu: (typeof import("@/app/components/OSelectMenu.herdr"))["default"];
+  OSelectMenuList: (typeof import("@/app/components/OSelectMenuList.herdr"))["default"];
+  OSelectMenuTrigger: (typeof import("@/app/components/OSelectMenuTrigger.herdr"))["default"];
+  OSwitch: (typeof import("@/app/components/OSwitch.herdr"))["default"];
+  OTextarea: (typeof import("@/app/components/OTextarea.herdr"))["default"];
   OutputStyleNameInput: (typeof import("@/app/overlays/agent-launch-options/OutputStyleNameInput.herdr"))["default"];
   PaneHeader: (typeof import("@/app/components/terminal-panel/PaneHeader.herdr"))["default"];
   PathLabel: (typeof import("@/app/components/right-sidebar/PathLabel.herdr"))["default"];

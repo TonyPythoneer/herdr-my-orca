@@ -7,7 +7,7 @@ import {
   WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import { activeFilterCount, readOptions } from "@/app/stores/workspace/options";
 import {
   ICON,

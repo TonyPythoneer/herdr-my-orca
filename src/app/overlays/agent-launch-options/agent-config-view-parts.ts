@@ -40,12 +40,10 @@ import {
   type HoverCardIds,
 } from "@/app/overlays/agent-launch-options/hover-card-popup";
 import { renderMenuItem } from "@/app/components/dropdown-menu";
-import {
-  OSelectMenuList,
-  OSelectMenuTrigger,
-  selectionScrollArea,
-  type SelectMenuTriggerProps,
-} from "@/app/components/select-menu";
+import { selectionScrollArea } from "@/app/components/select-menu";
+import OSelectMenuList from "@/app/components/OSelectMenuList.herdr";
+import OSelectMenuTrigger from "@/app/components/OSelectMenuTrigger.herdr";
+import type { SelectMenuTriggerProps } from "@/app/components/select-menu.types";
 import { selectionMark } from "@/app/components/selection-ui";
 import { dangerColor } from "@/app/overlays/agent-launch-options/theme-tokens";
 import { optionEditorElements } from "@/app/overlays/agent-launch-options/option-editor";

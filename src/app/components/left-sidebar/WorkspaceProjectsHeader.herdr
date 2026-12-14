@@ -9,7 +9,6 @@ import {
   WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { sidebarProjectsActivityState } from "@/app/stores/workspace/sidebar-projects-state";
-import { OButton } from "@/app/components/button";
 import type {
   ProjectsHeaderHandlers,
   ProjectsHeaderModel,

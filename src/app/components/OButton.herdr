@@ -1,5 +1,5 @@
-import type { AbsoluteLength, ClickEvent, Color, Context, Length, NativeElement } from "gpui-kit";
-import { Button } from "gpui-base";
+<script setup lang="ts">
+import type { AbsoluteLength, Color, Length, NativeElement } from "gpui-kit";
 import { theme } from "herdr";
 import {
   ICON_BUTTON__HOVER_ENABLED,
@@ -14,59 +14,21 @@ import {
   DIALOG_BUTTON__RADIUS_PX,
 } from "@/settings/ui-settings/primitives/dialog-button-geometry";
 import type { Style } from "@/app/runtime/style-properties";
-import { applyStyle, resolveStyles } from "@/app/runtime/styles";
+import { resolveStyles } from "@/app/runtime/styles";
 import {
   dialogButtonStyles,
   iconButtonStyles,
   type ButtonSlot,
 } from "@/app/components/button.styles";
+import type { OButtonColor, OButtonProps, OButtonSize, OButtonVariant } from "@/app/components/button.types";
 
-export type OButtonColor = "neutral" | "primary" | "error";
-export type OButtonVariant = "solid" | "outline" | "soft" | "ghost" | "link";
-export type OButtonSize = "xs" | "sm" | "md" | "lg";
-
-type ClickHandler = (event: ClickEvent, cx: Context) => void;
-
-const FULL_EXTENT = "full";
-
-export type OButtonProps = {
-  id: string;
-  label: string;
-  icon?: NativeElement | string | null;
-  children?: NativeElement | string | null;
-  color?: OButtonColor;
-  variant?: OButtonVariant;
-  size?: OButtonSize;
-  square?: boolean;
-  active?: boolean;
-  disabled?: boolean;
-  tooltip?: string | null;
-  accessibilityName?: string;
-  ui?: Partial<Record<ButtonSlot, Style>>;
-  onClick: ClickHandler;
-  shape?: "icon" | "dialog";
-  iconGapPx?: number;
-  boxSizePx?: Length;
-  boxWidthPx?: Length | null;
-  boxHeightPx?: Length | "full" | null;
-  boxPaddingXPx?: number | null;
-  boxPaddingYPx?: number;
-  boxRadiusPx?: AbsoluteLength | "full" | null;
-  boxFontSizePx?: AbsoluteLength | null;
-  boxMedium?: boolean;
-  boxBackground?: Color | "transparent" | null;
-  boxColor?: Color | null;
-  boxBorderColor?: Color | null;
-  boxHover?: boolean;
-  boxHoverBackground?: Color | null;
-  boxHoverColor?: Color | null;
-  boxHoverOpacity?: number | null;
-  boxFlexNone?: boolean;
-};
+const props = defineProps<OButtonProps>();
 
 type MutableStyle = { -readonly [K in keyof Style]: Style[K] };
 type HoverSpec = { bg: Color | null; fg: Color | null; opacity: number | null };
 type Resolved = Readonly<Record<ButtonSlot, Style>>;
+
+const FULL_EXTENT = "full";
 
 function themeValues(): Readonly<Record<string, string>> {
   return theme();
@@ -105,11 +67,6 @@ function paintBackground(value: Color | "transparent" | null | undefined): Color
   if (value === undefined || value === null) return undefined;
   if (value === "transparent") return "#00000000" as Color;
   return resolveToken(value);
-}
-
-function applyUi(el: NativeElement, props: OButtonProps, resolved: Resolved): NativeElement {
-  if (!props.ui?.base) return el;
-  return applyStyle(el, resolved.base, themeValues());
 }
 
 function iconBaseStyle(props: OButtonProps, resolved: Resolved): MutableStyle {
@@ -199,80 +156,6 @@ function iconForegroundValue(props: OButtonProps, base: MutableStyle): Color {
   return tokenColor("muted");
 }
 
-function applyIconSize(el: NativeElement, props: OButtonProps): NativeElement {
-  let out = el;
-  const sizeValue = iconSizeValue(props);
-  if (sizeValue !== undefined) out = out.size(sizeValue);
-  if (iconHasWidth(props)) out = out.w(props.boxWidthPx as Length);
-  if (iconIsFullHeight(props)) out = out.h_full();
-  else {
-    const heightValue = iconHeightValue(props);
-    if (heightValue !== undefined) out = out.h(heightValue as Length);
-  }
-  return out;
-}
-
-function applyIconFrame(el: NativeElement, props: OButtonProps, base: MutableStyle): NativeElement {
-  let out = el;
-  const flexNone = props.boxFlexNone ?? base.flex === "none";
-  if (flexNone) out = out.flex_none();
-  out = out.flex().items_center().justify_center();
-  const paddingX = iconPaddingXValue(props, base);
-  if (paddingX !== undefined) out = out.px(paddingX);
-  return out;
-}
-
-function applyIconPaint(el: NativeElement, props: OButtonProps, base: MutableStyle): NativeElement {
-  let out = el;
-  const radiusValue = iconRadiusValue(props, base);
-  if (radiusValue === FULL_EXTENT) out = out.rounded_full();
-  else if (radiusValue !== undefined && radiusValue !== null)
-    out = out.rounded(radiusValue as AbsoluteLength);
-  const borderValue: Color | null =
-    props.boxBorderColor !== undefined ? props.boxBorderColor : null;
-  if (borderValue !== null) out = out.border_1().border_color(borderValue);
-  const background = iconBackgroundValue(props, base);
-  if (background !== undefined) out = out.bg(background);
-  if (base.fontSize !== undefined && base.fontSize !== null)
-    out = out.text_size(base.fontSize as AbsoluteLength);
-  return out;
-}
-
-function applyIconActions(
-  el: NativeElement,
-  props: OButtonProps,
-  base: MutableStyle,
-): NativeElement {
-  let out = el;
-  const disabled = props.disabled ?? false;
-  if (!disabled) out = out.cursor_pointer();
-  out = out.role("button").accessibility_label(props.accessibilityName ?? props.label);
-  if (props.tooltip) out = out.tooltip(props.tooltip);
-  out = out.on_click(props.onClick).text_color(iconForegroundValue(props, base));
-  const hover = iconHoverSpec(props, base);
-  if (hover !== null) out = out.hover((style) => applyHover(style, hover));
-  return out;
-}
-
-function applyIconChildren(el: NativeElement, props: OButtonProps): NativeElement {
-  let out = el;
-  if (props.icon !== undefined && props.icon !== null) out = out.child(props.icon);
-  if (props.children !== undefined && props.children !== null) out = out.child(props.children);
-  return out;
-}
-
-function iconButtonElement(props: OButtonProps): NativeElement {
-  const resolved = resolveStyles(iconButtonStyles, selectionFor(props), props.ui);
-  const base = iconBaseStyle(props, resolved);
-  let el = Button.new(props.id);
-  el = applyIconSize(el, props);
-  el = applyIconFrame(el, props, base);
-  el = applyIconPaint(el, props, base);
-  el = applyIconActions(el, props, base);
-  el = applyIconChildren(el, props);
-  return applyUi(el, props, resolved);
-}
-
 function dialogHoverSpec(props: OButtonProps): HoverSpec | null {
   if (props.disabled) return null;
   const bg: Color | null = props.boxHoverBackground ?? null;
@@ -305,8 +188,8 @@ function dialogPaddingYValue(props: OButtonProps): number | undefined {
 }
 
 function dialogPaddingXValue(props: OButtonProps): number | undefined {
-  if (props.boxPaddingXPx !== undefined && props.boxPaddingXPx !== null) return props.boxPaddingXPx;
   if (props.boxPaddingXPx === null) return undefined;
+  if (props.boxPaddingXPx !== undefined) return props.boxPaddingXPx;
   return DIALOG_BUTTON__PADDING_X_PX;
 }
 
@@ -335,61 +218,6 @@ function dialogBackgroundValue(props: OButtonProps, base: MutableStyle): Color |
   return undefined;
 }
 
-function applyDialogSize(el: NativeElement, props: OButtonProps): NativeElement {
-  let out = el;
-  const height = dialogHeightValue(props);
-  if (height !== undefined) out = out.h(height);
-  const paddingY = dialogPaddingYValue(props);
-  if (paddingY !== undefined) out = out.py(paddingY);
-  const paddingX = dialogPaddingXValue(props);
-  if (paddingX !== undefined) out = out.px(paddingX);
-  return out.flex_none().flex().items_center().justify_center();
-}
-
-function applyDialogPaint(
-  el: NativeElement,
-  props: OButtonProps,
-  base: MutableStyle,
-): NativeElement {
-  let out = el;
-  const radiusValue = dialogRadiusValue(props);
-  if (radiusValue === FULL_EXTENT) out = out.rounded_full();
-  else if (radiusValue !== undefined && radiusValue !== null)
-    out = out.rounded(radiusValue as AbsoluteLength);
-  const fontSize = dialogFontSizeValue(props, base);
-  if (fontSize !== undefined && fontSize !== null) out = out.text_size(fontSize);
-  out = out.text_color(dialogForegroundValue(props, base));
-  const medium = props.boxMedium ?? base.fontWeight === 500;
-  if (medium) out = out.font_medium();
-  const background = dialogBackgroundValue(props, base);
-  if (background !== undefined) out = out.bg(background);
-  const borderValue: Color | null = props.boxBorderColor ?? null;
-  if (borderValue !== null) out = out.border_1().border_color(borderValue);
-  return out;
-}
-
-function applyDialogActions(el: NativeElement, props: OButtonProps): NativeElement {
-  let out = el;
-  const disabled = props.disabled ?? false;
-  out = out.role("button").accessibility_label(props.accessibilityName ?? props.label);
-  if (props.tooltip !== undefined && props.tooltip !== null) out = out.tooltip(props.tooltip);
-  if (disabled) out = out.opacity(DIALOG_BUTTON__DISABLED_OPACITY);
-  if (!disabled) out = out.cursor_pointer().on_click(props.onClick);
-  const hover = dialogHoverSpec(props);
-  if (hover !== null) out = out.hover((style) => applyHover(style, hover));
-  return out.child(dialogContent(props));
-}
-
-function dialogButtonElement(props: OButtonProps): NativeElement {
-  const resolved = resolveStyles(dialogButtonStyles, selectionFor(props), props.ui);
-  const base: MutableStyle = { ...resolved.base };
-  let el = Button.new(props.id);
-  el = applyDialogSize(el, props);
-  el = applyDialogPaint(el, props, base);
-  el = applyDialogActions(el, props);
-  return applyUi(el, props, resolved);
-}
-
 export function activeButtonStyle(
   button: NativeElement,
   foreground: Color,
@@ -398,7 +226,97 @@ export function activeButtonStyle(
   return button.bg(foreground).text_color(background);
 }
 
-export function OButton(props: OButtonProps): NativeElement {
-  if (props.shape === "icon") return iconButtonElement(props);
-  return dialogButtonElement(props);
-}
+const selection = selectionFor(props);
+const resolved = resolveStyles(
+  props.shape === "icon" ? iconButtonStyles : dialogButtonStyles,
+  selection,
+  props.ui,
+);
+const base: MutableStyle =
+  props.shape === "icon" ? iconBaseStyle(props, resolved) : { ...resolved.base };
+const disabled = props.disabled ?? false;
+const finishStyle = props.ui?.base ? resolved.base : {};
+const iconSize = iconSizeValue(props);
+const iconHasWidthValue = iconHasWidth(props);
+const iconIsFullHeightValue = iconIsFullHeight(props);
+const iconHeight = iconHeightValue(props);
+const iconFlexNone = props.boxFlexNone ?? base.flex === "none";
+const iconPaddingX = iconPaddingXValue(props, base);
+const iconRadius = iconRadiusValue(props, base);
+const iconBorder: Color | null = props.boxBorderColor !== undefined ? props.boxBorderColor : null;
+const iconBackground = iconBackgroundValue(props, base);
+const iconForeground = iconForegroundValue(props, base);
+const iconHover = iconHoverSpec(props, base);
+const dialogHeight = dialogHeightValue(props);
+const dialogPaddingY = dialogPaddingYValue(props);
+const dialogPaddingX = dialogPaddingXValue(props);
+const dialogRadius = dialogRadiusValue(props);
+const dialogFontSize = dialogFontSizeValue(props, base);
+const dialogForeground = dialogForegroundValue(props, base);
+const dialogMedium = props.boxMedium ?? base.fontWeight === 500;
+const dialogBackground = dialogBackgroundValue(props, base);
+const dialogBorder: Color | null = props.boxBorderColor ?? null;
+const dialogHover = dialogHoverSpec(props);
+</script>
+<template>
+<Button
+  h-if="props.shape === 'icon'"
+  :id="props.id"
+  :size="iconSize"
+  :w="iconHasWidthValue ? props.boxWidthPx : undefined"
+  :h_full="iconIsFullHeightValue"
+  :h="iconIsFullHeightValue ? undefined : iconHeight"
+  :flex_none="iconFlexNone"
+  flex
+  items_center
+  justify_center
+  :px="iconPaddingX"
+  :rounded_full="iconRadius === FULL_EXTENT"
+  :rounded="iconRadius === FULL_EXTENT || iconRadius === undefined || iconRadius === null ? undefined : iconRadius"
+  :border_1="iconBorder !== null"
+  :border_color="iconBorder ?? undefined"
+  :bg="iconBackground"
+  :text_size="base.fontSize ?? undefined"
+  :cursor_pointer="!disabled"
+  role="button"
+  :accessibility_label="props.accessibilityName ?? props.label"
+  :tooltip="props.tooltip ? props.tooltip : undefined"
+  :on_click="props.onClick"
+  :on_hover="props.onHover ? props.onHover : undefined"
+  :text_color="iconForeground"
+  :hover="iconHover !== null ? (style) => applyHover(style, iconHover) : undefined"
+  :style="dynamic(finishStyle)"
+>
+  {{ props.icon }}{{ props.children }}
+</Button>
+<Button
+  h-else
+  :id="props.id"
+  :h="dialogHeight"
+  :py="dialogPaddingY"
+  :px="dialogPaddingX"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded_full="dialogRadius === FULL_EXTENT"
+  :rounded="dialogRadius === FULL_EXTENT || dialogRadius === undefined || dialogRadius === null ? undefined : dialogRadius"
+  :text_size="dialogFontSize"
+  :text_color="dialogForeground"
+  :font_medium="dialogMedium"
+  :bg="dialogBackground"
+  :border_1="dialogBorder !== null"
+  :border_color="dialogBorder ?? undefined"
+  role="button"
+  :accessibility_label="props.accessibilityName ?? props.label"
+  :tooltip="props.tooltip ?? undefined"
+  :opacity="disabled ? DIALOG_BUTTON__DISABLED_OPACITY : undefined"
+  :cursor_pointer="!disabled"
+  :on_click="disabled ? undefined : props.onClick"
+  :on_hover="disabled || !props.onHover ? undefined : props.onHover"
+  :hover="dialogHover !== null ? (style) => applyHover(style, dialogHover) : undefined"
+  :style="dynamic(finishStyle)"
+>
+  {{ dialogContent(props) }}
+</Button>
+</template>

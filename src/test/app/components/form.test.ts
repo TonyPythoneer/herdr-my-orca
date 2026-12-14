@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { div } from "@/test/stubs/gpui-kit";
-import { OForm, OFormField } from "@/app/components/form";
+import OForm from "@/app/components/OForm.herdr";
+import OFormField from "@/app/components/OFormField.herdr";
 import { defineForm } from "@/app/runtime/form";
 import {
   clearAgentConfigRuntime,

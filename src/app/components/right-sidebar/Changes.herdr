@@ -58,7 +58,6 @@ import {
 import { loadRepositoryStatus } from "@/app/stores/workspace/repository-status";
 import { beginOperation, endOperation } from "@/app/components/right-sidebar/operation-state";
 import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
-import { OButton } from "@/app/components/button";
 import {
   SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
   SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,

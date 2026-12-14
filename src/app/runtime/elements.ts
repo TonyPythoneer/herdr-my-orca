@@ -1,4 +1,4 @@
-import METHOD_ARITY from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/method-arity.json";
+import METHOD_ARITY from "@/app/runtime/method-arity.json";
 import type { NativeElement } from "gpui-kit";
 
 const METHOD_ARITY_BY_NAME: Readonly<Record<string, number>> = METHOD_ARITY;

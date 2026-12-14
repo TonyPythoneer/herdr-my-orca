@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { OInput, OTextarea } from "@/app/components/input";
+import OInput from "@/app/components/OInput.herdr";
+import OTextarea from "@/app/components/OTextarea.herdr";
 import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import {
   agentConfigRuntime,

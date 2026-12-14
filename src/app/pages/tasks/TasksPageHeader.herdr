@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { NativeElement } from "gpui-kit";
-import { OButton } from "@/app/components/button";
 import { PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG } from "@/settings/definitions/product-assets";
 import { TASKS__BACK_BUTTON_ID } from "@/settings/definitions/ui-ids/tasks-ids";
 import * as UI from "@/settings/ui-settings/task-layout";

@@ -1,4 +1,4 @@
-import { InputState } from "gpui-base";
+import { Input, InputState } from "gpui-base";
 import { closeOverlay, layout as hostLayout, props, settings, window as appWindow } from "herdr";
 import type {
   AsyncContext,
@@ -9,6 +9,7 @@ import type {
   View,
   Window as GpuiWindow,
 } from "gpui-kit";
+import { withProp } from "@/app/runtime/elements";
 import { copyText } from "@/app/apis/system/clipboard";
 import {
   inspectSharedStates,
@@ -45,15 +46,14 @@ import {
 } from "@/vite-plus/inject/devtools/layout-bounds";
 import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
 import { aotLayoutTree } from "@/vite-plus/inject/devtools/layout-tree";
-import {
-  TREE_ROWS_PER_PAGE,
-  devtoolsView,
-  type DevtoolsEditTarget,
-  type DevtoolsMode,
-  type DevtoolsRow,
-  type DevtoolsSelection,
-  type DevtoolsViewModel,
-} from "@/vite-plus/inject/devtools/devtools-view";
+import DevtoolsView, { TREE_ROWS_PER_PAGE } from "@/vite-plus/inject/devtools/DevtoolsView.herdr";
+import type {
+  DevtoolsEditTarget,
+  DevtoolsMode,
+  DevtoolsRow,
+  DevtoolsSelection,
+  DevtoolsViewModel,
+} from "@/vite-plus/inject/devtools/devtools-view.types";
 import {
   ancestorKeys,
   buildDevtoolsModel,
@@ -583,27 +583,17 @@ export default class NativeDevtools {
       this.clearSelection();
     const outline = this.selectedOutline();
     this.watchOutline(outline, renderCx);
-    const searchInput = (
-      <Input
-        state={this.search}
-        id={DEVTOOLS__SEARCH_INPUT_ID}
-        accessibility_label="Search observed components and builders"
-        flex_1
-        min_w={120}
-        on_key_down={(event, cx) => this.onKeyDown(event, cx)}
-      />
-    );
-    const editInput = (
-      <Input
-        state={this.edit}
-        id={DEVTOOLS__EDIT_INPUT_ID}
-        accessibility_label="Override for the selected item, as key=value"
-        flex_1
-        min_w={120}
-      />
-    );
+    const searchInput = withProp(Input.new(this.search), "id", DEVTOOLS__SEARCH_INPUT_ID)
+      .accessibility_label("Search observed components and builders")
+      .flex_1()
+      .min_w(120)
+      .on_key_down((event, cx) => this.onKeyDown(event, cx));
+    const editInput = withProp(Input.new(this.edit), "id", DEVTOOLS__EDIT_INPUT_ID)
+      .accessibility_label("Override for the selected item, as key=value")
+      .flex_1()
+      .min_w(120);
     return withoutObservation(() => {
-      const view = devtoolsView({
+      const view = DevtoolsView({
         model,
         pagination: {
           page: this.treePage,

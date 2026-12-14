@@ -14,7 +14,6 @@ import {
   DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
 } from "@/settings/ui-settings/diff-viewer";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/settings/system-settings/diff-viewer";
-import { OButton } from "@/app/components/button";
 import { loadDiff, SECTION, UNTRACKED_STATUS, type DiffTarget } from "@/app/apis/system/git/diff-data";
 
 export const MOD = MOD__DIFF_ID;

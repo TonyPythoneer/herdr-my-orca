@@ -40,8 +40,8 @@ type ToggleProps = {
   onClick?: (event: unknown, cx: unknown) => void;
   onUpdateChecked?: (checked: boolean, cx: unknown) => void;
 };
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: (props: ToggleProps) => {
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: (props: ToggleProps) => {
     toggle.props = props;
     return recordedElement("OSwitch");
   },
@@ -58,7 +58,6 @@ vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
       }
     },
 }));
-vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: {} }));
 vi.mock("@/app/pages/agent-settings/SettingsPageView.herdr", () => ({
   default: () => recordedElement("settingsPageView"),
 }));
@@ -650,7 +649,7 @@ test("row and the view delegators forward to their components", () => {
   assert.equal(m.permissionsCard([], T).name, "permissionsCardView");
   assert.equal(m.editor(row, {} as never, T).name, "agentCommandEditorForm");
   assert.equal(m.uninstallSection(row, T).name, "agentUninstallSection");
-  assert.equal(m.agentDetail(row, T, cx).name, "v_flex");
+  assert.equal(m.agentDetail(row, cx).name, "v_flex");
   assert.equal(m.harnessView(row, cx).name, "div");
 });
 

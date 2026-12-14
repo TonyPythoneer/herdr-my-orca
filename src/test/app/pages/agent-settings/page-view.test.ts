@@ -29,8 +29,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   shared: () => null,
   theme: () => ({}),
 }));
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: () => recordedElement("OSwitch"),
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: () => recordedElement("OSwitch"),
 }));
 
 afterEach(clearAgentConfigRuntime);

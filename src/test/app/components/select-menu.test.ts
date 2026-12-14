@@ -5,7 +5,9 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { OSelectMenu, OSelectMenuTrigger, selectionScrollArea } from "@/app/components/select-menu";
+import OSelectMenu from "@/app/components/OSelectMenu.herdr";
+import OSelectMenuTrigger from "@/app/components/OSelectMenuTrigger.herdr";
+import { selectionScrollArea } from "@/app/components/select-menu";
 import { renderMenuItem } from "@/app/components/dropdown-menu";
 
 const theme = {

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { PrForm } from "@/app/components/right-sidebar/create-pr-dialog";
 import { windowHandle } from "@/app/components/right-sidebar/dialog-shell";
-import { OButton } from "@/app/components/button";
 import {
   SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,

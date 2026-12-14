@@ -3,7 +3,7 @@ import {
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
   HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/header-ids";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 
 const props = defineProps<{ confirmLabel: string; cancel: () => void; confirm: () => void }>();
 const { confirmLabel, cancel, confirm } = props;

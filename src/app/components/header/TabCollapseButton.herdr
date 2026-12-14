@@ -4,7 +4,7 @@ import { svg, type Context } from "gpui-kit";
 import { PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG } from "@/settings/definitions/product-assets";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_ICON_SIZE_PX } from "@/settings/ui-settings/header/tab-bar";
 import { TAB_ITEM_BUTTON_RADIUS_PX } from "@/app/components/header/tab-item.styles";

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
-import { OButton } from "@/app/components/button";
 import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
 
 const props = defineProps<{
