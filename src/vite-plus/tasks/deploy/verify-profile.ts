@@ -17,11 +17,15 @@ function checkManifestProfile(candidate: string, profile: BuildProfile): void {
     readFileSync(join(candidate, `mods/${MOD__CORE_ID}/mod.json`), "utf8"),
   );
   const palette = isRecord(manifest) ? manifest.palette : undefined;
-  const hasDevtoolsCommand =
-    Array.isArray(palette) &&
-    palette.some(
-      (entry) => isRecord(entry) && entry.command === `${MOD__CORE_ID}.header--devtools`,
-    );
+  const commands = [
+    `${MOD__CORE_ID}.header--freebuff-go-to`,
+    `${MOD__CORE_ID}.header--freebuff-import-from-clipboard`,
+  ];
+  const has = (command: string) =>
+    Array.isArray(palette) && palette.some((entry) => isRecord(entry) && entry.command === command);
+  for (const command of commands)
+    assert.ok(has(command), `${profile} manifest is missing the ${command} command`);
+  const hasDevtoolsCommand = has(`${MOD__CORE_ID}.header--devtools`);
   assert.equal(
     hasDevtoolsCommand,
     profile === "debug",

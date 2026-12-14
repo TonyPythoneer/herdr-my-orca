@@ -7,8 +7,22 @@ import {
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 
 let deliverCommand!: (command: string) => void;
+vi.mock("@/app/apis/system/usage-stats-scan.js", () => ({
+  readUsageCache: async () => ({
+    cache: { version: 1, files: {} },
+    text: null,
+    freebuff: null,
+    freebuffText: null,
+  }),
+  importFreebuffText: async (previous: unknown) => previous,
+}));
+vi.mock("@/app/apis/system/clipboard.js", () => ({
+  copyText: () => undefined,
+  readClipboardText: async () => null,
+}));
 vi.mock("@/test/stubs/herdr.ts", () => ({
   nextCommand: () => new Promise<string>((resolve) => (deliverCommand = resolve)),
+  notify: () => undefined,
 }));
 vi.mock("@/app/services/tabs/new-tab.js", () => ({
   openNewTabInActiveSpace: vi.fn(),

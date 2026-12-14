@@ -5,6 +5,10 @@ import { test } from "vite-plus/test";
 import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
+import {
+  FREEBUFF__GO_TO_COMMAND,
+  FREEBUFF__IMPORT_COMMAND,
+} from "@/vite-plus/config/mod-manifests";
 import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
 const entry: BuildEntry = {
@@ -64,9 +68,12 @@ async function withArtifact(
   const directory = await mkdtemp(join(tmpdir(), "profile-artifact-"));
   const manifestPath = join(directory, `mods/${MOD__CORE_ID}/mod.json`);
   const bundlePath = join(directory, entry.output);
-  const manifest = {
-    palette: profile === "debug" ? [{ command: `${MOD__CORE_ID}.header--devtools` }] : [],
-  };
+  const paletteCommands = [
+    { command: FREEBUFF__GO_TO_COMMAND },
+    { command: FREEBUFF__IMPORT_COMMAND },
+    ...(profile === "debug" ? [{ command: `${MOD__CORE_ID}.header--devtools` }] : []),
+  ];
+  const manifest = { palette: paletteCommands };
   try {
     await mkdir(dirname(manifestPath), { recursive: true });
     await mkdir(dirname(bundlePath), { recursive: true });
