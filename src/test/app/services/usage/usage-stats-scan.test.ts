@@ -54,6 +54,7 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
 });
 
 import {
+  importFreebuffUsage,
   readUsageCache,
   scanUsage,
   USAGE_STATS_FREEBUFF_IMPORT_PATH,
@@ -444,6 +445,21 @@ test("freebuff inbox is imported into the ledger without touching usage-stats.js
   assert.deepEqual(reread.freebuff.rows, rows);
   const rescanned = await scanUsage([], reread);
   assert.deepEqual(rescanned.freebuff.rows, rows);
+});
+
+test("importFreebuffUsage imports the inbox without a full scan", async () => {
+  await rm(USAGE_STATS_FREEBUFF_PATH, { force: true });
+  await rm(USAGE_STATS_FREEBUFF_IMPORT_PATH, { force: true });
+  await rm(USAGE_STATS_PATH, { force: true });
+  const rows = [dayRow(1, 200), dayRow(0, 100)];
+  await writeFile(
+    USAGE_STATS_FREEBUFF_IMPORT_PATH,
+    JSON.stringify({ version: 1, agent: "freebuff", exportedAt: Date.now(), rows }),
+  );
+  const stored = await importFreebuffUsage(emptyStored());
+  assert.deepEqual(stored.freebuff.rows, rows);
+  assert.equal(await readFile(USAGE_STATS_FREEBUFF_PATH, "utf8"), JSON.stringify(stored.freebuff));
+  await assert.rejects(readFile(USAGE_STATS_PATH, "utf8"));
 });
 
 test("a bad freebuff inbox leaves the ledger empty and never throws", async () => {

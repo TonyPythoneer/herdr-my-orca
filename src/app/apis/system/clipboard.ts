@@ -2,6 +2,7 @@ import { exec } from "herdr";
 import type { Context } from "gpui-kit";
 
 type ClipboardContext = Partial<Pick<Context, "write_to_clipboard">>;
+type ReadClipboardContext = Partial<Pick<Context, "read_from_clipboard">>;
 
 const SHELL = "sh";
 const SHELL_SCRIPT_FLAG = "-c";
@@ -21,6 +22,28 @@ const REVEAL_SCRIPT =
   'if [ "$(uname)" = Darwin ]; then if [ "$2" = 1 ]; then open "$1"; else open -R "$1"; fi; ' +
   'elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$3"; ' +
   'elif command -v explorer.exe >/dev/null 2>&1; then explorer.exe "$3"; fi >/dev/null 2>&1 &';
+
+const PASTE_LABEL = "paste";
+const PASTE_SCRIPT =
+  "if command -v wl-paste >/dev/null 2>&1; then wl-paste -n 2>/dev/null; " +
+  "elif command -v xclip >/dev/null 2>&1; then xclip -selection clipboard -o 2>/dev/null; " +
+  "elif command -v pbpaste >/dev/null 2>&1; then pbpaste 2>/dev/null; " +
+  "elif command -v powershell.exe >/dev/null 2>&1; then powershell.exe -NoProfile -Command Get-Clipboard 2>/dev/null; fi";
+
+export function readClipboardText(cx?: ReadClipboardContext): Promise<string | null> {
+  try {
+    if (typeof cx?.read_from_clipboard === "function")
+      return Promise.resolve(cx.read_from_clipboard() ?? null);
+  } catch {}
+  try {
+    const reader: unknown = Reflect.get(globalThis, "__clipboard_read_text");
+    if (typeof reader === "function")
+      return Promise.resolve((reader.call(globalThis) as string | undefined) ?? null);
+  } catch {}
+  return exec(SHELL, [SHELL_SCRIPT_FLAG, PASTE_SCRIPT, PASTE_LABEL])
+    .then((result) => (result.code === 0 ? result.stdout : null))
+    .catch(() => null);
+}
 
 export function copyText(value: unknown, cx?: ClipboardContext): void {
   const text = typeof value === "string" ? value : String(value ?? "");

@@ -223,6 +223,45 @@ async function saveFreebuff(ledger: FreebuffLedger, previous: StoredUsage): Prom
   }
 }
 
+export async function importFreebuffUsage(
+  previous: StoredUsage,
+  now = Date.now(),
+): Promise<StoredUsage> {
+  const freebuff = await nextFreebuff(previous, now);
+  if (freebuff === (previous.freebuff ?? null)) return previous;
+  if (!(await saveFreebuff(freebuff, previous))) return previous;
+  return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+}
+
+export async function importFreebuffText(
+  previous: StoredUsage,
+  text: string,
+  importedAt = Date.now(),
+): Promise<StoredUsage> {
+  const previousInbox = await readTextFile(USAGE_STATS_FREEBUFF_IMPORT_PATH).catch(() => null);
+  try {
+    await writeTextFile(USAGE_STATS_FREEBUFF_IMPORT_PATH, text, previousInbox);
+  } catch {
+    const current = await readTextFile(USAGE_STATS_FREEBUFF_IMPORT_PATH).catch(() => null);
+    if (current !== previousInbox) return previous;
+    await writeTextFile(USAGE_STATS_FREEBUFF_IMPORT_PATH, text, current);
+  }
+  const sig = `${text.length}:${importedAt}`;
+  const freebuff = mergeFreebuffImport(
+    previous.freebuff ?? parseFreebuffLedger(previous.freebuffText),
+    {
+      incomingText: text,
+      importSig: sig,
+      now: importedAt,
+      freezeDays: FREEBUFF__FREEZE_DAYS,
+      retentionDays: USAGE_STATS__RETENTION_DAYS,
+    },
+  );
+  if (freebuff === (previous.freebuff ?? null)) return previous;
+  if (!(await saveFreebuff(freebuff, previous))) return previous;
+  return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+}
+
 async function run(script: string, args: string[], timeout: number): Promise<string | null> {
   const result = await exec(SHELL, ["-c", script, SCRIPT_NAME, ...args], { timeout }).catch(
     () => null,
