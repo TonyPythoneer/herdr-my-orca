@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ model: UsageRowModel }>();
+const raw = readTheme();
+</script>
+<template>
+<h_flex items_center min_w={0} :gap="RosterUI.USAGE_ROSTER__METRIC_GAP_PX">
+  <div font_medium :text_size="RosterUI.USAGE_ROSTER__TITLE_SIZE_PX">{{ props.model.name }}</div>
+  <div h-if="props.model.plan !== ''" :text_size="RosterUI.USAGE_ROSTER__TITLE_SIZE_PX" :text_color="raw.muted">
+    {{ props.model.plan }}
+  </div>
+  <div
+    h-if="!props.model.compact && !props.model.narrow && props.model.reset.text !== ''"
+    :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX"
+    :text_color="raw.muted"
+  >
+    {{ props.model.reset.text }}
+  </div>
+</h_flex>
+
+</template>

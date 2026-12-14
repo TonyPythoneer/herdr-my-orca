@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { logoIcon } from "@/app/components/logo-icon";
+import { providerIcon } from "@/app/pages/agent-settings/provider-view";
+import type { ProviderCard, ProviderRecord } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ card: ProviderCard; record: ProviderRecord | null }>();
+const title = props.record?.name ?? "New provider";
+const saved = props.record ? String(props.record.host ?? "").replace(/^https?:\/\//, "") : "";
+const verifiedAt = props.record?.verifiedAt
+  ? `● ${new Date(props.record.verifiedAt).toTimeString().slice(0, 5)}`
+  : "";
+
+function toggleOpen(_event: unknown, cx: Context) {
+  props.card.open = !props.card.open;
+  cx.notify();
+}
+</script>
+<template>
+<h_flex
+  :id="`${AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX}${props.card.id ?? 'new'}`"
+  w_full
+  :p="10"
+  :gap="10"
+  items_center
+  :cursor_pointer="Boolean(props.card.id)"
+  @click="props.card.id ? toggleOpen : undefined"
+>
+  {{ logoIcon(providerIcon(props.record?.iconPath ?? null), 32) }}
+  <v_flex flex_1 :min_w="0" :gap="1">
+    <div :text_size="13" font_medium :text_color="$theme.foreground">{{ title }}</div>
+    <div :min_w="0" truncate :text_size="11" :text_color="$theme.muted">{{ saved || "Not saved yet" }}</div>
+  </v_flex>
+  <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.muted">{{ `${props.record?.models?.length ?? 0} models` }}</div>
+  <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.done">{{ verifiedAt }}</div>
+  <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.dim">{{ props.card.open ? "▾" : "▸" }}</div>
+</h_flex>
+</template>

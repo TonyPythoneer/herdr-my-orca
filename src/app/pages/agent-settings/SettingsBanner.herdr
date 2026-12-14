@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import {
+  AGENT_SETTINGS__BANNER_BODY_GAP_PX,
+  AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__BANNER_GAP_PX,
+  AGENT_SETTINGS__BANNER_PADDING_PX,
+  AGENT_SETTINGS__BANNER_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+
+const props = defineProps<{
+  text: string;
+  border?: Color | null;
+  bg?: string | null;
+  color?: Color | null;
+}>();
+const borderColor = props.border ?? $theme.blocked;
+const bgColor = props.bg === null ? $theme.muted : (props.bg as Color | undefined);
+const textColor = props.color ?? $theme.blocked;
+</script>
+<template>
+<h_flex
+  w_full
+  :gap="AGENT_SETTINGS__BANNER_GAP_PX"
+  :p="AGENT_SETTINGS__BANNER_PADDING_PX"
+  :rounded="AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX"
+  border_1
+  :border_color="borderColor"
+  :bg="bgColor"
+  items_start
+>
+  <div flex_none :text_size="AGENT_SETTINGS__BANNER_TEXT_SIZE_PX" :text_color="textColor">!</div>
+  <v_flex flex_1 :min_w="0" :gap="AGENT_SETTINGS__BANNER_BODY_GAP_PX">
+    <div :text_size="AGENT_SETTINGS__BANNER_TEXT_SIZE_PX" :text_color="textColor">
+      {{ props.text }}
+    </div>
+    <slot name="actions" />
+  </v_flex>
+</h_flex>
+</template>

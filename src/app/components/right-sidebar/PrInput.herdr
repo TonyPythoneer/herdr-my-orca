@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import type { Model } from "@/app/runtime/model";
+import { OInput } from "@/app/components/input";
+
+const props = defineProps<{ model: Model; heightPx: number }>();
+const { model, heightPx } = props;
+</script>
+<template>
+<OInput
+  :model="model"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="8"
+  :boxBorderColor="$theme.input"
+  :boxTextColor="$theme.foreground"
+/>
+</template>

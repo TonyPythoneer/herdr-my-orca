@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{ title: string; count: string }>();
+</script>
+<template>
+<h_flex>
+  <div flex_1 font_semibold :text_color="$theme.foreground">{{ props.title }}</div>
+  <div :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">{{ props.count }}</div>
+</h_flex>
+</template>

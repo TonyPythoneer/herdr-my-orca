@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const props = defineProps<{ path: string }>();
+const { path } = props;
+</script>
+<template>
+<div px={8} py={4} text_size={11} text_color={$theme.dim}>{{ path }}</div>
+</template>

@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import {
+  PROVIDER_USAGE_DETAIL__DISPLAY_LEFT_ID_PREFIX,
+  PROVIDER_USAGE_DETAIL__DISPLAY_USED_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import {
+  PROVIDER_USAGE_DETAIL_COPY,
+  activateUsageDisplay,
+  usageDisplay,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ provider: string; remaining: boolean; minHeightPx?: number }>();
+const minHeightPx = props.minHeightPx ?? UI.PROVIDER_USAGE_DETAIL__ACCOUNT_LINE_MIN_HEIGHT_PX;
+const buttonId = `${props.remaining ? PROVIDER_USAGE_DETAIL__DISPLAY_LEFT_ID_PREFIX : PROVIDER_USAGE_DETAIL__DISPLAY_USED_ID_PREFIX}${props.provider}`;
+</script>
+<template>
+<h_flex :min_h="minHeightPx" items_center justify_between gap={8}>
+  <div min_w={0} font_medium text_size={14} truncate>{{ PROVIDER_USAGE_DETAIL_COPY.systemDefault }}</div>
+  <Button
+    :id="buttonId"
+    role="menu_item"
+    :accessibility_label="props.remaining ? PROVIDER_USAGE_DETAIL_COPY.showUsed : PROVIDER_USAGE_DETAIL_COPY.showRemaining"
+    cursor_pointer
+    flex_none
+    text_size={12}
+    @click="(_event, cx) => { activateUsageDisplay(props.remaining); cx.notify(); }"
+    @key_down="(event, cx) => { if (event.key === 'enter' || event.key === 'space') { activateUsageDisplay(props.remaining); cx.notify(); } }"
+  >
+    {{ usageDisplay(props.remaining) }}
+  </Button>
+</h_flex>
+</template>

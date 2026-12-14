@@ -15,6 +15,7 @@ export const SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX =
   "sidebar-projects--workspace-group-collapse-";
 export const SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX =
   "sidebar-projects--workspace-group-menu-";
+export const SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX = "sidebar-projects--refresh-project-";
 export const SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX = "sidebar-projects--new-workspace-";
 export const SIDEBAR_PROJECTS__WORKSPACE_LIST_ID = "sidebar-projects--workspace-list";
 export const SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID = "sidebar-projects--workspace-content";

@@ -10,10 +10,8 @@ import {
   RESOURCE_MANAGER__LIST_INSET_PX,
   RESOURCE_MANAGER__ROW_HEIGHT_PX,
 } from "@/settings/ui-settings/bottom-resource-manager-layout";
-import {
-  ResourceManagerDropdownMenu,
-  type ResourcePopoverActions,
-} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import ResourceManagerDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerDropdownMenu.herdr";
 import { fakeCx, handler, resetHost, treeOf } from "@/test/app/components/footer/status-bar/host";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
@@ -96,15 +94,15 @@ test("same-named spaces render separate PTY groups and end only the selected spa
   const groupB = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-b`;
   let selected: readonly ResourceTerminal[] = [];
   const tree = treeOf(
-    ResourceManagerDropdownMenu(
-      snapshot(terminals),
-      actions({
+    ResourceManagerDropdownMenu({
+      snapshot: snapshot(terminals),
+      actions: actions({
         hoveredPtyGroupId: groupB,
         onEndGroup: (group) => {
           selected = group;
         },
       }),
-    ),
+    }),
   );
 
   assert.ok(tree.includes(groupA));
@@ -131,7 +129,10 @@ test("space identity drives PTY collapse and list height", () => {
   const groupA = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-a`;
   const groupB = `${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}space-b`;
   const tree = treeOf(
-    ResourceManagerDropdownMenu(snapshot(terminals), actions({ collapsed: new Set([groupA]) })),
+    ResourceManagerDropdownMenu({
+      snapshot: snapshot(terminals),
+      actions: actions({ collapsed: new Set([groupA]) }),
+    }),
   );
   const listHeight = RESOURCE_MANAGER__LIST_INSET_PX * 2 + 3 * RESOURCE_MANAGER__ROW_HEIGHT_PX;
 
@@ -146,7 +147,10 @@ test("space identity drives PTY collapse and list height", () => {
 test("terminals without a space ID keep the workspace group fallback", () => {
   resetHost();
   const tree = treeOf(
-    ResourceManagerDropdownMenu(snapshot([terminal("legacy", "", "Legacy workspace")]), actions()),
+    ResourceManagerDropdownMenu({
+      snapshot: snapshot([terminal("legacy", "", "Legacy workspace")]),
+      actions: actions(),
+    }),
   );
 
   assert.ok(tree.includes(`${RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX}Legacy workspace`));
@@ -161,13 +165,13 @@ test("PTY group and terminal rows activate on Enter and Space", () => {
   const toggled: string[] = [];
   const focused: string[] = [];
   treeOf(
-    ResourceManagerDropdownMenu(
-      snapshot([session]),
-      actions({
+    ResourceManagerDropdownMenu({
+      snapshot: snapshot([session]),
+      actions: actions({
         onToggleRow: (id) => toggled.push(id),
         onFocus: (terminal) => focused.push(terminal.id),
       }),
-    ),
+    }),
   );
   const cx = fakeCx();
   handler("on_key_down", groupId)?.({ key: "enter" }, cx);

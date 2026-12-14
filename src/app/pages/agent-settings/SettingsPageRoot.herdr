@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import type { SettingsAnchor } from "@/app/stores/workspace/header-state";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { AGENT_SETTINGS__NARROW_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import {
+  AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import SettingsScrollArea from "@/app/pages/agent-settings/SettingsScrollArea.herdr";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  anchor: SettingsAnchor | null;
+  zoom: number;
+  currentLeft: number;
+}>();
+const owner = props.owner;
+</script>
+<template>
+<v_flex
+  :id="AGENT_SETTINGS__PAGE_ROOT_ID"
+  size_full
+  :min_h="0"
+  overflow_hidden
+  :bg="$theme.background"
+  :text_size="12"
+  @key_down="(event, keyCx) => { if (owner.permissionOpen && owner.onPermissionKey(String(event.key ?? ''), keyCx)) keyCx.stop_propagation(); }"
+  @size_change="(size, sizeCx) => { const wasNarrow = (owner.width || 800) < AGENT_SETTINGS__NARROW_WIDTH_PX; owner.width = size.width; if (!props.anchor && wasNarrow !== size.width < AGENT_SETTINGS__NARROW_WIDTH_PX) sizeCx.notify(); }"
+>
+  <div
+    :id="AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID"
+    :size="0"
+    flex_none
+    :track_focus="owner.handle"
+    @key_down="(event, keyCx) => { if (owner.handleKeyDown(event, keyCx)) keyCx.stop_propagation(); }"
+  />
+  <SettingsScrollArea :anchor="props.anchor" :zoom="props.zoom" :currentLeft="props.currentLeft">
+    <slot name="header" />
+    <slot name="body" />
+  </SettingsScrollArea>
+</v_flex>
+</template>

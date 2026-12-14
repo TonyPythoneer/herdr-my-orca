@@ -1,0 +1,9 @@
+<script setup lang="ts">
+const props = defineProps<{ compact: boolean }>();
+</script>
+<template>
+<v_flex :min_w="0" :gap="3" :w_full="props.compact" :flex_1="!props.compact">
+  <div :text_size="13" font_semibold :text_color="$theme.foreground">Permissions</div>
+  <div :text_size="11" line_height="16px" :text_color="$theme.muted">How much every agent may do without asking. Each agent can keep its own.</div>
+</v_flex>
+</template>

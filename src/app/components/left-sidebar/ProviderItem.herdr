@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import {
+  AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  hoverTracker,
+  providerState,
+  type AgentListOwner,
+  type ProviderRow,
+} from "@/app/components/left-sidebar/agent-list-view";
+import AgentListIndicator from "@/app/components/left-sidebar/AgentListIndicator.herdr";
+import ProviderLogo from "@/app/components/left-sidebar/ProviderLogo.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; provider: ProviderRow }>();
+const rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+const s = providerState(props.owner, props.provider);
+</script>
+<template>
+  <div
+    :id="`${AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX}${props.provider.id}`"
+    relative
+    :w="rowWidthPx"
+    :h="rowHeightPx"
+    flex_none
+    @hover="hoverTracker(props.owner, s.key)"
+  >
+    <AgentListIndicator
+      :id="`${AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${props.provider.id}`"
+      :geometry="s.geometry"
+    />
+    <ProviderLogo :owner="props.owner" :s="s" />
+  </div>
+</template>

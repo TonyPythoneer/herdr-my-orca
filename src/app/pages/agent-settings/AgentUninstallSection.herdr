@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { uninstallState } from "@/app/pages/agent-settings/views";
+import { AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow }>();
+const row = props.row;
+const state = uninstallState(props.owner, row);
+</script>
+<template>
+<v_flex w_full :gap="6" :pt="12" :mt="4" :border_t="1" :border_color="$theme.border">
+  <SettingsFieldLabel text="UNINSTALL" />
+  <SettingsNote
+    h-if="!state.method"
+    :color="$theme.muted"
+    text="No verified automatic uninstall is defined for this CLI. Use its official install guide to remove it."
+  />
+  <AgentGuideLink
+    h-if="!state.method && row.homepage"
+    :id="`${AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`"
+    text="Official guide ↗"
+    :row="row"
+  />
+  <AgentUninstallActions h-if="Boolean(state.method) && (!state.request || state.phase === 'error')" :owner="props.owner" :row="row" />
+  <AgentUninstallConfirmation h-if="state.phase === 'confirm' && state.request" :owner="props.owner" :row="row" :request="state.request" />
+  <AgentUninstallProgress h-if="state.phase === 'checking' || state.phase === 'running'" :request="state.request" />
+  <SettingsNote h-if="state.phase === 'error'" :color="$theme.blocked" :text="state.request?.message ?? ''" />
+  <AgentUninstallActionNote :action="state.action" />
+</v_flex>
+</template>

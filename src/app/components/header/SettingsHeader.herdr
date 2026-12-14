@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { props as hostProps, window as herdrWindow } from "herdr";
+import { TAB_BAR__SETTINGS_BUTTON_OFFSET_PX } from "@/settings/ui-settings/header/tab-bar";
+import type { WindowState } from "@/app/models/layout";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; topPx?: number }>();
+const topPx = props.topPx ?? TAB_BAR__SETTINGS_BUTTON_OFFSET_PX;
+const { view } = props;
+const pinned = Boolean(hostProps()?.pinSidebarTerminal);
+const native = hostProps()?.motion === "native";
+const desiredLeft = view.settingsButtonPosition();
+const w: WindowState = herdrWindow() ?? view.windowState ?? {};
+const showWindowControls = Boolean(w.platform && w.platform !== "macos");
+function measureHeader(size: { width: number }): void {
+  view.nativeHeaderWidth = size.width;
+}
+function backToApp(cx: Context): void {
+  view.returnToApp(cx);
+}
+</script>
+<template>
+<h_flex
+  size_full
+  min_w={0}
+  relative
+  items_center
+  justify_center
+  :bg="$theme.surface"
+  @size_change="pinned ? measureHeader : undefined"
+>
+  <LeftSidebarDriver h-if="native" :view="view" />
+  <div h-if="desiredLeft != null" absolute :left="desiredLeft" :top="topPx">
+    <SettingsBackButton :onBack="backToApp" />
+  </div>
+  <SettingsBackButton h-else :onBack="backToApp" />
+  <SettingsWindowControls h-if="showWindowControls" :w="w" />
+</h_flex>
+</template>

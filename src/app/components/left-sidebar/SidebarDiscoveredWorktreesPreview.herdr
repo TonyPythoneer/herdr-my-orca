@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import {
+  SIDEBAR_PROJECTS__DISCOVERED_KEEP_HIDDEN_ID_PREFIX,
+  SIDEBAR_PROJECTS__DISCOVERED_SHOW_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import {
+  worktreesByParent,
+  type Notice,
+} from "@/app/components/left-sidebar/discovered-worktrees-notice";
+import SidebarDiscoveredNoticeAction from "@/app/components/left-sidebar/SidebarDiscoveredNoticeAction.herdr";
+
+const props = defineProps<{
+  notice: Notice;
+  noticeKey: string;
+  listMaxHeightPx?: number;
+  nameRowMinHeightPx?: number;
+}>();
+const notice = props.notice;
+const key = props.noticeKey;
+const listMaxHeightPx = props.listMaxHeightPx ?? 144;
+const nameRowMinHeightPx = props.nameRowMinHeightPx ?? 22;
+const groups = worktreesByParent(notice.rows);
+const actions = [
+  {
+    id: `${SIDEBAR_PROJECTS__DISCOVERED_KEEP_HIDDEN_ID_PREFIX}${key}`,
+    label: "Keep hidden",
+    onActivate: notice.keepHidden,
+  },
+  {
+    id: `${SIDEBAR_PROJECTS__DISCOVERED_SHOW_ID_PREFIX}${key}`,
+    label: notice.rows.length === 1 ? "Show worktree" : "Show worktrees",
+    onActivate: notice.show,
+  },
+];
+</script>
+<template>
+<v_flex ml={16} pl={8} mb={4} border_l_1 border_color={$theme.border} gap={4}>
+  <v_flex :max_h="listMaxHeightPx" overflow_y_scroll>
+    <v_flex h-for="[parent, names] in groups" py={3} text_size={11}>
+      <h_flex items_center gap={4} text_size={10}>
+        <div flex_1 min_w={0} truncate>{{ parent }}</div>
+        <div flex_none>{{ String(names.length) }}</div>
+      </h_flex>
+      <div h-for="name in names" pl={8} :min_h="nameRowMinHeightPx" truncate>{{ name }}</div>
+    </v_flex>
+  </v_flex>
+  <div text_size={10}>Change this later from the project menu.</div>
+  <h_flex gap={4}>
+    <SidebarDiscoveredNoticeAction
+      h-for="action in actions"
+      :id="action.id"
+      :label="action.label"
+      :onActivate="action.onActivate"
+    />
+  </h_flex>
+</v_flex>
+</template>

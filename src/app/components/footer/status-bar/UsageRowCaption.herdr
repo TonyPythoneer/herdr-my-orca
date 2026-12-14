@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ text: string }>();
+const raw = readTheme();
+</script>
+<template>
+<div flex_none font_normal :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX" :text_color="raw.muted">
+  {{ props.text }}
+</div>
+
+</template>

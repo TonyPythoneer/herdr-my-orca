@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { valueText, type Row } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ row: Row; valueMaxWidthPx?: number }>();
+const valueMaxWidthPx = props.valueMaxWidthPx ?? WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX;
+</script>
+<template>
+<div
+  flex_none
+  :max_w="valueMaxWidthPx"
+  truncate
+  :text_size="WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX"
+  font_medium
+  :text_color="$theme.muted"
+>
+  {{ valueText(props.row) }}
+</div>
+</template>

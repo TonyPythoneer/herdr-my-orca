@@ -4,7 +4,8 @@ import type {
   AgentSettingRow,
   AgentSettingsViewOwner,
 } from "@/app/pages/agent-settings/agent-settings-types";
-import { agentCommandEditorForm, agentSettingsListItem } from "@/app/pages/agent-settings/views";
+import AgentCommandEditorForm from "@/app/pages/agent-settings/AgentCommandEditorForm.herdr";
+import AgentSettingsListItem from "@/app/pages/agent-settings/AgentSettingsListItem.herdr";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX,
@@ -51,20 +52,7 @@ test("an agent name edit and availability toggle keep their actions separate", (
         .id(`${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}codex`)
         .on_click(() => actions.push("availability")),
   } as unknown as AgentSettingsViewOwner;
-  const tree = agentSettingsListItem(owner, row, {
-    accent: "accent",
-    background: "background",
-    blocked: "blocked",
-    border: "border",
-    dim: "dim",
-    foreground: "foreground",
-    hover: "hover",
-    muted: "muted",
-    raised: "raised",
-    ring: "ring",
-    selected: "selected",
-    surface: "surface",
-  }) as unknown as { __node: unknown };
+  const tree = AgentSettingsListItem({ owner, row, last: true }) as unknown as { __node: unknown };
 
   assert.deepEqual(duplicateRecordedIds(tree), []);
   const edit = runtime.handlers.find(
@@ -101,7 +89,7 @@ test("the command editor submits on the platform enter chord, cancels on Escape 
     conflict: false,
   };
   const theme = new Proxy({}, { get: () => "#c" }) as never;
-  agentCommandEditorForm(owner, row as never, editor as never, theme);
+  AgentCommandEditorForm({ owner, row: row as never, editor: editor as never });
   const key = [...runtime.handlers].reverse().find(([name]) => name === "on_key_down");
   assert.ok(key);
   const cx = () => ({ stop_propagation: () => calls.push("stop") });

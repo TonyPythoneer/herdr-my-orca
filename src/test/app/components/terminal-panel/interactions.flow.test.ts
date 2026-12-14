@@ -3,7 +3,8 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import Pane from "@/app/components/terminal-panel/PaneHeader.herdr";
-import { agentLogoIcon } from "@/app/components/terminal-panel/pane-status";
+import AgentLogoIcon from "@/app/components/terminal-panel/AgentLogoIcon.herdr";
+import type { AgentTerm } from "@/app/components/terminal-panel/pane-status";
 import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";
 import {
   asyncContext,
@@ -242,7 +243,7 @@ it("agent group polling updates only on signature change and an abandoned popup 
 it("agent logo icons preserve source, size, tint and full-color rendering", async () => {
   resetHost({ theme: { muted: "grey" } });
   const program = { icon: "mine.svg", tint: true };
-  const cases: Array<[Parameters<typeof agentLogoIcon>[0], string | null, string?]> = [
+  const cases: Array<[AgentTerm | null | undefined, string | null, string?]> = [
     [null, null],
     [{ report: { app: "codex" } }, null],
     [{ report: { app: "codex" }, program }, "svg", "mine.svg"],
@@ -253,7 +254,7 @@ it("agent logo icons preserve source, size, tint and full-color rendering", asyn
     [{ program: { ...program, tint: false } }, "image", "mine.svg"],
   ];
   for (const [term, expected, source] of cases) {
-    const logoIcon = agentLogoIcon(term, 15);
+    const logoIcon = AgentLogoIcon({ term, sizePx: 15 });
     const node = logoIcon === null ? null : nodeOf(logoIcon);
     assert.equal(node?.n ?? null, expected);
     if (node) {

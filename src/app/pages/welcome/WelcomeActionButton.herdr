@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { OButton } from "@/app/components/button";
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import { BUTTON_BACKGROUND, BUTTON_HOVER_BACKGROUND, WELCOME_PAGE_ASSET_DIR, sharedAsset } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{
+  id: string;
+  icon: string;
+  label: string;
+  onActivate: () => void;
+  heightPx?: number;
+  textBodyPx?: number;
+  iconSizePx?: number;
+}>();
+const heightPx = props.heightPx ?? UI.WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX;
+const textBodyPx = props.textBodyPx ?? UI.WELCOME_PAGE__TEXT_BODY_PX;
+const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__ICON_SIZE_PX;
+</script>
+<template>
+<OButton
+  shape="dialog"
+  :id="props.id"
+  :label="props.label"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="UI.WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX"
+  :iconGapPx="UI.WELCOME_PAGE__ACTION_BUTTON_GAP_PX"
+  :boxRadiusPx="UI.WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX"
+  :boxFontSizePx="textBodyPx"
+  boxMedium
+  :boxBorderColor="$theme.border"
+  :boxBackground="BUTTON_BACKGROUND"
+  :boxColor="$theme.foreground"
+  :boxHoverBackground="BUTTON_HOVER_BACKGROUND"
+  :onClick="props.onActivate"
+>
+  <template #icon>
+    <svg :path="sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${props.icon}.svg`)" :size="iconSizePx" flex_none />
+  </template>
+</OButton>
+</template>

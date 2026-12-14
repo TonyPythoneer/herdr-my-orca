@@ -10,16 +10,11 @@ import {
   RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
   RESOURCE_MANAGER__POPOVER_WIDTH_PX,
   RESOURCE_MANAGER__POLL_INTERVAL_MS,
-  RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX,
 } from "@/settings/ui-settings/bottom-resource-manager-layout";
 import {
   RESOURCE_MANAGER__TRIGGER_ID,
   RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/resource-manager-ids";
-import {
-  PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG,
-  PRODUCT_ASSET__TERMINAL_SVG,
-} from "@/settings/definitions/product-assets";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
@@ -37,22 +32,23 @@ import {
   type ResourceEndError,
 } from "@/app/services/workspace/resource-manager";
 import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "@/app/components/footer/resource-manager/resource-manager-copy";
-import {
-  ResourceManagerEndTerminalsDialog,
-  ResourceManagerDropdownMenu,
-  type ResourcePopoverActions,
-  type ResourceSort,
-  type ResourceTab,
+import type {
+  ResourcePopoverActions,
+  ResourceSort,
+  ResourceTab,
 } from "@/app/components/footer/resource-manager/resource-manager-popover";
-import { WorkspaceCleanupDialog } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import ResourceManagerEndTerminalsDialog from "@/app/components/footer/resource-manager/ResourceManagerEndTerminalsDialog.herdr";
+import ResourceManagerDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerDropdownMenu.herdr";
+import ResourceTrigger from "@/app/components/footer/resource-manager/ResourceTrigger.herdr";
+import { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import WorkspaceCleanupDialog from "@/app/components/footer/resource-manager/WorkspaceCleanupDialog.herdr";
 import {
   closeActionsMenu,
-  ResourceManagerActionsDropdownMenu,
-  ResourceManagerActionConfirmDialog,
   type ResourceManagerAction,
 } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
+import ResourceManagerActionsDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerActionsDropdownMenu.herdr";
+import ResourceManagerActionConfirmDialog from "@/app/components/footer/resource-manager/ResourceManagerActionConfirmDialog.herdr";
 import { workspaceSpaceScanReady } from "@/app/components/footer/resource-manager/workspace-space-row";
-import { resourceTriggerContent } from "@/app/components/footer/resource-manager/resource-trigger";
 import {
   FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
   FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
@@ -62,7 +58,7 @@ export const pendingEndAllRef: { current: ResourceTerminal[] } = { current: [] }
 export const pendingActionRef: { current: ResourceManagerAction | null } = { current: null };
 export const actionErrorRef: { current: string | null } = { current: null };
 
-let workspaceCleanup = new WorkspaceCleanupDialog();
+let workspaceCleanup = new WorkspaceCleanupController();
 let timer: { cancel(): void } | undefined;
 let releasePanelState: (() => void) | undefined;
 let arrow = new HoverTooltipArrow();
@@ -141,8 +137,8 @@ function nextSortDirection(sort: ResourceSort, column: "name" | "cpu" | "memory"
   return column === "name" ? "asc" : "desc";
 }
 
-export function ResourceManagerWorkspacesDialog(dialog: WorkspaceCleanupDialog) {
-  return dialog.render();
+export function ResourceManagerWorkspacesDialog(dialog: WorkspaceCleanupController) {
+  return WorkspaceCleanupDialog({ dialog });
 }
 
 function initImpl(cx: Context): void {
@@ -187,7 +183,9 @@ function renderSelf() {
   const route = overlayRoute();
   if (route === "space-manager") return ResourceManagerWorkspacesDialog(this.workspaceCleanup);
   if (route === "actions-menu")
-    return ResourceManagerActionsDropdownMenu((action) => void this.chooseAction(action));
+    return ResourceManagerActionsDropdownMenu({
+      onSelect: (action: ResourceManagerAction) => void this.chooseAction(action),
+    });
   if (route === "action-confirm") return this.renderActionConfirmation();
   if (route === "end-terminals-confirm") return this.renderEndConfirmation();
   if (route === "resource-manager") return this.renderResourcePanel();
@@ -210,14 +208,14 @@ function renderActionConfirmation() {
 }
 
 function renderEndConfirmation() {
-  return ResourceManagerEndTerminalsDialog(
-    pendingEndAllRef.current,
-    () => void this.confirmEndAll(),
-    () => {
+  return ResourceManagerEndTerminalsDialog({
+    terminals: pendingEndAllRef.current,
+    onConfirm: () => void this.confirmEndAll(),
+    onCancel: () => {
       closeOverlayApi(this.overlayId());
       pendingEndAllRef.current = [];
     },
-  );
+  });
 }
 
 function renderResourcePanel() {
@@ -258,13 +256,13 @@ function triggerButton(lines: string[], count: number | null, expanded: boolean)
     .accessibility_label(lines.join(", "))
     .cursor_pointer()
     .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
-    .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
+    .when(!expanded, (el) => el.text_color($theme.muted).hover((style) => footerControlHover(style, $theme.hover, $theme.foreground)))
     .on_mouse_down("left" as never, (event: { position: unknown; bounds: unknown }) => {
       this.pointer = { position: event.position, bounds: event.bounds } as never;
     })
     .on_click(() => this.openPopover(this.pointer?.bounds as never))
     .on_mouse_down("right" as never, (_event: unknown, cx: Context) => cx.stop_propagation())
-    .child(resourceTriggerContent(count));
+    .child(ResourceTrigger({ count }));
 }
 
 function openPopover(trigger?: MouseButtonEvent["bounds"]): void {
@@ -324,9 +322,11 @@ function renderPopover() {
       this.focusedPtyGroupRowId = id;
     },
   };
-  return ResourceManagerDropdownMenu(this.snapshot ?? resourceManager.current(), actions, {
-    width: this.width,
-    height: this.height,
+  return ResourceManagerDropdownMenu({
+    snapshot: this.snapshot ?? resourceManager.current(),
+    actions,
+    widthPx: this.width,
+    heightPx: this.height,
   });
 }
 

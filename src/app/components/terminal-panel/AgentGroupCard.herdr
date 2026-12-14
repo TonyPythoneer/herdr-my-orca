@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { PANE_AGENT_GROUP__POPUP_ID } from "@/settings/definitions/ui-ids/pane-agent-group-ids";
+import {
+  PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_SECTION_GAP_PX,
+  PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX,
+} from "@/settings/ui-settings/pane-header";
+import type { AgentGroupMembership } from "@/app/stores/agent/agent-group-membership";
+import {
+  agentGroupCardSections,
+  type AgentGroupPalette,
+} from "@/app/components/terminal-panel/agent-group-card";
+
+const props = defineProps<{
+  agentGroup: AgentGroupMembership;
+  palette: AgentGroupPalette;
+  onSelectMember: (address: string) => void;
+}>();
+const sections = agentGroupCardSections(props.agentGroup);
+</script>
+<template>
+<v_flex :id="PANE_AGENT_GROUP__POPUP_ID" w_full :bg="$theme.surface" :text_color="$theme.foreground">
+  <AgentGroupCardHeading />
+  <v_flex
+    h-for="[title, rows] in sections"
+    :pt="PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX"
+    :pb="PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX"
+  >
+    <h_flex
+      :px="PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX"
+      :pb="PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX"
+      :gap="PANE_HEADER__AGENT_GROUP_SECTION_GAP_PX"
+      items_center
+    >
+      <div
+        :text_size="PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX"
+        font_semibold
+        :text_color="$theme.muted"
+      >
+        {{ title.toUpperCase() }}
+      </div>
+      <div
+        :text_size="PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX"
+        font_semibold
+        :text_color="$theme.muted"
+      >
+        {{ String(rows.length) }}
+      </div>
+    </h_flex>
+    <AgentGroupRow
+      h-for="m in rows"
+      :member="m"
+      :palette="props.palette"
+      :onSelectMember="props.onSelectMember"
+    />
+  </v_flex>
+</v_flex>
+</template>

@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import {
+  WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__BADGE_MAX_COUNT,
+  WORKSPACE_SETTINGS__BADGE_RIGHT_PX,
+  WORKSPACE_SETTINGS__BADGE_SIZE_PX,
+  WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__BADGE_TOP_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+
+const props = defineProps<{
+  filters: number;
+  topPx?: number;
+  rightPx?: number;
+  sizePx?: number;
+}>();
+const topPx = props.topPx ?? WORKSPACE_SETTINGS__BADGE_TOP_PX;
+const rightPx = props.rightPx ?? WORKSPACE_SETTINGS__BADGE_RIGHT_PX;
+const sizePx = props.sizePx ?? WORKSPACE_SETTINGS__BADGE_SIZE_PX;
+const text = props.filters > WORKSPACE_SETTINGS__BADGE_MAX_COUNT ? "9+" : String(props.filters);
+</script>
+<template>
+<div
+  absolute
+  :top="topPx"
+  :right="rightPx"
+  :h="sizePx"
+  :min_w="sizePx"
+  :px="WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX"
+  rounded_full
+  bg={$theme.accent}
+  flex
+  items_center
+  justify_center
+  :text_size="WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX"
+  :line_height="`${WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX}px`"
+  text_color={$theme.accent_foreground}
+>
+  {{ text }}
+</div>
+</template>

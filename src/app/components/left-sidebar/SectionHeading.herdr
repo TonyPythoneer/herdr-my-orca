@@ -1,0 +1,10 @@
+<script setup lang="ts">
+const props = defineProps<{ label: string; icon: string; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 12;
+</script>
+<template>
+  <h_flex items_center :gap="6" :text_size="11" font_semibold :text_color="$theme.muted">
+    <svg :path="props.icon" :size="iconSizePx" flex_none />
+    <div>{{ props.label }}</div>
+  </h_flex>
+</template>

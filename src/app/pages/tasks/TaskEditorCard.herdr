@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { OTextarea } from "@/app/components/input";
+import type { TextareaModel } from "@/app/runtime/model";
+import { TRANSPARENT } from "@/app/pages/tasks/tasks-view";
+import { TASKS_VERSION } from "@/settings/definitions/tasks-storage";
+import { TASKS__SAVE_JSON_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID } from "@/settings/definitions/ui-ids/tasks-ids";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  editor: TextareaModel | null;
+  monoFamily: string;
+  onSave: (event: ClickEvent, cx: Context) => void;
+  onCancel: (event: ClickEvent, cx: Context) => void;
+}>();
+</script>
+<template>
+<v_flex
+  :id="TASKS__TASK_EDITOR_FORM_ID"
+  w_full
+  :gap="UI.TASKS__EDITOR_GAP_PX"
+  :p="UI.TASKS__EDITOR_PADDING_PX"
+  :rounded="UI.TASKS__EDITOR_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.input"
+  :bg="$theme.background"
+>
+  <div :text_size="UI.TASKS__EDITOR_NOTE_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ `tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${TASKS_VERSION}.` }}
+  </div>
+  <div
+    w_full
+    :rounded="UI.TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX"
+    border_1
+    :border_color="$theme.input"
+    :bg="$theme.background"
+    :px="UI.TASKS__EDITOR_WRAPPER_PX_PX"
+    :py="UI.TASKS__EDITOR_WRAPPER_PY_PX"
+  >
+    <OTextarea
+      :model="props.editor"
+      boxWidthFull
+      :boxFontFamily="props.monoFamily"
+      :boxTextSizePx="UI.TASKS__EDITOR_TEXT_SIZE_PX"
+      :boxTextColor="$theme.foreground"
+      :boxBackground="TRANSPARENT"
+    />
+  </div>
+  <h_flex w_full :gap="UI.TASKS__EDITOR_ACTIONS_GAP_PX" items_center>
+    <TaskButton
+      :id="TASKS__SAVE_JSON_BUTTON_ID"
+      label="Save"
+      :border="$theme.accent"
+      :color="$theme.foreground"
+      :onClick="props.onSave"
+    />
+    <TaskButton :id="TASKS__CANCEL_JSON_EDIT_BUTTON_ID" label="Cancel" :onClick="props.onCancel" />
+    <div flex_1 />
+  </h_flex>
+</v_flex>
+</template>

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { parseSync } from "vite-plus";
 import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
+import { entryChunks } from "@/vite-plus/tasks/deploy/entry-chunks";
 
-type CandidateOutput = BuildEntry & { content: string };
+type CandidateOutput = { output: string; file: string; content: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,11 +74,11 @@ function checkObservabilityProfile(
     );
     assert.match(
       main.content,
-      /observeComponentRender\("src\/[^"\n]+\.tsx#L\d+:C\d+",/,
+      /observeComponentRender\("src\/[^"\n]+\.(?:tsx|herdr)#L\d+:C\d+",/,
       `${profile} output is missing compiled JSX sourceIds`,
     );
     assert.ok(
-      main.content.includes("// src/app/components/left-sidebar/project-folder-review-view.tsx"),
+      main.content.includes("// src/app/components/left-sidebar/ProjectFolderReviewView.herdr"),
       `${profile} output is missing the migrated project-folder view`,
     );
   }
@@ -213,10 +214,18 @@ export function verifyProfileArtifact(
   profile: BuildProfile,
   entries: readonly BuildEntry[],
 ): void {
-  const outputs: CandidateOutput[] = entries.map((entry) => ({
-    ...entry,
-    content: readFileSync(join(candidate, entry.output), "utf8"),
-  }));
+  const outputs: CandidateOutput[] = [
+    ...entries.map((entry) => ({
+      output: entry.output,
+      file: entry.file,
+      content: readFileSync(join(candidate, entry.output), "utf8"),
+    })),
+    ...entryChunks(candidate, entries).map((chunk) => ({
+      output: chunk,
+      file: basename(chunk),
+      content: readFileSync(join(candidate, chunk), "utf8"),
+    })),
+  ];
   const main = outputs.find(({ file }) => file === "main.js");
   assert.ok(main, "delivery has no main View entry");
   checkManifestProfile(candidate, profile);

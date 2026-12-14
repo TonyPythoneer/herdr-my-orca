@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import type { Review } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type {
+  ChecksState,
+  ReviewState,
+} from "@/app/components/left-sidebar/workspace-details-hover-card";
+import ReviewMetadata from "@/app/components/left-sidebar/ReviewMetadata.herdr";
+
+const props = defineProps<{
+  id: string;
+  title: string;
+  repository?: string | null;
+  review: Review;
+  openReview(review: Review): void;
+  state: ReviewState;
+  checks: ChecksState | null;
+  stateIconSizePx?: number;
+}>();
+const stateIconSizePx = props.stateIconSizePx ?? 13;
+</script>
+<template>
+  <Button
+    :id="`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX}${props.id}`"
+    flex
+    items_start
+    :gap="8"
+    :rounded="5"
+    :px="4"
+    :py="4"
+    role="link"
+    :accessibility_label="`Open PR #${props.review.number}: ${props.state.label}${props.checks ? `, ${props.checks.label}` : ''}`"
+    :hover="(style) => style.bg($theme.hover)"
+    @click="(_e, cx) => { cx.stop_propagation(); props.openReview(props.review); }"
+  >
+    <svg
+      :path="props.state.icon"
+      :mt="2"
+      :size="stateIconSizePx"
+      flex_none
+      :text_color="props.state.tone"
+      role="image"
+      :accessibility_label="`PR state: ${props.state.label}`"
+    />
+    <v_flex flex_1 :min_w="0" :gap="4">
+      <div truncate font_medium>{{ props.review.title || props.title }}</div>
+      <ReviewMetadata
+        :review="props.review"
+        :repository="props.repository"
+        :state="props.state"
+        :checks="props.checks"
+      />
+    </v_flex>
+  </Button>
+</template>

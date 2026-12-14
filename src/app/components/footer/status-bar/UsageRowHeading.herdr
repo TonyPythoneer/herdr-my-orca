@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { UsagePopover, UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { readTheme } from "@/app/runtime/theme-color";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const props = defineProps<{ popover: UsagePopover; model: UsageRowModel }>();
+const raw = readTheme();
+</script>
+<template>
+<h_flex items_center :gap="RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX">
+  <UsageProviderFrame :model="props.model" />
+  <UsageRowTitle :model="props.model" />
+  <div
+    h-if="props.model.state?.signIn === true"
+    px={10}
+    py={2}
+    :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
+    border_1
+    :border_color="raw.border"
+    :bg="raw.raised"
+    text_size={12}
+  >
+    {{ copy.signIn }}
+  </div>
+  <UsageRowSummary h-if="props.model.compact" :model="props.model" />
+  <div h-if="!props.model.compact" flex_1 />
+  <UsageProviderDetailTrigger h-if="!props.model.state?.signIn" :popover="props.popover" :model="props.model" />
+</h_flex>
+
+</template>

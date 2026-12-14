@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { Entry } from "@/app/models/source-control/change-status";
+import { CHANGES__FILE_ASSET_PATH } from "@/settings/definitions/changes-assets";
+import { changeStatusColor } from "@/app/components/right-sidebar/change-presentation";
+import { SOURCE_CONTROL__ICON_SIZE_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ entry: Entry; iconSizePx?: number }>();
+const { entry } = props;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
+</script>
+<template>
+<svg
+  :path="CHANGES__FILE_ASSET_PATH"
+  :size="iconSizePx"
+  flex_none
+  :text_color="changeStatusColor(entry.status)"
+/>
+</template>

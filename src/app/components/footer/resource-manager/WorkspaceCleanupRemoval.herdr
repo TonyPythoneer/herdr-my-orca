@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import WorkspaceCleanupRemovalResult from "@/app/components/footer/resource-manager/WorkspaceCleanupRemovalResult.herdr";
+import WorkspaceCleanupRemovalConfirmation from "@/app/components/footer/resource-manager/WorkspaceCleanupRemovalConfirmation.herdr";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController }>();
+</script>
+<template>
+<WorkspaceCleanupRemovalResult h-if="props.dialog.step.kind === 'run'" :dialog="props.dialog" :step="props.dialog.step" />
+<WorkspaceCleanupRemovalConfirmation h-else :dialog="props.dialog" :step="props.dialog.step" />
+</template>

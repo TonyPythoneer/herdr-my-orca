@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ rows: NativeElement[] }>();
+const rows = props.rows;
+</script>
+<template>
+<v_flex flex_none w_full mt={8} gap={4}>
+  <div text_size={11} text_color="#6a6a6a">Saved Projects</div>
+  {{ rows }}
+</v_flex>
+</template>

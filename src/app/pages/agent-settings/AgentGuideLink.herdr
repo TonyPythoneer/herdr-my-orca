@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ id: string; text: string; row: AgentSettingRow }>();
+</script>
+<template>
+<Link
+  :id="props.id"
+  :href="props.row.homepage ?? ''"
+  :text_size="11"
+  :text_color="$theme.accent"
+  underline
+  :tooltip="props.row.homepage ?? ''"
+>
+  {{ props.text }}
+</Link>
+</template>

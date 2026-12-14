@@ -15,11 +15,8 @@ import {
   LAYOUT__MAIN_CONTENT_ID,
 } from "@/settings/definitions/layout-ids";
 import { GLOBAL_SELECTION_KEY } from "@/settings/definitions/agent-settings-selection";
-import {
-  agentListView,
-  type AgentListOwner,
-  type ProviderRow,
-} from "@/app/components/left-sidebar/agent-list-view";
+import AgentListView from "@/app/components/left-sidebar/AgentListView.herdr";
+import type { AgentListOwner, ProviderRow } from "@/app/components/left-sidebar/agent-list-view";
 import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
 
 type LayoutNode = { id?: string; active?: string; hidden?: boolean; children?: LayoutNode[] };
@@ -106,5 +103,5 @@ export function leftSidebarAgentList(host: { agentList: AgentListOwner }) {
   );
   const providerValue: unknown = agentProvidersState.get();
   const providers = providerRows(providerValue);
-  return agentListView(host.agentList, official, unofficial, providers).h_full();
+  return AgentListView({ owner: host.agentList, official, unofficial, providers }).h_full();
 }

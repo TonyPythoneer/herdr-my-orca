@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { openAgentSettings } from "@/app/components/footer/status-bar/open-agent-settings";
+import { BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import {
+  USAGE_LINE_COPY,
+  USAGE_EMPTY_CONNECT_ID,
+} from "@/app/components/footer/status-bar/usage-line-states";
+
+const props = defineProps<{ widthPx?: number; connectButtonHeightPx?: number }>();
+const widthPx = props.widthPx ?? 260;
+const connectButtonHeightPx = props.connectButtonHeightPx ?? 28;
+</script>
+<template>
+<v_flex :w="widthPx" p={10} text_size={12}>
+  <h_flex mb={8} justify_between>
+    <div font_semibold>{{ USAGE_LINE_COPY.title }}</div>
+    <UsageEmptyHideButton />
+  </h_flex>
+  <div mb={8} text_color={$theme.muted} line_height="17.4px">{{ USAGE_LINE_COPY.description }}</div>
+  <UsageEmptySupportMarks :muted="$theme.muted" />
+  <Button
+    :id="`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`"
+    :h="connectButtonHeightPx"
+    w_full
+    role="button"
+    :accessibility_label="USAGE_LINE_COPY.connect"
+    @click="() => openAgentSettings()"
+  >
+    {{ USAGE_LINE_COPY.connect }}
+  </Button>
+</v_flex>
+</template>

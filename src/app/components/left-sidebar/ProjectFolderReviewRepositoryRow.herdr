@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { ProjectFolderReview } from "@/app/stores/workspace/options";
+import type { ProjectReviewTheme } from "@/app/components/left-sidebar/project-folder-review-view";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+
+const props = defineProps<{
+  repository: ProjectFolderReview["repositories"][number];
+  selected: boolean;
+  theme: ProjectReviewTheme;
+  onToggleRepository: (path: string, cx: Context) => void;
+  minHeightPx?: number;
+  markWidthPx?: number;
+}>();
+const minHeightPx = props.minHeightPx ?? 38;
+const markWidthPx = props.markWidthPx ?? 14;
+const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX}${encodeURIComponent(JSON.stringify(props.repository.path))}`;
+</script>
+<template>
+<Button
+  :id="id"
+  flex
+  :min_h="minHeightPx"
+  px={8}
+  gap={8}
+  items_center
+  rounded={6}
+  role="check_box"
+  :checked="props.selected"
+  :accessibility_label="`Select ${props.repository.name} at ${props.repository.path}`"
+  cursor_pointer
+  :bg="props.selected ? props.theme.selected : undefined"
+  :hover="(style) => style.bg(props.theme.hover)"
+  @click="(_event, cx) => props.onToggleRepository(props.repository.path, cx)"
+>
+  <div :w="markWidthPx" flex_none>
+    {{ props.selected ? "✓" : "" }}
+  </div>
+  <v_flex flex_1 min_w={0}>
+    <div truncate>{{ props.repository.name }}</div>
+    <div text_size={10} :text_color="props.theme.muted" truncate>
+      {{ props.repository.path }}
+    </div>
+  </v_flex>
+</Button>
+</template>

@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { KeyEvent } from "gpui-kit";
+import type { Model } from "@/app/runtime/model";
+import { props as hostProps, closeOverlay } from "herdr";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { WORKSPACE_SETTINGS__BROWSE_FORM_ID, WORKSPACE_SETTINGS__BROWSE_PATH_INPUT_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import type { WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import AddProjectField from "@/app/components/left-sidebar/AddProjectField.herdr";
+import AddProjectFormFooter from "@/app/components/left-sidebar/AddProjectFormFooter.herdr";
+
+const props = defineProps<{ nav: Nav }>();
+const destInput = props.nav.destInput as Model;
+
+function handleKeyDown(e: KeyEvent): void {
+  if (e.key === KEYBOARD__ESCAPE_KEY && !props.nav.formBusy) closeOverlay(hostProps()?.overlay);
+}
+</script>
+<template>
+<v_flex
+  :id="WORKSPACE_SETTINGS__BROWSE_FORM_ID"
+  :track_focus="props.nav.handle"
+  size_full
+  :p="WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX"
+  gap={12}
+  :bg="$theme.popover"
+  :text_color="$theme.foreground"
+  @key_down="(e) => handleKeyDown(e)"
+>
+  <div text_size={16} font_semibold>
+    {{ props.nav.addHost ? `Browse folder on ${props.nav.addHost}` : "Browse folder" }}
+  </div>
+  <AddProjectField :id="WORKSPACE_SETTINGS__BROWSE_PATH_INPUT_ID" label="Folder path" :input="destInput" />
+  <AddProjectFormFooter :nav="props.nav" form="browse" />
+  <div h-if="props.nav.formError !== ''" text_size={12}>{{ props.nav.formError }}</div>
+</v_flex>
+</template>

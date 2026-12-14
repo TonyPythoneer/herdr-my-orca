@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import { BOTTOM_PORTS__BUTTON_ICON_SIZE_PX, BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS } from "@/settings/ui-settings/bottom-ports-layout";
+import { ICON, PLUG_ICON } from "@/app/components/footer/ports/ports-model";
+
+const props = defineProps<{ scanning: boolean; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? BOTTOM_PORTS__BUTTON_ICON_SIZE_PX;
+</script>
+<template>
+<svg h-if="props.scanning" :path="`${ICON}loader-circle.svg`" :size="iconSizePx" :spin="BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS" />
+<svg h-else :path="PLUG_ICON" :size="iconSizePx" />
+</template>

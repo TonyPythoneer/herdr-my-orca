@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { CapturedTarget } from "@/app/models/source-control/operation-target";
+import type { PrSnapshot } from "@/app/services/source-control/create-pr";
+import type { PrForm } from "@/app/components/right-sidebar/create-pr-dialog";
+import DialogShell from "@/app/components/right-sidebar/DialogShell.herdr";
+import {
+  SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX,
+  SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "@/settings/ui-settings/source-control-dialogs";
+
+const props = defineProps<{ target: CapturedTarget; snapshot: PrSnapshot; form: PrForm }>();
+const { target, snapshot, form } = props;
+const subtitle = `${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`;
+const titleModel = form.model("title", { placeholder: "Title" });
+const bodyModel = form.model("body", { placeholder: "Description (optional)" });
+</script>
+<template>
+<DialogShell :widthPx="SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX" title="Create Pull Request">
+  <div text_size={11} text_color={$theme.muted}>{{ subtitle }}</div>
+  <PrInput :model="titleModel" :heightPx="SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX" />
+  <PrInput :model="bodyModel" :heightPx="SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX" />
+  <DraftToggle :form="form" />
+  <CreatePrButtons :form="form" />
+</DialogShell>
+</template>

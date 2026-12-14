@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
+import { SIDEBAR_ANIMATION__DURATION_MS } from "@/settings/ui-settings/sidebar-animation";
+import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "@/settings/ui-settings/header/tab-bar";
+import type { Frame, Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; frame: Frame }>();
+const transition = { duration: SIDEBAR_ANIMATION__DURATION_MS, easing: "ease-in-out" as const };
+const driverHeightPx = 1;
+const rightSidebar = props.frame.rightSidebar;
+const widthPx =
+  props.view.visibilityControllers.rightSidebar.clockPx ??
+  (rightSidebar?.hidden
+    ? 1
+    : (rightSidebar?.size?.px ?? TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX)) / props.frame.zoomK;
+function resize(size: { width: number }, cx: Context): void {
+  props.view.visibilityControllers.rightSidebar.size(size, cx, props.view.sidebarVisibilityEnv());
+}
+</script>
+<template>
+<div
+  :id="RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID"
+  absolute
+  left={0}
+  top={0}
+  :h="driverHeightPx"
+  :w="widthPx"
+  :transition="['width', transition]"
+  @size_change="resize"
+/>
+</template>

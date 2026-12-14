@@ -433,6 +433,11 @@ describe("native-jsx compile rules", () => {
     expect(result.code).not.toContain(".child(");
   });
 
+  test("a component child tolerates a null render through appendChild", () => {
+    const result = compile("const el = <div><Note /></div>;");
+    expect(result.code).toContain("appendChild(div(), Note({}))");
+  });
+
   test("an element expression child is attached as a rendered element", () => {
     const result = compile("const el = <div>{<div />}</div>;");
     expect(result.code).toContain("div().child(div())");

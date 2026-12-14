@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { props as hostProps, closeOverlay } from "herdr";
+import { ADD_PROJECT_FORMS, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import { WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY } from "@/settings/ui-settings/workspace-settings-layout";
+
+const props = defineProps<{ nav: Nav; form: "browse" | "clone" | "create"; buttonHeightPx?: number }>();
+const buttonHeightPx = props.buttonHeightPx ?? 32;
+const ids = ADD_PROJECT_FORMS[props.form];
+const label = props.form === "browse" ? "Open folder" : props.nav.submitLabel(props.form === "clone");
+</script>
+<template>
+<h_flex justify_end gap={8} items_center>
+  <Button
+    :id="ids.cancel"
+    role="button"
+    accessibility_label="Cancel"
+    :h="buttonHeightPx"
+    px={12}
+    flex
+    items_center
+    rounded={6}
+    text_size={13}
+    :text_color="$theme.muted"
+    :disabled="props.nav.formBusy"
+    :cursor_pointer="!props.nav.formBusy"
+    :hover="props.nav.formBusy ? undefined : (s) => s.bg($theme.hover)"
+    @click="props.nav.formBusy ? undefined : () => closeOverlay(hostProps()?.overlay)"
+  >Cancel</Button>
+  <Button
+    :id="ids.submit"
+    role="button"
+    :accessibility_label="label"
+    :disabled="props.nav.formBusy"
+    :h="buttonHeightPx"
+    px={12}
+    flex
+    items_center
+    rounded={6}
+    :bg="$theme.accent"
+    text_size={13}
+    :text_color="$theme.accent_foreground"
+    :opacity="props.nav.formBusy ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined"
+    :cursor_pointer="!props.nav.formBusy"
+    @click="props.nav.formBusy ? undefined : (_e, clickCx) => { void props.nav.submitAddProject(clickCx); }"
+  >
+    {{ label }}
+  </Button>
+</h_flex>
+</template>

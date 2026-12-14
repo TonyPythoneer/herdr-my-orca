@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  rows: AgentSettingRow[];
+  pad: number;
+  contentMaxWidthPx?: number;
+}>();
+const owner = props.owner;
+const contentMaxWidthPx = props.contentMaxWidthPx ?? 760;
+const conflictActive = owner.externalConflict && owner.anyDirty();
+</script>
+<template>
+<v_flex w_full :max_w="contentMaxWidthPx" mx_auto :px="props.pad" :pt="20" :gap="2">
+  <h_flex w_full items_center :gap="8">
+    <div flex_1 />
+    <SettingsBadge text="This computer" :border="true" />
+  </h_flex>
+  <SettingsBanner h-if="Boolean(owner.managerError)" :text="`agent-manager.json is invalid: ${owner.managerError}`">
+    <template #actions>
+      <SettingsBannerNote text="Agent settings switches are paused until the file is fixed." />
+    </template>
+  </SettingsBanner>
+  <SettingsBanner h-if="Boolean(owner.programsError)" :text="owner.programsError ?? ''">
+    <template #actions>
+      <SettingsBannerNote text="Built-in commands are shown; editing is paused so valid JSON is not destroyed." />
+    </template>
+  </SettingsBanner>
+  <SettingsDetectionErrorBanner h-if="Boolean(owner.detectionError)" :owner="owner" />
+  <SettingsBanner
+    h-if="Boolean(owner.freshWarning)"
+    :text="owner.freshWarning ?? ''"
+    :border="$theme.blocked"
+    bg="#f59e0b14"
+    :color="$theme.blocked"
+  />
+  <SettingsBanner
+    h-if="Boolean(owner.writeError) && !props.rows.some((row) => owner.editors.get(row.key)?.conflict)"
+    :text="owner.writeError ?? ''"
+  />
+  <SettingsBanner
+    h-if="conflictActive"
+    text="programs.json changed on disk while you were editing. Your draft is kept."
+  >
+    <template #actions>
+      <SettingsConflictActions :owner="owner" :rows="props.rows" />
+    </template>
+  </SettingsBanner>
+</v_flex>
+</template>

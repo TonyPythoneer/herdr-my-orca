@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { settings } from "herdr";
+import { copyText } from "@/app/apis/system/clipboard";
+import { formatArgv } from "@/app/stores/agent/state";
+import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; argv: readonly string[] }>();
+const previewArgv = props.owner.herdrEnv ? ["env", "HERDR_ENV=1", ...props.argv] : props.argv;
+const command = formatArgv(previewArgv);
+const fontFamily = (settings()?.font_family ?? "JetBrains Mono") as string;
+</script>
+<template>
+<v_flex w_full :gap="6">
+  <h_flex items_center :gap="8">
+    <div flex_1 font_semibold :text_color="$theme.foreground">Preview command</div>
+    {{ props.owner.button(AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, "Copy", (_e, cx) => copyText(command, cx), { height: 24, px: 8 }) }}
+  </h_flex>
+  <div
+    w_full
+    :p="10"
+    :rounded="8"
+    border_1
+    :border_color="$theme.border"
+    :bg="$theme.surface"
+    :font_family="fontFamily"
+    :text_size="11"
+    :text_color="$theme.foreground"
+  >
+    {{ command }}
+  </div>
+  <div :text_size="10" :text_color="props.owner.herdrEnv ? $theme.done : $theme.dim">
+    {{ props.owner.herdrEnv ? "HERDR_ENV=1" : "HERDR_ENV: not set" }}
+  </div>
+</v_flex>
+</template>

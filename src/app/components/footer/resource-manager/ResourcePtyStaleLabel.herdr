@@ -1,0 +1,6 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+</script>
+<template>
+<div :accessibility_label="COPY.stale">{{ COPY.stale }}</div>
+</template>

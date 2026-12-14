@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__TRIANGLE_ALERT_SVG } from "@/settings/definitions/product-assets";
+import * as UI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ reading: UsageReading; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? UI.USAGE_ERROR_ALERT__ICON_SIZE_PX;
+const muted = readTheme().muted;
+const label = `${usageProviderLabel(props.reading.provider)}: ${props.reading.label}`;
+</script>
+<template>
+<svg
+  :path="PRODUCT_ASSET__TRIANGLE_ALERT_SVG"
+  :size="iconSizePx"
+  flex_none
+  :text_color="muted"
+  role="image"
+  :accessibility_label="label"
+/>
+</template>

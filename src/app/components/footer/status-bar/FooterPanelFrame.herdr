@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { closeOverlay, props as hostProps } from "herdr";
+
+const props = defineProps<{ overlay: string; panel?: NativeElement; children?: NativeElement }>();
+const height = (hostProps() as { panelHeight?: number } | null)?.panelHeight;
+const sized = typeof height === "number";
+const content = (props.panel ?? props.children)?.flex_shrink(1).min_h(0).max_h_full().shadow_lg();
+</script>
+<template>
+<v_flex w_full :h="sized ? height : undefined" :size_full="!sized">
+  <div flex_1 w_full @mouse_down="['left', () => closeOverlay(props.overlay)]" />
+  {{ content }}
+</v_flex>
+</template>

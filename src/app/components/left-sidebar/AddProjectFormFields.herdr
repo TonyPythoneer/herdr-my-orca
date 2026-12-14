@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { Model } from "@/app/runtime/model";
+import {
+  WORKSPACE_SETTINGS__CLONE_DEST_INPUT_ID,
+  WORKSPACE_SETTINGS__CLONE_URL_INPUT_ID,
+  WORKSPACE_SETTINGS__CREATE_DEST_INPUT_ID,
+  WORKSPACE_SETTINGS__CREATE_NAME_INPUT_ID,
+} from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import type { WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import AddProjectField from "@/app/components/left-sidebar/AddProjectField.herdr";
+
+const props = defineProps<{ nav: Nav; clone: boolean }>();
+const urlInput = props.nav.urlInput as Model;
+const destInput = props.nav.destInput as Model;
+const nameInput = props.nav.nameInput as Model;
+</script>
+<template>
+<v_flex gap={12}>
+  <AddProjectField h-if="props.clone" :id="WORKSPACE_SETTINGS__CLONE_URL_INPUT_ID" label="Git URL" :input="urlInput" />
+  <AddProjectField h-if="props.clone" :id="WORKSPACE_SETTINGS__CLONE_DEST_INPUT_ID" label="Destination" :input="destInput" />
+  <AddProjectField h-if="!props.clone" :id="WORKSPACE_SETTINGS__CREATE_NAME_INPUT_ID" label="Name" :input="nameInput" />
+  <AddProjectField h-if="!props.clone" :id="WORKSPACE_SETTINGS__CREATE_DEST_INPUT_ID" label="Parent folder" :input="destInput" />
+</v_flex>
+</template>

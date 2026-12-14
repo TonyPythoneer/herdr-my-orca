@@ -1,0 +1,11 @@
+<script setup lang="ts">
+const dotSizePx = 6;
+const lineHeightPx = 2;
+</script>
+<template>
+  <h_flex w_full items_center>
+    <div :size="dotSizePx" flex_none rounded_full bg="#737373" />
+    <div :h="lineHeightPx" flex_1 rounded_full bg="#737373" />
+    <div :size="dotSizePx" flex_none rounded_full bg="#737373" />
+  </h_flex>
+</template>

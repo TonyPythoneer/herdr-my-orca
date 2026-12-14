@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/usage-roster-ids";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ popover: UsagePopover; reading: UsageReading; width: number }>();
+const model = props.popover.rowModel(props.reading, props.width);
+const raw = readTheme();
+const id = USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX + props.reading.provider;
+</script>
+<template>
+<Button
+  :id="id"
+  role="menu_item"
+  :accessibility_label="model.name + model.plan"
+  w_full
+  flex_none
+  flex
+  items_start
+  :px="RosterUI.USAGE_ROSTER__INSET_X_PX"
+  :py="RosterUI.USAGE_ROSTER__ROW_INSET_Y_PX"
+  cursor_pointer
+  :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
+  :hover="(style) => style.bg(raw.hover)"
+  @click="(_event, cx) => { if (model.state?.signIn === true) props.popover.activateRow(model, cx); }"
+  @key_down="(event, cx) => { if (event.key === 'enter' || (event.key === 'arrowright' && !model.state?.signIn)) props.popover.activateRow(model, cx); }"
+>
+  <v_flex w_full relative :gap="RosterUI.USAGE_ROSTER__DETAILS_MARGIN_PX">
+    <UsageRowHeading :popover="props.popover" :model="model" />
+    <UsageRowDetails h-if="model.state !== null || !model.compact" :model="model" />
+  </v_flex>
+</Button>
+
+</template>

@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG } from "@/settings/definitions/product-assets";
+
+const props = defineProps<{ sizePx?: number }>();
+const sizePx = props.sizePx ?? 12;
+</script>
+<template>
+<svg :path="PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG" :size="sizePx" flex_none :text_color="$theme.muted" />
+</template>

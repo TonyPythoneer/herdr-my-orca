@@ -28,7 +28,6 @@ export const RESOURCE_MANAGER_COPY = {
   expandWorkspace: "Expand workspace",
   collapseWorkspace: "Collapse workspace",
   noResources: "No workspaces or agents running",
-  cleanWorkspaces: "Clean up workspaces",
   terminalOne: "{{count}} terminal session",
   terminals: "{{count}} terminal sessions",
   countUnavailable: "terminal count unavailable",

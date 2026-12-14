@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ heightPx?: number }>();
+const heightPx = props.heightPx ?? UI.TASKS__BADGE_HEIGHT_PX;
+</script>
+<template>
+<div
+  :h="heightPx"
+  :px="UI.TASKS__BADGE_PX_PX"
+  flex_none
+  flex
+  items_center
+  :rounded="UI.TASKS__BADGE_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  :text_size="UI.TASKS__BADGE_TEXT_SIZE_PX"
+  :text_color="$theme.dim"
+>
+  Disabled
+</div>
+</template>

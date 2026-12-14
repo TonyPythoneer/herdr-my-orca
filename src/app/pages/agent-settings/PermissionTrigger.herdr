@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import type { PermissionSelectSpec } from "@/app/pages/agent-settings/permission-menu";
+
+const props = defineProps<{ spec: PermissionSelectSpec; actionHeightPx?: number }>();
+const actionHeightPx = props.actionHeightPx ?? AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX;
+const textColor = props.spec.warn ? $theme.blocked : $theme.foreground;
+const prefix = props.spec.prefix ?? "";
+</script>
+<template>
+<h_flex
+  :id="`${AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX}${props.spec.id}`"
+  :h="actionHeightPx"
+  :px="10"
+  :gap="6"
+  flex_none
+  items_center
+  :rounded="6"
+  border_1
+  :border_color="props.spec.open ? $theme.ring : $theme.input"
+  :bg="$theme.raised"
+  cursor_pointer
+  role="button"
+  :accessibility_label="`${props.spec.label}: choose permission`"
+  tooltip="Choose how much this agent may do without asking"
+>
+  <PermissionIcon :choice="props.spec.choice" :color="textColor" />
+  <div h-if="prefix" :text_size="12" font_medium :text_color="$theme.muted">{{ prefix + " ·" }}</div>
+  <div :text_size="12" font_medium :text_color="textColor">{{ props.spec.label }}</div>
+  <PermissionChevron />
+</h_flex>
+</template>

@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import UsageEmptyTrigger from "@/app/components/footer/status-bar/UsageEmptyTrigger.herdr";
+import UsageEmptyContent from "@/app/components/footer/status-bar/UsageEmptyContent.herdr";
+import {
+  BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import {
+  USAGE_EMPTY_CARD_ID,
+  isUsageEmptyStateDismissed,
+} from "@/app/components/footer/status-bar/usage-line-states";
+
+const dismissed = isUsageEmptyStateDismissed();
+</script>
+<template>
+<div h-if="dismissed" />
+<HoverCard
+  h-else
+  :id="`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`"
+  anchor="bottom_left"
+  :open_delay="150"
+  :close_delay="80"
+  :trigger="UsageEmptyTrigger({})"
+  :content="UsageEmptyContent({}).mb(8)"
+/>
+</template>

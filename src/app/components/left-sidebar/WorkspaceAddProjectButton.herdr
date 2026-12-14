@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import { svg } from "gpui-kit";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { OButton } from "@/app/components/button";
+import { ICON, SELF_MOD } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX;
+const anchor: { bounds?: MouseButtonEvent["bounds"] } = {};
+
+function openAddProjectMenu(): void {
+  const bounds = anchor.bounds;
+  openOverlay({
+    mod: SELF_MOD,
+    kind: "popup",
+    width: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
+    height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
+    at: bounds ? { x: bounds.x, y: bounds.y + bounds.height + 4 } : "pointer",
+    props: { addProjectMenu: true },
+  });
+}
+
+const button = OButton({
+  shape: "icon",
+  id: WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
+  label: "Add project",
+  icon: svg(ICON.folderPlus).size(iconSizePx),
+  tooltip: "Add project",
+  onClick: openAddProjectMenu,
+}).on_mouse_down("left", (e) => {
+  anchor.bounds = e.bounds;
+});
+</script>
+<template>
+{{ button }}
+</template>

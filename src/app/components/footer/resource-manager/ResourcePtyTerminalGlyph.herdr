@@ -1,0 +1,9 @@
+<script setup lang="ts">
+const props = defineProps<{ iconSizePx?: number }>();
+import { PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG } from "@/settings/definitions/product-assets";
+
+const iconSizePx = props.iconSizePx ?? 13;
+</script>
+<template>
+<svg :path="PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+</template>

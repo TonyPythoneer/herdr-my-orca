@@ -12,7 +12,7 @@ import { defineModel, type Model } from "@/app/runtime/model";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 import { closeOverlay, home, pickFolder, props as hostProps, window as appWindow } from "herdr";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
-import { projectFolderReviewView } from "@/app/components/left-sidebar/project-folder-review-view";
+import ProjectFolderReviewView from "@/app/components/left-sidebar/ProjectFolderReviewView.herdr";
 import {
   addProjectOnHost,
   migrateLegacyProjectsShared,
@@ -51,25 +51,18 @@ import {
   type Row,
   type WorkspaceSettingsRoute,
 } from "@/app/components/left-sidebar/workspace-settings-model";
-import {
-  projectsHeaderModel,
-  projectsHeaderView,
-} from "@/app/components/left-sidebar/workspace-settings-projects-header";
-import {
-  SearchWorktreesTrigger,
-  sidebarFrame,
-} from "@/app/components/left-sidebar/native-workspace-settings-chrome";
-import {
-  renderMenuRow,
-  renderOptionsView,
-  renderProjectFilterView,
-} from "@/app/components/left-sidebar/native-workspace-settings-options";
-import {
-  renderAddProjectForm,
-  renderAddProjectMenu,
-  renderAddProjectMenuChoices,
-  renderBrowseProjectForm,
-} from "@/app/components/left-sidebar/native-workspace-settings-add-project";
+import { projectsHeaderModel } from "@/app/components/left-sidebar/workspace-settings-projects-header";
+import ProjectsHeader from "@/app/components/left-sidebar/WorkspaceProjectsHeader.herdr";
+import SearchWorktreesTrigger from "@/app/components/left-sidebar/SearchWorktreesTrigger.herdr";
+import SidebarFrame from "@/app/components/left-sidebar/SidebarFrame.herdr";
+import { sidebarFrameOf } from "@/app/components/left-sidebar/native-workspace-settings-chrome";
+import WorkspaceMenuRow from "@/app/components/left-sidebar/WorkspaceMenuRow.herdr";
+import WorkspaceOptionsView from "@/app/components/left-sidebar/WorkspaceOptionsView.herdr";
+import WorkspaceProjectFilterView from "@/app/components/left-sidebar/WorkspaceProjectFilterView.herdr";
+import AddProjectForm from "@/app/components/left-sidebar/AddProjectForm.herdr";
+import AddProjectMenu from "@/app/components/left-sidebar/AddProjectMenu.herdr";
+import AddProjectMenuChoice from "@/app/components/left-sidebar/AddProjectMenuChoice.herdr";
+import AddProjectBrowseForm from "@/app/components/left-sidebar/AddProjectBrowseForm.herdr";
 
 let at = -1;
 let page: string | null | undefined = null;
@@ -152,7 +145,8 @@ function close(): void {
 function renderMain(cx: Context): NativeElement {
   const route = workspaceSettingsRoute();
   const routeBody = this.renderRoute(route, cx);
-  return route.framed ? sidebarFrame(routeBody) : routeBody;
+  const frame = route.framed ? sidebarFrameOf() : undefined;
+  return frame ? SidebarFrame({ inner: routeBody, frame }) : routeBody;
 }
 
 function renderRoute({ body: routeBody, review }: WorkspaceSettingsRoute, cx: Context): NativeElement {
@@ -174,7 +168,7 @@ function listView(): NativeElement {
       gap={WORKSPACE_SETTINGS__ROOT_GAP_PX}
       bg={$theme.surface}
     >
-      {SearchWorktreesTrigger()}
+      {SearchWorktreesTrigger({})}
       {this.projectsHeader()}
     </v_flex>
   );
@@ -185,9 +179,12 @@ function renderBody(cx: Context): NativeElement {
 }
 
 function projectsHeader(): NativeElement {
-  return projectsHeaderView(projectsHeaderModel(), {
-    hovered: this.headerHover,
-    onHover: (isHovered, cx) => this.trackHeaderHover(isHovered, cx),
+  return ProjectsHeader({
+    model: projectsHeaderModel(),
+    handlers: {
+      hovered: this.headerHover,
+      onHover: (isHovered, cx) => this.trackHeaderHover(isHovered, cx),
+    },
   });
 }
 
@@ -199,7 +196,7 @@ function trackHeaderHover(isHovered: boolean, cx: Context): void {
 }
 
 function addProjectMenuView(_cx: Context): NativeElement {
-  return renderAddProjectMenu(this);
+  return AddProjectMenu({ nav: this });
 }
 
 function addProjectMenuKey(e: KeyEvent, hosts: ReturnType<typeof hostChoices>, cx: Context): void {
@@ -264,19 +261,15 @@ function openAddProjectWindow(action: AddProjectAction): void {
 }
 
 function addProjectMenuChoices(): NativeElement[] {
-  return renderAddProjectMenuChoices(this);
+  return ADD_PROJECT_ACTIONS.map((item, i) => AddProjectMenuChoice({ nav: this, item, i }));
 }
 
 function addProjectFormView(_cx: Context): NativeElement {
-  return renderAddProjectForm(this);
-}
-
-function browseProjectForm(): NativeElement {
-  return renderBrowseProjectForm(this);
+  return AddProjectForm({ nav: this });
 }
 
 function addProjectReviewView(review: ProjectFolderReview): NativeElement {
-  return projectFolderReviewView({
+  return ProjectFolderReviewView({
     review,
     focusHandle: this.handle,
     selectedPaths: this.selectedProjectPaths,
@@ -385,6 +378,10 @@ async function submitAddProject(cx: Context): Promise<void> {
   else closeOverlay(overlay);
 }
 
+function browseProjectForm(): NativeElement {
+  return AddProjectBrowseForm({ nav: this });
+}
+
 function openProjectFilter(cx: Context): void {
   this.projectQuery = defineModel({
     placeholder: readOptions().filterRepoIds.length ? "Add project…" : "Filter projects…",
@@ -422,7 +419,7 @@ function selectProjectFilter(cx: Context, id = this.availableProjects()[Math.max
 }
 
 function projectFilterView(): NativeElement {
-  return renderProjectFilterView(this);
+  return WorkspaceProjectFilterView({ nav: this });
 }
 
 function projectFilterKey(e: KeyEvent, cx: Context): void {
@@ -443,7 +440,7 @@ function projectFilterKey(e: KeyEvent, cx: Context): void {
 }
 
 function optionsView(_cx: Context): NativeElement {
-  return renderOptionsView(this);
+  return WorkspaceOptionsView({ nav: this });
 }
 
 function optionsKey(e: KeyEvent, cx: Context, rows: Row[], nav: Row[]): void {
@@ -560,7 +557,7 @@ function showOptionsPage(page: string | null | undefined, cx: Context): void {
 }
 
 function menuRow(row: Row, i: number): NativeElement {
-  return renderMenuRow(this, row, i);
+  return WorkspaceMenuRow({ nav: this, row, i });
 }
 
 onInit((cx) => {

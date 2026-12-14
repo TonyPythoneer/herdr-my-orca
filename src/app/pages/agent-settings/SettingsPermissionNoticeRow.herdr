@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const owner = props.owner;
+const notice = owner.permissionNotice;
+</script>
+<template>
+<div h-if="!notice" />
+<h_flex h-else w_full :gap="10" items_center>
+  <div
+    flex_1
+    :min_w="0"
+    :text_size="11"
+    :text_color="notice.tone === 'blocked' ? $theme.blocked : $theme.muted"
+  >
+    {{ notice.text }}
+  </div>
+  {{ Boolean(notice.retry) ? owner.button(AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID, "Retry", (_event, cx) => { const retry = owner.permissionNotice?.retry; owner.permissionNotice = null; retry?.(cx); }, { height: 24, px: 8, color: $theme.blocked }) : null }}
+</h_flex>
+</template>

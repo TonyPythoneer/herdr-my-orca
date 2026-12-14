@@ -111,7 +111,7 @@ it("references returns empty for empty needle", () => {
 
 it("references lists canonical src consumers before delivered mod copies", () => {
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
-  assert.ok(hits.some((hit) => hit.startsWith("src/app/components/header/tab-item.tsx:")));
+  assert.ok(hits.some((hit) => hit.startsWith("src/app/components/header/TabCloseButton.herdr:")));
   assert.ok(hits[0].startsWith("src/"));
 });
 
@@ -198,7 +198,7 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   releaseLog();
   assert.ok(
     logged.some((line) =>
-      line.includes("src/app/components/left-sidebar/native-sidebar-projects-lists.tsx"),
+      line.includes("src/app/components/left-sidebar/SidebarWorkspaceListViewport.herdr"),
     ),
   );
   assert.ok(
@@ -209,9 +209,9 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
 it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
   const expected: Record<string, string> = {
     "agent-launch-options--launch-agent-button":
-      "src/app/overlays/agent-launch-options/agent-config-view-shell.tsx",
+      "src/app/overlays/agent-launch-options/SettingsLaunchActions.herdr",
     "agent-settings--launch-agent-button":
-      "src/app/overlays/agent-launch-options/agent-config-view-shell.tsx",
+      "src/app/overlays/agent-launch-options/SettingsLaunchActions.herdr",
     "bottom-status-bar--hosts-segment":
       "src/app/components/footer/status-bar/StatusBarButton.herdr",
   };

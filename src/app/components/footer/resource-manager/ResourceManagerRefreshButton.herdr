@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/settings/definitions/product-assets";
+import { RESOURCE_MANAGER__ACTION_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER__REFRESH_BUTTON_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+
+const props = defineProps<{ actions: ResourcePopoverActions; iconSizePx?: number; actionSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 12;
+const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
+</script>
+<template>
+<Button
+  :id="RESOURCE_MANAGER__REFRESH_BUTTON_ID"
+  :h="actionSizePx"
+  :w="actionSizePx"
+  flex
+  items_center
+  justify_center
+  :rounded="6"
+  role="button"
+  :accessibility_label="COPY.refresh"
+  :tooltip="COPY.refresh"
+  :text_color="$theme.muted"
+  cursor_pointer
+  :hover="(style) => style.bg($theme.hover).text_color($theme.foreground)"
+  @click="(_event, cx) => { props.actions.onRefresh(); cx.notify(); }"
+>
+  <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
+</Button>
+</template>

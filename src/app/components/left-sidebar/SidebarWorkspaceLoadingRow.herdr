@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { PRODUCT_ASSET__LOADER_CIRCLE_SVG } from "@/settings/definitions/product-assets";
+
+const props = defineProps<{ owner: Spaces; spinnerSizePx?: number }>();
+const owner = props.owner;
+const spinnerSizePx = props.spinnerSizePx ?? 16;
+</script>
+<template>
+<h_flex flex_none mx={12} mb={8} gap={8} items_center text_size={12} text_color={$theme.muted}>
+  <svg :path="PRODUCT_ASSET__LOADER_CIRCLE_SVG" :size="spinnerSizePx" flex_none spin={1000} />
+  <div>{{ owner.loaded ? "Refreshing workspaces…" : "Loading workspaces…" }}</div>
+</h_flex>
+</template>

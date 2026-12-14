@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { TaskSummaryItem } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ summary: TaskSummaryItem }>();
+</script>
+<template>
+<v_flex flex_1 min_w={0} :gap="UI.TASKS__SUMMARY_GAP_PX">
+  <h_flex items_center :gap="UI.TASKS__SUMMARY_ROW_GAP_PX">
+    <div :text_size="UI.TASKS__TASK_NAME_TEXT_SIZE_PX" font_semibold :text_color="$theme.foreground" truncate>
+      {{ props.summary.name }}
+    </div>
+    <TaskNoFiveHourLimitBadge h-if="props.summary.noFiveHourLimit" />
+    <TaskEnabledSwitch
+      h-else
+      :id="props.summary.switchId"
+      :enabled="props.summary.enabled"
+      :onToggle="props.summary.onToggle"
+    />
+    <div h-if="props.summary.running" :text_size="UI.TASKS__RUNNING_TEXT_SIZE_PX" :text_color="$theme.accent">
+      running…
+    </div>
+  </h_flex>
+  <div :text_size="UI.TASKS__SCHEDULE_TEXT_SIZE_PX" :text_color="$theme.muted">
+    {{ props.summary.scheduleText }}
+  </div>
+  <div
+    :text_size="UI.TASKS__COMMAND_TEXT_SIZE_PX"
+    :text_color="$theme.dim"
+    :font_family="props.summary.monoFamily"
+    truncate
+  >
+    {{ props.summary.commandText }}
+  </div>
+</v_flex>
+</template>

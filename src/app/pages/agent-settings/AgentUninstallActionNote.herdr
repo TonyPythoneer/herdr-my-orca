@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { AgentAction } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ action: AgentAction | null }>();
+</script>
+<template>
+<SettingsNote
+  h-if="props.action && props.action.phase !== 'running'"
+  :color="props.action?.phase === 'done' ? $theme.muted : $theme.blocked"
+  :text="props.action?.message ?? ''"
+/>
+</template>

@@ -115,8 +115,8 @@ function valuesOf(entry: Entry): unknown[] {
 
 function childNodes(node: RawNode): RawNode[] {
   return node.c.flatMap(([method, values]) => {
-    if (method === "child") return values as RawNode[];
-    if (method === "children") return (values as RawNode[][])[0];
+    if (method === "child") return (values as RawNode[]).filter(Boolean);
+    if (method === "children") return (values as RawNode[][])[0].filter(Boolean);
     return [];
   });
 }

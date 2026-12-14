@@ -24,7 +24,7 @@ import {
 import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
 
 const scheduler = vi.hoisted(() => ({ starts: 0 }));
-const usage = vi.hoisted(() => ({ scans: [] as string[], checking: false }));
+const usage = vi.hoisted(() => ({ scans: [] as string[], checking: false, freebuff: true }));
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => ({
   ...(await import("@/test/support/header-test-host")).gpuiKit(),
@@ -67,7 +67,15 @@ vi.mock("@/app/apis/system/usage-stats-scan.js", () => {
     USAGE_STATS_HOME_PATH: "/home/app",
   };
 });
+vi.mock("@/app/services/usage/freebuff-palette", () => ({
+  resolveFreebuffShown: async () => usage.freebuff,
+}));
 vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
+  defaultUsageAgents: () => [
+    { key: "claude", name: "Claude Code", icon: null, tint: false },
+    { key: "codex", name: "Codex", icon: null, tint: false },
+    { key: "freebuff", name: "Freebuff", icon: null, tint: false },
+  ],
   enabledUsageAgents: async () => [
     { key: "claude", name: "Claude Code", icon: null, tint: false },
     { key: "codex", name: "Codex", icon: null, tint: false },
@@ -125,6 +133,7 @@ beforeEach(() => {
   scheduler.starts = 0;
   usage.scans = [];
   usage.checking = false;
+  usage.freebuff = true;
   shared = {};
   overlays = { opened: [], closed: [] };
   hostState.theme = () => ({
@@ -285,6 +294,17 @@ test.each([
   assert.equal(tree.includes("gpt-6-luna"), names.includes("Codex"));
   assert.equal(tree.includes("claude-opus-5-5"), names.includes("Claude Code"));
   assert.equal(tree.includes("Daily processed tokens"), names.length > 0);
+});
+
+test("a Freebuff that is not installed and enabled is absent from the dialog", async () => {
+  usage.freebuff = false;
+  const dialog = await openDialog();
+  const tree = JSON.stringify(nodeOf(dialog.render()));
+  assert.equal(
+    ids(nodeOf(dialog.render())).includes(`${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}freebuff`),
+    false,
+  );
+  assert.equal(tree.includes("Tokens include Claude Code, Codex and Freebuff"), false);
 });
 
 test("the tokens-by-type bar has half-circle ends, small inner corners and no empty types", async () => {

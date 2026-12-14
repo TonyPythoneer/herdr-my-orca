@@ -130,8 +130,8 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
     copyText: (text: unknown, cx?: unknown) => currentScope().copyText(text, cx),
     reveal: (path: string, flag: boolean) => currentScope().reveal(path, flag),
   }));
-  vi.doMock("@/app/components/right-sidebar/right-sidebar-motion.js", () => ({
-    rightSidebarFrame: (inner: unknown) => currentScope().rightSidebarFrame(inner),
+  vi.doMock("@/app/components/right-sidebar/RightSidebarFrame.herdr", () => ({
+    default: ({ children }: { children: unknown }) => currentScope().rightSidebarFrame(children),
   }));
   if (!modulePromise) {
     vi.resetModules();
@@ -651,8 +651,9 @@ test("source control panel renders", async () => {
 
 test("source control tooMany banner renders", async () => {
   const env = await ready();
-  const { tooManyBanner } = await import("@/app/components/right-sidebar/change-list-view");
-  const render = plain(recFrom(tooManyBanner(env.view, { ...theme, is_dark: true }, env.cx)));
+  const { default: TooManyBanner } =
+    await import("@/app/components/right-sidebar/TooManyBanner.herdr");
+  const render = plain(recFrom(TooManyBanner({ host: env.view })));
   assert.ok(render);
   assert.deepEqual(duplicateRecordedIds(render), []);
 });

@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { PROJECTS_LABEL, SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceOptionRow from "@/app/components/left-sidebar/WorkspaceOptionRow.herdr";
+
+const props = defineProps<{ nav: Nav; count: number }>();
+const clearRow = { kind: SETTINGS_ROW_KIND.projectClear, label: "Clear", disabled: props.count === 0 };
+</script>
+<template>
+<h_flex items_center justify_between px={8}>
+  <div font_semibold text_size={11} :text_color="$theme.muted">
+    {{ props.count ? `Projects · ${props.count}` : PROJECTS_LABEL }}
+  </div>
+  <WorkspaceOptionRow :nav="props.nav" :row="clearRow" :i="-2" />
+</h_flex>
+</template>

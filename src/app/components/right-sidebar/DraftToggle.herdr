@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { PrForm } from "@/app/components/right-sidebar/create-pr-dialog";
+import { SOURCE_CONTROL__ICON_SIZE_PX } from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ form: PrForm; iconSizePx?: number }>();
+const { form } = props;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
+const draft = form.state().draft;
+</script>
+<template>
+<h_flex
+  id={SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID}
+  role="check_box"
+  accessibility_label="Create as draft PR"
+  gap={6}
+  cursor_pointer
+  @click="(_e, eventCx) => { form.set('draft', !form.state().draft); eventCx.notify(); }"
+>
+  <div :size="iconSizePx" border_1 border_color={$theme.border} :bg="draft ? $theme.accent : $theme.popover" />
+  <div text_size={11} text_color={$theme.muted}>Create as draft PR</div>
+</h_flex>
+</template>

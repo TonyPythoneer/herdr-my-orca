@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import type { GitInfo, Workspace } from "@/app/services/worktrees/worktree-plan";
+import { PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "@/settings/ui-settings/sidebar-projects-layout";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { newSpaceIn } from "@/app/components/left-sidebar/native-sidebar-projects-groups";
+
+const props = defineProps<{
+  w: Workspace;
+  g?: GitInfo | null;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const w = props.w;
+const g = props.g;
+const buttonSizePx = props.buttonSizePx ?? 20;
+const iconSizePx = props.iconSizePx ?? 12;
+</script>
+<template>
+<div
+  :size="buttonSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  rounded={6}
+  role="button"
+  accessibility_label="New space"
+  text_color={$theme.muted}
+  :hover="(s) => s.bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color($theme.foreground)"
+  @click="(_e, cx) => { cx.stop_propagation(); newSpaceIn(w, g); }"
+>
+  <svg :path="PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG" :size="iconSizePx" flex_none />
+</div>
+</template>

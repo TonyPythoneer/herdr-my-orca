@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { ADD_PROVIDER_SELECTION_KEY } from "@/settings/definitions/agent-settings-selection";
+import {
+  AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
+  AGENT_SETTINGS__ADD_PROVIDER_ROW_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { agentListGeometry } from "@/app/components/left-sidebar/agent-list";
+import {
+  MOTION,
+  hoverTracker,
+  type AgentListOwner,
+} from "@/app/components/left-sidebar/agent-list-view";
+
+const props = defineProps<{ owner: AgentListOwner }>();
+const key = ADD_PROVIDER_SELECTION_KEY;
+const selected = props.owner.agentListSelection === key;
+const hovered = props.owner.hoveredAgentId === key;
+const g = agentListGeometry(selected, hovered);
+const rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+const indicatorWidthPx = SidebarUI.SELECTION_INDICATOR__WIDTH_PX;
+const avatarSizePx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX;
+</script>
+<template>
+  <div
+    :id="AGENT_SETTINGS__ADD_PROVIDER_ROW_ID"
+    relative
+    :w="rowWidthPx"
+    :h="rowHeightPx"
+    flex_none
+    @hover="hoverTracker(props.owner, key)"
+  >
+    <div absolute :left="g.indicatorLeft" :top="0" :bottom="0" :w="indicatorWidthPx" flex items_center>
+      <div
+        w_full
+        :h="g.indicatorHeight"
+        :rounded_r="indicatorWidthPx"
+        :bg="$theme.foreground"
+        :transition="['height', MOTION]"
+      />
+    </div>
+    <div
+      :id="AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID"
+      absolute
+      :left="g.logoButtonLeft"
+      :top="g.logoButtonTop"
+      :size="avatarSizePx"
+      rounded_full
+      flex
+      items_center
+      justify_center
+      cursor_pointer
+      role="button"
+      accessibility_label="Add model provider"
+      tooltip="Add model provider"
+      :bg="$theme.surface"
+      border_1
+      border_dashed
+      :border_color="$theme.border"
+      :hover="(s) => s.bg($theme.hover).border_color($theme.accent)"
+      :text_size="23"
+      line_height="23px"
+      :text_color="selected || hovered ? $theme.accent : $theme.muted"
+      @click="(_e, cx) => props.owner.selectAgentList(key, cx)"
+    >
+      +
+    </div>
+  </div>
+</template>

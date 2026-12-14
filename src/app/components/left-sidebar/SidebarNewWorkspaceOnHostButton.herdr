@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { spaces } from "herdr";
+import { stop } from "@/app/components/left-sidebar/focus";
+import SidebarTip from "@/app/components/left-sidebar/SidebarTip.herdr";
+import SidebarNewWorkspaceOnHostTrigger from "@/app/components/left-sidebar/SidebarNewWorkspaceOnHostTrigger.herdr";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+
+const props = defineProps<{ owner: Spaces; host: string | null }>();
+const owner = props.owner;
+const hostName = props.host ?? "local";
+const id = `machine-add-${hostName}`;
+const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${hostName}`;
+const trigger = stop(
+  owner,
+  triggerId,
+  SidebarNewWorkspaceOnHostTrigger({ owner, id, triggerId, host: props.host }),
+  { radius: 4 },
+);
+const action =
+  (spaces().find((s) => s.active)?.machine ?? null) === props.host ? HERDR__COMMAND_ID.spaceNew : null;
+</script>
+<template>
+<SidebarTip :hoveredTipId="owner.hoveredTipId" :id="id" label="New space here" :trigger="trigger" :action="action" />
+</template>

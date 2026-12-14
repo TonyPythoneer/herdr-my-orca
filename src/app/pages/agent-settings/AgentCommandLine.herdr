@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { formatArgv } from "@/app/stores/agent/state";
+import { monoFont } from "@/app/pages/agent-settings/parts";
+import CommandText from "@/app/pages/agent-settings/CommandText.herdr";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ row: AgentSettingRow; quiet: boolean }>();
+const mono = monoFont();
+const effective = formatArgv(props.row.run);
+const defaultText = props.row.defaultCmd ? formatArgv(props.row.defaultCmd) : "";
+</script>
+<template>
+<CommandText h-if="!props.row.customized || !props.row.defaultCmd" :text="effective" :quiet="props.quiet" />
+<h_flex h-else :min_w="0" :gap="6" :opacity="props.quiet ? 0.45 : undefined">
+  <div flex_none :font_family="mono" :text_size="11" :text_color="$theme.dim" line_through>{{ defaultText }}</div>
+  <div h-if="props.row.override" flex_none :text_size="11" :text_color="$theme.dim">→</div>
+  <CommandText h-if="props.row.override" :text="effective" :quiet="props.quiet" />
+</h_flex>
+</template>

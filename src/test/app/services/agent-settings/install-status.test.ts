@@ -130,7 +130,7 @@ test("login shell falls back to /bin/sh when the probe fails or is not absolute"
   await withExec(
     async () => ({ code: 0, stdout: "fish\n" }),
     async () => {
-      assert.equal(await loginShellPath(), "/bin/sh");
+      assert.equal(await loginShellPath("bypass"), "/bin/sh");
     },
   );
   await withExec(
@@ -138,7 +138,7 @@ test("login shell falls back to /bin/sh when the probe fails or is not absolute"
       throw new Error("timeout");
     },
     async () => {
-      assert.equal(await loginShellPath(), "/bin/sh");
+      assert.equal(await loginShellPath("bypass"), "/bin/sh");
     },
   );
 });

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Color, Context } from "gpui-kit";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { providerModels } from "@/app/pages/agent-settings/provider-view";
+import ProviderSummaryRow from "@/app/pages/agent-settings/ProviderSummaryRow.herdr";
+import ProviderActionRow from "@/app/pages/agent-settings/ProviderActionRow.herdr";
+import ProviderModelList from "@/app/pages/agent-settings/ProviderModelList.herdr";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; providerId: string }>();
+const record = props.owner.providers[props.providerId];
+const card = props.owner.cards.get(props.providerId);
+const health = props.owner.providerHealthState(props.providerId);
+
+function healthPresentation(state: string): { color: Color; label: string } {
+  const map: Record<string, { color: Color; label: string }> = {
+    healthy: { color: $theme.done, label: "Healthy" },
+    checking: { color: $theme.accent, label: "Checking…" },
+    unhealthy: { color: $theme.blocked, label: "Unhealthy" },
+    unknown: { color: $theme.dim, label: "Not checked" },
+  };
+  return map[state] ?? { color: $theme.dim, label: "Not checked" };
+}
+
+const presentation = healthPresentation(health.state);
+</script>
+<template>
+<v_flex w_full :gap="12">
+  <ProviderSummaryRow :record="record" :healthColor="presentation.color" :healthLabel="presentation.label" />
+  <ProviderActionRow :owner="props.owner" :id="props.providerId" :card="card" :healthState="health.state" />
+  <div h-if="health.error" :text_size="11" :text_color="$theme.blocked">{{ health.error }}</div>
+  {{ card !== undefined ? props.owner.providerCard(card) : null }}
+  <ProviderModelList :providerId="props.providerId" :models="providerModels(health, record)" />
+</v_flex>
+</template>

@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import AddModelProviderForm from "@/app/pages/agent-settings/AddModelProviderForm.herdr";
+import ModelProviderDetail from "@/app/pages/agent-settings/ModelProviderDetail.herdr";
+import {
+  AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
+  AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  emptyMaxWidthPx?: number;
+  emptyMinHeightPx?: number;
+}>();
+const emptyMaxWidthPx = props.emptyMaxWidthPx ?? AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX;
+const emptyMinHeightPx = props.emptyMinHeightPx ?? AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX;
+const selectedId = props.owner.selectedProviderId;
+</script>
+<template>
+<AddModelProviderForm h-if="props.owner.adding" :owner="props.owner" />
+<ModelProviderDetail
+  h-else-if="selectedId && props.owner.providers[selectedId]"
+  :owner="props.owner"
+  :providerId="selectedId"
+/>
+<v_flex
+  h-else
+  w_full
+  :max_w="emptyMaxWidthPx"
+  items_center
+  justify_center
+  :min_h="emptyMinHeightPx"
+  :rounded="12"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+  :text_size="13"
+  :text_color="$theme.muted"
+>
+  {{ props.owner.providersError ?? "Choose a provider from the left sidebar, or add one with +." }}
+</v_flex>
+</template>

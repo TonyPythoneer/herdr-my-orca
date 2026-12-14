@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { settings } from "herdr";
+import type { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+
+const props = defineProps<{ fit: FooterSegmentFit; content: NativeElement | null }>();
+const edge = props.fit.edge();
+const padding = props.fit.padding(edge);
+if (!props.content) props.fit.resize(edge);
+</script>
+<template>
+<h_flex h-if="!props.content" size_full items_center bg={$theme.surface} border_t={1} border_color={$theme.border} />
+<h_flex h-else size_full items_center bg={$theme.surface} border_t={1} border_color={$theme.border}>
+  <h_flex
+    :id="`${BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX}${props.fit.slotId}`"
+    flex_none
+    h_full
+    items_center
+    :pl="padding.inner"
+    :pr="padding.outer"
+    @size_change="({ width }) => props.fit.resize(width / (Number(settings()?.zoom) || 1))"
+  >
+    {{ props.content }}
+  </h_flex>
+</h_flex>
+</template>

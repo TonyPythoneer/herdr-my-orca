@@ -14,7 +14,6 @@ import {
   DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
 } from "@/settings/ui-settings/diff-viewer";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/settings/system-settings/diff-viewer";
-import { diffBody } from "@/app/components/terminal-panel/diff-body";
 import { OButton } from "@/app/components/button";
 import { loadDiff, SECTION, UNTRACKED_STATUS, type DiffTarget } from "@/app/apis/system/git/diff-data";
 
@@ -221,7 +220,7 @@ function renderMain(_cx: Context): NativeElement {
       text_size={13}
     >
       {this.header(currentTarget)}
-      {diffBody(monoFont(), this.rows, this.width)}
+      <DiffBody mono={monoFont()} rows={this.rows} minWidthPx={this.width} />
     </v_flex>
   );
 }

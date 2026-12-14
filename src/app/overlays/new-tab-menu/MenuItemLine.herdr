@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
+  NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import {
+  NEW_TAB_MENU__MENU_ROW_GAP_PX,
+  NEW_TAB_MENU__MENU_ROW_HEIGHT_PX,
+  NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX,
+  NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX,
+  NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX,
+  NEW_TAB_MENU__MENU_ROW_PADDING_X_PX,
+  NEW_TAB_MENU__MENU_ROW_RADIUS_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import MenuIcon from "@/app/overlays/new-tab-menu/MenuIcon.herdr";
+import {
+  hoverMenuItem,
+  type MenuRow,
+  type NewTabMenuOwner,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  menu: NewTabMenuOwner;
+  row: MenuRow;
+  index: number;
+  onActivate?: (cx: Context) => void;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+  hintMaxWidthPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? NEW_TAB_MENU__MENU_ROW_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX;
+const hintMaxWidthPx = props.hintMaxWidthPx ?? NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX;
+const id =
+  props.row.id === "back"
+    ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID
+    : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${props.row.id}`;
+const selected = props.menu.cursorVisible && props.index === props.menu.at && !props.row.disabled;
+const hover = props.row.disabled ? undefined : hoverMenuItem(props.menu, props.row, props.index);
+
+function activate(_e: unknown, cx: Context): void {
+  if (props.onActivate) props.onActivate(cx);
+  else props.menu.choose(props.index, cx);
+}
+</script>
+<template>
+<h_flex
+  :id="id"
+  :h="rowHeightPx"
+  :px="NEW_TAB_MENU__MENU_ROW_PADDING_X_PX"
+  :gap="NEW_TAB_MENU__MENU_ROW_GAP_PX"
+  :rounded="NEW_TAB_MENU__MENU_ROW_RADIUS_PX"
+  items_center
+  whitespace_nowrap
+  font_medium
+  :text_color="props.row.disabled ? $theme.dim : $theme.foreground"
+  :bg="selected ? $theme.selected : undefined"
+  @hover="hover"
+  @click="props.row.disabled ? undefined : activate"
+>
+  <MenuIcon :row="props.row" :size="iconSizePx" />
+  <div flex_1 :min_w="0" truncate>
+    {{ props.row.label }}
+  </div>
+  <div
+    flex_none
+    :pl="NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX"
+    :max_w="hintMaxWidthPx"
+    truncate
+    :text_color="$theme.muted"
+  >
+    {{ props.row.hint ?? "" }}
+  </div>
+</h_flex>
+</template>

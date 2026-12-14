@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Status } from "herdr";
+import { ICON } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ status: Status; statusIconSizePx?: number; idleDotSizePx?: number }>();
+const statusIconSizePx = props.statusIconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX;
+const idleDotSizePx = props.idleDotSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX;
+</script>
+<template>
+<svg
+  h-if="props.status === 'working'"
+  :path="ICON.spinner"
+  :size="statusIconSizePx"
+  flex_none
+  :text_color="$theme.working"
+  :spin="layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS"
+/>
+<svg
+  h-else-if="props.status === 'blocked'"
+  :path="ICON.blocked"
+  :size="statusIconSizePx"
+  flex_none
+  :text_color="$theme.blocked"
+/>
+<svg
+  h-else-if="props.status === 'done'"
+  :path="ICON.done"
+  :size="statusIconSizePx"
+  flex_none
+  :text_color="$theme.done"
+/>
+<div h-else :size="idleDotSizePx" rounded_full flex_none :bg="`${$theme.idle}66`" />
+</template>

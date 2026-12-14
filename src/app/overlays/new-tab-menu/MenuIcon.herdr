@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET_PREFIX__NEW_TAB_MENU } from "@/settings/definitions/product-assets";
+import { NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX } from "@/settings/ui-settings/new-tab-menu";
+import { sharedAsset, type MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{ row: MenuRow; size: number }>();
+const program = props.row.program;
+const programIcon = program?.icon ? String(program.icon) : "";
+const tinted = Boolean(program?.tint);
+const imagePath = props.row.image
+  ? sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${props.row.image}`)
+  : "";
+const iconPath = props.row.icon
+  ? sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${props.row.icon}.svg`)
+  : "";
+</script>
+<template>
+<svg h-if="programIcon && tinted" :path="programIcon" :size="props.size" flex_none :text_color="$theme.muted" />
+<img h-else-if="programIcon" :path="programIcon" :size="props.size" flex_none />
+<img h-else-if="imagePath" :path="imagePath" :size="props.size" flex_none :rounded="NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX" />
+<svg h-else-if="iconPath" :path="iconPath" :size="props.size" flex_none :text_color="$theme.muted" />
+<div h-else :w="props.size" flex_none />
+</template>

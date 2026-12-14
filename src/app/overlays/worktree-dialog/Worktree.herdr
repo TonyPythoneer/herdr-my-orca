@@ -8,10 +8,9 @@ import {
   WORKTREE__CHECKOUT_LIST_ID,
   WORKTREE__ROOT_ID,
 } from "@/settings/definitions/ui-ids/worktree-ids";
-import type { AsyncContext, Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
-import { Scrollbar } from "gpui-base";
+import type { AsyncContext, Context, FocusHandle, KeyEvent } from "gpui-kit";
+import type { OpenRowItem, SwitchRowItem, WorktreeNoticeModel } from "@/app/overlays/worktree-dialog/worktree-view";
 import { defineForm, type Form } from "@/app/runtime/form";
-import { OInput } from "@/app/components/input";
 import { props as hostProps, closeOverlay, spaces, panes, agents, home } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import {
@@ -178,7 +177,6 @@ let accessorsReady = (() => {
   });
   return true;
 })();
-let body = () => this.renderMain();
 
 function initImpl(cx: AsyncContext): void {
   this.initialIdentity = this.identity();
@@ -432,206 +430,9 @@ function handleKeyDown(e: KeyEvent, cx: Context): void {
   if (e.key === KEY.enter && dialogProps()?.action === ACTION.remove) return this.go(cx);
 }
 
-function dialogFrame(children: (NativeElement | NativeElement[] | null)[]): NativeElement {
-  return (
-    <v_flex
-      id={WORKTREE__ROOT_ID}
-      track_focus={this.handle}
-      on_key_down={(e, cx) => this.handleKeyDown(e, cx)}
-      size_full
-      p={WORKTREE_DIALOG__FRAME_PADDING_PX}
-      gap={WORKTREE_DIALOG__FRAME_GAP_PX}
-      bg={$theme.surface}
-      text_size={WORKTREE_DIALOG__TEXT_SIZE_PX}
-    >
-      {children.flat().filter((child) => child !== null)}
-    </v_flex>
-  );
-}
-
-function filterInput(): NativeElement {
-  return (
-    <OInput
-      model={this.form?.model("text") as never}
-      boxHeightPx={WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX}
-      boxItemsCenter
-      boxPaddingXPx={WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX}
-      boxRadiusPx={WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX}
-      boxBorderColor={this.inputFocused ? $theme.accent : $theme.input}
-      boxBackground={$theme.background}
-      boxTextColor={$theme.foreground}
-    />
-  );
-}
-
-function footerRow(busy: boolean, text: string): NativeElement {
-  return (
-    <h_flex
-      justify_end
-      text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX}
-      text_color={$theme.dim}
-      gap={WORKTREE_DIALOG__FOOTER_GAP_PX}
-    >
-      {busy && (
-        <div frames={[WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS]} />
-      )}
-      {text}
-    </h_flex>
-  );
-}
-
-function rowList<T>(
-  id: string,
-  rows: T[],
-  row: (row: T, i: number) => NativeElement,
-  emptyText: string,
-): NativeElement {
-  return (
-    <div relative flex_1 min_h={0}>
-      <v_flex id={id} size_full overflow_y_scroll>
-        {rows.map(row)}
-        {rows.length === 0 && (
-          <div p={WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX} text_color={$theme.dim}>
-            {emptyText}
-          </div>
-        )}
-      </v_flex>
-      {Scrollbar.vertical(id).absolute().inset_0()}
-    </div>
-  );
-}
-
-function openRowTitle(c: WorktreeCheckout, there: SpaceRef | undefined): NativeElement {
-  return (
-    <h_flex gap={WORKTREE_DIALOG__ROW_GAP_PX} items_center>
-      <div flex_1 min_w={0} truncate text_color={$theme.foreground}>
-        {c.branch ?? "detached"}
-      </div>
-      {c.main && (
-        <div flex_none text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={$theme.dim}>
-          main checkout
-        </div>
-      )}
-      {Boolean(there) && (
-        <div
-          flex_none
-          text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX}
-          text_color={$theme.accent}
-        >
-          open
-        </div>
-      )}
-      {!there && c.at > 0 && (
-        <div flex_none text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={$theme.dim}>
-          {ago(c.at)}
-        </div>
-      )}
-    </h_flex>
-  );
-}
-
-function openRow(c: WorktreeCheckout, on: boolean, there: SpaceRef | undefined): NativeElement {
-  return (
-    <v_flex
-      id={`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`}
-      flex_none
-      h={WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX}
-      px={WORKTREE_DIALOG__ROW_PADDING_X_PX}
-      justify_center
-      rounded={WORKTREE_DIALOG__ROW_RADIUS_PX}
-      cursor_pointer
-      bg={on ? $theme.selected : undefined}
-      hover={on ? undefined : (s) => s.bg($theme.hover)}
-      on_click={() => this.open(c)}
-    >
-      {this.openRowTitle(c, there)}
-      <div truncate text_size={WORKTREE_DIALOG__PATH_TEXT_SIZE_PX} text_color={$theme.dim}>
-        {tilde(c.path, this.userHome ?? "")}
-      </div>
-    </v_flex>
-  );
-}
-
-function dialogHeader(title: string, count: string): NativeElement {
-  return (
-    <h_flex>
-      <div flex_1 font_semibold text_color={$theme.foreground}>
-        {title}
-      </div>
-      <div text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={$theme.dim}>
-        {count}
-      </div>
-    </h_flex>
-  );
-}
-
-function openStatus(r: WorktreeRepo | null | undefined): NativeElement | null {
-  if (r === null)
-    return <div text_color={$theme.muted}>{notARepo(this.folder, this.userHome ?? "")}</div>;
-  if (r === undefined || this.list === undefined)
-    return <div text_color={$theme.muted}>{ELLIPSIS}</div>;
-  return null;
-}
-
-function renderOpen(): NativeElement {
-  const r = this.repo;
-  const rows = this.shown();
-  const all = this.list ?? [];
-  const spaceList = spaces();
-  const paneList = panes();
-  const selectedIndex = this.selectedIndex(rows);
-  const row = (c: WorktreeCheckout, i: number) =>
-    this.openRow(c, i === selectedIndex, spaceOf(c.path, all, this.on, spaceList, paneList));
-  const listed = Boolean(r && this.list);
-  return this.dialogFrame([
-    this.dialogHeader(
-      `Open worktree${r ? ` of ${r.name}` : ""}`,
-      r ? countLabel(rows.length, all.length, "checkouts") : "",
-    ),
-    this.openStatus(r),
-    listed ? this.filterInput() : null,
-    listed ? this.rowList(WORKTREE__CHECKOUT_LIST_ID, rows, row, "No matching worktrees.") : null,
-    <h_flex justify_end text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={$theme.dim}>
-      {`${NAV_HINT}↵ open · ${ESC_CLOSE}`}
-    </h_flex>,
-  ]);
-}
-
 function branchTag(b: BranchTagInput): string {
   if (b.current) return "current";
   return b.held ? `in ${b.held.split("/").pop()}` : "";
-}
-
-function switchRow(b: BranchRow, on: boolean): NativeElement {
-  const highlighted = on && !this.blocker;
-  const disabled = b.current || Boolean(b.held);
-  return (
-    <h_flex
-      id={`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`}
-      flex_none
-      h={WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX}
-      px={WORKTREE_DIALOG__ROW_PADDING_X_PX}
-      gap={WORKTREE_DIALOG__ROW_GAP_PX}
-      items_center
-      rounded={WORKTREE_DIALOG__ROW_RADIUS_PX}
-      bg={highlighted && !disabled ? $theme.selected : undefined}
-      hover={!highlighted && !disabled ? (s) => s.bg($theme.hover) : undefined}
-      opacity={disabled ? WORKTREE_DIALOG__DISABLED_ROW_OPACITY : undefined}
-      cursor_pointer={!disabled}
-      on_click={disabled ? undefined : (_e, cx) => void this.switchTo(b, cx)}
-    >
-      <div flex_1 min_w={0} truncate text_color={$theme.foreground}>
-        {b.branch}
-      </div>
-      <div
-        flex_none
-        text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX}
-        text_color={b.current ? $theme.accent : $theme.dim}
-      >
-        {this.branchTag(b)}
-      </div>
-    </h_flex>
-  );
 }
 
 function switchDetail(r: WorktreeRepo | null | undefined): string {
@@ -653,40 +454,6 @@ function switchTarget(r: WorktreeRepo | null | undefined): string {
 function switchFooterText(): string {
   if (this.busy) return `switching${ELLIPSIS}`;
   return this.blocker ? ESC_CLOSE : `${NAV_HINT}↵ checkout · ${ESC_CLOSE}`;
-}
-
-function switchNotice(r: WorktreeRepo | null | undefined): NativeElement | null {
-  if (this.branchesLoading(r)) return <div text_color={$theme.muted}>{ELLIPSIS}</div>;
-  if (!r || this.branches === undefined) return null;
-  return (
-    <div text_color={this.blocker ? $theme.blocked : $theme.muted}>{this.switchDetail(r)}</div>
-  );
-}
-
-function switchError(): NativeElement | null {
-  if (!this.error || this.error === this.blocker) return null;
-  return <div text_color={$theme.blocked}>{this.error}</div>;
-}
-
-function renderSwitch(): NativeElement {
-  const r = this.repo;
-  const rows = this.blocker ? [] : this.branchList();
-  const all = this.branches ?? [];
-  const selectedIndex = this.selectedIndex(rows);
-  const row = (b: BranchRow, i: number) => this.switchRow(b, i === selectedIndex);
-  const listed = Boolean(r && this.branches && !this.blocker);
-  return this.dialogFrame([
-    this.dialogHeader(
-      `Checkout branch in ${this.switchTarget(r)}`,
-      this.blocker ? "" : countLabel(rows.length, all.length, "branches"),
-    ),
-    this.switchNotice(r),
-    listed ? this.filterInput() : null,
-    listed ? this.rowList(WORKTREE__BRANCH_LIST_ID, rows, row, "No matching branches.") : null,
-    this.switchError(),
-    <div flex_1 />,
-    this.footerRow(this.busy, this.switchFooterText()),
-  ]);
 }
 
 function removalFiles(): string[] {
@@ -723,14 +490,6 @@ function newFooterText(removing: boolean, blocked: boolean): string {
   return removing ? "↵ remove · esc cancel" : "↵ create · esc cancel";
 }
 
-function removalRows(): NativeElement[] {
-  return this.removalFiles().map((file) => (
-    <div text_size={WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX} text_color={$theme.dim} truncate>
-      {file}
-    </div>
-  ));
-}
-
 function dialogTitle(
   removing: boolean,
   s: WorktreeSpace | undefined,
@@ -740,24 +499,105 @@ function dialogTitle(
   return `New worktree${r ? ` of ${r.name}` : ""}`;
 }
 
-function renderMain(): NativeElement {
-  if (this.opening) return this.renderOpen();
-  if (this.switching) return this.renderSwitch();
-  const removing = dialogProps()?.action === ACTION.remove;
-  const s = this.space();
+function isRemoving(): boolean {
+  return dialogProps()?.action === ACTION.remove;
+}
+
+function isBlocked(): boolean {
+  return this.isRemoving() ? !this.removalReady() : !this.repo;
+}
+
+function removalRowFiles(): string[] {
+  return this.isRemoving() ? this.removalFiles() : [];
+}
+
+function newNotice(): WorktreeNoticeModel {
+  return { text: this.newDetail(this.isRemoving(), this.repo), tone: "muted" };
+}
+
+function newErrorNotice(): WorktreeNoticeModel | null {
+  return this.error ? { text: this.error, tone: "blocked" } : null;
+}
+
+function openListed(): boolean {
+  return Boolean(this.repo && this.list);
+}
+
+function openTitle(): string {
   const r = this.repo;
-  const blocked = removing ? !this.removalReady() : !r;
-  return this.dialogFrame([
-    <div font_semibold text_color={$theme.foreground}>
-      {this.dialogTitle(removing, s, r)}
-    </div>,
-    <div text_color={$theme.muted}>{this.newDetail(removing, r)}</div>,
-    removing ? this.removalRows() : null,
-    !removing && !blocked ? this.filterInput() : null,
-    this.error ? <div text_color={$theme.blocked}>{this.error}</div> : null,
-    <div flex_1 />,
-    this.footerRow(this.busy, this.newFooterText(removing, blocked)),
-  ]);
+  return `Open worktree${r ? ` of ${r.name}` : ""}`;
+}
+
+function openCount(): string {
+  const r = this.repo;
+  return r ? countLabel(this.shown().length, (this.list ?? []).length, "checkouts") : "";
+}
+
+function openNotice(): WorktreeNoticeModel | null {
+  const r = this.repo;
+  if (r === null) return { text: notARepo(this.folder, this.userHome ?? ""), tone: "muted" };
+  if (r === undefined || this.list === undefined) return { text: ELLIPSIS, tone: "muted" };
+  return null;
+}
+
+function openRowItems(): OpenRowItem[] {
+  const all = this.list ?? [];
+  const spaceList = spaces();
+  const paneList = panes();
+  const selectedIndex = this.selectedIndex(this.shown());
+  return this.shown().map((c, i) => {
+    const there = spaceOf(c.path, all, this.on, spaceList, paneList);
+    return {
+      id: `${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`,
+      branch: c.branch ?? "detached",
+      isMain: Boolean(c.main),
+      openHere: Boolean(there),
+      agoText: !there && c.at > 0 ? ago(c.at) : null,
+      pathText: tilde(c.path, this.userHome ?? ""),
+      selected: i === selectedIndex,
+      onOpen: () => this.open(c),
+    };
+  });
+}
+
+function switchRows(): BranchRow[] {
+  return this.blocker ? [] : this.branchList();
+}
+
+function switchListed(): boolean {
+  return Boolean(this.repo && this.branches && !this.blocker);
+}
+
+function switchCount(): string {
+  return this.blocker ? "" : countLabel(this.switchRows().length, (this.branches ?? []).length, "branches");
+}
+
+function switchRowItems(): SwitchRowItem[] {
+  const selectedIndex = this.selectedIndex(this.switchRows());
+  return this.switchRows().map((b, i) => {
+    const on = i === selectedIndex;
+    return {
+      id: `${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`,
+      branch: b.branch,
+      tag: this.branchTag(b),
+      tagCurrent: Boolean(b.current),
+      highlighted: on && !this.blocker,
+      disabled: Boolean(b.current || b.held),
+      onSwitch: (cx) => void this.switchTo(b, cx as Context),
+    };
+  });
+}
+
+function switchNotice(): WorktreeNoticeModel | null {
+  const r = this.repo;
+  if (this.branchesLoading(r)) return { text: ELLIPSIS, tone: "muted" };
+  if (!r || this.branches === undefined) return null;
+  return { text: this.switchDetail(r), tone: this.blocker ? "blocked" : "muted" };
+}
+
+function switchErrorNotice(): WorktreeNoticeModel | null {
+  if (!this.error || this.error === this.blocker) return null;
+  return { text: this.error, tone: "blocked" };
 }
 
 onInit((cx) => {
@@ -765,5 +605,52 @@ onInit((cx) => {
 });
 </script>
 <template>
-{{ this.body() }}
+<WorktreeFrame h-if="this.opening" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <WorktreeDialogHeader :title="this.openTitle()" :count="this.openCount()" />
+  <WorktreeNotice :notice="this.openNotice()" />
+  <WorktreeFilterInput h-if="this.openListed()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeRowsContainer
+    h-if="this.openListed()"
+    :id="WORKTREE__CHECKOUT_LIST_ID"
+    :empty="this.openRowItems().length === 0"
+    emptyText="No matching worktrees."
+  >
+    <WorktreeOpenRow h-for="row in this.openRowItems()" :item="row" />
+  </WorktreeRowsContainer>
+  <h_flex justify_end :text_size="WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ `${NAV_HINT}↵ open · ${ESC_CLOSE}` }}
+  </h_flex>
+</WorktreeFrame>
+<WorktreeFrame h-else-if="this.switching" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <WorktreeDialogHeader :title="`Checkout branch in ${this.switchTarget(this.repo)}`" :count="this.switchCount()" />
+  <WorktreeNotice :notice="this.switchNotice()" />
+  <WorktreeFilterInput h-if="this.switchListed()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeRowsContainer
+    h-if="this.switchListed()"
+    :id="WORKTREE__BRANCH_LIST_ID"
+    :empty="this.switchRowItems().length === 0"
+    emptyText="No matching branches."
+  >
+    <WorktreeSwitchRow h-for="row in this.switchRowItems()" :item="row" />
+  </WorktreeRowsContainer>
+  <WorktreeNotice :notice="this.switchErrorNotice()" />
+  <div flex_1 />
+  <WorktreeFooterRow :busy="this.busy" :text="this.switchFooterText()" />
+</WorktreeFrame>
+<WorktreeFrame h-else :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <div font_semibold :text_color="$theme.foreground">{{ this.dialogTitle(this.isRemoving(), this.space(), this.repo) }}</div>
+  <WorktreeNotice :notice="this.newNotice()" />
+  <div
+    h-for="file in this.removalRowFiles()"
+    :text_size="WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX"
+    :text_color="$theme.dim"
+    truncate
+  >
+    {{ file }}
+  </div>
+  <WorktreeFilterInput h-if="!this.isRemoving() && !this.isBlocked()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeNotice :notice="this.newErrorNotice()" />
+  <div flex_1 />
+  <WorktreeFooterRow :busy="this.busy" :text="this.newFooterText(this.isRemoving(), this.isBlocked())" />
+</WorktreeFrame>
 </template>

@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { PermissionSelectSpec } from "@/app/pages/agent-settings/permission-menu";
+import PermissionTrigger from "@/app/pages/agent-settings/PermissionTrigger.herdr";
+import PermissionMenuContent from "@/app/pages/agent-settings/PermissionMenuContent.herdr";
+
+const props = defineProps<{ spec: PermissionSelectSpec }>();
+const trigger = PermissionTrigger({ spec: props.spec });
+const content = PermissionMenuContent({ spec: props.spec });
+</script>
+<template>
+<Popover
+  :id="`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${props.spec.id}`"
+  :open="props.spec.open"
+  anchor="top_right"
+  @open_change="(open, cx) => props.spec.onOpenChange(open, cx)"
+  :trigger="trigger"
+  :content="content"
+/>
+</template>

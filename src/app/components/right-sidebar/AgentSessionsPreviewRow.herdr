@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { Preview } from "@/app/apis/agents/omp-session-history";
+import { AGENT_LABEL, PREVIEW_EMPTY, ROLE, fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ preview: Preview | null }>();
+</script>
+<template>
+<h_flex
+  :mt="layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_MARGIN_TOP_PX"
+  w_full
+  min_w={0}
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_FONT_SIZE_PX"
+  :line_height="`${layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.muted"
+>
+  <div h-if="props.preview" flex_none font_medium :text_color="fade($theme.foreground, layout.RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY)">
+    {{ props.preview.role === ROLE.user ? "You" : AGENT_LABEL }}
+  </div>
+  <div h-if="props.preview" flex_1 min_w={0} truncate>{{ `: ${props.preview?.text}` }}</div>
+  <div h-if="!props.preview" min_w={0} truncate>{{ PREVIEW_EMPTY }}</div>
+</h_flex>
+</template>

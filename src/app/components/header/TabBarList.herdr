@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { HEADER__TAB_BAR_LIST_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { TAB_BAR__SLIDE_MS } from "@/settings/ui-settings/header/tab-bar";
+import type { TabBarFrame, Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; frame: TabBarFrame }>();
+const slide = { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const };
+</script>
+<template>
+<h_flex
+  :id="HEADER__TAB_BAR_LIST_ID"
+  relative
+  :left="-props.view.scrollX"
+  h_full
+  items_center
+  gap={0}
+  flex_none
+  :transition="props.view.sliding() ? ['left', slide] : undefined"
+>
+  <TabItem
+    h-for="(tab, index) in props.frame.shown"
+    :view="props.view"
+    :frame="props.frame"
+    :tab="tab"
+    :index="index"
+    :mode="{ hidden: props.frame.geometry.stickyActiveTab && index === props.frame.geometry.activeIndex }"
+  />
+</h_flex>
+</template>

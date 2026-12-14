@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; editor: AgentEditor }>();
+</script>
+<template>
+<h_flex :gap="8">
+  {{ props.owner.button(`${AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX}${props.row.key}`, "Reload", (_event, cx) => props.owner.reloadRow(props.row, cx), { height: 24, px: 8 }) }}
+  {{ props.owner.button(`${AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX}${props.row.key}`, "Overwrite", (_event, cx) => { props.editor.force = true; props.owner.save(props.row, cx); }, { height: 24, px: 8, color: $theme.blocked }) }}
+</h_flex>
+</template>

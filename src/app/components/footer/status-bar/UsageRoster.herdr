@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { RefreshAction, RosterBounds, UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { USAGE_ROSTER__LIST_ID } from "@/settings/definitions/ui-ids/usage-roster-ids";
+
+const props = defineProps<{
+  popover: UsagePopover;
+  readings: UsageReading[];
+  refresh?: RefreshAction;
+  width: number;
+  height: number;
+}>();
+</script>
+<template>
+<v_flex
+  :id="USAGE_ROSTER__LIST_ID"
+  @window_mouse_move="({ bounds }) => { props.popover.rosterBounds = bounds as RosterBounds; }"
+  :w="props.width"
+  :max_h="props.height"
+  flex_none
+  overflow_y_scrollbar
+  :bg="$theme.popover"
+  border_1
+  :border_color="$theme.border"
+  rounded_md
+  :text_color="$theme.foreground"
+>
+  <UsageRosterHeader :refresh="props.refresh" />
+  <UsageDensityControl />
+  <UsageProviderRows :popover="props.popover" :readings="props.readings" :width="props.width" />
+</v_flex>
+</template>

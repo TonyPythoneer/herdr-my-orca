@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { linkInfo } from "@/app/apis/agents/codex-provider";
+import { logoIcon } from "@/app/components/logo-icon";
+import {
+  AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  LINK_HINT,
+  presetOfferFor,
+  providerIcon,
+} from "@/app/pages/agent-settings/provider-view";
+import type {
+  AgentSettingsViewOwner,
+  ProviderCard,
+  ProviderRecord,
+} from "@/app/pages/agent-settings/agent-settings-types";
+import InputField from "@/app/pages/agent-settings/InputField.herdr";
+import PresetOffer from "@/app/pages/agent-settings/PresetOffer.herdr";
+import ProviderApiKeyField from "@/app/pages/agent-settings/ProviderApiKeyField.herdr";
+import ProviderFormActions from "@/app/pages/agent-settings/ProviderFormActions.herdr";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  card: ProviderCard;
+  record: ProviderRecord | null;
+}>();
+const idPart = props.card.id ?? "new";
+const linkHint = (linkInfo(props.card.link?.value() ?? "") as { error?: string }).error
+  ? ""
+  : LINK_HINT;
+const preview = providerIcon(props.card.fetched?.path);
+const linkIcon = logoIcon({ icon: preview.icon, tint: preview.tint }, 20);
+const offer = presetOfferFor(props.card);
+</script>
+<template>
+<v_flex w_full :p="12" :gap="10" :border_t="1" :border_color="$theme.border">
+  <h_flex w_full :gap="8" flex_wrap>
+    <InputField :id="`${AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX}${idPart}`" label="NAME" :state="props.card.name" />
+    <InputField :id="`${AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX}${idPart}`" label="HOST" :state="props.card.host" />
+  </h_flex>
+  <PresetOffer h-if="offer" :owner="props.owner" :card="props.card" :preset="offer" />
+  <h_flex w_full :gap="8" flex_wrap>
+    <ProviderApiKeyField :owner="props.owner" :card="props.card" :record="props.record" />
+    <InputField
+      :id="`${AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX}${idPart}`"
+      label="PROJECT LINK · OPTIONAL (NAME AND ICON)"
+      :state="props.card.link"
+      :before="linkIcon"
+    />
+  </h_flex>
+  <div :text_size="10" :text_color="$theme.dim">{{ linkHint }}</div>
+  <ProviderFormActions :owner="props.owner" :card="props.card" />
+</v_flex>
+</template>

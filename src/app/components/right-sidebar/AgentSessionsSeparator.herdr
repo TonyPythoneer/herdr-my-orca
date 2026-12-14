@@ -1,0 +1,6 @@
+<script setup lang="ts">
+import { SEPARATOR } from "@/app/components/right-sidebar/agent-sessions-view";
+</script>
+<template>
+<div flex_none :text_color="$theme.dim">{{ SEPARATOR }}</div>
+</template>

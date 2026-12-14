@@ -849,6 +849,48 @@ test(`the flyout opens through the ${APP_PREFIX}-agent-launch-options popup and 
   ]);
 });
 
+test("keyboard moves keep an open flyout on the highlighted agent", async () => {
+  const log: Effects = [];
+  const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  assert.ok(claude);
+  w.menu.at = 1;
+  w.menu.hoverConfig(claude, true, false);
+  w.handlers.length = 0;
+  w.menu.render();
+  const press = handler(w.handlers, "on_key_down");
+  press({ key: "right" }, w.cx);
+  assert.equal(w.menu.at, 2);
+  press({ key: "right" }, w.cx);
+  assert.equal(w.menu.at, 3);
+  assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop1", key: "claude" }],
+    ["closeOverlay", "pop1"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop2", key: "codex" }],
+    ["closeOverlay", "pop2"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+  ]);
+});
+
+test("scrolling the agent strip closes the open flyout", async () => {
+  const log: Effects = [];
+  const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  assert.ok(claude);
+  w.menu.hoverAgent = claude;
+  w.menu.hoverConfig(claude, true, false);
+  const arrow = handlerOf(elementLabelled(renderedTree(w), "More agents"), "on_click");
+  assert.ok(arrow);
+  arrow({}, w.cx);
+  assert.equal(w.menu.agentAt, 1);
+  assert.equal(w.menu.hoverAgent, null);
+  assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop1", key: "claude" }],
+    ["closeOverlay", "pop1"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+  ]);
+});
+
 const STEP_EXPECTED: Record<string, unknown> = {
   "local, fresh inventory, freebuff on choose 0": [
     [

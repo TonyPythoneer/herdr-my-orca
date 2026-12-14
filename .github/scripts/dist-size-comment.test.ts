@@ -2,7 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { collect, render, type Sizes } from "./dist-size-comment";
+import {
+  area,
+  attribute,
+  chunkKey,
+  collect,
+  normalize,
+  render,
+  type Sizes,
+} from "./dist-size-comment";
 
 const report = {
   tag: "0.2.2.6",
@@ -29,6 +37,64 @@ describe("collect", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("chunkKey", () => {
+  test.each([
+    { path: "mods/orca/lazy-Files-afcf3b3f.js", expected: "mods/orca/lazy-Files.js" },
+    {
+      path: "mods/orca/lazy-agent-config-view-a9889d90.js",
+      expected: "mods/orca/lazy-agent-config-view.js",
+    },
+    { path: "mods/orca/main.js", expected: "mods/orca/main.js" },
+  ])("$path becomes $expected", ({ path, expected }) => {
+    expect(chunkKey(path)).toBe(expected);
+  });
+
+  test("normalize sums sizes by chunk key", () => {
+    expect(
+      normalize(
+        sizes({
+          "mods/orca/lazy-Files-aaaaaaaa.js": 10,
+          "mods/orca/lazy-Files-bbbbbbbb.js": 5,
+          "mods/orca/main.js": 100,
+        }),
+      ),
+    ).toEqual(
+      sizes({
+        "mods/orca/lazy-Files.js": 15,
+        "mods/orca/main.js": 100,
+      }),
+    );
+  });
+});
+
+describe("attribute", () => {
+  test("charges each segment to its source up to the next segment or line end", () => {
+    expect(
+      attribute("abcdef\nxy", {
+        sources: ["../../src/a.ts", "../../src/b.ts"],
+        mappings: "AAAA,GCAA;ADAA",
+      }),
+    ).toEqual(
+      new Map([
+        ["../../src/a.ts", 5],
+        ["../../src/b.ts", 3],
+      ]),
+    );
+  });
+});
+
+describe("area", () => {
+  test.each([
+    {
+      source: "../../../../src/app/pages/tasks/Tasks.herdr",
+      expected: "src/app/pages/tasks",
+    },
+    { source: "../../src/settings/x.ts", expected: "src/settings/x.ts" },
+  ])("$source becomes $expected", ({ source, expected }) => {
+    expect(area(source)).toBe(expected);
   });
 });
 
@@ -115,6 +181,40 @@ describe("render", () => {
       .filter((line) => /^\| [a-d]\.(svg|png|json) \|/.test(line))
       .map((line) => line.split(" | ")[0]?.slice(2));
     expect(order).toEqual(["b.png", "d.svg", "a.svg"]);
+  });
+
+  test("reports startup versus lazy JS and lists chunks by normalized name", () => {
+    const markdown = render(
+      sizes({ "mods/orca/main.js": 870242 }),
+      sizes({
+        "mods/orca/main.js": 557335,
+        "mods/orca/lazy-Files-afcf3b3f.js": 54775,
+      }),
+      report,
+    );
+    expect(markdown).toContain("### Startup vs lazy JS");
+    expect(rowOf(markdown, "startup")).toBe("| startup | 870,242 | 557,335 | −312,907 | −36.0% |");
+    expect(rowOf(markdown, "lazy")).toBe("| lazy | 0 | 54,775 | +54,775 | new |");
+    expect(rowOf(markdown, "mods/orca/lazy-Files.js")).toBe(
+      "| mods/orca/lazy-Files.js | 0 | 54,775 | +54,775 | new |",
+    );
+  });
+
+  test("adds a top-15 attribution table sorted by bytes", () => {
+    const attribution = new Map(
+      Array.from({ length: 20 }, (_, index) => [
+        `../../src/area${index}/file.ts`,
+        (20 - index) * 100,
+      ]),
+    );
+    const markdown = render(sizes({}), sizes({ "mods/orca/main.js": 557335 }), report, attribution);
+    expect(markdown).toContain("### What the head main.js is made of");
+    expect(rowOf(markdown, "src/area0/file.ts")).toBe("| src/area0/file.ts | 2,000 |");
+    expect(rowOf(markdown, "src/area19/file.ts")).toBeUndefined();
+    const section = markdown.split("### What the head main.js is made of")[1] ?? "";
+    const rows = section.split("\n").filter((text) => /^\| src\/area\d+\/file\.ts \|/.test(text));
+    expect(rows).toHaveLength(15);
+    expect(rows[14]).toBe("| src/area14/file.ts | 600 |");
   });
 
   test("starts with the marker the workflow uses to find its own comment and links the tag", () => {

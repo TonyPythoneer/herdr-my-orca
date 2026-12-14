@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { closeOverlay } from "herdr";
+import type { BottomStatusBarSegmentVisibility } from "@/settings/definitions/bottom-status-bar-state";
+import { segmentVisibilityState } from "@/app/stores/usage/bottom-status-bar-state";
+import { BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
+  PRODUCT_ASSET__BOTTOM_BAR_PLUG_SVG,
+} from "@/settings/definitions/product-assets";
+import * as UI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  segments: Partial<BottomStatusBarSegmentVisibility>;
+  overlay: string;
+}>();
+const options = [
+  { key: "resourceManager", label: "Resource Manager", asset: PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG },
+  { key: "ports", label: "Ports", asset: PRODUCT_ASSET__BOTTOM_BAR_PLUG_SVG },
+];
+
+function isVisible(key: string): boolean {
+  return props.segments[key as keyof BottomStatusBarSegmentVisibility] !== false;
+}
+
+function toggle(key: string): void {
+  segmentVisibilityState.set({ ...props.segments, [key]: !isVisible(key) });
+  closeOverlay(props.overlay);
+}
+</script>
+<template>
+<VisibilityMenuOption
+  h-for="option in options"
+  :id="`${BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX}${option.key}`"
+  :label="option.label"
+  :checked="isVisible(option.key)"
+  :toggle="() => toggle(option.key)"
+>
+  <svg :path="option.asset" :size="UI.PROVIDER_LOGO_ICON__SIZE_PX + 2" flex_none :text_color="$theme.muted" />
+</VisibilityMenuOption>
+</template>

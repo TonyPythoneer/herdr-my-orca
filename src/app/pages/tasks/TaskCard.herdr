@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { TaskCardItem } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ item: TaskCardItem }>();
+</script>
+<template>
+<v_flex
+  :id="props.item.id"
+  w_full
+  :p="UI.TASKS__CARD_PADDING_PX"
+  :gap="UI.TASKS__CARD_ROW_GAP_PX"
+  :rounded="UI.TASKS__CARD_BORDER_RADIUS_PX"
+  border_1
+  :border_color="props.item.borderColor"
+  :bg="$theme.surface"
+  :opacity="props.item.opacity"
+>
+  <h_flex w_full items_center :gap="UI.TASKS__CARD_ACTIONS_GAP_PX">
+    <TaskIcon :path="props.item.iconPath" />
+    <TaskSummary :summary="props.item.summary" />
+    <TaskButton
+      :id="props.item.runId"
+      :label="props.item.runLabel"
+      :accessibilityName="props.item.runTooltip"
+      :tooltip="props.item.runTooltip"
+      :disabled="props.item.runDisabled"
+      :onClick="props.item.onRun"
+    />
+    <TaskButton
+      :id="props.item.deleteId"
+      label="Delete"
+      :accessibilityName="props.item.deleteTooltip"
+      :tooltip="props.item.deleteTooltip"
+      :color="$theme.dim"
+      :onClick="props.item.onDelete"
+    />
+  </h_flex>
+  <div :text_size="UI.TASKS__LAST_RUN_TEXT_SIZE_PX" :text_color="props.item.lastRunColor" truncate>
+    {{ props.item.lastRunText }}
+  </div>
+</v_flex>
+</template>

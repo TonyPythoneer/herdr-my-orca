@@ -4,7 +4,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { confirmButton } from "@/app/overlays/dialogs/Confirm.herdr";
+import ConfirmButton from "@/app/overlays/dialogs/ConfirmButton.herdr";
 
 const style = {
   bg: "#111111",
@@ -26,7 +26,7 @@ describe("confirm button", () => {
     { id: "no", label: "Cancel" },
   ])("renders a styled $label action with the $id id", ({ id, label }) => {
     const onClick = vi.fn();
-    const node = confirmButton(id, label, style, onClick);
+    const node = ConfirmButton({ id, label, buttonStyle: style, onActivate: onClick });
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "role")).toEqual([["button"]]);

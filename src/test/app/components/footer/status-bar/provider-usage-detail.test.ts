@@ -1,9 +1,7 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  providerUsageDetail,
-  PROVIDER_USAGE_DETAIL_COPY as copy,
-} from "@/app/components/footer/status-bar/provider-usage-detail";
+import { PROVIDER_USAGE_DETAIL_COPY as copy } from "@/app/components/footer/status-bar/provider-usage-detail";
+import ProviderUsageDetail from "@/app/components/footer/status-bar/ProviderUsageDetail.herdr";
 import {
   BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
@@ -56,7 +54,7 @@ vi.mock("@/app/stores/usage/codex-reset-journal.js", () => ({
 
 function show(provider: string): string {
   native.props = { route: "provider-detail", provider };
-  return treeOf(providerUsageDetail(provider));
+  return treeOf(ProviderUsageDetail({ provider }));
 }
 
 function withUsage(
@@ -292,11 +290,11 @@ test("closes the detail route when its provider is hidden or leaves the snapshot
   resetHost();
   withUsage("codex", 10);
   world.shared[BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY] = { codex: false };
-  treeOf(providerUsageDetail("codex"));
+  treeOf(ProviderUsageDetail({ provider: "codex" }));
   assert.deepEqual(world.runs.at(-1), ["closeOverlay", { key: "provider-detail" }]);
   world.shared[BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY] = {};
   world.shared[BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY] = [];
-  treeOf(providerUsageDetail("codex"));
+  treeOf(ProviderUsageDetail({ provider: "codex" }));
   assert.deepEqual(world.runs.at(-1), ["closeOverlay", { key: "provider-detail" }]);
 });
 
@@ -360,7 +358,7 @@ test("Codex reset confirmation cancels safely, shows progress, and honors the sk
     ),
   );
   native.props = { route: "codex-reset-confirm", provider: "codex", offerId: "offer-a" };
-  assert.match(treeOf(providerUsageDetail("codex")), /Reset Codex limits\?/);
+  assert.match(treeOf(ProviderUsageDetail({ provider: "codex" })), /Reset Codex limits\?/);
   const cancel = handler("on_click", PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID);
   assert.ok(cancel);
   cancel({}, cx);
@@ -371,7 +369,7 @@ test("Codex reset confirmation cancels safely, shows progress, and honors the sk
   open({}, cx);
   await jobs.shift()?.(cx);
   native.props = { route: "codex-reset-confirm", provider: "codex", offerId: "offer-a" };
-  treeOf(providerUsageDetail("codex"));
+  treeOf(ProviderUsageDetail({ provider: "codex" }));
   const skip = handler("on_click", PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID);
   assert.ok(skip);
   skip({}, cx);
@@ -380,7 +378,7 @@ test("Codex reset confirmation cancels safely, shows progress, and honors the sk
   assert.ok(confirm);
   confirm({}, cx);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.match(treeOf(providerUsageDetail("codex")), /Using reset…/);
+  assert.match(treeOf(ProviderUsageDetail({ provider: "codex" })), /Using reset…/);
   assert.equal(consumed, 1);
   finishConsume?.();
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -400,7 +398,7 @@ test("Codex reset confirmation cancels safely, shows progress, and honors the sk
 
 test("rendering cached Codex reset credits never starts a lookup or usage refresh", async () => {
   vi.resetModules();
-  const detail = await import("@/app/components/footer/status-bar/provider-usage-detail");
+  const detail = await import("@/app/components/footer/status-bar/ProviderUsageDetail.herdr");
   const switches = await import("@/app/stores/agent/switches");
   resetHost();
   switches.setAgentSwitches(new Set());
@@ -419,7 +417,7 @@ test("rendering cached Codex reset credits never starts a lookup or usage refres
   };
   native.props = { route: "provider-detail", provider: "codex" };
   for (let render = 0; render < 3; render++) {
-    assert.match(treeOf(detail.providerUsageDetail("codex")), /2 rate-limit resets available/);
+    assert.match(treeOf(detail.default({ provider: "codex" })), /2 rate-limit resets available/);
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   assert.equal(reads, 0);

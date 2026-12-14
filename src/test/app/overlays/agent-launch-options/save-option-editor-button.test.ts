@@ -4,7 +4,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { saveOptionEditorButton } from "@/app/overlays/agent-launch-options/option-editor";
+import SaveOptionEditorButton from "@/app/overlays/agent-launch-options/SaveOptionEditorButton.herdr";
 
 const t = {
   accent: "#111111",
@@ -33,7 +33,7 @@ describe("save option editor button", () => {
     { surface: "agent-settings", settingsContext: {} },
   ])("renders a square save action in the $surface surface", ({ settingsContext }) => {
     const state = menu(settingsContext);
-    const node = saveOptionEditorButton(state, "option");
+    const node = SaveOptionEditorButton({ menu: state, id: "option" });
 
     expect(calls(node, "id")).toEqual([[`${idPrefix(state)}--save-option-editor-button-option`]]);
     expect(calls(node, "items_center")).toHaveLength(1);

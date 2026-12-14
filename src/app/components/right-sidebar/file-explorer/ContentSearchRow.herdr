@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import type { Context as UiContext } from "gpui-kit";
+import type { SearchRowEntry } from "@/app/components/right-sidebar/file-explorer/search-results";
+
+const props = defineProps<{
+  row: SearchRowEntry;
+  fileIcon: (name: string) => string;
+  assetPath: (icon: string) => string;
+  onCollapseChange: (path: string, collapsed: boolean, cx: UiContext) => void;
+  onOpenMatch: (path: string, cx: UiContext) => void;
+}>();
+</script>
+<template>
+<ContentSearchFileRow
+  h-if="props.row.kind === 'file'"
+  :file="props.row.file"
+  :collapsed="props.row.collapsed"
+  :name="props.row.name"
+  :directory="props.row.directory"
+  :fileIcon="props.fileIcon"
+  :assetPath="props.assetPath"
+  :onCollapseChange="props.onCollapseChange"
+/>
+<ContentSearchMatchRow
+  h-else
+  :path="props.row.path"
+  :match="props.row.match"
+  :onOpenMatch="props.onOpenMatch"
+/>
+</template>

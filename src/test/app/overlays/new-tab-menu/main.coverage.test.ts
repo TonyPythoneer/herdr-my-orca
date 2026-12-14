@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "@/test/stubs/gpui-base";
 import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
+import NewTabAgentBar from "@/app/overlays/new-tab-menu/NewTabAgentBar.herdr";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -124,7 +125,6 @@ vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
 const globals = globalThis as Globals;
 const AGENT_LAUNCH_OPTIONS_SHARED_KEY = `${APP_PREFIX}-agent-launch-options`;
 const MODELS_KEY = "new-menu.models.v1";
-const T = {} as never;
 
 const claude: AgentRow = { key: "claude", name: "Claude", installed: true, run: ["claude"] };
 const gemini: AgentRow = { key: "gemini", name: "Gemini", installed: true, run: ["gemini"] };
@@ -538,7 +538,7 @@ test("with more agents than fit, the bar pages with its arrows and the wheel, an
       run: [key],
     })),
   );
-  const bar = tree(menu.agentBar(T));
+  const bar = tree(NewTabAgentBar({ menu }));
   const previous = byLabel(bar, "Previous agents");
   const next = byLabel(bar, "More agents");
   assert.equal(opacityOf(previous), 0.35);
@@ -550,8 +550,8 @@ test("with more agents than fit, the bar pages with its arrows and the wheel, an
   assert.equal(menu.agentAt, 1);
   listener<Listener>(next, "on_click")({}, cx);
   assert.equal(menu.agentAt, 1);
-  assert.equal(opacityOf(byLabel(tree(menu.agentBar(T)), "More agents")), 0.35);
-  assert.equal(opacityOf(byLabel(tree(menu.agentBar(T)), "Previous agents")), 1);
+  assert.equal(opacityOf(byLabel(tree(NewTabAgentBar({ menu })), "More agents")), 0.35);
+  assert.equal(opacityOf(byLabel(tree(NewTabAgentBar({ menu })), "Previous agents")), 1);
   const wheel = listener<Listener>(bar[0], "on_scroll_wheel");
   wheel({ delta: { y: -1 } }, cx);
   assert.equal(menu.agentAt, 0);
@@ -573,7 +573,7 @@ test("hovering an arrow closes an open agent popup and forgets the hovered agent
   ]);
   sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-3", key: "claude" });
   menu.hoverAgent = claude;
-  const next = byLabel(tree(menu.agentBar(T)), "More agents");
+  const next = byLabel(tree(NewTabAgentBar({ menu })), "More agents");
   listener<Listener>(next, "on_hover")(false, cx);
   assert.equal(menu.hoverAgent, claude);
   listener<Listener>(next, "on_hover")(true, cx);
@@ -585,7 +585,7 @@ test("hovering an arrow closes an open agent popup and forgets the hovered agent
 test("moving onto a configurable agent opens its popup beside the bar, and moving onto a plain button closes it", () => {
   const { cx } = context();
   const menu = readyMenu([claude]);
-  const bar = tree(menu.agentBar(T));
+  const bar = tree(NewTabAgentBar({ menu }));
   listener<Listener>(bar[0], "on_mouse_move")(trackEvent);
   assert.deepEqual(menu.menuEdge, { left: 90, right: 290, bottom: 91 });
   assert.equal(overlays.length, 0);
@@ -634,7 +634,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
 
 test("pointer moves without geometry leave the menu edge unset", () => {
   const menu = readyMenu([claude]);
-  const bar = tree(menu.agentBar(T));
+  const bar = tree(NewTabAgentBar({ menu }));
   listener<Listener>(bar[0], "on_mouse_move")({ position: { x: 1, y: 1 }, bounds: undefined });
   listener<Listener>(
     bar[0],
@@ -651,7 +651,7 @@ test("a click on a configurable agent closes the menu and opens its popup in lau
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([claude]);
   listener<Listener>(
-    byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`),
+    byId(tree(NewTabAgentBar({ menu })), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`),
     "on_click",
   )({}, cx);
   assert.equal(menu.selectedItemId, "claude");
@@ -907,7 +907,7 @@ test("clicking an agent with a fixed model list opens its model picker in place"
   const { cx } = context();
   const menu = readyMenu([claude, gemini]);
   listener<Listener>(
-    byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}gemini`),
+    byId(tree(NewTabAgentBar({ menu })), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}gemini`),
     "on_click",
   )({}, cx);
   assert.equal(menu.modelSelection.state.agent?.key, "gemini");

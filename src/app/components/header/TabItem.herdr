@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import HoverTabLayer from "@/app/components/header/HoverTabLayer.herdr";
+import ActiveTabLayer from "@/app/components/header/ActiveTabLayer.herdr";
+import TabDropLine from "@/app/components/header/TabDropLine.herdr";
+import TabStatusMark from "@/app/components/header/TabStatusMark.herdr";
+import TabAgentIcon from "@/app/components/header/TabAgentIcon.herdr";
+import TabCollapseButton from "@/app/components/header/TabCollapseButton.herdr";
+import TabCloseButton from "@/app/components/header/TabCloseButton.herdr";
+import type { Context, MouseButtonEvent, MouseMoveEvent } from "gpui-kit";
+import { panes, type TabInfo } from "herdr";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { MOD__CONTEXT_MENU_ID } from "@/settings/definitions/mod-ids";
+import { PRODUCT_ASSET__PIN_SVG } from "@/settings/definitions/product-assets";
+import {
+  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
+  HEADER__TAB_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/header-ids";
+import {
+  TAB_BAR__DRAGGING_TAB_OPACITY,
+  TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY,
+  TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX,
+  TAB_BAR__SLIDE_MS,
+  TAB_BAR__TAB_ICON_SIZE_PX,
+  TAB_BAR__TAB_MAX_WIDTH_PX,
+  TAB_BAR__TAB_MIN_WIDTH_PX,
+  TAB_BAR__TAB_ROOT_PADDING_X_PX,
+} from "@/settings/ui-settings/header/tab-bar";
+import { openOverlay, run } from "@/app/apis/native/herdr/core-routing";
+import { resolveStyles } from "@/app/runtime/styles";
+import { tabItemStyles } from "@/app/components/header/tab-item.styles";
+import { showsDivider, type TabMode } from "@/app/components/header/tab-item";
+import type { TabBarFrame, Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{
+  view: Tabs;
+  frame: TabBarFrame;
+  tab: TabInfo;
+  index: number;
+  mode: TabMode;
+}>();
+const { view, tab, index, mode } = props;
+const { shown, space, tabPanes, unofficialPanes, flushable, gapToCard } = props.frame;
+const pane = tabPanes.get(tab.id) ?? null;
+const program = pane?.program;
+const unofficial = view.unofficialApp(pane, unofficialPanes);
+const label = view.getTabLabel(tab, pane, unofficial);
+const sticky = Boolean(mode.overlay);
+const overlay = mode.overlay;
+const flush = flushable(tab, index);
+const flare = flush ? Math.min(1, gapToCard / 14) : 1;
+const surface = tab.active ? "active" : "inactive";
+const surfaceStyle = resolveStyles(tabItemStyles, { surface }).tabSurface;
+const dragging =
+  view.pressedTabIndex === index && view.dropTargetTabId !== null && view.dropTargetTabId !== tab.id;
+const dropping =
+  view.pressedTabIndex !== null && view.dropTargetTabId === tab.id && view.pressedTabIndex !== index;
+const divider = showsDivider(view, shown, tab, index, mode);
+const rootId = `${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`;
+const minWidthPx = TAB_BAR__TAB_MIN_WIDTH_PX;
+const maxWidthPx = TAB_BAR__TAB_MAX_WIDTH_PX;
+const iconSizePx = TAB_BAR__TAB_ICON_SIZE_PX;
+const slide = { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const };
+
+function pressTab(e: MouseButtonEvent, cx: Context): void {
+  cx.stop_propagation();
+  view.pressedTabIndex = index;
+  view.dropTargetTabId = tab.id;
+  view.dropTargetSide = null;
+  view.tabBarBounds = e.bounds;
+  view.pressAt = e.position;
+  view.draggedTabId = tab.id;
+  view.dragTerminal = pane?.terminal ?? null;
+  view.dragPane = pane?.pane ?? null;
+  if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
+  cx.notify();
+}
+
+function openTabMenu(_e: MouseButtonEvent, cx: Context): void {
+  cx.stop_propagation();
+  const replyTerminal = panes().find((candidate) => candidate.focused)?.terminal;
+  openOverlay({
+    mod: MOD__CONTEXT_MENU_ID,
+    kind: "popup",
+    width: 272,
+    props: {
+      tab: "tab",
+      target: {
+        id: tab.id,
+        space: space.id,
+        ...(replyTerminal ? { replyTerminal } : {}),
+      },
+    },
+  });
+}
+
+function closeOnMiddle(_e: MouseButtonEvent, cx: Context): void {
+  cx.stop_propagation();
+  view.requestCloseTab(tab);
+}
+
+function hoverTab(hoveredNow: boolean, cx: Context): void {
+  if (!hoveredNow && view.hoveredTabId !== tab.id) return;
+  const next = hoveredNow ? tab.id : null;
+  if (next === view.hoveredTabId) return;
+  view.hoveredTabId = next;
+  cx.notify();
+}
+
+function moveOver(e: MouseMoveEvent, cx: Context): void {
+  view.moveOverTab(tab, index, e, cx);
+}
+
+function releaseTab(_e: MouseButtonEvent, cx: Context): void {
+  view.releaseTab(tab, index, shown, cx);
+}
+
+function measure(size: { width: number }, cx: Context): void {
+  view.measureTabWidth(tab.id, size.width, cx);
+}
+</script>
+<template>
+<h_flex
+  :id="rootId"
+  h_full
+  :px="TAB_BAR__TAB_ROOT_PADDING_X_PX"
+  relative
+  items_center
+  flex_none
+  :min_w="minWidthPx"
+  :max_w="maxWidthPx"
+  @size_change="overlay === undefined ? measure : undefined"
+  :absolute="overlay !== undefined"
+  :top="overlay !== undefined ? 0 : undefined"
+  :left="overlay?.visualLeft"
+  :w="overlay?.width"
+  :opacity="mode.hidden ? 0 : undefined"
+  :transition="overlay !== undefined && mode.sliding ? ['left', slide] : undefined"
+>
+  {{ (
+    <h_flex
+      w_full
+      h_full
+      min_w={0}
+      relative
+      items_center
+      style={dynamic(surfaceStyle)}
+      cursor_pointer
+      cursor_grabbing={dragging}
+      opacity={dragging ? TAB_BAR__DRAGGING_TAB_OPACITY : undefined}
+      on_hover={hoverTab}
+      on_mouse_down={["left", pressTab]}
+      on_mouse_down={["middle", closeOnMiddle]}
+      on_mouse_down={["right", openTabMenu]}
+      on_mouse_move={moveOver}
+      on_mouse_up={["left", releaseTab]}
+    >
+      <HoverTabLayer view={view} tab={tab} sticky={sticky} />
+      <ActiveTabLayer tab={tab} sticky={sticky} flush={flush} gapToCard={gapToCard} flare={flare} />
+      {dropping ? <TabDropLine view={view} /> : null}
+      {tab.status !== null ? <TabStatusMark status={tab.status} /> : null}
+      <TabAgentIcon
+        app={unofficial?.key ?? pane?.app}
+        program={program}
+        opacity={tab.active ? undefined : TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY}
+      />
+      {tab.settled ? (
+        <svg
+          path={PRODUCT_ASSET__PIN_SVG}
+          size={iconSizePx}
+          flex_none
+          mr={TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX}
+          text_color={$theme.muted}
+        />
+      ) : null}
+      <div flex_1 min_w={0} truncate>
+        {label}
+      </div>
+      {tab.zoomed ? <TabCollapseButton view={view} tab={tab} sticky={sticky} /> : null}
+      {tab.settled ? null : <TabCloseButton view={view} tab={tab} sticky={sticky} />}
+    </h_flex>
+  ) }}<TabDivider h-if="divider" />
+</h_flex>
+</template>

@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ label: string; settled: boolean }>();
+</script>
+<template>
+<h_flex items_center :gap="UI.CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX">
+  <div
+    flex_1
+    min_w={0}
+    truncate
+    :text_size="UI.CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX"
+    font_semibold
+    :text_color="$theme.foreground"
+  >
+    {{ props.label }}
+  </div>
+  <MenuPinBadge h-if="props.settled" />
+</h_flex>
+</template>

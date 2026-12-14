@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX } from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ text: string; muted: Color }>();
+</script>
+<template>
+<div pl={CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX} flex_none whitespace_nowrap :text_color="props.muted">
+  {{ props.text }}
+</div>
+</template>

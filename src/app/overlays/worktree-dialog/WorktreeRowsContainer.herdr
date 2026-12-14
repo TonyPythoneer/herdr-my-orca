@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { Scrollbar } from "gpui-base";
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{ id: string; empty: boolean; emptyText: string; children?: NativeElement }>();
+</script>
+<template>
+<div relative flex_1 min_h={0}>
+  <v_flex :id="props.id" size_full overflow_y_scroll>
+    <slot />
+    <div h-if="props.empty" :p="UI.WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX" :text_color="$theme.dim">
+      {{ props.emptyText }}
+    </div>
+  </v_flex>
+  {{ Scrollbar.vertical(props.id).absolute().inset_0() }}
+</div>
+</template>

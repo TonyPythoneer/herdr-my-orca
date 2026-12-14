@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { closeOverlay } from "herdr";
+import { PROVIDER_ORDER } from "@/settings/definitions/status-bar-provider-logo-icons";
+import { usageVisibilityState, segmentVisibilityState } from "@/app/stores/usage/bottom-status-bar-state";
+import {
+  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX,
+  BOTTOM_STATUS_BAR__VISIBILITY_MENU_ID,
+} from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import * as UI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { providerName } from "@/app/components/footer/status-bar/footer-visibility-menu";
+
+const props = defineProps<{ overlay: string; menuWidthPx?: number }>();
+const menuWidthPx = props.menuWidthPx ?? 224;
+const usage = usageVisibilityState.get();
+const segments = segmentVisibilityState.get();
+
+function toggleUsage(provider: string): void {
+  usageVisibilityState.set({ ...usage, [provider]: usage[provider] === false });
+  closeOverlay(props.overlay);
+}
+</script>
+<template>
+<v_flex
+  :id="BOTTOM_STATUS_BAR__VISIBILITY_MENU_ID"
+  :w="menuWidthPx"
+  p={4}
+  gap={2}
+  bg={$theme.popover}
+  border_1
+  border_color={$theme.border}
+  rounded_md
+>
+  <VisibilityMenuOption
+    h-for="provider in PROVIDER_ORDER"
+    :id="`${BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX}${provider}`"
+    :label="`${providerName(provider)} Usage`"
+    :checked="usage[provider] !== false"
+    :toggle="() => toggleUsage(provider)"
+  >
+    <ProviderLogoIcon :provider="provider" :sizePx="UI.PROVIDER_LOGO_ICON__SIZE_PX + 2" />
+  </VisibilityMenuOption>
+  <VisibilitySegmentOptions :segments="segments" :overlay="props.overlay" />
+</v_flex>
+</template>

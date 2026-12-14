@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { props as hostProps } from "herdr";
+import { FILES__MENU_ID } from "@/settings/definitions/ui-ids/files-ids";
+import { FILE_EXPLORER__MENU_TEXT_SIZE_PX } from "@/settings/ui-settings/file-explorer-layout";
+import { fileOpenInState } from "@/app/stores/files/file-explorer-state";
+import {
+  byPlatform,
+  isRecord,
+  trackRowEdge,
+  type FileContextMenuItem,
+  type FileExplorerOwner,
+} from "@/app/components/right-sidebar/file-explorer/native-file-explorer-popups";
+
+const props = defineProps<{ owner: FileExplorerOwner; separatorHeightPx?: number }>();
+const separatorHeightPx = props.separatorHeightPx ?? 1;
+const value: unknown = hostProps()?.target;
+const dir = isRecord(value) && value.dir === true;
+const revealLabel = byPlatform(
+  { macos: "Reveal in Finder", windows: "Reveal in File Explorer" },
+  "Open Containing Folder",
+);
+const openIn: FileContextMenuItem = {
+  identity: "open-in",
+  label: "Open in",
+  icon: "folder-open",
+  name: "open-in",
+  chevron: true,
+  track: trackRowEdge(props.owner),
+  onActivate: () => {
+    if (!fileOpenInState.get()) props.owner.openIn();
+  },
+};
+</script>
+<template>
+<v_flex
+  :id="FILES__MENU_ID"
+  w_full
+  :min_h="0"
+  :p="4"
+  :bg="$theme.popover"
+  :text_size="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
+  :text_color="$theme.foreground"
+>
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'new-file', label: 'New File', icon: 'file-plus', name: 'new-file' }" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'new-folder', label: 'New Folder', icon: 'folder-plus', name: 'new-folder' }" />
+  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-file', label: 'Copy', icon: 'copy', name: 'copy-file' }" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-path', label: 'Copy Path', icon: 'copy', name: 'copy-path' }" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-relative-path', label: 'Copy Relative Path', icon: 'copy', name: 'copy-rel' }" />
+  <FileContextMenuRow h-if="!dir" :owner="props.owner" :item="{ identity: 'duplicate-file', label: 'Duplicate', icon: 'files', name: 'duplicate' }" />
+  <FileContextMenuRow h-if="dir" :owner="props.owner" :item="{ identity: 'open-in-terminal', label: 'Open in Terminal', icon: 'terminal', name: 'terminal' }" />
+  <FileContextMenuRow h-if="!dir" :owner="props.owner" :item="{ identity: 'view-file', label: 'View File', icon: 'file', name: 'view-file' }" />
+  <FileContextMenuRow :owner="props.owner" :item="openIn" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'reveal', label: revealLabel, icon: 'external-link', name: 'reveal' }" />
+  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'rename', label: 'Rename', icon: 'pencil', name: 'rename' }" />
+  <FileContextMenuRow :owner="props.owner" :item="{ identity: 'delete', label: 'Delete', icon: 'trash', name: 'delete', destructive: true }" />
+</v_flex>
+</template>

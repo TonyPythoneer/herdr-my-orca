@@ -45,7 +45,6 @@ import {
 import { PaneDrag } from "@/app/components/terminal-panel/pane-drag";
 import { closePaneOrTab, focusPane, splitPane } from "@/app/apis/native/herdr/pane-actions";
 import { focusLiveAgent } from "@/app/services/agent/live-agent-discovery";
-import { agentGroupCard, agentGroupChip } from "@/app/components/terminal-panel/agent-group-card";
 import { ASSET_DIR } from "@/app/components/terminal-panel/pane-status";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
@@ -242,18 +241,21 @@ function button(id: string, label: string, icon: string, action: (cx: Context) =
 }
 
 function agentGroupChipFor(pane: string): NativeElement {
-  return agentGroupChip({
-    pane,
-    agentGroup: this.agentGroup,
-    palette: AGENT_GROUP_PALETTE,
-    onOpen: () =>
-      openOverlay({
-        mod: PANE_HEADER_MOD,
-        kind: POPUP,
-        width: PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX,
-        props: { pane },
-      }),
-  });
+  return (
+    <AgentGroupChip
+      pane={pane}
+      agentGroup={this.agentGroup}
+      palette={AGENT_GROUP_PALETTE}
+      onOpen={() =>
+        openOverlay({
+          mod: PANE_HEADER_MOD,
+          kind: POPUP,
+          width: PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX,
+          props: { pane },
+        })
+      }
+    />
+  );
 }
 
 function agentGroupOverlay(): NativeElement {
@@ -262,15 +264,17 @@ function agentGroupOverlay(): NativeElement {
     if (overlay) closeOverlay(overlay);
     return <div />;
   }
-  return agentGroupCard({
-    agentGroup: this.agentGroup,
-    palette: AGENT_GROUP_PALETTE,
-    onSelectMember: (address) => {
-      focusLiveAgent(address);
-      const overlay = paneProps().overlay;
-      if (overlay) closeOverlay(overlay);
-    },
-  });
+  return (
+    <AgentGroupCard
+      agentGroup={this.agentGroup}
+      palette={AGENT_GROUP_PALETTE}
+      onSelectMember={(address) => {
+        focusLiveAgent(address);
+        const overlay = paneProps().overlay;
+        if (overlay) closeOverlay(overlay);
+      }}
+    />
+  );
 }
 
 function closeImpl(): void {

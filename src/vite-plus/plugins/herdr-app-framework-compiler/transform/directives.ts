@@ -128,7 +128,7 @@ function lowerNode(node: TemplateChildNode, file: string): string {
     return `{${checked}}`;
   }
   if (node.type === NodeTypes.TEXT) {
-    return node.content;
+    return node.content.trim();
   }
   if (node.type === NodeTypes.ELEMENT) {
     return lowerElement(node, file);

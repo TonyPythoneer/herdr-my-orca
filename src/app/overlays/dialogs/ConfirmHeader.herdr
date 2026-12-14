@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { ESCAPE_HINT } from "@/app/overlays/dialogs/confirm-dialog";
+import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
+
+const props = defineProps<{ title: string }>();
+</script>
+<template>
+<h_flex items_center>
+  <div
+    flex_1
+    :text_size="UI.CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX"
+    font_semibold
+    :text_color="$theme.foreground"
+  >
+    {{ props.title }}
+  </div>
+  <div :text_size="UI.CONFIRM_DIALOG__HINT_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ ESCAPE_HINT }}
+  </div>
+</h_flex>
+</template>

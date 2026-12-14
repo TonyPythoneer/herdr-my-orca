@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
+
+const props = defineProps<{ insetPx?: number; badgeSizePx?: number }>();
+const insetPx = props.insetPx ?? UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_INSET_PX;
+const badgeSizePx = props.badgeSizePx ?? UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_BADGE_SIZE_PX;
+</script>
+<template>
+<div
+  absolute
+  :top="insetPx"
+  :right="insetPx"
+  :size="badgeSizePx"
+  rounded_full
+  flex_none
+  :bg="UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_COLOR"
+  :border="UI.FLOATING_WORKSPACE_TOGGLE__ATTENTION_RING_PX"
+  :border_color="$theme.raised"
+/>
+</template>

@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Section } from "@/app/models/source-control/change-status";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/right-sidebar/change-presentation";
+import { SOURCE_CONTROL__SECTION_ID_PREFIX } from "@/settings/definitions/ui-ids/source-control-ids";
+import { SOURCE_CONTROL__ICON_SIZE_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; sectionKey: Section; label: string; collapsed: boolean; count: number; iconSizePx?: number }>();
+const { host, sectionKey, label, collapsed, count } = props;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
+const iconPath = sharedAsset(
+  `${PRODUCT_ASSET_PREFIX__CHANGES}${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`,
+);
+</script>
+<template>
+<div
+  :id="`${SOURCE_CONTROL__SECTION_ID_PREFIX}${sectionKey}`"
+  flex_1
+  min_w={0}
+  flex
+  items_center
+  gap={4}
+  cursor_pointer
+  @click="(_e, eventCx) => { host.collapsed[sectionKey] = !collapsed; eventCx.notify(); }"
+>
+  <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <div truncate text_size={12} font_weight={600} :text_color="$theme.muted">{{ label.toUpperCase() }}</div>
+  <div flex_none text_size={11} :text_color="$theme.muted">{{ String(count) }}</div>
+</div>
+</template>

@@ -19,9 +19,18 @@ export function applyNativeProps<T extends object>(el: T, props: Record<string, 
   return builder as T;
 }
 
+type StateAccessors = [() => unknown, (value: unknown) => void];
+
+export function defineViewState(view: object, fields: Record<string, StateAccessors>): void {
+  for (const [name, [get, set]] of Object.entries(fields)) {
+    Object.defineProperty(view, name, { get, set, enumerable: true, configurable: true });
+  }
+}
+
 export function withProp<T extends object>(el: T, method: string, value: unknown): T {
   if (value === undefined) return el;
-  return (el as unknown as Record<string, (value: unknown) => T>)[method](value) as T;
+  const apply = (el as unknown as Record<string, (...args: unknown[]) => T>)[method];
+  return (Array.isArray(value) ? apply.apply(el, value) : apply.call(el, value)) as T;
 }
 
 type NativeValue = NativeElement | string | number;

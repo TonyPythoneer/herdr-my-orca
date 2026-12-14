@@ -39,7 +39,7 @@ import { OButton, type OButtonProps } from "@/app/components/button";
 import { layoutTree, find } from "@/app/components/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/settings/definitions/layout-ids";
 import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
-import { floatingWorkspaceToggle } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
+import FloatingWorkspaceToggle from "@/app/components/footer/floating-workspace/FloatingWorkspaceToggle.herdr";
 import { openFloatingWorkspaceMenu } from "@/app/components/footer/floating-workspace/floating-workspace-menu";
 import { projectRuntimeSnapshot, readUserProjects } from "@/app/stores/workspace/project-catalog";
 import {
@@ -608,7 +608,7 @@ function renderSelf(): NativeElement {
   const attention = !this.open && list.some((agent) => agent.status === "blocked");
   const trigger =
     triggerInFloatingButton && !hidden ? (
-      floatingWorkspaceToggle(this.open, attention, chords.toggle, {
+      FloatingWorkspaceToggle({ open: this.open, attention, chord: chords.toggle, 
         onClick: () => {
           floatingWorkspaceHiddenState.set(false);
           run(ACTION_TOGGLE);

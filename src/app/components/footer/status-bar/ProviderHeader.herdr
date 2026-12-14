@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+
+const props = defineProps<{ provider: string; muted: Color; updated: string }>();
+const name = props.provider === "claude" ? USAGE_LINE_COPY.claude : usageProviderLabel(props.provider);
+</script>
+<template>
+<h_flex items_center gap={8}>
+  <ProviderLogoIcon :provider="props.provider" :sizePx="UI.PROVIDER_USAGE_DETAIL__ICON_SIZE_PX" />
+  <div flex_1 min_w={0} truncate font_medium text_size={14}>{{ name }}</div>
+  <div text_size={11} :text_color="props.muted">{{ props.updated }}</div>
+</h_flex>
+</template>

@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { ClickEvent, Color, Context } from "gpui-kit";
+import { OButton } from "@/app/components/button";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  onClick: (event: ClickEvent, cx: Context) => void;
+  accessibilityName?: string;
+  tooltip?: string;
+  disabled?: boolean;
+  color?: Color;
+  border?: Color;
+  heightPx?: number;
+  pxPx?: number;
+  fontSizePx?: number;
+}>();
+const heightPx = props.heightPx ?? UI.TASKS__BUTTON_HEIGHT_PX;
+const pxPx = props.pxPx ?? UI.TASKS__BUTTON_PX_PX;
+const fontSizePx = props.fontSizePx ?? UI.TASKS__BUTTON_TEXT_SIZE_PX;
+</script>
+<template>
+<OButton
+  shape="dialog"
+  :id="props.id"
+  :label="props.label"
+  :accessibilityName="props.accessibilityName ?? props.label"
+  :tooltip="props.tooltip ?? props.label"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="pxPx"
+  :boxFontSizePx="fontSizePx"
+  :boxColor="props.color ?? $theme.muted"
+  :boxBorderColor="props.border ?? $theme.border"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.foreground"
+  :disabled="Boolean(props.disabled)"
+  :onClick="props.onClick"
+/>
+</template>

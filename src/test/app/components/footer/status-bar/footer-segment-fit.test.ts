@@ -130,7 +130,7 @@ test.for([
   "footer hover uses the %s hover tone at 70%%, not the blue accent",
   ([hover, expected]) => {
     resetHost({ theme: { ...world.theme, hover, accent: "#3b82f6", foreground: "#fafafa" } });
-    const tree = treeOf(footerControlHover(recordedElement("control") as never));
+    const tree = treeOf(footerControlHover(recordedElement("control") as never, hover, "#fafafa"));
     assert.ok(tree.includes(`["bg",["${expected}"]]`));
     assert.ok(!tree.includes("#3b82f6"));
   },

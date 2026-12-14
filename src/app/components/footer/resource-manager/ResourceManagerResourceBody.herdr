@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER__LIST_INSET_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER__RESOURCES_BODY_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import {
+  flattenResourceRows,
+  type ResourcePopoverActions,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
+import ResourceManagerError from "@/app/components/footer/resource-manager/ResourceManagerError.herdr";
+import ResourceManagerRowLine from "@/app/components/footer/resource-manager/ResourceManagerRowLine.herdr";
+
+const props = defineProps<{ snapshot: ResourceSnapshot | null; actions: ResourcePopoverActions; listHeight: number }>();
+const rows = props.snapshot?.rows ?? [];
+const lines = flattenResourceRows(rows, props.actions.sort, props.actions.collapsed);
+</script>
+<template>
+<v_flex
+  :id="RESOURCE_MANAGER__RESOURCES_BODY_ID"
+  :h="props.listHeight"
+  flex_shrink={1}
+  :min_h="0"
+  overflow_y_scrollbar
+  :p="RESOURCE_MANAGER__LIST_INSET_PX"
+>
+  <ResourceManagerError h-if="props.actions.error !== null" :error="props.actions.error" />
+  <div h-if="rows.length === 0" :p="8" :text_color="$theme.muted">{{ COPY.noResources }}</div>
+  <ResourceManagerRowLine
+    h-for="line in lines"
+    :row="line.row"
+    :depth="line.depth"
+    :collapsed="props.actions.collapsed"
+    :onToggle="props.actions.onToggleRow"
+  />
+</v_flex>
+</template>

@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { OButton } from "@/app/components/button";
+import { PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG } from "@/settings/definitions/product-assets";
+import { TASKS__BACK_BUTTON_ID } from "@/settings/definitions/ui-ids/tasks-ids";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  onBack: () => void;
+  children?: NativeElement;
+  maxWidthPx?: number;
+  backIconSizePx?: number;
+  backButtonSizePx?: number;
+}>();
+const maxWidthPx = props.maxWidthPx ?? UI.TASKS__HEADER_MAX_WIDTH_PX;
+const backIconSizePx = props.backIconSizePx ?? UI.TASKS__BACK_ICON_SIZE_PX;
+const backButtonSizePx = props.backButtonSizePx ?? UI.TASKS__BACK_BUTTON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  w_full
+  :max_w="maxWidthPx"
+  mx_auto
+  :px="UI.TASKS__HEADER_PX_PX"
+  :pt="UI.TASKS__HEADER_PT_PX"
+  :pb="UI.TASKS__HEADER_PB_PX"
+  items_center
+  :gap="UI.TASKS__HEADER_GAP_PX"
+>
+  <OButton
+    shape="icon"
+    :id="TASKS__BACK_BUTTON_ID"
+    label="Back to terminals"
+    :boxSizePx="backButtonSizePx"
+    :boxRadiusPx="UI.TASKS__BACK_BUTTON_BORDER_RADIUS_PX"
+    tooltip="Back to terminals"
+    :onClick="() => props.onBack()"
+  >
+    <template #icon>
+      <svg :path="PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG" :size="backIconSizePx" />
+    </template>
+  </OButton>
+  <div :text_size="UI.TASKS__HEADER_TITLE_TEXT_SIZE_PX" font_semibold :text_color="$theme.foreground">
+    Task management
+  </div>
+  <div flex_1 />
+  <slot />
+</h_flex>
+</template>

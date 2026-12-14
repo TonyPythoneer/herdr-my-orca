@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG } from "@/settings/definitions/product-assets";
+import { AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; heightPx?: number; iconSizePx?: number }>();
+const heightPx = props.heightPx ?? 34;
+const iconSizePx = props.iconSizePx ?? 16;
+const barId = props.view.settingsContext
+  ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID
+  : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID;
+</script>
+<template>
+<h_flex
+  :id="barId"
+  :h="heightPx"
+  :mx="6"
+  :mt="14"
+  :px="12"
+  :gap="8"
+  items_center
+  :rounded="7"
+  cursor_pointer
+  role="button"
+  accessibility_label="Launch terminal"
+  :bg="$theme.accent"
+  :text_color="$theme.background"
+  @click="(_e, cx) => props.view.launch(cx)"
+>
+  <svg :path="PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG" :size="iconSizePx" flex_none />
+  <div flex_1>Launch terminal</div>
+  <div flex_none :text_size="13">↵</div>
+</h_flex>
+</template>

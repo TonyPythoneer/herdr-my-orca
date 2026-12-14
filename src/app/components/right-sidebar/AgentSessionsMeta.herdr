@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ agent: AgentInfo }>();
+</script>
+<template>
+<h_flex
+  :mt="layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX"
+  :gap="layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX"
+  items_center
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX"
+  :line_height="`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.muted"
+>
+  <h_flex :size="layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX" flex_none items_center justify_center>
+    <AgentSessionsProgramIcon :program="props.agent.program" :size="layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_SIZE_PX" :color="$theme.muted" />
+  </h_flex>
+  <AgentSessionsStateDot :status="props.agent.status" />
+  <div min_w={0} truncate>{{ props.agent.app || props.agent.program?.name || "agent" }}</div>
+  <AgentSessionsSeparator />
+  <div min_w={0} truncate>{{ props.agent.space_name || props.agent.space }}</div>
+  <AgentSessionsSeparator />
+  <div min_w={0} truncate>{{ props.agent.tab_name || `tab ${props.agent.tab_index}` }}</div>
+</h_flex>
+</template>

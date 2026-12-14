@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ row: AgentSettingRow; installButtonHeightPx?: number }>();
+const installButtonHeightPx = props.installButtonHeightPx ?? 30;
+</script>
+<template>
+<Link
+  h-if="props.row.homepage"
+  :id="`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${props.row.key}`"
+  :href="props.row.homepage"
+  tooltip="Open installation guide"
+>
+  <div
+    :px="12"
+    :h="installButtonHeightPx"
+    flex
+    items_center
+    :rounded="7"
+    border_1
+    :border_color="$theme.border"
+    :text_color="$theme.accent"
+  >
+    Install
+  </div>
+</Link>
+<div h-else :text_size="12" :text_color="$theme.muted">
+  No verified installation guide is available for this CLI.
+</div>
+</template>

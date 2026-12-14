@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import type { Element } from "@/test/stubs/gpui-kit";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
-import {
-  contentSearchFiltersRow,
-  contentSearchInputRow,
-  contentSearchStatus,
-} from "@/app/components/right-sidebar/file-explorer/search-view";
+import ContentSearchFiltersRow from "@/app/components/right-sidebar/file-explorer/ContentSearchFiltersRow.herdr";
+import ContentSearchInputRow from "@/app/components/right-sidebar/file-explorer/ContentSearchInputRow.herdr";
+import ContentSearchStatus from "@/app/components/right-sidebar/file-explorer/ContentSearchStatus.herdr";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
@@ -31,8 +29,6 @@ vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => ({
   v_flex: () => recordedElement("v_flex"),
   Input: { new: (state: unknown) => recordedElement("Input", state) },
 }));
-
-const theme = new Proxy({}, { get: () => "#112233" }) as never;
 
 afterEach(() => clearAgentConfigRuntime());
 
@@ -85,14 +81,16 @@ test.each([
 ] as const)("content Search status renders %s", (_case, error, hits, searching, expected) => {
   setAgentConfigRuntime({ key: "search-status", argv: [] });
   const search = Object.assign(searchState(), { error, hits, searching });
-  const status = contentSearchStatus(search);
+  const status = ContentSearchStatus({ search });
   assert.equal(status ? nodeText(status as Element) : null, expected);
 });
 
 test("content Search exposes an accessible input and keyboard-operable controls", () => {
   const runtime = setAgentConfigRuntime({ key: "search-input", argv: [] });
   const search = searchState("needle");
-  const row = contentSearchInputRow(search, (icon) => icon, {
+  const row = ContentSearchInputRow({
+    search,
+    assetPath: (icon: string) => icon,
     active: true,
     clearButtonIdentity: "contents",
   });
@@ -123,14 +121,14 @@ test("search details toggle reveals labeled include and exclude fields", () => {
   const runtime = setAgentConfigRuntime({ key: "search-filters", argv: [] });
   const search = searchState();
   const toggleId = "files--filters-toggle-button";
-  contentSearchFiltersRow(search, theme, true);
+  ContentSearchFiltersRow({ search, active: true });
   const toggle = runtime.handlers.find(
     ([event, , id]) => event === "on_click" && id === toggleId,
   )?.[1];
   assert.ok(toggle);
   toggle({}, { notify() {} });
 
-  const fields = contentSearchFiltersRow(search, theme, true);
+  const fields = ContentSearchFiltersRow({ search, active: true });
   assert.ok(labels(fields).includes("files to include"));
   assert.ok(labels(fields).includes("files to exclude"));
 });

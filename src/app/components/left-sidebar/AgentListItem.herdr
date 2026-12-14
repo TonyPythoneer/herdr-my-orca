@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import {
+  AGENT_SETTINGS__AGENT_ROW_ID_PREFIX,
+  AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX,
+  AGENT_SETTINGS__GLOBAL_ROW_ID,
+  AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { agentListControl, type AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import {
+  getAgentSelectionState,
+  hoverTracker,
+  type AgentListOwner,
+} from "@/app/components/left-sidebar/agent-list-view";
+import AgentListIndicator from "@/app/components/left-sidebar/AgentListIndicator.herdr";
+import AgentLogoButton from "@/app/components/left-sidebar/AgentLogoButton.herdr";
+import AgentAvailabilityAction from "@/app/components/left-sidebar/AgentAvailabilityAction.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; row: AgentListRow; logoButtonFill?: Color }>();
+const rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+const s = getAgentSelectionState(props.owner, props.row);
+const control = s.global || props.row.installed === undefined ? null : agentListControl(props.row);
+const rowId = s.global ? AGENT_SETTINGS__GLOBAL_ROW_ID : `${AGENT_SETTINGS__AGENT_ROW_ID_PREFIX}${props.row.key}`;
+const indicatorId = s.global
+  ? AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID
+  : `${AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX}${props.row.key}`;
+</script>
+<template>
+  <div
+    :id="rowId"
+    relative
+    :w="rowWidthPx"
+    :h="rowHeightPx"
+    flex_none
+    @hover="hoverTracker(props.owner, props.row.key)"
+  >
+    <AgentListIndicator :id="indicatorId" :geometry="s.geometry" />
+    <AgentLogoButton
+      :owner="props.owner"
+      :row="props.row"
+      :logoButtonFill="props.logoButtonFill ?? $theme.raised"
+      :s="s"
+    />
+    <AgentAvailabilityAction
+      :owner="props.owner"
+      :row="props.row"
+      :control="control"
+      :label="s.label"
+    />
+  </div>
+</template>

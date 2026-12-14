@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
+  PRODUCT_ASSET__MOON_SVG,
+} from "@/settings/definitions/product-assets";
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { getEdgeAlignedWorktreeCardPaddingLeft } from "@/app/components/left-sidebar/indentation";
+import type {
+  WorkspaceCardData,
+  WorkspaceCardRow,
+} from "@/app/components/left-sidebar/workspace-card";
+import WorkspaceStatusIndicatorColumn from "@/app/components/left-sidebar/WorkspaceStatusIndicatorColumn.herdr";
+import WorkspaceCardText from "@/app/components/left-sidebar/WorkspaceCardText.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; row: WorkspaceCardRow; data: WorkspaceCardData }>();
+const icon = props.data.sleeping ? PRODUCT_ASSET__MOON_SVG : PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG;
+const paddingLeft = getEdgeAlignedWorktreeCardPaddingLeft(props.data.cardContentIndent, false);
+</script>
+<template>
+  <h_flex w_full :min_w="0" items_start :gap="2" :pl="paddingLeft">
+    <WorkspaceStatusIndicatorColumn
+      :owner="props.owner"
+      :workspace="props.data.w"
+      :dot="props.data.sleeping ? null : props.data.status"
+      :fallbackIcon="icon"
+    />
+    <WorkspaceCardText :owner="props.owner" :row="props.row" :data="props.data" />
+  </h_flex>
+</template>

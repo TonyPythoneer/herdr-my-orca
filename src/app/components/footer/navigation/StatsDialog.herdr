@@ -83,11 +83,13 @@ import {
 } from "@/app/apis/system/usage-stats-scan";
 import { emptyFreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import {
+  defaultUsageAgents,
   enabledUsageAgents,
   importFreebuff,
   refreshUsage,
   type UsageAgent,
 } from "@/app/components/footer/navigation/usage-stats-refresh";
+import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 import { sharedEnabledAgents } from "@/app/stores/agent/switches";
 import { fadeColor } from "@/app/runtime/theme-color";
 import { OButton } from "@/app/components/button";
@@ -743,6 +745,7 @@ let stored: StoredUsage = {
 };
 let agents: UsageAgent[] = [];
 let loaded = false;
+let freebuffOn = false;
 let scanning = false;
 let closed = false;
 let range: UsageStatsRange = USAGE_STATS__DEFAULT_RANGE;
@@ -758,15 +761,26 @@ function overlayId(): string {
 }
 
 async function load(cx: Context): Promise<void> {
-  const [nextStored, nextAgents] = await Promise.all([
-    readUsageCache(),
-    enabledUsageAgents().catch(() => [] as UsageAgent[]),
-  ]);
-  stored = nextStored;
-  agents = nextAgents;
+  stored = await readUsageCache();
+  agents = defaultUsageAgents();
   loaded = true;
   memo = null;
   if (!closed) cx.notify();
+  void enabledUsageAgents()
+    .then((nextAgents) => {
+      if (closed) return;
+      agents = nextAgents;
+      memo = null;
+      cx.notify();
+    })
+    .catch(() => {});
+  void resolveFreebuffShown()
+    .then((shown) => {
+      freebuffOn = shown;
+      memo = null;
+      if (!closed) cx.notify();
+    })
+    .catch(() => {});
   void importFreebuff(stored)
     .then((next) => {
       if (next !== stored) {
@@ -779,7 +793,7 @@ async function load(cx: Context): Promise<void> {
   void refresh(cx);
 }
 
-async function refresh(cx: Context): Promise<void> {
+async function refresh(cx: Context, force = false): Promise<void> {
   const imported = await importFreebuff(stored).catch(() => stored);
   if (imported !== stored) {
     stored = imported;
@@ -790,7 +804,7 @@ async function refresh(cx: Context): Promise<void> {
   scanning = true;
   if (!closed) cx.notify();
   try {
-    stored = await refreshUsage(stored).catch(() => stored);
+    stored = await refreshUsage(stored, force).catch(() => stored);
     memo = null;
   } finally {
     scanning = false;
@@ -800,11 +814,9 @@ async function refresh(cx: Context): Promise<void> {
 
 function enabled(): UsageAgent[] {
   const live = sharedEnabledAgents();
-  return live
-    ? agents.filter(
-        (agent) => agent.key === FREEBUFF__AGENT_KEY || live.has(agent.key),
-      )
-    : agents;
+  return agents.filter((agent) =>
+    agent.key === FREEBUFF__AGENT_KEY ? freebuffOn : !live || live.has(agent.key),
+  );
 }
 
 function shownAgents(): UsageAgent[] {
@@ -854,7 +866,7 @@ function renderSelf(): NativeElement {
         gap={USAGE_STATS__SECTION_GAP_PX}
       >
         <div text_color={$theme.muted}>{subtitle()}</div>
-        {range === "24h" && (
+        {range === "24h" && freebuffOn && (
           <div text_color={$theme.muted}>Freebuff: daily data only, not shown in Past 24h.</div>
         )}
         {hasAgents && overview(summaryData)}
@@ -914,7 +926,7 @@ function refreshButton(): NativeElement {
       boxSizePx={28}
       tooltip="Check for new usage"
       onClick={(_event, cx) => {
-        cx.spawn(async (jobCx: Context) => refresh(jobCx));
+        cx.spawn(async (jobCx: Context) => refresh(jobCx, true));
       }}
     />
   );

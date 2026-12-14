@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  RESOURCE_MANAGER__ROW_HEIGHT_PX,
+  RESOURCE_MANAGER__ROW_PADDING_X_PX,
+  RESOURCE_MANAGER__ROW_RADIUS_PX,
+  RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX,
+  RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import {
+  formatCpu,
+  memoryCell,
+  resourceRowAccessibleLabel,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceRow } from "@/app/services/workspace/resource-manager";
+import ResourceManagerRowLead from "@/app/components/footer/resource-manager/ResourceManagerRowLead.herdr";
+import ResourceManagerRowIdentity from "@/app/components/footer/resource-manager/ResourceManagerRowIdentity.herdr";
+import ResourceManagerMetricCell from "@/app/components/footer/resource-manager/ResourceManagerMetricCell.herdr";
+
+const props = defineProps<{
+  row: ResourceRow;
+  depth: number;
+  collapsed: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  rowHeightPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? RESOURCE_MANAGER__ROW_HEIGHT_PX;
+const hasChildren = props.row.children.length > 0;
+const expanded = !props.collapsed.has(props.row.id);
+const accessibleLabel = resourceRowAccessibleLabel(props.row, props.collapsed);
+const lead = ResourceManagerRowLead({ row: props.row, expanded });
+function toggle(cx: Context): void {
+  props.onToggle(props.row.id);
+  cx.notify();
+}
+</script>
+<template>
+<h_flex
+  :id="RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX + props.row.id"
+  :role="hasChildren ? 'tree_item' : 'row'"
+  :h="rowHeightPx"
+  :px="RESOURCE_MANAGER__ROW_PADDING_X_PX"
+  :gap="8"
+  items_center
+  :rounded="RESOURCE_MANAGER__ROW_RADIUS_PX"
+  :hover="(style) => style.bg($theme.hover)"
+  :accessibility_label="hasChildren ? accessibleLabel : undefined"
+  :tab_index="hasChildren ? 0 : undefined"
+  :cursor_pointer="hasChildren"
+  @click="hasChildren ? (_event, cx) => toggle(cx) : undefined"
+  @key_down="hasChildren ? (event, cx) => { if (event.key !== 'enter' && event.key !== 'space' && event.key !== ' ') return; toggle(cx); } : undefined"
+>
+  <ResourceManagerRowIdentity :row="props.row" :depth="props.depth" :lead="lead" />
+  <ResourceManagerMetricCell :widthPx="RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX" :value="props.row.metric.cpu" :text="formatCpu(props.row.metric.cpu)" />
+  <ResourceManagerMetricCell :widthPx="RESOURCE_MANAGER__MEM_COLUMN_WIDTH_PX" :value="props.row.metric.memory" :text="memoryCell(props.row.metric.memory)" />
+</h_flex>
+</template>

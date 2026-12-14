@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import {
+  expiryLabel,
+  liveReset,
+  resetCountLabel,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+type DetailColors = { foreground: Color; background: Color; dark: boolean };
+const props = defineProps<{ provider: string; reading: UsageReading; colors: DetailColors }>();
+const count = liveReset.offer?.count ?? props.reading.resetCreditCount ?? 0;
+const expiry = expiryLabel(liveReset.offer?.nextExpiresAt ?? props.reading.resetCreditNextExpiry, count);
+const label = resetCountLabel(count);
+</script>
+<template>
+<h_flex justify_between items_center gap={8}>
+  <v_flex gap={2} :text_color="props.colors.foreground" :opacity="UI.PROVIDER_USAGE_DETAIL__MUTED_OPACITY">
+    <div text_size={11}>{{ label }}</div>
+    <div h-if="expiry !== ''" text_size={10} :opacity="UI.PROVIDER_USAGE_DETAIL__FAINT_OPACITY">{{ expiry }}</div>
+  </v_flex>
+  <ResetButton h-if="count > 0" :provider="props.provider" :reading="props.reading" :colors="props.colors" />
+</h_flex>
+</template>

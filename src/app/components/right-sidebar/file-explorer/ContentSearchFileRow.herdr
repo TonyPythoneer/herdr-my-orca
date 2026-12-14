@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import type { Context as UiContext } from "gpui-kit";
+import type { SearchResults } from "@/app/apis/system/files/text-search";
+import { FILES__SEARCH_FILE_RESULT_ID_PREFIX } from "@/settings/definitions/ui-ids/files-ids";
+import { fadeColor } from "@/app/runtime/theme-color";
+
+const props = defineProps<{
+  file: SearchResults["files"][number];
+  collapsed: boolean;
+  name: string;
+  directory: string;
+  fileIcon: (name: string) => string;
+  assetPath: (icon: string) => string;
+  onCollapseChange: (path: string, collapsed: boolean, cx: UiContext) => void;
+  rowHeightPx?: number;
+  chevronSizePx?: number;
+  fileIconSizePx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? 28;
+const chevronSizePx = props.chevronSizePx ?? 12;
+const fileIconSizePx = props.fileIconSizePx ?? 14;
+</script>
+<template>
+<h_flex
+  :id="`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${props.file.path}`"
+  role="button"
+  :accessibility_label="`${props.collapsed ? 'Expand' : 'Collapse'} ${props.file.path}`"
+  w_full
+  :h="rowHeightPx"
+  flex_none
+  :pt="6"
+  :pr="8"
+  :pl="8"
+  :gap="4"
+  items_center
+  :rounded="2"
+  cursor_pointer
+  :tab_index="0"
+  :hover="(state) => state.bg($theme.hover)"
+  :tooltip="props.file.path"
+  @click="(_event, cx) => props.onCollapseChange(props.file.path, !props.collapsed, cx)"
+  @key_down="(event, cx) => { if (event.key !== 'enter' && event.key !== 'space') return; cx.stop_propagation(); props.onCollapseChange(props.file.path, !props.collapsed, cx); }"
+>
+  <svg
+    :path="props.assetPath(`chevron-${props.collapsed ? 'right' : 'down'}`)"
+    :size="chevronSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <svg
+    :path="props.assetPath(props.fileIcon(props.name))"
+    :size="fileIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <h_flex flex_1 :min_w="0" items_center :gap="6">
+    <div :min_w="0" truncate :text_size="12" :text_color="$theme.foreground">{{ props.name }}</div>
+    <div h-if="props.directory" :min_w="0" truncate :text_size="11" :text_color="$theme.muted">{{ props.directory }}</div>
+  </h_flex>
+  <div
+    flex_none
+    :text_size="10"
+    :text_color="$theme.muted"
+    :rounded="999"
+    :px="6"
+    :bg="fadeColor($theme.raised, 0.8)"
+  >
+    {{ String(props.file.matches.length) }}
+  </div>
+</h_flex>
+</template>

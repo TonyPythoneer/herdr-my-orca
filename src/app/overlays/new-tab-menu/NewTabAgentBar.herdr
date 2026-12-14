@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
+  NEW_TAB_MENU__AGENT_GAP_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import NewTabTipButton from "@/app/overlays/new-tab-menu/NewTabTipButton.herdr";
+import MenuAgentArrow from "@/app/overlays/new-tab-menu/MenuAgentArrow.herdr";
+import NewTabAgentStrip from "@/app/overlays/new-tab-menu/NewTabAgentStrip.herdr";
+import {
+  scrollAgents,
+  type NewTabMenuOwner,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{ menu: NewTabMenuOwner }>();
+const groups = props.menu.agentGroups();
+const rows = [
+  ...groups.official,
+  ...groups.unofficial,
+  ...(groups.settings ? [groups.settings] : []),
+];
+const last = Math.max(0, rows.length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
+const scrollAt = Math.max(0, Math.min(props.menu.agentAt, last));
+const overflow = rows.length > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT;
+const viewport = NewTabAgentStrip({ menu: props.menu, rows, scrollAt });
+
+function scrollWheel(e: { delta: { y: number } }, cx: Context): void {
+  if (!e.delta.y || !overflow) return;
+  scrollAgents(props.menu, e.delta.y > 0 ? 1 : -1);
+  cx.stop_propagation();
+  cx.notify();
+}
+</script>
+<template>
+<h_flex
+  w_full
+  items_center
+  justify_center
+  :gap="NEW_TAB_MENU__AGENT_GAP_PX"
+  @mouse_move="(e) => props.menu.trackMenu(e)"
+  @scroll_wheel="scrollWheel"
+>
+  <MenuAgentArrow h-if="overflow" :menu="props.menu" :dir="-1" :enabled="scrollAt > 0" />
+  {{ overflow ? viewport : null }}
+  <MenuAgentArrow h-if="overflow" :menu="props.menu" :dir="1" :enabled="scrollAt < last" />
+  <h_flex h-if="!overflow" items_center :gap="NEW_TAB_MENU__AGENT_GAP_PX">
+    <NewTabTipButton h-for="(row, n) in rows" :menu="props.menu" :row="row" :i="1 + n" />
+  </h_flex>
+</h_flex>
+</template>

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
@@ -48,13 +48,13 @@ function bundleFor(profile: BuildProfile): string {
   return [
     ...observabilityMarkers,
     'observeInvalidationRequest("src/app/main.ts#L1:C1",',
-    'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
-    "// src/app/components/left-sidebar/project-folder-review-view.tsx",
+    'observeComponentRender("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L1:C1",',
+    "// src/app/components/left-sidebar/ProjectFolderReviewView.herdr",
     ...(profile === "debug"
       ? [
           ...inspectorMarkers,
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", {})), "div", "src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", "");',
-          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
+          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", {})), "div", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", "");',
+          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
         ]
       : []),
   ].join("\n");
@@ -64,6 +64,7 @@ async function withArtifact(
   profile: BuildProfile,
   verify: (directory: string) => void,
   bundle = bundleFor(profile),
+  extraFiles: Readonly<Record<string, string>> = {},
 ): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "profile-artifact-"));
   const manifestPath = join(directory, `mods/${MOD__CORE_ID}/mod.json`);
@@ -79,6 +80,11 @@ async function withArtifact(
     await mkdir(dirname(bundlePath), { recursive: true });
     await writeFile(manifestPath, JSON.stringify(manifest));
     await writeFile(bundlePath, bundle);
+    for (const [path, content] of Object.entries(extraFiles)) {
+      const target = join(directory, path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }
     verify(directory);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -113,7 +119,7 @@ test.concurrent.for([
     "a profiling artifact without compiled JSX source IDs",
     (bundle: string) =>
       bundle.replace(
-        'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
+        'observeComponentRender("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L1:C1",',
         "observeComponentRender(sourceId,",
       ),
     /compiled JSX sourceIds/,
@@ -162,3 +168,16 @@ test.concurrent.for([
     );
   },
 );
+
+test("rejects a production chunk that contains view.update", async () => {
+  await withArtifact(
+    "production",
+    (directory) => {
+      expect(() => verifyProfileArtifact(directory, "production", [entry])).toThrow(
+        "production output mods/orca/lazy-x-1.js contains view.update",
+      );
+    },
+    `export const value = 1;\nexport const load = () => import(\`./lazy-x-1.js\`);\n`,
+    { "mods/orca/lazy-x-1.js": '"view.update";\n' },
+  );
+});

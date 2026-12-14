@@ -8,7 +8,7 @@ import {
   registerViewOwner,
   unregisterViewOwner,
 } from "@/vite-plus/inject/observability/recorder";
-import Orca from "@/app/runtime/native-orca";
+import Orca, { type CoreRoleView } from "@/app/runtime/native-orca";
 
 export default class ObservedOrca extends Orca {
   private roleId?: CoreRole;
@@ -21,8 +21,11 @@ export default class ObservedOrca extends Orca {
     this.instanceId = nextViewInstanceId();
     observeLifecycle("view.init", role, this.instanceId, () => {
       this.initRole(role, input, cx);
-      if (this.role) registerViewOwner(this.role, role, this.instanceId);
     });
+  }
+
+  protected override roleReady(role: CoreRole, view: CoreRoleView): void {
+    registerViewOwner(view, role, this.instanceId);
   }
 
   update(_input: Parameters<NonNullable<View["update"]>>[0]): void {

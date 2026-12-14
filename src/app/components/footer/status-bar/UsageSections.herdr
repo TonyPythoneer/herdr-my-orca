@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+
+type DetailColors = { foreground: Color; background: Color; dark: boolean };
+const props = defineProps<{
+  provider: string;
+  reading: UsageReading;
+  remaining: boolean;
+  muted: Color;
+  colors: DetailColors;
+}>();
+const borderColor = readTheme().border;
+const showWindows = props.reading.buckets.length > 0 && props.reading.status !== "unavailable";
+const windows = showWindows ? props.reading.buckets : [];
+</script>
+<template>
+<v_flex
+  flex_none
+  gap={UI.PROVIDER_USAGE_DETAIL__CARD_SECTION_GAP_PX}
+  p={UI.PROVIDER_USAGE_DETAIL__CARD_PADDING_PX}
+  rounded_md
+  border_1
+  :border_color="borderColor"
+>
+  <AccountLine :provider="props.provider" :remaining="props.remaining" />
+  <ErrorBody h-if="props.reading.status === 'error'" :reading="props.reading" :muted="props.muted" />
+  <ErrorBody
+    h-if="props.reading.status === 'unavailable' || props.reading.buckets.length === 0"
+    :reading="props.reading"
+    :muted="props.muted"
+  />
+  <WindowMetric
+    h-for="(bucket, index) in windows"
+    :provider="props.provider"
+    :bucket="bucket"
+    :index="index"
+    :remaining="props.remaining"
+    :colors="props.colors"
+  />
+  <ExtraUsage
+    h-if="props.reading.status === 'ok' && props.reading.extraUsage"
+    :reading="props.reading"
+    :remaining="props.remaining"
+    :colors="props.colors"
+  />
+  <ResetAction
+    h-if="props.provider === 'codex' && props.reading.status === 'ok'"
+    :provider="props.provider"
+    :reading="props.reading"
+    :colors="props.colors"
+  />
+</v_flex>
+</template>

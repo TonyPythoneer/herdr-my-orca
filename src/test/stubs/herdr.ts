@@ -21,6 +21,8 @@ type TestGlobal = typeof globalThis & {
   __herdrCloseOverlay?: (id?: string) => void;
   __herdrNotify?: (message: unknown) => void;
   __herdrRun?: (...args: unknown[]) => void;
+  __herdrAgents?: () => unknown[];
+  __herdrKeys?: () => unknown[];
   __herdrWindow?: () => { platform: "linux" | "macos" | "windows" } | null;
   __herdrNextCommand?: () => Promise<string>;
   __herdrWatchFolder?: (path: string) => Promise<string[]>;
@@ -153,6 +155,14 @@ export function watchFolder(path: string): Promise<string[]> & { cancel(): void 
   const changes =
     (globalThis as TestGlobal).__herdrWatchFolder?.(path) ?? new Promise<string[]>(() => {});
   return Object.assign(changes, { cancel: () => undefined });
+}
+
+export function agents(): unknown[] {
+  return (globalThis as TestGlobal).__herdrAgents?.() ?? [];
+}
+
+export function keys(): unknown[] {
+  return (globalThis as TestGlobal).__herdrKeys?.() ?? [];
 }
 
 export function nextCommand(): Promise<string> {

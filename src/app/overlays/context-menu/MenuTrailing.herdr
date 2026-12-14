@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG } from "@/settings/definitions/product-assets";
+import { CONTEXT_MENU__ICON_SIZE_PX } from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ hasSubmenu: boolean; shortcut: string; muted: Color; chevronSizePx?: number }>();
+const chevronSizePx = props.chevronSizePx ?? CONTEXT_MENU__ICON_SIZE_PX;
+</script>
+<template>
+<svg
+  h-if="props.hasSubmenu"
+  :path="PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG"
+  :size="chevronSizePx"
+  flex_none
+  :text_color="props.muted"
+/>
+<MenuShortcut h-else :text="props.shortcut" :muted="props.muted" />
+</template>

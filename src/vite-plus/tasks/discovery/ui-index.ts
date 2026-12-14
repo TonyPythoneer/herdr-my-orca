@@ -20,8 +20,6 @@ const UI_ID_DIRECTORY = fileURLToPath(
   new URL("../../../settings/definitions/ui-ids/", import.meta.url),
 );
 const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
-const UI_ID_REFERENCE =
-  /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
 export interface UiIdDeclaration {
   name: string;
   value: string;
@@ -95,13 +93,23 @@ function dynamicUiIdPrefix(term: string): UiIdDeclaration | undefined {
 function resolveUiIdReferences(body: string): string {
   return body
     .replace(
-      /\$\{\s*([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
+      /\$\{\s*(?:[A-Za-z_$][\w$]*\.)?([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
       (match, name: string) => uiIdValueOf(name) ?? match,
     )
-    .replace(UI_ID_REFERENCE, (name) => {
-      const value = uiIdValueOf(name);
-      return value === undefined ? name : `"${value}"`;
-    });
+    .replace(
+      /(?<![\w.])([A-Z][A-Z0-9_]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?)\b/g,
+      (match, name: string) => {
+        const value = uiIdValueOf(name);
+        return value === undefined ? match : `"${value}"`;
+      },
+    )
+    .replace(
+      /\b[A-Za-z_$][\w$]*\.([A-Z][A-Z0-9_]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?)\b/g,
+      (match, name: string) => {
+        const value = uiIdValueOf(name);
+        return value === undefined ? match : `"${value}"`;
+      },
+    );
 }
 const SKIP_FILE = /\.test\.(?:js|mjs|ts|tsx|mts)$|\.loader\.(?:js|mjs|ts|tsx|mts)$|\.json$/;
 
@@ -340,6 +348,7 @@ interface ComponentParts {
   name: string;
   label: string;
   exported: boolean;
+  line?: number;
 }
 
 function component(parts: ComponentParts): Component {
@@ -351,7 +360,7 @@ function component(parts: ComponentParts): Component {
     label: parts.label,
     mod: parts.mod,
     file: parts.file,
-    line: parts.start + 1,
+    line: parts.line ?? parts.start + 1,
     exported: parts.exported,
     kind: kindOf(body),
     description: "",
@@ -362,7 +371,9 @@ function component(parts: ComponentParts): Component {
       ...declaredUiIds(body, parts.file),
       ...iconButtonIds(body),
       ...[...body.matchAll(NATIVE_BUTTON_ID)].map((match) => match[1]),
-    ]),
+    ])
+      .map((id) => id.trim().replace(/^`/, "").replace(/`$/, ""))
+      .filter((id) => Boolean(id) && !id.includes('"') && !/(?<![\w])ids\./.test(id)),
     roles: unique([...attr(body, "role"), ...jsxAttr(body, "role"), ...sharedControlRoles(body)]),
     labels: unique([
       ...attr(body, "accessibility_label"),
@@ -748,7 +759,23 @@ function componentsFromSources(
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";
       const text = readFileSync(join(root, file), "utf8");
-      return parseComponents(graphSourceOf(file, text), mod, file);
+      if (!file.endsWith(".herdr")) return parseComponents(text, mod, file);
+      const lines = text.split(/\r?\n/);
+      const templateAt = lines.findIndex((line) => line.trimStart().startsWith("<template"));
+      const stem = basename(file, ".herdr");
+      const synthetic = component({
+        mod,
+        file,
+        fileName: basename(file),
+        lines,
+        start: templateAt >= 0 ? templateAt : 0,
+        end: lines.length,
+        name: stem,
+        label: stem,
+        line: 1,
+        exported: true,
+      });
+      return [...parseComponents(graphSourceOf(file, text), mod, file), synthetic];
     });
 }
 
@@ -953,6 +980,7 @@ export function searchIndex(
   name?: string;
   file?: string;
   line?: number;
+  lines?: number;
   description?: string;
   score?: number;
 }> {
@@ -964,6 +992,7 @@ export function searchIndex(
     name?: string;
     file?: string;
     line?: number;
+    lines?: number;
     description?: string;
     score?: number;
   }> = [];
@@ -990,6 +1019,7 @@ export function searchIndex(
       (a, b) =>
         b.score! - a.score! ||
         canonicalFirst(a) - canonicalFirst(b) ||
+        (a.lines ?? Number.MAX_SAFE_INTEGER) - (b.lines ?? Number.MAX_SAFE_INTEGER) ||
         a.name!.localeCompare(b.name!),
     )
     .slice(0, limit);
@@ -1094,6 +1124,7 @@ function templatedId(index: Indexed, query: string): IdEntry | undefined {
     .filter(
       (entry) =>
         literalLength(entry) > 0 &&
+        normalize(entry.id.slice(0, literalLength(entry))).length > 0 &&
         query.startsWith(normalize(entry.id.slice(0, literalLength(entry)))),
     )
     .sort((a, b) => literalLength(b) - literalLength(a))[0];

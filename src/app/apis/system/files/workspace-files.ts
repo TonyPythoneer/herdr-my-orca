@@ -10,14 +10,11 @@ export async function readGitDecorations(
   root: string,
   limit: number,
 ): Promise<{ decorations: ReturnType<typeof parseStatus>; git: boolean }> {
-  const top = await exec("git", [...GIT_READ_OPTIONS, "rev-parse", "--show-toplevel"], {
-    cwd,
-    on,
-  }).catch(() => null);
-  const base = top?.stdout.trim() ? normalizeSlashes(top.stdout.trim()) : "";
-  let stdout = "";
-  if (top?.code === 0) {
-    const status = await exec(
+  const [top, status] = await Promise.all([
+    exec("git", [...GIT_READ_OPTIONS, "rev-parse", "--show-toplevel"], { cwd, on }).catch(
+      () => null,
+    ),
+    exec(
       "git",
       [
         ...GIT_READ_OPTIONS,
@@ -28,9 +25,10 @@ export async function readGitDecorations(
         "--ignored=matching",
       ],
       { cwd, on },
-    ).catch(() => null);
-    if (status?.code === 0) stdout = status.stdout;
-  }
+    ).catch(() => null),
+  ]);
+  const base = top?.stdout.trim() ? normalizeSlashes(top.stdout.trim()) : "";
+  const stdout = top?.code === 0 && status?.code === 0 ? status.stdout : "";
   return {
     decorations: parseStatus(stdout, base, normalizeSlashes(root), limit),
     git: top?.code === 0,

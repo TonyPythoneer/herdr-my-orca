@@ -6,11 +6,9 @@ import {
   usageSnapshotState,
   usageVisibilityState,
 } from "@/app/stores/usage/bottom-status-bar-state";
-import {
-  providerLogoIcon,
-  sharedAsset,
-  usageBar,
-} from "@/app/components/footer/status-bar/usage-meter";
+import { sharedAsset } from "@/app/components/footer/status-bar/usage-meter";
+import ProviderLogoIcon from "@/app/components/footer/status-bar/ProviderLogoIcon.herdr";
+import UsageBar from "@/app/components/footer/status-bar/UsageBar.herdr";
 import {
   PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
   PRODUCT_ASSET__REFRESH_CW_SVG,
@@ -30,10 +28,8 @@ import { machines, props as hostProps, updates } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { USAGE_ROSTER_COPY } from "@/app/components/footer/status-bar/usage-roster-copy";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
-import {
-  StatusBarVisibilityDropdownMenu,
-  openVisibilityMenu,
-} from "@/app/components/footer/status-bar/footer-visibility-menu";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import StatusBarVisibilityDropdownMenu from "@/app/components/footer/status-bar/StatusBarVisibilityDropdownMenu.herdr";
 import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
 import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
 import { StatusUsageCoordinator } from "@/app/components/footer/status-bar/status-polling";
@@ -57,13 +53,13 @@ import { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
 import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import {
   chooseUsageRowLayout,
-  usageEmptyStateCard,
-  usageErrorAlert,
-  usageGroupedPools,
-  usageOverflowChip,
   USAGE_LINE_COPY,
   type UsageRowWidths,
 } from "@/app/components/footer/status-bar/usage-line-states";
+import UsageEmptyStateCard from "@/app/components/footer/status-bar/UsageEmptyStateCard.herdr";
+import UsageErrorAlert from "@/app/components/footer/status-bar/UsageErrorAlert.herdr";
+import UsageGroupedPools from "@/app/components/footer/status-bar/UsageGroupedPools.herdr";
+import UsageOverflowChip from "@/app/components/footer/status-bar/UsageOverflowChip.herdr";
 
 let refreshTooltipArrow = new HoverTooltipArrow();
 let usage = new StatusUsageCoordinator();
@@ -129,7 +125,7 @@ function maintenanceSegment(
       role={on ? "button" : undefined}
       accessibility_label={on ? label : undefined}
       cursor_pointer={Boolean(on)}
-      hover={on ? footerControlHover : undefined}
+      hover={on ? (style) => footerControlHover(style, $theme.hover, $theme.foreground) : undefined}
       on_click={on}
     >
       <svg
@@ -194,9 +190,9 @@ function usageDetailChip({
   const parts = tightestOnly ? allParts.slice(0, 1) : allParts;
   return (
     <h_flex gap={BottomStatusBarUI.USAGE_DETAIL_CHIP__GAP_PX} items_center>
-      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {ProviderLogoIcon({ provider: reading.provider, sizePx: BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX })}
       {first && !compactForm
-        ? [usageBar(remaining ? 100 - first.usedPercent : first.usedPercent)]
+        ? [UsageBar({ usedPercent: remaining ? 100 - first.usedPercent : first.usedPercent })]
         : []}
       <h_flex
         gap={BottomStatusBarUI.USAGE_DETAIL_CHIP__PART_GAP_PX}
@@ -227,7 +223,7 @@ function pendingUsageChips(providers: string[]): NativeElement[] {
       items_center
       text_color={$theme.muted}
     >
-      {providerLogoIcon(provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {ProviderLogoIcon({ provider: provider, sizePx: BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX })}
       {USAGE_LINE_COPY.pending}
     </h_flex>
   ));
@@ -291,7 +287,7 @@ function usageStateContent(
   compactForm: boolean,
   tightestOnly: boolean,
 ): NativeElement | null {
-  const logo = providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX);
+  const logo = ProviderLogoIcon({ provider: reading.provider, sizePx: BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX });
   if (reading.rowState === "loading")
     return (
       <h_flex items_center>
@@ -318,7 +314,7 @@ function usageStateContent(
     return (
       <h_flex items_center gap={5}>
         {logo}
-        {usageGroupedPools(reading, remaining, tightestOnly)}
+        {UsageGroupedPools({ reading, remaining, tightestOnly })}
       </h_flex>
     );
   return null;
@@ -327,8 +323,8 @@ function usageStateContent(
 function usageErrorChip(reading: UsageReading): NativeElement {
   return (
     <h_flex gap={BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX} items_center text_color={$theme.muted}>
-      {usageErrorAlert(reading)}
-      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {UsageErrorAlert({ reading })}
+      {ProviderLogoIcon({ provider: reading.provider, sizePx: BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX })}
       <div text_size={BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX}>{reading.label}</div>
     </h_flex>
   );
@@ -413,7 +409,7 @@ function tightestUsageContent(
       items_center
       accessibility_label={`${usageProviderLabel(reading.provider)} ${usedPercent}%`}
     >
-      {providerLogoIcon(reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX)}
+      {ProviderLogoIcon({ provider: reading.provider, sizePx: BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX })}
       {headlineOnly && label ? label : null}
       {percent}
     </h_flex>
@@ -531,7 +527,7 @@ function initImpl(cx: Cx): void {
     return;
   }
   if (input?.overlay && input.route === "visibility-menu") {
-    this.visibilityMenu = StatusBarVisibilityDropdownMenu(input.overlay);
+    this.visibilityMenu = StatusBarVisibilityDropdownMenu({ overlay: input.overlay });
     return;
   }
   this.usage.start(cx, (jobCx) => this.worktreeFollow.start(jobCx));
@@ -708,7 +704,7 @@ function usageControl(
       role="button"
       accessibility_label={USAGE_LINE_COPY.usage}
       cursor_pointer
-      hover={footerControlHover}
+      hover={(style) => footerControlHover(style, $theme.hover, $theme.foreground)}
     />
   ) : (
     <h_flex />
@@ -731,7 +727,7 @@ function usageControl(
       drawn.length === 0 &&
         readings !== null &&
         visibleUsageReadings(readings ?? null).length === 0,
-      (el) => el.child(usageEmptyStateCard()),
+      (el) => el.child(UsageEmptyStateCard({})),
     )
     .when(readings === null, (el) => el.children(pendingUsageChips(this.usage.pendingExtendedProviders)))
     .overflow_hidden()
@@ -745,7 +741,7 @@ function usageControl(
       }),
     )
     .when(layout.collapsed.length > 0, (el) =>
-      el.child(usageOverflowChip(drawn.filter((reading) => collapsed.has(reading.provider)))),
+      el.child(UsageOverflowChip({ hidden: drawn.filter((reading) => collapsed.has(reading.provider)) })),
     );
 }
 
@@ -814,7 +810,7 @@ function refreshUsageButton(visible: boolean): NativeElement {
       role="button"
       accessibility_label={USAGE_LINE_COPY.refresh}
       cursor_pointer
-      hover={footerControlHover}
+      hover={(style) => footerControlHover(style, $theme.hover, $theme.foreground)}
       on_click={(_event, clickCx) => {
         refreshRequestState.update((request) => request + 1);
         this.usage.consumeRefreshRequest(clickCx);

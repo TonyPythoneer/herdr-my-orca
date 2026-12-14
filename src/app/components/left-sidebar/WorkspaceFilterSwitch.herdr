@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{
+  checked: boolean;
+  track: Color;
+  knob: Color;
+  widthPx?: number;
+  heightPx?: number;
+  knobSizePx?: number;
+}>();
+const widthPx = props.widthPx ?? 28;
+const heightPx = props.heightPx ?? 16;
+const knobSizePx = props.knobSizePx ?? 12;
+</script>
+<template>
+<div
+  :w="widthPx"
+  :h="heightPx"
+  p={2}
+  flex_none
+  rounded_full
+  :bg="props.track"
+  flex
+  items_center
+  :justify_end="props.checked"
+>
+  <div :size="knobSizePx" rounded_full :bg="props.knob" />
+</div>
+</template>

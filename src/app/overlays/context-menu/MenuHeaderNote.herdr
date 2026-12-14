@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div truncate :text_size="UI.CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX" :text_color="$theme.muted">
+  {{ props.text }}
+</div>
+</template>

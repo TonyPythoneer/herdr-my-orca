@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { dragSlot, moveInOrder } from "@/app/stores/agent/sidebar-order";
+import {
+  MOTION,
+  handleSidebarDragStart,
+  type AgentListOwner,
+  type AgentListSwapGroup,
+} from "@/app/components/left-sidebar/agent-list-view";
+import DraggableRowsFrame from "@/app/components/left-sidebar/DraggableRowsFrame.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  group: AgentListSwapGroup;
+  rows: { key: string; element: NativeElement }[];
+}>();
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+const drag =
+  props.owner.agentListDrag && props.owner.agentListDrag.group === props.group
+    ? props.owner.agentListDrag
+    : null;
+const byKey = new Map(props.rows.map((row) => [row.key, row.element]));
+const keys = drag
+  ? moveInOrder(
+      drag.base,
+      drag.key,
+      dragSlot(drag.pointerY, drag.pressOffset, SidebarUI.ROW__HEIGHT_PX, drag.base.length),
+    )
+  : props.rows.map((row) => row.key);
+const slots = keys.map((key, slot) => {
+  const dragged = drag?.key === key;
+  return {
+    key,
+    dragged,
+    element: byKey.get(key),
+    top: drag && dragged ? drag.pointerY - drag.pressOffset : slot * SidebarUI.ROW__HEIGHT_PX,
+  };
+});
+</script>
+<template>
+  <DraggableRowsFrame :rowCount="keys.length">
+    <div
+      h-for="entry in slots"
+      absolute
+      :left="0"
+      :top="entry.top"
+      :w="sidebarWidthPx"
+      :h="rowHeightPx"
+      :transition="entry.dragged ? undefined : ['top', MOTION]"
+      :shadow_lg="entry.dragged"
+      @mouse_down="['left', (e, cx) => handleSidebarDragStart(props.owner, props.group, entry.key, e.local_position?.y ?? 0, cx)]"
+    >
+      {{ entry.element }}
+    </div>
+  </DraggableRowsFrame>
+</template>

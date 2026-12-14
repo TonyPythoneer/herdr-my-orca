@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { EntryItem } from "@/app/components/right-sidebar/entry-menu-view";
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/right-sidebar/change-presentation";
+import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/source-control-ids";
+import {
+  SOURCE_CONTROL__DISABLED_OPACITY,
+  SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
+  SOURCE_CONTROL__ICON_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ item: EntryItem; close: () => void; itemHeightPx?: number; iconSizePx?: number }>();
+const { item, close } = props;
+const itemHeightPx = props.itemHeightPx ?? SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
+const enabled = item.enabled ?? true;
+const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
+const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`);
+</script>
+<template>
+<h_flex
+  :id="`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`"
+  :h="itemHeightPx"
+  flex_none
+  px={8}
+  gap={8}
+  items_center
+  rounded={6}
+  :opacity="opacity"
+  :cursor_pointer="enabled"
+  :hover="enabled ? (x) => x.bg($theme.hover) : undefined"
+  @click="enabled ? (_e, clickCx) => { item.onActivate(clickCx); close(); } : undefined"
+>
+  <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <div>{{ item.label }}</div>
+</h_flex>
+</template>

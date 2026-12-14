@@ -45,7 +45,7 @@ export type NativeJsxResult = {
   sources: NativeJsxSource[];
 };
 
-const RUNTIME_MODULE = "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+export const RUNTIME_MODULE = "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
 const THEME_MACRO = "$theme";
 const THEME_ALIAS = "__theme";
 const THEME_IMPORT = "theme as __orcaTheme";
@@ -488,13 +488,25 @@ function applyChildren(ctx: CompileContext, expression: string, children: AstNod
   return result;
 }
 
+function attachElement(ctx: CompileContext, expression: string, node: AstNode): string {
+  const name = nameOf((node.openingElement as AstNode).name);
+  const rendered = renderElement(ctx, node);
+  const isComponent =
+    name !== undefined &&
+    !NATIVE_TAGS[name] &&
+    !(ctx.layout && LAYOUT_TAGS.has(name)) &&
+    (COMPONENT_TAG.test(name) || name.includes("."));
+  return isComponent
+    ? appendChildCall(ctx, expression, rendered)
+    : attachCall(ctx, expression, "child", rendered);
+}
+
 function applyChild(ctx: CompileContext, expression: string, child: AstNode): string {
   if (child.type === "JSXText") {
     const text = jsxText(child.value as string);
     return text ? `${expression}.child(${JSON.stringify(text)})` : expression;
   }
-  if (child.type === "JSXElement")
-    return attachCall(ctx, expression, "child", renderElement(ctx, child));
+  if (child.type === "JSXElement") return attachElement(ctx, expression, child);
   if (child.type === "JSXFragment") return applyFragmentChild(ctx, expression, child);
   if (child.type === "JSXSpreadChild")
     return appendChildCall(ctx, expression, renderRaw(ctx, child.expression as AstNode));
@@ -508,8 +520,7 @@ function applyExpressionChild(
   inner: AstNode,
   start: number,
 ): string {
-  if (inner.type === "JSXElement")
-    return attachCall(ctx, expression, "child", renderElement(ctx, inner));
+  if (inner.type === "JSXElement") return attachElement(ctx, expression, inner);
   if (inner.type === "JSXFragment") return applyFragmentChild(ctx, expression, inner);
   if (isUndefined(inner) || isNull(inner)) return expression;
   if (inner.type === "Literal") {

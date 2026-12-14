@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import {
+  AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
+  AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { agentListViewport } from "@/app/components/left-sidebar/agent-list";
+import { applyAgentListOrder, readAgentListOrder } from "@/app/stores/agent/sidebar-order";
+import {
+  handleSidebarDragEnd,
+  handleSidebarDragMove,
+  stopScrollWheel,
+  type AgentListOwner,
+  type ProviderRow,
+} from "@/app/components/left-sidebar/agent-list-view";
+import AgentGroupCollapsible from "@/app/components/left-sidebar/AgentGroupCollapsible.herdr";
+import AgentGroupCollapsibleTrigger from "@/app/components/left-sidebar/AgentGroupCollapsibleTrigger.herdr";
+import ProvidersBadge from "@/app/components/left-sidebar/ProvidersBadge.herdr";
+import DraggableAgentGroupRows from "@/app/components/left-sidebar/DraggableAgentGroupRows.herdr";
+import ProviderItem from "@/app/components/left-sidebar/ProviderItem.herdr";
+import ProviderAddItem from "@/app/components/left-sidebar/ProviderAddItem.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; providers: ProviderRow[] }>();
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const open = props.owner.providerAgentListOpen !== false;
+const action = `${open ? "Collapse" : "Expand"} Model providers`;
+const displayed = applyAgentListOrder(
+  props.providers,
+  readAgentListOrder().providers,
+  (provider) => provider.id,
+);
+props.owner.agentListDisplayed = {
+  ...props.owner.agentListDisplayed,
+  providers: displayed.map((provider) => provider.id),
+};
+const { height, scroll: overflow } = agentListViewport(displayed.length + 1);
+const toggle = (cx: Context) => {
+  props.owner.providerAgentListOpen = !open;
+  cx.notify();
+};
+const rows = displayed.map((provider) => ({
+  key: provider.id,
+  element: ProviderItem({ owner: props.owner, provider }),
+}));
+</script>
+<template>
+  <AgentGroupCollapsible :open="open" :height="height">
+    <template #folder>
+      <AgentGroupCollapsibleTrigger
+        :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}model-providers`"
+        :action="action"
+        :toggle="toggle"
+      >
+        <ProvidersBadge />
+      </AgentGroupCollapsibleTrigger>
+    </template>
+    <v_flex
+      :id="AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID"
+      @mouse_move="(e, cx) => handleSidebarDragMove(props.owner, 'providers', e, cx)"
+      @mouse_up="['left', (_e, cx) => handleSidebarDragEnd(props.owner, cx)]"
+      :w="sidebarWidthPx"
+      :track_scroll="props.owner.providerAgentListScroll"
+      :absolute="overflow"
+      :inset_0="overflow"
+      :overflow_y_scroll="overflow"
+      @scroll_wheel="overflow ? stopScrollWheel : undefined"
+    >
+      <DraggableAgentGroupRows :owner="props.owner" group="providers" :rows="rows" />
+      <ProviderAddItem :owner="props.owner" />
+    </v_flex>
+  </AgentGroupCollapsible>
+</template>

@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; editor: AgentEditor }>();
+</script>
+<template>
+<v_flex :gap="6" :p="10" :rounded="8" border_1 :border_color="$theme.blocked" bg="#ef444414">
+  <SettingsNote
+    :color="$theme.blocked"
+    text="programs.json changed on disk. Your draft is kept; reload or overwrite this agent's command."
+  />
+  <AgentConflictActions :owner="props.owner" :row="props.row" :editor="props.editor" />
+</v_flex>
+</template>

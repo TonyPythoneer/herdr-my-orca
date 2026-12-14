@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__EMPTY_STATE_PADDING_PX,
+  AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div
+  w_full
+  :p="AGENT_SETTINGS__EMPTY_STATE_PADDING_PX"
+  :rounded="AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  border_dashed
+  :text_size="AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  {{ props.text }}
+</div>
+</template>

@@ -13,7 +13,8 @@ import {
   AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
-import { providerIcon, providerList } from "@/app/overlays/agent-launch-options/provider-list";
+import ProviderIcon from "@/app/overlays/agent-launch-options/ProviderIcon.herdr";
+import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { SPECS } from "@/app/services/agent/agent-launch";
 import {
@@ -273,6 +274,40 @@ it("opens the Claude spec when the view names no agent key", () => {
   const subject = new Config();
   subject.init(undefined, context);
   assert.equal(subject.key, "claude");
+});
+
+it.each([
+  ["codex", "pi", "Pi"],
+  ["pi", "codex", "Codex"],
+  ["claude", "opencode", "OpenCode"],
+])("uses the init props key %s over live props %s", (liveKey, initKey, label) => {
+  host.__herdrChecking = () => true;
+  host.__herdrProps = () => ({ key: liveKey, argv: [liveKey] });
+  const Config = createAgentConfigClass();
+  const subject = new Config();
+  subject.init({ key: initKey, argv: [initKey] }, context);
+  assert.equal(subject.key, initKey);
+  assert.equal(subject.spec.label, label);
+  assert.equal(subject.context().key, initKey);
+  assert.deepEqual(subject.context().argv, [initKey]);
+});
+
+it.each([
+  ["codex", "pi", "Pi"],
+  ["pi", "opencode", "OpenCode"],
+])("reinitialises from %s to %s on update and on live props", (from, to, label) => {
+  const updated = subjectFor(from);
+  updated.update({ key: to, argv: [to] });
+  updated.render(context);
+  assert.equal(updated.key, to);
+  assert.equal(updated.spec.label, label);
+
+  const live = subjectFor(from);
+  host.__herdrProps = () => ({ key: to, argv: [to] });
+  live.render(context);
+  assert.equal(live.key, to);
+  assert.equal(live.spec.label, label);
+  assert.deepEqual(live.context().argv, [to]);
 });
 
 it("creates a style for a spec without a style option under the legacy undefined key", async () => {
@@ -878,7 +913,10 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
 
   harness.menu.open = "provider";
   const providerTree = nodeOf(
-    providerList(harness.menu.providers, harness.menu.providerId, true, {
+    ProviderList({
+      providers: harness.menu.providers,
+      providerId: harness.menu.providerId,
+      litellmEnabled: true,
       setProvider: () => {},
       openProviders: () => {},
     }),
@@ -887,7 +925,7 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   assert.ok(renderedIds(providerTree).has(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}local`));
   const providerText = JSON.stringify(plain(providerTree));
   const providerIconText = JSON.stringify(
-    plain(nodeOf(providerIcon(harness.menu.providers.local, true))),
+    plain(nodeOf(ProviderIcon({ record: harness.menu.providers.local, litellmEnabled: true }))),
   );
   assert.match(providerText, /Add More/);
   assert.match(providerIconText, /litellm_favicon_light_32/);
@@ -1232,7 +1270,10 @@ it("selects a provider from the source list and opens provider settings from Add
   const menu = harness.menu;
   menu.open = "provider";
   harness.runtime.handlers.length = 0;
-  providerList(menu.providers, menu.providerId, menu.litellmEnabled, {
+  ProviderList({
+    providers: menu.providers,
+    providerId: menu.providerId,
+    litellmEnabled: menu.litellmEnabled,
     setProvider: (id, cx) => menu.setProvider(id, cx),
     openProviders: () => menu.openProviders(),
   });

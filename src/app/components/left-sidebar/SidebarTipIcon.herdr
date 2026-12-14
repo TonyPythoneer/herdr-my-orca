@@ -1,0 +1,39 @@
+<script setup lang="ts">
+// Derived from Herdr App's defaults/mods/new-menu/main.js (Apache-2.0, Copyright Herdr App authors).
+// Modified for herdr-orca; see LICENSE and NOTICE.
+import type { Element } from "gpui-kit";
+import SidebarTip from "@/app/components/left-sidebar/SidebarTip.herdr";
+import SidebarTipTrigger from "@/app/components/left-sidebar/SidebarTipTrigger.herdr";
+
+const props = defineProps<{
+  view: { hoveredTipId: string | null };
+  id: string;
+  triggerId?: string;
+  label?: string;
+  children: Element;
+  action?: string | null;
+  hint?: string;
+  below?: boolean;
+  delay?: number;
+}>();
+const rendered = props.label
+  ? SidebarTip({
+      hoveredTipId: props.view.hoveredTipId,
+      id: props.id,
+      label: props.label,
+      trigger: SidebarTipTrigger({
+        view: props.view,
+        id: props.id,
+        triggerId: props.triggerId ?? props.id,
+        statusIcon: props.children,
+      }),
+      action: props.action,
+      hint: props.hint,
+      below: props.below,
+      delay: props.delay,
+    })
+  : props.children;
+</script>
+<template>
+{{ rendered }}
+</template>

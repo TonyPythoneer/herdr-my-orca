@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{ color: Color; text: string }>();
+</script>
+<template>
+<div :text_size="11" :text_color="props.color">{{ props.text }}</div>
+</template>

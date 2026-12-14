@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ title: string; note: string | null; children?: NativeElement }>();
+</script>
+<template>
+<h_flex w_full items_center :gap="UI.TASKS__SECTION_GAP_PX">
+  <div :text_size="UI.TASKS__SECTION_HEAD_TEXT_SIZE_PX" font_semibold :text_color="$theme.dim">{{ props.title }}</div>
+  <div h-if="props.note" :text_size="UI.TASKS__SECTION_HEAD_TEXT_SIZE_PX" :text_color="$theme.dim">{{ props.note }}</div>
+  <div flex_1 />
+  <slot />
+</h_flex>
+</template>

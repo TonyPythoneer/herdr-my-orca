@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import { formatArgv } from "@/app/stores/agent/state";
+import { AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; mono: string }>();
+const defaultText = `Default: ${formatArgv(props.row.defaultCmd ?? [])}`;
+</script>
+<template>
+<h_flex :gap="6" items_center>
+  <div :font_family="props.mono" :text_size="11" :text_color="$theme.dim">{{ defaultText }}</div>
+  {{ props.owner.button(`${AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX}${props.row.key}`, "Reset to default", (_event, cx) => props.owner.reset(props.row, cx), { height: 24, px: 8, color: $theme.muted }) }}
+</h_flex>
+</template>

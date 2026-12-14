@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
+} from "@/settings/definitions/product-assets";
+import {
+  NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
+  NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import {
+  NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
+  NEW_TAB_MENU__AGENT_ARROW_PX,
+  NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX,
+  NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY,
+} from "@/settings/ui-settings/new-tab-menu";
+import { scrollAgents, type NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  menu: NewTabMenuOwner;
+  dir: number;
+  enabled: boolean;
+  arrowSizePx?: number;
+  arrowIconSizePx?: number;
+}>();
+const arrowSizePx = props.arrowSizePx ?? NEW_TAB_MENU__AGENT_ARROW_PX;
+const arrowIconSizePx = props.arrowIconSizePx ?? NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX;
+const isPrevious = props.dir < 0;
+const id = isPrevious ? NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID : NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID;
+const label = isPrevious ? "Previous agents" : "More agents";
+const icon = isPrevious ? PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG;
+
+function hoverArrow(hovered: boolean): void {
+  if (!hovered) return;
+  props.menu.hoverAgent = null;
+  props.menu.closeAgentLaunchOptions();
+}
+
+function clickArrow(_e: unknown, cx: Context): void {
+  scrollAgents(props.menu, props.dir);
+  cx.notify();
+}
+</script>
+<template>
+<div
+  :id="id"
+  :size="arrowSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX"
+  role="button"
+  :accessibility_label="label"
+  @hover="hoverArrow"
+  :cursor_pointer="props.enabled"
+  :hover="props.enabled ? (s) => s.bg($theme.hover) : undefined"
+  @click="props.enabled ? clickArrow : undefined"
+  :opacity="props.enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY"
+>
+  <svg :path="icon" :size="arrowIconSizePx" flex_none :text_color="$theme.muted" />
+</div>
+</template>

@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { TURN_OFF, TURN_ON } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  id: string;
+  enabled: boolean;
+  onToggle: (event: ClickEvent, cx: Context) => void;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? UI.TASKS__TOGGLE_HEIGHT_PX;
+const label = props.enabled ? TURN_OFF : TURN_ON;
+</script>
+<template>
+<div
+  :id="props.id"
+  :h="heightPx"
+  :px="UI.TASKS__TOGGLE_PX_PX"
+  flex_none
+  flex
+  items_center
+  :rounded="UI.TASKS__TOGGLE_BORDER_RADIUS_PX"
+  cursor_pointer
+  :bg="props.enabled ? $theme.accent : $theme.raised"
+  :text_color="props.enabled ? $theme.accent_foreground : $theme.muted"
+  :text_size="UI.TASKS__TOGGLE_TEXT_SIZE_PX"
+  font_medium
+  role="switch"
+  :checked="props.enabled"
+  :accessibility_label="label"
+  :tooltip="label"
+  @click="(event, cx) => props.onToggle(event, cx)"
+>
+  {{ props.enabled ? "On" : "Off" }}
+</div>
+</template>

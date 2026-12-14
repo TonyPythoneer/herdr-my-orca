@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+
+const props = defineProps<{ tracked: string; capacity: string }>();
+</script>
+<template>
+<h_flex items_baseline justify_between :gap="8">
+  <div :min_w="0" font_medium>{{ COPY.memory }}</div>
+  <h_flex flex_none :gap="4" :text_color="$theme.muted">
+    <div :text_color="$theme.foreground">{{ props.tracked }}</div>
+    <div>{{ props.capacity }}</div>
+  </h_flex>
+</h_flex>
+</template>

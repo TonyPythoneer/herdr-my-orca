@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import type { MemoryLegendItem } from "@/app/components/footer/resource-manager/resource-manager-popover";
+
+const props = defineProps<{ legend: MemoryLegendItem[] }>();
+</script>
+<template>
+<h_flex items_start justify_between :gap="12">
+  <ResourceManagerMemoryLegendRow
+    h-for="([name, value, color], index) in props.legend"
+    :name="name"
+    :value="value"
+    :color="color"
+    :index="index"
+  />
+</h_flex>
+</template>

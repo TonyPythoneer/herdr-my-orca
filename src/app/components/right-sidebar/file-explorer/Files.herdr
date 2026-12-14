@@ -13,7 +13,7 @@ import {
 } from "@/settings/definitions/product-assets";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import { listDirectories, type FileEntry } from "@/app/apis/system/files/directory-listing";
-import { type FileOpenApp } from "@/app/apis/system/files/open-in-apps";
+import { openInApps, type FileOpenApp } from "@/app/apis/system/files/open-in-apps";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__CONFIRM_ID, MOD__FILES_ID } from "@/settings/definitions/mod-ids";
 import {
@@ -71,16 +71,12 @@ import {
   readGitDecorations,
 } from "@/app/apis/system/files/workspace-files";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
-import {
-  contentSearchFiltersRow,
-  contentSearchInputRow,
-  contentSearchStatus,
-} from "@/app/components/right-sidebar/file-explorer/search-view";
-import {
-  contentSearchResultRows,
-  contentSearchSummary,
-} from "@/app/components/right-sidebar/file-explorer/search-results";
-import { rightSidebarFrame } from "@/app/components/right-sidebar/right-sidebar-motion";
+import ContentSearchFiltersRow from "@/app/components/right-sidebar/file-explorer/ContentSearchFiltersRow.herdr";
+import ContentSearchInputRow from "@/app/components/right-sidebar/file-explorer/ContentSearchInputRow.herdr";
+import ContentSearchResults from "@/app/components/right-sidebar/file-explorer/ContentSearchResults.herdr";
+import ContentSearchStatus from "@/app/components/right-sidebar/file-explorer/ContentSearchStatus.herdr";
+import ContentSearchSummary from "@/app/components/right-sidebar/file-explorer/ContentSearchSummary.herdr";
+import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
 import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
@@ -136,16 +132,17 @@ import {
 } from "@/settings/definitions/ui-ids/files-ids";
 import {
   byPlatform,
-  fileActionRow,
+  filePopupProps,
   isFileRequestTarget,
   isRecord,
   plat,
-  renderMenuItem,
-  renderMenuView,
-  renderOpenInView,
   sharedAsset,
   type FileContextMenuItem,
 } from "@/app/components/right-sidebar/file-explorer/native-file-explorer-popups";
+import FileActionRow from "@/app/components/right-sidebar/file-explorer/FileActionRow.herdr";
+import FileContextMenu from "@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr";
+import FileContextMenuRow from "@/app/components/right-sidebar/file-explorer/FileContextMenuRow.herdr";
+import FileOpenInMenu from "@/app/components/right-sidebar/file-explorer/FileOpenInMenu.herdr";
 
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };
@@ -628,6 +625,8 @@ function refresh(cx: UiContext): void {
     try {
       await this.loadFolders(["", ...this.folders], activeContext);
       if (!this.current(activeContext)) return;
+      this.error = null;
+      taskCx.notify();
       const { decorations, git } = await readGitDecorations(
         cwd,
         hostOn,
@@ -637,7 +636,6 @@ function refresh(cx: UiContext): void {
       if (!this.current(activeContext)) return;
       Object.assign(this, decorations);
       this.git = git;
-      this.error = null;
       this.watch(cwd, taskCx);
     } catch (e) {
       if (this.current(activeContext)) this.error = String(e);
@@ -1623,11 +1621,11 @@ function promptActions(prompt: FilePrompt, closePrompt: (cx: UiContext) => void)
 }
 
 function menuItem(item: FileContextMenuItem): NativeElement {
-  return renderMenuItem(this, item);
+  return <FileContextMenuRow owner={this} item={item} />;
 }
 
 function menuView(): NativeElement {
-  return renderMenuView(this);
+  return <FileContextMenu owner={this} />;
 }
 
 function openIn(): void {
@@ -1672,7 +1670,17 @@ function closeOpenInPopup(menu: string | undefined): void {
 }
 
 function openInView(cx: UiContext): NativeElement {
-  return renderOpenInView(this, cx);
+  const { target, root: propRoot, menu } = filePopupProps(hostProps());
+  const root = propRoot ?? this.root;
+  const full = root ? `${root}/${target?.path ?? ""}` : (target?.path ?? "");
+  if (!this.openApps) {
+    this.openApps = [];
+    cx.spawn(async (taskCx) => {
+      this.openApps = await openInApps(full);
+      taskCx.notify();
+    });
+  }
+  return <FileOpenInMenu owner={this} apps={this.openApps} full={full} menu={menu} />;
 }
 
 function toolbarButton({ id, label, icon, action, enabled }: FileToolbarButton): NativeElement {
@@ -1824,26 +1832,26 @@ function moreActions({ root, git, currentFilters, fileManager, close: closeMenu 
         ]
       : []),
     <div h={1} mt={4} mb={4} bg={$theme.border} />,
-    fileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
-      label: "Open in Terminal",
-      icon: "terminal",
-      height: 30,
-      onActivate: () => {
+    <FileActionRow
+      id={`${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`}
+      label="Open in Terminal"
+      icon="terminal"
+      heightPx={30}
+      onActivate={() => {
         if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
         closeMenu();
-      },
-    }),
-    fileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
-      label: `Open in ${fileManager}`,
-      icon: "folder-open",
-      height: 30,
-      onActivate: () => {
+      }}
+    />,
+    <FileActionRow
+      id={`${FILES__MORE_ACTION_ID_PREFIX}reveal-root`}
+      label={`Open in ${fileManager}`}
+      icon="folder-open"
+      heightPx={30}
+      onActivate={() => {
         if (root) void reveal(root);
         closeMenu();
-      },
-    }),
+      }}
+    />,
   ];
 }
 
@@ -1893,12 +1901,13 @@ function queryInputRow(): NativeElement {
         active: !search,
         busy: !search && this.nfLoading,
       })}
-      {contentSearchInputRow(
-        this.contentSearch,
-        (icon: string) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
-        { active: search, clearButtonIdentity: "contents" },
-      )}
-      {contentSearchFiltersRow(this.contentSearch, search)}
+      <ContentSearchInputRow
+        search={this.contentSearch}
+        assetPath={(icon: string) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)}
+        active={search}
+        clearButtonIdentity="contents"
+      />
+      <ContentSearchFiltersRow search={this.contentSearch} active={search} />
     </v_flex>
   );
 }
@@ -2020,7 +2029,7 @@ function nameSearchClearButton(id: string, state: Model) {
 }
 
 function renderMain(cx: UiContext): NativeElement {
-  return rightSidebarFrame(this.renderBody(cx));
+  return RightSidebarFrame({ children: this.renderBody(cx) });
 }
 
 function renderBody(cx: UiContext): NativeElement {
@@ -2056,7 +2065,7 @@ function explorerView(): NativeElement {
 function contentSummary(): NativeElement | null {
   const hits = this.contentSearch.hits;
   if (this.view !== "search" || !hits) return null;
-  return hits.files.length > 0 || hits.truncated ? contentSearchSummary(hits) : null;
+  return hits.files.length > 0 || hits.truncated ? <ContentSearchSummary hits={hits} /> : null;
 }
 
 function popupView(cx: UiContext): NativeElement | null {
@@ -2142,18 +2151,18 @@ function treePane(): NativeElement {
       mode={search ? "always" : undefined}
     >
       {search
-        ? contentSearchResultRows({
-            hits: this.contentSearch.hits,
-            collapsed: this.contentSearch.collapsed,
-            fileIcon,
-            assetPath: (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
-            onCollapseChange: (path, collapsed, eventCx) => {
+        ? <ContentSearchResults
+            hits={this.contentSearch.hits}
+            collapsed={this.contentSearch.collapsed}
+            fileIcon={fileIcon}
+            assetPath={(icon: string) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)}
+            onCollapseChange={(path: string, collapsed: boolean, eventCx: UiContext) => {
               if (collapsed) this.contentSearch.collapsed.add(path);
               else this.contentSearch.collapsed.delete(path);
               eventCx.notify();
-            },
-            onOpenMatch: (path, eventCx) => this.show(path, eventCx),
-          })
+            }}
+            onOpenMatch={(path: string, eventCx: UiContext) => this.show(path, eventCx)}
+          />
         : null}
       {search ? null : this.treeList()}
       {search
@@ -2170,7 +2179,7 @@ function treePane(): NativeElement {
 }
 
 function treeStatus(): NativeElement | null {
-  if (this.view === "search") return contentSearchStatus(this.contentSearch);
+  if (this.view === "search") return <ContentSearchStatus search={this.contentSearch} />;
   if (this.view !== "files") return null;
   return this.name.value().trim() ? this.filterStatus() : this.folderStatus();
 }

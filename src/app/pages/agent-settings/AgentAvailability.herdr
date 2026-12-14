@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import PermissionRow from "@/app/pages/agent-settings/PermissionRow.herdr";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow }>();
+</script>
+<template>
+<v_flex w_full :gap="10" :p="12" :rounded="8" border_1 :border_color="$theme.border" :bg="$theme.surface">
+  <h_flex items_center :gap="10">
+    <v_flex flex_1 :gap="4">
+      <div font_semibold :text_color="$theme.foreground">Show in Start an agent menu</div>
+      <div :text_size="11" :text_color="$theme.muted">Disable without uninstalling the CLI.</div>
+    </v_flex>
+    {{ props.owner.toggle(props.row) }}
+  </h_flex>
+  <PermissionRow h-if="props.row.supports" :owner="props.owner.permissions" :row="props.row" />
+  <div
+    h-if="Boolean(props.owner.permissionNotice)"
+    :text_size="11"
+    :text_color="props.owner.permissionNotice?.tone === 'blocked' ? $theme.blocked : $theme.muted"
+  >
+    {{ props.owner.permissionNotice?.text ?? "" }}
+  </div>
+</v_flex>
+</template>

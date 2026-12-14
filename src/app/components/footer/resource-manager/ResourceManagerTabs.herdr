@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
+  PRODUCT_ASSET__TERMINAL_SVG,
+} from "@/settings/definitions/product-assets";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
+import ResourceManagerTab from "@/app/components/footer/resource-manager/ResourceManagerTab.herdr";
+
+const props = defineProps<{ snapshot: ResourceSnapshot | null; actions: ResourcePopoverActions }>();
+</script>
+<template>
+<Tabs id="resource-manager--tabs" flex flex_row h_full items_center :gap="16">
+  <ResourceManagerTab
+    id="resources"
+    :label="COPY.resources"
+    :icon="PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG"
+    :selected="props.actions.tab === 'resources'"
+    :onClick="() => props.actions.onTab('resources')"
+  />
+  <ResourceManagerTab
+    id="ptys"
+    :label="COPY.ptys"
+    :count="props.snapshot?.terminalCount"
+    :icon="PRODUCT_ASSET__TERMINAL_SVG"
+    :selected="props.actions.tab === 'ptys'"
+    :onClick="() => props.actions.onTab('ptys')"
+  />
+</Tabs>
+</template>

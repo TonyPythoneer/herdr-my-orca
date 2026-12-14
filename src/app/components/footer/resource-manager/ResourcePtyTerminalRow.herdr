@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import TabAgentIcon from "@/app/components/header/TabAgentIcon.herdr";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import { RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import type { ResourcePtyPanelProps } from "@/app/components/footer/resource-manager/resource-pty-panel";
+import type { ResourceTerminal } from "@/app/services/workspace/resource-manager";
+import ResourcePtyTerminalIdentity from "@/app/components/footer/resource-manager/ResourcePtyTerminalIdentity.herdr";
+import ResourcePtyTerminalActions from "@/app/components/footer/resource-manager/ResourcePtyTerminalActions.herdr";
+
+const props = defineProps<{ terminal: ResourceTerminal; panel: ResourcePtyPanelProps; rowHeightPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? 28;
+const pending = props.panel.ending.has(props.terminal.id);
+const name = props.terminal.name || COPY.thisSession;
+const actionsVisible = props.panel.hoveredTerminalId === props.terminal.id || props.panel.focusedTerminalRowId === props.terminal.id;
+</script>
+<template>
+<h_flex
+  :id="RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX + props.terminal.id"
+  role="group"
+  :accessibility_label="name"
+  :tab_index="0"
+  :h="rowHeightPx"
+  :px="8"
+  :gap="6"
+  items_center
+  justify_between
+  :rounded="4"
+  :hover="(style) => style.bg($theme.hover)"
+  @hover="(hovered, cx) => { props.panel.onHoverTerminal(hovered ? props.terminal.id : null); cx.notify(); }"
+  @key_down="(event, cx) => { if (event.key === 'enter' || event.key === 'space' || event.key === ' ') { props.panel.focus(props.terminal); return; } if (event.key !== 'tab' && event.keystroke?.toLowerCase() !== 'tab') return; props.panel.onFocusTerminalRow(event.modifiers?.shift ? null : props.terminal.id); cx.notify(); }"
+>
+  <ResourcePtyTerminalIdentity :name="name" :icon="TabAgentIcon({ app: props.terminal.app, program: props.terminal.program ?? undefined })" />
+  <ResourcePtyTerminalActions h-if="actionsVisible" :terminal="props.terminal" :name="name" :pending="pending" :panel="props.panel" />
+</h_flex>
+</template>

@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { OButton } from "@/app/components/button";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
+import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
+
+const props = defineProps<{
+  button: {
+    id: string;
+    tooltipId: string;
+    icon: string;
+    label: string;
+    onActivate: () => void;
+    active?: (page: string | null) => boolean;
+  };
+  arrow: HoverTooltipArrow;
+  page: string | null;
+  iconSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? BOTTOM_NAVIGATION__ICON_PX;
+const selected = props.button.active?.(props.page) ?? false;
+
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
+const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
+
+function sharedAsset(path: string): string {
+  return `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
+}
+
+const iconPath = sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${props.button.icon}.svg`);
+</script>
+<template>
+<HoverTooltip :label="props.button.label" :options="{ id: props.button.tooltipId, arrow: props.arrow }">
+  <OButton
+    shape="icon"
+    :id="props.button.id"
+    :label="props.button.label"
+    :boxSizePx="BOTTOM_NAVIGATION__BUTTON_PX"
+    :boxRadiusPx="BOTTOM_NAVIGATION__RADIUS_PX"
+    :active="selected"
+    :onClick="props.button.onActivate"
+  >
+    <template #icon>
+      <svg :path="iconPath" :size="iconSizePx" />
+    </template>
+  </OButton>
+</HoverTooltip>
+</template>

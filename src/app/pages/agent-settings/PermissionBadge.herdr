@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { PERMISSION_SHORT_LABELS, type StoredPermission } from "@/app/services/agent/permissions";
+
+const props = defineProps<{ choice: string }>();
+const label = PERMISSION_SHORT_LABELS[props.choice as StoredPermission] ?? "Custom";
+const color = props.choice === "full-access" ? $theme.blocked : $theme.muted;
+</script>
+<template>
+<SettingsBadge :text="label" :color="color" :border="true" />
+</template>
