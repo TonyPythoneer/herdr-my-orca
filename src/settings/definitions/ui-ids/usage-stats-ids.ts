@@ -1,7 +1,6 @@
 export const USAGE_STATS__DIALOG_ID = "usage-stats--dialog";
 export const USAGE_STATS__SCROLL_ID = "usage-stats--scroll";
 export const USAGE_STATS__REFRESH_BUTTON_ID = "usage-stats--refresh-button";
-export const USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID = "usage-stats--import-freebuff-button";
 export const USAGE_STATS__RANGE_MENU_ID = "usage-stats--range-menu";
 export const USAGE_STATS__RANGE_TRIGGER_ID = "usage-stats--range-trigger";
 export const USAGE_STATS__PROVIDER_MENU_ID = "usage-stats--provider-menu";

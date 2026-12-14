@@ -6,7 +6,12 @@ import {
   USAGE_STATS__AGENTS,
 } from "@/settings/definitions/usage-stats-storage";
 import { enabledAgents, readAgentSwitchState } from "@/app/stores/agent/switches";
-import { readUsageCache, scanUsage, type StoredUsage } from "@/app/apis/system/usage-stats-scan";
+import {
+  importFreebuffUsage,
+  readUsageCache,
+  scanUsage,
+  type StoredUsage,
+} from "@/app/apis/system/usage-stats-scan";
 
 export type UsageAgent = { key: string; name: string; icon: string | null; tint: boolean };
 
@@ -34,6 +39,17 @@ export async function enabledUsageAgents(): Promise<UsageAgent[]> {
 }
 
 let running: Promise<StoredUsage> | null = null;
+let importing: Promise<StoredUsage> | null = null;
+
+export function importFreebuff(previous?: StoredUsage): Promise<StoredUsage> {
+  importing ??= (async () => {
+    const stored = previous ?? (await readUsageCache());
+    return importFreebuffUsage(stored);
+  })().finally(() => {
+    importing = null;
+  });
+  return importing;
+}
 
 export function refreshUsage(previous?: StoredUsage): Promise<StoredUsage> {
   running ??= (async () => {

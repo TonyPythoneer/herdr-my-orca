@@ -16,19 +16,15 @@ import {
 import {
   FREEBUFF__AGENT_KEY,
   USAGE_STATS__DEFAULT_RANGE,
-  USAGE_STATS__FREEBUFF_IMPORT_FILE,
-  USAGE_STATS__FREEBUFF_USAGE_URL,
   USAGE_STATS__RANGE_LABELS,
   USAGE_STATS__RANGES,
   type UsageStatsRange,
 } from "@/settings/definitions/usage-stats-storage";
-import { USAGE_STATS__FREEBUFF_SNIPPET } from "@/settings/definitions/usage-stats-freebuff-snippet";
 import {
   USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
   USAGE_STATS__BREAKDOWN_MODEL_TAB_ID,
   USAGE_STATS__CHART_ID,
   USAGE_STATS__DIALOG_ID,
-  USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID,
   USAGE_STATS__PROVIDER_MENU_ID,
   USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
   USAGE_STATS__PROVIDER_TRIGGER_ID,
@@ -83,13 +79,12 @@ import {
 } from "@/app/models/usage-stats";
 import {
   readUsageCache,
-  USAGE_STATS_HOME_PATH,
   type StoredUsage,
 } from "@/app/apis/system/usage-stats-scan";
-import { copyText, reveal } from "@/app/apis/system/clipboard";
 import { emptyFreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import {
   enabledUsageAgents,
+  importFreebuff,
   refreshUsage,
   type UsageAgent,
 } from "@/app/components/footer/navigation/usage-stats-refresh";
@@ -772,10 +767,25 @@ async function load(cx: Context): Promise<void> {
   loaded = true;
   memo = null;
   if (!closed) cx.notify();
-  await refresh(cx);
+  void importFreebuff(stored)
+    .then((next) => {
+      if (next !== stored) {
+        stored = next;
+        memo = null;
+        if (!closed) cx.notify();
+      }
+    })
+    .catch(() => {});
+  void refresh(cx);
 }
 
 async function refresh(cx: Context): Promise<void> {
+  const imported = await importFreebuff(stored).catch(() => stored);
+  if (imported !== stored) {
+    stored = imported;
+    memo = null;
+    if (!closed) cx.notify();
+  }
   if (scanning || !loaded) return;
   scanning = true;
   if (!closed) cx.notify();
@@ -844,7 +854,6 @@ function renderSelf(): NativeElement {
         gap={USAGE_STATS__SECTION_GAP_PX}
       >
         <div text_color={$theme.muted}>{subtitle()}</div>
-        {importFreebuffSection()}
         {range === "24h" && (
           <div text_color={$theme.muted}>Freebuff: daily data only, not shown in Past 24h.</div>
         )}
@@ -855,31 +864,6 @@ function renderSelf(): NativeElement {
       </v_flex>
     </v_flex>
   );
-}
-
-function importFreebuffSection(): NativeElement {
-  return (
-    <h_flex items_center gap={12}>
-      <OButton
-        shape="dialog"
-        id={USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID}
-        label="Import Freebuff"
-        tooltip="Copy the Freebuff export script, open the usage page, and show the app home folder"
-        onClick={(_event, cx) => importFreebuff(cx)}
-      />
-      <div text_color={$theme.muted}>
-        {`Paste the script in the Freebuff usage page console, then save its output as ${USAGE_STATS__FREEBUFF_IMPORT_FILE} in the app home folder, then refresh.`}
-      </div>
-    </h_flex>
-  );
-}
-
-function importFreebuff(cx: Context): void {
-  copyText(USAGE_STATS__FREEBUFF_SNIPPET, cx);
-  try {
-    cx.open_url(USAGE_STATS__FREEBUFF_USAGE_URL);
-  } catch {}
-  reveal(USAGE_STATS_HOME_PATH, true);
 }
 
 function subtitle(): string {
@@ -929,7 +913,6 @@ function refreshButton(): NativeElement {
       icon={refreshIcon()}
       boxSizePx={28}
       tooltip="Check for new usage"
-      disabled={scanning}
       onClick={(_event, cx) => {
         cx.spawn(async (jobCx: Context) => refresh(jobCx));
       }}

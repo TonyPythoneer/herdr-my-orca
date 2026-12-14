@@ -9,7 +9,6 @@ import {
 import {
   USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
   USAGE_STATS__CHART_ID,
-  USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID,
   USAGE_STATS__RANGE_OPTION_ID_PREFIX,
   USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/usage-stats-ids";
@@ -74,6 +73,7 @@ vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
     { key: "codex", name: "Codex", icon: null, tint: false },
     { key: "freebuff", name: "Freebuff", icon: null, tint: false },
   ],
+  importFreebuff: async (stored?: unknown) => stored,
   refreshUsage: async (stored?: unknown) => {
     usage.scans.push(stored ? "dialog" : "bar");
     return stored;
@@ -226,7 +226,6 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
   const shown = ids(nodeOf(dialog.render()));
   for (const id of [
     USAGE_STATS__CHART_ID,
-    USAGE_STATS__IMPORT_FREEBUFF_BUTTON_ID,
     `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}24h`,
     `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}90d`,
     `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}all`,
@@ -234,8 +233,8 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
     `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}freebuff`,
   ])
     assert.ok(shown.includes(id), id);
-  assert.ok(first.includes("Import Freebuff"));
-  assert.ok(first.includes("usage-stats-freebuff-import.json"));
+  assert.equal(first.includes("Import Freebuff"), false);
+  assert.equal(first.includes("usage-stats-freebuff-import.json"), false);
   assert.ok(
     first.includes("Tokens include Claude Code, Codex and Freebuff sessions on this device."),
   );
