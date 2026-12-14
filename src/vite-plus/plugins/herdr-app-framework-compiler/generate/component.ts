@@ -267,12 +267,8 @@ function blockRanges(
   blocked: ReadonlySet<string>,
 ): StateReplacement[] {
   const current = new Set(blocked);
-  const ranges: StateReplacement[] = [];
-  for (const statement of statements) {
-    ranges.push(...stateRangesIn(statement, names, seen, current));
-    addDeclaredNames(statement, current);
-  }
-  return ranges;
+  for (const statement of statements) addDeclaredNames(statement, current);
+  return statements.flatMap((statement) => stateRangesIn(statement, names, seen, current));
 }
 
 function nodeRanges(
@@ -527,10 +523,9 @@ function memberEdit(node: OxcNode, text: string): StateReplacement {
 
 function visitBlock(node: OxcNode, context: ThisContext, bound: ReadonlySet<string>): void {
   const current = new Set(bound);
-  for (const statement of (node.body ?? []) as OxcNode[]) {
-    visitThis(statement, context, current);
-    addDeclaredNames(statement, current);
-  }
+  const statements = (node.body ?? []) as OxcNode[];
+  for (const statement of statements) addDeclaredNames(statement, current);
+  for (const statement of statements) visitThis(statement, context, current);
 }
 
 function visitThisChildren(node: OxcNode, context: ThisContext, bound: ReadonlySet<string>): void {

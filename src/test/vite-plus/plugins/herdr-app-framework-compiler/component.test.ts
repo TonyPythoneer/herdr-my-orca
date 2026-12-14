@@ -185,6 +185,17 @@ test.each([
     absent: "sum += __view.item;",
   },
   {
+    name: "this state use before a same-named local declaration stays on the view (TDZ guard)",
+    kind: "view",
+    script:
+      "let saved = new Map(); function switchTo() { this.saved.set('k', 1); const saved = this.saved.get('k'); return saved; }",
+    template: "<div>{{ saved }}</div>",
+    fragments: [
+      "switchTo() { __view.saved.set('k', 1); const saved = __view.saved.get('k'); return saved; }",
+    ],
+    absent: "switchTo() { saved.set('k', 1);",
+  },
+  {
     name: "type alias declarations keep their parameter names",
     kind: "view",
     script:
