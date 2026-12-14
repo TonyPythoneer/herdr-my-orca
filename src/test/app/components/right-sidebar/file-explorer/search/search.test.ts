@@ -1,90 +1,25 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
-
-type ExecResult = { code: number; stdout?: string; stderr?: string };
-type SearchState = ContentSearch & {
-  query: { value: () => string; set: (value: string) => void };
-  include: { value: () => string; set: (value: string) => void };
-  exclude: { value: () => string; set: (value: string) => void };
-};
-type Timer = { cancel: () => void; cancelled: boolean };
-type SearchRun = {
-  fire: () => void;
-  start: () => void;
-  done: () => Promise<unknown[]>;
-  timer: Timer;
-};
+import {
+  createSearchState,
+  prepareSearchHost,
+  startSearch,
+  type SearchExecResult,
+} from "@/test/support/search-harness";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function searchState(query: string): SearchState {
-  const input = (initial: string) => {
-    let value = initial;
-    return { value: () => value, set: (next: string) => (value = next) };
-  };
-  return Object.assign(new ContentSearch(), {
-    query: input(query),
-    include: input(""),
-    exclude: input(""),
-  });
-}
-
-function prepareHost(exec: (...args: unknown[]) => Promise<ExecResult>): void {
-  vi.stubGlobal("__herdrSpaces", () => [
-    { id: "s1", active: true, machine: null, folder: "/repo" },
-  ]);
-  vi.stubGlobal("__herdrExec", exec);
-}
-
-function startSearch(search: ContentSearch, current = () => true, deferSpawn = false): SearchRun {
-  let fireTimer: (() => void) | undefined;
-  let timer: Timer | undefined;
-  const jobs: Promise<unknown>[] = [];
-  const queued: (() => void)[] = [];
-  const cx = {
-    notify() {},
-    spawn(job: (taskCx: never) => unknown) {
-      const start = () => jobs.push(Promise.resolve(job(cx as never)));
-      if (deferSpawn) queued.push(start);
-      else start();
-    },
-    timer: {
-      after(ms: number, callback: (timerCx: never) => void): Timer {
-        assert.equal(ms, 200);
-        fireTimer = () => callback(cx as never);
-        timer = {
-          cancelled: false,
-          cancel() {
-            this.cancelled = true;
-          },
-        };
-        return timer;
-      },
-    },
-  };
-
-  search.rerun(cx as never, { root: "/repo", on: null, isCurrent: current });
-  assert.ok(fireTimer);
-  return {
-    fire: () => fireTimer?.(),
-    start: () => queued.splice(0).forEach((start) => start()),
-    done: () => Promise.all(jobs),
-    timer: timer!,
-  };
-}
-
 test("search exposes host errors and genuine no-match results", async () => {
-  let result: ExecResult = { code: 2, stderr: "regex parse error" };
-  prepareHost(async () => result);
-  const invalid = searchState("[");
+  let result: SearchExecResult = { code: 2, stderr: "regex parse error" };
+  prepareSearchHost(async () => result);
+  const invalid = createSearchState("[");
   const invalidRun = startSearch(invalid);
   invalidRun.fire();
   await invalidRun.done();
   assert.equal(invalid.error, "regex parse error");
 
   result = { code: 1, stdout: "" };
-  const absent = searchState("absent");
+  const absent = createSearchState("absent");
   const absentRun = startSearch(absent);
   absentRun.fire();
   await absentRun.done();
@@ -93,9 +28,9 @@ test("search exposes host errors and genuine no-match results", async () => {
 });
 
 test("a newer query rejects an older in-flight result", async () => {
-  const replies: ((result: ExecResult) => void)[] = [];
-  prepareHost(() => new Promise((resolve) => replies.push(resolve)));
-  const search = searchState("old");
+  const replies: ((result: SearchExecResult) => void)[] = [];
+  prepareSearchHost(() => new Promise((resolve) => replies.push(resolve)));
+  const search = createSearchState("old");
 
   const oldRun = startSearch(search);
   oldRun.fire();
@@ -114,8 +49,8 @@ test("a newer query rejects an older in-flight result", async () => {
 });
 
 test("a newer query cancels the pending debounce", async () => {
-  prepareHost(async () => ({ code: 1, stdout: "" }));
-  const search = searchState("current");
+  prepareSearchHost(async () => ({ code: 1, stdout: "" }));
+  const search = createSearchState("current");
   const first = startSearch(search);
   const latest = startSearch(search);
 
@@ -125,9 +60,9 @@ test("a newer query cancels the pending debounce", async () => {
 });
 
 test("workspace reset cancels the debounce and invalidates running results", async () => {
-  let resolveSearch: ((result: ExecResult) => void) | undefined;
-  prepareHost(() => new Promise((resolve) => (resolveSearch = resolve)));
-  const search = searchState("current");
+  let resolveSearch: ((result: SearchExecResult) => void) | undefined;
+  prepareSearchHost(() => new Promise((resolve) => (resolveSearch = resolve)));
+  const search = createSearchState("current");
 
   const pending = startSearch(search);
   search.resetForWorkspace();
@@ -146,9 +81,9 @@ test("workspace reset cancels the debounce and invalidates running results", asy
 });
 
 test("closing the owner drops a late result and does not claim to stop host I/O", async () => {
-  let resolveSearch: ((result: ExecResult) => void) | undefined;
-  prepareHost(() => new Promise((resolve) => (resolveSearch = resolve)));
-  const search = searchState("current");
+  let resolveSearch: ((result: SearchExecResult) => void) | undefined;
+  prepareSearchHost(() => new Promise((resolve) => (resolveSearch = resolve)));
+  const search = createSearchState("current");
   const run = startSearch(search);
   run.fire();
   search.close();
@@ -162,11 +97,11 @@ test("closing the owner drops a late result and does not claim to stop host I/O"
 
 test("closing before the spawned search starts prevents the host call", async () => {
   let hostCalls = 0;
-  prepareHost(async () => {
+  prepareSearchHost(async () => {
     hostCalls += 1;
     return { code: 1, stdout: "" };
   });
-  const search = searchState("current");
+  const search = createSearchState("current");
   const run = startSearch(search, () => true, true);
   run.fire();
   search.close();

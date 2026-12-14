@@ -5,6 +5,7 @@ import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type MenuClass from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
 import { AGENT_BAR_CACHE_KEY } from "@/app/stores/agent/agent-bar-cache";
+import { resetAgentCatalog } from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 
 type Fn = (...args: unknown[]) => unknown;
 type Rec = { n: string; a: unknown[]; c: unknown[] };
@@ -420,12 +421,19 @@ function stubBrowserGlobals(world: World): void {
   });
 }
 
+let modulePromise:
+  | Promise<typeof import("@/app/overlays/new-tab-menu/NewTabMenu.herdr")>
+  | undefined;
+
 async function start(host: Host, effects: Effects): Promise<Opened> {
   const world = worldFor(host, effects);
   live.world = world;
   stubBrowserGlobals(world);
-  vi.resetModules();
-  const { default: NewTabMenu } = await import("@/app/overlays/new-tab-menu/NewTabMenu.herdr");
+  if (!modulePromise) modulePromise = import("@/app/overlays/new-tab-menu/NewTabMenu.herdr");
+  const menuModule = await modulePromise;
+  resetAgentCatalog();
+  menuModule.resetDisabledAgents();
+  const { default: NewTabMenu } = menuModule;
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
   const cx: Cx = {
@@ -456,6 +464,7 @@ async function settle(w: Opened): Promise<void> {
     for (const job of w.jobs.splice(0)) await job(w.cx);
     for (const [, fn] of w.timers.splice(0)) fn();
     await flush();
+    if (!w.jobs.length && !w.timers.length) break;
   }
 }
 
@@ -909,6 +918,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -935,6 +945,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1009,6 +1020,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "opencode",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1069,6 +1081,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1162,6 +1175,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1188,6 +1202,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1264,6 +1279,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1308,6 +1324,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1334,6 +1351,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1401,6 +1419,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1426,6 +1445,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
           width: 480,
           at: "pointer",
@@ -1469,6 +1489,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
           width: 480,
           at: "pointer",

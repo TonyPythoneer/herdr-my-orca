@@ -166,30 +166,6 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 vi.mock("@/app/apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
-vi.mock("@/app/components/button.tsx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/components/button")>()),
-  OButton: ({
-    id,
-    label,
-    icon,
-    onClick: onActivate,
-  }: {
-    id: string;
-    label: string;
-    icon: unknown;
-    onActivate: (...args: unknown[]) => void;
-  }) => {
-    const node = builder("button");
-    node.calls.push(
-      ["id", [id]],
-      ["accessibility_label", [label]],
-      ["on_click", [onActivate]],
-      ["child", [icon]],
-    );
-    return node;
-  },
-}));
-
 function allNodes(root: object): Node[] {
   const found: Node[] = [];
   const seen = new Set<object>();

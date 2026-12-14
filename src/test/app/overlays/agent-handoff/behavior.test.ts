@@ -59,6 +59,7 @@ type Env = {
   state: { props: Record<string, unknown> };
   n0: number;
   notifies: number;
+  jobs(): number;
 };
 
 const current = vi.hoisted(() => ({ harness: null as Harness | null }));
@@ -128,6 +129,7 @@ function setup(options: Options = {}): Env {
     props: { overlay: "ov", action: "handoff", terminal: "term1", pane: "p1", ...props },
   };
   let notifies = 0;
+  let pendingJobs = 0;
   const instance: Harness = {
     run(name, args) {
       log.runs.push([name, cleanse(args)]);
@@ -168,7 +170,15 @@ function setup(options: Options = {}): Env {
       notifies++;
     },
     spawn(fn) {
-      void fn(cx);
+      pendingJobs++;
+      try {
+        void Promise.resolve(fn(cx)).finally(() => {
+          pendingJobs--;
+        });
+      } catch (error) {
+        pendingJobs--;
+        throw error;
+      }
     },
     focus_handle: () => ({
       focus() {
@@ -188,6 +198,7 @@ function setup(options: Options = {}): Env {
     log,
     state,
     n0: 0,
+    jobs: () => pendingJobs,
     get notifies() {
       return notifies;
     },
@@ -205,7 +216,7 @@ function recOf(value: unknown): Rec {
 async function opened(options?: Options, patch: Record<string, unknown> = {}): Promise<Env> {
   const env = setup(options);
   env.view.init(null, asAsync(env.cx));
-  await settle();
+  await settle(env);
   Object.assign(env.view, structuredClone(patch));
   env.log.exec.length = 0;
   env.log.runs.length = 0;
@@ -216,8 +227,9 @@ async function opened(options?: Options, patch: Record<string, unknown> = {}): P
   return env;
 }
 
-const settle = async (): Promise<void> => {
-  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+const settle = async (env: Env): Promise<void> => {
+  for (let i = 0; i < 30 && env.jobs() > 0; i++)
+    await new Promise((resolve) => setImmediate(resolve));
 };
 
 const fields = [
@@ -260,7 +272,7 @@ async function explore(
       const env = await opened(options, patch);
       const handler: HandlerRecord = handlers(recOf(env.view.render(asContext(env.cx))))[i];
       await handler.fn(ev, env.cx);
-      await settle();
+      await settle(env);
       out[`${label}#${i}:${handler.path}:${handler.name}:${k}`] = {
         view: viewState(env.view),
         exec: plain(env.log.exec),
@@ -339,7 +351,7 @@ const flow = async (
   let returned: unknown;
   try {
     returned = await fn(env);
-    await settle();
+    await settle(env);
   } catch (error) {
     thrown = String(error);
   }

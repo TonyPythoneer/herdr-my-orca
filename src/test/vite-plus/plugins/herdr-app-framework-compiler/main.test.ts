@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
@@ -11,8 +10,7 @@ import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-
 import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
-import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
-import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
+import { graphForRoot } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import {
   entries as routedEntries,
   lazyRoles as routedLazyRoles,
@@ -255,7 +253,7 @@ function loadMain(): Promise<CompiledMain> {
       "utf8",
     );
     const root = fileURLToPath(new URL("../../../../../", import.meta.url));
-    const graph = buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
+    const graph = graphForRoot(root);
     const sfc = parseHerdr(mainSource, "src/app/main.herdr");
     const layout = parseHerdr(layoutSource, "src/app/layouts/main.herdr");
     const { code } = compileMain(sfc, layout, graph, root);

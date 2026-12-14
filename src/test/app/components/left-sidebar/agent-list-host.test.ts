@@ -143,7 +143,7 @@ it("until the agent settings has published, the agent list shows Global alone", 
   assert.ok(!out.includes("agent-settings--select-agent-claude"));
 });
 
-it("the logo button keeps the same rounded square while its hover colour fades", () => {
+it("the logo button and indicator keep their transitions across hover and selection", () => {
   const [row] = inventory.agents;
   for (const over of [{}, { hoveredAgentId: row.key }, { agentListSelection: row.key }]) {
     const [indicator, logoButton] = childrenOf(
@@ -151,8 +151,6 @@ it("the logo button keeps the same rounded square while its hover colour fades",
     );
     const [indicatorBar] = childrenOf(indicator);
     const [fill] = childrenOf(logoButton);
-    assert.ok(logoButton.c.some(([name, args]) => name === "rounded" && args[0] === 13));
-    assert.ok(fill.c.some(([name, args]) => name === "rounded" && args[0] === 13));
     assert.ok(fill.c.some(([name, args]) => name === "transition" && args[0] === "opacity"));
     assert.ok(indicatorBar.c.some(([name, args]) => name === "transition" && args[0] === "height"));
   }

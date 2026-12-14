@@ -496,35 +496,50 @@ export function cmdRecording(indexed: LinkedIndex, flags: Flags): void {
   emit(flags.json ? linkedReport : formatRecordingReport(linkedReport), Boolean(flags.json));
 }
 
-async function main(): Promise<void> {
-  const [command, ...rest] = process.argv.slice(2);
-  const flags = parseArgs(rest);
-  if (!command || command === "help" || command === "--help") return console.log(USAGE);
-  if (command === "config") return cmdConfig(ROOT, flags);
-  const indexed = await getIndex();
-  if (command === "recording") return cmdRecording(indexed, flags);
-  const local: Record<string, () => void | Promise<void>> = {
-    find: () => cmdFind(indexed, flags),
-    where: () => cmdWhere(indexed, flags),
-    impact: () => cmdImpact(indexed, flags),
-    outline: () => cmdOutline(indexed, flags),
-    mod: () => cmdMod(indexed, flags),
-    pages: () => cmdPages(indexed, flags),
-    audit: () => cmdAudit(indexed, flags),
-    index: () =>
-      flags.out
-        ? writeFileSync(String(flags.out), JSON.stringify(indexed, null, 2))
-        : console.log(
-            `${Object.keys(indexed.mods).length} mods, ${indexed.components.length} components, ${Object.keys(indexed.ids).length} ids, ${indexed.pages.length} pages`,
-          ),
-  };
-  if (!local[command]) throw new Error(`unknown command "${command}"\n\n${USAGE}`);
-  await local[command]();
+export async function main(argv: string[]): Promise<number> {
+  try {
+    const [command, ...rest] = argv;
+    const flags = parseArgs(rest);
+    if (!command || command === "help" || command === "--help") {
+      console.log(USAGE);
+      return 0;
+    }
+    if (command === "config") {
+      cmdConfig(ROOT, flags);
+      return 0;
+    }
+    if (command === "recording") {
+      const indexed = await getIndex();
+      cmdRecording(indexed, flags);
+      return 0;
+    }
+    if (!["find", "where", "impact", "outline", "mod", "pages", "audit", "index"].includes(command))
+      throw new Error(`unknown command "${command}"\n\n${USAGE}`);
+    const indexed = await getIndex();
+    const local: Record<string, () => void | Promise<void>> = {
+      find: () => cmdFind(indexed, flags),
+      where: () => cmdWhere(indexed, flags),
+      impact: () => cmdImpact(indexed, flags),
+      outline: () => cmdOutline(indexed, flags),
+      mod: () => cmdMod(indexed, flags),
+      pages: () => cmdPages(indexed, flags),
+      audit: () => cmdAudit(indexed, flags),
+      index: () =>
+        flags.out
+          ? writeFileSync(String(flags.out), JSON.stringify(indexed, null, 2))
+          : console.log(
+              `${Object.keys(indexed.mods).length} mods, ${indexed.components.length} components, ${Object.keys(indexed.ids).length} ids, ${indexed.pages.length} pages`,
+            ),
+    };
+    if (!local[command]) throw new Error(`unknown command "${command}"\n\n${USAGE}`);
+    await local[command]();
+    return 0;
+  } catch (error) {
+    console.error(`ui: ${(error as Error).message}`);
+    return 1;
+  }
 }
 
 if (import.meta.main) {
-  main().catch((error: Error) => {
-    console.error(`ui: ${error.message}`);
-    process.exit(1);
-  });
+  process.exitCode = await main(process.argv.slice(2));
 }

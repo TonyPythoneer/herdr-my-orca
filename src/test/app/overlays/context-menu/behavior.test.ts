@@ -1,13 +1,13 @@
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import type { MenuProps, MenuTarget } from "@/app/services/tabs/context-menu-types";
 import { items } from "@/app/overlays/context-menu/context-menu-items";
 import { section } from "@/app/overlays/context-menu/context-menu";
 import {
-  digest,
-  flush,
+  canon,
   host,
   log,
   plain,
@@ -293,6 +293,16 @@ async function started(
   return { menu, cx };
 }
 
+async function flush(): Promise<void> {
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+}
+
+function digestOf(tree: unknown): string {
+  return createHash("sha1")
+    .update(JSON.stringify(canon(tree)))
+    .digest("hex");
+}
+
 async function record(scn: Scenario): Promise<Record<string, unknown>> {
   const setup: Effect[] = [];
   const { menu, cx } = await started(scn, setup);
@@ -313,7 +323,7 @@ async function record(scn: Scenario): Promise<Record<string, unknown>> {
       host.handlers.length = 0;
       const tree = cleanse(menu.render());
       assert.deepEqual(duplicateRecordedIds(tree), []);
-      render.push(digest(tree));
+      render.push(digestOf(tree));
     }
   out.render = render;
   const hover = host.handlers.filter(([name]) => name === "on_hover").map(([, fn]) => fn);
@@ -447,25 +457,49 @@ test("stored values are cached by raw text, and bad json falls back", async () =
   );
 });
 
-test("menu items are generated for each scenario", async () => {
+type ScenarioData = {
+  name: string;
+  rows: ReturnType<typeof items>;
+  sections: ReturnType<typeof section>[];
+  destructive: ReturnType<typeof isDestructive>[];
+  closeRows: ReturnType<typeof closeRow>[];
+  shortcuts: ReturnType<typeof shortcut>[];
+};
+
+async function computeScenarioData(): Promise<ScenarioData[]> {
+  const out: ScenarioData[] = [];
   for (const [name, scn] of Object.entries(SCENARIOS)) {
-    const setup: Effect[] = [];
-    const { menu, cx } = await started(scn, setup);
+    const { menu } = await started(scn, []);
     const p = scn.props;
     const rows = items(p, menu.git);
+    out.push({
+      name,
+      rows,
+      sections: rows.map((_row, i) => section(p, rows, i)),
+      destructive: rows.map((row) => isDestructive(p, row)),
+      closeRows: rows.map((row) => closeRow(p, row)),
+      shortcuts: rows.map((row) => shortcut(row[1], row[2])),
+    });
+  }
+  return out;
+}
+
+let scenarioCache: Promise<ScenarioData[]> | undefined;
+
+function scenarioData(): Promise<ScenarioData[]> {
+  scenarioCache ??= computeScenarioData();
+  return scenarioCache;
+}
+
+test("menu items are generated for each scenario", async () => {
+  for (const { name, rows } of await scenarioData()) {
     assert.ok(Array.isArray(rows));
-    // Each scenario should produce some rows
     assert.ok(rows.length > 0, `${name} should have menu rows`);
   }
 });
 
 test("menu sections are computed correctly", async () => {
-  for (const [name, scn] of Object.entries(SCENARIOS)) {
-    const setup: Effect[] = [];
-    const { menu, cx } = await started(scn, setup);
-    const p = scn.props;
-    const rows = items(p, menu.git);
-    const sections = rows.map((_row, i) => section(p, rows, i));
+  for (const { name, sections } of await scenarioData()) {
     assert.ok(
       sections.every((value) => typeof value === "boolean"),
       name,
@@ -475,12 +509,7 @@ test("menu sections are computed correctly", async () => {
 });
 
 test("destructive rows are identified correctly", async () => {
-  for (const [name, scn] of Object.entries(SCENARIOS)) {
-    const setup: Effect[] = [];
-    const { menu, cx } = await started(scn, setup);
-    const p = scn.props;
-    const rows = items(p, menu.git);
-    const destructive = rows.map((row) => isDestructive(p, row));
+  for (const { rows, destructive } of await scenarioData()) {
     assert.ok(Array.isArray(destructive));
     assert.equal(destructive.length, rows.length);
     for (const d of destructive) {
@@ -490,12 +519,7 @@ test("destructive rows are identified correctly", async () => {
 });
 
 test("closeRow identifies correct rows", async () => {
-  for (const [name, scn] of Object.entries(SCENARIOS)) {
-    const setup: Effect[] = [];
-    const { menu, cx } = await started(scn, setup);
-    const p = scn.props;
-    const rows = items(p, menu.git);
-    const closeRows = rows.map((row) => closeRow(p, row));
+  for (const { rows, closeRows } of await scenarioData()) {
     assert.ok(Array.isArray(closeRows));
     assert.equal(closeRows.length, rows.length);
     for (const c of closeRows) {
@@ -505,12 +529,7 @@ test("closeRow identifies correct rows", async () => {
 });
 
 test("shortcuts are computed for each row", async () => {
-  for (const [name, scn] of Object.entries(SCENARIOS)) {
-    const setup: Effect[] = [];
-    const { menu, cx } = await started(scn, setup);
-    const p = scn.props;
-    const rows = items(p, menu.git);
-    const shortcuts = rows.map((row) => shortcut(row[1], row[2]));
+  for (const { rows, shortcuts } of await scenarioData()) {
     assert.ok(Array.isArray(shortcuts));
     assert.equal(shortcuts.length, rows.length);
   }

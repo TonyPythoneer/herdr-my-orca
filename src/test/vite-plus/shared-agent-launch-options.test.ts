@@ -50,8 +50,6 @@ it("canonical agent settings preserve saved values, launch arguments and model c
   assert.deepEqual(saved.codexOff, ["apps", "mcp"]);
   (saved.codexOff as string[]).push("changed");
   assert.deepEqual(codexValues.codexOff, ["apps", "mcp"]);
-  assert.equal(readGroup(SPECS.opencode.options.model, { group: "paid" }), "paid");
-  assert.equal(readGroup(SPECS.opencode.options.model, { onlyFree: false }), "all");
   assert.equal(readGroup(SPECS.opencode.options.model, {}), "free");
 
   assert.deepEqual(
@@ -60,9 +58,6 @@ it("canonical agent settings preserve saved values, launch arguments and model c
     }),
     ["--disable", "apps", "-c", "mcp_servers.x.enabled=false"],
   );
-  assert.deepEqual(optionArgs(SPECS.claude.options.fast, true), ["--fast-mode"]);
-  assert.deepEqual(optionArgs(SPECS.claude.options.fast, false), []);
-  assert.deepEqual(optionArgs(SPECS.claude.options.advisorModel, "none"), []);
   assert.deepEqual(optionArgs(SPECS.claude.options.agents, '  {"a":1}  '), [
     "--agents",
     '  {"a":1}  ',

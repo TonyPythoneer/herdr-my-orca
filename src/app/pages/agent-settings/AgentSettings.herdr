@@ -108,7 +108,7 @@ import {
   validateHost,
 } from "@/app/apis/agents/codex-provider";
 import { agentListRows } from "@/app/pages/agent-settings/agent-settings-sidebar";
-import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
+import { loadHarnessClass } from "@/app/pages/agent-settings/harness-loader";
 import { copyText } from "@/app/apis/system/clipboard";
 import type {
   AgentToggleRow,
@@ -126,6 +126,7 @@ import type {
   ConfirmUninstallRequest,
   UnofficialAgentRow,
   AgentButtonOptions,
+  HarnessController,
 } from "@/app/pages/agent-settings/agent-settings-types";
 import {
   applyFreshInstalled,
@@ -142,9 +143,8 @@ import {
   saveRemoteLiteLLMSettings,
   setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
-  type LiteLLMMode,
-  type LiteLLMStatus,
-} from "@/app/apis/providers/litellm";
+} from "@/app/pages/agent-settings/agent-settings-litellm";
+import type { LiteLLMMode, LiteLLMStatus } from "@/app/apis/providers/litellm";
 import { downloadProviderIcon, resolveProviderIconUrl } from "@/app/components/provider-icon";
 import { loginShellPath, npmInstallStatus, type NpmStatus } from "@/app/stores/agent/install-status";
 import {
@@ -158,8 +158,6 @@ import {
   readProgramsText,
   writeSettingsText,
 } from "@/app/stores/agent/settings";
-
-export const Harness = createAgentConfigClass();
 
 export const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
 export const SESSION_STARTED_MESSAGE =
@@ -201,6 +199,7 @@ let harnesses: AgentSettingsState["harnesses"];
 let harnessPending: AgentSettingsState["harnessPending"];
 let typing: AgentSettingsState["typing"];
 let loading: AgentSettingsState["loading"];
+let detectionStarted: AgentSettingsState["detectionStarted"];
 let refreshing: AgentSettingsState["refreshing"];
 let detectionError: AgentSettingsState["detectionError"];
 let freshWarning: AgentSettingsState["freshWarning"];
@@ -213,6 +212,7 @@ let refreshGen: AgentSettingsState["refreshGen"];
 let action: AgentSettingsState["action"];
 let uninstall: AgentSettingsState["uninstall"];
 let providers: AgentSettingsState["providers"];
+let providersStarted: AgentSettingsState["providersStarted"];
 let providersError: AgentSettingsState["providersError"];
 let litellmEnabled: AgentSettingsState["litellmEnabled"];
 let litellmMode: AgentSettingsState["litellmMode"];
@@ -292,6 +292,7 @@ function initImpl(cx: Context) {
   this.harnessPending = new Set();
   this.typing = false;
   this.loading = true;
+  this.detectionStarted = false;
   this.refreshing = false;
   this.detectionError = null;
   this.freshWarning = null;
@@ -313,6 +314,7 @@ function initProviders(routeProps: typeof hostProps, cx: Context) {
 
 function initProviderInputs(cx: Context): void {
   this.providers = {};
+  this.providersStarted = false;
   this.providersError = null;
   this.litellmEnabled = false;
   this.litellmMode = "quickstart";
@@ -367,6 +369,8 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
   }
 
   this.providersPage = routeProps()?.page === "providers";
+  if (this.providersPage) this.sidebarSelection = "providers";
+  this.loadProviders(cx);
   if (this.providersPage) {
     if (!checking()) {
       agentOpenState.set({ key: "providers" });
@@ -378,8 +382,13 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
     return;
   }
   this.restoreCache();
-  if (checking()) return;
-  this.newProviderCard = this.makeCard(null, null);
+  this.startDetection(cx);
+}
+
+function loadProviders(cx: Context): void {
+  if (this.providersStarted || this.closed) return;
+  this.providersStarted = true;
+  this.newProviderCard ??= this.makeCard(null, null);
   cx.spawn(async (taskCx) => {
     const readAt = Date.now();
     const statusReady = this.readLiteLLMStatus();
@@ -388,12 +397,37 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
     await statusReady;
     taskCx.notify();
   });
+}
+
+function startDetection(cx: Context): void {
+  if (this.detectionStarted || this.closed || checking()) return;
+  this.detectionStarted = true;
   this.refresh(cx);
   this.timers.push(
     cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => {
       if (!this.closed) this.poll(tickCx);
     }),
   );
+}
+
+function pageFromProps(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const page = (value as { page?: unknown }).page;
+  return typeof page === "string" ? page : undefined;
+}
+
+function applyPage(page: string | undefined): void {
+  this.providersPage = page === "providers";
+  this.sidebarSelection = this.providersPage ? "providers" : GLOBAL_SELECTION_KEY;
+  if (this.providersPage && !this.selectedProviderId && !this.adding)
+    this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
+}
+
+function update(nextProps: unknown): void {
+  if (this.closed || typeof nextProps !== "object" || nextProps === null) return;
+  const record = nextProps as { page?: unknown; role?: unknown };
+  if (!("page" in record) && !("role" in record)) return;
+  this.applyPage(pageFromProps(nextProps));
 }
 
 function closeImpl(): void {
@@ -2022,13 +2056,15 @@ function selectSidebarRow(key: string, cx: Context): void {
 function harnessFor(
   row: AgentSettingRow,
   cx: Context,
-): InstanceType<ReturnType<typeof createAgentConfigClass>> | { initError: string } | null {
+): HarnessController | { initError: string } | null {
   if (this.harnesses.has(row.key)) return this.harnesses.get(row.key) ?? null;
   if (this.harnessPending.has(row.key) || checking()) return null;
   this.harnessPending.add(row.key);
   cx.spawn(async (taskCx) => {
     try {
       await taskCx.sleep(1);
+      const Harness = await loadHarnessClass();
+      if (this.closed) return;
       const controller = new Harness();
       controller.settingsContext = {
         key: row.key,
@@ -2040,10 +2076,10 @@ function harnessFor(
       controller.init({}, taskCx);
       this.harnesses.set(row.key, controller);
     } catch (e) {
-      this.harnesses.set(row.key, { initError: errorText(e) });
+      if (!this.closed) this.harnesses.set(row.key, { initError: errorText(e) });
     } finally {
       this.harnessPending.delete(row.key);
-      taskCx.notify();
+      if (!this.closed) taskCx.notify();
     }
   });
   return null;
@@ -2159,7 +2195,14 @@ function syncSharedState(): void {
 }
 
 function renderMain(cx: Context): NativeElement {
-  if (this.providersPage) return this.providersView();
+  const livePage = pageFromProps(hostProps());
+  if (livePage !== undefined && this.providersPage !== (livePage === "providers"))
+    this.applyPage(livePage);
+  if (this.providersPage) {
+    this.loadProviders(cx);
+    return this.providersView();
+  }
+  this.startDetection(cx);
   const requestedAgent = agentOpenState.get();
   if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
   const toggle = agentToggleState.get();

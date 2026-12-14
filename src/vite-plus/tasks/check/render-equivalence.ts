@@ -56,7 +56,7 @@ export function diffTrees(base: TreeJson, head: TreeJson): TreeDiff[] {
 
 export type TreeJson = Record<string, unknown>;
 
-const TEST_FILE = "src/test/ui/role-render-trees.test.ts";
+const TEST_FILE = "src/test/app/role-render-trees.test.ts";
 const SHARED_FIXTURE_FILES = [TEST_FILE, "src/test/support/header-test-host.ts"];
 const VP = "node_modules/.bin/vp";
 

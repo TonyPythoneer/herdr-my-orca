@@ -9,7 +9,7 @@ const props = defineProps<{ view: AgentConfigCore; preview: Element; actions: El
 <v_flex :id="AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID" w_full :min_w="0" :gap="6">
   {{ props.view.header() }}
   {{ props.view.settingsStatus() }}
-  {{ props.view.settingsLoaded ? props.view.sectionElements() : null }}
+  {{ props.view.sectionElements() }}
   {{ props.view.separator() }}
   {{ props.preview }}
   {{ props.actions }}

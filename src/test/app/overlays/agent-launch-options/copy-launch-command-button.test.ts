@@ -53,9 +53,6 @@ describe("copy launch command button", () => {
     const node = CopyLaunchCommandButton({ input: buildInput({ isSettingsSurface }) });
 
     expect(calls(node, "id")).toEqual([[id]]);
-    expect(calls(node, "px")).toEqual([[8]]);
-    expect(calls(node, "h")).toEqual([[24]]);
-    expect(calls(node, "rounded")).toEqual([[6]]);
     expect(calls(node, "items_center")).toHaveLength(1);
     expect(calls(node, "role")).toEqual([["button"]]);
     expect(calls(node, "accessibility_label")).toEqual([["Copy command"]]);

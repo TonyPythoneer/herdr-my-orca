@@ -23,6 +23,7 @@ export type OButtonProps = {
   accessibilityName?: string;
   ui?: Partial<Record<ButtonSlot, Style>>;
   onClick: ClickHandler;
+  onHover?: (hovered: boolean, cx: Context) => void;
   shape?: "icon" | "dialog";
   iconGapPx?: number;
   boxSizePx?: Length;

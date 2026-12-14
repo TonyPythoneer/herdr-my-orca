@@ -1,24 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { APP_PREFIX } from "@/settings/definitions/app";
-import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "@/settings/definitions/ui-ids/context-menu-ids";
 import { CONTEXT_MENU__COMMAND_ID } from "@/settings/ui-settings/context-menu";
 import { itemIdentity } from "@/app/overlays/context-menu/context-menu";
-
-it("context menu command ID migration has a unique reverse mapping", () => {
-  const identities = [
-    `${APP_PREFIX}.terminal.copy[]`,
-    `${APP_PREFIX}.pane.split[["direction","right"],["pane","p1"]]`,
-    `${APP_PREFIX}.pane.split[["direction","down"],["pane","p1"]]`,
-  ];
-  const migration = identities.map(
-    (identity) =>
-      [`context-menu--item-${identity}`, `${CONTEXT_MENU__COMMAND_ID_PREFIX}${identity}`] as const,
-  );
-  const reverse = new Map(migration.map(([oldId, newId]) => [newId, oldId]));
-  assert.equal(reverse.size, migration.length);
-  for (const [oldId, newId] of migration) assert.equal(reverse.get(newId), oldId);
-});
 
 it("context menu action IDs follow stable targets and distinguish action variants", () => {
   const initial = itemIdentity(

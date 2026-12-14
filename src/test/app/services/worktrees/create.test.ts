@@ -1,9 +1,15 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
+import {
+  cleanupGitTemplates,
+  copyGitTemplate,
+  gitTemplate,
+  runGitSync,
+} from "@/test/support/git-fixture";
 import { ROOT } from "@/app/services/worktrees/helpers";
 
 type ExecResult = { code: number; stdout: string; stderr: string };
@@ -69,17 +75,18 @@ const exists = async (path: string): Promise<boolean> =>
     () => false,
   );
 
-async function repo() {
-  const root = await mkdtemp(join(tmpdir(), "wt-create-"));
-  const dir = join(root, "repo");
-  await mkdir(dir);
-  await git(dir, "init", "-b", "main");
-  await git(dir, "config", "user.email", "test@example.com");
-  await git(dir, "config", "user.name", "Test");
-  await writeFile(join(dir, "a.txt"), "one\n");
-  await git(dir, "add", "a.txt");
-  await git(dir, "commit", "-m", "one");
-  return { root, dir };
+test.afterAll(() => cleanupGitTemplates());
+
+const repoTemplate = gitTemplate("wt-create-template-", (repo) => {
+  runGitSync(repo, "init", "-b", "main");
+  writeFileSync(join(repo, "a.txt"), "one\n");
+  runGitSync(repo, "add", "a.txt");
+  runGitSync(repo, "commit", "-m", "one");
+});
+
+function repo() {
+  const copy = copyGitTemplate(repoTemplate(), "wt-create-");
+  return { root: copy.root, dir: copy.repo };
 }
 
 function dialog(home: string, folder: string, text: string) {

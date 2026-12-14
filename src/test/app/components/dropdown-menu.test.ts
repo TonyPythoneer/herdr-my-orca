@@ -71,7 +71,6 @@ describe("ODropdownMenu", () => {
       trigger: trigger(),
     });
     const text = textOf(menu);
-    expect(text).toContain('"h",[1]]');
     expect((text.match(/"h",\[1\]/g) ?? []).length).toBe(1);
     expect(text).toContain("a--one");
     expect(text).toContain("a--two");

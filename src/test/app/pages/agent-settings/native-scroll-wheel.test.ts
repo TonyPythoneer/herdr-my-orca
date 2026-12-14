@@ -38,7 +38,6 @@ vi.mock("@/app/components/OSwitch.herdr", () => ({
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () => class {},
 }));
-vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: {} }));
 vi.mock("@/app/pages/agent-settings/SettingsPageView.herdr", () => ({
   default: () => recordedElement("settingsPageView"),
 }));

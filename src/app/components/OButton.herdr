@@ -282,6 +282,7 @@ const dialogHover = dialogHoverSpec(props);
   :accessibility_label="props.accessibilityName ?? props.label"
   :tooltip="props.tooltip ? props.tooltip : undefined"
   :on_click="props.onClick"
+  :on_hover="props.onHover ? props.onHover : undefined"
   :text_color="iconForeground"
   :hover="iconHover !== null ? (style) => applyHover(style, iconHover) : undefined"
   :style="dynamic(finishStyle)"
@@ -312,6 +313,7 @@ const dialogHover = dialogHoverSpec(props);
   :opacity="disabled ? DIALOG_BUTTON__DISABLED_OPACITY : undefined"
   :cursor_pointer="!disabled"
   :on_click="disabled ? undefined : props.onClick"
+  :on_hover="disabled || !props.onHover ? undefined : props.onHover"
   :hover="dialogHover !== null ? (style) => applyHover(style, dialogHover) : undefined"
   :style="dynamic(finishStyle)"
 >

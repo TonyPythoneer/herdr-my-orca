@@ -3,7 +3,6 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   existsSync,
-  mkdtempSync,
   mkdirSync,
   readFileSync,
   rmSync,
@@ -12,8 +11,13 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
-import { execFile, spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import {
+  cleanupGitTemplates,
+  copyGitTemplate,
+  gitTemplate,
+  runGitSync,
+} from "@/test/support/git-fixture";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
@@ -31,22 +35,41 @@ const runExec: SnapshotExec = (cmd, args, opts) =>
     ),
   );
 
+test.afterAll(() => cleanupGitTemplates());
+
+const binaryName = ":(glob) file\n.bin";
+
+const emptyTemplate = gitTemplate(`${APP_PREFIX}-snapshot-empty-template-`, (repo) => {
+  runGitSync(repo, "init", "-q");
+});
+
+const binaryTemplate = gitTemplate(`${APP_PREFIX}-snapshot-binary-template-`, (repo) => {
+  runGitSync(repo, "init", "-q");
+  writeFileSync(join(repo, binaryName), Buffer.from([0, 1, 2]));
+  runGitSync(repo, "add", "--", ".");
+  runGitSync(repo, "commit", "-qm", "base");
+});
+
+const stagedTemplate = gitTemplate(`${APP_PREFIX}-snapshot-staged-template-`, (repo) => {
+  runGitSync(repo, "init", "-q");
+  writeFileSync(join(repo, "a"), "base a");
+  writeFileSync(join(repo, "b"), "base b");
+  runGitSync(repo, "add", "--", ".");
+  runGitSync(repo, "commit", "-qm", "base");
+});
+
 test.concurrent("snapshot detects working content and index changes even when status stays modified", async () => {
-  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-snapshot-`));
+  const { root: fixtureRoot, repo: root } = copyGitTemplate(
+    binaryTemplate(),
+    `${APP_PREFIX}-snapshot-`,
+  );
   const git = (...args: string[]) => {
-    const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-    assert.equal(r.status, 0, r.stderr);
+    runGitSync(root, ...args);
   };
   const exec = runExec;
   try {
-    git("init", "-q");
-    git("config", "user.name", "Test");
-    git("config", "user.email", "test@example.invalid");
-    const name = ":(glob) file\n.bin",
+    const name = binaryName,
       other = "untracked";
-    writeFileSync(join(root, name), Buffer.from([0, 1, 2]));
-    git("add", "--", ".");
-    git("commit", "-qm", "base");
     writeFileSync(join(root, name), Buffer.from([0, 3, 4]));
     writeFileSync(join(root, other), "before");
     const target = { root, on: "host" },
@@ -70,37 +93,33 @@ test.concurrent("snapshot detects working content and index changes even when st
     symlinkSync(root, join(root, "nested", "link"));
     await assert.rejects(discardSnapshot(target, ["nested/link/anything"], exec), /Unsafe/);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(fixtureRoot, { recursive: true, force: true });
   }
 });
 
 test("cleaning a selected untracked file preserves ignored and unrelated files", () => {
-  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-clean-`));
+  const { root: fixtureRoot, repo: root } = copyGitTemplate(
+    emptyTemplate(),
+    `${APP_PREFIX}-clean-`,
+  );
   try {
-    assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     writeFileSync(join(root, ".gitignore"), "ignored\n");
     writeFileSync(join(root, "ignored"), "keep");
     writeFileSync(join(root, "other"), "keep");
     writeFileSync(join(root, "selected"), "delete");
-    assert.equal(
-      spawnSync("git", ["--literal-pathspecs", "clean", "-f", "--", "selected"], { cwd: root })
-        .status,
-      0,
-    );
+    runGitSync(root, "--literal-pathspecs", "clean", "-f", "--", "selected");
     assert.equal(existsSync(join(root, "selected")), false);
     assert.equal(readFileSync(join(root, "ignored"), "utf8"), "keep");
     assert.equal(readFileSync(join(root, "other"), "utf8"), "keep");
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(fixtureRoot, { recursive: true, force: true });
   }
 });
 
 test.concurrent("discard snapshot rejects a symlink repository root", async () => {
-  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-repo-link-`));
-  const root = join(temp, "repo"),
-    link = join(temp, "link");
+  const { root: temp, repo: root } = copyGitTemplate(emptyTemplate(), `${APP_PREFIX}-repo-link-`);
+  const link = join(temp, "link");
   try {
-    assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     writeFileSync(join(root, "file"), "content");
     symlinkSync(root, link);
     const exec = runExec;
@@ -113,21 +132,13 @@ test.concurrent("discard snapshot rejects a symlink repository root", async () =
 });
 
 test.concurrent("a changed index aborts a staged batch before reset", async () => {
-  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-stage-`));
-  const git = (...args: string[]) => {
-    const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-    assert.equal(r.status, 0, r.stderr);
-    return r.stdout;
-  };
+  const { root: fixtureRoot, repo: root } = copyGitTemplate(
+    stagedTemplate(),
+    `${APP_PREFIX}-stage-`,
+  );
+  const git = (...args: string[]) => runGitSync(root, ...args);
   const exec = runExec;
   try {
-    git("init", "-q");
-    git("config", "user.name", "Test");
-    git("config", "user.email", "test@example.invalid");
-    writeFileSync(join(root, "a"), "base a");
-    writeFileSync(join(root, "b"), "base b");
-    git("add", "--", ".");
-    git("commit", "-qm", "base");
     writeFileSync(join(root, "a"), "staged a");
     writeFileSync(join(root, "b"), "staged b");
     git("add", "--", ".");
@@ -149,6 +160,6 @@ test.concurrent("a changed index aborts a staged batch before reset", async () =
     assert.equal(readFileSync(join(root, "a"), "utf8"), contentBefore);
     assert.equal(readFileSync(join(root, "b"), "utf8"), "new staged b");
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(fixtureRoot, { recursive: true, force: true });
   }
 });

@@ -14,6 +14,23 @@ export const ROLE_LOADING_TEXT = "";
 type RoleTable = Partial<Record<CoreRole, new () => CoreRoleView>>;
 type LazyRoleTable = Partial<Record<CoreRole, RoleLoader>>;
 
+const prefetchedRoles = new Map<CoreRole, Promise<unknown>>();
+
+export function prefetchRole(role: CoreRole): void {
+  const loader = (lazyRoles as LazyRoleTable)[role];
+  if (!loader || prefetchedRoles.has(role)) return;
+  let loading: Promise<unknown>;
+  try {
+    loading = loader();
+  } catch {
+    return;
+  }
+  prefetchedRoles.set(role, loading);
+  loading.catch(() => {
+    if (prefetchedRoles.get(role) === loading) prefetchedRoles.delete(role);
+  });
+}
+
 function mountRole(input: unknown): CoreRole | undefined {
   if (typeof input !== "object" || input === null) return;
   if ("role" in input) return readCoreRole(input);

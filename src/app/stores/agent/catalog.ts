@@ -11,6 +11,12 @@ const catalogRequests = new Map<string, Promise<AgentCatalogSnapshot>>();
 
 const machineKey = (machine: string | null): string => JSON.stringify(machine);
 
+export function resetAgentCatalog(): void {
+  agentsByMachine.clear();
+  agentsFailedByMachine.clear();
+  catalogRequests.clear();
+}
+
 export async function fetchAgentCatalog(machine: string | null): Promise<DiscoveredAgent[]> {
   const agents = await discoverAgents(machine);
   return machine ? agents : withLocalProgramRuns(agents);

@@ -323,6 +323,12 @@ test("the popup shows model source on the same layer as model and effort", () =>
       systemPrompt: { input: field, dirty: false, error: null },
     },
   });
+  (globalThis as { __herdrProps?: () => unknown }).__herdrProps = () => ({
+    key: "claude",
+    space: "s1",
+    name: "Claude",
+    argv: ["claude"],
+  });
   const claude = text(view.render());
   assert.ok(claude.includes("Model source: Claude"));
   assert.ok(claude.indexOf("HARNESS CLI ARGUMENTS") < claude.indexOf("Model source: Claude"));

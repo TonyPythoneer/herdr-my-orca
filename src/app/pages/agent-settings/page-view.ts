@@ -40,8 +40,8 @@ function sidebarNode(value: unknown): SidebarNodeData | null {
 
 export function visibleSections(owner: AgentSettingsViewOwner) {
   const providersSelected = owner.sidebarSelection === "providers";
-  const loading = !providersSelected && owner.loading && !owner.agents;
   const globalSelected = owner.sidebarSelection === "global";
+  const loading = !providersSelected && !globalSelected && owner.loading && !owner.agents;
   const showAgent = !loading && !providersSelected && !globalSelected;
   const showProviders = !loading && providersSelected;
   return { providersSelected, loading, globalSelected, showAgent, showProviders };

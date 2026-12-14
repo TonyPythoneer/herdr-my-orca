@@ -15,10 +15,10 @@ const props = defineProps<{ view: AgentConfigCore }>();
   :bg="$theme.popover"
   :text_size="12"
 >
-  {{ props.view.models || (props.view.showSettingsShortcut() && !props.view.pendingProps) ? props.view.header() : null }}
+  {{ props.view.pendingProps ? null : props.view.header() }}
   <StatusLine h-if="!props.view.models && !props.view.error" text="Loading models…" tone="muted" :px="14" :py="6" />
   <StatusLine h-if="Boolean(props.view.error)" :text="props.view.error" tone="blocked" :px="14" :py="6" />
-  {{ props.view.models ? props.view.sectionElements() : null }}
+  {{ props.view.pendingProps ? null : props.view.sectionElements() }}
   {{ props.view.launchActionBar() }}
 </v_flex>
 </template>

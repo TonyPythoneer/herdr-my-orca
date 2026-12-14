@@ -68,6 +68,66 @@ const lastNine = (now: number) => {
   return d.getTime() > now ? d.getTime() - DAY : d.getTime();
 };
 
+const recordOf = (value: unknown): Record<string, unknown> | null =>
+  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+const opencodeCannedOutput = (rows: FreeUsageRow[], nowMs: number): string => {
+  const resets = rows.flatMap(({ at, data, type = "assistant" }) => {
+    const error = recordOf(recordOf(data)?.error);
+    if (type !== "assistant" || error?.type !== "provider.free-limit") return [];
+    return typeof error.retryAfterMs === "number" ? [Math.round(at) + error.retryAfterMs] : [];
+  });
+  const newestReset = resets.length ? Math.max(...resets) : null;
+  const nowSecMs = Math.floor(nowMs / 1000) * 1000;
+  const windowStart =
+    newestReset === null
+      ? lastNine(nowMs)
+      : newestReset <= nowSecMs
+        ? newestReset + Math.trunc((nowSecMs - newestReset) / DAY) * DAY
+        : newestReset - Math.ceil((newestReset - nowSecMs) / DAY) * DAY;
+  let tokens = 0;
+  for (const { at, data, type = "assistant" } of rows) {
+    if ((type !== "assistant" && type !== "compaction") || Math.round(at) < windowStart) continue;
+    const record = recordOf(data);
+    const model = recordOf(record?.model);
+    const modelId = model?.id;
+    if (
+      model?.providerID !== "opencode" ||
+      typeof modelId !== "string" ||
+      !modelId.endsWith("-free")
+    )
+      continue;
+    const tokenFields = recordOf(record?.tokens);
+    const cache = recordOf(tokenFields?.cache);
+    const parts = [tokenFields?.input, tokenFields?.output, tokenFields?.reasoning];
+    if (parts.some((part) => typeof part !== "number")) continue;
+    tokens +=
+      (parts[0] as number) +
+      (parts[1] as number) +
+      (parts[2] as number) +
+      (typeof cache?.read === "number" ? cache.read : 0) +
+      (typeof cache?.write === "number" ? cache.write : 0);
+  }
+  return `${tokens}|${(windowStart + DAY) / 1000}|${newestReset === null ? 0 : 1}`;
+};
+const opencodeCannedDb = (rows: FreeUsageRow[]) => {
+  const home = mkdtempSync(join(tmpdir(), "herdr-opencode-canned-"));
+  return {
+    home,
+    reading: async (): Promise<UsageReading> => {
+      const exec: ExecFn = async (_c, args) => ({
+        code: 0,
+        stdout: (args[1] ?? "").includes("sqlite3") ? opencodeCannedOutput(rows, Date.now()) : "",
+      });
+      const found = (await checkLocalUsage(exec, new Set(["opencode"]))).find(
+        (r) => r.provider === "opencode",
+      );
+      assert.ok(found);
+      return found;
+    },
+    resetTime: (ms: number) => new Date(Math.floor(ms / 1000) * 1000).toISOString(),
+  };
+};
+
 test("parseClaudeStatusLine reads the 5h and weekly windows", () => {
   const resets = future();
   const reading = parseClaudeStatusLine({
@@ -145,7 +205,7 @@ test("formatTokens keeps the bar short", () => {
   assert.equal(formatTokens(2400000), "2.4M");
 });
 
-test("checkLocalUsage shows an expired codex window as 0% as static 0% / 5h", async () => {
+test.concurrent("checkLocalUsage shows an expired codex window as 0% as static 0% / 5h", async () => {
   const now = Math.floor(Date.now() / 1000);
   const codex = JSON.stringify({
     primary: { window_minutes: 300, used_percent: 34, resets_at: now - 60 },
@@ -165,7 +225,7 @@ test("checkLocalUsage shows an expired codex window as 0% as static 0% / 5h", as
   assert.equal(week.usedPercent, 68);
 });
 
-test("Codex uses an older session until the newest has rate limits", async () => {
+test.concurrent("Codex uses an older session until the newest has rate limits", async () => {
   const home = mkdtempSync(join(tmpdir(), "herdr-codex-"));
   try {
     const dir = join(home, ".codex/sessions/2026/11/21");
@@ -189,7 +249,7 @@ test("Codex uses an older session until the newest has rate limits", async () =>
   }
 });
 
-test("opencode counts from the projected reset, not the 9:00 fallback or an extra day", async () => {
+test.concurrent("opencode counts from the projected reset, not the 9:00 fallback or an extra day", async () => {
   const now = Math.floor(Date.now() / 1000) * 1000;
   const boundary = now - 5 * HOUR - 17 * 60_000;
   const db = opencodeDb([
@@ -208,10 +268,10 @@ test("opencode counts from the projected reset, not the 9:00 fallback or an extr
   }
 });
 
-test("opencode steps the newest 429 back when its reset is still ahead", async () => {
+test.concurrent("opencode steps the newest 429 back when its reset is still ahead", async () => {
   const now = Math.floor(Date.now() / 1000) * 1000;
   const reset = now - 10 * 60_000 + 23 * HOUR + 50 * 60_000;
-  const db = opencodeDb([
+  const db = opencodeCannedDb([
     freeLimit(now - 10 * 60_000, 23 * HOUR + 50 * 60_000),
     freeUsage(reset - DAY - 60_000, 900),
     freeUsage(reset - DAY + 60_000, 250),
@@ -225,10 +285,10 @@ test("opencode steps the newest 429 back when its reset is still ahead", async (
   }
 });
 
-test("opencode falls back to the most recent local 9:00 with no 429 at all", async () => {
+test.concurrent("opencode falls back to the most recent local 9:00 with no 429 at all", async () => {
   const now = Math.floor(Date.now() / 1000) * 1000;
   const nine = lastNine(now);
-  const db = opencodeDb([
+  const db = opencodeCannedDb([
     freeUsage(nine - HOUR, 4000),
     freeUsage(nine + Math.floor((now - nine) / 2), 700),
   ]);
@@ -241,10 +301,10 @@ test("opencode falls back to the most recent local 9:00 with no 429 at all", asy
   }
 });
 
-test("opencode counts compaction rows but not other row types", async () => {
+test.concurrent("opencode counts compaction rows but not other row types", async () => {
   const now = Math.floor(Date.now() / 1000) * 1000;
   const boundary = now - 2 * HOUR;
-  const db = opencodeDb([
+  const db = opencodeCannedDb([
     freeLimit(boundary - DAY, 0),
     freeUsage(boundary + HOUR, 2000),
     { ...freeUsage(boundary + HOUR, 500), type: "compaction" },
@@ -257,15 +317,15 @@ test("opencode counts compaction rows but not other row types", async () => {
   }
 });
 
-test("opencode reads inactive only for a reset window with no free-model use", async () => {
+test.concurrent("opencode reads inactive only for a reset window with no free-model use", async () => {
   const now = Math.floor(Date.now() / 1000) * 1000;
   const boundary = now - 2 * HOUR;
-  const used = opencodeDb([
+  const used = opencodeCannedDb([
     freeLimit(boundary - 26 * HOUR, 2 * HOUR),
     freeUsage(boundary + 60_000, 5),
   ]);
-  const fresh = opencodeDb([freeLimit(boundary - 26 * HOUR, 2 * HOUR)]);
-  const bare = opencodeDb([]);
+  const fresh = opencodeCannedDb([freeLimit(boundary - 26 * HOUR, 2 * HOUR)]);
+  const bare = opencodeCannedDb([]);
   try {
     assert.equal((await used.reading()).text, "5 tokens");
     const idle = await fresh.reading();
@@ -281,7 +341,7 @@ test("opencode reads inactive only for a reset window with no free-model use", a
   }
 });
 
-test("checkLocalUsage skips providers whose CLI is not installed", async () => {
+test.concurrent("checkLocalUsage skips providers whose CLI is not installed", async () => {
   const ran: string[] = [];
   const exec: ExecFn = async (_c, [, script]) => {
     ran.push(
@@ -293,7 +353,7 @@ test("checkLocalUsage skips providers whose CLI is not installed", async () => {
   assert.deepEqual(ran, ["opencode"]);
 });
 
-test("the claude and codex probes publish sign-in rows when signed out", async () => {
+test.concurrent("the claude and codex probes publish sign-in rows when signed out", async () => {
   const home = mkdtempSync(join(tmpdir(), "herdr-login-"));
   const exec: ExecFn = (_c, args) =>
     new Promise<ExecResult>((resolve) =>
@@ -304,14 +364,18 @@ test("the claude and codex probes publish sign-in rows when signed out", async (
         (e, stdout) => resolve({ code: e ? 1 : 0, stdout }),
       ),
     );
-  const rows = await checkLocalUsage(exec, new Set(["claude", "codex"]));
-  assert.deepEqual(
-    rows.map((r) => [r.provider, r.rowState, r.statusLabel]),
-    [
-      ["claude", "sign-in", "not signed in"],
-      ["codex", "sign-in", "not signed in"],
-    ],
-  );
+  try {
+    const rows = await checkLocalUsage(exec, new Set(["claude", "codex"]));
+    assert.deepEqual(
+      rows.map((r) => [r.provider, r.rowState, r.statusLabel]),
+      [
+        ["claude", "sign-in", "not signed in"],
+        ["codex", "sign-in", "not signed in"],
+      ],
+    );
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test("a non-object claude status line keeps the legacy null reading", () => {
@@ -319,7 +383,7 @@ test("a non-object claude status line keeps the legacy null reading", () => {
   assert.equal(parseClaudeStatusLine(42), null);
 });
 
-test("a claude API snapshot with object-shaped limits adds the per-model windows", async () => {
+test.concurrent("a claude API snapshot with object-shaped limits adds the per-model windows", async () => {
   const future = 4102444800;
   const stdout = JSON.stringify({
     live: null,
@@ -355,7 +419,7 @@ test("a claude API snapshot with object-shaped limits adds the per-model windows
   );
 });
 
-test("live windows keep the API's per-model windows and skip them for bedrock", async () => {
+test.concurrent("live windows keep the API's per-model windows and skip them for bedrock", async () => {
   const future = 4102444800;
   const live = {
     five_hour: { used_percentage: 30, resets_at: future },
@@ -402,7 +466,7 @@ test("live windows keep the API's per-model windows and skip them for bedrock", 
   );
 });
 
-test("a check that throws or prints broken JSON reads as nothing signed in", async () => {
+test.concurrent("a check that throws or prints broken JSON reads as nothing signed in", async () => {
   const thrown = await checkLocalUsage(
     async () => {
       throw Error("no shell");
@@ -417,7 +481,7 @@ test("a check that throws or prints broken JSON reads as nothing signed in", asy
   assert.deepEqual(broken, []);
 });
 
-test("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
+test.concurrent("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
   const { readCodexResetOffer, redeemCodexResetCredit } =
     await import("@/app/apis/agents/codex-usage");
   const root = mkdtempSync(join(tmpdir(), "herdr-codex-"));
@@ -494,7 +558,7 @@ printf '200'
   }
 });
 
-test.each([
+test.concurrent.each([
   {
     provider: "claude",
     code: "expired",
@@ -637,7 +701,7 @@ const probeClaude = async (payload: Record<string, unknown>): Promise<UsageReadi
     new Set(["claude"]),
   );
 
-test("claude extra usage reads money objects and legacy credits", async () => {
+test.concurrent("claude extra usage reads money objects and legacy credits", async () => {
   const live = { five_hour: { used_percentage: 10 } };
   const [money] = await probeClaude({
     live,
@@ -691,7 +755,7 @@ test("claude extra usage reads money objects and legacy credits", async () => {
   assert.equal(none.extraUsage, null);
 });
 
-test.each([
+test.concurrent.each([
   [
     "scope",
     {},
@@ -731,7 +795,7 @@ test.each([
   },
 );
 
-test("a temporary claude failure keeps cached windows and marks them stale", async () => {
+test.concurrent("a temporary claude failure keeps cached windows and marks them stale", async () => {
   const api = { five_hour: { used_percentage: 30 } };
   const [reading] = await probeClaude({ code: "limited", api });
   assert.equal(reading.label, "Refresh failed — showing cached data");
@@ -745,7 +809,7 @@ test("a temporary claude failure keeps cached windows and marks them stale", asy
   assert.equal(usable.stale, undefined);
 });
 
-test("codex prefers its recorded retry time and reads account usage failures", async () => {
+test.concurrent("codex prefers its recorded retry time and reads account usage failures", async () => {
   const reading = parseCodexUsage(
     JSON.stringify({
       code: "rate_limited",
@@ -775,7 +839,7 @@ test("codex prefers its recorded retry time and reads account usage failures", a
   );
 });
 
-test("claude force refresh and empty snapshots stay empty", async () => {
+test.concurrent("claude force refresh and empty snapshots stay empty", async () => {
   const scripts: string[] = [];
   const rows = await checkLocalUsage(
     async (_c, [, script]) => {
@@ -795,7 +859,7 @@ test("claude force refresh and empty snapshots stay empty", async () => {
   );
 });
 
-test("claude extra usage falls back for missing amounts and limit labels", async () => {
+test.concurrent("claude extra usage falls back for missing amounts and limit labels", async () => {
   const live = { five_hour: { used_percentage: 10 } };
   const [amounts] = await probeClaude({
     live,

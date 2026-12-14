@@ -67,6 +67,10 @@ type MenuEdge = { left: number; right: number; bottom: number };
 
 export let disabledAgents = new Set<string>();
 
+export function resetDisabledAgents(): void {
+  disabledAgents = new Set<string>();
+}
+
 let catalog = createNewTabMenuAgentCatalog();
 let modelSelection = createNewTabMenuModelSelection();
 let at = 0;
@@ -513,6 +517,7 @@ function hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void
   const id = openOverlay({
     mod: MOD__AGENT_LAUNCH_OPTIONS_ID,
     kind: "window",
+    key: String(agent.key),
     width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
     at: this.agentLaunchOptionsAt(agent),
     props: {

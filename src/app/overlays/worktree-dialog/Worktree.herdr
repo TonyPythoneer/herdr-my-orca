@@ -185,6 +185,7 @@ function initImpl(cx: AsyncContext): void {
   this.opening = dialogProps()?.action === ACTION.open;
 
   this.switching = dialogProps()?.action === ACTION.switch;
+  this.folder = (this.initialIdentity.folder || this.userHome) as string;
   const initialText = dialogProps()?.branch ?? "";
   this.list = undefined;
   this.branches = undefined;
@@ -435,8 +436,19 @@ function branchTag(b: BranchTagInput): string {
   return b.held ? `in ${b.held.split("/").pop()}` : "";
 }
 
+function folderText(): string {
+  const f = this.folder || "";
+  if (!f) return NO_FOLDER;
+  return this.userHome ? tilde(f, this.userHome) : f.replace(/\\/g, "/");
+}
+
+function seedName(): string {
+  const f = (this.folder || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  return f.split("/").pop() ?? "";
+}
+
 function switchDetail(r: WorktreeRepo | null | undefined): string {
-  if (r === undefined) return ELLIPSIS;
+  if (r === undefined) return `Moves ${this.folderText()} to the branch you pick.`;
   if (r === null) return notARepo(this.folder, this.userHome!);
   return (
     this.blocker || `Moves ${tilde(this.folder, this.userHome ?? "")} to the branch you pick.`
@@ -448,7 +460,7 @@ function branchesLoading(r: WorktreeRepo | null | undefined): boolean {
 }
 
 function switchTarget(r: WorktreeRepo | null | undefined): string {
-  return this.space()?.name || r?.name || "this checkout";
+  return this.space()?.name || r?.name || this.seedName() || "this checkout";
 }
 
 function switchFooterText(): string {
@@ -465,9 +477,10 @@ function removalFiles(): string[] {
 }
 
 function removalDetail(r: WorktreeRepo | null | undefined): string {
-  if (r === undefined) return ELLIPSIS;
+  if (r === undefined) return `Removes ${this.folderText()}. The branch is kept.`;
   if (r === null) return notARepo(this.folder, this.userHome!);
-  if (this.removal === undefined) return ELLIPSIS;
+  if (this.removal === undefined)
+    return `Removes ${tilde(r.top, this.userHome ?? "")}. The branch is kept.`;
   if (typeof this.removal === "string") return this.removal;
   const blocker = removalBlocker(this.removal);
   if (blocker) return blocker;
@@ -479,7 +492,13 @@ function removalDetail(r: WorktreeRepo | null | undefined): string {
 
 function newDetail(removing: boolean, r: WorktreeRepo | null | undefined): string {
   if (removing) return this.removalDetail(r);
-  if (r === undefined) return ELLIPSIS;
+  if (r === undefined) {
+    const name = this.seedName();
+    const where = this.userHome
+      ? `${tilde(ROOT(this.userHome), this.userHome)}${name ? `/${name}` : ""}`
+      : this.folderText();
+    return `A new space on a checkout in ${where}/. A branch that exists is checked out; a new one starts from here.`;
+  }
   if (r === null) return notARepo(this.folder, this.userHome!);
   return `A new space on a checkout in ${tilde(ROOT(this.userHome!), this.userHome!)}/${r.name}/. A branch that exists is checked out; a new one starts from here.`;
 }
@@ -495,8 +514,9 @@ function dialogTitle(
   s: WorktreeSpace | undefined,
   r: WorktreeRepo | null | undefined,
 ): string {
-  if (removing) return `Remove worktree ${s?.name ?? ""}?`;
-  return `New worktree${r ? ` of ${r.name}` : ""}`;
+  if (removing) return `Remove worktree ${s?.name || this.seedName()}?`;
+  const name = r?.name || this.seedName();
+  return `New worktree${name ? ` of ${name}` : ""}`;
 }
 
 function isRemoving(): boolean {
@@ -524,19 +544,18 @@ function openListed(): boolean {
 }
 
 function openTitle(): string {
-  const r = this.repo;
-  return `Open worktree${r ? ` of ${r.name}` : ""}`;
+  const name = this.repo?.name || this.seedName();
+  return `Open worktree${name ? ` of ${name}` : ""}`;
 }
 
 function openCount(): string {
-  const r = this.repo;
-  return r ? countLabel(this.shown().length, (this.list ?? []).length, "checkouts") : "";
+  return countLabel(this.shown().length, (this.list ?? []).length, "checkouts");
 }
 
 function openNotice(): WorktreeNoticeModel | null {
   const r = this.repo;
-  if (r === null) return { text: notARepo(this.folder, this.userHome ?? ""), tone: "muted" };
-  if (r === undefined || this.list === undefined) return { text: ELLIPSIS, tone: "muted" };
+  if (r === null) return { text: notARepo(this.folder || "", this.userHome ?? ""), tone: "muted" };
+  if (r === undefined || this.list === undefined) return { text: this.folderText(), tone: "muted" };
   return null;
 }
 
@@ -590,8 +609,10 @@ function switchRowItems(): SwitchRowItem[] {
 
 function switchNotice(): WorktreeNoticeModel | null {
   const r = this.repo;
-  if (this.branchesLoading(r)) return { text: ELLIPSIS, tone: "muted" };
-  if (!r || this.branches === undefined) return null;
+  if (r === null)
+    return { text: notARepo(this.folder || "", this.userHome ?? ""), tone: "muted" };
+  if (this.branchesLoading(r)) return { text: this.switchDetail(r), tone: "muted" };
+  if (this.branches === undefined) return null;
   return { text: this.switchDetail(r), tone: this.blocker ? "blocked" : "muted" };
 }
 
@@ -608,11 +629,10 @@ onInit((cx) => {
 <WorktreeFrame h-if="this.opening" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
   <WorktreeDialogHeader :title="this.openTitle()" :count="this.openCount()" />
   <WorktreeNotice :notice="this.openNotice()" />
-  <WorktreeFilterInput h-if="this.openListed()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeFilterInput :model="this.form?.model('text')" :focused="this.inputFocused" />
   <WorktreeRowsContainer
-    h-if="this.openListed()"
     :id="WORKTREE__CHECKOUT_LIST_ID"
-    :empty="this.openRowItems().length === 0"
+    :empty="this.openListed() && this.openRowItems().length === 0"
     emptyText="No matching worktrees."
   >
     <WorktreeOpenRow h-for="row in this.openRowItems()" :item="row" />
@@ -624,11 +644,10 @@ onInit((cx) => {
 <WorktreeFrame h-else-if="this.switching" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
   <WorktreeDialogHeader :title="`Checkout branch in ${this.switchTarget(this.repo)}`" :count="this.switchCount()" />
   <WorktreeNotice :notice="this.switchNotice()" />
-  <WorktreeFilterInput h-if="this.switchListed()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeFilterInput :model="this.form?.model('text')" :focused="this.inputFocused" />
   <WorktreeRowsContainer
-    h-if="this.switchListed()"
     :id="WORKTREE__BRANCH_LIST_ID"
-    :empty="this.switchRowItems().length === 0"
+    :empty="this.switchListed() && this.switchRowItems().length === 0"
     emptyText="No matching branches."
   >
     <WorktreeSwitchRow h-for="row in this.switchRowItems()" :item="row" />
@@ -648,7 +667,7 @@ onInit((cx) => {
   >
     {{ file }}
   </div>
-  <WorktreeFilterInput h-if="!this.isRemoving() && !this.isBlocked()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeFilterInput h-if="!this.isRemoving()" :model="this.form?.model('text')" :focused="this.inputFocused" />
   <WorktreeNotice :notice="this.newErrorNotice()" />
   <div flex_1 />
   <WorktreeFooterRow :busy="this.busy" :text="this.newFooterText(this.isRemoving(), this.isBlocked())" />

@@ -37,6 +37,7 @@ const PERSISTED_KEYS = [
   "agent-manager.litellm-enabled",
   "agent-manager.inventory",
   "agent-manager.providers",
+  "agent-manager.model-seeds",
   "orca-agent-launch-options",
   "orca-new-tab-menu.bounds",
   "rail.order",
