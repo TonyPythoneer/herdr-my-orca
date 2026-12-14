@@ -1,6 +1,9 @@
 import { exec, knownAgents, type Program } from "herdr";
 import { FREEBUFF__APP_ID } from "@/settings/definitions/freebuff";
-import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "@/settings/system-settings/agent-settings-timeouts";
+import {
+  AGENT_SETTINGS__FRESH_CHECK_CACHE_MS,
+  AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS,
+} from "@/settings/system-settings/agent-settings-timeouts";
 import {
   checkArgs,
   commandCheckScript,
@@ -57,12 +60,23 @@ export async function readDiskInventory(): Promise<DiskRead> {
   return disk;
 }
 
+let freshCheckCache: { key: string; result: Map<string, boolean>; at: number } | null = null;
+
 export async function checkFreshlyInstalled(
   rows: readonly { key: string; run: readonly string[] }[],
   shell: string,
+  cachePolicy: "default" | "bypass" = "default",
 ): Promise<Map<string, boolean> | null> {
   const commands = [...executableNames(rows), FREEBUFF__APP_ID];
   if (rows.length === 0) return null;
+  const key = `${shell}\0${commands.join("\0")}`;
+  const now = Date.now();
+  if (
+    cachePolicy === "default" &&
+    freshCheckCache?.key === key &&
+    now - freshCheckCache.at < AGENT_SETTINGS__FRESH_CHECK_CACHE_MS
+  )
+    return new Map(freshCheckCache.result);
   const script = commandCheckScript(shell);
   const attempt = async (interactive: boolean): Promise<Map<string, boolean>> => {
     const result = await exec(shell, checkArgs(shell, script, commands, interactive), {
@@ -76,13 +90,17 @@ export async function checkFreshlyInstalled(
       [FREEBUFF__APP_ID, answers[rows.length]],
     ]);
   };
-  try {
-    return await attempt(true);
-  } catch (first) {
+  const result = await (async () => {
     try {
-      return await attempt(false);
-    } catch {
-      throw first;
+      return await attempt(true);
+    } catch (first) {
+      try {
+        return await attempt(false);
+      } catch {
+        throw first;
+      }
     }
-  }
+  })();
+  if (cachePolicy === "default") freshCheckCache = { key, result, at: now };
+  return result;
 }

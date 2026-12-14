@@ -51,6 +51,14 @@ test.each([
     unchanged: false,
   },
   {
+    name: "does not import a lazy tag",
+    graph: graphOf([KEEP_AWAKE_MENU]),
+    source: '<script setup lang="ts"></script>\n<template>\n<KeepAwakeMenu lazy />\n</template>',
+    contains: [],
+    absent: "import KeepAwakeMenu",
+    unchanged: true,
+  },
+  {
     name: "treats a Component function declared in the script as known",
     graph: graphOf([KEEP_AWAKE_MENU]),
     source:

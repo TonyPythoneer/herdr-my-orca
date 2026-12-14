@@ -14,6 +14,7 @@ import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 
 export type DeliveryInputs = {
   entries: readonly BuildEntry[];
+  chunks: readonly string[];
   assets: ReadonlyMap<string, string | Buffer>;
   generated: ReadonlyMap<string, Buffer>;
 };
@@ -25,8 +26,13 @@ export type CandidateVerifier = (
   installFiles: readonly string[],
 ) => Promise<void>;
 
-export function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
-  const files = [...entries.map(({ output }) => output), ...assets.keys(), ...generated.keys()];
+export function installInventory({ entries, chunks, assets, generated }: DeliveryInputs): string[] {
+  const files = [
+    ...entries.map(({ output }) => output),
+    ...chunks,
+    ...assets.keys(),
+    ...generated.keys(),
+  ];
   const seen = new Set<string>();
   for (const file of files) {
     assert.ok(!seen.has(file.toLowerCase()), `delivery output collision: ${file}`);
@@ -37,7 +43,7 @@ export function installInventory({ entries, assets, generated }: DeliveryInputs)
 
 function writeCandidate(
   stagingDir: string,
-  { entries, assets, generated }: DeliveryInputs,
+  { entries, chunks, assets, generated }: DeliveryInputs,
   typedDir: string,
 ): void {
   const place = (output: string, write: (target: string) => void): void => {
@@ -48,6 +54,11 @@ function writeCandidate(
   for (const entry of entries)
     place(entry.output, (target) => {
       copyFileSync(join(typedDir, `${entry.packName}.js`), target);
+      chmodSync(target, 0o644);
+    });
+  for (const chunk of chunks)
+    place(chunk, (target) => {
+      copyFileSync(join(typedDir, chunk), target);
       chmodSync(target, 0o644);
     });
   for (const [output, source] of assets)

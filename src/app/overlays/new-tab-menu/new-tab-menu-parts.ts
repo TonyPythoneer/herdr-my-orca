@@ -63,7 +63,11 @@ export function iconTooltip(row: MenuRow): string | undefined {
 
 export function scrollAgents(menu: NewTabMenuOwner, dir: number): void {
   const last = Math.max(0, menu.agentRows().length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
-  menu.agentAt = Math.max(0, Math.min(menu.agentAt + dir, last));
+  const next = Math.max(0, Math.min(menu.agentAt + dir, last));
+  if (next === menu.agentAt) return;
+  menu.agentAt = next;
+  menu.hoverAgent = null;
+  menu.closeAgentLaunchOptions();
 }
 
 export function hoverMenuItem(

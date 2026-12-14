@@ -410,6 +410,18 @@ function wheel(rows: number): { start: number; rows: MenuRow[] } {
   return { start, rows: visibleRows.slice(start, start + rows) };
 }
 
+function syncHoverFlyout(): void {
+  if (!agentLaunchOptionsState.get()) return;
+  const row = this.list()[this.at];
+  if (row?.config) {
+    this.hoverAgent = row.config;
+    this.hoverConfig(row.config, true);
+  } else {
+    this.hoverAgent = null;
+    this.closeAgentLaunchOptions();
+  }
+}
+
 function move(dir: number): void {
   this.cursorVisible = true;
   const visibleRows = this.list();
@@ -417,6 +429,7 @@ function move(dir: number): void {
     i = (i + dir + visibleRows.length) % visibleRows.length;
     if (!visibleRows[i].disabled) {
       this.at = i;
+      this.syncHoverFlyout();
       return;
     }
   }
@@ -428,7 +441,10 @@ function edge(toEnd: boolean): void {
   const i = toEnd
     ? visibleRows.map((r) => !r.disabled).lastIndexOf(true)
     : visibleRows.findIndex((r) => !r.disabled);
-  if (i >= 0) this.at = i;
+  if (i >= 0) {
+    this.at = i;
+    this.syncHoverFlyout();
+  }
 }
 
 function pickModel(agent: AgentRow, cx: Context): void {

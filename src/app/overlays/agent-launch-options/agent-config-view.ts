@@ -125,8 +125,16 @@ type ProviderRecord = JsonRecord & {
 };
 type PreviewResult = { argv?: string[]; error?: string };
 
+function contextFromProps(value: unknown): AgentSettingsContext | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as AgentSettingsContext;
+  return typeof record.key === "string" && record.key ? record : null;
+}
+
 export class AgentConfigCore {
   declare settingsContext: AgentSettingsContext | undefined;
+  declare openProps: AgentSettingsContext;
+  declare pendingProps: AgentSettingsContext | null;
   declare key: AgentKey;
   declare spec: AgentSpec;
   declare values: ValueState;
@@ -164,7 +172,23 @@ export class AgentConfigCore {
   declare closed: boolean;
 
   context(): AgentSettingsContext {
-    return this.settingsContext ?? props() ?? {};
+    if (this.settingsContext) return this.settingsContext;
+    if (this.openProps?.key) return this.openProps;
+    return props() ?? {};
+  }
+
+  update(nextProps: unknown): void {
+    const incoming = contextFromProps(nextProps);
+    if (incoming && incoming.key !== this.key) this.pendingProps = incoming;
+  }
+
+  syncAgentFromProps(cx: Context): void {
+    if (this.settingsContext) return;
+    const incoming = this.pendingProps ?? contextFromProps(props());
+    this.pendingProps = null;
+    if (!incoming?.key) return;
+    if (incoming.key !== this.key) this.init(incoming, cx);
+    else this.openProps = incoming;
   }
 
   close(): void {
@@ -173,6 +197,8 @@ export class AgentConfigCore {
 
   init(_props: unknown, cx: Context): void {
     this.closed = false;
+    this.openProps = contextFromProps(_props) ?? {};
+    this.pendingProps = null;
     this.key = (this.context().key ?? "claude") as AgentKey;
     this.spec = SPECS[this.key];
     this.values = { ...defaultValues(this.spec), model: null, effort: null };

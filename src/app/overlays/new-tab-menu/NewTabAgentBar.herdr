@@ -7,7 +7,10 @@ import {
 import NewTabTipButton from "@/app/overlays/new-tab-menu/NewTabTipButton.herdr";
 import MenuAgentArrow from "@/app/overlays/new-tab-menu/MenuAgentArrow.herdr";
 import NewTabAgentStrip from "@/app/overlays/new-tab-menu/NewTabAgentStrip.herdr";
-import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+import {
+  scrollAgents,
+  type NewTabMenuOwner,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 
 const props = defineProps<{ menu: NewTabMenuOwner }>();
 const groups = props.menu.agentGroups();
@@ -23,7 +26,7 @@ const viewport = NewTabAgentStrip({ menu: props.menu, rows, scrollAt });
 
 function scrollWheel(e: { delta: { y: number } }, cx: Context): void {
   if (!e.delta.y || !overflow) return;
-  props.menu.agentAt = Math.max(0, Math.min(props.menu.agentAt + (e.delta.y > 0 ? 1 : -1), last));
+  scrollAgents(props.menu, e.delta.y > 0 ? 1 : -1);
   cx.stop_propagation();
   cx.notify();
 }

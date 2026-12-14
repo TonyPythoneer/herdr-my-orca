@@ -276,6 +276,40 @@ it("opens the Claude spec when the view names no agent key", () => {
   assert.equal(subject.key, "claude");
 });
 
+it.each([
+  ["codex", "pi", "Pi"],
+  ["pi", "codex", "Codex"],
+  ["claude", "opencode", "OpenCode"],
+])("uses the init props key %s over live props %s", (liveKey, initKey, label) => {
+  host.__herdrChecking = () => true;
+  host.__herdrProps = () => ({ key: liveKey, argv: [liveKey] });
+  const Config = createAgentConfigClass();
+  const subject = new Config();
+  subject.init({ key: initKey, argv: [initKey] }, context);
+  assert.equal(subject.key, initKey);
+  assert.equal(subject.spec.label, label);
+  assert.equal(subject.context().key, initKey);
+  assert.deepEqual(subject.context().argv, [initKey]);
+});
+
+it.each([
+  ["codex", "pi", "Pi"],
+  ["pi", "opencode", "OpenCode"],
+])("reinitialises from %s to %s on update and on live props", (from, to, label) => {
+  const updated = subjectFor(from);
+  updated.update({ key: to, argv: [to] });
+  updated.render(context);
+  assert.equal(updated.key, to);
+  assert.equal(updated.spec.label, label);
+
+  const live = subjectFor(from);
+  host.__herdrProps = () => ({ key: to, argv: [to] });
+  live.render(context);
+  assert.equal(live.key, to);
+  assert.equal(live.spec.label, label);
+  assert.deepEqual(live.context().argv, [to]);
+});
+
 it("creates a style for a spec without a style option under the legacy undefined key", async () => {
   const harness = await openedWorld(
     AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],

@@ -275,7 +275,8 @@ jobs:
           vpx .github/scripts/dist-size-comment.ts dist "$RUNNER_TEMP/tag-dist" \
             --tag "$TAG" \
             --tag-url "https://github.com/$GITHUB_REPOSITORY/tree/$TAG" \
-            --head-url "https://github.com/$GITHUB_REPOSITORY/commit/$HEAD_SHA" > "$RUNNER_TEMP/dist-size.md"
+            --head-url "https://github.com/$GITHUB_REPOSITORY/commit/$HEAD_SHA" \
+            --attribute .vite/typed/mods/orca/main.js > "$RUNNER_TEMP/dist-size.md"
           cat "$RUNNER_TEMP/dist-size.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upsert one size comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

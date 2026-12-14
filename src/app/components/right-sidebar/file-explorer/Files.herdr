@@ -625,6 +625,8 @@ function refresh(cx: UiContext): void {
     try {
       await this.loadFolders(["", ...this.folders], activeContext);
       if (!this.current(activeContext)) return;
+      this.error = null;
+      taskCx.notify();
       const { decorations, git } = await readGitDecorations(
         cwd,
         hostOn,
@@ -634,7 +636,6 @@ function refresh(cx: UiContext): void {
       if (!this.current(activeContext)) return;
       Object.assign(this, decorations);
       this.git = git;
-      this.error = null;
       this.watch(cwd, taskCx);
     } catch (e) {
       if (this.current(activeContext)) this.error = String(e);

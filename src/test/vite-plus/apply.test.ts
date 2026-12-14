@@ -10,6 +10,8 @@ import {
   planDelete,
 } from "@/vite-plus/tasks/deploy/apply";
 
+const ENTRY_OUTPUTS = new Set(["mods/orca-a/main.js", "mods/orca-new/main.js"]);
+
 const DIST: Record<string, string> = {
   "mods/orca-a/main.js": "new main",
   "mods/orca-a/mod.json": "{}",
@@ -69,7 +71,7 @@ test.concurrent("apply updates the single Orca delivery and preserves host setti
     await seed(dist, DIST);
     await seed(home, LIVE);
 
-    const plan = await planApply(dist, home);
+    const plan = await planApply(dist, home, ENTRY_OUTPUTS);
     expect(plan).toEqual({
       copies: ["layouts/orca.json", "mods/orca-a/main.js", "mods/orca-new/main.js"],
       deletes: ["layouts/orca.svg", "mods/orca-a/retired.py"],
@@ -99,7 +101,55 @@ test.concurrent("apply updates the single Orca delivery and preserves host setti
       await expect(stat(join(home, path))).rejects.toThrow();
     const files = await listFiles(home);
     expect(files.filter((path) => path.endsWith(".apply-tmp"))).toEqual([]);
-    expect((await planApply(dist, home)).copies).toEqual([]);
+    expect((await planApply(dist, home, ENTRY_OUTPUTS)).copies).toEqual([]);
+  });
+});
+
+test.concurrent.for([
+  {
+    name: "order",
+    dist: {
+      "mods/orca/main.js": "new main",
+      "mods/orca/lazy-a-2.js": "new chunk",
+      "mods/orca/zz-shared.js": "new shared",
+    },
+    live: {
+      "mods/orca/main.js": "old main",
+      "mods/orca/lazy-a-1.js": "old chunk",
+    },
+    copies: ["mods/orca/lazy-a-2.js", "mods/orca/zz-shared.js", "mods/orca/main.js"],
+    deletes: ["mods/orca/lazy-a-1.js"],
+    gone: ["mods/orca/lazy-a-1.js"],
+  },
+  {
+    name: "case-only rename",
+    dist: {
+      "mods/orca/main.js": "new main",
+      "mods/orca/lazy-file-1.js": "new chunk",
+    },
+    live: {
+      "mods/orca/main.js": "old main",
+      "mods/orca/lazy-File-1.js": "old chunk",
+    },
+    copies: ["mods/orca/lazy-file-1.js", "mods/orca/main.js"],
+    deletes: ["mods/orca/lazy-File-1.js"],
+    gone: [] as string[],
+  },
+])("apply copies chunks before entries and deletes last: $name", async (row, { expect }) => {
+  await withDirs(async (dist, home) => {
+    await seed(dist, row.dist);
+    await seed(home, row.live);
+    const plan = await planApply(dist, home, new Set(["mods/orca/main.js"]));
+    expect(plan.copies).toEqual(row.copies);
+    expect(plan.deletes).toEqual(row.deletes);
+    await executeApply(dist, home, plan);
+    expect(await readFile(join(home, "mods/orca/main.js"), "utf8")).toBe("new main");
+    for (const [path, body] of Object.entries(row.dist)) {
+      expect(await readFile(join(home, path), "utf8")).toBe(body);
+    }
+    for (const path of row.gone) {
+      await expect(stat(join(home, path))).rejects.toThrow();
+    }
   });
 });
 
@@ -113,7 +163,7 @@ test.concurrent.for([
     await seed(elsewhere, { "stale.txt": "outside home" });
     await mkdir(join(home, "mods"), { recursive: true });
     await symlink(elsewhere, join(home, row.link));
-    await expect(planApply(dist, home)).rejects.toThrow(row.error);
+    await expect(planApply(dist, home, ENTRY_OUTPUTS)).rejects.toThrow(row.error);
   });
 });
 
@@ -127,7 +177,7 @@ test.concurrent("apply refuses a symlinked mods root when retiring a mod", async
     });
     await mkdir(home, { recursive: true });
     await symlink(elsewhere, join(home, "mods"));
-    await expect(planApply(dist, home)).rejects.toThrow("symlink");
+    await expect(planApply(dist, home, ENTRY_OUTPUTS)).rejects.toThrow("symlink");
     await expect(readFile(join(elsewhere, "orca-gone/main.js"), "utf8")).resolves.toBe("retired");
   });
 });
@@ -142,7 +192,7 @@ test.concurrent("apply refuses a symlinked delivered file even when content matc
     await writeFile(elsewhere, "same");
     await symlink(elsewhere, join(home, "mods/orca-a/main.js"));
 
-    await expect(planApply(dist, home)).rejects.toThrow("is a symlink");
+    await expect(planApply(dist, home, ENTRY_OUTPUTS)).rejects.toThrow("is a symlink");
   });
 });
 

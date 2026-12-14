@@ -12,6 +12,7 @@ import {
   CONTENT_ATTRIBUTE,
   FLOATING_ATTRIBUTE,
   HEADER_ATTRIBUTE,
+  LAZY_ATTRIBUTE,
   LAYOUT_TAGS,
   PAGE_TAG,
   PANE_ATTRIBUTE,
@@ -172,6 +173,9 @@ function componentPropsObject(element: ElementNode, file: string, pairs: Paired[
     const directive = byProp.get(prop);
     if (!directive) {
       const attribute = prop as AttributeNode;
+      if (attribute.name === LAZY_ATTRIBUTE) {
+        continue;
+      }
       const value = attribute.value ? JSON.stringify(attribute.value.content) : "true";
       entries.push(`${objectKey(attribute.name)}: ${value}`);
     } else if (directive.kind === "bind" && directive.name !== ROLE_ATTRIBUTE) {

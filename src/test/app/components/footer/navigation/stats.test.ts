@@ -71,6 +71,11 @@ vi.mock("@/app/services/usage/freebuff-palette", () => ({
   resolveFreebuffShown: async () => usage.freebuff,
 }));
 vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
+  defaultUsageAgents: () => [
+    { key: "claude", name: "Claude Code", icon: null, tint: false },
+    { key: "codex", name: "Codex", icon: null, tint: false },
+    { key: "freebuff", name: "Freebuff", icon: null, tint: false },
+  ],
   enabledUsageAgents: async () => [
     { key: "claude", name: "Claude Code", icon: null, tint: false },
     { key: "codex", name: "Codex", icon: null, tint: false },

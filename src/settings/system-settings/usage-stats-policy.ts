@@ -3,5 +3,6 @@ export const FREEBUFF__FREEZE_DAYS = 2;
 
 export const USAGE_STATS__PARSE_BATCH_FILES = 120;
 
+export const USAGE_STATS__SCAN_FRESH_MS = 60_000;
 export const USAGE_STATS__PARSE_TIMEOUT_MS = 60_000;
 export const USAGE_STATS__LIST_TIMEOUT_MS = 20_000;

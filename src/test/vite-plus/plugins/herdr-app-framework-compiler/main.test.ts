@@ -9,10 +9,15 @@ import * as bottomStatusBarLayout from "@/settings/ui-settings/bottom-status-bar
 import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
 import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-layout";
 import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
 import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
-import { entries as routedEntries, roles as routedRoles } from "@/app/main.herdr";
+import {
+  entries as routedEntries,
+  lazyRoles as routedLazyRoles,
+  roles as routedRoles,
+} from "@/app/main.herdr";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
 import RightSidebarPlaceholders from "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr";
@@ -46,7 +51,12 @@ import Changes from "@/app/components/right-sidebar/Changes.herdr";
 import Tabs from "@/app/components/header/Tabs.herdr";
 
 type Entry = { mod: string; file: string; source: string };
-type CompiledMain = { roles: Record<string, unknown>; entries: Entry[] };
+type RoleLoader = () => Promise<{ default: unknown }>;
+type CompiledMain = {
+  roles: Record<string, unknown>;
+  lazyRoles: Record<string, RoleLoader>;
+  entries: Entry[];
+};
 
 const MODULES: Record<string, Record<string, unknown>> = {
   "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
@@ -138,10 +148,99 @@ function evaluate(code: string): CompiledMain {
   const body =
     stripped
       .replace(/export\s+const\s+roles/, "const roles")
-      .replace(/export\s+const\s+entries/, "const entries") + "\nreturn { roles, entries };";
-  const run = new Function(...locals, body) as (...args: unknown[]) => CompiledMain;
-  return run(...values);
+      .replace(/export\s+const\s+lazyRoles/, "const lazyRoles")
+      .replace(/export\s+const\s+entries/, "const entries")
+      .replace(/import\(/g, "__load(") + "\nreturn { roles, lazyRoles, entries };";
+  const load = (specifier: string) => Promise.resolve(MODULES[specifier]);
+  const run = new Function("__load", ...locals, body) as (...args: unknown[]) => CompiledMain;
+  return run(load, ...values);
 }
+
+function inlineGraph() {
+  return {
+    byName: new Map([
+      ["Tasks", { name: "Tasks", path: "src/app/pages/tasks/Tasks.herdr" }],
+      [
+        "AgentSettings",
+        { name: "AgentSettings", path: "src/app/pages/agent-settings/AgentSettings.herdr" },
+      ],
+    ]),
+    views: new Set<string>(),
+    edges: new Map<string, readonly string[]>(),
+    unused: [] as string[],
+  };
+}
+
+function compileInline(source: string): { code: string; compiled: CompiledMain } {
+  const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+  const layoutSrc = '<template><row id="root" /></template>';
+  const { code } = compileMain(
+    parseHerdr(source, "src/app/main.herdr"),
+    parseHerdr(layoutSrc, "src/app/layouts/main.herdr"),
+    inlineGraph(),
+    root,
+  );
+  return { code, compiled: evaluate(code) };
+}
+
+function errorMessageOf(run: () => unknown): string {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof HerdrCompileError) {
+      return error.message;
+    }
+    throw error;
+  }
+  throw new Error("expected a HerdrCompileError");
+}
+
+const MOD_SCRIPT =
+  '<script setup lang="ts">import * as MOD_IDS from "@/settings/definitions/mod-ids";</script>\n';
+
+test.each([
+  {
+    name: "lazy tag goes to lazyRoles",
+    source: MOD_SCRIPT + '<template><Tasks :role="MOD_IDS.MOD__TASKS_ID" lazy /></template>',
+    lazy: true,
+    error: "",
+  },
+  {
+    name: "eager tag stays in roles",
+    source: MOD_SCRIPT + '<template><Tasks :role="MOD_IDS.MOD__TASKS_ID" /></template>',
+    lazy: false,
+    error: "",
+  },
+  {
+    name: "mixed declarations fail",
+    source:
+      MOD_SCRIPT +
+      '<template><AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" lazy /><AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" /></template>',
+    lazy: false,
+    error: "is lazy in one place and eager in another",
+  },
+  {
+    name: "statically imported lazy tag fails",
+    source:
+      '<script setup lang="ts">import * as MOD_IDS from "@/settings/definitions/mod-ids";\nimport Tasks from "@/app/pages/tasks/Tasks.herdr";</script>\n<template><Tasks :role="MOD_IDS.MOD__TASKS_ID" lazy /></template>',
+    lazy: true,
+    error: "must not be imported in main.herdr",
+  },
+])("$name", async ({ source, lazy, error }) => {
+  if (error) {
+    expect(errorMessageOf(() => compileInline(source))).toContain(error);
+    return;
+  }
+  const { code, compiled } = compileInline(source);
+  if (lazy) {
+    expect(Object.keys(compiled.roles)).toEqual([]);
+    expect(await compiled.lazyRoles[modIds.MOD__TASKS_ID]?.()).toEqual({ default: Tasks });
+    expect(code).not.toContain("import Tasks from");
+    return;
+  }
+  expect(compiled.roles[modIds.MOD__TASKS_ID]).toBe(Tasks);
+  expect(compiled.lazyRoles).toEqual({});
+});
 
 let cached: Promise<CompiledMain> | undefined;
 
@@ -248,18 +347,44 @@ test.each([
   },
   { name: "MOD__CHANGES_ID", role: modIds.MOD__CHANGES_ID, view: Changes },
   { name: "MOD__HEADER_ID", role: modIds.MOD__HEADER_ID, view: Tabs },
-])("$name", async ({ role, view }) => {
-  const { roles } = await loadMain();
+])("$name", async ({ name, role, view }) => {
+  const { roles, lazyRoles } = await loadMain();
+  if (LAZY_ROLE_NAMES.has(name)) {
+    expect(roles[role]).toBeUndefined();
+    expect((await lazyRoles[role]?.())?.default).toBe(view);
+    return;
+  }
   expect(roles[role]).toBe(view);
 });
 
-test("roles has exactly 30 keys", async () => {
-  const { roles } = await loadMain();
-  expect(Object.keys(roles)).toHaveLength(30);
+const LAZY_ROLE_NAMES: ReadonlySet<string> = new Set([
+  "MOD__AGENT_SETTINGS_ID",
+  "MOD__AGENT_LAUNCH_OPTIONS_ID",
+  "MOD__FILES_ID",
+  "MOD__CHANGES_ID",
+  "MOD__RIGHT_SIDEBAR_AGENTS_ID",
+  "MOD__USAGE_STATS_ID",
+  "MOD__WORKTREE_ID",
+  "MOD__DIFF_ID",
+  "MOD__TASKS_ID",
+  "MOD__FLOATING_WORKSPACE_ID",
+  "MOD__HANDOFF_ID",
+  "MOD__SPLIT_MENU_ID",
+  "MOD__WELCOME_PAGE_ID",
+  "MOD__CONTEXT_MENU_ID",
+  "MOD__NEW_TAB_MENU_ID",
+]);
+
+test("roles and lazyRoles together have exactly 30 keys", async () => {
+  const { roles, lazyRoles } = await loadMain();
+  expect(Object.keys(roles)).toHaveLength(15);
+  expect(Object.keys(lazyRoles)).toHaveLength(15);
+  expect(new Set([...Object.keys(roles), ...Object.keys(lazyRoles)])).toHaveLength(30);
 });
 
 test("plugin route compiles main.herdr", () => {
-  expect(Object.keys(routedRoles)).toHaveLength(30);
+  expect(Object.keys(routedRoles)).toHaveLength(15);
+  expect(Object.keys(routedLazyRoles)).toHaveLength(15);
   expect(routedEntries).toHaveLength(33);
 });
 

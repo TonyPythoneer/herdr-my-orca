@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 await import("vite-plus/register");
@@ -196,7 +196,15 @@ export default defineConfig({
     fixedExtension: false,
     dts: false,
     minify: buildProfile === "production",
-    outputOptions: { comments: { annotation: buildProfile !== "production" } },
+    outputOptions: {
+      comments: { annotation: buildProfile !== "production" },
+      ...(buildProfile === "production"
+        ? { chunkFileNames: `${dirname(packName)}/lazy-[name]-[hash].js` }
+        : { codeSplitting: false }),
+    },
+    ...(buildProfile === "production"
+      ? { inputOptions: { preserveEntrySignatures: "allow-extension" as const } }
+      : {}),
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,

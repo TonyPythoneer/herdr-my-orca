@@ -10,6 +10,7 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import { readDirectives } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/template";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import {
   APP_MAIN,
   LAYOUT_MAIN,
@@ -24,8 +25,20 @@ import {
   hasCompositionMarkers,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 
-type RawBinding = { tag: string; roleExpr: string; loc: SourceLocation; file: string };
-type ResolvedBinding = { tag: string; roleExpr: string; roleName: string; source: string };
+type RawBinding = {
+  tag: string;
+  roleExpr: string;
+  loc: SourceLocation;
+  file: string;
+  lazy: boolean;
+};
+type ResolvedBinding = {
+  tag: string;
+  roleExpr: string;
+  roleName: string;
+  source: string;
+  lazy: boolean;
+};
 type Entry = { mod: string; file: string; source: string };
 export type MainEntry = Entry;
 
@@ -65,6 +78,9 @@ function collectRoleBindings(sfc: HerdrSfc): RawBinding[] {
         roleExpr: role.expression,
         loc: element.loc,
         file: sfc.file,
+        lazy: element.props.some(
+          (prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === LAZY_ATTRIBUTE,
+        ),
       });
     }
   }
@@ -78,6 +94,9 @@ function dedupeBindings(bindings: RawBinding[]): RawBinding[] {
     const existing = byExpr.get(binding.roleExpr);
     if (existing && existing.tag !== binding.tag) {
       failAt(binding.file, binding.loc, `duplicate role ${binding.roleExpr}`);
+    }
+    if (existing && existing.lazy !== binding.lazy) {
+      failAt(binding.file, binding.loc, `${binding.tag} is lazy in one place and eager in another`);
     }
     if (!existing) {
       byExpr.set(binding.roleExpr, binding);
@@ -187,16 +206,33 @@ function resolveBinding(
   const roleName = roleConstantName(binding.roleExpr, binding);
   const specifier = info.imports.get(binding.tag);
   if (specifier) {
+    if (binding.lazy) {
+      failAt(
+        binding.file,
+        binding.loc,
+        `lazy role ${binding.tag} must not be imported in main.herdr`,
+      );
+    }
     const source = resolveSource(specifier, binding.file, root);
     if (!source) {
       failAt(binding.file, binding.loc, `cannot resolve source for ${binding.tag}`);
     }
-    return { tag: binding.tag, roleExpr: binding.roleExpr, roleName, source };
+    return { tag: binding.tag, roleExpr: binding.roleExpr, roleName, source, lazy: binding.lazy };
   }
   const graphEntry = graph.byName.get(binding.tag);
   if (graphEntry) {
-    synthesized.push(`import ${binding.tag} from "${componentImportSpecifier(graphEntry.path)}";`);
-    return { tag: binding.tag, roleExpr: binding.roleExpr, roleName, source: graphEntry.path };
+    if (!binding.lazy) {
+      synthesized.push(
+        `import ${binding.tag} from "${componentImportSpecifier(graphEntry.path)}";`,
+      );
+    }
+    return {
+      tag: binding.tag,
+      roleExpr: binding.roleExpr,
+      roleName,
+      source: graphEntry.path,
+      lazy: binding.lazy,
+    };
   }
   failAt(binding.file, binding.loc, `${binding.tag} is not imported in main.herdr`);
 }
@@ -276,10 +312,17 @@ export function compileMain(
   const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
   const synthesized: string[] = [];
   const rolesLines: string[] = [];
+  const lazyLines: string[] = [];
   const entries: Entry[] = [];
   for (const binding of bindings) {
     const resolved = resolveBinding(binding, info, graph, synthesized, root);
-    rolesLines.push(`  [${resolved.roleExpr}]: ${resolved.tag}`);
+    if (resolved.lazy) {
+      lazyLines.push(
+        `  [${resolved.roleExpr}]: () => import(${JSON.stringify(componentImportSpecifier(resolved.source))})`,
+      );
+    } else {
+      rolesLines.push(`  [${resolved.roleExpr}]: ${resolved.tag}`);
+    }
     entries.push({ mod: resolved.roleName, file: "main.js", source: resolved.source });
   }
   entries.push(...entryElements(sfc));
@@ -291,11 +334,15 @@ export function compileMain(
     rolesLines.length > 0
       ? `export const roles = {\n${rolesLines.join(",\n")}\n};`
       : "export const roles = {};";
+  const lazyText =
+    lazyLines.length > 0
+      ? `export const lazyRoles = {\n${lazyLines.join(",\n")}\n};`
+      : "export const lazyRoles = {};";
   const entriesText =
     entryLines.length > 0
       ? `export const entries = [\n${entryLines.join(",\n")}\n];`
       : "export const entries = [];";
-  const code = [...synthesized, ...info.statements, rolesText, entriesText].join("\n");
+  const code = [...synthesized, ...info.statements, rolesText, lazyText, entriesText].join("\n");
   const map = new MagicString(code).generateMap({
     source: sfc.file,
     hires: "boundary",

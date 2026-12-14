@@ -6,6 +6,7 @@ import { parse as parseSfc } from "@vue/compiler-sfc";
 import MagicString from "magic-string";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
+import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
@@ -16,7 +17,7 @@ import {
 import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 
-type TagUse = { tag: string; loc: SourceLocation };
+type TagUse = { tag: string; loc: SourceLocation; lazy: boolean };
 
 function normalizePath(file: string): string {
   return file.split("?")[0]!.replace(/\\/g, "/");
@@ -49,7 +50,10 @@ function collectTags(node: unknown, found: TagUse[]): void {
   const record = node as Record<string, unknown>;
   if (record.type === NodeTypes.ELEMENT) {
     const element = node as unknown as ElementNode;
-    found.push({ tag: element.tag, loc: element.loc });
+    const lazy = element.props.some(
+      (prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === LAZY_ATTRIBUTE,
+    );
+    found.push({ tag: element.tag, loc: element.loc, lazy });
   }
   for (const child of Object.values(record)) collectTags(child, found);
 }
@@ -73,6 +77,19 @@ function importedNames(content: string | null): Set<string> {
   };
   visit(body);
   return names;
+}
+
+function hasJsxLazy(attributes: unknown): boolean {
+  if (!Array.isArray(attributes)) return false;
+  return attributes.some((attribute) => {
+    const record = attribute as Record<string, unknown> | undefined;
+    const name = record?.name as Record<string, unknown> | undefined;
+    return (
+      record?.type === "JSXAttribute" &&
+      name?.type === "JSXIdentifier" &&
+      name.name === LAZY_ATTRIBUTE
+    );
+  });
 }
 
 function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
@@ -105,6 +122,7 @@ function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
               column: column + name.name.length,
             },
           } as TagUse["loc"],
+          lazy: hasJsxLazy(record.attributes),
         });
       }
     }
@@ -140,7 +158,8 @@ function missingComponentImports(
   const additions: string[] = [];
   const queued = new Set<string>();
   for (const use of uses) {
-    if (!isComponentTag(use.tag) || imported.has(use.tag) || queued.has(use.tag)) continue;
+    if (!isComponentTag(use.tag) || use.lazy || imported.has(use.tag) || queued.has(use.tag))
+      continue;
     const entry = graph.byName.get(use.tag);
     if (!entry) {
       throw new HerdrCompileError(
