@@ -12,6 +12,7 @@ const props = defineProps<{
   onSelect: (cx: Context) => void;
   highlight?: NativeElement;
   glyph?: NativeElement;
+  hideTooltip?: boolean;
 }>();
 const sizePx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX;
 </script>
@@ -30,7 +31,7 @@ const sizePx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX;
     cursor_pointer
     role="button"
     :accessibility_label="props.label"
-    :tooltip="props.label"
+    :tooltip="props.hideTooltip ? undefined : props.label"
     @click="(_e, cx) => props.onSelect(cx)"
   >
     <slot name="highlight" />

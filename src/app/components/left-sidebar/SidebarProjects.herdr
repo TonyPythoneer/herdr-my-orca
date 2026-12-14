@@ -88,6 +88,8 @@ import {
   agentSettingsOpen,
   agentListOwner,
   leftSidebarAgentList,
+  leftSidebarUsageStatsRail,
+  usageStatsOpen,
 } from "@/app/components/left-sidebar/agent-list-host";
 import { readSavedProjectFolders } from "@/app/stores/workspace/options";
 import {
@@ -1269,13 +1271,23 @@ function publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
 }
 
 function renderMain(cx: Context): Element {
-  return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
+  if (agentSettingsOpen()) return this.agentListBody();
+  if (usageStatsOpen()) return this.usageStatsRailBody();
+  return sidebarFrame(this.renderBody(cx));
 }
 
 function agentListBody(): NativeElement {
   return (
     <v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
       {leftSidebarAgentList(this)}
+    </v_flex>
+  );
+}
+
+function usageStatsRailBody(): NativeElement {
+  return (
+    <v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
+      {leftSidebarUsageStatsRail(this)}
     </v_flex>
   );
 }

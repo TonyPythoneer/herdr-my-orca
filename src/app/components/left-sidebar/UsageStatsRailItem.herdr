@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import type { Color, Context } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG } from "@/settings/definitions/product-assets";
+import { USAGE_STATS__ALL_SCOPE } from "@/settings/definitions/usage-stats-storage";
+import {
+  USAGE_STATS__PROVIDER_HIGHLIGHT_ID_PREFIX,
+  USAGE_STATS__PROVIDER_INDICATOR_ID_PREFIX,
+  USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
+  USAGE_STATS__PROVIDER_ROW_ID_PREFIX,
+  USAGE_STATS__PROVIDER_TOOLTIP_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/usage-stats-ids";
+import { agentListGeometry } from "@/app/components/left-sidebar/agent-list";
+import {
+  hoverTracker,
+  MOTION,
+  type AgentListOwner,
+} from "@/app/components/left-sidebar/agent-list-view";
+import type { UsageStatsRailRow } from "@/app/stores/usage/usage-stats-state";
+import { logoIcon } from "@/app/components/logo-icon";
+import AgentListIndicator from "@/app/components/left-sidebar/AgentListIndicator.herdr";
+import SelectableAvatar from "@/app/components/left-sidebar/SelectableAvatar.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  row: UsageStatsRailRow;
+  selected: boolean;
+  fill: Color;
+  onSelect: (key: string, cx: Context) => void;
+}>();
+const rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+const radiusPx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX;
+const allIconSizePx = SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX;
+const hoverKey = `${USAGE_STATS__PROVIDER_ROW_ID_PREFIX}${props.row.key}`;
+const hovered = props.owner.hoveredAgentId === hoverKey;
+const geometry = agentListGeometry(props.selected, hovered);
+const isAll = props.row.key === USAGE_STATS__ALL_SCOPE;
+</script>
+<template>
+<HoverTooltip
+  :label="props.row.name"
+  :options="{ id: `${USAGE_STATS__PROVIDER_TOOLTIP_ID_PREFIX}${props.row.key}`, side: 'right', arrow: true }"
+>
+  <div
+    :id="hoverKey"
+    relative
+    :w="rowWidthPx"
+    :h="rowHeightPx"
+    flex_none
+    @hover="hoverTracker(props.owner, hoverKey)"
+  >
+    <AgentListIndicator
+      :id="`${USAGE_STATS__PROVIDER_INDICATOR_ID_PREFIX}${props.row.key}`"
+      :geometry="geometry"
+    />
+    <SelectableAvatar
+      :id="`${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}${props.row.key}`"
+      :geometry="geometry"
+      :label="props.row.label"
+      :fill="props.fill"
+      :radius="radiusPx"
+      :hideTooltip="true"
+      :onSelect="(cx) => props.onSelect(props.row.key, cx)"
+    >
+      <template #highlight>
+        <div
+          :id="`${USAGE_STATS__PROVIDER_HIGHLIGHT_ID_PREFIX}${props.row.key}`"
+          absolute
+          inset_0
+          :rounded="radiusPx"
+          :bg="$theme.hover"
+          :opacity="props.selected || hovered ? 1 : 0"
+          :transition="['opacity', MOTION]"
+        />
+      </template>
+      <template #glyph>
+        <div size_full relative flex items_center justify_center>
+          <svg
+            h-if="isAll"
+            :path="PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG"
+            :size="allIconSizePx"
+            :text_color="$theme.foreground"
+          />
+          <div h-else>{{ logoIcon(props.row, SidebarUI.AGENT_LOGO__SIZE_PX) }}</div>
+        </div>
+      </template>
+    </SelectableAvatar>
+  </div>
+</HoverTooltip>
+</template>

@@ -21,15 +21,14 @@ import { startTaskRunner } from "@/app/components/footer/navigation/scheduler";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { type Color } from "gpui-kit";
-import { layout, spaces, closeOverlay } from "herdr";
-import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
-import { USAGE_STATS__DIALOG_HEIGHT_SHARE, USAGE_STATS__DIALOG_WIDTH_SHARE } from "@/settings/ui-settings/usage-stats-layout";
+import { layout, spaces } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
 import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID, BOTTOM_NAVIGATION__HELP_TOOLTIP_ID, BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID, BOTTOM_NAVIGATION__STATS_TOOLTIP_ID, BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID } from "@/settings/definitions/layout-ids";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__USAGE_STATS_PAGE_ID } from "@/settings/definitions/layout-ids";
 import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
-import { MOD__AGENT_SETTINGS_ID, MOD__HEADER_ID, MOD__USAGE_STATS_ID } from "@/settings/definitions/mod-ids";
+import { MOD__AGENT_SETTINGS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { LayoutNode } from "@/app/models/layout";
 
 
@@ -113,23 +112,12 @@ export function toggleTasksPage(): void {
   });
 }
 
-export const openStatsDialog = (): string | null => {
-  return usageStatsOverlayState.get();
-};
-
-export function toggleStatsDialog(): void {
-  const open = openStatsDialog();
-  if (open) {
-    closeOverlay(open);
-    usageStatsOverlayState.set(null);
-    return;
-  }
-  openOverlay({
-    mod: MOD__USAGE_STATS_ID,
-    kind: "dialog",
-    width: USAGE_STATS__DIALOG_WIDTH_SHARE,
-    height: USAGE_STATS__DIALOG_HEIGHT_SHARE,
-  });
+export function toggleStatsPage(): void {
+  const child =
+    activePage() === LAYOUT__USAGE_STATS_PAGE_ID
+      ? appPage()
+      : LAYOUT__USAGE_STATS_PAGE_ID;
+  run(COMMAND.selectLayout, { stack: LAYOUT__MAIN_CONTENT_ID, child });
 }
 
 export const NAV_BUTTONS: readonly NavButton[] = [
@@ -148,8 +136,8 @@ export const NAV_BUTTONS: readonly NavButton[] = [
     tooltipId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
     icon: "chart-column",
     label: "Stats",
-    onActivate: toggleStatsDialog,
-    active: () => openStatsDialog() !== null,
+    onActivate: toggleStatsPage,
+    active: () => activePage() === LAYOUT__USAGE_STATS_PAGE_ID,
   },
   {
     id: BOTTOM_NAVIGATION__TASKS_BUTTON_ID,

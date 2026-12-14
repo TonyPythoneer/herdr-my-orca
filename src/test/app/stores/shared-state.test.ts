@@ -57,6 +57,8 @@ const PERSISTED_KEYS = [
   "orca-bottom-attention.failed-cli-updates",
   "orca-bottom-status-bar.usage-empty-dismissed",
   "orca-bottom-navigation.usage-stats-overlay",
+  "orca-usage-stats.scope",
+  "orca-usage-stats.rail",
   "orca-diff.target",
   "orca-floating-workspace.hidden",
   "orca-floating-workspace.open",

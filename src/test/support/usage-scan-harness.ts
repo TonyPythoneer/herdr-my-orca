@@ -317,6 +317,10 @@ function mergeStream(
       outLines.push(line);
       continue;
     }
+    if (fields[0] === "O") {
+      stdoutLines.push(line);
+      continue;
+    }
     const key = fields[3] ?? "";
     if (key !== ":") {
       if (owner.has(key)) continue;
@@ -351,28 +355,41 @@ function extractLine(agent: string, line: string): string | null {
   return line.includes('"usage"') ? messageExtractLine(line) : null;
 }
 
-async function buildStreamLines(agent: string, batch: string[]): Promise<string[] | null> {
+async function buildStreamLines(
+  agent: string,
+  entries: readonly { path: string; offset: number }[],
+): Promise<string[] | null> {
   const streamLines: string[] = [];
-  for (const filePath of batch) {
+  for (const { path: filePath, offset } of entries) {
     streamLines.push(`F\t${filePath}`);
-    let text: string;
+    let buffer: Buffer;
     try {
-      text = await readFile(filePath, "utf8");
+      buffer = await readFile(filePath);
     } catch {
       return null;
     }
+    const start = Math.min(Math.max(0, offset), buffer.length);
+    const tail = buffer.subarray(start);
+    const lastNewline = tail.lastIndexOf(0x0a);
+    const consumed = lastNewline >= 0 ? lastNewline + 1 : 0;
+    const text = tail.subarray(0, consumed).toString("utf8");
     for (const line of text.split("\n")) {
       if (!line) continue;
       const row = extractLine(agent, line);
       if (row) streamLines.push(row);
     }
+    streamLines.push(`O\t${filePath}\t${start + consumed}`);
   }
   return streamLines;
 }
 
 async function cannedParse(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
   const agent = actual[0] ?? "";
-  const streamLines = await buildStreamLines(agent, actual.slice(4));
+  const pairArgs = actual.slice(4);
+  const entries: { path: string; offset: number }[] = [];
+  for (let i = 0; i + 1 < pairArgs.length; i += 2)
+    entries.push({ path: pairArgs[i] ?? "", offset: Number(pairArgs[i + 1]) || 0 });
+  const streamLines = await buildStreamLines(agent, entries);
   if (streamLines === null) return failed();
   if (agent !== "claude") return ok(streamLines.length ? `${streamLines.join("\n")}\n` : "");
   const keys = translateUsagePath(store.root, actual[1] ?? "");
@@ -406,6 +423,8 @@ function cannedFinalizeLine(
 ): boolean {
   const fields = line.split("\t");
   if (fields[0] === "F") return keepCount === 0 || keepSet.has(fields.slice(1).join("\t"));
+  if (fields[0] === "key") return true;
+  if (keepCount > 0 && fields[1] && !keepSet.has(fields[1])) return false;
   return fields[0] !== "__REBUILD_PENDING__";
 }
 

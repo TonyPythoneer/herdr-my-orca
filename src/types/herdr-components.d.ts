@@ -583,6 +583,8 @@ declare const herdrComponents: {
   UsageRowTitle: (typeof import("@/app/components/footer/status-bar/UsageRowTitle.herdr"))["default"];
   UsageSections: (typeof import("@/app/components/footer/status-bar/UsageSections.herdr"))["default"];
   UsageSegmentedControl: (typeof import("@/app/components/footer/status-bar/UsageSegmentedControl.herdr"))["default"];
+  UsageStatsRail: (typeof import("@/app/components/left-sidebar/UsageStatsRail.herdr"))["default"];
+  UsageStatsRailItem: (typeof import("@/app/components/left-sidebar/UsageStatsRailItem.herdr"))["default"];
   ViewAllButton: (typeof import("@/app/components/right-sidebar/ViewAllButton.herdr"))["default"];
   VisibilityMenuOption: (typeof import("@/app/components/footer/status-bar/VisibilityMenuOption.herdr"))["default"];
   VisibilitySegmentOptions: (typeof import("@/app/components/footer/status-bar/VisibilitySegmentOptions.herdr"))["default"];

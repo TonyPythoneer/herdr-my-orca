@@ -441,5 +441,5 @@ onClose(() => {
 </script>
 
 <template>
-  <div>{{ this.body() }}</div>
+  <div size_full>{{ this.body() }}</div>
 </template>

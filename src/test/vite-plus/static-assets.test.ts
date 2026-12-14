@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { test } from "vite-plus/test";
 import {
   PRODUCT_ASSET__BOT_SVG,
+  PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG,
+  PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG,
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
   PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
@@ -145,7 +147,15 @@ test.for(uniqueMappedIconNames)("Tabler outline provides the %s icon as %s", ([b
 
 test("static delivery assets have one src owner per delivered path", () => {
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 199);
+  assert.equal(sources.size, 201);
+  for (const [output, tabler] of [
+    [PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG, "wave-sine"],
+    [PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG, "player-pause"],
+  ])
+    assert.equal(
+      sources.get(output),
+      join(root, `node_modules/@tabler/icons/icons/outline/${tabler}.svg`),
+    );
   assert.equal(
     sources.get(PRODUCT_ASSET__BOT_SVG),
     join(root, "node_modules/@tabler/icons/icons/outline/robot.svg"),

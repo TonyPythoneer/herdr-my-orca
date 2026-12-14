@@ -601,7 +601,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
       mod: `${APP_PREFIX}-agent-launch-options`,
       key: "claude",
       kind: "window",
-      width: 480,
+      width: 560,
       at: { x: 8, y: 97 },
       props: {
         menu: undefined,
@@ -1018,9 +1018,9 @@ test("popup centers under the menu, then clamps to the viewport", () => {
   const agent: AgentRow = { key: "codex" };
   assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
   for (const [width, left, right, bottom, x, y] of [
-    [1200, 400, 600, 60, 260, 66],
+    [1200, 400, 600, 60, 220, 66],
     [900, 100, 200, 80, 8, 86],
-    [700, 380, 480, 90, 190, 96],
+    [700, 380, 480, 90, 132, 96],
     [350, 30, 140, 100, 8, 106],
   ]) {
     vi.stubGlobal("window", { viewport_size: () => ({ width, height: 600 }) });

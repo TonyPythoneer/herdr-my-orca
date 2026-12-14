@@ -168,6 +168,7 @@ test.each([
   ["agent-settings-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
   ["model-providers-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
   ["tasks-page", BOTTOM_NAVIGATION__TASKS_BUTTON_ID],
+  ["usage-stats-page", BOTTOM_NAVIGATION__STATS_BUTTON_ID],
 ] as const)("clicking the highlighted button closes %s", (page, id) => {
   hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
   nodeOf(new Navigation().render());

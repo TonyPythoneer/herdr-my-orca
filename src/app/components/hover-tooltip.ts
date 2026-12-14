@@ -77,7 +77,7 @@ export class HoverTooltipArrow {
 export type HoverTooltipOptions = {
   id?: string;
   arrow?: boolean | HoverTooltipArrow;
-  side?: "top" | "bottom";
+  side?: "top" | "bottom" | "right";
   offset?: number;
   maxWidth?: number;
 
@@ -90,7 +90,11 @@ export type HoverTooltipOptions = {
 
 let tooltipId = 0;
 
-function anchor(side: "top" | "bottom", align: "start" | "center" | "end"): Anchor {
+function anchor(
+  side: NonNullable<HoverTooltipOptions["side"]>,
+  align: "start" | "center" | "end",
+): Anchor {
+  if (side === "right") return "left_center";
   const vertical = side === "top" ? "bottom" : "top";
   const horizontal = { start: "left", center: "center", end: "right" } as const;
   return `${vertical}_${horizontal[align]}`;
@@ -107,6 +111,19 @@ function arrowRow(
   const base = side === "top" ? "0%" : "100%";
   const tip = side === "top" ? "100%" : "0%";
   const hostWindow = globalThis.window as unknown as GpuiWindow;
+  if (side === "right") {
+    const path = PathBuilder.fill()
+      .add_polygon([
+        ["100%", "0%"],
+        ["100%", "100%"],
+        ["0%", "50%"],
+      ])
+      .build();
+    return appendChild(
+      div().flex_none(),
+      hostWindow.paint_path(path, background).w(height).h(width),
+    );
+  }
   if (state?.trigger && state.popupWidth > 0) {
     const zoom = Number(settings()?.zoom) || 1;
     const tipX = state.tipX(align, hostWindow.viewport_size().width) ?? 0;
@@ -146,7 +163,10 @@ function popupContent(
   id: string,
   { arrow, side = "top", offset = HOVER_TOOLTIP__OFFSET_PX, align = "center" }: HoverTooltipOptions,
 ): NativeElement {
-  if (!arrow) return side === "top" ? box.mb(offset) : box.mt(offset);
+  if (!arrow) {
+    if (side === "right") return box.ml(offset);
+    return side === "top" ? box.mb(offset) : box.mt(offset);
+  }
 
   const state = arrow instanceof HoverTooltipArrow ? arrow : undefined;
   if (state) {
@@ -157,6 +177,8 @@ function popupContent(
     });
   }
   const row = arrowRow(background, side, align, state);
+  if (side === "right")
+    return appendChild(appendChild(h_flex().items_center().ml(offset), row), box);
   return side === "top"
     ? appendChild(appendChild(v_flex().mb(offset), box), row)
     : appendChild(appendChild(v_flex().mt(offset), row), box);

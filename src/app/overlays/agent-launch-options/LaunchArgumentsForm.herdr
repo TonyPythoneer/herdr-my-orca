@@ -10,7 +10,7 @@ function gridColumn(element: NativeElement, span: number, minWidth = 0): NativeE
 </script>
 <template>
 <h_flex w_full :min_w="0" :mx="6" :gap="10" items_start>
-  {{ gridColumn(props.view.providerRow(true), 2, 48) }}
+  {{ gridColumn(props.view.providerRow(true), 3, 120) }}
   {{ gridColumn(props.view.modelSelectionField(), 6) }}
   {{ gridColumn(props.view.effortRadioGroup(), 3, 78) }}
   {{ props.view.spec.options.fast ? gridColumn(props.view.fastModeToggle(), 1, 30) : null }}

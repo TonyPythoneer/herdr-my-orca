@@ -61,7 +61,6 @@ import EmptyList from "@/app/overlays/agent-launch-options/EmptyList.herdr";
 import FastModeToggle from "@/app/overlays/agent-launch-options/FastModeToggle.herdr";
 import FieldLabelIcon from "@/app/overlays/agent-launch-options/FieldLabelIcon.herdr";
 import FieldRow from "@/app/overlays/agent-launch-options/FieldRow.herdr";
-import FlexSpacer from "@/app/overlays/agent-launch-options/FlexSpacer.herdr";
 import FlexText from "@/app/overlays/agent-launch-options/FlexText.herdr";
 import GroupFilterHeader from "@/app/overlays/agent-launch-options/GroupFilterHeader.herdr";
 import GroupFilterList from "@/app/overlays/agent-launch-options/GroupFilterList.herdr";
@@ -191,7 +190,11 @@ export const agentConfigViewParts = {
           accessibilityName: option.label,
           onSelect: enabled ? (_e, cx) => this.setProvider(option.id, cx) : undefined,
           disabled: !enabled,
-          children: [option.icon, FlexSpacer({}), selectionMark(this.providerId === option.id)],
+          children: [
+            option.icon,
+            FlexText({ text: option.label }),
+            selectionMark(this.providerId === option.id),
+          ],
         },
         0,
         {

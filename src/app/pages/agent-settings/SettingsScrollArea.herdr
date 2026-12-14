@@ -2,12 +2,18 @@
 import type { SettingsAnchor } from "@/app/stores/workspace/header-state";
 import { AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
 
-const props = defineProps<{ anchor: SettingsAnchor | null; zoom: number; currentLeft: number }>();
+const props = defineProps<{
+  anchor: SettingsAnchor | null;
+  zoom: number;
+  currentLeft: number;
+  id?: string;
+}>();
+const viewportId = props.id ?? AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID;
 </script>
 <template>
 <v_flex
   h-if="props.anchor"
-  :id="AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID"
+  :id="viewportId"
   :w="props.anchor ? props.anchor.width / props.zoom : undefined"
   relative
   :left="props.anchor ? (props.anchor.left - props.currentLeft) / props.zoom : undefined"
@@ -20,7 +26,7 @@ const props = defineProps<{ anchor: SettingsAnchor | null; zoom: number; current
 </v_flex>
 <v_flex
   h-else
-  :id="AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID"
+  :id="viewportId"
   w_full
   :min_w="0"
   :min_h="0"

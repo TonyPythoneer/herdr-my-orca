@@ -189,6 +189,23 @@ test("one trigger contains the memory icon, prompt glyph and count with an arrow
   assert.ok(tree.slice(tooltipStart).includes("tooltip-arrow"));
 });
 
+test.each([
+  ['["h",[18]]', "the shared footer control height"],
+  ['["items_center",[]]', "centered content"],
+  ['["justify_center",[]]', "centered row"],
+] as const)("resource trigger uses %s (%s)", (fragment) => {
+  resetHost();
+  const tree = renderTrigger();
+  assert.ok(
+    tree.slice(tree.indexOf(`["id",["${RESOURCE_MANAGER__TRIGGER_ID}"]]`)).includes(fragment),
+  );
+});
+
+test("resource trigger root fills the footer bar like the sibling segments", () => {
+  resetHost();
+  assert.ok(renderTrigger().startsWith('{"n":"div","a":[],"c":[["size_full",[]],'));
+});
+
 test("resource trigger is highlighted only while the panel is mounted", () => {
   resetHost();
   const activeColor = '["text_color",["#121212"]]';

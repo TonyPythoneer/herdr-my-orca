@@ -2,5 +2,5 @@
 const props = defineProps<{ text: string }>();
 </script>
 <template>
-<div flex_1>{{ props.text }}</div>
+<div flex_1 :min_w="0" truncate>{{ props.text }}</div>
 </template>

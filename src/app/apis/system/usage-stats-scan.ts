@@ -19,13 +19,14 @@ import {
 import {
   changedFiles,
   mergeUsage,
-  parseExtract,
+  parseExtractDetailed,
   parseListing,
   parseOpencode,
   parseUsageCache,
   type ListedFile,
+  type ParsedUsageFile,
   type UsageCache,
-  type UsageRow,
+  type UsageFileCursor,
 } from "@/app/models/usage-stats";
 
 const HOUR_MS = 3_600_000;
@@ -74,22 +75,33 @@ printf '%s\\n' "$stage"`;
 
 const PARSE_SCRIPT = `
 agent=$1; keys=$2; since=$3; reset_keys=$4; shift 4
+size_of() {
+  if stat -f %z / >/dev/null 2>&1; then stat -f %z "$1"; else stat -c %s "$1"; fi
+}
 extract() {
-  for f; do
+  stage_dir=$(mktemp -d "\${TMPDIR:-/tmp}/usage-stats.XXXXXX") || exit 1
+  { while [ "$#" -ge 2 ]; do
+    f=$1; off=$2; shift 2
     printf '\\036%s\\n' "$f"
+    size=$(size_of "$f") || size=$off
+    case "$size" in ''|*[!0-9]*) size=$off ;; esac
+    if [ "$size" -lt "$off" ]; then off=$size; fi
+    tmp="$stage_dir/\${f##*/}"
+    tail -c +$((off + 1)) "$f" > "$tmp" 2>/dev/null || true
     case "$agent" in
-      claude) LC_ALL=C grep -F '"output_tokens"' "$f" || {
-        if [ "$?" -ne 1 ]; then
-          printf '\\n\\036\\n'
-          break
-        fi
-      } ;;
-      codex) LC_ALL=C grep -F -e '"turn_context"' -e '"token_count"' "$f" ;;
-      *) LC_ALL=C grep -F '"usage"' "$f" ;;
+      claude) LC_ALL=C grep -F '"output_tokens"' "$tmp"; status=$?; if [ "$status" -gt 1 ]; then printf '\\n\\036\\n'; break; fi ;;
+      codex) LC_ALL=C grep -F -e '"turn_context"' -e '"token_count"' "$tmp" ;;
+      *) LC_ALL=C grep -F '"usage"' "$tmp" ;;
     esac
-  done | jq -rR --arg agent "$agent" '
+    partial=$(LC_ALL=C awk 'END { print length($0) }' "$tmp")
+    case "$partial" in ''|*[!0-9]*) partial=0 ;; esac
+    printf 'O\\t%s\\t%s\\n' "$f" $((size - partial))
+  done
+  rm -rf "$stage_dir"
+  } | jq -rR --arg agent "$agent" '
     if . == "\\u001e" then "Claude transcript read failed\\n" | halt_error(1)
     elif startswith("\\u001e") then "F\\t" + .[1:]
+    elif startswith("O\\t") then .
     else (fromjson? // {}) as $j
     | if $agent == "claude" then
         $j | select(.type == "assistant" and (.message.usage | type) == "object")
@@ -128,10 +140,12 @@ awk -F'\\t' -v out="$next" -v since="$since" '
   FNR == 1 { pass++ }
   pass == 1 { if ($1 == "F") mine[$2] = 1; next }
   pass == 2 {
+    if ($1 == "O") next
     if ($1 == "F") { if (!($2 in mine)) print > out; next }
     if (!($2 in mine) && $3 >= since) { owner[$1] = $2; print > out }
     next
   }
+  $1 == "O" { print; next }
   $1 == "F" { file = $2; print; print > out; next }
   $4 != ":" {
     if ($4 in owner) next
@@ -152,6 +166,8 @@ count=$(wc -l < "$keep" | tr -d ' ')
 awk -F'\\t' -v keep="$keep" -v count="$count" '
   BEGIN { while ((getline line < keep) > 0) alive[line] = 1 }
   $1 == "F" { if (count == 0 || ($2 in alive)) print; next }
+  $1 == "key" { print; next }
+  count > 0 && !($2 in alive) { next }
   $1 != "${CLAUDE_REBUILD_PENDING}" { print }' "$keys" > "$next" || exit 1
 mv "$next" "$keys"`;
 
@@ -269,46 +285,108 @@ async function run(script: string, args: string[], timeout: number): Promise<str
   return result && result.code === 0 ? result.stdout : null;
 }
 
+type ParseOptions = {
+  keys: string;
+  resetFirstBatch: boolean;
+  forceFull: boolean;
+  cacheFiles: UsageCache["files"];
+  now: number;
+};
+
+function listedSize(file: ListedFile): number {
+  const size = Number(file.sig.split(":")[0]);
+  return Number.isFinite(size) && size > 0 ? size : 0;
+}
+
+function fileStart(
+  file: ListedFile,
+  cacheFiles: UsageCache["files"],
+  forceFull: boolean,
+): { path: string; offset: number; incremental: boolean; cursor?: UsageFileCursor } {
+  const cached = cacheFiles[file.path]?.cursor;
+  const size = listedSize(file);
+  if (forceFull || !cached || cached.offset <= 0 || (size > 0 && size < cached.offset))
+    return { path: file.path, offset: 0, incremental: false, cursor: cached };
+  return { path: file.path, offset: cached.offset, incremental: true, cursor: cached };
+}
+
 async function parseBatch(
   agent: string,
-  batch: readonly string[],
+  entries: readonly ReturnType<typeof fileStart>[],
   since: number,
   resetKeys: boolean,
   keys: string,
-): Promise<Map<string, UsageRow[]> | null> {
+): Promise<Map<string, ParsedUsageFile> | null> {
+  const initial = new Map<string, UsageFileCursor>(
+    entries.flatMap((entry) => (entry.cursor ? [[entry.path, entry.cursor] as const] : [])),
+  );
   const stdout = await run(
     PARSE_SCRIPT,
-    [agent, keys, new Date(since).toISOString(), resetKeys ? "1" : "0", ...batch],
+    [
+      agent,
+      keys,
+      new Date(since).toISOString(),
+      resetKeys ? "1" : "0",
+      ...entries.flatMap((entry) => [entry.path, String(entry.offset)]),
+    ],
     USAGE_STATS__PARSE_TIMEOUT_MS,
   );
-  return stdout === null ? null : parseExtract(stdout, Math.floor(since / HOUR_MS));
+  if (stdout === null) return null;
+  const detailed = parseExtractDetailed(stdout, Math.floor(since / HOUR_MS), initial);
+  for (const entry of entries) {
+    const parsed = detailed.get(entry.path);
+    if (parsed) parsed.incremental = entry.incremental;
+  }
+  return detailed;
+}
+
+async function parseOpencodeAgent(
+  files: readonly ListedFile[],
+  since: number,
+  options: ParseOptions,
+): Promise<Map<string, ParsedUsageFile>> {
+  const parsed = new Map<string, ParsedUsageFile>();
+  for (const file of files) {
+    const cached = options.cacheFiles[file.path]?.cursor;
+    const cursorMs = cached && cached.offset > since ? cached.offset : since;
+    const stdout = await run(
+      OPENCODE_SCRIPT,
+      [file.path, String(cursorMs)],
+      USAGE_STATS__PARSE_TIMEOUT_MS,
+    );
+    if (stdout !== null) {
+      const rows =
+        parseOpencode(file.path, stdout, Math.floor(since / HOUR_MS)).get(file.path) ?? [];
+      parsed.set(file.path, {
+        rows,
+        cursor: { offset: options.now, total: -1, model: "" },
+        incremental: cursorMs > since,
+      });
+    }
+  }
+  return parsed;
 }
 
 async function parseAgent(
   agent: string,
   files: readonly ListedFile[],
   since: number,
-  keys = CLAUDE_KEYS_PATH,
-  rebuildClaudeIndex = false,
-): Promise<Map<string, UsageRow[]> | null> {
-  const parsed = new Map<string, UsageRow[]>();
-  if (agent === "opencode") {
-    for (const file of files) {
-      const stdout = await run(
-        OPENCODE_SCRIPT,
-        [file.path, String(since)],
-        USAGE_STATS__PARSE_TIMEOUT_MS,
-      );
-      if (stdout !== null)
-        for (const entry of parseOpencode(file.path, stdout, Math.floor(since / HOUR_MS)))
-          parsed.set(...entry);
-    }
-    return parsed;
-  }
+  options: ParseOptions,
+): Promise<Map<string, ParsedUsageFile> | null> {
+  if (agent === "opencode") return parseOpencodeAgent(files, since, options);
+  const parsed = new Map<string, ParsedUsageFile>();
 
   for (let i = 0; i < files.length; i += USAGE_STATS__PARSE_BATCH_FILES) {
-    const batch = files.slice(i, i + USAGE_STATS__PARSE_BATCH_FILES).map((file) => file.path);
-    const rows = await parseBatch(agent, batch, since, rebuildClaudeIndex && i === 0, keys);
+    const entries = files
+      .slice(i, i + USAGE_STATS__PARSE_BATCH_FILES)
+      .map((file) => fileStart(file, options.cacheFiles, options.forceFull));
+    const rows = await parseBatch(
+      agent,
+      entries,
+      since,
+      options.resetFirstBatch && i === 0,
+      options.keys,
+    );
     if (!rows) {
       if (agent === "claude") return null;
       continue;
@@ -322,7 +400,9 @@ async function parseClaude(
   files: readonly ListedFile[],
   since: number,
   rebuildIndex: boolean,
-): Promise<Map<string, UsageRow[]> | null> {
+  cacheFiles: UsageCache["files"],
+  now: number,
+): Promise<Map<string, ParsedUsageFile> | null> {
   if (files.length === 0) return new Map();
   const stdout = await run(
     STAGE_CLAUDE_INDEX_SCRIPT,
@@ -333,7 +413,13 @@ async function parseClaude(
   if (!stage) return null;
   let committed = false;
   try {
-    const rows = await parseAgent("claude", files, since, stage, rebuildIndex);
+    const rows = await parseAgent("claude", files, since, {
+      keys: stage,
+      resetFirstBatch: rebuildIndex,
+      forceFull: rebuildIndex,
+      cacheFiles,
+      now,
+    });
     if (!rows) return null;
     committed =
       (await run('mv "$1" "$2"', [stage, CLAUDE_KEYS_PATH], USAGE_STATS__PARSE_TIMEOUT_MS)) !==
@@ -475,8 +561,14 @@ export async function scanUsage(
     agents.map((agent) => {
       const files = filesToParse(agent, changed, claudeFiles, changedClaudePaths, indexRepairMode);
       return agent === "claude"
-        ? parseClaude(files, since, indexRepairMode !== "current")
-        : parseAgent(agent, files, since);
+        ? parseClaude(files, since, indexRepairMode !== "current", previous.cache.files, now)
+        : parseAgent(agent, files, since, {
+            keys: CLAUDE_KEYS_PATH,
+            resetFirstBatch: false,
+            forceFull: false,
+            cacheFiles: previous.cache.files,
+            now,
+          });
     }),
   );
   if (results.some((result) => result === null)) {

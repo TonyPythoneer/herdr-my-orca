@@ -55,7 +55,7 @@ export function selectedAgentRow(
   return [...rows, ...unofficial].find((row) => row.key === owner.sidebarSelection);
 }
 
-export function settingsViewport(owner: AgentSettingsViewOwner): SettingsViewport {
+export function settingsViewport(owner: Pick<AgentSettingsViewOwner, "width">): SettingsViewport {
   const anchor = settingsAnchorState.get();
   const zoom = Number(settings()?.zoom) || 1;
   const currentLeft = sidebarLeft(anchor);

@@ -10,6 +10,7 @@ import {
   LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
   LAYOUT__RIGHT_SIDEBAR_ID,
   LAYOUT__TERMINAL_PAGE_ID,
+  LAYOUT__USAGE_STATS_PAGE_ID,
   LAYOUT__WELCOME_PAGE_ID,
 } from "@/settings/definitions/layout-ids";
 import type {
@@ -382,8 +383,7 @@ function newTabMenuAt(): "pointer" | { x: number; y: number } {
 }
 
 function syncWelcomePage(_cx: AsyncContext): void {
-  if (find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
-    return;
+  if (isSettingsPage(find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active)) return;
   const active = (spaces() ?? []).find((s) => s.active);
   const want =
     (active?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINAL_PAGE_ID : LAYOUT__WELCOME_PAGE_ID;
@@ -761,8 +761,12 @@ function syncTabsHeight(): void {
     });
 }
 
+function isSettingsPage(page: string | null | undefined): boolean {
+  return page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__USAGE_STATS_PAGE_ID;
+}
+
 function frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
-  if (currentPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) {
+  if (isSettingsPage(currentPage)) {
     this.wantToggle = 0;
     this.wantRightSidebarToggle = 0;
     return undefined;
@@ -1011,8 +1015,8 @@ function headerFrame(cx: AsyncContext): Frame | undefined {
   const currentPage = find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active;
   const requestedPage = this.stabilizePageRequest(currentPage);
   this.syncTabsHeight();
-  this.syncSettingsSidebar(cx, requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID);
-  if (requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) this.closeRightSidebarForSettings(cx);
+  this.syncSettingsSidebar(cx, isSettingsPage(requestedPage));
+  if (isSettingsPage(requestedPage)) this.closeRightSidebarForSettings(cx);
   return this.frameForPage(cx, currentPage);
 }
 
