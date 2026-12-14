@@ -220,7 +220,7 @@ test.each([
         {
           type: "block",
           id: layoutIds.LAYOUT__BOTTOM_NAVIGATION_ID,
-          size: { px: 121 },
+          size: { px: 163 },
           content: coreRef(modIds.MOD__BOTTOM_NAVIGATION_ID),
         },
       ],

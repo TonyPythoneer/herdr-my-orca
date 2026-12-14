@@ -25,12 +25,11 @@ import {
   notify,
   watchFolder,
   window,
-  layout,
   type PaneInfo,
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
-import { focusModeState, leftSidebarOpenPxState } from "@/app/stores/workspace/header-state";
+import { focusModeState } from "@/app/stores/workspace/header-state";
 import {
   EMPTY_PR_CACHE,
   prActiveState,
@@ -57,7 +56,13 @@ import {
   reviewFromPullRequests,
   readPullRequestChecks,
 } from "@/app/services/workspace/git-identity";
-import { stopsInit, focusRoot, enter, focusedStopId, type FocusState } from "@/app/components/left-sidebar/focus";
+import {
+  stopsInit,
+  focusRoot,
+  enter,
+  focusedStopId,
+  type FocusState,
+} from "@/app/components/left-sidebar/focus";
 import {
   parseWorktreeList,
   place,
@@ -88,6 +93,8 @@ import {
   agentSettingsOpen,
   agentListOwner,
   leftSidebarAgentList,
+  leftSidebarUsageStatsRail,
+  usageStatsOpen,
 } from "@/app/components/left-sidebar/agent-list-host";
 import { readSavedProjectFolders } from "@/app/stores/workspace/options";
 import {
@@ -111,19 +118,24 @@ import { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
 import { readTheme } from "@/app/runtime/theme-color";
 import {
   Review,
-  SidebarCardOwner,
   SidebarHeldRow,
   SidebarRowData,
   SidebarStatusSnapshot,
 } from "@/app/components/left-sidebar/sidebar-projects-types";
-import { SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import {
+  SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/sidebar-projects-ids";
 import SidebarProjectGroupHeader from "@/app/components/left-sidebar/SidebarProjectGroupHeader.herdr";
 import SidebarWorkspaceHostGroupHeader from "@/app/components/left-sidebar/SidebarWorkspaceHostGroupHeader.herdr";
 import SidebarWorkspaceStatusGroupHeader from "@/app/components/left-sidebar/SidebarWorkspaceStatusGroupHeader.herdr";
 import SidebarActivityList from "@/app/components/left-sidebar/SidebarActivityList.herdr";
 import SidebarSavedProjectRow from "@/app/components/left-sidebar/SidebarSavedProjectRow.herdr";
 import SidebarWorkspaceList from "@/app/components/left-sidebar/SidebarWorkspaceList.herdr";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/settings/ui-settings/sidebar-animation";
+import { sidebarFrameOf } from "@/app/components/left-sidebar/native-workspace-settings-chrome";
+import SidebarFrame from "@/app/components/left-sidebar/SidebarFrame.herdr";
+import SidebarRailFrame from "@/app/components/left-sidebar/SidebarRailFrame.herdr";
+import SidebarCollapsedFrame from "@/app/components/left-sidebar/SidebarCollapsedFrame.herdr";
+import SidebarWorkspaceRowFrame from "@/app/components/left-sidebar/SidebarWorkspaceRowFrame.herdr";
 
 export type Spaces = SidebarProjects;
 
@@ -220,44 +232,8 @@ let renderPlanSignature: string;
 let body = (cx: Context) => this.renderMain(cx);
 
 function sidebarFrame(inner: Element): NativeElement {
-  const findNode = (
-    n: SidebarLayoutNode | null | undefined,
-    id: string,
-  ): SidebarLayoutNode | null => {
-    if (n?.id === id) return n;
-    for (const c of n?.children ?? []) {
-      const r = findNode(c, id);
-      if (r) return r;
-    }
-    return null;
-  };
-  const open = leftSidebarOpenPxState.get();
-  const px = findNode(layout() as SidebarLayoutNode | null, "left-sidebar")?.size?.px as
-    | number
-    | undefined;
-  if (!(open > 0) || !(px! > 0) || px! >= open - 0.5) return inner;
-  const k = px! / open;
-
-  const bg = readTheme().surface;
-  const cover = Math.max(0, Math.min(1, 1 - (k - 0.15) / 0.85));
-  const alpha = Math.round(cover * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return (
-    <div size_full overflow_hidden relative>
-      <div w={open} h_full relative left={-(1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX}>
-        {inner}
-      </div>
-      <div
-        absolute
-        top={0}
-        left={0}
-        right={0}
-        bottom={0}
-        bg={/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg}
-      />
-    </div>
-  );
+  const frame = sidebarFrameOf();
+  return frame ? SidebarFrame({ inner, frame }) : inner;
 }
 
 function gitFacts(w: Workspace, g: GitInfo | null | undefined): GitFacts {
@@ -1269,15 +1245,17 @@ function publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
 }
 
 function renderMain(cx: Context): Element {
-  return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
+  if (agentSettingsOpen()) return this.agentListBody();
+  if (usageStatsOpen()) return this.usageStatsRailBody();
+  return sidebarFrame(this.renderBody(cx));
 }
 
 function agentListBody(): NativeElement {
-  return (
-    <v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
-      {leftSidebarAgentList(this)}
-    </v_flex>
-  );
+  return SidebarRailFrame({ children: leftSidebarAgentList(this) });
+}
+
+function usageStatsRailBody(): NativeElement {
+  return SidebarRailFrame({ children: leftSidebarUsageStatsRail(this) });
 }
 
 function renderBody(cx: Context): NativeElement {
@@ -1305,7 +1283,7 @@ function renderBody(cx: Context): NativeElement {
 
   if (sidebarProjectsActivityState.get())
     return focusRoot(this, SidebarActivityList({ owner: this, rows, runtime }));
-  if (sidebarProjectsSectionCollapsedState.get()) return <v_flex size_full bg={$theme.surface} />;
+  if (sidebarProjectsSectionCollapsedState.get()) return SidebarCollapsedFrame({});
   return focusRoot(this, SidebarWorkspaceList({ owner: this, cx, rows, savedRows }));
 }
 
@@ -1337,13 +1315,7 @@ export class WorkspaceRow extends View {
   }
   render(): Element {
     const data = this.owner.retainedPending.get(this.key);
-    return data ? (
-      <v_flex w_full flex_none>
-        {this.owner.rowElements(data)}
-      </v_flex>
-    ) : (
-      <div />
-    );
+    return SidebarWorkspaceRowFrame({ rows: data ? this.owner.rowElements(data) : null });
   }
 }
 

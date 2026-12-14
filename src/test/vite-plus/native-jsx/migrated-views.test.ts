@@ -26,13 +26,6 @@ const CASES: readonly MigratedViewCase[] = [
     file: "src/app/components/left-sidebar/ProjectFolderReviewActions.herdr",
     chains: ["h_flex().gap(8).items_center().justify_end()"],
   },
-  {
-    file: "src/vite-plus/inject/devtools/DevtoolsView.herdr",
-    chains: [
-      "TabBar({ model: model, colors: colors, onModeChange: onModeChange, onRequestClose: onClose })",
-      "SourceSection({ details: details, colors: colors, onCopySource: onCopySource, onOpenInEditor: onOpenInEditor })",
-    ],
-  },
 ];
 
 function compiledCode(file: string): string {

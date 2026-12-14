@@ -26,6 +26,7 @@ export function optionEditorElements(
 ): Element[] {
   const option = owner.spec.options[id];
   const editor = owner.editors[id];
+  if (!editor) return [];
   const json = option.language === "json";
   const mono = (settings()?.font_family ?? "JetBrains Mono") as string;
   const danger = dangerColor();

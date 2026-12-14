@@ -8,6 +8,7 @@ import {
   usageLocalPath,
   usageScanStorage,
   withUsageScanRoot,
+  type UsageScanStore,
 } from "@/test/support/usage-scan-harness";
 
 vi.mock("@/test/stubs/herdr.ts", async () => {
@@ -55,10 +56,10 @@ const emptyStored = () => ({
 });
 
 const at = new Date(Date.now() - 2 * 3_600_000).toISOString();
-const record = (session: string, id: string, output: number): string =>
+const record = (session: string, id: string, output: number, timestamp = at): string =>
   `${JSON.stringify({
     type: "assistant",
-    timestamp: at,
+    timestamp,
     sessionId: session,
     requestId: `req_${id}`,
     message: {
@@ -144,6 +145,69 @@ test.concurrent("Claude messages count once across content blocks, resumed sessi
     assert.deepEqual(results[3], [11 + 21 + 41 + 81 + 161, 2], "the grown copy still skips them");
   });
 });
+
+test.concurrent.each([
+  { canned: false, appended: [["1", 10]], expectedTotal: 11 },
+  {
+    canned: false,
+    appended: [
+      ["1", 10],
+      ["2", 20],
+    ],
+    expectedTotal: 11 + 21,
+  },
+  {
+    canned: false,
+    appended: [
+      ["2", 20],
+      ["2", 20],
+      ["3", 40],
+    ],
+    expectedTotal: 11 + 21 + 41,
+  },
+  { canned: true, appended: [["1", 10]], expectedTotal: 11 },
+  {
+    canned: true,
+    appended: [
+      ["1", 10],
+      ["2", 20],
+    ],
+    expectedTotal: 11 + 21,
+  },
+  {
+    canned: true,
+    appended: [
+      ["2", 20],
+      ["2", 20],
+      ["3", 40],
+    ],
+    expectedTotal: 11 + 21 + 41,
+  },
+] as const)(
+  "an appended Claude tail skips messages read before the cursor (canned $canned, $expectedTotal)",
+  async ({ canned, appended, expectedTotal }) => {
+    await withUsageScanRoot({ canned }, async (store) => {
+      const project = join(store.root, "claude/projects/tail");
+      await mkdir(project, { recursive: true });
+      const transcript = join(project, "a.jsonl");
+      await writeFile(transcript, record("a", "1", 10));
+      const first = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(first.cache.files[transcript]?.cursor?.offset, record("a", "1", 10).length);
+
+      await appendFile(
+        transcript,
+        appended.map(([id, output]) => record("a", id, output)).join(""),
+      );
+      const second = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(
+        summarizeUsage(second.cache, ["claude"], "24h", Date.now()).total,
+        expectedTotal,
+      );
+      const third = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(third.text, second.text);
+    });
+  },
+);
 
 test.concurrent("deleting a duplicate owner reparses the surviving Claude transcript", async () => {
   await withUsageScanRoot({ canned: true }, async (store) => {
@@ -236,6 +300,184 @@ test.concurrent("a failed Claude cache write keeps the rebuild pending for retry
     const retried = await scanUsage(["claude"], await readUsageCache());
     assert.equal(summarizeUsage(retried.cache, ["claude"], "24h", Date.now()).total, expectedTotal);
     assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), false);
+  });
+});
+
+async function seedResumeRebuild(root: string) {
+  const project = join(root, "claude/projects/resume-rebuild");
+  await mkdir(project, { recursive: true });
+  const earlier = new Date(Date.now() - 3_600_000);
+  const fillerPaths: string[] = [];
+  for (let i = 0; i < USAGE_STATS__PARSE_BATCH_FILES + 1; i++) {
+    const path = join(project, `f${String(i).padStart(3, "0")}.jsonl`);
+    await writeFile(path, "");
+    await utimes(path, earlier, earlier);
+    fillerPaths.push(path);
+  }
+  const owner = join(project, "a.jsonl");
+  const survivor = join(project, "b.jsonl");
+  await writeFile(owner, record("a", "1", 10));
+  await writeFile(survivor, record("b", "1", 10) + record("b", "3", 40));
+  const older = new Date(Date.now() - 1_800_000);
+  await utimes(owner, older, older);
+  return { fillerPaths, owner, survivor };
+}
+
+function failSecondCheckpointWrite(store: UsageScanStore, root: string): void {
+  const checkpointPath = `${keysPathFor(root)}.checkpoint.json`;
+  let checkpointWrites = 0;
+  store.writeTextFile = async (path, text, expected) => {
+    if (path === checkpointPath && ++checkpointWrites === 2)
+      throw new Error("interrupted during rebuild");
+    const current = await readFile(path, "utf8").catch(() => null);
+    if (current !== expected) throw new Error("stale snapshot");
+    await writeFile(path, text);
+  };
+}
+
+test.concurrent.each([{ canned: true }, { canned: false }] as const)(
+  "a Claude rebuild interrupted after a batch resumes without reparsing it (canned $canned)",
+  async ({ canned }) => {
+    await withUsageScanRoot({ canned }, async (store) => {
+      const root = store.root;
+      const { fillerPaths, owner, survivor } = await seedResumeRebuild(root);
+      const initial = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(summarizeUsage(initial.cache, ["claude"], "24h", Date.now()).total, 11 + 41);
+      const indexPath = keysPathFor(root);
+      const indexedOwner = (await readFile(indexPath, "utf8"))
+        .split("\n")
+        .map((line) => line.split("\t"))
+        .find(([key]) => key === "msg_1:req_1")?.[1];
+      assert.equal(indexedOwner, owner);
+      await rm(owner);
+
+      const previous = await readUsageCache();
+      failSecondCheckpointWrite(store, root);
+      let interrupted: Awaited<ReturnType<typeof scanUsage>>;
+      try {
+        interrupted = await scanUsage(["claude"], previous);
+      } finally {
+        store.writeTextFile = null;
+      }
+      assert.deepEqual(interrupted, previous);
+      assert.equal((await readUsageCache()).text, previous.text);
+      assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), true);
+      const checkpoint = JSON.parse(await readFile(`${indexPath}.checkpoint.json`, "utf8")) as {
+        files: Record<string, unknown>;
+      };
+      assert.equal(Object.keys(checkpoint.files).length, USAGE_STATS__PARSE_BATCH_FILES);
+      assert.ok(checkpoint.files[fillerPaths[0] ?? ""]);
+      assert.equal(checkpoint.files[owner], undefined);
+      assert.equal(checkpoint.files[survivor], undefined);
+
+      const resumed = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(
+        summarizeUsage(resumed.cache, ["claude"], "24h", Date.now()).total,
+        11 + 41,
+        await readFile(indexPath, "utf8"),
+      );
+      assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), false);
+      assert.ok((await readFile(indexPath, "utf8")).includes(`F\t${survivor}`));
+      await assert.rejects(readFile(`${indexPath}.checkpoint.json`, "utf8"));
+      await assert.rejects(readFile(`${indexPath}.stage`, "utf8"));
+      const rescanned = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(rescanned.text, resumed.text);
+    });
+  },
+);
+
+test.concurrent("a corrupt Claude checkpoint is discarded and the rebuild starts fresh", async () => {
+  await withUsageScanRoot({ canned: true }, async (store) => {
+    const root = store.root;
+    const { owner, survivor } = await seedResumeRebuild(root);
+    await scanUsage(["claude"], await readUsageCache());
+    const indexPath = keysPathFor(root);
+    await rm(owner);
+    await writeFile(
+      `${indexPath}.checkpoint.json`,
+      JSON.stringify({
+        version: 1,
+        files: { [survivor]: { sig: "1:1", rows: [], cursor: null } },
+      }),
+    );
+    await writeFile(`${indexPath}.stage`, "key\tfile\ttime\n");
+
+    const rebuilt = await scanUsage(["claude"], await readUsageCache());
+    assert.equal(summarizeUsage(rebuilt.cache, ["claude"], "24h", Date.now()).total, 11 + 41);
+    assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), false);
+    await assert.rejects(readFile(`${indexPath}.checkpoint.json`, "utf8"));
+  });
+});
+
+test.concurrent("a checkpointed Claude file grown since the interruption is tailed after the resume", async () => {
+  await withUsageScanRoot({ canned: true }, async (store) => {
+    const root = store.root;
+    const { fillerPaths, owner, survivor } = await seedResumeRebuild(root);
+    await scanUsage(["claude"], await readUsageCache());
+    await rm(owner);
+    failSecondCheckpointWrite(store, root);
+    try {
+      await scanUsage(["claude"], await readUsageCache());
+    } finally {
+      store.writeTextFile = null;
+    }
+    await appendFile(fillerPaths[0] ?? "", record("filler", "99", 7));
+
+    const resumed = await scanUsage(["claude"], await readUsageCache());
+    assert.equal(
+      summarizeUsage(resumed.cache, ["claude"], "24h", Date.now()).total,
+      11 + 41,
+      await readFile(keysPathFor(root), "utf8"),
+    );
+    const tailed = await scanUsage(["claude"], await readUsageCache());
+    assert.equal(summarizeUsage(tailed.cache, ["claude"], "24h", Date.now()).total, 11 + 41 + 8);
+    assert.ok((await readFile(keysPathFor(root), "utf8")).includes(`F\t${survivor}`));
+  });
+});
+
+test.concurrent.each([{ canned: true }, { canned: false }] as const)(
+  "an expired Claude owner leaving the listing does not trigger a rebuild (canned $canned)",
+  async ({ canned }) => {
+    await withUsageScanRoot({ canned }, async (store) => {
+      const root = store.root;
+      const project = join(root, "claude/projects/aged-owner");
+      await mkdir(project, { recursive: true });
+      const aged = join(project, "aged.jsonl");
+      const current = join(project, "current.jsonl");
+      const agedTimestamp = new Date(Date.now() - 95 * 86_400_000).toISOString();
+      await writeFile(aged, record("aged", "old", 10, agedTimestamp));
+      await writeFile(current, record("current", "1", 10));
+      const initial = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(summarizeUsage(initial.cache, ["claude"], "90d", Date.now()).total, 11);
+      const indexPath = keysPathFor(root);
+      assert.ok((await readFile(indexPath, "utf8")).includes(`F\t${aged}`));
+
+      const hundredDaysAgo = new Date(Date.now() - 100 * 86_400_000);
+      await utimes(aged, hundredDaysAgo, hundredDaysAgo);
+      const scanned = await scanUsage(["claude"], await readUsageCache());
+      assert.equal(summarizeUsage(scanned.cache, ["claude"], "90d", Date.now()).total, 11);
+      assert.equal(scanned.cache.files[aged], undefined);
+      assert.ok((await readFile(indexPath, "utf8")).includes(`F\t${aged}`));
+      assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), false);
+    });
+  },
+);
+
+test.concurrent.each([
+  { temp: ".scan.AbC123" },
+  { temp: ".next.Xyz789" },
+  { temp: ".stage.stream.QwE456" },
+  { temp: ".stage.next.ZxCVBN" },
+] as const)("a leftover Claude temp $temp is cleaned on scan", async ({ temp }) => {
+  await withUsageScanRoot({ canned: true }, async (store) => {
+    const root = store.root;
+    const project = join(root, "claude/projects/temp-cleanup");
+    await mkdir(project, { recursive: true });
+    await writeFile(join(project, "a.jsonl"), record("a", "1", 10));
+    const leftover = `${keysPathFor(root)}${temp}`;
+    await writeFile(leftover, "abandoned");
+    await scanUsage(["claude"], await readUsageCache());
+    await assert.rejects(readFile(leftover, "utf8"));
   });
 });
 

@@ -11,6 +11,9 @@ import {
   RESOURCE_MANAGER__OTHER_TERMINALS_COLOR,
   RESOURCE_MANAGER__ROW_HEIGHT_PX,
   RESOURCE_MANAGER__LIST_INSET_PX,
+  RESOURCE_MANAGER__SECTION_DIVIDER_HEIGHT_PX,
+  RESOURCE_MANAGER__SECTION_DIVIDER_MARGIN_Y_PX,
+  RESOURCE_MANAGER__SECTION_HEADER_HEIGHT_PX,
 } from "@/settings/ui-settings/bottom-resource-manager-layout";
 import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
 import {
@@ -19,16 +22,12 @@ import {
   type ResourceSnapshot,
   type ResourceTerminal,
 } from "@/app/services/workspace/resource-manager";
-import { groupsOf } from "@/app/components/footer/resource-manager/resource-pty-panel";
 
 export const MORE_ACTIONS_ID = `${RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX}more-actions`;
 
-export type ResourceTab = "resources" | "ptys";
 export type ResourceSort = { column: "name" | "cpu" | "memory"; direction: "asc" | "desc" };
 export type ResourcePopoverActions = {
-  tab: ResourceTab;
   sort: ResourceSort;
-  onTab(tab: ResourceTab): void;
   onSort(sort: ResourceSort["column"]): void;
   onRefresh(): void;
   onEndAll(): void;
@@ -43,10 +42,10 @@ export type ResourcePopoverActions = {
   focusedTerminalRowId: string | null;
   onHoverTerminal(id: string | null): void;
   onFocusTerminalRow(id: string | null): void;
-  hoveredPtyGroupId: string | null;
-  focusedPtyGroupRowId: string | null;
-  onHoverPtyGroup(id: string | null): void;
-  onFocusPtyGroupRow(id: string | null): void;
+  hoveredGroupId: string | null;
+  focusedGroupRowId: string | null;
+  onHoverGroup(id: string | null): void;
+  onFocusGroupRow(id: string | null): void;
 };
 
 export type MemoryLegendItem = readonly [name: string, value: number | null, color: Color];
@@ -82,11 +81,19 @@ export function resourceListHeight(
   height: number,
 ): number {
   const maxListHeight = Math.max(RESOURCE_MANAGER__ROW_HEIGHT_PX, height - 260);
-  const rows = countVisibleRows(snapshot?.rows ?? [], actions.collapsed);
+  const topRows = snapshot?.rows ?? [];
+  const rows = countVisibleRows(topRows, actions.collapsed);
+  const hasSystem = topRows.some((row) => row.kind === "app");
+  const hasProjects = topRows.some((row) => row.kind !== "app");
+  const sectionHeaders =
+    (hasSystem ? RESOURCE_MANAGER__SECTION_HEADER_HEIGHT_PX : 0) +
+    (hasProjects ? RESOURCE_MANAGER__SECTION_HEADER_HEIGHT_PX : 0) +
+    (hasSystem && hasProjects
+      ? RESOURCE_MANAGER__SECTION_DIVIDER_HEIGHT_PX +
+        RESOURCE_MANAGER__SECTION_DIVIDER_MARGIN_Y_PX * 2
+      : 0);
   const contentHeight =
-    actions.tab === "resources"
-      ? rows * RESOURCE_MANAGER__ROW_HEIGHT_PX + RESOURCE_MANAGER__LIST_INSET_PX * 2
-      : ptyListHeight(snapshot, actions.collapsed);
+    rows * RESOURCE_MANAGER__ROW_HEIGHT_PX + RESOURCE_MANAGER__LIST_INSET_PX * 2 + sectionHeaders;
   return Math.min(contentHeight, maxListHeight);
 }
 
@@ -114,37 +121,22 @@ const countVisibleRows = (rows: ResourceRow[], collapsed: ReadonlySet<string>): 
     0,
   );
 
-const ptyListHeight = (
-  snapshot: ResourceSnapshot | null,
-  collapsed: ReadonlySet<string>,
-): number => {
-  const terminals = snapshot?.terminals ?? [];
-  if (!terminals.length)
-    return RESOURCE_MANAGER__ROW_HEIGHT_PX + RESOURCE_MANAGER__LIST_INSET_PX * 2;
-  const groups = groupsOf(terminals);
-  const visibleRows = groups.reduce(
-    (count, group) => count + (collapsed.has(group.id) ? 0 : group.terminals.length),
-    0,
-  );
-
-  return (
-    RESOURCE_MANAGER__LIST_INSET_PX * 2 +
-    (groups.length + visibleRows) * RESOURCE_MANAGER__ROW_HEIGHT_PX
-  );
-};
-
 export function sortRows(rows: ResourceRow[], sort: ResourceSort): ResourceRow[] {
   const { column } = sort;
   const direction = sort.direction === "desc" ? -1 : 1;
-  if (column === "name") {
-    return [...rows].sort((a, b) => a.name.localeCompare(b.name) * direction);
-  }
-  return [...rows].sort((a, b) => {
+  const compare = (a: ResourceRow, b: ResourceRow): number => {
+    if (column === "name") return a.name.localeCompare(b.name) * direction;
     const first = a.metric[column];
     const second = b.metric[column];
     if (first === null) return second === null ? 0 : 1;
     if (second === null) return -1;
     return (first - second) * direction;
+  };
+  return [...rows].sort((a, b) => {
+    const aIsApp = a.kind === "app";
+    const bIsApp = b.kind === "app";
+    if (aIsApp !== bIsApp) return aIsApp ? -1 : 1;
+    return compare(a, b);
   });
 }
 

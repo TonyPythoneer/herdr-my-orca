@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { PRODUCT_ASSET__TRIANGLE_ALERT_SVG } from "@/settings/definitions/product-assets";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{ compact: boolean; warningIconSizePx?: number; children?: NativeElement }>();
+const warningIconSizePx = props.warningIconSizePx ?? BottomStatusBarUI.USAGE_STALE_WARNING__ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  items_center
+  :gap="props.compact ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX"
+>
+  <slot />
+  <svg
+    :path="PRODUCT_ASSET__TRIANGLE_ALERT_SVG"
+    :size="warningIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+    :opacity="0.8"
+  />
+</h_flex>
+</template>

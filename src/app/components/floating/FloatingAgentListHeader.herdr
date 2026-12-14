@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { LIST_BAR_ALPHA, withAlpha } from "@/app/components/floating/floating-workspace-assets";
+import {
+  FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX,
+  FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX,
+  FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX,
+  FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX,
+  FLOATING_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{ count: number; headerHeightPx?: number }>();
+const headerHeightPx = props.headerHeightPx ?? FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :h="headerHeightPx"
+  flex_none
+  items_center
+  :pl="FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX"
+  :pr="FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX"
+  :border_b="FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+  :bg="withAlpha($theme.raised, LIST_BAR_ALPHA)"
+>
+  <div flex_1 :min_w="0" truncate :text_size="FLOATING_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX" font_semibold>
+    {{ `${props.count} agent${props.count === 1 ? "" : "s"}` }}
+  </div>
+</h_flex>
+</template>

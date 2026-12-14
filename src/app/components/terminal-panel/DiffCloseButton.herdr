@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { DIFF__CLOSE_BUTTON_ID } from "@/settings/definitions/ui-ids/diff-ids";
+import { DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX } from "@/settings/ui-settings/diff-viewer";
+
+const props = defineProps<{ onClose: () => void; sizePx?: number }>();
+const sizePx = props.sizePx ?? DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX;
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="DIFF__CLOSE_BUTTON_ID"
+  label="Close diff"
+  icon="×"
+  :boxSizePx="sizePx"
+  tooltip="Close diff"
+  :boxHoverColor="$theme.muted"
+  :onClick="props.onClose"
+/>
+</template>

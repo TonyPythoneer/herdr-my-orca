@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { UsageBucket } from "@/app/models/usage-stats";
+import {
+  USAGE_STATS__CHART_AXIS_HEIGHT_PX,
+  USAGE_STATS__CHART_AXIS_WIDTH_PX,
+  USAGE_STATS__SMALL_TEXT_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ buckets: readonly UsageBucket[]; axisHeightPx?: number; axisWidthPx?: number }>();
+const axisHeightPx = props.axisHeightPx ?? USAGE_STATS__CHART_AXIS_HEIGHT_PX;
+const axisWidthPx = props.axisWidthPx ?? USAGE_STATS__CHART_AXIS_WIDTH_PX;
+const last = props.buckets.length - 1;
+const labels = [0, Math.floor(last / 2), last].filter((i, at, all) => i >= 0 && all.indexOf(i) === at);
+</script>
+<template>
+<h_flex
+  :h="axisHeightPx"
+  :pl="axisWidthPx"
+  items_end
+  justify_between
+  :text_size="USAGE_STATS__SMALL_TEXT_PX"
+  :text_color="$theme.muted"
+>
+  <div h-for="i in labels">{{ (props.buckets[i]?.label ?? "").toUpperCase() }}</div>
+</h_flex>
+</template>

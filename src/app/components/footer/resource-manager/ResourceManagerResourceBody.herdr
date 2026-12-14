@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { RESOURCE_MANAGER__LIST_INSET_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
-import { RESOURCE_MANAGER__RESOURCES_BODY_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import {
+  RESOURCE_MANAGER__LIST_INSET_PX,
+  RESOURCE_MANAGER__SECTION_DIVIDER_HEIGHT_PX,
+  RESOURCE_MANAGER__SECTION_DIVIDER_MARGIN_Y_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import {
+  RESOURCE_MANAGER__RESOURCES_BODY_ID,
+  RESOURCE_MANAGER__SECTION_DIVIDER_ID,
+} from "@/settings/definitions/ui-ids/resource-manager-ids";
 import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
 import {
   flattenResourceRows,
@@ -9,10 +16,22 @@ import {
 import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
 import ResourceManagerError from "@/app/components/footer/resource-manager/ResourceManagerError.herdr";
 import ResourceManagerRowLine from "@/app/components/footer/resource-manager/ResourceManagerRowLine.herdr";
+import ResourceManagerSectionHeader from "@/app/components/footer/resource-manager/ResourceManagerSectionHeader.herdr";
 
-const props = defineProps<{ snapshot: ResourceSnapshot | null; actions: ResourcePopoverActions; listHeight: number }>();
+const props = defineProps<{
+  snapshot: ResourceSnapshot | null;
+  actions: ResourcePopoverActions;
+  listHeight: number;
+  dividerHeightPx?: number;
+  dividerMarginYPx?: number;
+}>();
+const dividerHeightPx = props.dividerHeightPx ?? RESOURCE_MANAGER__SECTION_DIVIDER_HEIGHT_PX;
+const dividerMarginYPx = props.dividerMarginYPx ?? RESOURCE_MANAGER__SECTION_DIVIDER_MARGIN_Y_PX;
 const rows = props.snapshot?.rows ?? [];
 const lines = flattenResourceRows(rows, props.actions.sort, props.actions.collapsed);
+const systemLines = lines.filter((line) => line.row.kind === "app");
+const projectLines = lines.filter((line) => line.row.kind !== "app");
+const showDivider = systemLines.length > 0 && projectLines.length > 0;
 </script>
 <template>
 <v_flex
@@ -25,12 +44,28 @@ const lines = flattenResourceRows(rows, props.actions.sort, props.actions.collap
 >
   <ResourceManagerError h-if="props.actions.error !== null" :error="props.actions.error" />
   <div h-if="rows.length === 0" :p="8" :text_color="$theme.muted">{{ COPY.noResources }}</div>
+  <ResourceManagerSectionHeader h-if="systemLines.length > 0" :label="COPY.systemProcess" />
   <ResourceManagerRowLine
-    h-for="line in lines"
+    h-for="line in systemLines"
     :row="line.row"
     :depth="line.depth"
     :collapsed="props.actions.collapsed"
-    :onToggle="props.actions.onToggleRow"
+    :actions="props.actions"
+  />
+  <div
+    h-if="showDivider"
+    :id="RESOURCE_MANAGER__SECTION_DIVIDER_ID"
+    :h="dividerHeightPx"
+    :my="dividerMarginYPx"
+    :bg="$theme.border"
+  />
+  <ResourceManagerSectionHeader h-if="projectLines.length > 0" :label="COPY.projectProcesses" />
+  <ResourceManagerRowLine
+    h-for="line in projectLines"
+    :row="line.row"
+    :depth="line.depth"
+    :collapsed="props.actions.collapsed"
+    :actions="props.actions"
   />
 </v_flex>
 </template>

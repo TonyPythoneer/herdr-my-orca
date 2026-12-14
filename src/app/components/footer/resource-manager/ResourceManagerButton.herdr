@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ResourceManagerTriggerFrame from "@/app/components/footer/resource-manager/ResourceManagerTriggerFrame.herdr";
 import type { Context, MouseButtonEvent } from "gpui-kit";
 import { Button as ButtonBuilder } from "gpui-base";
 import { props as hostProps, closeOverlay as closeOverlayApi, hc } from "herdr";
@@ -35,7 +36,6 @@ import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "@/app/components/
 import type {
   ResourcePopoverActions,
   ResourceSort,
-  ResourceTab,
 } from "@/app/components/footer/resource-manager/resource-manager-popover";
 import ResourceManagerEndTerminalsDialog from "@/app/components/footer/resource-manager/ResourceManagerEndTerminalsDialog.herdr";
 import ResourceManagerDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerDropdownMenu.herdr";
@@ -65,14 +65,13 @@ let arrow = new HoverTooltipArrow();
 let fit = new FooterSegmentFit(LAYOUT__BOTTOM_RESOURCE_MANAGER_ID);
 let pointer: Pick<MouseButtonEvent, "bounds" | "position"> | undefined;
 let snapshot: ResourceSnapshot | null = null;
-let tab: ResourceTab = "resources";
-let sort: ResourceSort = { column: "memory", direction: "desc" };
+let sort: ResourceSort = { column: "name", direction: "asc" };
 let ending = new Set<string>();
 let collapsed = new Set<string>();
 let hoveredTerminalId: string | null = null;
 let focusedTerminalRowId: string | null = null;
-let hoveredPtyGroupId: string | null = null;
-let focusedPtyGroupRowId: string | null = null;
+let hoveredGroupId: string | null = null;
+let focusedGroupRowId: string | null = null;
 let closed = false;
 let error: string | null = null;
 let width = RESOURCE_MANAGER__POPOVER_WIDTH_PX;
@@ -234,13 +233,14 @@ function renderTrigger() {
   const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
   const trigger = this.triggerButton(lines, count, expanded);
   return this.fit.render(
-    <h_flex items_center on_mouse_down={["right", (event: { position: unknown }) => openVisibilityMenu(event.position as never)]}>
-      {hoverTooltip(
+    ResourceManagerTriggerFrame({
+      onRightMouseDown: (position) => openVisibilityMenu(position as never),
+      children: hoverTooltip(
         trigger,
         lines.map((text, i) => ({ text, emphasis: i === 1 && scanReady })),
         { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
-      )}
-    </h_flex>,
+      ),
+    }),
   );
 }
 
@@ -277,11 +277,7 @@ function openPopover(trigger?: MouseButtonEvent["bounds"]): void {
 
 function renderPopover() {
   const actions: ResourcePopoverActions = {
-    tab: this.tab,
     sort: this.sort,
-    onTab: (tab: ResourceTab) => {
-      this.tab = tab;
-    },
     onSort: (column: "name" | "cpu" | "memory") => {
       this.sort = {
         column,
@@ -307,19 +303,19 @@ function renderPopover() {
     },
     hoveredTerminalId: this.hoveredTerminalId,
     focusedTerminalRowId: this.focusedTerminalRowId,
-    hoveredPtyGroupId: this.hoveredPtyGroupId,
-    focusedPtyGroupRowId: this.focusedPtyGroupRowId,
+    hoveredGroupId: this.hoveredGroupId,
+    focusedGroupRowId: this.focusedGroupRowId,
     onHoverTerminal: (id: string | null) => {
       this.hoveredTerminalId = id;
     },
     onFocusTerminalRow: (id: string | null) => {
       this.focusedTerminalRowId = id;
     },
-    onHoverPtyGroup: (id: string | null) => {
-      this.hoveredPtyGroupId = id;
+    onHoverGroup: (id: string | null) => {
+      this.hoveredGroupId = id;
     },
-    onFocusPtyGroupRow: (id: string | null) => {
-      this.focusedPtyGroupRowId = id;
+    onFocusGroupRow: (id: string | null) => {
+      this.focusedGroupRowId = id;
     },
   };
   return ResourceManagerDropdownMenu({
@@ -392,6 +388,7 @@ async function endMany(
   terminals: readonly ResourceTerminal[],
   protectAgents = false,
 ): Promise<void> {
+  this.error = null;
   this.ending = new Set(terminals.map((terminal) => terminal.id));
   for (const terminal of terminals) {
     const endError = await resourceManager.end(terminal, protectAgents);
@@ -441,5 +438,5 @@ onClose(() => {
 </script>
 
 <template>
-  <div>{{ this.body() }}</div>
+  <div size_full>{{ this.body() }}</div>
 </template>

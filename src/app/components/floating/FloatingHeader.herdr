@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PLUS_ICON } from "@/app/components/floating/floating-workspace-assets";
+import {
+  FLOAT_WORKSPACE__HIDE_BUTTON_ID,
+  FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/float-workspace-ids";
+import {
+  FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX,
+  FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
+  FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+  FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX,
+  FLOATING_WORKSPACE__HEADER_GAP_PX,
+  FLOATING_WORKSPACE__HEADER_HEIGHT_PX,
+  FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX,
+  FLOATING_WORKSPACE__HEADER_PADDING_X_PX,
+  FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX,
+  FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{
+  onStartAgent: () => void;
+  onHide: (cx: Context) => void;
+  headerHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const headerHeightPx = props.headerHeightPx ?? FLOATING_WORKSPACE__HEADER_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :h="headerHeightPx"
+  flex_none
+  :px="FLOATING_WORKSPACE__HEADER_PADDING_X_PX"
+  :gap="FLOATING_WORKSPACE__HEADER_GAP_PX"
+  items_center
+  :border_b="FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+>
+  <v_flex flex_1 :min_w="0">
+    <div truncate :text_size="FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX" font_semibold>Floating Workspace</div>
+    <div truncate :text_size="FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX" :text_color="$theme.muted">
+      Live agent sessions
+    </div>
+  </v_flex>
+  <OButton
+    shape="icon"
+    :id="FLOAT_WORKSPACE__START_AGENT_BUTTON_ID"
+    label="Start an agent"
+    :boxSizePx="FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX"
+    :boxRadiusPx="FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX"
+    :boxBorderColor="$theme.border"
+    :boxBackground="$theme.raised"
+    :boxColor="$theme.foreground"
+    :onClick="() => props.onStartAgent()"
+  >
+    <template #icon>
+      <svg :path="PLUS_ICON" :size="iconSizePx" flex_none />
+    </template>
+  </OButton>
+  <OButton
+    shape="icon"
+    :id="FLOAT_WORKSPACE__HIDE_BUTTON_ID"
+    label="Hide floating workspace"
+    icon="×"
+    :boxSizePx="FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX"
+    :boxRadiusPx="FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX"
+    :boxBorderColor="$theme.border"
+    :boxBackground="$theme.raised"
+    :boxColor="$theme.foreground"
+    :boxFontSizePx="FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX"
+    :onClick="(_e, cx) => props.onHide(cx)"
+  />
+</h_flex>
+</template>

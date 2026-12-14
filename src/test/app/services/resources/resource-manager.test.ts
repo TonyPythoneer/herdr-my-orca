@@ -33,6 +33,7 @@ const pane = (id: string, terminal: string, tab = "tab-a"): PaneInfo => ({
 
 function harness() {
   let activePanes = [pane("pane-agent", "term-agent"), pane("pane-shell", "term-shell")];
+  let activeTerminals: Array<Record<string, unknown>> = [];
   let activeSpaces = [
     { id: "space-a", name: "Project", folder: "/work/project", tabs: [{ id: "tab-a" }] },
   ];
@@ -55,6 +56,7 @@ function harness() {
       if (panesUnavailable) throw new Error("host unavailable");
       return activePanes;
     },
+    terminals: () => activeTerminals as never,
     spaces: () => activeSpaces as never,
     agents: () => {
       if (agentsUnavailable) throw new Error("host unavailable");
@@ -80,6 +82,9 @@ function harness() {
     closes,
     setPanes(value: PaneInfo[]) {
       activePanes = value;
+    },
+    setTerminals(value: Array<Record<string, unknown>>) {
+      activeTerminals = value;
     },
     setSpaces(value: typeof activeSpaces) {
       activeSpaces = value;
@@ -115,6 +120,34 @@ test("refresh uses verified process trees and groups terminal panes by workspace
   assert.equal(snapshot.other.memory, 409_600);
   assert.equal(snapshot.terminals[0]?.workspace, "Project");
   assert.equal(snapshot.rows[1]?.name, "Project");
+  assert.equal(snapshot.rows[1]?.children[0]?.terminal?.id, snapshot.terminals[0]?.id);
+  assert.equal(snapshot.rows[0]?.kind, "app");
+});
+
+test("freebuff panes resolve to the freebuff app key for their icon", async () => {
+  const state = harness();
+  const freebuffPane = {
+    ...pane("pane-freebuff", "term-freebuff"),
+    app: "node",
+    program: {
+      key: "node",
+      name: "node",
+      icon: "node-js.svg",
+      tint: false,
+      tile: null,
+      color: null,
+      shell: false,
+      agent: false,
+    },
+  };
+  state.setPanes([freebuffPane, pane("pane-shell", "term-shell")]);
+  state.setTerminals([{ address: "term-freebuff", argv: ["freebuff"] }]);
+  const snapshot = await state.controller.refresh();
+  const freebuff = snapshot.terminals.find((item) => item.id === "term-freebuff");
+  const shell = snapshot.terminals.find((item) => item.id === "term-shell");
+  assert.equal(freebuff?.app, "freebuff");
+  assert.equal(freebuff?.program?.icon, "node-js.svg");
+  assert.equal(shell?.app, null);
 });
 
 test("resource monitoring excludes workspaces outside the added project", async () => {

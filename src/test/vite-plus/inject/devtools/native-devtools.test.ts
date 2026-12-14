@@ -162,6 +162,7 @@ test("the Components tab starts from the real layout rows", () => {
     ["AgentSettingsPage", 3],
     ["ModelProvidersPage", 3],
     ["TasksPage", 3],
+    ["UsageStatsPage", 3],
     ["RightSidebar", 2],
     ["FloatingWorkspace", 2],
     ["Footer", 1],

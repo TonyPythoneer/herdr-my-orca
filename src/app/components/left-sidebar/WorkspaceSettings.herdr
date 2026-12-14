@@ -3,10 +3,6 @@ import { MOD__SIDEBAR_PROJECTS_ID } from "@/settings/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_FORM_WIDTH_PX,
-  WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX,
-  WORKSPACE_SETTINGS__ROOT_GAP_PX,
-  WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
-  WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { defineModel, type Model } from "@/app/runtime/model";
 import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
@@ -34,26 +30,29 @@ import {
   SELF_MOD,
   SETTINGS_ROW_KIND,
   addProjectReviewProps,
-  choicePageRows,
-  filterRows,
-  groupRows,
   hostChoices,
-  hostsPageRows,
   isAddProjectAction,
   openAddProjectReview,
-  projectsPageRows,
   readTheme,
   registerProjectsAndOpenWorkspaces,
   workspaceSettingsRoute,
   separator,
   showRows,
-  sortRows,
   type Row,
   type WorkspaceSettingsRoute,
+  choicePageRows,
+  filterRows,
+  groupRows,
+  hostsPageRows,
+  projectsPageRows,
+  sortRows,
 } from "@/app/components/left-sidebar/workspace-settings-model";
-import { projectsHeaderModel } from "@/app/components/left-sidebar/workspace-settings-projects-header";
+import {
+  projectsHeaderModel,
+} from "@/app/components/left-sidebar/workspace-settings-projects-header";
 import ProjectsHeader from "@/app/components/left-sidebar/WorkspaceProjectsHeader.herdr";
 import SearchWorktreesTrigger from "@/app/components/left-sidebar/SearchWorktreesTrigger.herdr";
+import WorkspaceSettingsList from "@/app/components/left-sidebar/WorkspaceSettingsList.herdr";
 import SidebarFrame from "@/app/components/left-sidebar/SidebarFrame.herdr";
 import { sidebarFrameOf } from "@/app/components/left-sidebar/native-workspace-settings-chrome";
 import WorkspaceMenuRow from "@/app/components/left-sidebar/WorkspaceMenuRow.herdr";
@@ -158,20 +157,9 @@ function renderRoute({ body: routeBody, review }: WorkspaceSettingsRoute, cx: Co
 }
 
 function listView(): NativeElement {
-  return (
-    <v_flex
-      w_full
-      flex_none
-      px={WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX}
-      pt={WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX}
-      pb={WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX}
-      gap={WORKSPACE_SETTINGS__ROOT_GAP_PX}
-      bg={$theme.surface}
-    >
-      {SearchWorktreesTrigger({})}
-      {this.projectsHeader()}
-    </v_flex>
-  );
+  return WorkspaceSettingsList({
+    children: [SearchWorktreesTrigger({}), this.projectsHeader()],
+  });
 }
 
 function renderBody(cx: Context): NativeElement {

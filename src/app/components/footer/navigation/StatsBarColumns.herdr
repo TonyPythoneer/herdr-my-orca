@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { ChartSeries } from "@/app/components/footer/navigation/usage-stats-chart";
+import type { UsageBucket } from "@/app/models/usage-stats";
+import { USAGE_STATS__CHART_BAR_GAP_PX, USAGE_STATS__CHART_BAR_RADIUS_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{
+  buckets: readonly UsageBucket[];
+  series: readonly ChartSeries[];
+  max: number;
+  gapPx?: number;
+  radiusPx?: number;
+}>();
+const gapPx = props.gapPx ?? USAGE_STATS__CHART_BAR_GAP_PX;
+const radiusPx = props.radiusPx ?? USAGE_STATS__CHART_BAR_RADIUS_PX;
+</script>
+<template>
+<h_flex h_full items_end :gap="gapPx">
+  <StatsBarColumn
+    h-for="bucket in props.buckets"
+    :bucket="bucket"
+    :series="props.series"
+    :max="props.max"
+    :radiusPx="radiusPx"
+  />
+</h_flex>
+</template>

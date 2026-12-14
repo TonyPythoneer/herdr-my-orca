@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import { agentLogo, ROW_HOVER } from "@/app/components/floating/floating-workspace-assets";
+import { FLOAT_WORKSPACE__AGENT_ID_PREFIX } from "@/settings/definitions/ui-ids/float-workspace-ids";
+import {
+  FLOATING_WORKSPACE__ROW_GAP_PX,
+  FLOATING_WORKSPACE__ROW_HEIGHT_PX,
+  FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX,
+  FLOATING_WORKSPACE__ROW_PADDING_LEFT_PX,
+  FLOATING_WORKSPACE__ROW_PADDING_RIGHT_PX,
+  FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{
+  agent: AgentInfo;
+  title: string;
+  label: string;
+  onFocus: () => void;
+  rowHeightPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? FLOATING_WORKSPACE__ROW_HEIGHT_PX;
+const logo = agentLogo(props.agent);
+</script>
+<template>
+<h_flex
+  :id="`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${props.agent.address}`"
+  :h="rowHeightPx"
+  w_full
+  :min_w="0"
+  flex_none
+  :pl="FLOATING_WORKSPACE__ROW_PADDING_LEFT_PX"
+  :pr="FLOATING_WORKSPACE__ROW_PADDING_RIGHT_PX"
+  :gap="FLOATING_WORKSPACE__ROW_GAP_PX"
+  items_center
+  :text_size="FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX"
+  :line_height="`${FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.muted"
+  cursor_pointer
+  :hover="(s) => s.bg(ROW_HOVER)"
+  role="button"
+  :accessibility_label="props.label"
+  @click="props.onFocus"
+>
+  <FloatingStateDot :status="props.agent.status" />
+  <FloatingAgentLogo h-if="logo" :path="logo.path" :tinted="logo.tinted" />
+  <div :min_w="0" flex_1 truncate>{{ props.title }}</div>
+</h_flex>
+</template>

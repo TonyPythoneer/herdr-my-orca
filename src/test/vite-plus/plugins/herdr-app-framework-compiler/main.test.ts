@@ -357,7 +357,6 @@ test.each([
 
 const LAZY_ROLE_NAMES: ReadonlySet<string> = new Set([
   "MOD__AGENT_SETTINGS_ID",
-  "MOD__AGENT_LAUNCH_OPTIONS_ID",
   "MOD__FILES_ID",
   "MOD__CHANGES_ID",
   "MOD__RIGHT_SIDEBAR_AGENTS_ID",
@@ -365,7 +364,6 @@ const LAZY_ROLE_NAMES: ReadonlySet<string> = new Set([
   "MOD__WORKTREE_ID",
   "MOD__DIFF_ID",
   "MOD__TASKS_ID",
-  "MOD__FLOATING_WORKSPACE_ID",
   "MOD__HANDOFF_ID",
   "MOD__SPLIT_MENU_ID",
   "MOD__WELCOME_PAGE_ID",
@@ -375,14 +373,14 @@ const LAZY_ROLE_NAMES: ReadonlySet<string> = new Set([
 
 test("roles and lazyRoles together have exactly 30 keys", async () => {
   const { roles, lazyRoles } = await loadMain();
-  expect(Object.keys(roles)).toHaveLength(15);
-  expect(Object.keys(lazyRoles)).toHaveLength(15);
+  expect(Object.keys(roles)).toHaveLength(17);
+  expect(Object.keys(lazyRoles)).toHaveLength(13);
   expect(new Set([...Object.keys(roles), ...Object.keys(lazyRoles)])).toHaveLength(30);
 });
 
 test("plugin route compiles main.herdr", () => {
-  expect(Object.keys(routedRoles)).toHaveLength(15);
-  expect(Object.keys(routedLazyRoles)).toHaveLength(15);
+  expect(Object.keys(routedRoles)).toHaveLength(17);
+  expect(Object.keys(routedLazyRoles)).toHaveLength(13);
   expect(routedEntries).toHaveLength(33);
 });
 

@@ -12,5 +12,6 @@ export const GROUP__RADIUS_PX = 16;
 export const GROUP__GAP_PX = 8;
 export const ENABLE_SWITCH__TOP_OFFSET_PX = 38;
 export const GLOBAL_LOGO__ICON_SIZE_PX = 25;
+export const ALL_RAIL_LABEL__TEXT_SIZE_PX = 14;
 export const AGENT_LOGO__SIZE_PX = 28;
 export const AGENT_LOGO__MISSING_OPACITY = 0.45;

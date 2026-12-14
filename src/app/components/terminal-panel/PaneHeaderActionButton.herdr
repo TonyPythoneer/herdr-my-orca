@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import {
+  PANE_HEADER__ACTION_BUTTON_RADIUS_PX,
+  PANE_HEADER__ACTION_BUTTON_SIZE_PX,
+  PANE_HEADER__ICON_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  iconPath: string;
+  onAction: (cx: Context) => void;
+  iconSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__ICON_SIZE_PX;
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="props.id"
+  :label="props.label"
+  :boxSizePx="PANE_HEADER__ACTION_BUTTON_SIZE_PX"
+  :boxRadiusPx="PANE_HEADER__ACTION_BUTTON_RADIUS_PX"
+  :tooltip="props.label"
+  :boxColor="PALETTE.faint"
+  :boxHoverBackground="null"
+  :boxHoverColor="PALETTE.soft"
+  :onClick="(_e, cx) => { cx.stop_propagation(); props.onAction(cx); }"
+>
+  <template #icon>
+    <svg :path="props.iconPath" :size="iconSizePx" />
+  </template>
+</OButton>
+</template>

@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { MOD__DIFF_ID } from "@/settings/definitions/mod-ids";
+import type { DiffRow } from "@/app/models/source-control/diff-rows";
+import type { DiffHeaderModel } from "@/app/components/terminal-panel/diff-view-model";
+
+const props = defineProps<{
+  header: DiffHeaderModel;
+  rows: DiffRow[];
+  widthPx: number;
+  mono: string;
+  onClose: () => void;
+}>();
+</script>
+<template>
+<v_flex
+  :id="MOD__DIFF_ID"
+  size_full
+  :min_h="0"
+  overflow_hidden
+  :bg="$theme.background"
+  :text_color="$theme.foreground"
+  :text_size="13"
+>
+  <DiffHeader :header="props.header" :onClose="props.onClose" />
+  <DiffBody :mono="props.mono" :rows="props.rows" :minWidthPx="props.widthPx" />
+</v_flex>
+</template>

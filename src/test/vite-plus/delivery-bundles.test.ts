@@ -136,7 +136,6 @@ it("the emitted right sidebar role consumes its command and ignores another role
 
 const LAZY_ROLE_IDS = [
   `${APP_PREFIX}-agent-settings`,
-  `${APP_PREFIX}-agent-launch-options`,
   `${APP_PREFIX}-files`,
   `${APP_PREFIX}-changes`,
   `${APP_PREFIX}-right-sidebar-agents`,
@@ -144,7 +143,6 @@ const LAZY_ROLE_IDS = [
   `${APP_PREFIX}-worktree`,
   `${APP_PREFIX}-diff`,
   `${APP_PREFIX}-tasks`,
-  `${APP_PREFIX}-floating-workspace`,
   `${APP_PREFIX}-handoff`,
   `${APP_PREFIX}-split-menu`,
   `${APP_PREFIX}-welcome-page`,

@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  id: string;
+  iconPath: string;
+  label: string;
+  muted?: boolean;
+  iconColor?: Color;
+  spin?: boolean;
+  onClick?: () => void;
+  iconSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? BottomStatusBarUI.MAINTENANCE_SEGMENT__ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :gap="BottomStatusBarUI.MAINTENANCE_SEGMENT__GAP_PX"
+  :px="BottomStatusBarUI.MAINTENANCE_SEGMENT__PADDING_X_PX"
+  :py="BottomStatusBarUI.MAINTENANCE_SEGMENT__PADDING_Y_PX"
+  :rounded="BottomStatusBarUI.MAINTENANCE_SEGMENT__RADIUS_PX"
+  items_center
+  :text_size="BottomStatusBarUI.MAINTENANCE_SEGMENT__TEXT_SIZE_PX"
+  :text_color="props.muted ? $theme.muted : $theme.foreground"
+  :role="props.onClick ? 'button' : undefined"
+  :accessibility_label="props.onClick ? props.label : undefined"
+  :cursor_pointer="Boolean(props.onClick)"
+  :hover="props.onClick ? (style) => footerControlHover(style, $theme.hover, $theme.foreground) : undefined"
+  :on_click="props.onClick"
+>
+  <svg
+    :path="props.iconPath"
+    :size="iconSizePx"
+    flex_none
+    :text_color="props.iconColor ?? $theme.muted"
+    :spin="props.spin ? SPINNER__PERIOD_MS : undefined"
+  />
+  {{ props.label }}
+</h_flex>
+</template>

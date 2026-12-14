@@ -13,11 +13,15 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID,
   LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__USAGE_STATS_PAGE_ID,
 } from "@/settings/definitions/layout-ids";
 import { GLOBAL_SELECTION_KEY } from "@/settings/definitions/agent-settings-selection";
 import AgentListView from "@/app/components/left-sidebar/AgentListView.herdr";
 import type { AgentListOwner, ProviderRow } from "@/app/components/left-sidebar/agent-list-view";
 import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import UsageStatsRail from "@/app/components/left-sidebar/UsageStatsRail.herdr";
+import { usageStatsRailState, usageStatsScopeState } from "@/app/stores/usage/usage-stats-state";
+import { USAGE_STATS__ALL_SCOPE } from "@/settings/definitions/usage-stats-storage";
 
 type LayoutNode = { id?: string; active?: string; hidden?: boolean; children?: LayoutNode[] };
 
@@ -56,14 +60,19 @@ function providerRows(value: unknown): ProviderRow[] {
     : [];
 }
 
-export function agentSettingsOpen(): boolean {
+function settingsPageOpen(page: string): boolean {
   const rootValue: unknown = layout();
   const root = isLayoutNode(rootValue) ? rootValue : null;
   const nav = find(root, LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID);
-  return (
-    find(root, LAYOUT__MAIN_CONTENT_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID &&
-    (!nav || Boolean(nav.hidden))
-  );
+  return find(root, LAYOUT__MAIN_CONTENT_ID)?.active === page && (!nav || Boolean(nav.hidden));
+}
+
+export function agentSettingsOpen(): boolean {
+  return settingsPageOpen(LAYOUT__AGENT_SETTINGS_PAGE_ID);
+}
+
+export function usageStatsOpen(): boolean {
+  return settingsPageOpen(LAYOUT__USAGE_STATS_PAGE_ID);
 }
 
 export function agentListOwner(): AgentListOwner {
@@ -104,4 +113,25 @@ export function leftSidebarAgentList(host: { agentList: AgentListOwner }) {
   const providerValue: unknown = agentProvidersState.get();
   const providers = providerRows(providerValue);
   return AgentListView({ owner: host.agentList, official, unofficial, providers }).h_full();
+}
+
+const ALL_RAIL_ROW = { key: USAGE_STATS__ALL_SCOPE, name: "All providers", label: "All providers" };
+
+function selectUsageStatsScope(key: string): void {
+  if (usageStatsScopeState.get() !== key) usageStatsScopeState.set(key);
+}
+
+export function leftSidebarUsageStatsRail(host: { agentList: AgentListOwner }) {
+  const rows = usageStatsRailState.get();
+  const all = rows.find((row) => row.key === USAGE_STATS__ALL_SCOPE) ?? ALL_RAIL_ROW;
+  const agents = rows.filter((row) => row.key !== USAGE_STATS__ALL_SCOPE);
+  const scope = usageStatsScopeState.get();
+  const selected = agents.some((row) => row.key === scope) ? scope : USAGE_STATS__ALL_SCOPE;
+  return UsageStatsRail({
+    owner: host.agentList,
+    all,
+    agents,
+    selected,
+    onSelect: selectUsageStatsScope,
+  }).h_full();
 }

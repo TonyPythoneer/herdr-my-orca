@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import {
+  WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX,
+  WORKSPACE_SETTINGS__ROOT_GAP_PX,
+  WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex
+  w_full
+  flex_none
+  :px="WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX"
+  :pt="WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX"
+  :pb="WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX"
+  :gap="WORKSPACE_SETTINGS__ROOT_GAP_PX"
+  :bg="$theme.surface"
+>
+  <slot />
+</v_flex>
+</template>

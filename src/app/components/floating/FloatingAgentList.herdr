@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "@/settings/definitions/ui-ids/float-workspace-ids";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex :id="FLOAT_WORKSPACE__WORKSPACE_LIST_ID" flex_1 :min_h="0" overflow_y_scrollbar>
+  <slot />
+</v_flex>
+</template>

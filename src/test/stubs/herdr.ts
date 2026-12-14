@@ -17,6 +17,7 @@ type TestGlobal = typeof globalThis & {
   __herdrFocused?: () => { space: string; cwd: string | null } | null;
   __herdrSettings?: () => Record<string, unknown>;
   __herdrPanes?: () => Array<{ tab?: string | null; cwd?: string | null }>;
+  __herdrTerminals?: () => unknown[];
   __herdrOpenOverlay?: (spec: unknown) => string;
   __herdrCloseOverlay?: (id?: string) => void;
   __herdrNotify?: (message: unknown) => void;
@@ -145,6 +146,10 @@ export function notify(message: unknown): string {
 
 export function panes(): Array<{ tab?: string | null; cwd?: string | null }> {
   return (globalThis as TestGlobal).__herdrPanes?.() ?? [];
+}
+
+export function terminals(): unknown[] {
+  return (globalThis as TestGlobal).__herdrTerminals?.() ?? [];
 }
 
 export function window(): { platform: "linux" | "macos" | "windows" } | null {

@@ -14,7 +14,6 @@ import ResourceManagerHeader from "@/app/components/footer/resource-manager/Reso
 import ResourceManagerMemorySummary from "@/app/components/footer/resource-manager/ResourceManagerMemorySummary.herdr";
 import ResourceManagerSortRow from "@/app/components/footer/resource-manager/ResourceManagerSortRow.herdr";
 import ResourceManagerResourceBody from "@/app/components/footer/resource-manager/ResourceManagerResourceBody.herdr";
-import ResourceManagerPtyBody from "@/app/components/footer/resource-manager/ResourceManagerPtyBody.herdr";
 
 const props = defineProps<{
   snapshot: Snapshot | null;
@@ -39,16 +38,9 @@ const listHeight = resourceListHeight(props.snapshot, props.actions, maxPanelHei
   :text_size="RESOURCE_MANAGER__ROW_TEXT_SIZE_PX"
 >
   <ResourceManagerHeader :snapshot="props.snapshot" :actions="props.actions" />
-  <ResourceManagerMemorySummary h-if="props.actions.tab === 'resources'" :snapshot="props.snapshot" />
-  <ResourceManagerSortRow h-if="props.actions.tab === 'resources'" :actions="props.actions" />
+  <ResourceManagerMemorySummary :snapshot="props.snapshot" />
+  <ResourceManagerSortRow :actions="props.actions" />
   <ResourceManagerResourceBody
-    h-if="props.actions.tab === 'resources'"
-    :snapshot="props.snapshot"
-    :actions="props.actions"
-    :listHeight="listHeight"
-  />
-  <ResourceManagerPtyBody
-    h-if="props.actions.tab === 'ptys'"
     :snapshot="props.snapshot"
     :actions="props.actions"
     :listHeight="listHeight"

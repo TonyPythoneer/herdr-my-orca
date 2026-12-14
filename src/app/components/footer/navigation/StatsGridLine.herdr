@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { fadeColor } from "@/app/runtime/theme-color";
+import type { Percent } from "@/app/components/footer/navigation/usage-stats-chart";
+import {
+  USAGE_STATS__CHART_AXIS_WIDTH_PX,
+  USAGE_STATS__SMALL_TEXT_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ top: Percent; label: string; lineHeightPx?: number; axisWidthPx?: number }>();
+const lineHeightPx = props.lineHeightPx ?? 1;
+const axisWidthPx = props.axisWidthPx ?? USAGE_STATS__CHART_AXIS_WIDTH_PX;
+</script>
+<template>
+<h_flex absolute :left="0" :right="0" :top="props.top" items_center>
+  <div :w="axisWidthPx" :pr="10" flex justify_end :text_size="USAGE_STATS__SMALL_TEXT_PX" :text_color="$theme.muted">
+    {{ props.label }}
+  </div>
+  <div flex_1 :h="lineHeightPx" :bg="fadeColor($theme.border, 0.9)" />
+</h_flex>
+</template>

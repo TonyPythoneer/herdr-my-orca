@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import {
+  SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__NOTE_PADDING_X_PX,
+  SOURCE_CONTROL__NOTE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ note: string }>();
+</script>
+<template>
+<div
+  :px="SOURCE_CONTROL__NOTE_PADDING_X_PX"
+  :pb="SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX"
+  :text_size="SOURCE_CONTROL__NOTE_TEXT_SIZE_PX"
+  :text_color="props.note === 'Push completed.' ? $theme.ansi2 : $theme.ansi1"
+>
+  {{ props.note }}
+</div>
+</template>

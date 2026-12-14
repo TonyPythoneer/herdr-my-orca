@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { Context, MouseButtonEvent, NativeElement } from "gpui-kit";
+import { PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import {
+  PANE_HEADER__BORDER_WIDTH_PX,
+  PANE_HEADER__HEIGHT_PX,
+  PANE_HEADER__HORIZONTAL_PADDING_PX,
+  PANE_HEADER__INACTIVE_OPACITY,
+  PANE_HEADER__TEXT_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{
+  id: string;
+  focused: boolean;
+  onHover: (hovered: boolean, cx: Context) => void;
+  onClick: () => void;
+  onRightMouseDown: (event: MouseButtonEvent, cx: Context) => void;
+  heightPx?: number;
+  children?: NativeElement;
+}>();
+const heightPx = props.heightPx ?? PANE_HEADER__HEIGHT_PX;
+const borderColor = props.focused ? PALETTE.focusedBorder : PALETTE.border;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  size_full
+  :h="heightPx"
+  :px="PANE_HEADER__HORIZONTAL_PADDING_PX"
+  items_center
+  relative
+  :bg="PALETTE.header"
+  :border_b="PANE_HEADER__BORDER_WIDTH_PX"
+  :border_color="borderColor"
+  :opacity="props.focused ? undefined : PANE_HEADER__INACTIVE_OPACITY"
+  :text_size="PANE_HEADER__TEXT_SIZE_PX"
+  font_family="JetBrains Mono"
+  @hover="props.onHover"
+  @click="props.onClick"
+  :on_mouse_down="['right', props.onRightMouseDown]"
+>
+  <slot />
+</h_flex>
+</template>

@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ message: string }>();
+</script>
+<template>
+<v_flex
+  :px="layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_X_PX"
+  :py="layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_Y_PX"
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__ERROR_FONT_SIZE_PX"
+  :text_color="$theme.blocked"
+>
+  {{ props.message }}
+</v_flex>
+</template>

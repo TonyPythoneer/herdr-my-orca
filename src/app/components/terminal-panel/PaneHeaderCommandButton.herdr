@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import { PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX } from "@/settings/definitions/ui-ids/pane-header-ids";
+import {
+  PANE_HEADER__COMMAND_BUTTON_GAP_PX,
+  PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX,
+  PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX,
+  PANE_HEADER__COMMAND_BUTTON_RADIUS_PX,
+  PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX,
+  PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{
+  paneId: string;
+  focused: boolean;
+  onOpen: (cx: Context) => void;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX;
+const labelColor = props.focused ? PALETTE.white : PALETTE.muted;
+</script>
+<template>
+<h_flex
+  :id="`${PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX}${props.paneId}`"
+  :h="heightPx"
+  :px="PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX"
+  :gap="PANE_HEADER__COMMAND_BUTTON_GAP_PX"
+  items_center
+  :rounded="PANE_HEADER__COMMAND_BUTTON_RADIUS_PX"
+  border_1
+  :border_color="PALETTE.ghost"
+  :text_color="labelColor"
+  :hover="(s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)"
+  tooltip="Open pane commands"
+  role="button"
+  accessibility_label="Open pane commands"
+  @click="(_e, cx) => { cx.stop_propagation(); props.onOpen(cx); }"
+>
+  <div :text_size="PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX" :text_color="PALETTE.muted">▷</div>
+  <div :text_size="PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX" font_medium>Command</div>
+</h_flex>
+</template>

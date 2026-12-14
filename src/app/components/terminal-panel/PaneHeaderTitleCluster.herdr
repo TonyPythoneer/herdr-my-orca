@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { ICON, PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import {
+  PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
+  PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX,
+  PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/pane-header-ids";
+import {
+  PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX,
+  PANE_HEADER__ICON_SIZE_PX,
+  PANE_HEADER__SPLIT_BUTTON_RADIUS_PX,
+  PANE_HEADER__SPLIT_BUTTON_SIZE_PX,
+  PANE_HEADER__TITLE_CLOSE_ICON_SIZE_PX,
+  PANE_HEADER__TITLE_CLOSE_RADIUS_PX,
+  PANE_HEADER__TITLE_CLOSE_SIZE_PX,
+  PANE_HEADER__TITLE_CONTENT_GAP_PX,
+  PANE_HEADER__TITLE_GAP_PX,
+  PANE_HEADER__TITLE_HEIGHT_PX,
+  PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX,
+  PANE_HEADER__TITLE_MAX_WIDTH_PX,
+  PANE_HEADER__TITLE_RADIUS_PX,
+  PANE_HEADER__TITLE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const SPLIT_RIGHT_LABEL = "Split terminal right";
+
+const props = defineProps<{
+  paneId: string;
+  title: string;
+  focused: boolean;
+  paneCount: number;
+  onClose: (cx: Context) => void;
+  onSplitRight: (cx: Context) => void;
+  titleHeightPx?: number;
+  titleMaxWidthPx?: number;
+  splitButtonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const titleHeightPx = props.titleHeightPx ?? PANE_HEADER__TITLE_HEIGHT_PX;
+const titleMaxWidthPx = props.titleMaxWidthPx ?? PANE_HEADER__TITLE_MAX_WIDTH_PX;
+const splitButtonSizePx = props.splitButtonSizePx ?? PANE_HEADER__SPLIT_BUTTON_SIZE_PX;
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__ICON_SIZE_PX;
+const background = props.focused ? PALETTE.titleFocused : PALETTE.title;
+const borderColor = props.focused ? PALETTE.focusedBorder : PALETTE.titleBorder;
+const labelColor = props.focused ? PALETTE.white : PALETTE.muted;
+const manyPanes = props.paneCount > 1;
+const closeId = `${manyPanes ? PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX}${props.paneId}`;
+const closeLabel = manyPanes ? "Close pane" : "Close tab";
+</script>
+<template>
+<h_flex items_center :gap="PANE_HEADER__TITLE_GAP_PX">
+  <h_flex
+    :h="titleHeightPx"
+    :px="PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX"
+    :gap="PANE_HEADER__TITLE_CONTENT_GAP_PX"
+    items_center
+    :rounded="PANE_HEADER__TITLE_RADIUS_PX"
+    :bg="background"
+    border_1
+    :border_color="borderColor"
+    cursor_pointer
+  >
+    <div :text_size="PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX" :text_color="PALETTE.caret">{{ ">" }}</div>
+    <div
+      :max_w="titleMaxWidthPx"
+      truncate
+      :text_size="PANE_HEADER__TITLE_TEXT_SIZE_PX"
+      font_medium
+      :text_color="labelColor"
+    >
+      {{ props.title || "terminal" }}
+    </div>
+    <PaneHeaderCloseButton
+      :id="closeId"
+      :label="closeLabel"
+      :onClose="props.onClose"
+      :sizePx="PANE_HEADER__TITLE_CLOSE_SIZE_PX"
+      :radiusPx="PANE_HEADER__TITLE_CLOSE_RADIUS_PX"
+      :iconSizePx="PANE_HEADER__TITLE_CLOSE_ICON_SIZE_PX"
+    />
+  </h_flex>
+  <div
+    :id="`${PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX}${props.paneId}`"
+    :size="splitButtonSizePx"
+    flex
+    items_center
+    justify_center
+    :rounded="PANE_HEADER__SPLIT_BUTTON_RADIUS_PX"
+    :text_color="PALETTE.faint"
+    :hover="(s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost)"
+    :tooltip="SPLIT_RIGHT_LABEL"
+    role="button"
+    :accessibility_label="SPLIT_RIGHT_LABEL"
+    @click="(_e, cx) => { cx.stop_propagation(); props.onSplitRight(cx); }"
+  >
+    <svg :path="ICON.plus" :size="iconSizePx" />
+  </div>
+</h_flex>
+</template>

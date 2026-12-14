@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import { visibleSectionGroups } from "@/app/components/right-sidebar/change-list-view";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__DIFF_ID, MOD__FILES_ID, MOD__CHANGES_ID } from "@/settings/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import {
-  SOURCE_CONTROL__CHANGES_SECTION_ID,
-  SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
   SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID,
   SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
@@ -19,7 +18,11 @@ import { focused, panes, watchFolder } from "herdr";
 import { diffTargetState } from "@/app/stores/workspace/diff-target-state";
 import { nextCommand, run } from "@/app/apis/native/herdr/core-routing";
 import { commitAndPush, commitArgs } from "@/app/services/source-control/commit-push";
-import { prepareCreatePr, createPr, type PrSnapshot } from "@/app/services/source-control/create-pr";
+import {
+  prepareCreatePr,
+  createPr,
+  type PrSnapshot,
+} from "@/app/services/source-control/create-pr";
 import {
   sameOperationTarget,
   type CapturedTarget,
@@ -64,20 +67,19 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
 } from "@/settings/ui-settings/source-control-dialogs";
 import {
-  SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX,
-  SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
-  SOURCE_CONTROL__NOTE_PADDING_X_PX,
-  SOURCE_CONTROL__NOTE_TEXT_SIZE_PX,
-} from "@/settings/ui-settings/source-control-layout";
-import {
   SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
   SOURCE_CONTROL__REFRESH_INTERVAL_MS,
 } from "@/settings/system-settings/source-control";
 import DialogShell from "@/app/components/right-sidebar/DialogShell.herdr";
+import ChangesDialogActions from "@/app/components/right-sidebar/ChangesDialogActions.herdr";
+import ChangesDialogButton from "@/app/components/right-sidebar/ChangesDialogButton.herdr";
+import ChangesDialogDetail from "@/app/components/right-sidebar/ChangesDialogDetail.herdr";
+import ChangesNote from "@/app/components/right-sidebar/ChangesNote.herdr";
+import ChangesRoot from "@/app/components/right-sidebar/ChangesRoot.herdr";
+import ChangesViewport from "@/app/components/right-sidebar/ChangesViewport.herdr";
 import { windowHandle } from "@/app/components/right-sidebar/dialog-shell";
 import { relPath } from "@/app/components/right-sidebar/change-presentation";
 import CommitForm from "@/app/components/right-sidebar/CommitForm.herdr";
-import { visibleSectionGroups } from "@/app/components/right-sidebar/change-list-view";
 import SourceControlChangeGroup from "@/app/components/right-sidebar/SourceControlChangeGroup.herdr";
 import EmptyState from "@/app/components/right-sidebar/EmptyState.herdr";
 import TooManyBanner from "@/app/components/right-sidebar/TooManyBanner.herdr";
@@ -143,21 +145,18 @@ function DiscardCancelButton({
   labelSizePx = 11,
   buttonHeightPx = SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
 }: DiscardCancelButtonSizes = {}) {
-  return (
-    <OButton
-      shape="dialog"
-      id={SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID}
-      label="Cancel"
-      boxHeightPx={buttonHeightPx}
-      boxFontSizePx={labelSizePx}
-      boxColor={$theme.muted}
-      boxBorderColor={$theme.border}
-      boxHoverBackground={$theme.hover}
-      onClick={() => {
-        windowHandle().close_dialog();
-      }}
-    />
-  );
+  return ChangesDialogButton({
+    id: SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
+    label: "Cancel",
+    heightPx: buttonHeightPx,
+    fontSizePx: labelSizePx,
+    color: $theme.muted,
+    borderColor: $theme.border,
+    hoverBackground: $theme.hover,
+    onClick: () => {
+      windowHandle().close_dialog();
+    },
+  });
 }
 
 function discardKind(f: Entry): keyof typeof DISCARD_COPY {
@@ -471,32 +470,30 @@ function forcePushDialog(captured: CapturedTarget, target: ForcePushTarget): () 
   const destination = displayPushDestination(target.destination);
   return () =>
     DialogShell({ widthPx: SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, title: "Force Push?", children: [
-      <div text_size={12} text_color={$theme.muted}>
-        {`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`}
-      </div>,
-      <h_flex justify_end gap={8}>
-        <OButton
-          shape="dialog"
-          id={SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID}
-          label="Cancel"
-          boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-          boxBorderColor={$theme.border}
-          boxColor={$theme.muted}
-          onClick={() => windowHandle().close_dialog()}
-        />
-        <OButton
-          shape="dialog"
-          id={SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID}
-          label="Force Push"
-          boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-          boxBackground={$theme.blocked}
-          boxColor={$theme.canvas}
-          onClick={(_e, eventCx) => {
-            windowHandle().close_dialog();
-            this.confirmForcePush(captured, target, eventCx);
-          }}
-        />
-      </h_flex>,
+      ChangesDialogDetail({
+        text: `This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`,
+      }),
+      ChangesDialogActions({
+        children: [
+          ChangesDialogButton({
+            id: SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
+            label: "Cancel",
+            color: $theme.muted,
+            borderColor: $theme.border,
+            onClick: () => windowHandle().close_dialog(),
+          }),
+          ChangesDialogButton({
+            id: SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
+            label: "Force Push",
+            color: $theme.canvas,
+            background: $theme.blocked,
+            onClick: (_e, eventCx) => {
+              windowHandle().close_dialog();
+              this.confirmForcePush(captured, target, eventCx);
+            },
+          }),
+        ],
+      }),
     ]});
 }
 
@@ -785,27 +782,27 @@ function confirmDiscard(f: Entry, name: string, cx: Context): void {
   this.prepareDiscard(target, [f.path], cx, (snapshot) =>
     windowHandle().open_dialog(() =>
       DialogShell({ widthPx: SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, title: copy.title(name), children: [
-        <div text_size={12} text_color={$theme.muted}>
-          {`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`}
-        </div>,
-        <h_flex justify_end gap={8}>
-          {this.DiscardCancelButton()}
-          <OButton
-            shape="dialog"
-            id={SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID}
-            label={copy.label}
-            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            boxFontSizePx={11}
-            boxBackground={deleting ? $theme.blocked : $theme.done}
-            boxColor={$theme.canvas}
-            onClick={(_e, eventCx) => {
-              windowHandle().close_dialog();
-              this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
-                this.apply(command, callbackCx, null, target),
-              );
-            }}
-          />
-        </h_flex>,
+        ChangesDialogDetail({
+          text: `${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`,
+        }),
+        ChangesDialogActions({
+          children: [
+            this.DiscardCancelButton(),
+            ChangesDialogButton({
+              id: SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
+              label: copy.label,
+              fontSizePx: 11,
+              color: $theme.canvas,
+              background: deleting ? $theme.blocked : $theme.done,
+              onClick: (_e, eventCx) => {
+                windowHandle().close_dialog();
+                this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) =>
+                  this.apply(command, callbackCx, null, target),
+                );
+              },
+            }),
+          ],
+        }),
       ]}),
     ),
   );
@@ -819,36 +816,33 @@ function confirmDiscardAll(sectionKey: string, paths: string[], cx: Context): vo
   this.prepareDiscard(target, paths, cx, (snapshot) =>
     windowHandle().open_dialog(() =>
       DialogShell({ widthPx: SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, title: "Discard all changes?", children: [
-        <div
-          id={SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID}
-          max_h={SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX}
-          overflow_y_scrollbar
-          text_size={12}
-          text_color={$theme.muted}
-        >
-          {(area === "staged"
-            ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
-            : `This will revert the unstaged changes to ${count}. This cannot be undone.`) +
-            `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`}
-        </div>,
-        <h_flex justify_end gap={8}>
-          {this.DiscardCancelButton()}
-          <OButton
-            shape="dialog"
-            id={SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID}
-            label="Discard all"
-            boxHeightPx={SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX}
-            boxFontSizePx={11}
-            boxBackground={$theme.blocked}
-            boxColor={$theme.canvas}
-            onClick={(_e, eventCx) => {
-              windowHandle().close_dialog();
-              this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
-                this.discardPaths(paths, area, callbackCx, target),
-              );
-            }}
-          />
-        </h_flex>,
+        ChangesDialogDetail({
+          id: SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID,
+          scrollable: true,
+          text:
+            (area === "staged"
+              ? `This will unstage and discard the changes to ${count}. This cannot be undone.`
+              : `This will revert the unstaged changes to ${count}. This cannot be undone.`) +
+            `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`,
+        }),
+        ChangesDialogActions({
+          children: [
+            this.DiscardCancelButton(),
+            ChangesDialogButton({
+              id: SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+              label: "Discard all",
+              fontSizePx: 11,
+              color: $theme.canvas,
+              background: $theme.blocked,
+              onClick: (_e, eventCx) => {
+                windowHandle().close_dialog();
+                this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) =>
+                  this.discardPaths(paths, area, callbackCx, target),
+                );
+              },
+            }),
+          ],
+        }),
       ]}),
     ),
   );
@@ -893,37 +887,23 @@ function renderBody(cx: Context): NativeElement {
   this.openTarget = (diffTargetState.get() as OpenTarget | null) ?? undefined;
   const action = this.primaryAction();
   if (hostProps()?.tab === "entry-menu") return EntryMenuView();
-  return (
-    <v_flex
-      id={SOURCE_CONTROL__CHANGES_SECTION_ID}
-      size_full
-      min_h={0}
-      overflow_hidden
-      text_color={$theme.foreground}
-      text_size={13}
-      track_focus={this.handle}
-      on_key_down={this.rootKeyDown(this)}
-    >
-      {CommitForm({ host: this, action })}
-      {this.limited && TooManyBanner({ host: this })}
-      <v_flex id={SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID} flex_1 min_h={0} overflow_y_scrollbar>
-        {visibleSectionGroups(this).map((group) =>
-          SourceControlChangeGroup({ host: this, cx, ...group }),
-        )}
-        {!this.files.length && EmptyState({ host: this })}
-      </v_flex>
-      {Boolean(this.note) && (
-        <div
-          px={SOURCE_CONTROL__NOTE_PADDING_X_PX}
-          pb={SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX}
-          text_size={SOURCE_CONTROL__NOTE_TEXT_SIZE_PX}
-          text_color={this.note === "Push completed." ? $theme.ansi2 : $theme.ansi1}
-        >
-          {this.note as string}
-        </div>
-      )}
-    </v_flex>
-  );
+  return ChangesRoot({
+    handle: this.handle,
+    onKeyDown: this.rootKeyDown(this),
+    children: [
+      CommitForm({ host: this, action }),
+      this.limited ? TooManyBanner({ host: this }) : null,
+      ChangesViewport({
+        children: [
+          ...visibleSectionGroups(this).map((group) =>
+            SourceControlChangeGroup({ host: this, cx, ...group }),
+          ),
+          this.files.length ? null : EmptyState({ host: this }),
+        ],
+      }),
+      this.note ? ChangesNote({ note: this.note }) : null,
+    ],
+  });
 }
 
 onInit((cx) => {

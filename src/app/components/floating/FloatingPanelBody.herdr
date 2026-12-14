@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex flex_1 :min_h="0">
+  <slot />
+</v_flex>
+</template>

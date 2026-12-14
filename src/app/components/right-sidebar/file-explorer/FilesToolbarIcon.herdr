@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const props = defineProps<{ path: string; spin?: number; sizePx?: number }>();
+const sizePx = props.sizePx ?? 12;
+</script>
+<template>
+<svg :path="props.path" :size="sizePx" flex_none :spin="props.spin" />
+</template>

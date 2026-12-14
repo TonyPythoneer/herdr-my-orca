@@ -14,7 +14,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const UNKNOWN_MODEL = "unknown";
 
 export type UsageRow = [number, string, string, number, number, number, number];
-export type UsageFile = { sig: string; agent: string; rows: UsageRow[] };
+export type UsageFileCursor = { offset: number; total: number; model: string };
+export type UsageFile = { sig: string; agent: string; rows: UsageRow[]; cursor?: UsageFileCursor };
+export type ParsedUsageFile = { rows: UsageRow[]; cursor?: UsageFileCursor; incremental?: boolean };
 export type UsageCache = { version: number; files: Record<string, UsageFile> };
 export type ListedFile = { agent: string; sig: string; mtime: number; path: string };
 export type UsageTotals = { input: number; cacheRead: number; cacheWrite: number; output: number };
@@ -148,18 +150,64 @@ const LINE_PARSERS: Readonly<Record<string, (state: ParseState, f: string[]) => 
   p: piLine,
 };
 
-export function parseExtract(stdout: string, sinceHour: number): Map<string, UsageRow[]> {
-  const files = new Map<string, RowSink>();
+function offsetLine(f: readonly string[]): readonly [string, number] | null {
+  if (f[0] !== "O") return null;
+  const offset = Number(f[f.length - 1]);
+  return [f.slice(1, -1).join("\t"), Number.isFinite(offset) && offset > 0 ? offset : 0];
+}
+
+export function parseExtractDetailed(
+  stdout: string,
+  sinceHour: number,
+  initial: ReadonlyMap<string, UsageFileCursor> = new Map(),
+): Map<string, ParsedUsageFile> {
+  const states: ParseState[] = [];
+  const offsets = new Map<string, number>();
   let state: ParseState | null = null;
   for (const line of stdout.split("\n")) {
     const f = line.split("\t");
     if (f[0] === "F") {
       const path = f.slice(1).join("\t");
-      state = { path, sink: new RowSink(sinceHour), model: "", total: -1 };
-      files.set(path, state.sink);
-    } else if (state) LINE_PARSERS[f[0] ?? ""]?.(state, f);
+      const cursor = initial.get(path);
+      state = {
+        path,
+        sink: new RowSink(sinceHour),
+        model: cursor?.model ?? "",
+        total: cursor?.total ?? -1,
+      };
+      states.push(state);
+    } else {
+      const offset = offsetLine(f);
+      if (offset) offsets.set(offset[0], offset[1]);
+      else if (state) LINE_PARSERS[f[0] ?? ""]?.(state, f);
+    }
   }
-  return new Map([...files].map(([path, sink]) => [path, sink.list()]));
+  return new Map(
+    states.map((entry) => [
+      entry.path,
+      {
+        rows: entry.sink.list(),
+        cursor: {
+          offset: offsets.get(entry.path) ?? initial.get(entry.path)?.offset ?? 0,
+          total: entry.total,
+          model: entry.model,
+        },
+      },
+    ]),
+  );
+}
+
+export function parseExtract(
+  stdout: string,
+  sinceHour: number,
+  initial?: ReadonlyMap<string, UsageFileCursor>,
+): Map<string, UsageRow[]> {
+  return new Map(
+    [...parseExtractDetailed(stdout, sinceHour, initial)].map(([path, parsed]) => [
+      path,
+      parsed.rows,
+    ]),
+  );
 }
 
 export function parseOpencode(
@@ -181,10 +229,25 @@ export function parseOpencode(
   return new Map([[path, sink.list()]]);
 }
 
+function combineRows(base: readonly UsageRow[], extra: readonly UsageRow[]): UsageRow[] {
+  const grouped = new Map<string, UsageRow>();
+  for (const row of [...base, ...extra]) {
+    const key = `${row[0]}\t${row[1]}\t${row[2]}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing[3] += row[3];
+      existing[4] += row[4];
+      existing[5] += row[5];
+      existing[6] += row[6];
+    } else grouped.set(key, [...row]);
+  }
+  return [...grouped.values()];
+}
+
 export function mergeUsage(
   cache: UsageCache,
   listed: readonly ListedFile[],
-  parsed: ReadonlyMap<string, UsageRow[]>,
+  parsed: ReadonlyMap<string, ParsedUsageFile>,
   scanned: ReadonlySet<string>,
   sinceHour: number,
 ): UsageCache {
@@ -192,9 +255,22 @@ export function mergeUsage(
   for (const [path, file] of Object.entries(cache.files))
     if (!scanned.has(file.agent)) files[path] = file;
   for (const file of listed) {
-    const rows = parsed.get(file.path);
-    const next = rows ? { sig: file.sig, agent: file.agent, rows } : cache.files[file.path];
-    if (next) files[file.path] = { ...next, rows: next.rows.filter((row) => row[0] >= sinceHour) };
+    const entry = parsed.get(file.path);
+    const cached = cache.files[file.path];
+    if (!entry) {
+      if (cached)
+        files[file.path] = { ...cached, rows: cached.rows.filter((row) => row[0] >= sinceHour) };
+      continue;
+    }
+    const rows =
+      entry.incremental && cached?.cursor ? combineRows(cached.rows, entry.rows) : entry.rows;
+    const cursor = entry.cursor ?? cached?.cursor;
+    files[file.path] = {
+      sig: file.sig,
+      agent: file.agent,
+      rows: rows.filter((row) => row[0] >= sinceHour),
+      ...(cursor ? { cursor } : {}),
+    };
   }
   return { version: USAGE_STATS__CACHE_VERSION, files };
 }

@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import type { Color, Context, NativeElement } from "gpui-kit";
-import { theme } from "herdr";
+import type { Context, NativeElement } from "gpui-kit";
+import ODropdownMenuSeparator from "@/app/components/ODropdownMenuSeparator.herdr";
 import { renderMenuItem, type MenuItem, type ODropdownMenuProps } from "@/app/components/dropdown-menu";
 
 const props = defineProps<ODropdownMenuProps>();
-
-function token(key: string): Color {
-  return theme()[key] as Color;
-}
 
 function onOpenChange(next: boolean, cx: Context): void {
   props.onUpdateOpen(next, cx);
@@ -22,7 +18,7 @@ const visible = groups.filter((group) => group.length > 0);
 const rows: NativeElement[] = [];
 const counter = { value: 0 };
 visible.forEach((group, groupIndex) => {
-  if (groupIndex > 0) rows.push(<div h={separatorHeightPx} bg={token("border")} />);
+  if (groupIndex > 0) rows.push(ODropdownMenuSeparator({ heightPx: separatorHeightPx }));
   group.forEach((item) => {
     rows.push(
       renderMenuItem(item, counter.value, {
@@ -43,14 +39,7 @@ visible.forEach((group, groupIndex) => {
     counter.value += 1;
   });
 });
-const content =
-  visible.length === 0 ? (
-    (props.slots?.empty?.() ?? <div />)
-  ) : (
-    <v_flex id={props.id} accessibility_label={props.label} gap={2}>
-      {rows}
-    </v_flex>
-  );
+const empty = props.slots?.empty?.();
 </script>
 <template>
 <Popover
@@ -59,6 +48,13 @@ const content =
   anchor="bottom_left"
   :on_open_change="onOpenChange"
   :trigger="props.trigger"
-  :content="content"
-/>
+>
+  <template #content>
+    <v_flex h-if="visible.length > 0" :id="props.id" :accessibility_label="props.label" :gap="2">
+      {{ rows }}
+    </v_flex>
+    <template h-else-if="empty">{{ empty }}</template>
+    <div h-else />
+  </template>
+</Popover>
 </template>

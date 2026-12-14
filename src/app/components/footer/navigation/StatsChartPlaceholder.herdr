@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { USAGE_STATS__CHART_ID } from "@/settings/definitions/ui-ids/usage-stats-ids";
+import {
+  USAGE_STATS__CHART_AXIS_HEIGHT_PX,
+  USAGE_STATS__CHART_PLOT_HEIGHT_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ plotHeightPx?: number; axisHeightPx?: number }>();
+const plotHeightPx = props.plotHeightPx ?? USAGE_STATS__CHART_PLOT_HEIGHT_PX;
+const axisHeightPx = props.axisHeightPx ?? USAGE_STATS__CHART_AXIS_HEIGHT_PX;
+const heightPx = plotHeightPx + axisHeightPx;
+</script>
+<template>
+<div :id="USAGE_STATS__CHART_ID" :h="heightPx" />
+</template>

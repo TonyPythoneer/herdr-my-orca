@@ -165,16 +165,6 @@ function dialogHoverSpec(props: OButtonProps): HoverSpec | null {
   return { bg, fg, opacity };
 }
 
-function dialogContent(props: OButtonProps): NativeElement | string {
-  if (props.icon === undefined || props.icon === null) return props.label;
-  return (
-    <div flex items_center gap={props.iconGapPx ?? DIALOG_BUTTON__ICON_GAP_PX}>
-      {props.icon as NativeElement}
-      {props.label}
-    </div>
-  );
-}
-
 function dialogHeightValue(props: OButtonProps): Length | undefined {
   if (props.boxHeightPx === null) return undefined;
   if (props.boxHeightPx !== undefined) return props.boxHeightPx as Length;
@@ -257,6 +247,8 @@ const dialogMedium = props.boxMedium ?? base.fontWeight === 500;
 const dialogBackground = dialogBackgroundValue(props, base);
 const dialogBorder: Color | null = props.boxBorderColor ?? null;
 const dialogHover = dialogHoverSpec(props);
+const dialogIconGapPx = props.iconGapPx ?? DIALOG_BUTTON__ICON_GAP_PX;
+const dialogHasIcon = props.icon !== undefined && props.icon !== null;
 </script>
 <template>
 <Button
@@ -317,6 +309,10 @@ const dialogHover = dialogHoverSpec(props);
   :hover="dialogHover !== null ? (style) => applyHover(style, dialogHover) : undefined"
   :style="dynamic(finishStyle)"
 >
-  {{ dialogContent(props) }}
+  <div h-if="dialogHasIcon" flex items_center :gap="dialogIconGapPx">
+    {{ props.icon as NativeElement }}
+    {{ props.label }}
+  </div>
+  <template h-else>{{ props.label }}</template>
 </Button>
 </template>

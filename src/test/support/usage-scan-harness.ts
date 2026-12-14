@@ -1,10 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 export type UsageScanWriteTextFile = (
   path: string,
@@ -273,14 +272,15 @@ async function prepareKeys(keys: string, since: string, resetKeys: boolean): Pro
   return header;
 }
 
-function streamMine(streamLines: string[]): Set<string> {
-  const mine = new Set<string>();
-  for (const line of streamLines) if (line.startsWith("F\t")) mine.add(line.slice(2));
-  return mine;
+function streamFiles(streamLines: string[], kind: "F" | "R"): Set<string> {
+  const files = new Set<string>();
+  for (const line of streamLines) if (line.startsWith(`${kind}\t`)) files.add(line.slice(2));
+  return files;
 }
 
 function retainedIndex(
   keysText: string,
+  seen: ReadonlySet<string>,
   mine: ReadonlySet<string>,
   since: string,
 ): { owner: Map<string, string>; outLines: string[] } {
@@ -290,7 +290,7 @@ function retainedIndex(
     if (!line) continue;
     const fields = line.split("\t");
     if (fields[0] === "F") {
-      if (!mine.has(fields.slice(1).join("\t"))) outLines.push(line);
+      if (!seen.has(fields.slice(1).join("\t"))) outLines.push(line);
       continue;
     }
     const ownerPath = fields[1] ?? "";
@@ -317,6 +317,11 @@ function mergeStream(
       outLines.push(line);
       continue;
     }
+    if (fields[0] === "O") {
+      stdoutLines.push(line);
+      continue;
+    }
+    if (fields[0] === "R") continue;
     const key = fields[3] ?? "";
     if (key !== ":") {
       if (owner.has(key)) continue;
@@ -335,7 +340,12 @@ async function claudeMerge(
   streamLines: string[],
 ): Promise<ExecOutcome> {
   const keysText = await prepareKeys(keys, since, resetKeys);
-  const retained = retainedIndex(keysText, streamMine(streamLines), since);
+  const retained = retainedIndex(
+    keysText,
+    streamFiles(streamLines, "F"),
+    streamFiles(streamLines, "R"),
+    since,
+  );
   const merged = mergeStream(streamLines, retained.owner);
   const outLines = [...retained.outLines, ...merged.outLines];
   await writeFile(keys, outLines.map((line) => `${line}\n`).join(""));
@@ -351,28 +361,42 @@ function extractLine(agent: string, line: string): string | null {
   return line.includes('"usage"') ? messageExtractLine(line) : null;
 }
 
-async function buildStreamLines(agent: string, batch: string[]): Promise<string[] | null> {
+async function buildStreamLines(
+  agent: string,
+  entries: readonly { path: string; offset: number }[],
+): Promise<string[] | null> {
   const streamLines: string[] = [];
-  for (const filePath of batch) {
+  for (const { path: filePath, offset } of entries) {
     streamLines.push(`F\t${filePath}`);
-    let text: string;
+    if (Math.max(0, offset) === 0) streamLines.push(`R\t${filePath}`);
+    let buffer: Buffer;
     try {
-      text = await readFile(filePath, "utf8");
+      buffer = await readFile(filePath);
     } catch {
       return null;
     }
+    const start = Math.min(Math.max(0, offset), buffer.length);
+    const tail = buffer.subarray(start);
+    const lastNewline = tail.lastIndexOf(0x0a);
+    const consumed = lastNewline >= 0 ? lastNewline + 1 : 0;
+    const text = tail.subarray(0, consumed).toString("utf8");
     for (const line of text.split("\n")) {
       if (!line) continue;
       const row = extractLine(agent, line);
       if (row) streamLines.push(row);
     }
+    streamLines.push(`O\t${filePath}\t${start + consumed}`);
   }
   return streamLines;
 }
 
 async function cannedParse(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
   const agent = actual[0] ?? "";
-  const streamLines = await buildStreamLines(agent, actual.slice(4));
+  const pairArgs = actual.slice(4);
+  const entries: { path: string; offset: number }[] = [];
+  for (let i = 0; i + 1 < pairArgs.length; i += 2)
+    entries.push({ path: pairArgs[i] ?? "", offset: Number(pairArgs[i + 1]) || 0 });
+  const streamLines = await buildStreamLines(agent, entries);
   if (streamLines === null) return failed();
   if (agent !== "claude") return ok(streamLines.length ? `${streamLines.join("\n")}\n` : "");
   const keys = translateUsagePath(store.root, actual[1] ?? "");
@@ -393,10 +417,111 @@ async function cannedMv(store: UsageScanStore, actual: string[]): Promise<ExecOu
 
 async function cannedStage(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
   const keys = translateUsagePath(store.root, actual[0] ?? "");
-  const stage = `${keys}.scan.${randomUUID()}`;
+  const stage = translateUsagePath(store.root, actual[1] ?? "");
   const existing = await readFile(keys, "utf8").catch(() => null);
   await writeFile(stage, existing ?? "");
   return ok(`${stage}\n`);
+}
+
+async function cannedMarkPending(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
+  const keys = translateUsagePath(store.root, actual[0] ?? "");
+  const marker = actual[1] ?? "";
+  const time = actual[2] ?? "";
+  const existing = await readFile(keys, "utf8").catch(() => "");
+  if (existing.includes(marker)) return ok("");
+  const base = existing || "key\tfile\ttime\n";
+  const separator = base.endsWith("\n") ? "" : "\n";
+  await writeFile(keys, `${base}${separator}${marker}\t${marker}\t${time}\n`);
+  return ok("");
+}
+
+async function cannedPathExists(
+  store: UsageScanStore,
+  actual: string[],
+  script: string,
+): Promise<ExecOutcome> {
+  const info = await stat(translateUsagePath(store.root, actual[0] ?? "")).catch(() => null);
+  const present = script.includes("[ -s ") ? (info?.size ?? 0) > 0 : info !== null;
+  return ok(present ? "ok\n" : "");
+}
+
+async function cannedWritePathList(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
+  const dest = translateUsagePath(store.root, actual[0] ?? "");
+  await writeFile(dest, `${actual.slice(1).join("\n")}\n`);
+  return ok("");
+}
+
+function cannedIndexRowStale(
+  key: string,
+  owner: string,
+  time: string,
+  current: ReadonlySet<string>,
+  since: string,
+): boolean {
+  if (key === "__REBUILD_PENDING__") return true;
+  if (key === "F") return owner === "";
+  if (owner === "") return true;
+  return !current.has(owner) && time >= since;
+}
+
+function cannedArg(actual: string[], index: number): string {
+  return actual[index] ?? "";
+}
+
+async function cannedReadPathList(store: UsageScanStore, arg: string): Promise<Set<string>> {
+  const text = await readFile(translateUsagePath(store.root, arg), "utf8").catch(() => "");
+  return new Set(text.split("\n").filter((line) => line !== ""));
+}
+
+function cannedIndexScan(
+  indexText: string,
+  current: ReadonlySet<string>,
+  since: string,
+): { stale: boolean; indexed: Set<string> } {
+  const indexed = new Set<string>();
+  let stale = false;
+  for (const line of indexText.split("\n")) {
+    if (!line || line === "key\tfile\ttime") continue;
+    const [key = "", owner = "", time = ""] = line.split("\t");
+    if (key === "key") continue;
+    if (key === "F" && owner !== "") indexed.add(owner);
+    else if (cannedIndexRowStale(key, owner, time, current, since)) stale = true;
+  }
+  return { stale, indexed };
+}
+
+async function cannedIndexMode(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
+  const keys = translateUsagePath(store.root, cannedArg(actual, 0));
+  const indexText = await readFile(keys, "utf8").catch(() => null);
+  if (indexText === null) return failed();
+  const current = await cannedReadPathList(store, cannedArg(actual, 1));
+  const changed = await cannedReadPathList(store, cannedArg(actual, 2));
+  const { stale, indexed } = cannedIndexScan(indexText, current, cannedArg(actual, 3));
+  if (stale) return ok("rebuild\n");
+  for (const path of current) if (!changed.has(path) && !indexed.has(path)) return ok("repair\n");
+  return ok("current\n");
+}
+
+async function cannedCleanupTemps(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
+  const keys = translateUsagePath(store.root, actual[0] ?? "");
+  const dir = dirname(keys);
+  const base = basename(keys);
+  const prefixes = [
+    ".scan.",
+    ".next.",
+    ".stream.",
+    ".keep.",
+    ".stage.next.",
+    ".stage.stream.",
+    ".stage.keep.",
+  ];
+  const entries = await readdir(dir).catch(() => []);
+  await Promise.all(
+    entries
+      .filter((name) => prefixes.some((prefix) => name.startsWith(`${base}${prefix}`)))
+      .map((name) => rm(join(dir, name), { force: true })),
+  );
+  return ok("");
 }
 
 function cannedFinalizeLine(
@@ -406,6 +531,8 @@ function cannedFinalizeLine(
 ): boolean {
   const fields = line.split("\t");
   if (fields[0] === "F") return keepCount === 0 || keepSet.has(fields.slice(1).join("\t"));
+  if (fields[0] === "key") return true;
+  if (keepCount > 0 && fields[1] && !keepSet.has(fields[1])) return false;
   return fields[0] !== "__REBUILD_PENDING__";
 }
 
@@ -427,19 +554,42 @@ async function cannedStatSignature(store: UsageScanStore, actual: string[]): Pro
   return info ? ok(`${info.size}:${Math.floor(info.mtimeMs / 1000)}\n`) : failed();
 }
 
+async function cannedRm(store: UsageScanStore, actual: string[]): Promise<ExecOutcome> {
+  await rm(translateUsagePath(store.root, actual[0] ?? ""), { force: true });
+  return ok("");
+}
+
+async function cannedSqlite(): Promise<ExecOutcome> {
+  return ok("");
+}
+
+const CANNED_HANDLERS: readonly ((
+  script: string,
+) => ((store: UsageScanStore, actual: string[]) => Promise<ExecOutcome>) | null)[] = [
+  (script) =>
+    script.includes("printf ok")
+      ? (store, actual) => cannedPathExists(store, actual, script)
+      : null,
+  (script) => (script.includes("dest=$1") ? cannedWritePathList : null),
+  (script) => (script.includes('print "rebuild"') ? cannedIndexMode : null),
+  (script) => (script === 'mv "$1" "$2"' ? cannedMv : null),
+  (script) => (script === 'rm -f "$1"' ? cannedRm : null),
+  (script) => (script.includes('>> "$1"') ? cannedMarkPending : null),
+  (script) => (script.includes(".stage.next.") ? cannedCleanupTemps : null),
+  (script) => (script.includes("stage=$2") ? cannedStage : null),
+  (script) => (script.includes('"$keys.keep.XXXXXX"') ? cannedFinalize : null),
+  (script) => (script.includes("extract()") ? cannedParse : null),
+  (script) => (script.includes("roots()") ? cannedListing : null),
+  (script) => (script.includes("sqlite3 -readonly -separator") ? cannedSqlite : null),
+  (script) => (script.includes('stat -f "%z:%m"') ? cannedStatSignature : null),
+];
+
 async function cannedExec(store: UsageScanStore, args: string[]): Promise<ExecOutcome> {
   const script = args[1] ?? "";
   const actual = args.slice(3);
-  if (script === 'mv "$1" "$2"') return cannedMv(store, actual);
-  if (script === 'rm -f "$1"') {
-    await rm(translateUsagePath(store.root, actual[0] ?? ""), { force: true });
-    return ok("");
+  for (const match of CANNED_HANDLERS) {
+    const handler = match(script);
+    if (handler) return handler(store, actual);
   }
-  if (script.includes('mktemp "$keys.scan.XXXXXX"')) return cannedStage(store, actual);
-  if (script.includes('"$keys.keep.XXXXXX"')) return cannedFinalize(store, actual);
-  if (script.includes("extract()")) return cannedParse(store, actual);
-  if (script.includes("roots()")) return cannedListing(store, actual);
-  if (script.includes("sqlite3 -readonly -separator")) return ok("");
-  if (script.includes('stat -f "%z:%m"')) return cannedStatSignature(store, actual);
   return failed();
 }

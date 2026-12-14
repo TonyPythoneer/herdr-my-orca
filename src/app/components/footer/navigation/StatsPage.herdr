@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import type { StatsPageModel } from "@/app/components/footer/navigation/stats-page-model";
+import {
+  USAGE_STATS__KEYBOARD_FOCUS_TARGET_ID,
+  USAGE_STATS__PAGE_ID,
+  USAGE_STATS__SCROLL_ID,
+} from "@/settings/definitions/ui-ids/usage-stats-ids";
+import { USAGE_STATS__TEXT_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ model: StatsPageModel }>();
+</script>
+<template>
+<v_flex
+  :id="USAGE_STATS__PAGE_ID"
+  size_full
+  :min_h="0"
+  overflow_hidden
+  :bg="$theme.background"
+  :text_color="$theme.foreground"
+  :text_size="USAGE_STATS__TEXT_PX"
+  @size_change="props.model.onSizeChange"
+>
+  <div
+    :id="USAGE_STATS__KEYBOARD_FOCUS_TARGET_ID"
+    :size="0"
+    flex_none
+    :track_focus="props.model.keyboardFocus"
+    @key_down="props.model.onKeyDown"
+  />
+  <SettingsScrollArea
+    :id="USAGE_STATS__SCROLL_ID"
+    :anchor="props.model.viewport.anchor"
+    :zoom="props.model.viewport.zoom"
+    :currentLeft="props.model.viewport.currentLeft"
+  >
+    <StatsContent :model="props.model" />
+  </SettingsScrollArea>
+</v_flex>
+</template>

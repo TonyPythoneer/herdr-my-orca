@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { StatsModelRowData } from "@/app/components/footer/navigation/stats-page-model";
+import { formatCompactTokens, formatShare } from "@/app/models/usage-stats";
+import {
+  USAGE_STATS__ROW_HEIGHT_PX,
+  USAGE_STATS__SHARE_BAR_HEIGHT_PX,
+  USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{
+  row: StatsModelRowData;
+  top: number;
+  rankColumnWidthPx?: number;
+  valueColumnWidthPx?: number;
+  shareBarHeightPx?: number;
+  rowHeightPx?: number;
+}>();
+const rankColumnWidthPx = props.rankColumnWidthPx ?? 40;
+const valueColumnWidthPx = props.valueColumnWidthPx ?? 90;
+const shareBarHeightPx = props.shareBarHeightPx ?? USAGE_STATS__SHARE_BAR_HEIGHT_PX;
+const rowHeightPx = props.rowHeightPx ?? USAGE_STATS__ROW_HEIGHT_PX + 8;
+const barWidthPx = Math.max(
+  4,
+  props.top > 0 ? (props.row.model.share / props.top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0,
+);
+</script>
+<template>
+<h_flex :h="rowHeightPx" items_center border_b_1 :border_color="$theme.border">
+  <div :w="rankColumnWidthPx" :text_color="$theme.muted">{{ String(props.row.rank) }}</div>
+  <v_flex flex_1 :min_w="0" :gap="6">
+    <h_flex :gap="10" items_center>
+      {{ props.row.icon }}
+      <div truncate>{{ props.row.model.model }}</div>
+    </h_flex>
+    <div :h="shareBarHeightPx" :w="barWidthPx" rounded_full :bg="props.row.color" />
+  </v_flex>
+  <div :w="valueColumnWidthPx" flex justify_end>{{ formatShare(props.row.model.share) }}</div>
+  <div :w="valueColumnWidthPx" flex justify_end>{{ formatCompactTokens(props.row.model.tokens) }}</div>
+</h_flex>
+</template>

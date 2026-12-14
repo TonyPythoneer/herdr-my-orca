@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { ICON } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ message: string; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_SIZE_PX;
+</script>
+<template>
+<v_flex
+  size_full
+  items_center
+  justify_center
+  :px="layout.RIGHT_SIDEBAR_AGENTS__EMPTY_STATE_PADDING_X_PX"
+  :text_color="$theme.muted"
+>
+  <div
+    :mb="layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_MARGIN_BOTTOM_PX"
+    :opacity="layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY"
+  >
+    <svg :path="ICON.empty" :size="iconSizePx" />
+  </div>
+  <div :text_size="layout.RIGHT_SIDEBAR_AGENTS__EMPTY_TITLE_FONT_SIZE_PX" font_medium text_center>
+    {{ props.message }}
+  </div>
+</v_flex>
+</template>

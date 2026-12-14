@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+
+const props = defineProps<{ onSizeChange: (size: { width: number }, cx: Cx) => void; children?: NativeElement }>();
+</script>
+<template>
+<h_flex flex_none @size_change="props.onSizeChange">
+  <slot />
+</h_flex>
+</template>

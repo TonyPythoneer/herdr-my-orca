@@ -7,6 +7,7 @@ export const LAYOUT__WELCOME_PAGE_ID = "welcome-page";
 export const LAYOUT__AGENT_SETTINGS_PAGE_ID = "agent-settings-page";
 export const LAYOUT__MODEL_PROVIDERS_PAGE_ID = "model-providers-page";
 export const LAYOUT__TASKS_PAGE_ID = "tasks-page";
+export const LAYOUT__USAGE_STATS_PAGE_ID = "usage-stats-page";
 export const LAYOUT__RIGHT_SIDEBAR_ID = "right-sidebar";
 export const LAYOUT__RIGHT_SIDEBAR_HEADER_ID = "right-sidebar-header";
 export const LAYOUT__RIGHT_SIDEBAR_CONTENT_ID = "right-sidebar-content";

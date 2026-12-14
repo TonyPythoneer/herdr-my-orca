@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import type { UsageDetailPart } from "@/app/services/usage/usage-sources";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{ part: UsageDetailPart; compactDensity: boolean; separator?: boolean }>();
+const [pct, rest] = props.part;
+const splitUnit = pct !== null && props.compactDensity && pct.endsWith("%");
+const main = pct !== null && splitUnit ? pct.slice(0, -1) : pct;
+</script>
+<template>
+<div h-if="props.separator" :text_color="$theme.muted">·</div>
+<h_flex h-else :gap="BottomStatusBarUI.USAGE_DETAIL_PART__GAP_PX" items_center>
+  <div h-if="main !== null">{{ main }}</div>
+  <div h-if="splitUnit" :text_size="BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX" :opacity="0.7">%</div>
+  <div :text_color="props.compactDensity ? $theme.muted : $theme.foreground">{{ rest }}</div>
+</h_flex>
+</template>

@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  provider: string;
+  usedPercent: number;
+  label: string;
+  compactPercent: boolean;
+  headlineOnly: boolean;
+  percentText: string;
+}>();
+const accessibilityLabel = `${usageProviderLabel(props.provider)} ${props.usedPercent}%`;
+</script>
+<template>
+<h_flex :gap="BottomStatusBarUI.USAGE_CHIP__GAP_PX" items_center :accessibility_label="accessibilityLabel">
+  <ProviderLogoIcon :provider="props.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  {{ props.headlineOnly && props.label ? props.label : null }}
+  <h_flex h-if="props.compactPercent" items_center :text_color="$theme.foreground">
+    {{ props.usedPercent }}
+    <div :text_size="BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX" :opacity="0.7">%</div>
+  </h_flex>
+  <div h-else :text_color="$theme.foreground">{{ props.percentText }}</div>
+</h_flex>
+</template>

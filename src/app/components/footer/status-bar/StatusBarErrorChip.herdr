@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { UsageReading } from "@/app/stores/usage/usage";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{ reading: UsageReading }>();
+</script>
+<template>
+<h_flex :gap="BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX" items_center :text_color="$theme.muted">
+  <UsageErrorAlert :reading="props.reading" />
+  <ProviderLogoIcon :provider="props.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  <div :text_size="BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX">{{ props.reading.label }}</div>
+</h_flex>
+</template>

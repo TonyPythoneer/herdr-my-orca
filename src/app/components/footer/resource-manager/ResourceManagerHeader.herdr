@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG } from "@/settings/definitions/product-assets";
 import {
   RESOURCE_MANAGER__HEADER_HEIGHT_PX,
   RESOURCE_MANAGER__HEADER_PADDING_X_PX,
 } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
 import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
 import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
-import ResourceManagerTabs from "@/app/components/footer/resource-manager/ResourceManagerTabs.herdr";
 import ResourceManagerStaleIndicator from "@/app/components/footer/resource-manager/ResourceManagerStaleIndicator.herdr";
 import ResourceManagerRefreshButton from "@/app/components/footer/resource-manager/ResourceManagerRefreshButton.herdr";
 import ResourceManagerActionsButton from "@/app/components/footer/resource-manager/ResourceManagerActionsButton.herdr";
@@ -14,8 +15,10 @@ const props = defineProps<{
   snapshot: ResourceSnapshot | null;
   actions: ResourcePopoverActions;
   headerHeightPx?: number;
+  iconSizePx?: number;
 }>();
 const headerHeightPx = props.headerHeightPx ?? RESOURCE_MANAGER__HEADER_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? 12;
 </script>
 <template>
 <h_flex
@@ -27,7 +30,10 @@ const headerHeightPx = props.headerHeightPx ?? RESOURCE_MANAGER__HEADER_HEIGHT_P
   :border_b="1"
   :border_color="$theme.border"
 >
-  <ResourceManagerTabs :snapshot="props.snapshot" :actions="props.actions" />
+  <h_flex h_full items_center :gap="5" :text_color="$theme.foreground">
+    <svg :path="PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG" :size="iconSizePx" />
+    {{ COPY.resources }}
+  </h_flex>
   <div flex_1 />
   <ResourceManagerStaleIndicator h-if="props.snapshot?.stale" />
   <ResourceManagerRefreshButton :actions="props.actions" />

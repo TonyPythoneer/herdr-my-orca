@@ -66,10 +66,18 @@ export async function enabledUsageAgents(): Promise<UsageAgent[]> {
 let running: Promise<StoredUsage> | null = null;
 let importing: Promise<StoredUsage> | null = null;
 
+let lastStoredUsage: StoredUsage | undefined;
+
+export function peekUsageCache(): StoredUsage | undefined {
+  return lastStoredUsage;
+}
+
 export function importFreebuff(previous?: StoredUsage): Promise<StoredUsage> {
   importing ??= (async () => {
     const stored = previous ?? (await readUsageCache());
-    return importFreebuffUsage(stored);
+    const next = await importFreebuffUsage(stored);
+    lastStoredUsage = next;
+    return next;
   })().finally(() => {
     importing = null;
   });
@@ -86,6 +94,7 @@ export function refreshUsage(previous?: StoredUsage, force = false): Promise<Sto
     lastScanAt > 0 &&
     Date.now() - lastScanAt < USAGE_STATS__SCAN_FRESH_MS
   ) {
+    lastStoredUsage = previous;
     return Promise.resolve(previous);
   }
   running ??= (async () => {
@@ -93,11 +102,13 @@ export function refreshUsage(previous?: StoredUsage, force = false): Promise<Sto
       previous ?? readUsageCache(),
       enabledUsageAgents(),
     ]);
+    lastStoredUsage = stored;
     const scanned = await scanUsage(
       agents.map((agent) => agent.key).filter((key) => key !== FREEBUFF__AGENT_KEY),
       stored,
     );
     lastScanAt = Date.now();
+    lastStoredUsage = scanned;
     return scanned;
   })().finally(() => {
     running = null;

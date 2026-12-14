@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { Context, FocusHandle, NativeElement } from "gpui-kit";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { FILES__PROMPT_ID } from "@/settings/definitions/ui-ids/files-ids";
+import {
+  FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_GAP_PX,
+  FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_PADDING_PX,
+  FILE_EXPLORER__PROMPT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/file-explorer-layout";
+
+const props = defineProps<{
+  title: string;
+  full: string;
+  error?: string;
+  handle: FocusHandle;
+  onClose: (cx: Context) => void;
+  children?: NativeElement;
+}>();
+</script>
+<template>
+<v_flex
+  :id="FILES__PROMPT_ID"
+  w_full
+  :min_h="0"
+  :p="FILE_EXPLORER__PROMPT_PADDING_PX"
+  :gap="FILE_EXPLORER__PROMPT_GAP_PX"
+  :bg="$theme.popover"
+  :text_size="FILE_EXPLORER__PROMPT_TEXT_SIZE_PX"
+  :text_color="$theme.foreground"
+>
+  <h_flex
+    items_center
+    :track_focus="props.handle"
+    @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { props.onClose(cx); cx.stop_propagation(); } }"
+  >
+    <div flex_1 :text_size="FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX" font_semibold>{{ props.title }}</div>
+    <div :text_size="FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX" :text_color="$theme.dim">Esc</div>
+  </h_flex>
+  <div :text_size="FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">{{ props.full }}</div>
+  <div h-if="props.error" :text_size="FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX" :text_color="$theme.ansi1">
+    {{ props.error ?? "" }}
+  </div>
+  <slot />
+</v_flex>
+</template>

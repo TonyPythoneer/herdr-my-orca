@@ -25,7 +25,7 @@ import {
   </template>
 
   <template #floating-workspace>
-    <FloatingWorkspace :role="MOD_IDS.MOD__FLOATING_WORKSPACE_ID" lazy />
+    <FloatingWorkspace :role="MOD_IDS.MOD__FLOATING_WORKSPACE_ID" />
   </template>
 
   <template #left-sidebar>
@@ -71,6 +71,9 @@ import {
       </block>
       <block id="tasks-page">
         <Tasks :role="MOD_IDS.MOD__TASKS_ID" lazy />
+      </block>
+      <block id="usage-stats-page">
+        <StatsDialog :role="MOD_IDS.MOD__USAGE_STATS_ID" lazy />
       </block>
     </HerdrPage>
   </template>
@@ -140,9 +143,8 @@ import {
   </template>
 
   <overlays>
-    <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" lazy />
+    <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" />
     <Confirm :role="MOD_IDS.MOD__CONFIRM_ID" />
-    <StatsDialog :role="MOD_IDS.MOD__USAGE_STATS_ID" lazy />
     <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" lazy />
     <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" lazy />
     <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" lazy />

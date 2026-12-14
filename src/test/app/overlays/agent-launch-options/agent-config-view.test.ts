@@ -10,6 +10,7 @@ import { optionEditorElements } from "@/app/overlays/agent-launch-options/option
 import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
 import {
   AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import ProviderIcon from "@/app/overlays/agent-launch-options/ProviderIcon.herdr";
@@ -297,6 +298,92 @@ it.concurrent.each([
     assert.deepEqual(subject.context().argv, [to]);
   });
 });
+
+function hostLikeCx() {
+  let rendering = false;
+  const cx: Context = asContext({
+    notify() {
+      if (rendering) throw new Error("notify during render");
+    },
+    spawn(job: (taskCx: Context) => unknown) {
+      void (async () => job(cx))().catch(() => {});
+      return 0;
+    },
+    timer: { after() {} },
+    stop_propagation() {},
+  });
+  return {
+    cx,
+    render<T>(draw: () => T): T {
+      rendering = true;
+      try {
+        return draw();
+      } finally {
+        rendering = false;
+      }
+    },
+  };
+}
+
+it.concurrent.each([
+  { from: "claude", to: "codex", cached: ["c1", "c2"] },
+  { from: "codex", to: "pi", cached: ["p1", "p2", "p3"] },
+  { from: "pi", to: "opencode", cached: ["o1"] },
+])(
+  "loads the cached $to catalog after switching from $from on a host that runs spawned tasks at once",
+  async ({ from, to, cached }) => {
+    await withAgentConfigRuntime(async () => {
+      const models = cached.map((id) => ({ id, label: id, efforts: [], fallbackEffort: "" }));
+      const harness = startWorld({
+        key: to,
+        argv: [to],
+        files: {
+          "/home/agent-config.json": JSON.stringify({
+            catalog: { [to]: { schema: 4, version: "v1", checkedAt: Date.now(), models } },
+          }),
+        },
+      });
+      const host = hostLikeCx();
+      harness.menu.init({ key: from, argv: [from] }, host.cx);
+      await new Promise((resolve) => setImmediate(resolve));
+      harness.menu.update({ key: to, argv: [to] });
+      host.render(() => harness.menu.render());
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(harness.menu.key, to);
+      assert.equal(harness.menu.pendingProps, null);
+      assert.equal(harness.menu.error, "");
+      assert.deepEqual(
+        harness.menu.models?.map((model) => model.id),
+        cached,
+      );
+    });
+  },
+);
+
+it.concurrent.each([
+  { key: "claude", sourceId: "none", providers: {}, label: "Claude" },
+  { key: "codex", sourceId: "none", providers: {}, label: "Codex" },
+  {
+    key: "codex",
+    sourceId: "omlx",
+    providers: { omlx: { name: "oMLX", host: "h" } },
+    label: "oMLX",
+  },
+  { key: "pi", sourceId: "bare", providers: { bare: { host: "h" } }, label: "bare" },
+])(
+  "shows the $sourceId model source of $key as visible text $label",
+  async ({ key, sourceId, providers, label }) => {
+    await withAgentConfigRuntime(async () => {
+      const harness = startWorld({ key, argv: [key], checking: true });
+      harness.menu.init({}, asContext(harness.cx));
+      harness.menu.providers = providers;
+      const tree = viewOf(harness);
+      const row = findById(tree, `${AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${sourceId}`);
+      assert.ok(row);
+      assert.match(JSON.stringify(row), new RegExp(`\\["child",\\["${label}"\\]\\]`));
+    });
+  },
+);
 
 it.concurrent("coalesces rapid agent updates into one reinit", async () => {
   await withAgentConfigRuntime(async () => {

@@ -920,7 +920,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -947,7 +947,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1022,7 +1022,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "opencode",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1083,7 +1083,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1177,7 +1177,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1204,7 +1204,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1281,7 +1281,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1326,7 +1326,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1353,7 +1353,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1421,7 +1421,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1447,7 +1447,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1491,7 +1491,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",

@@ -19,7 +19,7 @@ let menuOverlayId: string | null = null;
 
 export const MENU_PADDING_PX = 6;
 export const MENU_ROW_HEIGHT_PX = 26;
-export const ACTIONS_MENU_WIDTH_PX = 280;
+export const ACTIONS_MENU_WIDTH_PX = 320;
 
 const MENU_GAP_PX = 4;
 const MENU_MARGIN_PX = 8;

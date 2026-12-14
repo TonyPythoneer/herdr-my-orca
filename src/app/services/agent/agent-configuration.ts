@@ -78,8 +78,11 @@ export type LoadedAgentConfiguration = {
 };
 
 export async function readStoredAgentConfiguration(): Promise<StoredAgentConfiguration> {
-  const snapshot = await readSavedSettingsText();
-  return { snapshot, litellmEnabled: await readGatewayEnabledFlag() };
+  const [snapshot, litellmEnabled] = await Promise.all([
+    readSavedSettingsText(),
+    readGatewayEnabledFlag(),
+  ]);
+  return { snapshot, litellmEnabled };
 }
 
 export function parseLoadedAgentConfiguration(

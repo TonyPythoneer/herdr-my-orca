@@ -12,6 +12,7 @@ export type SettingsViewport = {
   zoom: number;
   currentLeft: number;
   pad: number;
+  pageWidth: number;
 };
 
 type SidebarNodeData = {
@@ -55,11 +56,17 @@ export function selectedAgentRow(
   return [...rows, ...unofficial].find((row) => row.key === owner.sidebarSelection);
 }
 
-export function settingsViewport(owner: AgentSettingsViewOwner): SettingsViewport {
+export function settingsViewport(owner: Pick<AgentSettingsViewOwner, "width">): SettingsViewport {
   const anchor = settingsAnchorState.get();
   const zoom = Number(settings()?.zoom) || 1;
   const currentLeft = sidebarLeft(anchor);
-  return { anchor, zoom, currentLeft, pad: pagePadding(anchor, zoom, owner.width) };
+  return {
+    anchor,
+    zoom,
+    currentLeft,
+    pad: pagePadding(anchor, zoom, owner.width),
+    pageWidth: owner.width || 0,
+  };
 }
 
 function sidebarLeft(anchor: SettingsAnchor | null): number {

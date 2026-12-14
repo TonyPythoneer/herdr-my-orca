@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
-import { BOTTOM_NAVIGATION__DIVIDER_PX } from "@/settings/ui-settings/bottom-navigation-layout";
+import {
+  BOTTOM_NAVIGATION__DIVIDER_PX,
+  BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX,
+} from "@/settings/ui-settings/bottom-navigation-layout";
 
 const props = defineProps<{ widthPx?: number; heightPx?: number }>();
-const widthPx = props.widthPx ?? 1;
+const widthPx = props.widthPx ?? BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX;
 const heightPx = props.heightPx ?? BOTTOM_NAVIGATION__DIVIDER_PX;
 
 function tint(hex: Color, alpha: number): Color {

@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { USAGE_STATS__PROVIDER_RAIL_ID } from "@/settings/definitions/ui-ids/usage-stats-ids";
+import type { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
+import type { UsageStatsRailRow } from "@/app/stores/usage/usage-stats-state";
+import AgentListFrame from "@/app/components/left-sidebar/AgentListFrame.herdr";
+import AgentGroupCollapsible from "@/app/components/left-sidebar/AgentGroupCollapsible.herdr";
+import UsageStatsRailItem from "@/app/components/left-sidebar/UsageStatsRailItem.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  all: UsageStatsRailRow;
+  agents: UsageStatsRailRow[];
+  selected: string;
+  onSelect: (key: string, cx: Context) => void;
+}>();
+const groupHeightPx = (props.agents.length + 1) * SidebarUI.ROW__HEIGHT_PX;
+const agentElements = props.agents.map((row) =>
+  UsageStatsRailItem({
+    owner: props.owner,
+    row,
+    selected: props.selected === row.key,
+    fill: $theme.surface,
+    onSelect: props.onSelect,
+  }),
+);
+const groupElements = [
+  UsageStatsRailItem({
+    owner: props.owner,
+    row: props.all,
+    selected: props.selected === props.all.key,
+    fill: $theme.surface,
+    onSelect: props.onSelect,
+  }),
+  ...agentElements,
+];
+</script>
+<template>
+  <AgentListFrame :id="USAGE_STATS__PROVIDER_RAIL_ID">
+    <AgentGroupCollapsible :open="true" :height="groupHeightPx">
+      {{ groupElements }}
+    </AgentGroupCollapsible>
+  </AgentListFrame>
+</template>

@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<h_flex justify_end :gap="8">
+  <slot />
+</h_flex>
+</template>
