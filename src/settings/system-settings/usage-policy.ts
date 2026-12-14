@@ -13,6 +13,8 @@ export const USAGE__CODEX_RESET_REFRESH_RETRIES = 3;
 export const USAGE__CLAUDE_OAUTH_BACKOFF_SECONDS = 60;
 export const USAGE__CLAUDE_OAUTH_MAX_BACKOFF_SECONDS = 86_400;
 export const USAGE__AGENT_SWITCH_POLL_INTERVAL_MS = 500;
+export const USAGE__EXTENDED_PENDING_TIMEOUT_MS = 90_000;
+export const USAGE__LOCAL_PENDING_TIMEOUT_MS = 45_000;
 export const USAGE__PROVIDER_AGENT_KEYS: Readonly<Record<string, readonly string[]>> = {
   claude: ["claude"],
   codex: ["codex"],

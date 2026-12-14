@@ -121,6 +121,7 @@ vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   svg: (path: string) => builder("svg", path),
 }));
 vi.mock("@/test/stubs/gpui-base.ts", () => ({
+  Button: { new: (id: string) => builder("Button", id).id(id) },
   HoverCard: { new: (id: string) => builder("HoverCard", id) },
   h_flex: () => builder("h_flex"),
   v_flex: () => builder("v_flex"),
@@ -650,6 +651,29 @@ it("gives the scrolling port list a stable id so GPUI keeps its scroll offset", 
   instance.scanned = [port()];
   const list = nodeById(instance.renderPanel(), "bottom-ports--ports-list")!;
   assert.ok(callsOf(list).some(([name]) => name === "overflow_y_scrollbar"));
+  assert.ok(callsOf(list).some(([name, args]) => name === "h" && args[0] === 114));
+});
+
+it("sizes the list for external rows over an empty workspace", () => {
+  configureHost();
+  host.__herdrProps = () => ({ panel: true });
+  const instance = ports();
+  instance.scanned = [port({ kind: "external", owner: undefined })];
+  instance.externalOpen = true;
+  const panel = instance.renderPanel();
+  const list = nodeById(panel, "bottom-ports--ports-list")!;
+  assert.ok(callsOf(list).some(([name, args]) => name === "h" && args[0] === 123));
+  assert.match(textIn(panel).join(" "), /No workspace ports detected/);
+});
+
+it("keeps the ports button at the shared control height", () => {
+  configureHost();
+  host.__herdrProps = () => ({ panel: false });
+  const instance = ports();
+  instance.scanned = [port()];
+  const button = nodeById(instance.renderButton(emptyContext), "bottom-ports--ports-button")!;
+  assert.ok(callsOf(button).some(([name, args]) => name === "h" && args[0] === 18));
+  assert.ok(callsOf(button).some(([name]) => name === "items_center"));
 });
 
 it("makes the external ports disclosure keyboard accessible", () => {
@@ -715,7 +739,7 @@ it("opens the measured panel through the shared footer placement and stores its 
     width: 384,
     height: 700 - 24 - 8 - 8,
     at: { x: 608, y: 8 },
-    props: { panel: true, externalOpen: false, panelWidth: 384, panelHeight: 700 - 24 - 8 - 8 },
+    props: { panel: true, externalOpen: true, panelWidth: 384, panelHeight: 700 - 24 - 8 - 8 },
   });
   assert.deepEqual(sharedWrites.at(-1), [`${APP_PREFIX}-status-ports.overlay`, "overlay-next"]);
 });
@@ -1053,6 +1077,9 @@ it("reads the panel and external flags only when they are literally true", () =>
   closed.init(undefined, context());
   assert.equal(closed.isPanel(), false);
   assert.equal(closed.externalOpen, false);
+  closed.toggleExternal(context());
+  closed.render(emptyContext);
+  assert.equal(closed.externalOpen, true);
   host.__herdrProps = () => ({ panel: true, externalOpen: true });
   const open = ports();
   open.init(undefined, context());

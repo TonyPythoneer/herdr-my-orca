@@ -612,7 +612,7 @@ test("the sidebar renders cached pending PR checks with the host's ANSI yellow",
 });
 
 test("grouped secondary workspace ports invalidate the retained row", () => {
-  const sidebar = Object.assign(Object.create(Spaces.prototype) as Spaces, {
+  const sidebar = Object.assign(new Spaces(), {
     foldedRepos: new Set(),
     expandedDiscovered: new Set(),
     expandedAgents: new Set(),

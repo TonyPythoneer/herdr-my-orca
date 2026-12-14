@@ -15,6 +15,7 @@ import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
 import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
+import { composeLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 const MODULES: Record<string, Record<string, unknown>> = {
@@ -262,9 +263,18 @@ test.each([
 });
 
 test("main layout equals MAIN_LAYOUT", async () => {
-  const source = readFileSync(
+  const layoutSource = readFileSync(
     fileURLToPath(new URL("../../../../app/layouts/main.herdr", import.meta.url)),
     "utf8",
   );
-  expect(await load(source)).toEqual(MAIN_LAYOUT);
+  const appSource = readFileSync(
+    fileURLToPath(new URL("../../../../app/main.herdr", import.meta.url)),
+    "utf8",
+  );
+  const composed = composeLayout(
+    parseHerdr(appSource, "src/app/main.herdr"),
+    parseHerdr(layoutSource, "src/app/layouts/main.herdr"),
+  );
+  const { code } = compileLayout(composed, { profile: "production", arity: methodArity("") });
+  expect(await evaluate(code)).toEqual(MAIN_LAYOUT);
 });

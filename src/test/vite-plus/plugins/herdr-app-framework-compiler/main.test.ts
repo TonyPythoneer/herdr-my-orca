@@ -1,11 +1,17 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import * as modIds from "@/settings/definitions/mod-ids";
+import * as bottomBarRegions from "@/settings/layouts/bottom-bar-regions";
+import * as bottomStatusBarLayout from "@/settings/ui-settings/bottom-status-bar-layout";
+import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
+import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-layout";
 import { loadSourceEntries } from "@/vite-plus/tasks/deploy/build-manifests";
-import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { compileMain } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
+import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
+import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
 import { entries as routedEntries, roles as routedRoles } from "@/app/main.herdr";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
@@ -27,6 +33,7 @@ import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import StatsDialog from "@/app/components/footer/navigation/StatsDialog.herdr";
 import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
 import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
@@ -43,6 +50,19 @@ type CompiledMain = { roles: Record<string, unknown>; entries: Entry[] };
 
 const MODULES: Record<string, Record<string, unknown>> = {
   "@/settings/definitions/mod-ids": modIds as unknown as Record<string, unknown>,
+  "@/settings/layouts/bottom-bar-regions": bottomBarRegions as unknown as Record<string, unknown>,
+  "@/settings/ui-settings/bottom-status-bar-layout": bottomStatusBarLayout as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/agent-settings/sidebar": agentSidebar as unknown as Record<
+    string,
+    unknown
+  >,
+  "@/settings/ui-settings/sidebar-projects-layout": sidebarProjectsLayout as unknown as Record<
+    string,
+    unknown
+  >,
   "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr": { default: AgentLaunchOptions },
   "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr": {
     default: RightSidebarPlaceholders,
@@ -64,6 +84,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "@/app/overlays/agent-handoff/HandoffDialog.herdr": { default: HandoffDialog },
   "@/app/components/terminal-panel/PaneHeader.herdr": { default: PaneHeader },
   "@/app/components/footer/navigation/Navigation.herdr": { default: Navigation },
+  "@/app/components/footer/navigation/StatsDialog.herdr": { default: StatsDialog },
   "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr": {
     default: AgentsAndUpdatesButton,
   },
@@ -134,15 +155,11 @@ function loadMain(): Promise<CompiledMain> {
       fileURLToPath(new URL("../../../../app/layouts/main.herdr", import.meta.url)),
       "utf8",
     );
-    const graph: HerdrGraph = {
-      byName: new Map(),
-      views: new Set(),
-      edges: new Map(),
-      unused: [],
-    };
+    const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+    const graph = buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
     const sfc = parseHerdr(mainSource, "src/app/main.herdr");
     const layout = parseHerdr(layoutSource, "src/app/layouts/main.herdr");
-    const { code } = compileMain(sfc, layout, graph);
+    const { code } = compileMain(sfc, layout, graph, root);
     return evaluate(code);
   })();
   return cached;
@@ -196,6 +213,7 @@ test.each([
   { name: "MOD__HANDOFF_ID", role: modIds.MOD__HANDOFF_ID, view: HandoffDialog },
   { name: "MOD__PANE_HEADER_ID", role: modIds.MOD__PANE_HEADER_ID, view: PaneHeader },
   { name: "MOD__BOTTOM_NAVIGATION_ID", role: modIds.MOD__BOTTOM_NAVIGATION_ID, view: Navigation },
+  { name: "MOD__USAGE_STATS_ID", role: modIds.MOD__USAGE_STATS_ID, view: StatsDialog },
   {
     name: "MOD__BOTTOM_ATTENTION_ID",
     role: modIds.MOD__BOTTOM_ATTENTION_ID,
@@ -235,14 +253,14 @@ test.each([
   expect(roles[role]).toBe(view);
 });
 
-test("roles has exactly 29 keys", async () => {
+test("roles has exactly 30 keys", async () => {
   const { roles } = await loadMain();
-  expect(Object.keys(roles)).toHaveLength(29);
+  expect(Object.keys(roles)).toHaveLength(30);
 });
 
 test("plugin route compiles main.herdr", () => {
-  expect(Object.keys(routedRoles)).toHaveLength(29);
-  expect(routedEntries).toHaveLength(32);
+  expect(Object.keys(routedRoles)).toHaveLength(30);
+  expect(routedEntries).toHaveLength(33);
 });
 
 const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
@@ -265,6 +283,7 @@ const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
     "src/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr",
   ],
   ["MOD__BOTTOM_NAVIGATION_ID:main.js", "src/app/components/footer/navigation/Navigation.herdr"],
+  ["MOD__USAGE_STATS_ID:main.js", "src/app/components/footer/navigation/StatsDialog.herdr"],
   [
     "MOD__BOTTOM_STATUS_BAR_ID:main.js",
     "src/app/components/footer/status-bar/StatusBarButton.herdr",

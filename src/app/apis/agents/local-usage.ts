@@ -429,6 +429,8 @@ export function parseClaudeStatusLine(rateLimits: unknown): UsageReading | null 
 const codexWindowLabel = (minutes: number): string => {
   if (minutes === USAGE__SESSION_WINDOW_MINUTES) return "5h";
   if (minutes === USAGE__WEEKLY_WINDOW_MINUTES) return "wk";
+  if (minutes % 1440 === 0) return `${minutes / 1440}d`;
+  if (minutes % 60 === 0) return `${minutes / 60}h`;
   return `${minutes}m`;
 };
 

@@ -8,12 +8,18 @@ import {
   type HerdrGraph,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
+import {
+  PAGE_TAG,
+  TERMINAL_PANEL_TAG,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 type TagUse = { tag: string; loc: SourceLocation; role: boolean };
 
 function isComponentTag(tag: string): boolean {
-  return /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS);
+  return (
+    /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS) && tag !== PAGE_TAG && tag !== TERMINAL_PANEL_TAG
+  );
 }
 
 function hasRole(element: ElementNode): boolean {
@@ -40,9 +46,50 @@ function collectTags(node: unknown, found: TagUse[]): void {
   for (const child of Object.values(record)) collectTags(child, found);
 }
 
+function scriptJsxUses(content: string | null, baseLine = 1): TagUse[] {
+  const found: TagUse[] = [];
+  if (!content) return found;
+  const parsed = parseOxc(content);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    const record = node as Record<string, unknown>;
+    if (record.type === "JSXOpeningElement") {
+      const name = record.name as Record<string, unknown> | undefined;
+      if (name?.type === "JSXIdentifier" && typeof name.name === "string") {
+        const start = typeof name.start === "number" ? name.start : 0;
+        const before = content.slice(0, start);
+        const line = baseLine + before.split("\n").length - 1;
+        const column = start - before.lastIndexOf("\n");
+        found.push({
+          tag: name.name,
+          role: false,
+          loc: {
+            source: content,
+            start: { offset: start, line, column },
+            end: {
+              offset: typeof name.end === "number" ? name.end : start,
+              line,
+              column: column + name.name.length,
+            },
+          } as TagUse["loc"],
+        });
+      }
+    }
+    for (const child of Object.values(record)) walk(child);
+  };
+  walk(parsed.program);
+  return found;
+}
+
 function tagUses(sfc: ReturnType<typeof parseHerdr>): TagUse[] {
   const found: TagUse[] = [];
   collectTags(sfc.template.children, found);
+  found.push(...scriptJsxUses(sfc.script?.content ?? null, sfc.script?.line ?? 1));
   return found;
 }
 

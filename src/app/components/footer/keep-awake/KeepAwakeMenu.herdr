@@ -93,9 +93,9 @@ function choose(mode: KeepAwakeMode): void {
         >
           <div :size="dotSizePx" rounded_full :bg="$theme.foreground" />
         </h_flex>
-        <v_flex>
+        <v_flex flex_1 min_w={0}>
           <div>{{ option.label }}</div>
-          <div :text_size="UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX" :text_color="$theme.muted">
+          <div min_w={0} whitespace_normal :text_size="UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX" :text_color="$theme.muted">
             {{ option.description }}
           </div>
         </v_flex>

@@ -220,8 +220,8 @@ function shownUsageReadings(readings: UsageReading[] | null | undefined): UsageR
   );
 }
 
-function pendingUsageChips(): NativeElement[] {
-  return ["antigravity", "omp"].map((provider) => (
+function pendingUsageChips(providers: string[]): NativeElement[] {
+  return providers.map((provider) => (
     <h_flex
       gap={BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX}
       items_center
@@ -733,7 +733,7 @@ function usageControl(
         visibleUsageReadings(readings ?? null).length === 0,
       (el) => el.child(usageEmptyStateCard()),
     )
-    .when(readings === null, (el) => el.children(pendingUsageChips()))
+    .when(readings === null, (el) => el.children(pendingUsageChips(this.usage.pendingExtendedProviders)))
     .overflow_hidden()
     .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
     .children(

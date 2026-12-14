@@ -2,6 +2,7 @@ import type { AsyncContext } from "gpui-kit";
 import { MOD__SPLIT_MENU_ID } from "@/settings/definitions/mod-ids";
 import { nextCommand, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
+import { goToFreebuff, importFreebuffFromClipboard } from "@/app/services/usage/freebuff-import";
 
 export type HeaderCommandHandlers = {
   toggleAgentSettings(cx: AsyncContext): void;
@@ -22,6 +23,11 @@ export function registerHeaderCommand(command: string, handler: () => void): () 
   };
 }
 
+const freebuffCommands = new Map<string, (cx: AsyncContext) => void>([
+  ["freebuff-go-to", (cx) => goToFreebuff(cx)],
+  ["freebuff-import-from-clipboard", (cx) => void importFreebuffFromClipboard(cx)],
+]);
+
 function dispatchHeaderCommand(
   command: string,
   cx: AsyncContext,
@@ -37,6 +43,11 @@ function dispatchHeaderCommand(
   }
   if (command === "agent-settings") {
     handlers.toggleAgentSettings(cx);
+    return;
+  }
+  const freebuff = freebuffCommands.get(command);
+  if (freebuff) {
+    freebuff(cx);
     return;
   }
   const extension = handlers.commands?.get(command) ?? registeredCommands.get(command);

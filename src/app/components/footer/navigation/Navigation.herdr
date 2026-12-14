@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AsyncContext, NativeElement } from "gpui-kit";
-import { checking, props as hostProps } from "herdr";
+import { checking } from "herdr";
 import { LAYOUT__BOTTOM_NAVIGATION_ID } from "@/settings/definitions/layout-ids";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
@@ -13,11 +13,9 @@ import {
   BOTTOM_NAVIGATION__SPACE_PX,
   BOTTOM_NAVIGATION__TEXT_PX,
 } from "@/settings/ui-settings/bottom-navigation-layout";
-import { USAGE_STATS__ROUTE } from "@/settings/definitions/usage-stats-storage";
 import { usageStatsOverlayState } from "@/app/stores/usage/usage-stats-state";
 import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
-import { StatsDialog } from "@/app/components/footer/navigation/usage-stats-dialog";
 import { refreshUsage } from "@/app/components/footer/navigation/usage-stats-refresh";
 import { startTaskRunner } from "@/app/components/footer/navigation/scheduler";
 import {
@@ -36,22 +34,15 @@ export { AgentsSettingsButton, HelpButton, SettingsButton, StatsButton, TasksBut
 let stopTaskRunner: (() => void) | undefined;
 let fit = new FooterSegmentFit(LAYOUT__BOTTOM_NAVIGATION_ID);
 let arrows = new Map(NAV_BUTTONS.map(({ id }) => [id, new HoverTooltipArrow()]));
-let stats: StatsDialog | undefined;
 let body = () => this.renderBody();
 
 function initImpl(cx: AsyncContext): void {
-  if ((hostProps() as { route?: string } | null)?.route === USAGE_STATS__ROUTE) {
-    this.stats = new StatsDialog();
-    this.stats.init(cx);
-    return;
-  }
   usageStatsOverlayState.set(null);
   if (!checking()) void refreshUsage().catch(() => null);
   this.stopTaskRunner = startTaskRunner(cx);
 }
 
 function closeImpl(): void {
-  this.stats?.close();
   this.stopTaskRunner?.();
   this.stopTaskRunner = undefined;
 }
@@ -87,7 +78,6 @@ function bottomNavigation(): NativeElement {
 }
 
 function renderBody(): NativeElement {
-  if (this.stats) return this.stats.render();
   return this.bottomNavigation();
 }
 

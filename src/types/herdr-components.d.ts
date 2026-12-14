@@ -23,6 +23,7 @@ declare const herdrComponents: {
   RightSidebarPlaceholders: (typeof import("@/app/components/right-sidebar/RightSidebarPlaceholders.herdr"))["default"];
   SidebarProjects: (typeof import("@/app/components/left-sidebar/SidebarProjects.herdr"))["default"];
   SplitMenu: (typeof import("@/app/overlays/split-menu/SplitMenu.herdr"))["default"];
+  StatsDialog: (typeof import("@/app/components/footer/navigation/StatsDialog.herdr"))["default"];
   StatusBarButton: (typeof import("@/app/components/footer/status-bar/StatusBarButton.herdr"))["default"];
   Tabs: (typeof import("@/app/components/header/Tabs.herdr"))["default"];
   Tasks: (typeof import("@/app/pages/tasks/Tasks.herdr"))["default"];

@@ -12,7 +12,10 @@ import {
   refreshRequestState,
   usageSnapshotState,
 } from "@/app/stores/usage/bottom-status-bar-state";
-import { USAGE__AGENT_SWITCH_POLL_INTERVAL_MS } from "@/settings/system-settings/usage-policy";
+import {
+  USAGE__AGENT_SWITCH_POLL_INTERVAL_MS,
+  USAGE__EXTENDED_PENDING_TIMEOUT_MS,
+} from "@/settings/system-settings/usage-policy";
 import { PROVIDER_ORDER } from "@/settings/definitions/status-bar-provider-logo-icons";
 import {
   BOTTOM_STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
@@ -24,7 +27,7 @@ import {
   watchUsageFolders,
 } from "@/app/services/usage/usage-sources";
 import type { UsageReading } from "@/app/stores/usage/usage";
-import { canStartUsageRefresh } from "@/app/stores/usage/refresh-gate";
+import { canStartUsageRefresh, isLocalRefreshPending } from "@/app/stores/usage/refresh-gate";
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
 import { reconcilePendingCodexReset } from "@/app/components/footer/status-bar/codex-reset-sync";
 import {
@@ -118,14 +121,17 @@ export class StatusUsageCoordinator {
   cliUpdates: CliUpdate[] = [];
   private nextCliCheckAt = 0;
   isRefreshing = false;
+  refreshingAt = 0;
   lastRefresh = 0;
   private generation = 0;
   private codexResetRevision = 0;
   private active = true;
   private local: UsageReading[] = [];
+  private seedRows: UsageReading[] = [];
   private extended: UsageReading[] = [];
   private extendedStarted = false;
   private extendedPending = false;
+  private extendedPendingAt = 0;
   private extendedRefreshAt = 0;
   private stopPolling: (() => void) | undefined;
   private switchState: AgentSwitchState = { disabled: new Set(), installed: null };
@@ -142,6 +148,7 @@ export class StatusUsageCoordinator {
     this.local = [];
     this.extendedStarted = false;
     this.codexResetReconciled = false;
+    this.seedRows = [];
     this.lastRefreshRequest = refreshRequestState.get();
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
@@ -158,6 +165,7 @@ export class StatusUsageCoordinator {
         rowState: "loading" as const,
         buckets: [],
       }));
+      this.seedRows = this.readings ?? [];
       this.publish();
       this.stopPolling = startStatusPolling(jobCx, {
         refreshUsage: (tickCx, force) => this.refreshUsage(tickCx, force),
@@ -177,6 +185,7 @@ export class StatusUsageCoordinator {
     this.stopPolling = undefined;
     this.isRefreshing = false;
     this.extendedPending = false;
+    this.extendedPendingAt = 0;
     this.extendedRefreshAt = 0;
     this.nextCliCheckAt = 0;
     this.cliUpdates = [];
@@ -185,8 +194,14 @@ export class StatusUsageCoordinator {
 
   private publish(): void {
     const enabled = enabledAgents(this.switchState);
-    const readings = [...(this.local ?? []), ...(this.extended ?? [])];
-    this.readings = readings.filter((reading) => providerEnabled(reading.provider, enabled));
+    const real = [...(this.local ?? []), ...(this.extended ?? [])].filter((reading) =>
+      providerEnabled(reading.provider, enabled),
+    );
+    const present = new Set(real.map((reading) => reading.provider));
+    const seeds = this.seedRows.filter(
+      (reading) => !present.has(reading.provider) && providerEnabled(reading.provider, enabled),
+    );
+    this.readings = [...real, ...seeds];
     this.cliUpdates = this.cliUpdates.filter((offer) => isAgentEnabled(offer.agent));
     usageSnapshotState.set(this.readings);
     cliUpdatesState.set(this.cliUpdates);
@@ -259,17 +274,28 @@ export class StatusUsageCoordinator {
 
   private refreshExtendedUsage(cx: Cx, now: number, force: boolean): void {
     const generation = this.generation;
+    const enabled = enabledAgents(this.switchState);
+    if (!enabled.has("antigravity") && !enabled.has("omp")) {
+      if (generation === this.generation) {
+        this.extendedPending = false;
+        this.extendedPendingAt = now;
+      }
+      return;
+    }
+    const extendedActive =
+      this.extendedPending && now - this.extendedPendingAt < USAGE__EXTENDED_PENDING_TIMEOUT_MS;
     if (
-      !this.extendedPending &&
+      !extendedActive &&
       (!this.extendedStarted ||
         force ||
         now - this.extendedRefreshAt >= BOTTOM_STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS)
     ) {
       this.extendedStarted = true;
       this.extendedPending = true;
+      this.extendedPendingAt = now;
       this.extendedRefreshAt = now;
-      const enabled = enabledAgents(this.switchState);
       const epochs = new Map(this.providerEpoch);
+      const pendingAt = now;
       cx.spawn(async (jobCx) => {
         try {
           const readings = await readExtendedUsage(enabled);
@@ -293,7 +319,7 @@ export class StatusUsageCoordinator {
         } catch {
         } finally {
           if (generation === this.generation) {
-            this.extendedPending = false;
+            if (this.extendedPendingAt === pendingAt) this.extendedPending = false;
             jobCx.notify();
           }
         }
@@ -301,16 +327,24 @@ export class StatusUsageCoordinator {
     }
   }
 
+  get pendingExtendedProviders(): string[] {
+    const enabled = enabledAgents(this.switchState);
+    return ["antigravity", "omp"].filter((provider) => providerEnabled(provider, enabled));
+  }
+
   get isUsageRefreshPending(): boolean {
-    return this.isRefreshing || this.extendedPending;
+    const extendedPending =
+      this.extendedPending &&
+      Date.now() - this.extendedPendingAt < USAGE__EXTENDED_PENDING_TIMEOUT_MS;
+    return isLocalRefreshPending(this, Date.now()) || extendedPending;
   }
 
   refreshUsage(cx: Cx, force = false): void {
     const now = Date.now();
     if (!this.active) return;
-    if (this.isRefreshing) return;
     if (!canStartUsageRefresh(this, now, force)) return;
     this.isRefreshing = true;
+    this.refreshingAt = now;
     this.lastRefresh = now;
     const generation = this.generation;
     cx.notify();
@@ -322,9 +356,11 @@ export class StatusUsageCoordinator {
     }
     const epochs = new Map(this.providerEpoch);
     const resetRevision = this.codexResetRevision;
+    const refreshingAt = now;
     cx.spawn(async (jobCx) => {
       try {
         const readings = await readLocalUsage(force, enabled);
+        if (generation !== this.generation || refreshingAt !== this.refreshingAt) return;
         if (generation === this.generation) {
           const fresh = readings.filter(
             (reading) => epochs.get(reading.provider) === this.providerEpoch.get(reading.provider),
@@ -340,11 +376,12 @@ export class StatusUsageCoordinator {
             ),
             ...fresh,
           ];
+          this.seedRows = [];
           this.publish();
         }
       } catch {
       } finally {
-        if (generation === this.generation) {
+        if (generation === this.generation && refreshingAt === this.refreshingAt) {
           this.isRefreshing = false;
           jobCx.notify();
         }

@@ -8,34 +8,29 @@ import {
 import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
 import { activeButtonStyle } from "@/app/components/button";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
-import { fadeColor } from "@/app/runtime/theme-color";
-import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import {
+  FooterSegmentFit,
+  footerControlHover,
+} from "@/app/components/footer/status-bar/footer-segment-fit";
+import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {
   attentionLabel,
   ATTENTION_COPY,
 } from "@/app/components/footer/attention/attention-popover";
 
-type PillIconSizes = { iconSizePx?: number; badgeSizePx?: number; badgeOffsetPx?: number };
-
-function pillIcon(
-  failed: boolean,
-  badgeColor: Color,
-  { iconSizePx = 12, badgeSizePx = 6, badgeOffsetPx = -2 }: PillIconSizes = {},
-): NativeElement {
+function pillIcon(failed: boolean, badgeColor: Color): NativeElement {
   return (
     <div relative>
-      <svg path={PRODUCT_ASSET__DOWNLOAD_SVG} size={iconSizePx} flex_none />
-      {failed && (
-        <div
-          absolute
-          right={badgeOffsetPx}
-          top={badgeOffsetPx}
-          size={badgeSizePx}
-          rounded_full
-          bg={badgeColor}
-        />
-      )}
+      <svg
+        path={PRODUCT_ASSET__DOWNLOAD_SVG}
+        size={AttentionUI.ATTENTION_PILL__ICON_SIZE_PX}
+        flex_none
+      />
+      {failed && <div absolute right={-2} top={-2} size={6} rounded_full bg={badgeColor} />}
     </div>
   );
 }
@@ -59,32 +54,25 @@ export function attentionPillElement({
   onPointerDown,
   onOpen,
 }: AttentionPillOptions): NativeElement {
-  const foreground = $theme.foreground;
   const trigger = Button.new(ATTENTION__PILL_ID)
     .flex()
-    .h_full()
-    .h(AttentionUI.ATTENTION_PILL__HEIGHT_PX)
+    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
     .items_center()
-    .rounded_full()
+    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
     .gap(AttentionUI.ATTENTION_PILL__GAP_PX)
-    .px(AttentionUI.ATTENTION_PILL__SIDE_PADDING_PX)
+    .px(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
     .role("button")
     .accessibility_label(attentionLabel(count, failures))
     .cursor_pointer()
     .relative()
     .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
-    .when(!expanded, (el) =>
-      el
-        .text_color($theme.muted)
-        .bg(fadeColor(foreground, 0.06))
-        .hover((style) => style.bg(fadeColor(foreground, 0.1)).text_color(foreground)),
-    )
+    .when(!expanded, (el) => el.text_color($theme.muted).hover(footerControlHover))
     .on_mouse_down("left", onPointerDown)
     .on_click(onOpen)
     .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
     .child(pillIcon(failures > 0, $theme.blocked))
     .child(
-      <div text_size={11} text_color={expanded ? undefined : foreground}>
+      <div text_size={11} text_color={expanded ? undefined : $theme.muted}>
         {String(count)}
       </div>,
     );

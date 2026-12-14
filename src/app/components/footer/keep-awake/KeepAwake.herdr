@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { PathBuilder } from "gpui-kit";
+import type { MouseButtonEvent } from "gpui-kit";
+import { Button as ButtonBuilder } from "gpui-base";
 import { props as hostProps } from "herdr";
 import { nextCommand } from "@/app/apis/native/herdr/core-routing";
 import { createAsyncState } from "@/app/apis/native/herdr/async-state";
-import KeepAwakeMenu from "@/app/components/footer/keep-awake/KeepAwakeMenu.herdr";
 import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/layout-ids";
 import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/mod-ids";
 import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "@/settings/definitions/product-assets";
@@ -12,26 +12,14 @@ import {
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
 import * as UI from "@/settings/ui-settings/bottom-keep-awake-layout";
-import {
-  HOVER_TOOLTIP__ARROW_HEIGHT_PX,
-  HOVER_TOOLTIP__ARROW_WIDTH_PX,
-  HOVER_TOOLTIP__DARK_BACKGROUND,
-  HOVER_TOOLTIP__DARK_FOREGROUND,
-  HOVER_TOOLTIP__FONT_SIZE_PX,
-  HOVER_TOOLTIP__OFFSET_PX,
-  HOVER_TOOLTIP__OPEN_DELAY_MS,
-  HOVER_TOOLTIP__PADDING_X_PX,
-  HOVER_TOOLTIP__PADDING_Y_PX,
-  HOVER_TOOLTIP__RADIUS_PX,
-} from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
 import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/settings/system-settings/keep-awake-policy";
 import { showFooterSegment } from "@/app/components/footer/status-bar/footer-segment-slots";
 import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/app/components/footer/status-bar/footer-panel-state";
-import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
-import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { FooterSegmentFit, footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {
@@ -44,6 +32,10 @@ import {
   modeLabel,
   tooltipLabel,
 } from "@/app/components/footer/keep-awake/keep-awake-copy";
+import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
 
 let menu: string | undefined;
 let pointer: { bounds: { x: number; width: number }; position: { x: number; y: number } } | undefined;
@@ -52,6 +44,46 @@ let updating = true;
 let closed = false;
 let releasePanelState: (() => void) | undefined;
 let arrow = new HoverTooltipArrow();
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_KEEP_AWAKE_ID);
+
+function body() {
+  if (this.menu) return <KeepAwakeMenu overlay={this.menu} status={keepAwakeStatusState.get()} />;
+  return this.fit.render(this.trigger());
+}
+
+function trigger() {
+  const status = keepAwakeStatusState.get();
+  const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
+  const button = ButtonBuilder.new(BOTTOM_KEEP_AWAKE__SEGMENT_ID)
+    .flex()
+    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
+    .items_center()
+    .justify_center()
+    .px(UI.KEEP_AWAKE__TRIGGER_PADDING_X_PX)
+    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
+    .role("button")
+    .accessibility_label(`${COPY.title}, ${modeLabel(status.mode)} · ${status.active ? COPY.active : COPY.inactive}`)
+    .cursor_pointer()
+    .when(expanded, (el) => el.bg($theme.foreground).text_color($theme.background))
+    .when(!expanded, (el) =>
+      el.text_color(status.active ? $theme.foreground : $theme.muted).hover(footerControlHover),
+    )
+    .on_mouse_down("left" as never, (event) => {
+      this.pointer = { bounds: event.bounds, position: event.position };
+    })
+    .on_click(() => {
+      const pointer = this.pointer;
+      this.pointer = undefined;
+      openFooterPanel({ mod: MOD__BOTTOM_KEEP_AWAKE_ID, key: "keep-awake-menu", width: UI.KEEP_AWAKE__MENU_WIDTH_PX, trigger: pointer?.bounds, props: { route: "keep-awake-menu" } });
+    })
+    .child(<svg path={PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG} size={UI.KEEP_AWAKE__ICON_SIZE_PX} flex_none />);
+  return (
+    <h_flex items_center on_mouse_down={["right", (event: { position: unknown }) => openVisibilityMenu(event.position as never)]}>
+      {hoverTooltip(button, tooltipLabel(status), { id: BOTTOM_KEEP_AWAKE__TOOLTIP_ID, arrow: this.arrow })}
+    </h_flex>
+  );
+}
+
 
 function isMenuInput(input: unknown): input is { overlay: string } {
   return (
@@ -130,61 +162,6 @@ if (isMenuInput(input)) {
 }
 </script>
 <template>
-<KeepAwakeMenu h-if="this.menu" :overlay="this.menu" :status="keepAwakeStatusState.get()" />
-<h_flex
-  h-else
-  items_center
-  @mouse_down="['right', (event) => openVisibilityMenu(event.position)]"
->
-  <HoverCard
-    :id="BOTTOM_KEEP_AWAKE__TOOLTIP_ID"
-    anchor="bottom_center"
-    :open_delay="HOVER_TOOLTIP__OPEN_DELAY_MS"
-    :close_delay="0"
-  >
-    <template #trigger>
-      <div
-        :on_mouse_move="(event, cx) => { if (this.arrow.trigger?.x === event.bounds.x && this.arrow.trigger.width === event.bounds.width) return; this.arrow.trigger = { x: event.bounds.x, width: event.bounds.width }; cx.notify(); }"
-      >
-        <Button
-          :id="BOTTOM_KEEP_AWAKE__SEGMENT_ID"
-          h_full
-          :px="UI.KEEP_AWAKE__TRIGGER_PADDING_X_PX"
-          :py="UI.KEEP_AWAKE__TRIGGER_PADDING_Y_PX"
-          :rounded="4"
-          role="button"
-          :accessibility_label="`${COPY.title}, ${modeLabel(keepAwakeStatusState.get().mode)} · ${keepAwakeStatusState.get().active ? COPY.active : COPY.inactive}`"
-          cursor_pointer
-          :text_color="footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID) ? $theme.background : keepAwakeStatusState.get().active ? $theme.foreground : $theme.muted"
-          :bg="footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID) ? $theme.foreground : undefined"
-          :hover="footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID) ? undefined : footerControlHover"
-          @mouse_down="['left', (event) => { this.pointer = { bounds: event.bounds, position: event.position }; }]"
-          @click="() => openFooterPanel({ mod: MOD__BOTTOM_KEEP_AWAKE_ID, key: 'keep-awake-menu', width: UI.KEEP_AWAKE__MENU_WIDTH_PX, trigger: this.pointer?.bounds, props: { route: 'keep-awake-menu' } })"
-        >
-          <svg :path="PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG" :size="UI.KEEP_AWAKE__ICON_SIZE_PX" flex_none />
-        </Button>
-      </div>
-    </template>
-    <template #content>
-      <v_flex :mb="HOVER_TOOLTIP__OFFSET_PX">
-        <v_flex
-          :px="HOVER_TOOLTIP__PADDING_X_PX"
-          :py="HOVER_TOOLTIP__PADDING_Y_PX"
-          :rounded="HOVER_TOOLTIP__RADIUS_PX"
-          :bg="HOVER_TOOLTIP__DARK_BACKGROUND"
-          :text_color="HOVER_TOOLTIP__DARK_FOREGROUND"
-          :text_size="HOVER_TOOLTIP__FONT_SIZE_PX"
-          whitespace_normal
-        >
-          <div>{{ tooltipLabel(keepAwakeStatusState.get()) }}</div>
-        </v_flex>
-        <div flex :px="HOVER_TOOLTIP__RADIUS_PX" justify_center>
-          <div>
-            {{ window.paint_path(PathBuilder.fill().add_polygon([["0%", "0%"], ["100%", "0%"], ["50%", "100%"]]).build(), HOVER_TOOLTIP__DARK_BACKGROUND).w(HOVER_TOOLTIP__ARROW_WIDTH_PX).h(HOVER_TOOLTIP__ARROW_HEIGHT_PX) }}
-          </div>
-        </div>
-      </v_flex>
-    </template>
-  </HoverCard>
-</h_flex>
+<div>{{ this.body() }}</div>
 </template>
+

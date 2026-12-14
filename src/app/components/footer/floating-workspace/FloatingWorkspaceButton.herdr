@@ -15,7 +15,6 @@ import {
 } from "@/app/stores/workspace/floating-workspace-state";
 import { floatingWorkspaceToggle } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
 import { openFloatingWorkspaceMenu } from "@/app/components/footer/floating-workspace/floating-workspace-menu";
-import FloatingMenu from "@/app/components/footer/floating-workspace/FloatingMenu.herdr";
 import { FLOATING_WORKSPACE_MENU_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
 
 export { FLOATING_WORKSPACE_MENU_COPY };

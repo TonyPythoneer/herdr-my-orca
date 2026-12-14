@@ -7,7 +7,7 @@ import type {
   MouseButtonEvent,
   NativeElement,
 } from "gpui-kit";
-import { h_flex } from "gpui-base";
+import { Button as ButtonBuilder, h_flex } from "gpui-base";
 import { checking, closeOverlay, settings, window as appWindow } from "herdr";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__STATUS_PORTS_ID } from "@/settings/definitions/mod-ids";
@@ -17,8 +17,6 @@ import {
   BOTTOM_PORTS__BUTTON_GAP_PX,
   BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX,
   BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX,
-  BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX,
-  BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
   BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
   BOTTOM_PORTS__PANEL_WIDTH_PX,
   BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
@@ -73,6 +71,10 @@ import { segmentVisibilityState } from "@/app/stores/usage/bottom-status-bar-sta
 import { footerPanelFrame, openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
 import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
 import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
+import {
   panelProps,
   buttonTooltip,
   buttonIcon,
@@ -96,6 +98,7 @@ let hoveredPortId: string | null = null;
 let scanError: string | null = null;
 let scanning = false;
 let externalOpen = false;
+let externalOpenSeeded = false;
 let scanned: Port[] | null = undefined as unknown as Port[] | null;
 let lastSignature: string | undefined;
 let arrow = new HoverTooltipArrow();
@@ -119,6 +122,7 @@ function initImpl(cx: AsyncContext): void {
   this.scanning = false;
   const input = panelProps();
   this.externalOpen = input?.externalOpen === true;
+  this.externalOpenSeeded = input?.externalOpen === true;
   if (input?.panel === true && typeof input.overlay === "string")
     this.releasePanelState = trackFooterPanel(MOD__STATUS_PORTS_ID, input.overlay);
   if (typeof cx.focus_handle === "function") {
@@ -187,13 +191,14 @@ function renderButton(cx: Context) {
   const view = sections((this.scanned ?? []));
   const label = buttonTooltip(view);
   const expanded = footerPanelIsOpen(MOD__STATUS_PORTS_ID);
-  const button = h_flex()
-    .id(BOTTOM_PORTS__PORTS_BUTTON_ID)
+  const button = ButtonBuilder.new(BOTTOM_PORTS__PORTS_BUTTON_ID)
+    .flex()
     .items_center()
+    .justify_center()
     .gap(BOTTOM_PORTS__BUTTON_GAP_PX)
     .px(BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX)
-    .py(BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX)
-    .rounded(BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX)
+    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
+    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
     .role("button")
     .cursor_pointer()
     .accessibility_label(
@@ -234,13 +239,14 @@ function openPanel(trigger?: Pick<MouseButtonEvent, "bounds" | "position">): voi
       key: "ports-panel",
       width: BOTTOM_PORTS__PANEL_WIDTH_PX,
       trigger: trigger?.bounds,
-      props: { panel: true, externalOpen: false },
+      props: { panel: true, externalOpen: true },
     }),
   );
 }
 
 function toggleExternal(cx?: Context): void {
   this.externalOpen = !this.externalOpen;
+  this.externalOpenSeeded = true;
   cx?.notify();
 }
 
@@ -443,16 +449,28 @@ function renderPanel() {
     for (const port of group.ports) rows.push(this.portListItem(port, false));
   }
   const workspacePorts = view.groups.reduce((count, group) => count + group.ports.length, 0);
-  const externalRowsCount = this.externalOpen ? Math.max(1, view.external.length) : 0;
-  const bodyHeight = empty
-    ? Math.min(BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX, 64)
-    : Math.min(
-        BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
-        view.groups.length * BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
-          workspacePorts * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX +
-          BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
-          externalRowsCount * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
-      );
+  const errorEmpty = Boolean(this.scanError) && (this.scanned ?? []).length === 0;
+  const emptyHeight = empty
+    ? BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX +
+      (errorEmpty
+        ? BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX
+        : BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX) *
+        2
+    : 0;
+  const externalHeight = this.externalOpen
+    ? view.external.length > 0
+      ? view.external.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX
+      : BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX +
+        BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX * 2
+    : 0;
+  const bodyHeight = Math.min(
+    BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+    emptyHeight +
+      view.groups.length * BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+      workspacePorts * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+      externalHeight,
+  );
   return (
     <PortsDropdownMenu
       overlay={String(panelProps()?.overlay ?? "")}
@@ -476,6 +494,10 @@ function closeImpl(): void {
 }
 
 function renderSelf(cx?: Context) {
+  if (!this.externalOpenSeeded && panelProps()?.externalOpen === true) {
+    this.externalOpen = true;
+    this.externalOpenSeeded = true;
+  }
   if (this.isPanel()) return this.renderPanel();
   const visibility = segmentVisibilityState.get();
   if (visibility.ports === false) return this.fit.render(null);

@@ -71,7 +71,12 @@ function staticAttribute(attribute: AttributeNode): string {
   if (!attribute.value) {
     return attribute.name;
   }
-  return `${attribute.name}="${attribute.value.content.replace(/"/g, "&quot;")}"`;
+  const content = attribute.value.content;
+  const expression = /^\{([\s\S]*)\}$/.exec(content.trim());
+  if (expression) {
+    return `${attribute.name}={${expression[1]!.trim()}}`;
+  }
+  return `${attribute.name}="${content.replace(/"/g, "&quot;")}"`;
 }
 
 function slotTemplateName(element: ElementNode, file: string): string | undefined {

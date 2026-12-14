@@ -47,7 +47,8 @@ test.each([
     script: "let open = false; onInit((cx) => {}); onClose((cx) => {});",
     template: "<div />",
     fragments: [
-      "export default class Label {",
+      "const Label = function () {",
+      "export default Label;",
       "init(props, cx)",
       "render(cx)",
       "close(cx)",
@@ -88,7 +89,7 @@ test.each([
     script: 'export const COPY = { label: "x" };\nconst local = COPY.label;\n',
     template: "<div>{{ local }}</div>",
     fragments: ["export const COPY", "const local = COPY.label"],
-    absent: "export default class Label { export",
+    absent: "export default Label; { export",
   },
   {
     name: "named exports are hoisted to module level in a function",
@@ -103,15 +104,15 @@ test.each([
     kind: "view",
     script: "let arrow = 1; const opts = { arrow };",
     template: "<div>{{ opts.arrow }}</div>",
-    fragments: ["arrow: this.arrow"],
-    absent: "{ this.arrow }",
+    fragments: ["const opts = { arrow: arrow };", "get arrow() { return arrow; }"],
+    absent: "{ arrow }",
   },
   {
     name: "script jsx inside a view method",
     kind: "view",
     script: "let label = 'x'; function badge() { return <div>{label}</div>; }",
     template: "<div>{{ badge() }}</div>",
-    fragments: ["badge() { return appendChild(div(), this.label); }", "this.badge()"],
+    fragments: ["badge() { return appendChild(div(), label); }", "__view.badge()"],
     absent: "",
   },
   {
@@ -119,24 +120,24 @@ test.each([
     kind: "view",
     script: "let count = 0; function inc() { count += 1; }\ninc();",
     template: "<div>{{ count }}</div>",
-    fragments: ["inc() { this.count += 1; }", "this.inc();", "this.count"],
+    fragments: ["inc() { count += 1; }", "__view.inc();", "count"],
     absent: "function inc",
   },
   {
-    name: "state initializes as class fields without a constructor",
+    name: "state initializes as closure variables without a constructor",
     kind: "view",
     script: "let count = 0;",
     template: "<div>{{ count }}</div>",
-    fragments: ["class Label { count = 0;"],
+    fragments: ["let count;"],
     absent: "constructor()",
   },
   {
-    name: "view method calls to sibling script functions rewrite to this",
+    name: "view method calls to sibling script functions rewrite to __view",
     kind: "view",
     script:
       "let count = 0; function inc() { count += 1; } function incTwice() { inc(); inc(); }\nincTwice();",
     template: "<div>{{ count }}</div>",
-    fragments: ["incTwice() { this.inc(); this.inc(); }", "this.incTwice();"],
+    fragments: ["incTwice() { __view.inc(); __view.inc(); }", "__view.incTwice();"],
     absent: "{ inc();",
   },
   {
@@ -145,8 +146,8 @@ test.each([
     script:
       'import { foo } from "@/x"; let count = 0; function foo() { count += 1; } function bar() { return foo(); }\nbar();',
     template: "<div>{{ count }}</div>",
-    fragments: ["bar() { return foo(); }", "this.bar();", "foo() { this.count += 1; }"],
-    absent: "return this.foo()",
+    fragments: ["bar() { return foo(); }", "__view.bar();", "foo() { count += 1; }"],
+    absent: "return __view.foo()",
   },
   {
     name: "view method with destructured parameters keeps its body intact",
@@ -154,19 +155,15 @@ test.each([
     script:
       "let count = 0; function add({ delta = 1 }: { delta?: number } = {}) { count += delta; return count; }\nadd({ delta: 2 });",
     template: "<div>{{ count }}</div>",
-    fragments: [
-      "add({ delta = 1 }",
-      "this.count += delta; return this.count;",
-      "this.add({ delta: 2 });",
-    ],
+    fragments: ["add({ delta = 1 }", "count += delta; return count;", "__view.add({ delta: 2 });"],
     absent: "}: { delta?: number } = {}) { delta",
   },
   {
-    name: "view state references are rewritten to fields",
+    name: "view state references stay bare closure variables",
     kind: "view",
     script: "let open = false; function toggle() { open = !open; }",
     template: "<div>{{ open ? 'y' : 'n' }}</div>",
-    fragments: ["class Label { open = false;", "this.open = !this.open", "this.open"],
+    fragments: ["open = false;", "open = !open"],
     absent: "",
   },
   {
@@ -175,8 +172,8 @@ test.each([
     script:
       "let error = 'state'; function read() { const error = 'local'; return error; } function readState() { return error; }",
     template: "<div>{{ error }}</div>",
-    fragments: ["read() { const error = 'local'; return error; }", "return this.error;"],
-    absent: "return this.error; } readState",
+    fragments: ["read() { const error = 'local'; return error; }", "return error;"],
+    absent: "return __view.error; } readState",
   },
   {
     name: "for loop variable shadows state",
@@ -184,8 +181,19 @@ test.each([
     script:
       "let item = 0; function total() { let sum = 0; for (const item of [1, 2]) { sum += item; } return sum + item; }",
     template: "<div>{{ item }}</div>",
-    fragments: ["sum += item;", "return sum + this.item;"],
-    absent: "sum += this.item;",
+    fragments: ["sum += item;", "return sum + item;"],
+    absent: "sum += __view.item;",
+  },
+  {
+    name: "this state use before a same-named local declaration stays on the view (TDZ guard)",
+    kind: "view",
+    script:
+      "let saved = new Map(); function switchTo() { this.saved.set('k', 1); const saved = this.saved.get('k'); return saved; }",
+    template: "<div>{{ saved }}</div>",
+    fragments: [
+      "switchTo() { __view.saved.set('k', 1); const saved = __view.saved.get('k'); return saved; }",
+    ],
+    absent: "switchTo() { saved.set('k', 1);",
   },
   {
     name: "type alias declarations keep their parameter names",
@@ -193,8 +201,8 @@ test.each([
     script:
       "let at = 0; type Action = (args: string, at: number) => void; const run: Action = (_args, at) => { at = at; };",
     template: "<div>{{ at }}</div>",
-    fragments: ["type Action = (args: string, at: number) => void;", "this.at"],
-    absent: "args: string, this.at",
+    fragments: ["type Action = (args: string, at: number) => void;", "appendChild(div(), at)"],
+    absent: "args: string, __view.at",
   },
   {
     name: "type property names are not rewritten as state",
@@ -202,8 +210,8 @@ test.each([
     script:
       "let overlay = false; const read = (input: { overlay?: string; overlay(): void } | null) => overlay ? input?.overlay : undefined;",
     template: "<div>{{ read(null) }}</div>",
-    fragments: ["overlay?: string", "this.overlay ? input?.overlay"],
-    absent: "this.overlay?:",
+    fragments: ["overlay?: string", "overlay ? input?.overlay"],
+    absent: "__view.overlay?:",
   },
 ])("$name", ({ kind, script, template, fragments, absent }) => {
   const code = normalize(compile(script, template, kind as ComponentKind).code);
@@ -266,7 +274,8 @@ test("KeepAwake compiles as a View", () => {
     arity: methodArity(""),
   });
   expect(compiled.kind).toBe("view");
-  expect(normalize(compiled.code)).toContain("export default class KeepAwake");
+  expect(normalize(compiled.code)).toContain("const KeepAwake = function () {");
+  expect(normalize(compiled.code)).toContain("export default KeepAwake;");
 });
 
 test("KeepAwakeMenu compiles as a function", () => {
@@ -297,13 +306,13 @@ test("KeepAwakeMenu with a let", () => {
 
 test("KeepAwake with v-for", () => {
   const source = readComponent(KEEP_AWAKE).replace(
-    '<KeepAwakeMenu h-if="this.menu"',
-    '<KeepAwakeMenu v-for="option in options"',
+    "<div>{{ this.body() }}</div>",
+    '<div v-for="option in options">{{ this.body() }}</div>',
   );
   const sfc = parseHerdr(source, KEEP_AWAKE);
   expect(
     messageOf(() =>
       compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
     ),
-  ).toBe(`${KEEP_AWAKE}:133:16 v-for is not a Herdr directive; use h-for`);
+  ).toBe(`${KEEP_AWAKE}:165:6 v-for is not a Herdr directive; use h-for`);
 });

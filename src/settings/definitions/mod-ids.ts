@@ -31,4 +31,5 @@ export const MOD__TASKS_ID = `${APP_PREFIX}-tasks`;
 export const MOD__WORKSPACE_SETTINGS_ID = `${APP_PREFIX}-workspace-settings`;
 export const MOD__WORKTREE_ID = `${APP_PREFIX}-worktree`;
 
+export const MOD__USAGE_STATS_ID = `${APP_PREFIX}-usage-stats`;
 export const MOD__CORE_ID = APP_PREFIX;

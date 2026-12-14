@@ -97,7 +97,7 @@ test("chip exposes progress, live announcement and click toggles the cleanup car
   assert.ok(tree.includes('"check_box"'));
   assert.ok(tree.includes("HoverCard"));
   assert.ok(tree.includes("Deleting workspaces · 2/3"));
-  assert.ok(tree.includes("0.06"));
+  assert.ok(tree.includes('"hover"'));
   handler("on_click", WORKSPACE_CLEANUP_CHIP__BUTTON_ID)?.(
     {},
     { notify() {}, stop_propagation() {} },
