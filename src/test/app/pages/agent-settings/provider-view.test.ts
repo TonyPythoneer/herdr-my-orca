@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
-import { providersPageView } from "@/app/pages/agent-settings/provider-view";
+import ProvidersPageView from "@/app/pages/agent-settings/ProvidersPageView.herdr";
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
   clearAgentConfigRuntime,
@@ -47,7 +47,7 @@ test("provider page keeps its back and card actions independent", () => {
           actions.push("provider");
         }),
   } as unknown as AgentSettingsViewOwner;
-  const tree = providersPageView(owner) as unknown as { __node: unknown };
+  const tree = ProvidersPageView({ owner }) as unknown as { __node: unknown };
 
   assert.deepEqual(duplicateRecordedIds(tree), []);
   const back = runtime.handlers.find(

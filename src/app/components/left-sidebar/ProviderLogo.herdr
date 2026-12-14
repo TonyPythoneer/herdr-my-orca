@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/settings/definitions/product-assets";
+import { AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { hoverHighlight } from "@/app/components/selection-ui";
+import type {
+  AgentListOwner,
+  ProviderState,
+} from "@/app/components/left-sidebar/agent-list-view";
+import SelectableAvatar from "@/app/components/left-sidebar/SelectableAvatar.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; s: ProviderState }>();
+const avatarImageSizePx = 28;
+const healthDotSizePx = 11;
+const healthDotInsetPx = 2;
+const tones: Record<string, Color> = {
+  healthy: $theme.done,
+  checking: $theme.accent,
+  unhealthy: $theme.blocked,
+  unknown: $theme.dim,
+};
+const healthColor = tones[props.s.health] ?? $theme.dim;
+</script>
+<template>
+  <SelectableAvatar
+    :id="`${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${props.s.id}`"
+    :geometry="props.s.geometry"
+    :label="props.s.label"
+    :fill="$theme.surface"
+    :radius="SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX"
+    :onSelect="(cx) => props.owner.selectAgentList(props.s.key, cx)"
+  >
+    <template #glyph>
+      <div size_full relative flex items_center justify_center>
+        {{ hoverHighlight(props.s.hovered && !props.s.selected, SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX) }}
+        <img
+          h-if="props.s.src"
+          :path="props.s.src"
+          :w="avatarImageSizePx"
+          :h="avatarImageSizePx"
+          :rounded="6"
+        />
+        <svg
+          h-else
+          :path="PRODUCT_ASSET__HARD_DRIVE_SVG"
+          :size="avatarImageSizePx"
+          :text_color="$theme.muted"
+        />
+        <div
+          absolute
+          :right="healthDotInsetPx"
+          :bottom="healthDotInsetPx"
+          :size="healthDotSizePx"
+          rounded_full
+          :bg="healthColor"
+          border_2
+          :border_color="$theme.raised"
+          :tooltip="props.s.label"
+        />
+      </div>
+    </template>
+  </SelectableAvatar>
+</template>

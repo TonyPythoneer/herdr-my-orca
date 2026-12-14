@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import type { Color, Context } from "gpui-kit";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SPLIT_MENU } from "@/settings/definitions/product-assets";
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "@/settings/definitions/split-menu-assets";
+import * as UI from "@/settings/ui-settings/split-menu-layout";
+
+type SplitMenuRowItem = {
+  uiId: string;
+  icon: string;
+  label: string;
+  shortcut: string;
+  destructive: boolean;
+  hasSeparator: boolean;
+  selected: boolean;
+  bad: Color;
+  onHover: (hovered: boolean, cx: Context) => void;
+  onClick: (cx: Context) => void;
+};
+
+const props = defineProps<{
+  item: SplitMenuRowItem;
+  rowHeightPx?: number;
+  separatorHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? UI.SPLIT_MENU__ROW_HEIGHT_PX;
+const separatorHeightPx = props.separatorHeightPx ?? UI.SPLIT_MENU__SEPARATOR_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? UI.SPLIT_MENU__ICON_SIZE_PX;
+const selectedBg = props.item.destructive ? (`${props.item.bad}1a` as Color) : "";
+
+function sharedAsset(path: string): string {
+  return (
+    SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
+  );
+}
+</script>
+<template>
+<v_flex>
+  <div
+    h-if="props.item.hasSeparator"
+    :mx="UI.SPLIT_MENU__SEPARATOR_MARGIN_X_PX"
+    :my="UI.SPLIT_MENU__SEPARATOR_MARGIN_Y_PX"
+    :h="separatorHeightPx"
+    :bg="$theme.border"
+  />
+  <h_flex
+    :id="props.item.uiId"
+    :h="rowHeightPx"
+    :px="UI.SPLIT_MENU__ROW_PADDING_X_PX"
+    :gap="UI.SPLIT_MENU__ROW_GAP_PX"
+    :rounded="UI.SPLIT_MENU__ROW_RADIUS_PX"
+    items_center
+    justify_between
+    :line_height="`${UI.SPLIT_MENU__ROW_LINE_HEIGHT_PX}px`"
+    whitespace_nowrap
+    :text_color="props.item.destructive ? props.item.bad : $theme.foreground"
+    :bg="props.item.selected ? (props.item.destructive ? selectedBg : $theme.selected) : undefined"
+    @hover="(hovered, cx) => props.item.onHover(hovered, cx)"
+    @click="(_event, cx) => props.item.onClick(cx)"
+  >
+    <svg
+      :path="sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${props.item.icon}`)"
+      :size="iconSizePx"
+      flex_none
+      :text_color="props.item.destructive ? props.item.bad : $theme.muted"
+    />
+    <div flex_1 min_w={0} truncate>
+      {{ props.item.label }}
+    </div>
+    <div
+      :pl="UI.SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX"
+      flex_none
+      whitespace_nowrap
+      :text_color="$theme.muted"
+      :text_size="UI.SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX"
+    >
+      {{ props.item.shortcut }}
+    </div>
+  </h_flex>
+</v_flex>
+</template>

@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div
+  min_w={0}
+  truncate
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_FONT_SIZE_PX"
+  font_medium
+  :line_height="`${layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.foreground"
+>
+  {{ props.text }}
+</div>
+</template>

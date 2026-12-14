@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import DropIndicatorLine from "@/app/components/left-sidebar/DropIndicatorLine.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; pos: number }>();
+const leftInsetPx = 12;
+const rightInsetPx = 8;
+const heightPx = 12;
+const fromIndex = props.owner.pressedWorkspaceId
+  ? (props.owner.rowIndex?.get(props.owner.pressedWorkspaceId) ?? -1)
+  : -1;
+</script>
+<template>
+  <div
+    absolute
+    :left="leftInsetPx"
+    :right="rightInsetPx"
+    :h="heightPx"
+    items_center
+    :bottom="fromIndex >= 0 && fromIndex < props.pos ? -6 : undefined"
+    :top="fromIndex < 0 || fromIndex > props.pos ? -6 : undefined"
+  >
+    <DropIndicatorLine />
+  </div>
+</template>

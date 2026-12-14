@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import { WORKSPACE_CARD__AGENT_ICON_SIZE_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+import { agentIconSource } from "@/app/components/left-sidebar/workspace-card";
+
+const props = defineProps<{ agent: AgentInfo }>();
+const icon = agentIconSource(props.agent);
+const iconSizePx = WORKSPACE_CARD__AGENT_ICON_SIZE_PX;
+</script>
+<template>
+  <svg
+    h-if="icon?.svg"
+    :path="icon?.path"
+    :size="iconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <img h-else-if="icon" :path="icon?.path" :w="iconSizePx" :h="iconSizePx" flex_none />
+</template>

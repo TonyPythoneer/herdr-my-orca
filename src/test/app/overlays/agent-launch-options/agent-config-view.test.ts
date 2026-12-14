@@ -13,7 +13,8 @@ import {
   AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
-import { providerIcon, providerList } from "@/app/overlays/agent-launch-options/provider-list";
+import ProviderIcon from "@/app/overlays/agent-launch-options/ProviderIcon.herdr";
+import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { SPECS } from "@/app/services/agent/agent-launch";
 import {
@@ -878,7 +879,10 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
 
   harness.menu.open = "provider";
   const providerTree = nodeOf(
-    providerList(harness.menu.providers, harness.menu.providerId, true, {
+    ProviderList({
+      providers: harness.menu.providers,
+      providerId: harness.menu.providerId,
+      litellmEnabled: true,
       setProvider: () => {},
       openProviders: () => {},
     }),
@@ -887,7 +891,7 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   assert.ok(renderedIds(providerTree).has(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}local`));
   const providerText = JSON.stringify(plain(providerTree));
   const providerIconText = JSON.stringify(
-    plain(nodeOf(providerIcon(harness.menu.providers.local, true))),
+    plain(nodeOf(ProviderIcon({ record: harness.menu.providers.local, litellmEnabled: true }))),
   );
   assert.match(providerText, /Add More/);
   assert.match(providerIconText, /litellm_favicon_light_32/);
@@ -1232,7 +1236,10 @@ it("selects a provider from the source list and opens provider settings from Add
   const menu = harness.menu;
   menu.open = "provider";
   harness.runtime.handlers.length = 0;
-  providerList(menu.providers, menu.providerId, menu.litellmEnabled, {
+  ProviderList({
+    providers: menu.providers,
+    providerId: menu.providerId,
+    litellmEnabled: menu.litellmEnabled,
     setProvider: (id, cx) => menu.setProvider(id, cx),
     openProviders: () => menu.openProviders(),
   });

@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { Entry } from "@/app/models/source-control/change-status";
+import { changeStatusColor } from "@/app/components/right-sidebar/change-presentation";
+
+const props = defineProps<{ entry: Entry }>();
+const { entry } = props;
+</script>
+<template>
+<h_flex flex_none gap={3}>
+  <div h-if="entry.add > 0" text_size={10} :text_color="changeStatusColor('A')">{{ `+${entry.add}` }}</div>
+  <div h-if="entry.del > 0" text_size={10} :text_color="changeStatusColor('D')">{{ `-${entry.del}` }}</div>
+</h_flex>
+</template>

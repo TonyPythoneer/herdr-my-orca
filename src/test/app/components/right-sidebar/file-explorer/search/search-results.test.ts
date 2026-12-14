@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import type { Element } from "@/test/stubs/gpui-kit";
-import {
-  contentSearchResultRows,
-  contentSearchSummary,
-} from "@/app/components/right-sidebar/file-explorer/search-results";
+import ContentSearchResults from "@/app/components/right-sidebar/file-explorer/ContentSearchResults.herdr";
+import ContentSearchSummary from "@/app/components/right-sidebar/file-explorer/ContentSearchSummary.herdr";
 import type { SearchResults } from "@/app/apis/system/files/text-search";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
@@ -25,7 +23,6 @@ vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => ({
   h_flex: () => recordedElement("h_flex"),
 }));
 
-const theme = new Proxy({}, { get: () => "#112233" }) as never;
 const hits: SearchResults = {
   totalMatches: 1,
   fileCount: 1,
@@ -57,7 +54,7 @@ function isKeyboardFocusable(element: Element): boolean {
 }
 
 test("content search summary names the result and file counts", () => {
-  const summary = contentSearchSummary(hits, theme) as Element;
+  const summary = ContentSearchSummary({ hits }) as Element;
 
   assert.equal(nodeId(summary), "files--search-summary");
   assert.equal(nodeText(summary), "1 result in 1 file");
@@ -67,11 +64,9 @@ test("content search rows preserve stable IDs and their independent actions", ()
   const runtime = setAgentConfigRuntime({ key: "search-view", argv: [] });
   const collapsed: [string, boolean][] = [];
   const opened: string[] = [];
-  const rows = contentSearchResultRows({
+  const rows = ContentSearchResults({
     hits,
     collapsed: new Set(),
-    theme,
-    fade: (color) => color,
     fileIcon: () => "file-code",
     assetPath: (icon) => icon,
     onCollapseChange: (path, nextState, cx) => {
@@ -120,11 +115,9 @@ test("content search rows preserve stable IDs and their independent actions", ()
 });
 
 test("collapsed content search files hide their matches", () => {
-  const rows = contentSearchResultRows({
+  const rows = ContentSearchResults({
     hits,
     collapsed: new Set(["src/app.tsx"]),
-    theme,
-    fade: (color) => color,
     fileIcon: () => "file-code",
     assetPath: (icon) => icon,
     onCollapseChange() {},

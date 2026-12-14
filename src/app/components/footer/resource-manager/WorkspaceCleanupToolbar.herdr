@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import WorkspaceCleanupSearchRow from "@/app/components/footer/resource-manager/WorkspaceCleanupSearchRow.herdr";
+import WorkspaceCleanupFilters from "@/app/components/footer/resource-manager/WorkspaceCleanupFilters.herdr";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController }>();
+const order = { activity: "name", name: "size", size: "activity" } as const;
+const nextSort = order[props.dialog.sort];
+</script>
+<template>
+<v_flex :border_b="1" :border_color="$theme.border" :px="16" :py="10" :gap="6">
+  <WorkspaceCleanupSearchRow :dialog="props.dialog" />
+  <WorkspaceCleanupFilters h-if="props.dialog.filtersOpen" :dialog="props.dialog" :nextSort="nextSort" />
+</v_flex>
+</template>

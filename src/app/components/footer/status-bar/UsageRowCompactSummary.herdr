@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import type { UsageBucket } from "@/app/stores/usage/usage";
+import type { UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const props = defineProps<{ model: UsageRowModel }>();
+const shown = (used: number): number => Math.round(props.model.remaining ? 100 - used : used);
+const label = (bucket: UsageBucket): string => bucket.label || bucket.name || copy.usage;
+const urgentText = props.model.urgentScoped
+  ? `${label(props.model.urgentScoped)} ${shown(props.model.urgentScoped.usedPercent)}%`
+  : "";
+const headlineShown = props.model.headline ? shown(props.model.headline.usedPercent) : 0;
+const topText = props.model.topScoped
+  ? `${shown(props.model.topScoped.usedPercent)}%`
+  : "";
+const topLabel = props.model.topScoped ? label(props.model.topScoped) : "";
+</script>
+<template>
+<h_flex h-if="props.model.headline" items_center :gap="RosterUI.USAGE_ROSTER__METRIC_GAP_PX">
+  <UsageRowCaption h-if="props.model.urgentScoped" :text="urgentText" />
+  <UsageBar
+    :usedPercent="headlineShown"
+    :widthPx="RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX"
+    :heightPx="RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX"
+  />
+  <UsageCompactValue :text="`${headlineShown}%`" />
+</h_flex>
+<h_flex h-else-if="props.model.topScoped" flex_none items_center gap={4} font_medium text_size={12}>
+  <UsageRowCaption :text="topLabel" />
+  {{ topText }}
+</h_flex>
+<UsageRowCaption h-else :text="copy.notChecked" />
+
+</template>

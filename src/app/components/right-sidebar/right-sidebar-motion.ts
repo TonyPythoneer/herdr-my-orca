@@ -1,0 +1,58 @@
+import { type Color } from "gpui-kit";
+import { layout, props } from "herdr";
+import { rightSidebarOpenPxState } from "@/app/stores/workspace/header-state";
+import { readTheme } from "@/app/runtime/theme-color";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/settings/ui-settings/sidebar-animation";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/settings/definitions/layout-ids";
+
+type LayoutNode = {
+  id?: string;
+  size?: { px?: number };
+  children?: readonly LayoutNode[];
+};
+
+export type RightSidebarMotion = { open: number; left: number; cover: Color };
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const CONTENT_OVERLAY_FADE_START = 0.15;
+const CONTENT_OVERLAY_FADE_SPAN = 0.85;
+const STABILIZED_TOLERANCE_PX = 0.5;
+const MAX_ALPHA = 255;
+const ALPHA_HEX_DIGITS = 2;
+
+function find(node: LayoutNode | null | undefined, id: string): LayoutNode | null {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const result = find(child, id);
+    if (result) return result;
+  }
+  return null;
+}
+
+function contentOverlayAlpha(k: number): string {
+  const cover = Math.max(
+    0,
+    Math.min(1, 1 - (k - CONTENT_OVERLAY_FADE_START) / CONTENT_OVERLAY_FADE_SPAN),
+  );
+  return Math.round(cover * MAX_ALPHA)
+    .toString(16)
+    .padStart(ALPHA_HEX_DIGITS, "0");
+}
+
+function contentOverlayColor(surface: Color, alpha: string): Color {
+  return HEX_COLOR.test(surface) ? `${surface}${alpha}` : surface;
+}
+
+export function rightSidebarMotion(): RightSidebarMotion | null {
+  if (props()?.overlay) return null;
+  const open = rightSidebarOpenPxState.get();
+  const px = find(layout() as LayoutNode | null | undefined, LAYOUT__RIGHT_SIDEBAR_ID)?.size
+    ?.px as number;
+  if (!(open > 0) || !(px > 0) || px >= open - STABILIZED_TOLERANCE_PX) return null;
+  const k = px / open;
+  return {
+    open,
+    left: px - open + (1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX,
+    cover: contentOverlayColor(readTheme().surface, contentOverlayAlpha(k)),
+  };
+}

@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { OInput } from "@/app/components/input";
+import { PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG } from "@/settings/definitions/product-assets";
+import {
+  NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX,
+  NEW_TAB_MENU__FILTER_ROW_GAP_PX,
+  NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX,
+  NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX,
+  NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX,
+  NEW_TAB_MENU__FILTER_ROW_RADIUS_PX,
+  NEW_TAB_MENU__SEARCH_ICON_SIZE_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  menu: NewTabMenuOwner;
+  rowHeightPx?: number;
+  searchIconSizePx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX;
+const searchIconSizePx = props.searchIconSizePx ?? NEW_TAB_MENU__SEARCH_ICON_SIZE_PX;
+const transparent = "#00000000" as never;
+</script>
+<template>
+<h_flex
+  w_full
+  :h="rowHeightPx"
+  :min_h="0"
+  :px="NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX"
+  :gap="NEW_TAB_MENU__FILTER_ROW_GAP_PX"
+  items_center
+  :rounded="NEW_TAB_MENU__FILTER_ROW_RADIUS_PX"
+  :mb="NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX"
+  border_1
+  :border_color="$theme.ring"
+  :bg="$theme.input"
+>
+  <svg
+    :path="PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG"
+    :size="searchIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <OInput
+    :model="props.menu.input"
+    boxFlex1
+    :boxMinWidthPx="0"
+    :boxTextSizePx="NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX"
+    :boxTextColor="$theme.foreground"
+    :boxBackground="transparent"
+  />
+</h_flex>
+</template>

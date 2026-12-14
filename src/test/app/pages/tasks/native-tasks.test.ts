@@ -6,6 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import Tasks from "@/app/pages/tasks/Tasks.herdr";
+import TaskCard from "@/app/pages/tasks/TaskCard.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { SHARED, type Task } from "@/app/services/tasks/tasks";
 import {
@@ -102,7 +103,9 @@ function idsOf(root: Rec): string[] {
 
 function renderRows(list: Task[]): Rec[] {
   const tasks = new Tasks();
-  const rows = tasks.taskRows(list).map((row) => (row as unknown as { __node: Rec }).__node);
+  const rows = list
+    .map((task) => TaskCard({ item: tasks.taskCardItem(task) }))
+    .map((row) => (row as unknown as { __node: Rec }).__node);
   for (const row of rows) assert.deepEqual(duplicateRecordedIds(row), []);
   return rows;
 }

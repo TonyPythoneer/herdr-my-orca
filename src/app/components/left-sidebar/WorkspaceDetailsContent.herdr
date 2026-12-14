@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import * as UI from "@/settings/ui-settings/left-sidebar-workspace-card";
+import type { Details } from "@/app/components/left-sidebar/workspace-details-hover-card";
+import DetailsHeading from "@/app/components/left-sidebar/DetailsHeading.herdr";
+import ReviewSection from "@/app/components/left-sidebar/ReviewSection.herdr";
+import PortsSection from "@/app/components/left-sidebar/PortsSection.herdr";
+
+const props = defineProps<{
+  details: Details;
+  widthPx: number;
+  maxHeightPx: number;
+}>();
+</script>
+<template>
+  <v_flex
+    :id="`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${props.details.id}`"
+    :ml="UI.WORKSPACE_CARD__DETAILS_OFFSET_PX"
+    :w="props.widthPx"
+    :max_h="props.maxHeightPx"
+    overflow_y_scroll
+    :p="UI.WORKSPACE_CARD__DETAILS_PADDING_PX"
+    :gap="14"
+    :text_size="12"
+    :text_color="$theme.foreground"
+    :rounded="8"
+    border_1
+    :border_color="$theme.border"
+    :bg="$theme.surface"
+    shadow_md
+    @mouse_down="['left', (_e, cx) => cx.stop_propagation()]"
+    @mouse_up="['left', (_e, cx) => cx.stop_propagation()]"
+    @click="(_e, cx) => cx.stop_propagation()"
+  >
+    <DetailsHeading :title="props.details.title" :branch="props.details.branch" />
+    <ReviewSection
+      h-if="props.details.review"
+      :id="props.details.id"
+      :title="props.details.title"
+      :repository="props.details.repository"
+      :review="props.details.review"
+      :openReview="props.details.openReview"
+    />
+    <PortsSection
+      h-if="props.details.ports.length > 0"
+      :workspaceId="props.details.id"
+      :ports="props.details.ports"
+    />
+  </v_flex>
+</template>

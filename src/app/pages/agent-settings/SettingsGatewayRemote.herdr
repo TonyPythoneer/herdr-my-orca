@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { timeLabel } from "@/app/models/agent-settings";
+import type { LiteLLMStatus } from "@/app/apis/providers/litellm";
+import {
+  AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID,
+  AGENT_SETTINGS__LITELLM_EXISTING_REFRESH_STATUS_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import { AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  remote: NonNullable<LiteLLMStatus["remote"]>;
+  health: { text: string; color: Color };
+  on: boolean;
+}>();
+const owner = props.owner;
+const remote = props.remote;
+const modelCount = remote.models.length;
+const modelsText = `Models: ${remote.models.slice(0, AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT).join(", ")}${modelCount > AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT ? ", …" : ""}`;
+</script>
+<template>
+<v_flex w_full :gap="8">
+  <SettingsGatewayField
+    :id="AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID"
+    label="API HOST"
+    :state="owner.litellmHost"
+  />
+  <SettingsGatewayKeyField :owner="owner" />
+  <div :text_size="10" :text_color="$theme.dim">Use an inference-only LiteLLM API key where available.</div>
+  <div :text_size="11" :text_color="props.health.color">{{ props.health.text }}</div>
+  <div
+    h-if="remote.healthy && modelCount === 0"
+    :text_size="11"
+    line_height="16px"
+    :text_color="$theme.blocked"
+  >
+    {{ props.on ? "The server is reachable, but advertises no models. New Model Provider launches will fail until it returns one." : "The server is reachable, but advertises no models. Add one before enabling LiteLLM." }}
+  </div>
+  <div h-if="modelCount > 0" :text_size="10" line_height="15px" :text_color="$theme.dim">
+    {{ modelsText }}
+  </div>
+  <div h-if="owner.litellmRemoteDirty" :text_size="10" :text_color="$theme.dim">Connection status is for the saved settings.</div>
+  <h_flex items_center :gap="8">
+    {{ owner.button(AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Save & check", (_event, cx) => owner.saveRemoteLiteLLM(cx), { height: 24, px: 8, primary: true, disabled: owner.litellmBusy }) }}
+    {{ owner.button(AGENT_SETTINGS__LITELLM_EXISTING_REFRESH_STATUS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Check server", (_event, cx) => owner.refreshLiteLLMStatus(cx), { height: 24, px: 8, color: $theme.muted, disabled: owner.litellmBusy }) }}
+    <div :text_size="10" :text_color="$theme.dim">{{ timeLabel(owner.litellmCheckedAt) }}</div>
+  </h_flex>
+</v_flex>
+</template>

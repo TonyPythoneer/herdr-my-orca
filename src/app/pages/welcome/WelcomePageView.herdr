@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import type { WelcomePageModel } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{ model: WelcomePageModel; columnWidthPx?: number }>();
+const columnWidthPx = props.columnWidthPx ?? UI.WELCOME_PAGE__COLUMN_WIDTH_PX;
+</script>
+<template>
+<v_flex size_full min_h={0} items_center justify_center :bg="$theme.canvas">
+  <v_flex :w="columnWidthPx" :px="UI.WELCOME_PAGE__COLUMN_PADDING_X_PX" items_center>
+    <WelcomeColumn :hasProjects="props.model.hasProjects" :shortcuts="props.model.shortcuts" />
+  </v_flex>
+</v_flex>
+</template>

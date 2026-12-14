@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__SIDEBAR_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+</script>
+<template>
+  <v_flex
+    :id="AGENT_SETTINGS__SIDEBAR_ID"
+    :w="sidebarWidthPx"
+    flex_none
+    :min_h="0"
+    :bg="$theme.surface"
+    overflow_y_scrollbar
+  >
+    <slot />
+  </v_flex>
+</template>

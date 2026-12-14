@@ -1,34 +1,22 @@
 <script setup lang="ts">
+import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
-import {
-  NEW_TAB_MENU__MODEL_PICKER_ID,
-  NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
-  NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
-  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
-  NEW_TAB_MENU__POPUP_ID,
-  NEW_TAB_MENU__TIP_ID_PREFIX,
-} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
 import { formatShortcut } from "@/app/components/shortcut-caps";
 import {
   FREEBUFF__AGENT_NAME,
   FREEBUFF__APP_ID,
   FREEBUFF__TERMINAL_LABEL,
 } from "@/settings/definitions/freebuff";
-import {
-  LAYOUT__AGENT_SETTINGS_PAGE_ID,
-  LAYOUT__MAIN_CONTENT_ID,
-  LAYOUT__TERMINAL_PAGE_ID,
-} from "@/settings/definitions/layout-ids";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "@/settings/definitions/layout-ids";
 import type {
   AsyncContext,
   Context,
   FocusHandle,
   KeyEvent,
   MouseMoveEvent,
-  NativeElement,
 } from "gpui-kit";
 import { defineModel, type Model } from "@/app/runtime/model";
 import { checking, spaces, props as hostProps, closeOverlay, keys, window as appWindow, exec } from "herdr";
@@ -47,15 +35,9 @@ import {
   type NewTabMenuInventory,
 } from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 import { createNewTabMenuModelSelection } from "@/app/overlays/new-tab-menu/new-tab-menu-model-selection";
-import {
-  MenuAgentArrow,
-  MenuFilterRow,
-  MenuHeading,
-  MenuIcon,
-  MenuItemRow,
-  MenuTipCard,
-  type MenuRow,
-} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+import type { MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+import NewTabPalette from "@/app/overlays/new-tab-menu/NewTabPalette.herdr";
+import NewTabPicker from "@/app/overlays/new-tab-menu/NewTabPicker.herdr";
 import {
   emptyAgentState,
   freebuffRun,
@@ -70,25 +52,13 @@ import { buildLaunchArgv } from "@/app/services/agent/launch-args";
 import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
 import {
   NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
-  NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX,
   NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
   NEW_TAB_MENU__AGENT_GAP_PX,
-  NEW_TAB_MENU__AGENT_VIEW_PADDING_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
-  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
-  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
   NEW_TAB_MENU__PADDING_PX,
-  NEW_TAB_MENU__PANEL_GAP_PX,
-  NEW_TAB_MENU__PANEL_RADIUS_PX,
-  NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX,
-  NEW_TAB_MENU__PANEL_TEXT_SIZE_PX,
-  NEW_TAB_MENU__PICKER_PADDING_PX,
-  NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX,
-  NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS,
-  NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
 } from "@/settings/ui-settings/new-tab-menu";
 
@@ -96,11 +66,6 @@ type Edge = { key: string; left: number; right: number; bottom: number };
 type MenuEdge = { left: number; right: number; bottom: number };
 
 export let disabledAgents = new Set<string>();
-
-export const AGENT_VIEW =
-  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
-  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
-  NEW_TAB_MENU__AGENT_VIEW_PADDING_PX;
 
 let catalog = createNewTabMenuAgentCatalog();
 let modelSelection = createNewTabMenuModelSelection();
@@ -132,7 +97,6 @@ let highlightedReady = (() => {
   });
   return true;
 })();
-let body = () => this.renderMain();
 
 function uniqueModelRows(models: ModelRow[]): ModelRow[] {
   const seen = new Set(["default"]);
@@ -215,11 +179,6 @@ function firstPaintDisabled(
   return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 
-function iconTooltip(row: MenuRow): string | undefined {
-  if (row.config || row.tip) return undefined;
-  return row.hint ? `${row.label}  ${row.hint}` : row.label;
-}
-
 function initImpl(cx: AsyncContext): void {
   this.closed = false;
   this.at = 0;
@@ -297,6 +256,7 @@ function cacheAgentBar(): void {
     herdrEnv: state.herdrEnv,
     freebuff: this.freebuff,
   });
+  void syncFreebuffPalette().catch(() => {});
 }
 
 async function loadManager(taskCx: Context): Promise<void> {
@@ -631,81 +591,6 @@ function agentLaunchOptionsAt(agent: AgentRow): "pointer" | { x: number; y: numb
   };
 }
 
-function iconButton(row: MenuRow, i: number): NativeElement {
-  let id: string;
-  if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
-  else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
-  else id = `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`;
-  return (
-    <h_flex
-      id={id}
-      size={NEW_TAB_MENU__AGENT_CELL_WIDTH_PX}
-      flex_none
-      items_center
-      justify_center
-      rounded={NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX}
-      cursor_pointer
-      bg={this.cursorVisible && i === this.at ? $theme.selected : undefined}
-      hover={(s) => s.bg($theme.hover)}
-      role="button"
-      accessibility_label={row.label}
-      tooltip={iconTooltip(row)}
-      on_mouse_move={(e, cx) => {
-        if (!e.local_position || !e.bounds) return;
-        if (!row.config) {
-          this.hoverAgent = null;
-          this.closeAgentLaunchOptions();
-        } else {
-          this.hoverAgent = row.config;
-          this.openHover();
-        }
-        this.hoveredItemId = row.id;
-        if (this.at !== i || !this.cursorVisible) {
-          this.at = i;
-          this.cursorVisible = true;
-          cx.notify();
-        }
-      }}
-      on_hover={(hovered, cx) => {
-        if (hovered) this.hoveredItemId = row.id;
-        else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
-        if (row.tip) {
-          const next = hovered ? row.tip : null;
-          if (this.tipHot !== next) {
-            this.tipHot = next;
-            cx.notify();
-          }
-        }
-        if (!hovered && this.hoverAgent === (row.config ?? null)) this.hoverAgent = null;
-      }}
-      on_click={(_e, cx) => this.choose(i, cx)}
-    >
-      <MenuIcon row={row} size={NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX} />
-    </h_flex>
-  );
-}
-
-function operationBar(): NativeElement {
-  const row = this.createRows()[0];
-  return <h_flex items_center>{this.tipButton(row, 0)}</h_flex>;
-}
-
-function tipButton(row: MenuRow, i: number): NativeElement {
-  const triggerButton = this.iconButton(row, i);
-  if (!row.tip) return triggerButton;
-  return (
-    <HoverCard
-      id={`${NEW_TAB_MENU__TIP_ID_PREFIX}${row.tip}`}
-      flex_none
-      anchor="top_center"
-      open_delay={NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS}
-      close_delay={NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS}
-      trigger={triggerButton}
-      content={this.tipHot === row.tip ? <MenuTipCard row={row} /> : <div />}
-    />
-  );
-}
-
 function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: MenuRow | undefined } {
   const rows = this.agentRows();
   return {
@@ -713,62 +598,6 @@ function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: 
     unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
     settings: rows.find((row) => row.settings),
   };
-}
-
-function agentBar(): NativeElement {
-  const groups = this.agentGroups();
-  const rows = [
-    ...groups.official,
-    ...groups.unofficial,
-    ...(groups.settings ? [groups.settings] : []),
-  ];
-  const last = Math.max(0, rows.length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
-  const scrollAt = Math.max(0, Math.min(this.agentAt, last));
-  const overflow = rows.length > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT;
-  const strip = (
-    <h_flex
-      relative
-      flex_none
-      items_center
-      gap={NEW_TAB_MENU__AGENT_GAP_PX}
-      left={-scrollAt * (NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + NEW_TAB_MENU__AGENT_GAP_PX)}
-      transition={[
-        "left",
-        { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" },
-      ]}
-    >
-      {rows.map((row, n) => this.tipButton(row, 1 + n))}
-    </h_flex>
-  );
-  const viewport = (
-    <div w={AGENT_VIEW} flex_none overflow_x_hidden>
-      {strip}
-    </div>
-  );
-  return (
-    <h_flex
-      w_full
-      items_center
-      justify_center
-      gap={NEW_TAB_MENU__AGENT_GAP_PX}
-      on_mouse_move={(e) => this.trackMenu(e)}
-      on_scroll_wheel={(e, cx) => {
-        if (!e.delta.y || !overflow) return;
-        this.agentAt = Math.max(0, Math.min(this.agentAt + (e.delta.y > 0 ? 1 : -1), last));
-        cx.stop_propagation();
-        cx.notify();
-      }}
-    >
-      {overflow && <MenuAgentArrow menu={this} dir={-1} enabled={scrollAt > 0} />}
-      {overflow && viewport}
-      {overflow && <MenuAgentArrow menu={this} dir={1} enabled={scrollAt < last} />}
-      {!overflow && (
-        <h_flex items_center gap={NEW_TAB_MENU__AGENT_GAP_PX}>
-          {rows.map((row, n) => this.tipButton(row, 1 + n))}
-        </h_flex>
-      )}
-    </h_flex>
-  );
 }
 
 function handleMouseDownOut(): void {
@@ -796,89 +625,11 @@ function close(): void {
   this.closeImpl();
 }
 
-function renderMain(): NativeElement {
-  return this.modelSelection.state.agent ? this.renderPicker() : this.renderPalette();
-}
-
-function renderPalette(): NativeElement {
-  return (
-    <v_flex
-      id={NEW_TAB_MENU__POPUP_ID}
-      track_focus={this.handle}
-      w={this.menuWidth(this.agentRows().length)}
-      p={NEW_TAB_MENU__PADDING_PX}
-      gap={NEW_TAB_MENU__PANEL_GAP_PX}
-      bg={$theme.popover}
-      rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
-      border_1
-      border_color={$theme.border}
-      shadow_md
-      on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
-      on_mouse_move={(e) => this.trackBounds(e)}
-      on_mouse_down_out={() => this.handleMouseDownOut()}
-      text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
-      on_key_down={(e, cx) => this.handleKeyDown(e, cx, null)}
-      on_scroll_wheel={(e, cx) => {
-        if (!e.delta.y) return;
-        this.move(e.delta.y > 0 ? 1 : -1);
-        cx.notify();
-      }}
-    >
-      {this.operationBar()}
-      <div w_full h={NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX} bg={$theme.border} />
-      {this.agentBar()}
-    </v_flex>
-  );
-}
-
-function renderPicker(): NativeElement {
-  const picking = this.modelSelection.state.agent;
-  const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
-  return (
-    <v_flex
-      id={NEW_TAB_MENU__MODEL_PICKER_ID}
-      track_focus={this.handle}
-      w_full
-      min_h={0}
-      p={NEW_TAB_MENU__PICKER_PADDING_PX}
-      bg={$theme.popover}
-      rounded={NEW_TAB_MENU__PANEL_RADIUS_PX}
-      border_1
-      border_color={$theme.border}
-      shadow_md
-      on_mouse_down={["left", (_e, cx) => cx.stop_propagation()]}
-      on_mouse_move={(e) => this.trackBounds(e)}
-      on_mouse_down_out={() => this.handleMouseDownOut()}
-      text_size={NEW_TAB_MENU__PANEL_TEXT_SIZE_PX}
-      on_key_down={(e, cx) => this.handleKeyDown(e, cx, picking)}
-      on_scroll_wheel={(e, cx) => {
-        if (!e.delta.y) return;
-        this.move(e.delta.y > 0 ? 1 : -1);
-        cx.notify();
-      }}
-    >
-      <MenuHeading label={picking?.name ?? ""} />
-      <MenuFilterRow menu={this} />
-      {page.rows.map((row, j) => (
-        <MenuItemRow menu={this} row={row} index={page.start + j} />
-      ))}
-      <MenuItemRow
-        menu={this}
-        row={{ label: "Back", icon: "chevron-left", sep: true, id: "back" }}
-        index={-1}
-        onActivate={(clickCx) => {
-          this.back();
-          clickCx.notify();
-        }}
-      />
-    </v_flex>
-  );
-}
-
 onInit((cx) => {
   this.initImpl(cx);
 });
 </script>
 <template>
-{{ this.body() }}
+<NewTabPicker h-if="this.modelSelection.state.agent" :menu="this" />
+<NewTabPalette h-else :menu="this" />
 </template>

@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs }>();
+const model = props.view.dropModel();
+</script>
+<template>
+<div
+  h-if="model"
+  :id="model.id"
+  :track_focus="props.view.handle"
+  :w="model.bodyWidth"
+  :h="model.bodyHeight"
+  relative
+  overflow_hidden
+  @mouse_down="['left', (_e, downCx) => downCx.stop_propagation()]"
+  @mouse_move="(e, moveCx) => props.view.moveDrop(model.tabBarBox, model.tabBarHeight, e.position, moveCx)"
+  @mouse_up="['left', () => props.view.drop()]"
+  @key_down="(e, keyCx) => props.view.escapeDrop(e.key, keyCx)"
+>
+  <NewSplitOverlay h-if="model.half" :half="model.half" />
+</div>
+<div h-else size_full />
+</template>

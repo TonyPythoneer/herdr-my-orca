@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { renderMenuItem, type MenuItemChildren } from "@/app/components/dropdown-menu";
+import type { ClickEvent, Context } from "gpui-kit";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  accessibilityName?: string;
+  onSelect?: (event: ClickEvent, cx: Context) => void;
+  boxMarginXPx?: number;
+  boxPaddingXPx?: number;
+  boxFlexNone?: boolean;
+  children?: MenuItemChildren;
+}>();
+const item = {
+  id: props.id,
+  label: props.label,
+  accessibilityName: props.accessibilityName,
+  onSelect: props.onSelect,
+  children: props.children,
+};
+const options = {
+  boxMarginXPx: props.boxMarginXPx,
+  boxPaddingXPx: props.boxPaddingXPx,
+  boxFlexNone: props.boxFlexNone,
+};
+</script>
+<template>
+{{ renderMenuItem(item, 0, options) }}
+</template>

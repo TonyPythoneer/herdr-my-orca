@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const owner = props.owner;
+</script>
+<template>
+<v_flex
+  :id="AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID"
+  w_full
+  :p="12"
+  :gap="10"
+  :rounded="10"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+>
+  <h_flex w_full items_center :gap="16">
+    <SettingsEnvironmentDescription />
+    <SettingsEnvironmentSwitch :owner="owner" :on="owner.herdrEnv" />
+  </h_flex>
+</v_flex>
+</template>

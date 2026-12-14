@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div
+  :p="UI.TASKS__EMPTY_PADDING_PX"
+  :rounded="UI.TASKS__EMPTY_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  border_dashed
+  :text_size="UI.TASKS__EMPTY_TEXT_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  {{ props.text }}
+</div>
+</template>

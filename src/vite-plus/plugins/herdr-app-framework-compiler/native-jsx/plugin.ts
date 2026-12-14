@@ -8,6 +8,7 @@ import {
   compileNativeJsx,
   type NativeJsxDiagnostic,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { shrinkChunk } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/shrink-chunk";
 import type {
   StyleModule,
   StyleReader,
@@ -86,6 +87,9 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
       const file = diagnosticsFile(root, profile);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify([...collected.values()], null, 2)}\n`);
+    },
+    renderChunk(code) {
+      return profile === "production" ? shrinkChunk(code) : null;
     },
     transform: {
       filter: { id: /\.(?:ts|tsx)(?:[?#].*)?$/ },

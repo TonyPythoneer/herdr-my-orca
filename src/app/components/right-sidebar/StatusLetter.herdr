@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { Entry } from "@/app/models/source-control/change-status";
+import { changeStatusColor } from "@/app/components/right-sidebar/change-presentation";
+
+const props = defineProps<{ entry: Entry; widthPx?: number }>();
+const { entry } = props;
+const widthPx = props.widthPx ?? 16;
+</script>
+<template>
+<div
+  :w="widthPx"
+  flex_none
+  text_center
+  text_size={10}
+  font_bold
+  :text_color="changeStatusColor(entry.status)"
+>
+  {{ entry.status }}
+</div>
+</template>

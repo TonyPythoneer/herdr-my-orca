@@ -9,7 +9,7 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { stopsInit } from "@/app/components/left-sidebar/focus";
-import { workspaceCard } from "@/app/components/left-sidebar/workspace-card";
+import WorkspaceCard from "@/app/components/left-sidebar/WorkspaceCard.herdr";
 import Spaces from "@/app/components/left-sidebar/SidebarProjects.herdr";
 import type {
   SidebarCardOwner,
@@ -206,7 +206,7 @@ function cardFor(
   };
   const mine = options.agents ? [agentIn(w)] : [];
   const runtime = setAgentConfigRuntime({ key: "workspace-card", argv: [] });
-  const element = workspaceCard(owner, row, [], mine);
+  const element = WorkspaceCard({ owner, row, ps: [], mine });
   const root = (element as unknown as { __node: Rec }).__node;
   assert.deepEqual(duplicateRecordedIds(root), []);
   return {

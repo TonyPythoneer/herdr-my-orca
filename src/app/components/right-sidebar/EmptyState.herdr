@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX,
+  SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost }>();
+const { host } = props;
+</script>
+<template>
+<div
+  h-if="host.error"
+  :px="SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX"
+  py={24}
+  text_size={12}
+  text_color={$theme.muted}
+>
+  {{ host.error }}
+</div>
+<div
+  h-else-if="host.loading"
+  :px="SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX"
+  :py="SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX"
+  text_size={12}
+  text_color={$theme.muted}
+>
+  Loading changes…
+</div>
+<div
+  h-else-if="!host.root"
+  :px="SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX"
+  :py="SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX"
+  text_size={12}
+  text_color={$theme.muted}
+>
+  Select a workspace to view changes
+</div>
+<div
+  h-else
+  :px="SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX"
+  :py="SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX"
+>
+  <div text_size={14} font_weight={500} text_color={$theme.foreground}>No changes on this branch</div>
+  <div mt={4} text_size={12} text_color={$theme.muted}>
+    This workspace is clean and this branch has no changes ahead of base
+  </div>
+</div>
+</template>

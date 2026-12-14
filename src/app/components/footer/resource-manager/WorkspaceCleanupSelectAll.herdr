@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { SpaceMeasurement } from "@/app/stores/workspace/workspace-space";
+import { workspaceIdentity } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import WorkspaceCleanupSelectAllBar from "@/app/components/footer/resource-manager/WorkspaceCleanupSelectAllBar.herdr";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; rows: SpaceMeasurement[] }>();
+const selected = props.rows.filter((row) => props.dialog.selected.has(workspaceIdentity(row))).length;
+const allSelected = props.rows.length > 0 && selected === props.rows.length;
+const label = selected ? `${selected} of ${props.rows.length} selected` : `Select all ${props.rows.length}`;
+</script>
+<template>
+<WorkspaceCleanupSelectAllBar
+  :label="label"
+  :dialog="props.dialog"
+  :rows="props.rows"
+  :selected="selected"
+  :allSelected="allSelected"
+/>
+</template>

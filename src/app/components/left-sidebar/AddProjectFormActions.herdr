@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import AddProjectBrowseButton from "@/app/components/left-sidebar/AddProjectBrowseButton.herdr";
+import AddProjectFormFooter from "@/app/components/left-sidebar/AddProjectFormFooter.herdr";
+
+const props = defineProps<{ nav: Nav; clone: boolean }>();
+</script>
+<template>
+<v_flex gap={12}>
+  <h_flex gap={8} items_center>
+    <AddProjectBrowseButton h-if="!props.nav.addHost" :nav="props.nav" :clone="props.clone" />
+    <div h-if="props.nav.formError !== ''" flex_1 min_w={0} text_size={12} :text_color="$theme.muted" truncate>
+      {{ props.nav.formError }}
+    </div>
+  </h_flex>
+  <AddProjectFormFooter :nav="props.nav" :form="props.clone ? 'clone' : 'create'" />
+</v_flex>
+</template>

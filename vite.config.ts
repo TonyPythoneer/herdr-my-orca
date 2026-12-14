@@ -196,6 +196,7 @@ export default defineConfig({
     fixedExtension: false,
     dts: false,
     minify: buildProfile === "production",
+    outputOptions: { comments: { annotation: buildProfile !== "production" } },
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,

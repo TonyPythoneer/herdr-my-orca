@@ -1,9 +1,7 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  buildWorkspaceSpaceRow,
-  openSpaceManager,
-} from "@/app/components/footer/resource-manager/workspace-space-row";
+import { openSpaceManager } from "@/app/components/footer/resource-manager/workspace-space-row";
+import WorkspaceSpaceRow from "@/app/components/footer/resource-manager/WorkspaceSpaceRow.herdr";
 import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
 import {
   WORKSPACE_SPACE__ROW_ID,
@@ -95,7 +93,7 @@ test.each([
   ],
 ] as const)("compact row renders state %s", (state, expected, action) => {
   resetHost();
-  const tree = treeOf(buildWorkspaceSpaceRow(state));
+  const tree = treeOf(WorkspaceSpaceRow({ snapshot: state }));
   assert.ok(tree.includes("Clean up workspaces"));
   assert.ok(!tree.includes("Beta"));
   assert.ok(tree.includes(expected));
@@ -109,7 +107,7 @@ test("cancelling disables the action and does not start another scan", async () 
     commands++;
     return { code: 0, stdout: "", stderr: "" };
   };
-  const tree = treeOf(buildWorkspaceSpaceRow({ ...initial, state: "cancelling" }));
+  const tree = treeOf(WorkspaceSpaceRow({ snapshot: { ...initial, state: "cancelling" } }));
   assert.ok(tree.includes('"disabled",[true]'));
   const click = handler("on_click", WORKSPACE_SPACE__ROW_ID);
   assert.ok(click);

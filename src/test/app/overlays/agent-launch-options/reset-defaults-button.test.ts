@@ -4,7 +4,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { resetDefaultsButton } from "@/app/overlays/agent-launch-options/agent-config-view";
+import ResetDefaultsButton from "@/app/overlays/agent-launch-options/ResetDefaultsButton.herdr";
 
 const t = {
   muted: "#222222",
@@ -35,7 +35,7 @@ describe("reset defaults button", () => {
     },
   ])("renders a muted compact reset action in the $name surface", ({ settingsContext, id }) => {
     const onReset = vi.fn();
-    const node = resetDefaultsButton(settingsContext as never, onReset);
+    const node = ResetDefaultsButton({ settingsContext: settingsContext as never, onReset });
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "h")).toEqual([[24]]);

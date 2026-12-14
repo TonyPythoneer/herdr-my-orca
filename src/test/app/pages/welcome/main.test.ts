@@ -53,10 +53,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   shared: () => undefined,
 }));
 
-import WelcomePage, {
-  welcomePageModel,
-  welcomePageView,
-} from "@/app/pages/welcome/WelcomePage.herdr";
+import WelcomePage, { welcomePageModel } from "@/app/pages/welcome/WelcomePage.herdr";
+import WelcomePageView from "@/app/pages/welcome/WelcomePageView.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
@@ -186,7 +184,7 @@ it.each([
 ])(
   "the welcome view renders from an injected model: hasProjects $hasProjects",
   ({ hasProjects, text }) => {
-    const view = welcomePageView({ ...welcomePageModel(), hasProjects });
+    const view = WelcomePageView({ model: { ...welcomePageModel(), hasProjects } });
     assert.ok(nodes(view).some((n) => calls(n, "child").some(([value]) => value === text)));
   },
 );

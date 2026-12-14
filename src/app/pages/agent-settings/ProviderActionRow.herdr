@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  id: string;
+  card: ProviderCard | undefined;
+  healthState: string;
+}>();
+
+function toggleEditing(cx: Context) {
+  if (props.card) props.card.open = !props.card.open;
+  cx.notify();
+}
+</script>
+<template>
+<h_flex w_full :gap="8" items_center>
+  {{ props.owner.button(`${AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX}${props.id}`, "Check health", (_e, cx) => props.owner.refreshProviderHealth(props.id, cx), { height: 26, px: 10, color: $theme.muted, disabled: props.healthState === "checking" }) }}
+  {{ props.owner.button(`${AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX}${props.id}`, props.card?.open ? "Done editing" : "Edit provider", (_e, cx) => toggleEditing(cx), { height: 26, px: 10, color: $theme.accent }) }}
+</h_flex>
+</template>

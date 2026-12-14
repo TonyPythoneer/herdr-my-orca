@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG } from "@/settings/definitions/product-assets";
+import { AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import DropdownMenuItem from "@/app/components/DropdownMenuItem.herdr";
+
+const props = defineProps<{ openProviders: () => void; boxPx?: number; iconPx?: number }>();
+const boxPx = props.boxPx ?? 24;
+const iconPx = props.iconPx ?? 13;
+</script>
+<template>
+<DropdownMenuItem
+  :id="AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID"
+  label="Add More"
+  :onSelect="() => props.openProviders()"
+>
+  <div :size="boxPx" flex_none flex items_center justify_center :rounded="6" :bg="$theme.raised">
+    <svg :path="PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG" :size="iconPx" :text_color="$theme.muted" />
+  </div>
+  <div flex_1 :min_w="0" truncate>Add More</div>
+</DropdownMenuItem>
+</template>

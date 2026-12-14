@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import type { Context, KeyEvent } from "gpui-kit";
+import type { Section } from "@/app/models/source-control/change-status";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+import { SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/source-control-ids";
+import { SOURCE_CONTROL__ROW_HEIGHT_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; sectionKey: Section; label: string; viewAll: () => void; rowHeightPx?: number }>();
+const { host, sectionKey, label, viewAll } = props;
+const rowHeightPx = props.rowHeightPx ?? SOURCE_CONTROL__ROW_HEIGHT_PX;
+const focused = host.sectionViewFocus[sectionKey].is_focused();
+const activateFromKey = (event: KeyEvent, eventCx: Context) => {
+  if (
+    host.sectionViewFocus[sectionKey].is_focused() &&
+    !event.modifiers?.platform &&
+    !event.modifiers?.control &&
+    !event.modifiers?.alt &&
+    !event.modifiers?.shift &&
+    (event.key === KEYBOARD__ENTER_KEY || event.key === "space")
+  ) {
+    eventCx.stop_propagation();
+    viewAll();
+    eventCx.notify();
+  }
+};
+</script>
+<template>
+<div
+  :id="`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`"
+  :h="rowHeightPx"
+  px={6}
+  flex
+  items_center
+  rounded={4}
+  text_size={11}
+  text_color={$theme.muted}
+  cursor_pointer
+  role="button"
+  :accessibility_label="`View all ${label}`"
+  :track_focus="host.sectionViewFocus[sectionKey]"
+  tab_index={0}
+  :border_1="focused"
+  :border_color="focused ? $theme.accent : undefined"
+  :hover="(el) => el.bg($theme.hover)"
+  @click="(_e, eventCx) => { eventCx.stop_propagation(); viewAll(); eventCx.notify(); }"
+  @key_down="activateFromKey"
+>
+  View all
+</div>
+</template>

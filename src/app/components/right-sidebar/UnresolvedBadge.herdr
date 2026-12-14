@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { changeStatusColor } from "@/app/components/right-sidebar/change-presentation";
+
+const color = changeStatusColor("D");
+</script>
+<template>
+<div
+  rounded={999}
+  px={8}
+  py={1}
+  text_size={10}
+  font_weight={600}
+  :bg="`${color}1f`"
+  :text_color="color"
+>
+  Unresolved
+</div>
+</template>

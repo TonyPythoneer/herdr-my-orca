@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import type { PortsTriggerModel } from "@/app/components/footer/ports/ports-model";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-ports-ids";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+import { FOOTER_SEGMENTS__CONTROL_HEIGHT_PX, FOOTER_SEGMENTS__CONTROL_RADIUS_PX } from "@/settings/ui-settings/bottom-footer-segments-layout";
+
+const props = defineProps<{ model: PortsTriggerModel; heightPx?: number }>();
+const heightPx = props.heightPx ?? FOOTER_SEGMENTS__CONTROL_HEIGHT_PX;
+const accessibilityLabel = fillPortsCopy(
+  props.model.workspaceCount === 1 ? COPY.accessibleCountOne : COPY.accessibleCount,
+  { count: props.model.workspaceCount },
+);
+</script>
+<template>
+<h_flex
+    items_center
+    @mouse_down="['right', (_event, cx) => cx.stop_propagation()]"
+  >
+    <HoverTooltip :label="props.model.label" :options="{ id: BOTTOM_PORTS__PORTS_TOOLTIP_ID, arrow: props.model.arrow }">
+      <Button
+        :id="BOTTOM_PORTS__PORTS_BUTTON_ID"
+        flex
+        items_center
+        justify_center
+        :gap="UI.BOTTOM_PORTS__BUTTON_GAP_PX"
+        :px="UI.BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX"
+        :h="heightPx"
+        :rounded="FOOTER_SEGMENTS__CONTROL_RADIUS_PX"
+        role="button"
+        :accessibility_label="accessibilityLabel"
+        cursor_pointer
+        :track_focus="props.model.trackFocus"
+        :bg="props.model.expanded ? $theme.foreground : undefined"
+        :text_color="props.model.expanded ? $theme.background : $theme.muted"
+        :hover="props.model.expanded ? undefined : (style) => footerControlHover(style, $theme.hover, $theme.foreground)"
+        @mouse_down="['left', (event) => props.model.onPointer(event)]"
+        @click="() => props.model.onOpen()"
+      >
+        <HoverTooltipAnchor :arrow="props.model.arrow">
+          <PortsButtonIcon :scanning="props.model.scanning" />
+        </HoverTooltipAnchor>
+        <div :font_family="props.model.monoFont" :text_size="UI.BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX" font_medium>
+          {{ String(props.model.workspaceCount) }}
+        </div>
+      </Button>
+    </HoverTooltip>
+</h_flex>
+</template>

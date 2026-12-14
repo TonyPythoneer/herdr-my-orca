@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{ sizePx: number; innerPx: number; color: Color }>();
+const sizePx = props.sizePx;
+const innerPx = props.innerPx;
+const color = props.color;
+</script>
+<template>
+<SidebarStatusBox :sizePx="sizePx">
+  <div :size="innerPx" rounded_full flex_none :bg="color" />
+</SidebarStatusBox>
+</template>

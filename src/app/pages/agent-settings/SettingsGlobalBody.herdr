@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; rows: AgentSettingRow[] }>();
+const owner = props.owner;
+</script>
+<template>
+<div>
+  <div :text_size="18" font_semibold :text_color="$theme.foreground">Global Agent Settings</div>
+  <div :mt="4" :text_size="12" line_height="18px" :text_color="$theme.muted">Defaults for every agent on this computer. Changes apply to new launches.</div>
+  <SettingsGroup title="Agent launch arguments" note="Defaults Herdr applies when it launches an agent command." />
+  <v_flex w_full :gap="8">
+    <SettingsPermissionsCard h-if="props.rows.some((row) => row.supports)" :owner="owner" :rows="props.rows" :compact="true" />
+    <SettingsEnvironmentCard :owner="owner" />
+  </v_flex>
+  <SettingsGroup
+    title="Global model providers"
+    note="Routing for new Model Provider launches. Official and unofficial agents are unaffected."
+  />
+  <SettingsGatewayCard :owner="owner" />
+</div>
+</template>

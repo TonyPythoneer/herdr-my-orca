@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import AgentGroupCollapsiblePanel from "@/app/components/left-sidebar/AgentGroupCollapsiblePanel.herdr";
+
+const props = defineProps<{ open: boolean; height: number }>();
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const groupLeftOffsetPx = SidebarUI.GROUP__LEFT_OFFSET_PX;
+const groupWidthPx = SidebarUI.GROUP__WIDTH_PX;
+</script>
+<template>
+  <div relative :w="sidebarWidthPx" flex_none :mb="SidebarUI.GROUP__GAP_PX">
+    <div
+      absolute
+      :left="groupLeftOffsetPx"
+      :w="groupWidthPx"
+      :top="0"
+      :bottom="0"
+      :rounded="SidebarUI.GROUP__RADIUS_PX"
+      :bg="$theme.raised"
+    />
+    <v_flex :w="sidebarWidthPx">
+      <slot name="folder" />
+      <AgentGroupCollapsiblePanel :open="props.open" :height="props.height">
+        <slot />
+      </AgentGroupCollapsiblePanel>
+    </v_flex>
+  </div>
+</template>

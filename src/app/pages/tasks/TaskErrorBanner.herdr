@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ message: string }>();
+</script>
+<template>
+<div
+  w_full
+  :p="UI.TASKS__BANNER_PADDING_PX"
+  :rounded="UI.TASKS__BANNER_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.blocked"
+  :text_size="UI.TASKS__BANNER_TEXT_SIZE_PX"
+  :text_color="$theme.blocked"
+>
+  {{ props.message }}
+</div>
+</template>

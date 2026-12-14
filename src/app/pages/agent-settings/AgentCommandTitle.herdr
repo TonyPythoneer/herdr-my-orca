@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__QUIET_ROW_OPACITY } from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  row: AgentSettingRow;
+  open: boolean;
+  quiet: boolean;
+  titleMinWidthPx?: number;
+}>();
+const owner = props.owner;
+const row = props.row;
+const titleMinWidthPx = props.titleMinWidthPx ?? 100;
+const tooltip = props.open ? "Hide command editor" : "Edit command and arguments";
+const onClick = (_event: unknown, cx: Context) => owner.toggleExpand(row, cx);
+</script>
+<template>
+<v_flex flex_1 :min_w="titleMinWidthPx" :gap="3">
+  <h_flex :gap="6" items_center flex_wrap>
+    <div
+      :id="`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`"
+      :rounded="3"
+      cursor_pointer
+      :text_size="13"
+      font_medium
+      :text_color="$theme.foreground"
+      :opacity="props.quiet ? AGENT_SETTINGS__QUIET_ROW_OPACITY : undefined"
+      role="button"
+      :accessibility_label="`${row.name}: edit command`"
+      :tooltip="tooltip"
+      :on_click="onClick"
+    >
+      {{ row.name }}
+    </div>
+    <SettingsBadge h-if="row.customized" text="Customized" :color="$theme.accent" :border="true" />
+    <SettingsBadge h-if="row.entryError" text="Invalid command" :color="$theme.blocked" :border="true" />
+    <PermissionBadge
+      h-if="row.supports && (row.permission !== 'own' || row.permissionOverride)"
+      :choice="row.permission ?? 'own'"
+    />
+  </h_flex>
+  {{ owner.commandLine(row, props.quiet) }}
+</v_flex>
+</template>

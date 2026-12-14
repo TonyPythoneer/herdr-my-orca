@@ -38,6 +38,7 @@ vi.mock("@/app/apis/agents/transcript.ts", () => ({
 }));
 
 import Menu, { menuIcon } from "@/app/overlays/context-menu/Menu.herdr";
+import MenuRow from "@/app/overlays/context-menu/MenuRow.herdr";
 import { items } from "@/app/overlays/context-menu/context-menu-items";
 
 function fixture(tab: string): {
@@ -375,10 +376,12 @@ it("shows the speech bubble only while the measured label is clipped", () => {
   const draw = () =>
     JSON.stringify(
       cleanse(
-        menu.row({ tab: "tab" }, [selected], 0, {
-          t: { foreground: "", popover: "", selected: "", muted: "", border: "" },
-          bad: "",
-          zoomed: false,
+        MenuRow({
+          item: menu.rowItem({ tab: "tab" }, [selected], 0, {
+            t: { foreground: "", popover: "", selected: "", muted: "", border: "" },
+            bad: "",
+            zoomed: false,
+          }),
         }),
       ),
     );

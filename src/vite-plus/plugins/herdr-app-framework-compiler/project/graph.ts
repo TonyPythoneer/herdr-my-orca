@@ -93,6 +93,19 @@ function tagUses(sfc: ReturnType<typeof parseHerdr>): TagUse[] {
   return found;
 }
 
+const BINDING_KEYS: Record<string, string> = {
+  FunctionDeclaration: "id",
+  ImportSpecifier: "local",
+  ImportDefaultSpecifier: "local",
+  ImportNamespaceSpecifier: "local",
+};
+
+export function bindingName(record: Record<string, unknown>): string | undefined {
+  const key = BINDING_KEYS[record.type as string];
+  const name = key ? (record[key] as Record<string, unknown> | null)?.name : undefined;
+  return typeof name === "string" ? name : undefined;
+}
+
 function importedNames(script: string | null): Set<string> {
   const names = new Set<string>();
   if (!script) return names;
@@ -106,12 +119,8 @@ function importedNames(script: string | null): Set<string> {
     }
     if (!node || typeof node !== "object") return;
     const record = node as Record<string, unknown>;
-    if (record.type === "ImportDeclaration" && Array.isArray(record.specifiers)) {
-      for (const specifier of record.specifiers as Array<Record<string, unknown>>) {
-        const local = specifier.local as Record<string, unknown> | undefined;
-        if (typeof local?.name === "string") names.add(local.name);
-      }
-    }
+    const name = bindingName(record);
+    if (name) names.add(name);
     for (const child of Object.values(record)) visit(child);
   };
   visit(ast);

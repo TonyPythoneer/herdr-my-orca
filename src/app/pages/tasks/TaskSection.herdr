@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import type { TextareaModel } from "@/app/runtime/model";
+import type { TaskSectionModel } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  section: TaskSectionModel;
+  editing: boolean;
+  saved: boolean;
+  editor: TextareaModel | null;
+  monoFamily: string;
+  toggleLabel: string;
+  waitingText: string;
+  emptyText: string;
+  onToggle: (event: ClickEvent, cx: Context) => void;
+  onSave: (event: ClickEvent, cx: Context) => void;
+  onCancel: (event: ClickEvent, cx: Context) => void;
+}>();
+</script>
+<template>
+<v_flex w_full :gap="UI.TASKS__TASK_SECTION_GAP_PX">
+  <TaskTasksHead :count="props.section.count" :saved="props.saved" :toggleLabel="props.toggleLabel" :onToggle="props.onToggle" />
+  <TaskErrorBanner h-if="props.section.error" :message="props.section.error" />
+  <div
+    h-if="props.section.waiting"
+    :p="UI.TASKS__EMPTY_PADDING_PX"
+    :text_size="UI.TASKS__EMPTY_TEXT_SIZE_PX"
+    :text_color="$theme.muted"
+  >
+    {{ props.waitingText }}
+  </div>
+  <TaskEditorCard h-if="props.editing" :editor="props.editor" :monoFamily="props.monoFamily" :onSave="props.onSave" :onCancel="props.onCancel" />
+  <TaskCard h-for="item in (props.editing ? [] : props.section.tasks)" :item="item" />
+  <TaskEmptyState h-if="!props.editing && props.section.tasks.length === 0" :text="props.emptyText" />
+</v_flex>
+</template>

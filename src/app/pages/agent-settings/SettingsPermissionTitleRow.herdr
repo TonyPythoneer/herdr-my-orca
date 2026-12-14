@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type {
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "@/app/pages/agent-settings/agent-settings-types";
+import type { Permissions } from "@/app/services/agent/permissions";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  managed: AgentSettingRow[];
+  permissions: Permissions;
+  compact: boolean;
+  compactMaxWidthPx?: number;
+}>();
+const compactMaxWidthPx = props.compactMaxWidthPx ?? 300;
+</script>
+<template>
+<v_flex h-if="props.compact" w_full :gap="8">
+  <SettingsPermissionTitle :compact="props.compact" />
+  <SettingsPermissionSelect
+    :owner="props.owner"
+    :managed="props.managed"
+    :permissions="props.permissions"
+    :compact="props.compact"
+    :compactMaxWidthPx="compactMaxWidthPx"
+  />
+</v_flex>
+<h_flex h-else w_full items_start :gap="16">
+  <SettingsPermissionTitle :compact="props.compact" />
+  <SettingsPermissionSelect
+    :owner="props.owner"
+    :managed="props.managed"
+    :permissions="props.permissions"
+    :compact="props.compact"
+    :compactMaxWidthPx="compactMaxWidthPx"
+  />
+</h_flex>
+</template>

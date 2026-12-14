@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { readTheme } from "@/app/runtime/theme-color";
+import { stageAllCommands } from "@/app/apis/system/git/operations";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/settings/system-settings/source-control";
+import { CHANGES__TRIANGLE_ALERT_ASSET_PATH } from "@/settings/definitions/changes-assets";
+import { SOURCE_CONTROL__NOTICE_PADDING_X_PX } from "@/settings/ui-settings/source-control-layout";
+import {
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR,
+} from "@/settings/ui-settings/source-control-status-colors";
+import {
+  SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID,
+  SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID,
+} from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ host: ChangesHost; alertIconSizePx?: number }>();
+const { host } = props;
+const alertIconSizePx = props.alertIconSizePx ?? 16;
+const accent = readTheme().is_dark
+  ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR
+  : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
+</script>
+<template>
+<v_flex
+  id={SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID}
+  mx={12}
+  mb={8}
+  gap={6}
+  rounded={6}
+  border_1
+  :border_color="SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR"
+  :bg="SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR"
+  :px="SOURCE_CONTROL__NOTICE_PADDING_X_PX"
+  py={8}
+>
+  <h_flex items_start gap={8}>
+    <svg
+      :path="CHANGES__TRIANGLE_ALERT_ASSET_PATH"
+      :size="alertIconSizePx"
+      flex_none
+      :text_color="accent"
+    />
+    <div flex_1 min_w={0} text_size={12} :text_color="$theme.foreground">
+      {{ `Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.` }}
+    </div>
+  </h_flex>
+  <h_flex justify_end gap={8}>
+    <BannerButton
+      id={SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID}
+      label="Stage All"
+      :handleClick="(_e, eventCx) => host.apply(stageAllCommands(), eventCx)"
+      :enabled="!host.busy"
+    />
+    <BannerButton
+      id={SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID}
+      label="Retry"
+      :handleClick="(_e, eventCx) => host.refresh(eventCx)"
+      :enabled="!host.loading && !host.busy"
+    />
+  </h_flex>
+</v_flex>
+</template>

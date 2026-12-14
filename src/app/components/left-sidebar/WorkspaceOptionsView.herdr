@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import type { KeyEvent } from "gpui-kit";
+import {
+  type WorkspaceSettingsNav as Nav,
+  BACK_LABEL,
+  NON_NAV_KINDS,
+  PAGE,
+  SETTINGS_ROW_KIND,
+  WORKSPACE_OPTIONS_MENU,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceOptionRow from "@/app/components/left-sidebar/WorkspaceOptionRow.herdr";
+import WorkspaceMenuRow from "@/app/components/left-sidebar/WorkspaceMenuRow.herdr";
+import WorkspaceProjectFilterView from "@/app/components/left-sidebar/WorkspaceProjectFilterView.herdr";
+
+const props = defineProps<{ nav: Nav }>();
+const filtering = props.nav.page === PAGE.projects && Boolean(props.nav.projectQuery);
+const rows = filtering ? [] : props.nav.page ? props.nav.pageRows(props.nav.page) : props.nav.rootRows();
+const selectable = rows.filter((row) => !NON_NAV_KINDS.has(row.kind) && !row.disabled);
+if (!filtering && !selectable.includes(rows[props.nav.at])) {
+  props.nav.at = rows.indexOf(selectable[0] ?? rows[0]);
+}
+const backRow = { kind: SETTINGS_ROW_KIND.back, label: BACK_LABEL };
+
+function handleFilterKey(e: KeyEvent, eventCx: Parameters<Nav["projectFilterKey"]>[1]): void {
+  props.nav.projectFilterKey(e, eventCx);
+}
+
+function handleOptionsKey(e: KeyEvent, eventCx: Parameters<Nav["optionsKey"]>[1]): void {
+  props.nav.optionsKey(e, eventCx, rows, selectable);
+}
+</script>
+<template>
+<v_flex
+  h-if="filtering"
+  :id="WORKSPACE_OPTIONS_MENU"
+  :track_focus="props.nav.handle"
+  w_full
+  :p="WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX"
+  :bg="$theme.popover"
+  :text_color="$theme.foreground"
+  @key_down="(e, eventCx) => handleFilterKey(e, eventCx)"
+>
+  <WorkspaceOptionRow :nav="props.nav" :row="backRow" :i="-2" />
+  <WorkspaceProjectFilterView :nav="props.nav" />
+</v_flex>
+<v_flex
+  h-else
+  :id="WORKSPACE_OPTIONS_MENU"
+  :track_focus="props.nav.handle"
+  w_full
+  min_h={0}
+  :p="WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX"
+  :bg="$theme.popover"
+  :text_size="WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX"
+  @key_down="(e, eventCx) => handleOptionsKey(e, eventCx)"
+>
+  <WorkspaceMenuRow h-for="(row, i) in rows" :nav="props.nav" :row="row" :i="i" />
+</v_flex>
+</template>

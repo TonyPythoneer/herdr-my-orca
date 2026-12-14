@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const props = defineProps<{ medal: string }>();
+const rightPx = -7;
+const bottomPx = -6;
+</script>
+<template>
+  <div absolute :right="rightPx" :bottom="bottomPx" :text_size="20">{{ props.medal }}</div>
+</template>

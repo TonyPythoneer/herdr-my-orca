@@ -59,19 +59,29 @@ vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
     },
 }));
 vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: {} }));
-vi.mock("@/app/pages/agent-settings/page-view.tsx", () => ({
-  settingsPageView: () => recordedElement("settingsPageView"),
-  permissionsCardView: () => recordedElement("permissionsCardView"),
+vi.mock("@/app/pages/agent-settings/SettingsPageView.herdr", () => ({
+  default: () => recordedElement("settingsPageView"),
 }));
-vi.mock("@/app/pages/agent-settings/provider-view.tsx", () => ({
-  modelProvidersView: () => recordedElement("modelProvidersView"),
-  providerCardView: () => recordedElement("providerCardView"),
-  providersPageView: () => recordedElement("providersPageView"),
+vi.mock("@/app/pages/agent-settings/SettingsPermissionsCard.herdr", () => ({
+  default: () => recordedElement("permissionsCardView"),
 }));
-vi.mock("@/app/pages/agent-settings/views.tsx", () => ({
-  agentSettingsListItem: () => recordedElement("agentSettingsListItem"),
-  agentCommandEditorForm: () => recordedElement("agentCommandEditorForm"),
-  agentUninstallSection: () => recordedElement("agentUninstallSection"),
+vi.mock("@/app/pages/agent-settings/ModelProvidersView.herdr", () => ({
+  default: () => recordedElement("modelProvidersView"),
+}));
+vi.mock("@/app/pages/agent-settings/ProviderCardView.herdr", () => ({
+  default: () => recordedElement("providerCardView"),
+}));
+vi.mock("@/app/pages/agent-settings/ProvidersPageView.herdr", () => ({
+  default: () => recordedElement("providersPageView"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentSettingsListItem.herdr", () => ({
+  default: () => recordedElement("agentSettingsListItem"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentCommandEditorForm.herdr", () => ({
+  default: () => recordedElement("agentCommandEditorForm"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentUninstallSection.herdr", () => ({
+  default: () => recordedElement("agentUninstallSection"),
 }));
 const picks = vi.hoisted(() => ({ values: [] as string[] }));
 const inputs = vi.hoisted(() => [] as Array<Record<string, unknown>>);
@@ -143,12 +153,14 @@ vi.mock("@/app/stores/agent/install-status.js", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/app/pages/agent-settings/permission-menu.tsx", () => ({
+vi.mock("@/app/pages/agent-settings/permission-menu.ts", () => ({
   agentPermissionItems: (_owner: unknown, row: { key: string }) => [
     { label: "Own", onPick: () => picks.values.push(row.key) },
   ],
   defaultPermissionItems: () => [{ label: "Own", onPick: () => picks.values.push("default") }],
-  permissionRow: () => recordedElement("permissionRow"),
+}));
+vi.mock("@/app/pages/agent-settings/PermissionRow.herdr", () => ({
+  default: () => recordedElement("permissionRow"),
 }));
 vi.mock("@/app/stores/agent/settings.js", () => ({
   readSettingsFile: async (path: string) =>

@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const props = defineProps<{ radiusPx: number }>();
+const radiusPx = props.radiusPx;
+</script>
+<template>
+<div absolute inset_0 :rounded="radiusPx" border={2} :border_color="$theme.accent" />
+</template>

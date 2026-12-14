@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { Scrollbar } from "gpui-base";
+import {
+  DIFF__HORIZONTAL_SCROLL_AREA_ID,
+  DIFF__ROWS_LIST_ID,
+} from "@/settings/definitions/ui-ids/diff-ids";
+import type { DiffRow } from "@/app/models/source-control/diff-rows";
+import {
+  DIFF_VIEWER__FONT_SIZE_PX,
+  DIFF_VIEWER__ROW_HEIGHT_PX,
+} from "@/settings/ui-settings/diff-viewer";
+import DiffBodyRow from "@/app/components/terminal-panel/DiffBodyRow.herdr";
+
+const props = defineProps<{ mono: string; rows: DiffRow[]; minWidthPx: number }>();
+
+function renderRows(range: { start: number; end: number }): NativeElement[] {
+  return props.rows.slice(range.start, range.end).map((row) => DiffBodyRow({ row }));
+}
+</script>
+<template>
+<div flex_1 :min_h="0" relative :font_family="props.mono" :text_size="DIFF_VIEWER__FONT_SIZE_PX">
+  <div :id="DIFF__HORIZONTAL_SCROLL_AREA_ID" size_full overflow_x_scrollbar>
+    <div w_full :min_w="props.minWidthPx" h_full>
+      <v_virtual_list
+        :id="DIFF__ROWS_LIST_ID"
+        :item_count="props.rows.length"
+        :item_sizes="DIFF_VIEWER__ROW_HEIGHT_PX"
+        :get_key="(i) => String(i)"
+        :render="renderRows"
+        size_full
+      />
+    </div>
+  </div>
+  {{ Scrollbar.vertical(DIFF__ROWS_LIST_ID).viewport_from_layout().absolute().inset_0() }}
+</div>
+</template>

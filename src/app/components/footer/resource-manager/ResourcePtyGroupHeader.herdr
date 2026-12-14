@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import { groupCountLabel, type PtyGroup, type ResourcePtyPanelProps } from "@/app/components/footer/resource-manager/resource-pty-panel";
+import ResourcePtyGroupToggle from "@/app/components/footer/resource-manager/ResourcePtyGroupToggle.herdr";
+import ResourcePtyGroupEndButton from "@/app/components/footer/resource-manager/ResourcePtyGroupEndButton.herdr";
+
+const props = defineProps<{ group: PtyGroup; panel: ResourcePtyPanelProps; rowHeightPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? 28;
+const collapsed = props.panel.collapsed.has(props.group.id);
+const actionsVisible = props.panel.hoveredGroupId === props.group.id || props.panel.focusedGroupRowId === props.group.id;
+const label = props.group.name + ", " + groupCountLabel(props.group);
+function toggle(cx: Context): void {
+  props.panel.onToggleGroup(props.group.id);
+  cx.notify();
+}
+</script>
+<template>
+<h_flex
+  :id="props.group.id"
+  role="group"
+  :accessibility_label="label"
+  :tab_index="0"
+  :h="rowHeightPx"
+  :px="8"
+  :gap="6"
+  items_center
+  :rounded="4"
+  :hover="(style) => style.bg($theme.hover)"
+  @hover="(hovered, cx) => { props.panel.onHoverGroup(hovered ? props.group.id : null); cx.notify(); }"
+  @key_down="(event, cx) => { if (event.key === 'enter' || event.key === 'space' || event.key === ' ') return toggle(cx); if (event.key !== 'tab' && event.keystroke?.toLowerCase() !== 'tab') return; props.panel.onFocusGroupRow(event.modifiers?.shift ? null : props.group.id); cx.notify(); }"
+>
+  <ResourcePtyGroupToggle :group="props.group" :collapsed="collapsed" :panel="props.panel" />
+  <ResourcePtyGroupEndButton h-if="actionsVisible" :group="props.group" :panel="props.panel" />
+</h_flex>
+</template>

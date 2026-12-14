@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Element } from "@/test/stubs/gpui-kit";
-import {
-  agentGroupCard,
-  agentGroupChip,
-  type AgentGroupPalette,
-  type AgentGroupTheme,
+import AgentGroupCard from "@/app/components/terminal-panel/AgentGroupCard.herdr";
+import AgentGroupChip from "@/app/components/terminal-panel/AgentGroupChip.herdr";
+import type {
+  AgentGroupPalette,
+  AgentGroupTheme,
 } from "@/app/components/terminal-panel/agent-group-card";
 import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";
 import {
@@ -49,7 +49,7 @@ afterEach(() => {
 test("the chip is a stable per-pane button that opens the card through its callback", () => {
   let opened = 0;
   const chip = nodeOf(
-    agentGroupChip({
+    AgentGroupChip({
       pane: "p1",
       agentGroup: { managing: [member("a", "working")], managedBy: null },
       t: T,
@@ -67,7 +67,7 @@ test("the chip is a stable per-pane button that opens the card through its callb
 test("the card lists only non-empty sections and reports the selected member address", () => {
   const picked: string[] = [];
   const card = nodeOf(
-    agentGroupCard({
+    AgentGroupCard({
       agentGroup: { managing: [member("a", "working"), member("b", "done")], managedBy: null },
       t: T,
       palette: PALETTE,

@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import type { Context, MouseButtonEvent } from "gpui-kit";
+import { svg } from "gpui-kit";
+import { OButton } from "@/app/components/button";
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { MOD__NEW_TAB_MENU_ID } from "@/settings/definitions/mod-ids";
+import { HEADER__NEW_TAB_MENU_TRIGGER_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { PRODUCT_ASSET__PLUS_HEADER_SVG } from "@/settings/definitions/product-assets";
+import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; iconSizePx?: number; buttonSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 14;
+const buttonSizePx = props.buttonSizePx ?? 28;
+function openNewTab(): void {
+  openOverlay({
+    mod: MOD__NEW_TAB_MENU_ID,
+    kind: "window",
+    frame: "none",
+    width: 288,
+    at: props.view.newTabMenuAt(),
+  });
+}
+function rememberPlusBounds(e: MouseButtonEvent, cx: Context): void {
+  props.view.plusBounds = e.bounds;
+  handleMouseDown(e, cx);
+}
+</script>
+<template>
+{{ OButton({
+  shape: "icon",
+  id: HEADER__NEW_TAB_MENU_TRIGGER_ID,
+  label: "New tab",
+  icon: svg(PRODUCT_ASSET__PLUS_HEADER_SVG).size(iconSizePx).flex_none(),
+  boxSizePx: buttonSizePx,
+  boxRadiusPx: "full",
+  tooltip: "New tab",
+  boxHoverBackground: tint($theme.foreground, 0.1),
+  onClick: openNewTab,
+}).ml(8).on_mouse_down("left", rememberPlusBounds).relative() }}
+</template>

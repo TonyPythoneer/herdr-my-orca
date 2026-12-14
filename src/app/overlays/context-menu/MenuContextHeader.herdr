@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { ContextHeaderModel } from "@/app/overlays/context-menu/context-menu-view";
+import * as UI from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ header: ContextHeaderModel | null }>();
+</script>
+<template>
+<div h-if="props.header === null" />
+<v_flex
+  h-else
+  :px="UI.CONTEXT_MENU__TAB_HEADER_PADDING_PX.x"
+  :pt="UI.CONTEXT_MENU__TAB_HEADER_PADDING_PX.top"
+  :pb="UI.CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom"
+  :gap="UI.CONTEXT_MENU__TAB_HEADER_GAP_PX"
+>
+  <MenuTitleRow :label="props.header.label" :settled="props.header.settled" />
+  <MenuHeaderNote h-if="props.header.where" :text="props.header.where" />
+  <MenuHeaderNote h-if="props.header.hcId" :text="`hc id: ${props.header.hcId}`" />
+</v_flex>
+</template>

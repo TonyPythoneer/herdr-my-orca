@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import {
+  RADIO_MARK,
+  hostChoices,
+  type WorkspaceSettingsNav as Nav,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+
+type HostChoice = ReturnType<typeof hostChoices>[number];
+
+const props = defineProps<{ nav: Nav; host: HostChoice; i: number; itemHeightPx?: number; markWidthPx?: number }>();
+const itemHeightPx = props.itemHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX;
+const markWidthPx = props.markWidthPx ?? WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX;
+const checked = props.host.id === props.nav.addHost;
+const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX}${encodeURIComponent(JSON.stringify(props.host.id))}`;
+</script>
+<template>
+<Button
+  :id="id"
+  flex
+  :h="itemHeightPx"
+  px={8}
+  gap={8}
+  items_center
+  :rounded="WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX"
+  role="radio_button"
+  :checked="checked"
+  :accessibility_label="props.host.label"
+  cursor_pointer
+  :bg="props.nav.addProjectIndex === props.i ? $theme.selected : undefined"
+  :hover="(style) => style.bg($theme.hover)"
+  @click="(_e, cx) => { props.nav.selectAddProjectHost(props.host.id); cx.notify(); }"
+>
+  <div :w="markWidthPx" flex_none>{{ checked ? RADIO_MARK : "" }}</div>
+  <div flex_1 truncate>{{ props.host.label }}</div>
+</Button>
+</template>

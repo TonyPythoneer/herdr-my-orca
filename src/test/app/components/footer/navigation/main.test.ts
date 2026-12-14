@@ -9,13 +9,8 @@ import {
   BOTTOM_NAVIGATION__STATS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
-import Navigation, {
-  AgentsSettingsButton,
-  HelpButton,
-  SettingsButton,
-  StatsButton,
-  TasksButton,
-} from "@/app/components/footer/navigation/Navigation.herdr";
+import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import NavigationButton from "@/app/components/footer/navigation/NavigationButton.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -134,8 +129,7 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
 });
 
 test("each navigation button is its own component and the row ends with a divider", () => {
-  for (const button of [AgentsSettingsButton, StatsButton, TasksButton, SettingsButton, HelpButton])
-    assert.equal(typeof button, "function");
+  assert.equal(typeof NavigationButton, "function");
   const root = nodeOf(new Navigation().render());
   const ids = nodesOf(root)
     .flatMap((node) =>

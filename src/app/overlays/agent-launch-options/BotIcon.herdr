@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BOT_SVG } from "@/settings/definitions/product-assets";
+
+const props = defineProps<{ sizePx?: number }>();
+const sizePx = props.sizePx ?? 19;
+</script>
+<template>
+<svg :path="PRODUCT_ASSET__BOT_SVG" :size="sizePx" />
+</template>

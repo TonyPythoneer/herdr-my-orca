@@ -51,6 +51,15 @@ test.each([
     unchanged: false,
   },
   {
+    name: "treats a Component function declared in the script as known",
+    graph: graphOf([KEEP_AWAKE_MENU]),
+    source:
+      '<script setup lang="ts">\nexport function Local() { return <div />; }\nconst view = <Local />;\n</script>\n<template>\n<div />\n</template>',
+    contains: [],
+    absent: "import Local",
+    unchanged: true,
+  },
+  {
     name: "keeps an explicit import",
     graph: graphOf([KEEP_AWAKE_MENU]),
     source:
@@ -140,6 +149,38 @@ test("declarations file is current", () => {
     "utf8",
   );
   expect(committed).toBe(componentDeclarations(graph));
+});
+
+type TransformResult = { code: string; map: { sources: string[]; mappings: string } } | null;
+
+function pluginTransform(): (code: string, id: string) => unknown {
+  const plugin = herdrComponents.vite({ root: "." });
+  const value = (plugin as { transform: unknown }).transform;
+  const fn = typeof value === "function" ? value : (value as { handler: unknown }).handler;
+  return fn as (code: string, id: string) => unknown;
+}
+
+test.each([
+  {
+    name: "no missing import returns null",
+    code: '<script setup lang="ts">\nimport KeepAwakeMenu from "./KeepAwakeMenu.herdr";\n</script>\n<template>\n<KeepAwakeMenu />\n</template>',
+    returnsNull: true,
+  },
+  {
+    name: "inserted imports carry a map",
+    code: '<script setup lang="ts"></script>\n<template>\n<KeepAwakeMenu />\n</template>',
+    returnsNull: false,
+  },
+])("$name", ({ code, returnsNull }) => {
+  const id = "src/app/Example.herdr";
+  const result = pluginTransform()(code, id) as TransformResult;
+  if (returnsNull) {
+    expect(result).toBeNull();
+    return;
+  }
+  expect(result?.code).toBe(injectComponentImports(code, id, graphOf([KEEP_AWAKE_MENU])));
+  expect(result?.map.sources).toEqual([id]);
+  expect(result === null ? "" : result.map.mappings).not.toBe("");
 });
 
 test("plugin is herdr:auto-import with enforce pre", () => {

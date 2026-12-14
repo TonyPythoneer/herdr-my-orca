@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+import type { ExtraUsage as ExtraUsageData, UsageReading } from "@/app/stores/usage/usage";
+import {
+  PROVIDER_USAGE_DETAIL_COPY,
+  currency,
+  extraUsageLabel,
+  extraUsageTone,
+  percent,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+type DetailColors = { foreground: Color; background: Color; dark: boolean };
+const props = defineProps<{ reading: UsageReading; remaining: boolean; colors: DetailColors }>();
+const extra = props.reading.extraUsage as ExtraUsageData;
+const label = extraUsageLabel(props.reading.provider);
+const balanceOnly = extra.spent === null || extra.spendLimit === null || extra.spentPercent === null;
+const used = Math.min(100, Math.max(0, extra.spentPercent ?? 0));
+const spendTone = extraUsageTone(used, props.colors.dark);
+const display = percent(used, props.remaining);
+</script>
+<template>
+<ExtraUsageBalance h-if="balanceOnly" :extra="extra" :label="label" :foreground="props.colors.foreground" />
+<v_flex h-else gap={4}>
+  <div font_medium>{{ label }}</div>
+  <UsageBar
+    :usedPercent="display"
+    :widthPx="UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX"
+    :heightPx="UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX"
+    :fillOpacity="used >= 80 ? 1 : BottomStatusBarUI.USAGE_BAR__FILL_OPACITY"
+    :fill="spendTone"
+    fullWidth
+  />
+  <h_flex justify_between :text_color="props.colors.foreground" :opacity="UI.PROVIDER_USAGE_DETAIL__MUTED_OPACITY">
+    {{ `${currency(extra.spent!, extra.currencyCode)} / ${currency(extra.spendLimit!, extra.currencyCode)}` }}
+    {{ `${display}% ${props.remaining ? PROVIDER_USAGE_DETAIL_COPY.leftPercent : PROVIDER_USAGE_DETAIL_COPY.used}` }}
+  </h_flex>
+  <div h-if="extra.balance !== null" :text_color="props.colors.foreground" :opacity="UI.PROVIDER_USAGE_DETAIL__FAINT_OPACITY">
+    {{ `${PROVIDER_USAGE_DETAIL_COPY.balance} ${currency(extra.balance!, extra.currencyCode)}` }}
+  </div>
+</v_flex>
+</template>

@@ -1,8 +1,5 @@
-import {
-  rowButtons,
-  sectionBulkButtons,
-  sourceControlChangeGroup,
-} from "@/app/components/right-sidebar/change-list-view";
+import { rowButtons, sectionBulkButtons } from "@/app/components/right-sidebar/change-list-view";
+import SourceControlChangeGroup from "@/app/components/right-sidebar/SourceControlChangeGroup.herdr";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
@@ -150,7 +147,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
     cx = asContext({ notify() {}, stop_propagation() {} });
   const button = asCheck(
     f.find(
-      sourceControlChangeGroup(f.view, "changes", "Changes", {}, cx),
+      SourceControlChangeGroup({ host: f.view, sectionKey: "changes", label: "Changes", cx }),
       "source-control--view-all-button-changes",
     ),
   );
@@ -168,7 +165,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.equal(first[2], "host");
   const staged = asCheck(
     f.find(
-      sourceControlChangeGroup(f.view, "staged", "Staged Changes", {}, cx),
+      SourceControlChangeGroup({ host: f.view, sectionKey: "staged", label: "Staged Changes", cx }),
       "source-control--view-all-button-staged",
     ),
   );
@@ -177,7 +174,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.deepEqual(Array.from(third[0].paths), ["staged"]);
   assert.equal(
     f.find(
-      sourceControlChangeGroup(f.view, "conflicts", "Conflicts", {}, cx),
+      SourceControlChangeGroup({ host: f.view, sectionKey: "conflicts", label: "Conflicts", cx }),
       "source-control--view-all-button-conflicts",
     ),
     undefined,
@@ -199,9 +196,7 @@ test("file and section action IDs follow path and section, not list position, an
     { section: "conflicts", path: "c.ts", xy: "UU" },
   ] as Parameters<typeof rowButtons>[1][];
   const idsOf = (list: typeof entries) =>
-    list.flatMap((e) =>
-      rowButtons(f.view, e, "n", palette as never, cx).map((b) => (b as Check).nodeId),
-    );
+    list.flatMap((e) => rowButtons(f.view, e, "n", palette as never, cx).map((b) => b.id));
   const all = idsOf(entries);
   assert.ok(all.every(Boolean));
   assert.equal(new Set(all).size, all.length);
@@ -210,7 +205,7 @@ test("file and section action IDs follow path and section, not list position, an
   const filtered = idsOf([entries[2]]);
   assert.ok(filtered.every((id) => all.includes(id)));
   const bulk = (["changes", "staged", "conflicts"] as const).flatMap((k) =>
-    sectionBulkButtons(f.view, k, [], palette as never, cx).map((b) => (b as Check).nodeId),
+    sectionBulkButtons(f.view, k, [], palette as never, cx).map((b) => b.id),
   );
   assert.deepEqual(bulk, [
     "source-control--discard-all-button-changes",

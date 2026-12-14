@@ -1,0 +1,19 @@
+<script setup lang="ts">
+const props = defineProps<{ metaText: string | null; metaMono: boolean }>();
+</script>
+<template>
+  <h_flex w_full :min_w="0" items_center>
+    <div
+      :min_w="0"
+      flex_shrink_1
+      truncate
+      :text_size="11"
+      line_height="11px"
+      :text_color="$theme.muted"
+      :font_family="props.metaMono ? 'JetBrains Mono' : undefined"
+    >
+      {{ props.metaText ?? "" }}
+    </div>
+    <div flex_1 />
+  </h_flex>
+</template>

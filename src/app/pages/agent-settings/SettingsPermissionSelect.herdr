@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { PERMISSION_LABELS, type Permissions } from "@/app/services/agent/permissions";
+import { defaultPermissionItems } from "@/app/pages/agent-settings/permission-menu";
+import PermissionSelect from "@/app/pages/agent-settings/PermissionSelect.herdr";
+import type {
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  managed: AgentSettingRow[];
+  permissions: Permissions;
+  compact: boolean;
+  compactMaxWidthPx: number;
+}>();
+</script>
+<template>
+<div :w_full="props.compact" :max_w="props.compact ? props.compactMaxWidthPx : undefined">
+  <PermissionSelect :spec="{ id: 'default', open: props.owner.permissionOpen === 'default', active: props.owner.permissionActive, choice: props.permissions.default, label: PERMISSION_LABELS[props.permissions.default], warn: props.permissions.default === 'full-access', width: props.compact ? props.compactMaxWidthPx : 340, items: defaultPermissionItems(props.owner, props.managed), onOpenChange: (open, cx) => props.owner.setPermissionMenu('default', open, cx) }" />
+</div>
+</template>

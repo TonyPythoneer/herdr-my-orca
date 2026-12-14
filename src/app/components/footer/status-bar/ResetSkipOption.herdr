@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { skipCodexResetConfirmState } from "@/app/stores/usage/bottom-status-bar-state";
+import { PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import { PROVIDER_USAGE_DETAIL_COPY } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ skip: boolean }>();
+</script>
+<template>
+<h_flex items_center gap={8}>
+  <Checkbox
+    :id="PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID"
+    role="check_box"
+    :checked="props.skip"
+    :accessibility_label="PROVIDER_USAGE_DETAIL_COPY.dontAskAgain"
+    @click="(_event, cx) => { skipCodexResetConfirmState.set(!props.skip); cx.notify(); }"
+  />
+  <div text_size={12}>{{ PROVIDER_USAGE_DETAIL_COPY.dontAskAgain }}</div>
+</h_flex>
+</template>

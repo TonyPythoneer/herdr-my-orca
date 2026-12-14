@@ -4,8 +4,8 @@ import { test, vi } from "vite-plus/test";
 import {
   agentPermissionItems,
   defaultPermissionItems,
-  permissionSelect,
 } from "@/app/pages/agent-settings/permission-menu";
+import PermissionSelect from "@/app/pages/agent-settings/PermissionSelect.herdr";
 import { callsOf } from "@/test/stubs/gpui-kit";
 
 const theme = {
@@ -121,6 +121,8 @@ test("picking an item calls the owner's permission method with its choice", () =
   agentPermissionItems(withActions, agent).at(-1)?.onPick(cx);
   assert.deepEqual(setAgentPermission.mock.calls, [[agent, "own", cx]]);
 });
+
+const permissionSelect = (spec: PermissionSelectSpec) => PermissionSelect({ spec });
 
 type SelectSpec = Parameters<typeof permissionSelect>[0];
 

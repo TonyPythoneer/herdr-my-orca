@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import { WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY } from "@/settings/ui-settings/workspace-settings-layout";
+import type { ProjectFolderReview } from "@/app/stores/workspace/options";
+import type { ProjectReviewTheme } from "@/app/components/left-sidebar/project-folder-review-view";
+
+const props = defineProps<{
+  review: ProjectFolderReview;
+  selectedPaths: ReadonlySet<string>;
+  theme: ProjectReviewTheme;
+  onImport: (folders: string[], host: string | null) => void;
+  selectedCount: number;
+  buttonHeightPx?: number;
+}>();
+const buttonHeightPx = props.buttonHeightPx ?? 32;
+const label = `Import separately${props.selectedCount ? ` (${props.selectedCount})` : ""}`;
+
+function importSelected(): void {
+  const folders = props.review.repositories
+    .filter((repository) => props.selectedPaths.has(repository.path))
+    .map((repository) => repository.path);
+  props.onImport(folders, props.review.host);
+}
+</script>
+<template>
+<Button
+  :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID"
+  role="button"
+  :accessibility_label="`Import ${props.selectedCount} selected repositories separately`"
+  :h="buttonHeightPx"
+  px={12}
+  flex
+  items_center
+  rounded={6}
+  :bg="props.theme.accent"
+  text_size={13}
+  :text_color="props.theme.accent_foreground"
+  :disabled="props.selectedCount === 0"
+  :opacity="props.selectedCount === 0 ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined"
+  :cursor_pointer="props.selectedCount > 0"
+  @click="props.selectedCount > 0 ? () => importSelected() : undefined"
+>
+  {{ label }}
+</Button>
+</template>

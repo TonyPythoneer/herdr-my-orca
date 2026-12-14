@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import type { Port } from "@/app/services/workspace/ports";
+import type { GitInfo, Workspace } from "@/app/services/worktrees/worktree-plan";
+import {
+  WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX,
+  WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX,
+} from "@/settings/ui-settings/left-sidebar-workspace-card";
+import PrimaryWorktreeIcon from "@/app/components/left-sidebar/PrimaryWorktreeIcon.herdr";
+import WorkspacePorts from "@/app/components/left-sidebar/WorkspacePorts.herdr";
+
+const props = defineProps<{
+  workspace: Workspace;
+  g: GitInfo | null | undefined;
+  title: string | undefined;
+  age: string;
+  ports: Port[];
+  sleeping: boolean;
+}>();
+const isPrimary = Boolean(props.g && !props.g.linked);
+const titleTooltip =
+  props.title === (props.g?.branch ?? props.workspace.branch) ? (props.title ?? "") : undefined;
+</script>
+<template>
+  <h_flex w_full :min_w="0" :gap="6" items_center>
+    <div
+      :min_w="0"
+      flex_shrink_1
+      truncate
+      :text_size="13"
+      :line_height="`${WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX}px`"
+      :text_color="props.sleeping ? $theme.dim : $theme.foreground"
+      :tooltip="titleTooltip"
+    >
+      {{ props.title ?? "" }}
+    </div>
+    <PrimaryWorktreeIcon h-if="isPrimary" />
+    <div flex_1 />
+    <WorkspacePorts h-if="props.ports.length > 0" :id="props.workspace.id" :ports="props.ports" />
+    <div
+      h-if="props.age !== ''"
+      flex_none
+      :text_size="WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX"
+      :text_color="$theme.muted"
+    >
+      {{ props.age }}
+    </div>
+  </h_flex>
+</template>

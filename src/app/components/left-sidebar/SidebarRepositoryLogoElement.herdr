@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH } from "@/settings/definitions/repository-logo-icon-assets";
+import {
+  REPOSITORY_LOGO_ICON__BADGE_COLOR,
+  REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX,
+} from "@/settings/ui-settings/repository-logo-icon-style";
+import { tint } from "@/app/models/project";
+
+const props = defineProps<{
+  sizePx: number;
+  file: string | null;
+  repositoryName?: string;
+  initials?: string;
+  folderIconSizePx?: number;
+}>();
+const sizePx = props.sizePx;
+const file = props.file;
+const repositoryName = props.repositoryName ?? "";
+const initials = props.initials;
+const folderIconSizePx = props.folderIconSizePx ?? REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX;
+const showInitials = Boolean(repositoryName && initials);
+</script>
+<template>
+<img h-if="file" :path="file" :size="sizePx" />
+<div
+  h-else-if="showInitials"
+  size_full
+  flex
+  items_center
+  justify_center
+  :bg="`${tint(repositoryName, false)}54`"
+  :text_color="tint(repositoryName, true)"
+  text_size={10}
+  font_semibold
+>
+  {{ initials }}
+</div>
+<svg
+  h-else
+  :path="REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH"
+  :size="folderIconSizePx"
+  :text_color="REPOSITORY_LOGO_ICON__BADGE_COLOR"
+/>
+</template>

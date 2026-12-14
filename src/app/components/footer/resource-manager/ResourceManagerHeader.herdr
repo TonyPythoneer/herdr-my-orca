@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import {
+  RESOURCE_MANAGER__HEADER_HEIGHT_PX,
+  RESOURCE_MANAGER__HEADER_PADDING_X_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
+import ResourceManagerTabs from "@/app/components/footer/resource-manager/ResourceManagerTabs.herdr";
+import ResourceManagerStaleIndicator from "@/app/components/footer/resource-manager/ResourceManagerStaleIndicator.herdr";
+import ResourceManagerRefreshButton from "@/app/components/footer/resource-manager/ResourceManagerRefreshButton.herdr";
+import ResourceManagerActionsButton from "@/app/components/footer/resource-manager/ResourceManagerActionsButton.herdr";
+
+const props = defineProps<{
+  snapshot: ResourceSnapshot | null;
+  actions: ResourcePopoverActions;
+  headerHeightPx?: number;
+}>();
+const headerHeightPx = props.headerHeightPx ?? RESOURCE_MANAGER__HEADER_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :h="headerHeightPx"
+  :px="RESOURCE_MANAGER__HEADER_PADDING_X_PX"
+  flex_none
+  items_center
+  :gap="12"
+  :border_b="1"
+  :border_color="$theme.border"
+>
+  <ResourceManagerTabs :snapshot="props.snapshot" :actions="props.actions" />
+  <div flex_1 />
+  <ResourceManagerStaleIndicator h-if="props.snapshot?.stale" />
+  <ResourceManagerRefreshButton :actions="props.actions" />
+  <ResourceManagerActionsButton />
+</h_flex>
+</template>

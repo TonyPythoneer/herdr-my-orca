@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import { RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import type { PtyGroup, ResourcePtyPanelProps } from "@/app/components/footer/resource-manager/resource-pty-panel";
+
+const props = defineProps<{ group: PtyGroup; panel: ResourcePtyPanelProps; buttonHeightPx?: number }>();
+const buttonHeightPx = props.buttonHeightPx ?? 20;
+</script>
+<template>
+<Button
+  :id="RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX + props.group.id"
+  role="button"
+  :accessibility_label="COPY.endAllGroup.replace('{{group}}', props.group.name)"
+  :h="buttonHeightPx"
+  :px="6"
+  :rounded="4"
+  :text_size="10"
+  :text_color="$theme.muted"
+  :hover="(style) => style.bg($theme.hover)"
+  :tooltip="COPY.endAll"
+  @click="(_event, cx) => { props.panel.endGroup(props.group.terminals); cx.notify(); }"
+>
+  {{ COPY.endAll }}
+</Button>
+</template>

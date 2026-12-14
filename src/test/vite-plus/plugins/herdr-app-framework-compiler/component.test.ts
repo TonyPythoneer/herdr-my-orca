@@ -9,11 +9,17 @@ import {
   type CompiledComponent,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/component";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
 
-function compile(script: string, template: string, kind: ComponentKind): CompiledComponent {
+function compile(
+  script: string,
+  template: string,
+  kind: ComponentKind,
+  profile: BuildProfile = "production",
+): CompiledComponent {
   const source = `<script setup lang="ts">\n${script}\n</script>\n<template>${template}</template>`;
   const sfc = parseHerdr(source, "Label.herdr");
-  return compileComponent(sfc, { kind, profile: "production", arity: methodArity("") });
+  return compileComponent(sfc, { kind, profile, arity: methodArity("") });
 }
 
 function normalize(code: string): string {
@@ -104,8 +110,11 @@ test.each([
     kind: "view",
     script: "let arrow = 1; const opts = { arrow };",
     template: "<div>{{ opts.arrow }}</div>",
-    fragments: ["const opts = { arrow: arrow };", "get arrow() { return arrow; }"],
-    absent: "{ arrow }",
+    fragments: [
+      "const opts = { arrow: arrow };",
+      "defineViewState(__view, { arrow: [() => arrow, (value) => { arrow = value; }] });",
+    ],
+    absent: "get arrow()",
   },
   {
     name: "script jsx inside a view method",
@@ -225,6 +234,30 @@ test.each([
 
 test.each([
   {
+    profile: "production",
+    fragments: [
+      "defineViewState(__view, { count: [() => count, (value) => { count = value; }] });",
+    ],
+    absent: "get count()",
+  },
+  {
+    profile: "debug",
+    fragments: ["get count() { return count; }, set count(value) { count = value; },"],
+    absent: "defineViewState",
+  },
+])(
+  "$profile view state stays readable and writable from outside",
+  ({ profile, fragments, absent }) => {
+    const code = normalize(
+      compile("let count = 1;", "<div>{{ count }}</div>", "view", profile as BuildProfile).code,
+    );
+    for (const fragment of fragments) expect(code).toContain(fragment);
+    expect(code).not.toContain(absent);
+  },
+);
+
+test.each([
+  {
     name: "function component cannot hold state",
     kind: "function",
     script: "let x = 1;",
@@ -306,13 +339,13 @@ test("KeepAwakeMenu with a let", () => {
 
 test("KeepAwake with v-for", () => {
   const source = readComponent(KEEP_AWAKE).replace(
-    "<div>{{ this.body() }}</div>",
-    '<div v-for="option in options">{{ this.body() }}</div>',
+    '<KeepAwakeMenu h-if="this.menu"',
+    '<KeepAwakeMenu v-for="option in options" h-if="this.menu"',
   );
   const sfc = parseHerdr(source, KEEP_AWAKE);
   expect(
     messageOf(() =>
       compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
     ),
-  ).toBe(`${KEEP_AWAKE}:165:6 v-for is not a Herdr directive; use h-for`);
+  ).toBe(`${KEEP_AWAKE}:136:16 v-for is not a Herdr directive; use h-for`);
 });

@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { closeOverlay, props as hostProps } from "herdr";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import type { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+
+const props = defineProps<{ popover: UsagePopover }>();
+const input = hostProps() as { provider?: string; height?: number } | null;
+const height = input?.height ?? RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX;
+const provider = input?.provider ?? "";
+function detailKey(key: string, cx: Cx): void {
+  if (key !== "arrowleft" && key !== "escape") return;
+  closeOverlay(props.popover.overlay);
+  cx.stop_propagation();
+}
+</script>
+<template>
+<v_flex
+  h-if="props.popover.route === 'provider-detail'"
+  w_full
+  h={height}
+  justify_end
+  @key_down="(event, cx) => detailKey(event.key, cx)"
+>
+  <ProviderUsageDetail :provider="provider" framed :frameHeightPx="height" />
+</v_flex>
+<v_flex h-else @key_down="(event, cx) => detailKey(event.key, cx)">
+  <ProviderUsageDetail :provider="provider" />
+</v_flex>
+</template>

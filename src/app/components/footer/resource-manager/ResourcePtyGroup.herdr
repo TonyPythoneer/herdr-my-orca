@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { PtyGroup, ResourcePtyPanelProps } from "@/app/components/footer/resource-manager/resource-pty-panel";
+import ResourcePtyGroupHeader from "@/app/components/footer/resource-manager/ResourcePtyGroupHeader.herdr";
+import ResourcePtyTerminalRow from "@/app/components/footer/resource-manager/ResourcePtyTerminalRow.herdr";
+
+const props = defineProps<{ group: PtyGroup; panel: ResourcePtyPanelProps }>();
+const terminals = props.panel.collapsed.has(props.group.id) ? [] : props.group.terminals;
+</script>
+<template>
+<v_flex :gap="0">
+  <ResourcePtyGroupHeader :group="props.group" :panel="props.panel" />
+  <ResourcePtyTerminalRow h-for="terminal in terminals" :terminal="terminal" :panel="props.panel" />
+</v_flex>
+</template>

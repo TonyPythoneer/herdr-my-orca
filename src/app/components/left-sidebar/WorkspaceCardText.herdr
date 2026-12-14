@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type {
+  WorkspaceCardData,
+  WorkspaceCardRow,
+} from "@/app/components/left-sidebar/workspace-card";
+import CardTitleRow from "@/app/components/left-sidebar/CardTitleRow.herdr";
+import CardMetadataRow from "@/app/components/left-sidebar/CardMetadataRow.herdr";
+import WorkspaceAgentList from "@/app/components/left-sidebar/WorkspaceAgentList.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; row: WorkspaceCardRow; data: WorkspaceCardData }>();
+const otherLabel = `${props.data.others.length} other tab${props.data.others.length === 1 ? "" : "s"}`;
+</script>
+<template>
+  <v_flex flex_1 :min_w="0" :gap="6">
+    <CardTitleRow
+      :workspace="props.row.w"
+      :g="props.row.g"
+      :title="props.data.title"
+      :age="props.data.age"
+      :ports="props.data.ports"
+      :sleeping="props.data.sleeping"
+    />
+    <CardMetadataRow
+      h-if="Boolean(props.data.metaText)"
+      :metaText="props.data.metaText"
+      :metaMono="props.data.metaMono"
+    />
+    <WorkspaceAgentList
+      h-if="props.data.mine.length > 0"
+      :owner="props.owner"
+      :row="props.row"
+      :mine="props.data.mine"
+    />
+    <div
+      h-if="props.data.others.length > 0 && props.data.mine.length === 0"
+      :mt="4"
+      :px="4"
+      :text_size="11"
+      line_height="11px"
+      :text_color="$theme.muted"
+    >
+      {{ otherLabel }}
+    </div>
+  </v_flex>
+</template>

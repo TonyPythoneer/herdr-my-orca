@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { permissionSummary } from "@/app/services/agent/permission-plan";
+import type {
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; rows: AgentSettingRow[]; compact?: boolean }>();
+const owner = props.owner;
+const compact = props.compact ?? false;
+const permissions = owner.currentPermissions(props.rows);
+const managed = props.rows.filter((row) => row.supports);
+const summary = permissionSummary(managed, permissions);
+</script>
+<template>
+<v_flex w_full :p="12" :gap="10" :rounded="10" border_1 :border_color="$theme.border" :bg="$theme.surface">
+  <SettingsPermissionTitleRow :owner="owner" :managed="managed" :permissions="permissions" :compact="compact" />
+  <SettingsPermissionSummaryRow
+    h-if="Boolean(summary.exceptionLine) || summary.custom > 0"
+    :owner="owner"
+    :summary="summary"
+    :permissions="permissions"
+  />
+  <div h-if="Boolean(summary.noChoiceLine)" :text_size="11" :text_color="$theme.dim">
+    {{ summary.noChoiceLine ?? "" }}
+  </div>
+  <SettingsPermissionNoticeRow h-if="Boolean(owner.permissionNotice)" :owner="owner" />
+</v_flex>
+</template>

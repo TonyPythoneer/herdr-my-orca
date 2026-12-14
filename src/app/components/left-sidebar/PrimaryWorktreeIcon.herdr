@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG } from "@/settings/definitions/product-assets";
+import { WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+
+const identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX;
+</script>
+<template>
+  <svg
+    :path="PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG"
+    :size="identityIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+    role="image"
+    accessibility_label="Primary worktree"
+    tooltip="Primary worktree"
+  />
+</template>

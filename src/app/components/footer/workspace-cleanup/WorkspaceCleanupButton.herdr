@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Context, NativeElement } from "gpui-kit";
+import type { Context } from "gpui-kit";
 import { closeOverlay, props as hostProps } from "herdr";
 import { coreModRef } from "@/settings/definitions/core-mod-roles";
 import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/settings/definitions/layout-ids";
@@ -12,11 +12,10 @@ import {
 import * as UI from "@/settings/ui-settings/bottom-workspace-cleanup-layout";
 import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
-import {
-  workspaceCleanupBar,
-  workspaceCleanupCardPanel,
-  type WorkspaceCleanupPopupEvent,
-} from "@/app/components/footer/workspace-cleanup/workspace-cleanup-chip";
+import type {
+  WorkspaceCleanupModel,
+  WorkspaceCleanupPopupEvent,
+} from "@/app/components/footer/workspace-cleanup/workspace-cleanup-model";
 
 let overlay = false;
 let fading = false;
@@ -103,21 +102,26 @@ let scheduleCleanFinish = (snapshot: WorkspaceCleanupSnapshot): void => {
   });
 };
 
-let body: () => NativeElement = () => {
+let model = (): WorkspaceCleanupModel => {
   if (this.overlay || (hostProps() as { route?: string } | null)?.route === "cleanup-progress") {
     const cardSnapshot = workspaceCleanupSnapshotState.get();
     const cardOverlay = String((hostProps() as { overlay?: unknown } | null)?.overlay ?? "");
-    if (cardSnapshot === null) return workspaceCleanupCardPanel(cardOverlay, null, () => undefined);
-    return workspaceCleanupCardPanel(cardOverlay, cardSnapshot, () => {
-      this.minimizedOverride = { runId: cardSnapshot.runId, value: true };
-      this.openCardRunId = null;
-      workspaceCleanupActionState.set({ type: "toggle-card", runId: cardSnapshot.runId });
-      workspaceCleanupSnapshotState.set({ ...cardSnapshot, minimized: true });
-      this.closeCleanupCard();
-    });
+    if (cardSnapshot === null) return { kind: "card", overlay: cardOverlay, snapshot: null, dismiss: () => undefined };
+    return {
+      kind: "card",
+      overlay: cardOverlay,
+      snapshot: cardSnapshot,
+      dismiss: () => {
+        this.minimizedOverride = { runId: cardSnapshot.runId, value: true };
+        this.openCardRunId = null;
+        workspaceCleanupActionState.set({ type: "toggle-card", runId: cardSnapshot.runId });
+        workspaceCleanupSnapshotState.set({ ...cardSnapshot, minimized: true });
+        this.closeCleanupCard();
+      },
+    };
   }
   const snapshot = workspaceCleanupSnapshotState.get();
-  if (snapshot === null) return this.fit.render(null);
+  if (snapshot === null) return { kind: "hidden" };
   this.scheduleCleanFinish(snapshot);
   const minimizedValue = this.isMinimized(snapshot);
   if (!minimizedValue && this.openCardRunId !== snapshot.runId) {
@@ -128,16 +132,20 @@ let body: () => NativeElement = () => {
       position: { x: viewport.width - 8, y: viewport.height - 32 },
     });
   }
-  return this.fit.render(
-    workspaceCleanupBar(snapshot, minimizedValue, this.fading, {
+  return {
+    kind: "bar",
+    snapshot,
+    minimized: minimizedValue,
+    fading: this.fading,
+    handlers: {
       onPointer: (event) => {
         this.pointer = event;
       },
       pointer: () => this.pointer,
       onTrigger: (triggerSnapshot, triggerEvent) =>
         this.triggerCleanupProgress(triggerSnapshot, triggerEvent),
-    }),
-  );
+    },
+  };
 };
 
 onInit((cx) => {
@@ -160,5 +168,5 @@ onClose(() => {
 });
 </script>
 <template>
-<div>{{ this.body() }}</div>
+<WorkspaceCleanupSurface :model="this.model()" :fit="this.fit" />
 </template>

@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__GROUP_GAP_PX,
+  AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__GROUP_TOP_PADDING_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+
+const props = defineProps<{ title: string; note: string }>();
+</script>
+<template>
+<v_flex
+  w_full
+  :pt="AGENT_SETTINGS__GROUP_TOP_PADDING_PX"
+  :pb="AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX"
+  :gap="AGENT_SETTINGS__GROUP_GAP_PX"
+>
+  <div
+    :text_size="AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX"
+    font_semibold
+    :text_color="$theme.foreground"
+  >
+    {{ props.title }}
+  </div>
+  <div :text_size="AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ props.note }}
+  </div>
+</v_flex>
+</template>

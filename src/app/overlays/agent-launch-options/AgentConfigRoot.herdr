@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore }>();
+</script>
+<template>
+<v_flex
+  :id="props.view.rootId()"
+  @mouse_down="['left', (_e, cx) => cx.stop_propagation()]"
+  @mouse_down_out="(e, cx) => props.view.handleMouseDownOut(e, cx)"
+  @key_down="(e, cx) => props.view.handleKeyDown(e, cx)"
+  w_full
+  :p="6"
+  :gap="2"
+  :bg="$theme.popover"
+  :text_size="12"
+>
+  {{ props.view.models || props.view.showSettingsShortcut() ? props.view.header() : null }}
+  <StatusLine h-if="!props.view.models && !props.view.error" text="Loading models…" tone="muted" :px="14" :py="6" />
+  <StatusLine h-if="Boolean(props.view.error)" :text="props.view.error" tone="blocked" :px="14" :py="6" />
+  {{ props.view.models ? props.view.sectionElements() : null }}
+  {{ props.view.launchActionBar() }}
+</v_flex>
+</template>

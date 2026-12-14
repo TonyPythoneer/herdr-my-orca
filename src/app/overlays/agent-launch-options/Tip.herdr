@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { div, type Element } from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
+} from "@/settings/ui-settings/agent-launch-options";
+import type { HoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
+import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
+import HoverTrigger from "@/app/overlays/agent-launch-options/HoverTrigger.herdr";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  ids: HoverCardIds;
+  optionId: string;
+  label: string;
+  trigger: Element;
+  full?: boolean;
+}>();
+const trigger = HoverTrigger({
+  view: props.view,
+  id: props.ids.trigger,
+  optionId: props.optionId,
+  full: props.full ?? false,
+  child: props.trigger,
+});
+const content = props.view.hotTip === props.optionId ? HoverCardPopup({ label: props.label }) : div();
+</script>
+<template>
+<HoverCard
+  :id="props.ids.popup"
+  anchor="top_center"
+  :open_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS"
+  :close_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS"
+  :trigger="trigger"
+  :content="content"
+/>
+</template>

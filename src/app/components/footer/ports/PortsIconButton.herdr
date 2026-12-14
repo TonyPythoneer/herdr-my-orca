@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { OButton } from "@/app/components/button";
+import {
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+  BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
+} from "@/settings/ui-settings/bottom-ports-layout";
+import { ICON } from "@/app/components/footer/ports/ports-model";
+
+const props = defineProps<{
+  id: string;
+  icon: string;
+  label: string;
+  onActivate: (event: ClickEvent, cx: Context) => void;
+  iconSizePx?: number;
+  buttonSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX;
+const buttonSizePx = props.buttonSizePx ?? BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX;
+</script>
+<template>
+<HoverTooltip :label="props.label" :options="{ offset: 4 }">
+  <OButton
+    shape="icon"
+    :id="props.id"
+    :label="props.label"
+    :boxSizePx="buttonSizePx"
+    :boxRadiusPx="BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX"
+    :onClick="props.onActivate"
+  >
+    <template #icon>
+      <svg :path="`${ICON}${props.icon}.svg`" :size="iconSizePx" flex_none />
+    </template>
+  </OButton>
+</HoverTooltip>
+</template>

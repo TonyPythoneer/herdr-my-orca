@@ -5,7 +5,6 @@ import {
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
   SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
   SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
-  SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS,
   SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
 } from "@/settings/system-settings/sidebar-projects-policy";
 import {
@@ -78,13 +77,13 @@ import {
   type Workspace,
   type RowDescriptor,
 } from "@/app/services/worktrees/worktree-plan";
-import { discoveredWorktreesNotice } from "@/app/components/left-sidebar/discovered-worktrees-notice";
+import SidebarDiscoveredWorktreesNotice from "@/app/components/left-sidebar/SidebarDiscoveredWorktreesNotice.herdr";
 import {
   discoveredVisibility,
   setDiscoveredVisibility,
 } from "@/app/stores/workspace/discovered-visibility";
 import { lastScannedPorts } from "@/app/services/workspace/ports";
-import { workspaceCard } from "@/app/components/left-sidebar/workspace-card";
+import WorkspaceCard from "@/app/components/left-sidebar/WorkspaceCard.herdr";
 import {
   agentSettingsOpen,
   agentListOwner,
@@ -118,16 +117,12 @@ import {
   SidebarStatusSnapshot,
 } from "@/app/components/left-sidebar/sidebar-projects-types";
 import { SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
-import {
-  header,
-  workspaceHostGroupHeader,
-  workspaceStatusGroupHeader,
-} from "@/app/components/left-sidebar/native-sidebar-projects-groups";
-import {
-  activityList,
-  savedProjectRow,
-  workspaceList,
-} from "@/app/components/left-sidebar/native-sidebar-projects-lists";
+import SidebarProjectGroupHeader from "@/app/components/left-sidebar/SidebarProjectGroupHeader.herdr";
+import SidebarWorkspaceHostGroupHeader from "@/app/components/left-sidebar/SidebarWorkspaceHostGroupHeader.herdr";
+import SidebarWorkspaceStatusGroupHeader from "@/app/components/left-sidebar/SidebarWorkspaceStatusGroupHeader.herdr";
+import SidebarActivityList from "@/app/components/left-sidebar/SidebarActivityList.herdr";
+import SidebarSavedProjectRow from "@/app/components/left-sidebar/SidebarSavedProjectRow.herdr";
+import SidebarWorkspaceList from "@/app/components/left-sidebar/SidebarWorkspaceList.herdr";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/settings/ui-settings/sidebar-animation";
 
 export type Spaces = SidebarProjects;
@@ -651,7 +646,6 @@ function due(now: number, sp: SpaceInfo[], ps: PaneInfo[]): Set<string> {
   this.at = nextAt;
   this.addFinishedCommands(dueKeys, { sp, ps, at: nextAt, keys });
   this.addReturningHosts(dueKeys, keys);
-  if (window()?.active) this.addStaleRechecks(dueKeys, keys, now);
   return dueKeys;
 }
 
@@ -679,18 +673,6 @@ function addReturningHosts(dueKeys: Set<string>, keys: Set<string>): void {
     if (ready && this.ready[name] === false)
       for (const k of keys) if (readPair(k)[0] === m.name) dueKeys.add(k);
     this.ready[name] = ready;
-  }
-}
-
-function addStaleRechecks(dueKeys: Set<string>, keys: Set<string>, now: number): void {
-  for (const k of keys) {
-    const asks = k in this.git || this.unsure.has(k);
-    if (
-      asks &&
-      !this.folded.has(readPair(k)[0]) &&
-      now - (this.checked[k] ?? 0) > SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS
-    )
-      dueKeys.add(k);
   }
 }
 
@@ -783,6 +765,10 @@ function refreshAll(cx: AsyncContext): void {
     cx,
   );
   this.notify(cx);
+}
+
+function refreshProject(repo: string, cx: Context): void {
+  this.refreshGit(new Set(Object.keys(this.git).filter((key) => this.git[key]?.repo === repo)), cx);
 }
 
 function refreshGit(keys: Set<string>, cx: AsyncContext): void {
@@ -1128,8 +1114,9 @@ function grouped(cx: Context, rows: PlanRow[] = this.ordered()): Array<NativeEle
   }
   return this.renderPlan.flatMap((item) => {
     if (item.kind === "row") return draw(rows[item.index], item.position);
-    if (item.kind === "status") return [workspaceStatusGroupHeader(item.label, item.count)];
-    return [workspaceHostGroupHeader(this, item)];
+    if (item.kind === "status")
+      return [SidebarWorkspaceStatusGroupHeader({ label: item.label, count: item.count })];
+    return [SidebarWorkspaceHostGroupHeader({ owner: this, item })];
   });
 }
 
@@ -1195,7 +1182,7 @@ function card(
   ps: PaneInfo[],
   mine: AgentInfo[],
 ): NativeElement {
-  return workspaceCard(this, row, ps, mine);
+  return WorkspaceCard({ owner: this, row, ps, mine });
 }
 
 function workspaceRowVisible(row: PlanRow): boolean {
@@ -1213,17 +1200,19 @@ function discoveredNotice(key: string): NativeElement[] {
   const rows = this.discoveredFor(key);
   if (!rows.length) return [];
   return [
-    discoveredWorktreesNotice({
+    SidebarDiscoveredWorktreesNotice({
+      notice: {
       repo: key,
       rows,
       expanded: this.expandedDiscovered.has(key),
-      toggle: (cx) => {
+      toggle: (cx: Context) => {
         if (this.expandedDiscovered.has(key)) this.expandedDiscovered.delete(key);
         else this.expandedDiscovered.add(key);
         this.notify(cx);
       },
-      keepHidden: (cx) => this.changeDiscoveredVisibility(key, "dismissed", cx),
-      show: (cx) => this.changeDiscoveredVisibility(key, "shown", cx),
+      keepHidden: (cx: Context) => this.changeDiscoveredVisibility(key, "dismissed", cx),
+      show: (cx: Context) => this.changeDiscoveredVisibility(key, "shown", cx),
+      },
     }),
   ];
 }
@@ -1240,7 +1229,7 @@ function row(
   mine: AgentInfo[],
 ): NativeElement[] {
   const key = foldKey(r);
-  const result = r.head ? [header(this, r, ps)] : [];
+  const result = r.head ? [SidebarProjectGroupHeader({ owner: this, planRow: r })] : [];
   if (this.foldedRepos.has(key)) return result;
   if (r.head && r.g) result.push(...this.discoveredNotice(key));
   if (this.workspaceRowVisible(r)) result.push(this.card(r, ps, mine));
@@ -1315,9 +1304,9 @@ function renderBody(cx: Context): NativeElement {
     if (g?.owner) ensureAvatar(g.owner, cx);
 
   if (sidebarProjectsActivityState.get())
-    return focusRoot(this, activityList(this, rows, runtime));
+    return focusRoot(this, SidebarActivityList({ owner: this, rows, runtime }));
   if (sidebarProjectsSectionCollapsedState.get()) return <v_flex size_full bg={$theme.surface} />;
-  return focusRoot(this, workspaceList(this, cx, rows, savedRows));
+  return focusRoot(this, SidebarWorkspaceList({ owner: this, cx, rows, savedRows }));
 }
 
 function savedProjectRows(rows: PlanRow[]): NativeElement[] {
@@ -1331,7 +1320,7 @@ function savedProjectRows(rows: PlanRow[]): NativeElement[] {
             (repo && g?.repo === repo)),
       );
     })
-    .map((project) => savedProjectRow(this, project));
+    .map((project) => SidebarSavedProjectRow({ owner: this, project }));
 }
 
 type WorkspaceRowProps = { owner: Spaces; key: string };

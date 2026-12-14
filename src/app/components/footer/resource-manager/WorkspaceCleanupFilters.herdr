@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import * as ids from "@/settings/definitions/ui-ids/workspace-space-ids";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; nextSort: "activity" | "name" | "size" }>();
+const sortText = { activity: "Oldest activity", name: "Name", size: "Largest size" };
+const hostOptions = props.dialog.hostOptions();
+</script>
+<template>
+<v_flex :gap="6">
+  <h_flex :gap="8" items_center>
+    <div>Sort</div>
+    <Button
+      :id="ids.WORKSPACE_SPACE__REVIEW_SORT_ID"
+      role="button"
+      :accessibility_label="`Sort by ${sortText[props.nextSort]}`"
+      :tab_index="0"
+      :rounded="6"
+      :hover="(style) => style.bg($theme.hover)"
+      :px="8"
+      :py="4"
+      @click="(_event, cx) => { props.dialog.setSort(props.nextSort); cx.notify(); }"
+    >
+      {{ sortText[props.dialog.sort] }}
+    </Button>
+  </h_flex>
+  <h_flex h-if="hostOptions.length > 1" :gap="8" items_center flex_wrap>
+    <div>Host</div>
+    <Button
+      h-for="host in hostOptions"
+      :id="`${ids.WORKSPACE_SPACE__REVIEW_HOST_FILTER_ID_PREFIX}${JSON.stringify(host)}`"
+      role="check_box"
+      :accessibility_label="host ?? 'Local'"
+      :tab_index="0"
+      :rounded="6"
+      :hover="(style) => style.bg($theme.hover)"
+      :checked="props.dialog.hosts.has(host)"
+      :px="8"
+      :py="4"
+      @click="(_event, cx) => { props.dialog.toggleHost(host); cx.notify(); }"
+    >
+      {{ host ?? "Local" }}
+    </Button>
+  </h_flex>
+</v_flex>
+</template>

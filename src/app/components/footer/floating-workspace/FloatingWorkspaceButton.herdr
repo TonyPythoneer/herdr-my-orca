@@ -13,7 +13,7 @@ import {
   floatingWorkspaceHiddenState,
   floatingWorkspaceOpenState,
 } from "@/app/stores/workspace/floating-workspace-state";
-import { floatingWorkspaceToggle } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
+import FloatingWorkspaceToggle from "@/app/components/footer/floating-workspace/FloatingWorkspaceToggle.herdr";
 import { openFloatingWorkspaceMenu } from "@/app/components/footer/floating-workspace/floating-workspace-menu";
 import { FLOATING_WORKSPACE_MENU_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
 
@@ -48,7 +48,7 @@ let body: () => NativeElement = () => {
       shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
     )?.keys ?? "";
   return fit.render(
-    floatingWorkspaceToggle(labelOpen, attention, chord, {
+    FloatingWorkspaceToggle({ open: labelOpen, attention, chord, 
       onClick: () => {
         floatingWorkspaceHiddenState.set(false);
         run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);

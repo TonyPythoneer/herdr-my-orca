@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { MOD__SIDEBAR_PROJECTS_ID } from "@/settings/definitions/mod-ids";
+import { WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { OButton } from "@/app/components/button";
+import { ICON } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ allCollapsed: boolean; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX;
+const label = props.allCollapsed ? "Expand all projects" : "Collapse all projects";
+
+function toggleAll(): void {
+  run(
+    props.allCollapsed
+      ? `${MOD__SIDEBAR_PROJECTS_ID}.expand-all`
+      : `${MOD__SIDEBAR_PROJECTS_ID}.collapse-all`,
+  );
+}
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID"
+  :label="label"
+  :onClick="toggleAll"
+>
+  <template #icon>
+    <svg :path="props.allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp" :size="iconSizePx" />
+  </template>
+</OButton>
+</template>

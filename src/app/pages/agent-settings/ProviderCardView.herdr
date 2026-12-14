@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+import ProviderIdentityHeader from "@/app/pages/agent-settings/ProviderIdentityHeader.herdr";
+import ModelProviderConfigurationForm from "@/app/pages/agent-settings/ModelProviderConfigurationForm.herdr";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; card: ProviderCard }>();
+const record = props.card.id ? props.owner.providers[props.card.id] : null;
+const idPart = props.card.id ?? "new";
+</script>
+<template>
+<v_flex
+  :id="`${AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX}${idPart}`"
+  w_full
+  :rounded="10"
+  border_1
+  :border_color="props.card.id ? $theme.border : $theme.accent"
+  :bg="$theme.raised"
+>
+  <ProviderIdentityHeader :card="props.card" :record="record" />
+  <ModelProviderConfigurationForm
+    h-if="props.card.open || !props.card.id"
+    :owner="props.owner"
+    :card="props.card"
+    :record="record"
+  />
+</v_flex>
+</template>

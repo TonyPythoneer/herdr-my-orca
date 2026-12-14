@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import type { ActionMenuItemSpec } from "@/app/components/right-sidebar/commit-form-view";
+import { SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; spec: ActionMenuItemSpec | "separator"; separatorHeightPx: number }>();
+const { host, spec, separatorHeightPx } = props;
+</script>
+<template>
+<div
+  h-if="spec === 'separator'"
+  :h="separatorHeightPx"
+  my={SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX}
+  bg={$theme.border}
+/>
+<ActionMenuItem h-else :host="host" :spec="spec" />
+</template>

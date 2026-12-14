@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { labelClips } from "@/app/overlays/context-menu/context-menu-view";
+import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
+import { CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX } from "@/settings/definitions/ui-ids/context-menu-ids";
+import type { Context } from "gpui-kit";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  widths: { available: number; intrinsic: number } | undefined;
+  onMeasure: (part: "available" | "intrinsic", width: number, cx: Context) => void;
+  hiddenLeftPx?: number;
+}>();
+const hiddenLeftPx = props.hiddenLeftPx ?? -10000;
+</script>
+<template>
+<div relative flex_1 min_w={0} @size_change="(size, cx) => props.onMeasure('available', size.width, cx)">
+  <div
+    absolute
+    top={0}
+    :left="hiddenLeftPx"
+    opacity={0}
+    whitespace_nowrap
+    @size_change="(size, cx) => props.onMeasure('intrinsic', size.width, cx)"
+  >
+    {{ props.label }}
+  </div>
+  <HoverCard
+    h-if="props.widths && labelClips(props.widths)"
+    :id="`${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${props.id}`"
+    w_full
+    anchor="top_center"
+    :content="HoverCardPopup({ label: props.label })"
+  >
+    <template #trigger>
+      <div w_full min_w={0} truncate>{{ props.label }}</div>
+    </template>
+  </HoverCard>
+  <div h-else w_full min_w={0} truncate>{{ props.label }}</div>
+</div>
+</template>

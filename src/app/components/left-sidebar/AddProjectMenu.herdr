@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { Context, KeyEvent } from "gpui-kit";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ID,
+} from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_PADDING_PX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import {
+  ADD_PROJECT_ACTIONS,
+  hostChoices,
+  type WorkspaceSettingsNav as Nav,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import AddProjectMenuHeader from "@/app/components/left-sidebar/AddProjectMenuHeader.herdr";
+import AddProjectHostRow from "@/app/components/left-sidebar/AddProjectHostRow.herdr";
+import AddProjectMenuChoice from "@/app/components/left-sidebar/AddProjectMenuChoice.herdr";
+
+const props = defineProps<{ nav: Nav }>();
+const hosts = hostChoices();
+const host = hosts.find((h) => h.id === props.nav.addHost) ?? hosts[0];
+
+function handleKeyDown(e: KeyEvent, keyCx: Context): void {
+  props.nav.addProjectMenuKey(e, hosts, keyCx);
+}
+</script>
+<template>
+<v_flex
+  :id="WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ID"
+  :track_focus="props.nav.handle"
+  size_full
+  :p="WORKSPACE_SETTINGS__ADD_PROJECT_MENU_PADDING_PX"
+  rounded={8}
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.popover"
+  :text_size="WORKSPACE_SETTINGS__ADD_PROJECT_TEXT_SIZE_PX"
+  :text_color="$theme.foreground"
+  @key_down="(e, keyCx) => handleKeyDown(e, keyCx)"
+>
+  <AddProjectMenuHeader :nav="props.nav" :hosts="hosts" :host="host" />
+  <v_flex h-if="props.nav.addHostPage" min_h={0} overflow_y_scroll>
+    <AddProjectHostRow h-for="(h, i) in hosts" :nav="props.nav" :host="h" :i="i" />
+  </v_flex>
+  <v_flex h-else>
+    <AddProjectMenuChoice h-for="(item, i) in ADD_PROJECT_ACTIONS" :nav="props.nav" :item="item" :i="i" />
+  </v_flex>
+</v_flex>
+</template>

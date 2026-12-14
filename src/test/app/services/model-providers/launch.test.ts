@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "@/app/overlays/agent-launch-options/provider-list";
+import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { wrapperFor } from "@/app/apis/agents/codex-provider";
@@ -126,7 +126,10 @@ function argvOf(runs: Run[]): string[] | undefined {
 afterEach(() => resetHost());
 
 const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
-  providerList(view.providers, view.providerId, view.litellmEnabled, {
+  ProviderList({
+    providers: view.providers,
+    providerId: view.providerId,
+    litellmEnabled: view.litellmEnabled,
     setProvider: () => {},
     openProviders: () => {},
   });

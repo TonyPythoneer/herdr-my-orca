@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID } from "@/settings/definitions/ui-ids/floating-workspace-toggle-ids";
+import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
+
+const props = defineProps<{
+  open: boolean;
+  attention: boolean;
+  chord: string;
+  onClick: () => void;
+  onContextMenu: (event: MouseButtonEvent) => void;
+  arrow: HoverTooltipArrow;
+}>();
+const label = props.open
+  ? FLOATING_WORKSPACE_TOGGLE_COPY.minimize
+  : FLOATING_WORKSPACE_TOGGLE_COPY.show;
+</script>
+<template>
+<HoverTooltipTarget
+  :id="FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID"
+  :label="label"
+  :arrow="props.arrow"
+  :shortcut="props.chord"
+>
+  <FloatingWorkspaceToggleButton
+    :open="props.open"
+    :attention="props.attention"
+    :onClick="props.onClick"
+    :onContextMenu="props.onContextMenu"
+  />
+</HoverTooltipTarget>
+</template>

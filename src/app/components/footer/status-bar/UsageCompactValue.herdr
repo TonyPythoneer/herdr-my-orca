@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+
+const props = defineProps<{ text: string; widthPx?: number }>();
+const widthPx = props.widthPx ?? RosterUI.USAGE_ROSTER__COMPACT_VALUE_WIDTH_PX;
+</script>
+<template>
+<div :w="widthPx" text_right font_medium text_size={12}>{{ props.text }}</div>
+
+</template>

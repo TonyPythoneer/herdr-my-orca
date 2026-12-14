@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { SIDEBAR_PROJECTS__SPACE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { WORKTREE_CARD__SURFACE_MARGIN_PX } from "@/settings/ui-settings/left-sidebar-indentation";
+import {
+  WORKSPACE_CARD__CORNER_RADIUS_PX,
+  WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX,
+  WORKSPACE_CARD__ROW_GAP_PX,
+  WORKSPACE_CARD__TRAILING_PADDING_PX,
+} from "@/settings/ui-settings/left-sidebar-workspace-card";
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import {
+  activateCard,
+  dragOverCard,
+  pressCard,
+  releaseCard,
+  type WorkspaceCardData,
+  type WorkspaceCardRow,
+} from "@/app/components/left-sidebar/workspace-card";
+import WorkspaceCardContent from "@/app/components/left-sidebar/WorkspaceCardContent.herdr";
+import SidebarDropIndicator from "@/app/components/left-sidebar/SidebarDropIndicator.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; row: WorkspaceCardRow; data: WorkspaceCardData }>();
+const quietRowHeightPx = WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX;
+const activity = props.row.activity === true;
+const content = WorkspaceCardContent({ owner: props.owner, row: props.row, data: props.data });
+const onClick = () => activateCard(props.data.w, props.data.g, props.data.unopened);
+const onMouseDown = () => pressCard(props.owner, props.data.w, props.data.unopened);
+const onMouseMove = (_e: unknown, cx: Context) => dragOverCard(props.owner, props.data.w, cx);
+const onMouseUp = (e: { click_count: number }, cx: Context) =>
+  releaseCard(props.owner, props.row, e, cx);
+</script>
+<template>
+  <v_flex
+    h-if="activity"
+    relative
+    :id="SIDEBAR_PROJECTS__SPACE_ID_PREFIX + props.data.w.id"
+    :ml="WORKTREE_CARD__SURFACE_MARGIN_PX + props.data.surfaceOffset"
+    :mr="WORKTREE_CARD__SURFACE_MARGIN_PX"
+    :pr="WORKSPACE_CARD__TRAILING_PADDING_PX"
+    :min_h="quietRowHeightPx"
+    :py="5"
+    :mb="WORKSPACE_CARD__ROW_GAP_PX"
+    justify_center
+    flex_none
+    :rounded="WORKSPACE_CARD__CORNER_RADIUS_PX"
+    border_1
+    :border_color="props.data.isActive ? fadeColor($theme.foreground, 0.28) : '#00000000'"
+    role="button"
+    :accessibility_label="props.data.w.name ?? 'Workspace'"
+    :bg="props.data.isActive ? fadeColor($theme.foreground, 0.11) : undefined"
+    :hover="props.data.isActive ? undefined : (style) => style.bg($theme.hover)"
+    :opacity="props.data.isPressed ? 0.5 : undefined"
+    @click="onClick"
+  >
+    {{ content }}
+    <SidebarDropIndicator h-if="props.data.isDrop" :owner="props.owner" :pos="props.row.pos ?? 0" />
+  </v_flex>
+  <v_flex
+    h-else
+    relative
+    :id="SIDEBAR_PROJECTS__SPACE_ID_PREFIX + props.data.w.id"
+    :ml="WORKTREE_CARD__SURFACE_MARGIN_PX + props.data.surfaceOffset"
+    :mr="WORKTREE_CARD__SURFACE_MARGIN_PX"
+    :pr="WORKSPACE_CARD__TRAILING_PADDING_PX"
+    :min_h="quietRowHeightPx"
+    :py="5"
+    :mb="WORKSPACE_CARD__ROW_GAP_PX"
+    justify_center
+    flex_none
+    :rounded="WORKSPACE_CARD__CORNER_RADIUS_PX"
+    border_1
+    :border_color="props.data.isActive ? fadeColor($theme.foreground, 0.28) : '#00000000'"
+    role="button"
+    :accessibility_label="props.data.w.name ?? 'Workspace'"
+    :bg="props.data.isActive ? fadeColor($theme.foreground, 0.11) : undefined"
+    :hover="props.data.isActive ? undefined : (style) => style.bg($theme.hover)"
+    :opacity="props.data.isPressed ? 0.5 : undefined"
+    @mouse_down="['left', onMouseDown]"
+    @mouse_move="onMouseMove"
+    @mouse_up="['left', onMouseUp]"
+  >
+    {{ content }}
+    <SidebarDropIndicator h-if="props.data.isDrop" :owner="props.owner" :pos="props.row.pos ?? 0" />
+  </v_flex>
+</template>

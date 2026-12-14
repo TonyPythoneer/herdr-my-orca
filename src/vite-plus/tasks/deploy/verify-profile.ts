@@ -73,11 +73,11 @@ function checkObservabilityProfile(
     );
     assert.match(
       main.content,
-      /observeComponentRender\("src\/[^"\n]+\.tsx#L\d+:C\d+",/,
+      /observeComponentRender\("src\/[^"\n]+\.(?:tsx|herdr)#L\d+:C\d+",/,
       `${profile} output is missing compiled JSX sourceIds`,
     );
     assert.ok(
-      main.content.includes("// src/app/components/left-sidebar/project-folder-review-view.tsx"),
+      main.content.includes("// src/app/components/left-sidebar/ProjectFolderReviewView.herdr"),
       `${profile} output is missing the migrated project-folder view`,
     );
   }

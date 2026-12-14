@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { WorkspaceCleanupSnapshot } from "@/settings/definitions/workspace-cleanup-state";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import {
+  WORKSPACE_CLEANUP_CHIP_COPY as COPY,
+  finishedTitle,
+  progressText,
+} from "@/app/components/footer/workspace-cleanup/workspace-cleanup-chip-copy";
+import type { WorkspaceCleanupChipHandlers } from "@/app/components/footer/workspace-cleanup/workspace-cleanup-model";
+
+const props = defineProps<{
+  snapshot: WorkspaceCleanupSnapshot;
+  minimized: boolean;
+  fading: boolean;
+  handlers: WorkspaceCleanupChipHandlers;
+}>();
+const running = !props.snapshot.finished;
+const title = running ? COPY.deleting : finishedTitle(props.snapshot);
+const amount = progressText(props.snapshot);
+</script>
+<template>
+<h_flex
+  items_center
+  gap={12}
+  :opacity="props.fading ? 0 : undefined"
+  @mouse_down="['right', (event) => openVisibilityMenu(event.position)]"
+>
+  <h_flex items_center @mouse_down="['right', (_event, cx) => cx.stop_propagation()]">
+    <HoverTooltip :label="`${title} · ${amount}`" :options="{ side: 'top', offset: 6 }">
+      <WorkspaceCleanupChip :snapshot="props.snapshot" :isMinimized="props.minimized" :handlers="props.handlers" />
+    </HoverTooltip>
+  </h_flex>
+  <div h-if="props.minimized" absolute size={0} opacity={0} role="status">
+    {{ running ? COPY.deleting : title }}
+  </div>
+</h_flex>
+</template>

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+// Derived from Herdr App's defaults/mods/new-menu/main.js (Apache-2.0, Copyright Herdr App authors).
+// Modified for herdr-orca; see LICENSE and NOTICE.
+import type { Element } from "gpui-kit";
+import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "@/settings/ui-settings/left-sidebar-tip";
+import { keyOf } from "@/app/components/left-sidebar/tip";
+import SidebarTipCard from "@/app/components/left-sidebar/SidebarTipCard.herdr";
+
+const props = defineProps<{
+  hoveredTipId: string | null;
+  id: string;
+  label: string;
+  trigger: Element;
+  action?: string | null;
+  hint?: string;
+  below?: boolean;
+  delay?: number;
+}>();
+const tipId = `${SIDEBAR_PROJECTS__TIP_ID_PREFIX}${props.id}`;
+const delay = props.delay ?? SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS;
+const anchor = props.below ? "top_center" : "bottom_center";
+const trigger = props.trigger;
+const card = SidebarTipCard({
+  lit: props.hoveredTipId === props.id,
+  label: props.label,
+  keyText: props.action ? keyOf(props.action) : "",
+  hint: props.hint,
+  below: props.below,
+});
+</script>
+<template>
+<HoverCard :id="tipId" :anchor="anchor" :open_delay="delay" :close_delay="0" :trigger="trigger" :content="card" />
+</template>

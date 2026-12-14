@@ -88,6 +88,7 @@ import {
   refreshUsage,
   type UsageAgent,
 } from "@/app/components/footer/navigation/usage-stats-refresh";
+import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 import { sharedEnabledAgents } from "@/app/stores/agent/switches";
 import { fadeColor } from "@/app/runtime/theme-color";
 import { OButton } from "@/app/components/button";
@@ -743,6 +744,7 @@ let stored: StoredUsage = {
 };
 let agents: UsageAgent[] = [];
 let loaded = false;
+let freebuffOn = false;
 let scanning = false;
 let closed = false;
 let range: UsageStatsRange = USAGE_STATS__DEFAULT_RANGE;
@@ -767,6 +769,13 @@ async function load(cx: Context): Promise<void> {
   loaded = true;
   memo = null;
   if (!closed) cx.notify();
+  void resolveFreebuffShown()
+    .then((shown) => {
+      freebuffOn = shown;
+      memo = null;
+      if (!closed) cx.notify();
+    })
+    .catch(() => {});
   void importFreebuff(stored)
     .then((next) => {
       if (next !== stored) {
@@ -800,11 +809,9 @@ async function refresh(cx: Context): Promise<void> {
 
 function enabled(): UsageAgent[] {
   const live = sharedEnabledAgents();
-  return live
-    ? agents.filter(
-        (agent) => agent.key === FREEBUFF__AGENT_KEY || live.has(agent.key),
-      )
-    : agents;
+  return agents.filter((agent) =>
+    agent.key === FREEBUFF__AGENT_KEY ? freebuffOn : !live || live.has(agent.key),
+  );
 }
 
 function shownAgents(): UsageAgent[] {
@@ -854,7 +861,7 @@ function renderSelf(): NativeElement {
         gap={USAGE_STATS__SECTION_GAP_PX}
       >
         <div text_color={$theme.muted}>{subtitle()}</div>
-        {range === "24h" && (
+        {range === "24h" && freebuffOn && (
           <div text_color={$theme.muted}>Freebuff: daily data only, not shown in Past 24h.</div>
         )}
         {hasAgents && overview(summaryData)}

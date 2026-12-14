@@ -1,0 +1,32 @@
+<script setup lang="ts">
+const props = defineProps<{
+  id: string;
+  label: string;
+  checked: boolean;
+  toggle: () => void;
+  rowHeightPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? 28;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  w_full
+  :h="rowHeightPx"
+  px={8}
+  gap={8}
+  items_center
+  role="check_box"
+  :checked="props.checked"
+  :accessibility_label="props.label"
+  :tab_index="0"
+  cursor_pointer
+  :hover="(style) => style.bg($theme.hover)"
+  :focus="(style) => style.bg($theme.hover)"
+  @click="() => props.toggle()"
+  @key_down="(event) => { if (event.key === 'enter' || event.key === 'space') props.toggle(); }"
+>
+  <slot />
+  <div flex_1>{{ props.label }}</div>
+</h_flex>
+</template>

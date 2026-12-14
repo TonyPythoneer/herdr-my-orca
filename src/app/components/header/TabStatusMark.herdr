@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { Status } from "herdr";
+import {
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+  PRODUCT_ASSET__SPINNER_SVG,
+} from "@/settings/definitions/product-assets";
+import {
+  TAB_BAR__IDLE_STATUS_DOT_SIZE_PX,
+  TAB_BAR__TAB_ICON_SIZE_PX,
+  TAB_BAR__TAB_STATUS_SLOT_SIZE_PX,
+} from "@/settings/ui-settings/header/tab-bar";
+import { resolveStyles } from "@/app/runtime/styles";
+import { tabItemStyles } from "@/app/components/header/tab-item.styles";
+
+const props = defineProps<{
+  status: Status;
+  iconSizePx?: number;
+  slotSizePx?: number;
+  dotSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? TAB_BAR__TAB_ICON_SIZE_PX;
+const slotSizePx = props.slotSizePx ?? TAB_BAR__TAB_STATUS_SLOT_SIZE_PX;
+const dotSizePx = props.dotSizePx ?? TAB_BAR__IDLE_STATUS_DOT_SIZE_PX;
+</script>
+<template>
+<svg
+  h-if="props.status === 'working'"
+  :path="PRODUCT_ASSET__SPINNER_SVG"
+  :size="iconSizePx"
+  flex_none
+  spin={1000}
+  :style="dynamic(resolveStyles(tabItemStyles, { status: 'working' }).statusSpinner)"
+/>
+<svg
+  h-else-if="props.status === 'done'"
+  :path="PRODUCT_ASSET__CIRCLE_CHECK_SVG"
+  :size="iconSizePx"
+  flex_none
+  :style="dynamic(resolveStyles(tabItemStyles, { status: 'done' }).statusCheck)"
+/>
+<svg
+  h-else-if="props.status === 'blocked'"
+  :path="PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG"
+  :size="iconSizePx"
+  flex_none
+  :style="dynamic(resolveStyles(tabItemStyles, { status: 'blocked' }).statusQuestion)"
+/>
+<div h-else-if="props.status === 'idle'" :size="slotSizePx" flex_none flex items_center justify_center>
+  <div :size="dotSizePx" :style="dynamic(resolveStyles(tabItemStyles, { status: 'idle' }).statusDot)" />
+</div>
+</template>

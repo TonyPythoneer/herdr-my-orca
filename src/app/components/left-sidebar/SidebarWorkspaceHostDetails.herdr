@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Spaces, MachineStatusInfo } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import SidebarTipIcon from "@/app/components/left-sidebar/SidebarTipIcon.herdr";
+
+const props = defineProps<{
+  owner: Spaces;
+  machine: string | null;
+  status: MachineStatusInfo;
+  slug: string;
+  statusDotSizePx?: number;
+}>();
+const owner = props.owner;
+const host = props.machine;
+const statusMachine = props.status.machine;
+const connected = props.status.connected;
+const slug = props.slug;
+const statusDotSizePx = props.statusDotSizePx ?? 6;
+const stateLabel = connected
+  ? "Connected"
+  : owner.workspaceHostState(statusMachine).replace(/^./, (c) => c.toUpperCase());
+const dotColor = connected ? $theme.ansi2 : $theme.dim;
+</script>
+<template>
+<h_flex flex_1 min_w={0} gap={6} items_center>
+  <div min_w={0} truncate>{{ host ?? "This computer" }}</div>
+  <SidebarTipIcon
+    :view="owner"
+    :id="`machine-state-${slug}`"
+    :triggerId="`${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`"
+    :label="stateLabel"
+  >
+    <div :size="statusDotSizePx" rounded_full flex_none :bg="dotColor" />
+  </SidebarTipIcon>
+</h_flex>
+</template>

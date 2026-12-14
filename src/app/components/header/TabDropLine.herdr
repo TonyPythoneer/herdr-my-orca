@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { TAB_BAR__DROP_LINE_WIDTH_PX } from "@/settings/ui-settings/header/tab-bar";
+import { tabItemStyles } from "@/app/components/header/tab-item.styles";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; lineWidthPx?: number }>();
+const lineWidthPx = props.lineWidthPx ?? TAB_BAR__DROP_LINE_WIDTH_PX;
+</script>
+<template>
+<div
+  absolute
+  top={0}
+  bottom={0}
+  :w="lineWidthPx"
+  :left="props.view.dropTargetSide === 'left' ? 0 : undefined"
+  :right="props.view.dropTargetSide === 'right' ? 0 : undefined"
+  :style="dynamic(tabItemStyles.slots.dropLine)"
+/>
+</template>

@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "@/settings/definitions/ui-ids/left-sidebar-ids";
+import {
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { COLOR, ICON, PICKER_MOD } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ heightPx?: number; iconSizePx?: number }>();
+const heightPx = props.heightPx ?? WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :id="LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID"
+  w_full
+  :h="heightPx"
+  :px="WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX"
+  :gap="WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX"
+  items_center
+  :rounded="WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX"
+  :bg="COLOR.searchBg"
+  :text_size="WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX"
+  font_medium
+  :text_color="COLOR.searchText"
+  cursor_pointer
+  role="button"
+  accessibility_label="Search worktrees"
+  :hover="(s) => s.bg(COLOR.searchHoverBg)"
+  @click="() => run('mod.open', { name: PICKER_MOD })"
+>
+  <svg :path="ICON.search" :size="iconSizePx" flex_none :text_color="COLOR.searchIcon" />
+  <div flex_1>Search</div>
+</h_flex>
+</template>

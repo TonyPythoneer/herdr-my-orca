@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/files-ids";
+import { PRODUCT_ASSET__X_FILES_SVG } from "@/settings/definitions/product-assets";
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+import type { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
+
+const props = defineProps<{ search: ContentSearch; identity: string; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 12;
+</script>
+<template>
+<div
+  :id="`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${props.identity}`"
+  :p="2"
+  flex_none
+  :rounded="6"
+  cursor_pointer
+  :tab_index="0"
+  role="button"
+  accessibility_label="Clear content search"
+  :text_color="$theme.muted"
+  :hover="(hover) => hover.text_color($theme.foreground)"
+  @click="(_event, cx) => props.search.clear(cx)"
+  @key_down="(event, cx) => { if (event.key !== KEYBOARD__ENTER_KEY && event.key !== 'space') return; cx.stop_propagation(); props.search.clear(cx); }"
+>
+  <svg :path="PRODUCT_ASSET__X_FILES_SVG" :size="iconSizePx" />
+</div>
+</template>

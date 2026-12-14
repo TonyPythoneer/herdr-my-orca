@@ -58,7 +58,7 @@ import {
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { type ModelInfo } from "@/app/apis/agents/codex-provider";
 import type { EditorState } from "@/app/overlays/agent-launch-options/option-editor";
-import type { modelList } from "@/app/overlays/agent-launch-options/model-list";
+import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
 import {
   agentConfigViewParts,
   launchSpace,
@@ -90,8 +90,6 @@ import {
   type AgentSpec,
   type OptionSpec,
 } from "@/app/services/agent/agent-launch";
-
-export { resetDefaultsButton } from "@/app/overlays/agent-launch-options/agent-config-view-shell";
 
 type AgentKey = keyof typeof SPECS;
 export type GroupOption = OptionSpec & { groups: Array<{ id: string; label: string }> };
@@ -696,7 +694,7 @@ export class AgentConfigCore {
     return filterModelsByGroup(this.models ?? [], this.modelGroup);
   }
 
-  modelListOptions(): Parameters<typeof modelList>[0] {
+  modelListOptions(): ModelListOptions {
     return {
       models: this.shownModels(),
       selectedModel: this.model,

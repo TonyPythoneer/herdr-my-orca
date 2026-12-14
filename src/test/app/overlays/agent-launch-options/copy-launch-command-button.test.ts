@@ -5,10 +5,8 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import {
-  copyLaunchCommandButton,
-  type LaunchCommandPreviewInput,
-} from "@/app/overlays/agent-launch-options/command-preview";
+import CopyLaunchCommandButton from "@/app/overlays/agent-launch-options/CopyLaunchCommandButton.herdr";
+import type { LaunchCommandPreviewInput } from "@/app/overlays/agent-launch-options/command-preview";
 
 const t = {
   foreground: "#111111",
@@ -52,7 +50,7 @@ describe("copy launch command button", () => {
       isSettingsSurface: true,
     },
   ])("renders a labeled copy button in the $surface surface", ({ id, isSettingsSurface }) => {
-    const node = copyLaunchCommandButton(buildInput({ isSettingsSurface }));
+    const node = CopyLaunchCommandButton({ input: buildInput({ isSettingsSurface }) });
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "px")).toEqual([[8]]);
@@ -69,7 +67,7 @@ describe("copy launch command button", () => {
   test("only copies when the preview is current", () => {
     const input = buildInput();
     const { copy, isPreviewCurrent } = input;
-    const node = copyLaunchCommandButton(input);
+    const node = CopyLaunchCommandButton({ input });
 
     clickRecorded(node);
     expect(copy).toHaveBeenCalledWith(`${APP_PREFIX} agent run --verbose`, expect.anything());

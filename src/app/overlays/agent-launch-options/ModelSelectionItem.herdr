@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__EYE_OFF_SVG,
+  PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
+} from "@/settings/definitions/product-assets";
+import { selectionMark } from "@/app/components/selection-ui";
+import DropdownMenuItem from "@/app/components/DropdownMenuItem.herdr";
+import type { CatalogModel } from "@/app/stores/provider/model-catalog";
+import type { Context } from "gpui-kit";
+
+const props = defineProps<{
+  model: CatalogModel;
+  isSelected: boolean;
+  isHidden: boolean;
+  onSelect: (cx: Context) => void;
+  onToggleVisibility: (cx: Context) => void;
+  itemIdPrefix: string;
+  visibilityIdPrefix: string;
+  visibilityIconSizePx?: number;
+}>();
+const visibilityIconSizePx = props.visibilityIconSizePx ?? 14;
+</script>
+<template>
+<DropdownMenuItem
+  :id="`${props.itemIdPrefix}${props.model.id}`"
+  :label="props.model.label"
+  :onSelect="(_e, cx) => props.onSelect(cx)"
+  :boxMarginXPx="2"
+  :boxPaddingXPx="6"
+  :boxFlexNone="true"
+>
+  <div flex_1 min_w={0} truncate :text_color="props.isHidden ? $theme.muted : $theme.foreground">
+    {{ props.model.label }}
+  </div>
+  {{ selectionMark(props.isSelected) }}
+  <div
+    :id="`${props.visibilityIdPrefix}${props.model.id}`"
+    flex_none
+    :p="2"
+    :rounded="4"
+    :hover="(style) => style.bg($theme.hover)"
+    @click="(_e, cx) => { cx.stop_propagation(); props.onToggleVisibility(cx); }"
+  >
+    <svg
+      :path="props.isHidden ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG"
+      :size="visibilityIconSizePx"
+      :text_color="$theme.muted"
+    />
+  </div>
+</DropdownMenuItem>
+</template>

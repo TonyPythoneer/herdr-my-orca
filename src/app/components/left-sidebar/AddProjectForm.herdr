@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { KeyEvent } from "gpui-kit";
+import { props as hostProps, closeOverlay } from "herdr";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import {
+  WORKSPACE_SETTINGS__CLONE_FORM_ID,
+  WORKSPACE_SETTINGS__CREATE_FORM_ID,
+} from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import type { WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import AddProjectBrowseForm from "@/app/components/left-sidebar/AddProjectBrowseForm.herdr";
+import AddProjectFormHeading from "@/app/components/left-sidebar/AddProjectFormHeading.herdr";
+import AddProjectFormFields from "@/app/components/left-sidebar/AddProjectFormFields.herdr";
+import AddProjectFormActions from "@/app/components/left-sidebar/AddProjectFormActions.herdr";
+
+const props = defineProps<{ nav: Nav }>();
+const form = hostProps()?.addProjectForm;
+const clone = form === "clone";
+const formId = clone ? WORKSPACE_SETTINGS__CLONE_FORM_ID : WORKSPACE_SETTINGS__CREATE_FORM_ID;
+
+function handleKeyDown(e: KeyEvent): void {
+  if (e.key === KEYBOARD__ESCAPE_KEY && !props.nav.formBusy) closeOverlay(hostProps()?.overlay);
+}
+</script>
+<template>
+<AddProjectBrowseForm h-if="form === 'browse'" :nav="props.nav" />
+<v_flex
+  h-else
+  :id="formId"
+  :track_focus="props.nav.handle"
+  size_full
+  :p="WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX"
+  gap={12}
+  :bg="$theme.popover"
+  text_size={13}
+  :text_color="$theme.foreground"
+  @key_down="(e) => handleKeyDown(e)"
+>
+  <AddProjectFormHeading :clone="clone" />
+  <AddProjectFormFields :nav="props.nav" :clone="clone" />
+  <AddProjectFormActions :nav="props.nav" :clone="clone" />
+</v_flex>
+</template>

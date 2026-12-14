@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import type { WelcomeComboPart } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{ part: WelcomeComboPart }>();
+</script>
+<template>
+<div h-if="props.part.separator" :text_size="UI.WELCOME_PAGE__TEXT_SMALL_PX" :text_color="$theme.muted">
+  {{ props.part.label }}
+</div>
+<WelcomeKeycap h-else :label="props.part.label" />
+</template>

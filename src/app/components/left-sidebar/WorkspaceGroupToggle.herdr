@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import {
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import type { Options } from "@/app/stores/workspace/options";
+import { GROUP_BY_CHOICES } from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceGroupToggleItem from "@/app/components/left-sidebar/WorkspaceGroupToggleItem.herdr";
+
+const props = defineProps<{ options: Options; toggleHeightPx?: number }>();
+const toggleHeightPx = props.toggleHeightPx ?? WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :mx="WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX"
+  :mt="WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX"
+  :mb="WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX"
+  :h="toggleHeightPx"
+  :rounded="WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+>
+  <WorkspaceGroupToggleItem
+    h-for="([value, label]) in GROUP_BY_CHOICES"
+    :value="value"
+    :label="label"
+    :options="props.options"
+  />
+</h_flex>
+</template>

@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { SpaceMeasurement } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import * as ids from "@/settings/definitions/ui-ids/workspace-space-ids";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; row: SpaceMeasurement; id: string; location: { id: string } | undefined }>();
+const evidence = props.dialog.evidence(props.row);
+</script>
+<template>
+<v_flex :px="16" :pb="10" :gap="4" :text_size="12">
+  <div>{{ props.row.path }}</div>
+  <div h-for="line in evidence" :text_color="$theme.muted">{{ line }}</div>
+  <Button
+    h-if="props.location"
+    :id="ids.WORKSPACE_SPACE__GO_TO_BUTTON_ID_PREFIX + props.id"
+    role="button"
+    :tab_index="0"
+    accessibility_label="Go to workspace"
+    :rounded="6"
+    :hover="(style) => style.bg($theme.hover)"
+    :px="6"
+    :py="4"
+    @click="(_event, cx) => { props.dialog.goTo(props.location); cx.notify(); }"
+  >
+    Go to workspace
+  </Button>
+</v_flex>
+</template>

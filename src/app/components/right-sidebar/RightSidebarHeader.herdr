@@ -4,12 +4,12 @@ import {
   PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER,
 } from "@/settings/definitions/product-assets";
 import { isGitWorkTree } from "@/app/apis/system/git/repository-check";
-import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "@/settings/definitions/right-sidebar-header-assets";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/right-sidebar-header-ids";
 import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "@/settings/definitions/layout-ids";
-import type { AsyncContext, Color, NativeElement } from "gpui-kit";
+import type { AsyncContext } from "gpui-kit";
+import type { Tool } from "@/app/components/right-sidebar/right-sidebar-header-view";
 import { layout, panes, spaces, focused, type SpaceInfo } from "herdr";
 import { run, nextCommand } from "@/app/apis/native/herdr/core-routing";
 import { visibleTools, defaultVisibleTool } from "@/app/components/right-sidebar/right-sidebar-tool-gating";
@@ -26,7 +26,6 @@ import {
 
 type LayoutNode = { id?: string; active?: string; children?: LayoutNode[] };
 type Focus = ReturnType<typeof focused>;
-type Tool = { id: string; icon: string; title: string; gating?: string };
 type GitCache = {
   cwd: string | null;
   on: string | null;
@@ -38,7 +37,6 @@ type GitCache = {
 type Location = { cwd: string | null | undefined; on: string | null };
 type TriggerSizes = { heightPx?: number; iconSizePx?: number };
 
-export const INACTIVE_ICON = "#acacac99";
 export const activeSpace = (): SpaceInfo | undefined => (spaces() ?? []).find((space) => space.active);
 export const isInside = (path: string, folder: string): boolean =>
   path === folder || path.startsWith(`${folder}/`);
@@ -62,7 +60,6 @@ export const ITEMS: Tool[] = [
 ];
 
 let closed = false;
-let body = (cx: AsyncContext) => this.renderMain(cx);
 
 function findNode(node: LayoutNode | null | undefined, id: string): LayoutNode | null {
   if (!node) return null;
@@ -72,13 +69,6 @@ function findNode(node: LayoutNode | null | undefined, id: string): LayoutNode |
     if (hit) return hit;
   }
   return null;
-}
-
-function tint(hex: string, alpha: number): Color {
-  const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return (/^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex) as Color;
 }
 
 function hostOf(focus: Focus, activeSpaceInfo: SpaceInfo | undefined): string | null {
@@ -143,76 +133,6 @@ function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): voi
   }
 }
 
-function sidebarViewTrigger(
-  { id, icon, title }: Tool,
-  isActive: boolean,
-  { heightPx = 24, iconSizePx = 16 }: TriggerSizes = {},
-): NativeElement {
-  return (
-    <Button
-      id={`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`}
-      selected={isActive}
-      h={heightPx}
-      flex_1
-      min_w={0}
-      flex
-      items_center
-      justify_center
-      relative
-      rounded={6}
-      text_color={(isActive ? $theme.foreground : INACTIVE_ICON) as Color}
-      bg={isActive ? this.tint($theme.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY) : undefined}
-      hover={
-        isActive
-          ? undefined
-          : (style) =>
-              style
-                .bg(this.tint($theme.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY))
-                .text_color($theme.muted as Color)
-      }
-      role="button"
-      accessibility_label={title}
-      tooltip={title}
-      on_mouse_down={["left", (_event, eventCx) => eventCx.stop_propagation()]}
-      on_click={() => {
-        const child = layoutChildForView(id);
-        if (child)
-          run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, child });
-      }}
-    >
-      <svg
-        path={this.sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${icon}.svg`)}
-        size={iconSizePx}
-      />
-    </Button>
-  );
-}
-
-function sidebarViewSwitcher(tools: Tool[], active: string): NativeElement {
-  return (
-    <div
-      id={RIGHT_SIDEBAR__VIEW_SWITCHER_ID}
-      flex_1
-      min_w={0}
-      flex
-      items_center
-      gap={1}
-      p={1}
-      rounded={8}
-      bg={this.tint($theme.foreground, 0.05)}
-    >
-      {tools.map((tool) => this.sidebarViewTrigger(tool, active === tool.id))}
-    </div>
-  );
-}
-
-function sharedAsset(path: string): string {
-  return (
-    RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
-}
-
 function initImpl(cx: AsyncContext): void {
   this.closed = false;
   cx.spawn(async (spawnCx) => {
@@ -235,7 +155,7 @@ function close(): void {
   this.closeImpl();
 }
 
-function renderMain(cx: AsyncContext): NativeElement {
+function headerModel(cx: AsyncContext): { tools: Tool[]; active: string } {
   const stack = findNode(layout() as LayoutNode, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID);
   const active = viewForLayoutChild(stack?.active) ?? "files";
   const currentLocation = location();
@@ -244,11 +164,7 @@ function renderMain(cx: AsyncContext): NativeElement {
   const onSshHost = Boolean(currentLocation.on || activeSpace()?.machine);
   const tools = visibleTools(ITEMS, { isFolder, onSshHost });
   this.selectDefaultTool(cx, tools, active);
-  return (
-    <h_flex w_full h_full items_center pl={8} pr={4}>
-      {this.sidebarViewSwitcher(tools, active)}
-    </h_flex>
-  );
+  return { tools, active };
 }
 
 onInit((cx) => {
@@ -256,5 +172,7 @@ onInit((cx) => {
 });
 </script>
 <template>
-{{ this.body(cx) }}
+<h_flex w_full h_full items_center pl={8} pr={4}>
+  <RightSidebarViewSwitcher :model="this.headerModel(cx)" />
+</h_flex>
 </template>

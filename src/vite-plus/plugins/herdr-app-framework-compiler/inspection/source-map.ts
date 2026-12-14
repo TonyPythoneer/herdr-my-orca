@@ -2,6 +2,8 @@ import remapping from "@jridgewell/remapping";
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import type { EncodedMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
 
+export const STAGE_MAP_SOURCE = "chunk.js";
+
 export type OriginalPosition = { source: string; line: number; column: number };
 
 export function composeStageMaps(maps: EncodedMap[]): EncodedMap {

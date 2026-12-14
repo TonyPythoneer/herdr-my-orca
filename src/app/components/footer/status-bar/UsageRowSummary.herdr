@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { formatResetDuration } from "@/app/models/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const props = defineProps<{ model: UsageRowModel }>();
+const raw = readTheme();
+const resetDuration = formatResetDuration(props.model.reset.at, Date.now(), true);
+</script>
+<template>
+<h_flex flex_1 justify_end items_center :gap="RosterUI.USAGE_ROSTER__METRIC_GAP_PX">
+  <div
+    h-if="!props.model.narrow && props.model.reset.text !== '' && !props.model.urgentScoped"
+    :accessibility_label="copy.resetAccessible + ' ' + resetDuration"
+    :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX"
+    :text_color="raw.muted"
+  >
+    {{ resetDuration }}
+  </div>
+  <UsageRowCompactSummary h-if="!props.model.state" :model="props.model" />
+</h_flex>
+
+</template>

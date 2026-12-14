@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { Status } from "herdr";
+import { SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { LEGACY_STATUS_LANE__WIDTH_PX } from "@/settings/ui-settings/left-sidebar-indentation";
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { Workspace } from "@/app/services/worktrees/worktree-plan";
+import StatusMark from "@/app/components/left-sidebar/StatusMark.herdr";
+
+const props = defineProps<{
+  owner: SidebarCardOwner;
+  workspace: Workspace;
+  dot: Status | null;
+  fallbackIcon: string;
+}>();
+const toggleSizePx = 16;
+const laneWidthPx = LEGACY_STATUS_LANE__WIDTH_PX;
+const unread = props.owner.unread.has(props.workspace.id);
+const hot = props.owner.statusIndicatorColumnHot === props.workspace.id;
+const label = unread ? "Mark as read" : "Mark as unread";
+const onHover = (on: boolean, cx: Context) => {
+  if (on === (props.owner.statusIndicatorColumnHot === props.workspace.id)) return;
+  props.owner.statusIndicatorColumnHot = on ? props.workspace.id : null;
+  props.owner.notify(cx);
+};
+const onClick = (_e: unknown, cx: Context) => {
+  cx.stop_propagation();
+  props.owner.toggleUnread(props.workspace.id, cx);
+};
+const stopPropagation = (_e: unknown, cx: Context) => cx.stop_propagation();
+</script>
+<template>
+  <div flex_none :w="laneWidthPx" flex items_start justify_center :pt="2">
+    <div
+      :id="`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${props.workspace.id}`"
+      :size="toggleSizePx"
+      flex_none
+      flex
+      items_center
+      justify_center
+      :rounded="4"
+      cursor_pointer
+      role="button"
+      :accessibility_label="label"
+      :tooltip="label"
+      :hover="(s) => s.bg($theme.hover)"
+      @hover="onHover"
+      @click="onClick"
+      @mouse_down="['left', stopPropagation]"
+      @mouse_up="['left', stopPropagation]"
+    >
+      <StatusMark :unread="unread" :hot="hot" :dot="props.dot" :fallbackIcon="props.fallbackIcon" />
+    </div>
+  </div>
+</template>

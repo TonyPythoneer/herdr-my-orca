@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__ADVANCED_ARGUMENTS_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; title: string; first?: boolean }>();
+const advanced = props.title === "HARNESS CLI ADVANCED ARGUMENTS";
+const advancedToggleId = props.view.settingsContext
+  ? AGENT_SETTINGS__ADVANCED_ARGUMENTS_TOGGLE_ID
+  : AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID;
+</script>
+<template>
+<h_flex
+  :mx="8"
+  :mt="props.first ? 6 : 12"
+  :mb="8"
+  items_center
+  :gap="6"
+  :text_size="10"
+  font_medium
+  :text_color="$theme.dim"
+  :id="advanced ? advancedToggleId : undefined"
+  :role="advanced ? 'button' : undefined"
+  :accessibility_label="advanced ? `${props.title}, ${props.view.collapsedAdvanced ? 'collapsed' : 'expanded'}` : undefined"
+  :cursor_pointer="advanced"
+  @click="advanced ? (_e, cx) => props.view.toggleAdvancedArguments(cx) : undefined"
+>
+  <div flex_1>{{ props.title }}</div>
+  <div h-if="advanced" flex_none :text_size="12">{{ props.view.collapsedAdvanced ? "›" : "⌄" }}</div>
+</h_flex>
+</template>

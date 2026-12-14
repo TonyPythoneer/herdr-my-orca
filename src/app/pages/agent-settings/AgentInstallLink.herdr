@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ row: AgentSettingRow; heightPx?: number }>();
+const heightPx = props.heightPx ?? AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX;
+</script>
+<template>
+<Link
+  :id="`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${props.row.key}`"
+  :href="props.row.homepage ?? ''"
+  :tooltip="`Open ${props.row.name} installation guide`"
+>
+  <h_flex
+    :h="heightPx"
+    :px="8"
+    flex_none
+    items_center
+    justify_center
+    :rounded="6"
+    border_1
+    :border_color="$theme.border"
+    :text_size="12"
+    font_medium
+    :text_color="$theme.foreground"
+    cursor_pointer
+    :hover="(style) => style.bg($theme.hover)"
+  >Install</h_flex>
+</Link>
+</template>

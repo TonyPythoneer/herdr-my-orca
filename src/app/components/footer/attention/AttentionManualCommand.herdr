@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import type { CliUpdate } from "@/app/services/system/cli-updates";
+import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import { ATTENTION_COPY, outlineButtonProps } from "@/app/components/footer/attention/attention-copy";
+import { ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/attention-ids";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { OButton } from "@/app/components/button";
+
+const props = defineProps<{ popover: CliUpdatesPopover; offer: CliUpdate; command: string }>();
+</script>
+<template>
+<h_flex
+  :pl="AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX"
+  :pr="AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX"
+  :pb="AttentionUI.CLI_UPDATES_POPOVER__BUTTON_PADDING_X_PX"
+  items_center
+  gap={8}
+>
+  <div
+    flex_1
+    min_w={0}
+    whitespace_normal
+    :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX"
+    :text_color="$theme.muted"
+  >
+    {{ ATTENTION_COPY.manual + " " + props.command }}
+  </div>
+  {{ OButton({ shape: "dialog", id: ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + props.offer.agent, label: props.popover.copyStatus || ATTENTION_COPY.copy, ...outlineButtonProps(), onClick: (_event, cx) => props.popover.copyManualCommand(props.command, cx) }) }}
+</h_flex>
+</template>

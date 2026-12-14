@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__CIRCLE_ALERT_SVG,
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__CIRCLE_HELP_SVG,
+  PRODUCT_ASSET__CIRCLE_SLASH_SVG,
+  PRODUCT_ASSET__CLOCK_SVG,
+  PRODUCT_ASSET__GIT_MERGE_SVG,
+  PRODUCT_ASSET__GIT_PULL_REQUEST_CLOSED_SVG,
+  PRODUCT_ASSET__GIT_PULL_REQUEST_DRAFT_SVG,
+  PRODUCT_ASSET__GIT_PULL_REQUEST_SVG,
+} from "@/settings/definitions/product-assets";
+import type { Review } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type {
+  ChecksState,
+  ReviewState,
+} from "@/app/components/left-sidebar/workspace-details-hover-card";
+import SectionHeading from "@/app/components/left-sidebar/SectionHeading.herdr";
+import ReviewButton from "@/app/components/left-sidebar/ReviewButton.herdr";
+
+const props = defineProps<{
+  id: string;
+  title: string;
+  repository?: string | null;
+  review: Review;
+  openReview(review: Review): void;
+}>();
+
+function reviewState(review: Review): ReviewState {
+  switch (review.state.toLowerCase()) {
+    case "merged":
+      return { label: "Merged", icon: PRODUCT_ASSET__GIT_MERGE_SVG, tone: $theme.accent };
+    case "closed":
+      return {
+        label: "Closed",
+        icon: PRODUCT_ASSET__GIT_PULL_REQUEST_CLOSED_SVG,
+        tone: $theme.muted,
+      };
+    case "draft":
+      return {
+        label: "Draft",
+        icon: PRODUCT_ASSET__GIT_PULL_REQUEST_DRAFT_SVG,
+        tone: $theme.muted,
+      };
+    case "open":
+      return { label: "Open", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: $theme.done };
+    default:
+      return { label: "Unknown", icon: PRODUCT_ASSET__GIT_PULL_REQUEST_SVG, tone: $theme.muted };
+  }
+}
+
+function checksStatus(status: Review["checksStatus"]): ChecksState | null {
+  switch (status) {
+    case "success":
+      return { label: "Checks passing", icon: PRODUCT_ASSET__CIRCLE_CHECK_SVG, tone: $theme.done };
+    case "failure":
+      return {
+        label: "Checks failing",
+        icon: PRODUCT_ASSET__CIRCLE_ALERT_SVG,
+        tone: $theme.blocked,
+      };
+    case "pending":
+      return { label: "Checks pending", icon: PRODUCT_ASSET__CLOCK_SVG, tone: $theme.ansi3 };
+    case "neutral":
+      return { label: "Checks neutral", icon: PRODUCT_ASSET__CIRCLE_SLASH_SVG, tone: $theme.muted };
+    case "none":
+      return { label: "No checks", icon: PRODUCT_ASSET__CIRCLE_HELP_SVG, tone: $theme.muted };
+    case "unavailable":
+      return {
+        label: "Checks unavailable",
+        icon: PRODUCT_ASSET__CIRCLE_HELP_SVG,
+        tone: $theme.dim,
+      };
+    default:
+      return null;
+  }
+}
+
+const state = reviewState(props.review);
+const checks = checksStatus(props.review.checksStatus);
+</script>
+<template>
+  <v_flex :gap="8">
+    <SectionHeading label="REVIEWS · 1" :icon="PRODUCT_ASSET__GIT_PULL_REQUEST_SVG" />
+    <div border_l_1 :border_color="$theme.border" :pl="10">
+      <ReviewButton
+        :id="props.id"
+        :title="props.title"
+        :repository="props.repository"
+        :review="props.review"
+        :openReview="props.openReview"
+        :state="state"
+        :checks="checks"
+      />
+    </div>
+  </v_flex>
+</template>

@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { DIFF_ROW_KIND, type DiffRow } from "@/app/models/source-control/diff-rows";
+import {
+  DIFF_VIEWER__ROW_GAP_PX,
+  DIFF_VIEWER__ROW_GUTTER_WIDTH_PX,
+  DIFF_VIEWER__ROW_HEIGHT_PX,
+} from "@/settings/ui-settings/diff-viewer";
+import { TINT_ALPHA } from "@/app/components/terminal-panel/diff-body";
+
+const props = defineProps<{ row: DiffRow; rowHeightPx?: number; gutterWidthPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? DIFF_VIEWER__ROW_HEIGHT_PX;
+const gutterWidthPx = props.gutterWidthPx ?? DIFF_VIEWER__ROW_GUTTER_WIDTH_PX;
+const { kind, number, text } = props.row;
+
+function rowTint(rowKind: DiffRow["kind"]): Color | undefined {
+  if (rowKind === DIFF_ROW_KIND.added) return `${$theme.ansi2}${TINT_ALPHA}`;
+  if (rowKind === DIFF_ROW_KIND.removed) return `${$theme.ansi1}${TINT_ALPHA}`;
+  return undefined;
+}
+</script>
+<template>
+<h_flex w_full :h="rowHeightPx" flex_none :gap="DIFF_VIEWER__ROW_GAP_PX" :bg="rowTint(kind)">
+  <div :w="gutterWidthPx" flex_none text_right :text_color="$theme.dim">
+    {{ String(number) }}
+  </div>
+  <div flex_1 :min_w="0" truncate>
+    {{ text }}
+  </div>
+</h_flex>
+</template>

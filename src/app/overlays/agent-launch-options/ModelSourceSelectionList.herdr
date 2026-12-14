@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import ProviderIcon from "@/app/overlays/agent-launch-options/ProviderIcon.herdr";
+import AgentIconBox from "@/app/overlays/agent-launch-options/AgentIconBox.herdr";
+import { AGENT_SETTINGS__MODEL_SOURCE_LIST_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; enabled: boolean }>();
+const listId = props.view.settingsContext
+  ? AGENT_SETTINGS__MODEL_SOURCE_LIST_ID
+  : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID;
+const rows = [
+  { id: "none", label: props.view.spec.label, icon: AgentIconBox({ view: props.view }) },
+  ...Object.entries(props.view.providers ?? {}).map(([id, record]) => ({
+    id,
+    label: record?.name ?? id,
+    icon: ProviderIcon({ record, litellmEnabled: props.view.litellmEnabled }),
+  })),
+];
+const rowElements = rows.map((option) => props.view.modelSourceOptionRow(option, props.enabled));
+</script>
+<template>
+<v_flex :gap="2">
+  {{ props.view.scrollArea(listId, rowElements, true) }}
+</v_flex>
+</template>

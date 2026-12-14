@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID,
+  AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type {
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; rows: AgentSettingRow[] }>();
+const owner = props.owner;
+</script>
+<template>
+<h_flex :gap="8">
+  {{ owner.button(AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID, "Reload from disk", (_event, cx) => owner.reloadAllFromDisk(props.rows, cx), { height: 24, px: 8 }) }}
+  {{ owner.button(AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID, "Dismiss", (_event, cx) => { owner.externalConflict = false; cx.notify(); }, { height: 24, px: 8, color: $theme.muted }) }}
+</h_flex>
+</template>

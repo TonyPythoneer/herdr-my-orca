@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { svg } from "gpui-kit";
+import { OButton } from "@/app/components/button";
+import { HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { PRODUCT_ASSET_PREFIX__HEADER } from "@/settings/definitions/product-assets";
+import { toggleLeft } from "@/app/components/header/header-layout";
+import { sharedAsset, type SidebarFrame } from "@/app/components/header/header-controls";
+import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; frame: SidebarFrame }>();
+const { sidebar, w, leftPad } = props.frame;
+const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
+const iconPath = sharedAsset(
+  `${PRODUCT_ASSET_PREFIX__HEADER}panel-left-${sidebar?.hidden ? "open" : "close"}.svg`,
+);
+const marginLeft = toggleLeft(w, leftPad);
+function toggleSidebar(_e: ClickEvent, ecx: Context): void {
+  props.view.wantToggle = (props.view.wantToggle ?? 0) + 1;
+  ecx.notify();
+}
+</script>
+<template>
+{{ OButton({
+  shape: "icon",
+  id: HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  label,
+  icon: svg(iconPath).size(16),
+  boxWidthPx: 32,
+  boxHeightPx: 24,
+  boxRadiusPx: 8,
+  tooltip: label,
+  boxHoverBackground: tint($theme.foreground, 0.1),
+  onClick: toggleSidebar,
+}).ml(marginLeft).mr(4).on_mouse_down("left", handleMouseDown) }}
+</template>

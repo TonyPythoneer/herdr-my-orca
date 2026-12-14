@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import { BRAND_BACKGROUND, BRAND_BORDER, BRAND_FOREGROUND } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{ iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX;
+</script>
+<template>
+<div
+  :size="iconSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="UI.WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX"
+  border_1
+  :border_color="BRAND_BORDER"
+  :bg="BRAND_BACKGROUND"
+  :text_size="UI.WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX"
+  font_bold
+  :text_color="BRAND_FOREGROUND"
+>
+  HERDR
+</div>
+</template>

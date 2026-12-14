@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import {
+  AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX,
+  AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID,
+  AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX,
+  AGENT_SETTINGS__SELECT_GLOBAL_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import {
+  MOTION,
+  type AgentListOwner,
+  type AgentListState,
+} from "@/app/components/left-sidebar/agent-list-view";
+import SelectableAvatar from "@/app/components/left-sidebar/SelectableAvatar.herdr";
+import AgentLogoGlyph from "@/app/components/left-sidebar/AgentLogoGlyph.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  row: AgentListRow;
+  logoButtonFill: Color;
+  s: AgentListState;
+}>();
+const selectId = props.s.global
+  ? AGENT_SETTINGS__SELECT_GLOBAL_ID
+  : `${AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX}${props.row.key}`;
+const highlightId = props.s.global
+  ? AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID
+  : `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${props.row.key}`;
+</script>
+<template>
+  <SelectableAvatar
+    :id="selectId"
+    :geometry="props.s.geometry"
+    :label="props.s.label"
+    :fill="props.logoButtonFill"
+    :radius="SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX"
+    :onSelect="(cx) => props.owner.selectAgentList(props.row.key, cx)"
+  >
+    <template #highlight>
+      <div
+        :id="highlightId"
+        absolute
+        inset_0
+        :rounded="SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX"
+        :bg="$theme.hover"
+        :opacity="props.s.selected || props.s.logoButtonHovered ? 1 : 0"
+        :transition="['opacity', MOTION]"
+      />
+    </template>
+    <template #glyph>
+      <AgentLogoGlyph :owner="props.owner" :row="props.row" :s="props.s" />
+    </template>
+  </SelectableAvatar>
+</template>

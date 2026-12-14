@@ -48,13 +48,13 @@ function bundleFor(profile: BuildProfile): string {
   return [
     ...observabilityMarkers,
     'observeInvalidationRequest("src/app/main.ts#L1:C1",',
-    'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
-    "// src/app/components/left-sidebar/project-folder-review-view.tsx",
+    'observeComponentRender("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L1:C1",',
+    "// src/app/components/left-sidebar/ProjectFolderReviewView.herdr",
     ...(profile === "debug"
       ? [
           ...inspectorMarkers,
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", {})), "div", "src/app/components/left-sidebar/project-folder-review-view.tsx#L93:C9", "");',
-          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/project-folder-review-view.tsx#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
+          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", {})), "div", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", "");',
+          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
         ]
       : []),
   ].join("\n");
@@ -113,7 +113,7 @@ test.concurrent.for([
     "a profiling artifact without compiled JSX source IDs",
     (bundle: string) =>
       bundle.replace(
-        'observeComponentRender("src/app/components/left-sidebar/project-folder-review-view.tsx#L1:C1",',
+        'observeComponentRender("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L1:C1",',
         "observeComponentRender(sourceId,",
       ),
     /compiled JSX sourceIds/,

@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import {
+  ADD_PROJECT_ACTIONS,
+  type WorkspaceSettingsNav as Nav,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX, WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX, WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX } from "@/settings/ui-settings/workspace-settings-layout";
+
+const props = defineProps<{
+  nav: Nav;
+  item: (typeof ADD_PROJECT_ACTIONS)[number];
+  i: number;
+  itemHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const itemHeightPx = props.itemHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_ITEM_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__ADD_PROJECT_MENU_ICON_SIZE_PX;
+</script>
+<template>
+<Button
+  :id="props.item.id"
+  flex
+  :h="itemHeightPx"
+  px={8}
+  gap={8}
+  items_center
+  :rounded="WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX"
+  role="menu_item"
+  :accessibility_label="props.item.label"
+  cursor_pointer
+  :bg="props.nav.addProjectIndex === props.i ? $theme.selected : undefined"
+  :hover="(style) => style.bg($theme.hover)"
+  @hover="(on, cx) => { if (on && props.nav.addProjectIndex !== props.i) { props.nav.addProjectIndex = props.i; cx.notify(); } }"
+  @click="() => props.nav.openAddProjectWindow(props.item.action)"
+>
+  <svg :path="props.item.icon" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <div flex_1 min_w={0} truncate>{{ props.item.label }}</div>
+  <div h-if="props.item.action === 'browse'" text_size={11} :text_color="$theme.muted">↵</div>
+</Button>
+</template>

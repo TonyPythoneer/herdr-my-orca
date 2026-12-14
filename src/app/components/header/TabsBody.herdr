@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { AsyncContext } from "gpui-kit";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; cx: AsyncContext }>();
+const { view, cx } = props;
+const overlay = view.overlayKind();
+const frame = overlay === null ? view.headerFrame(cx) : undefined;
+</script>
+<template>
+<CloseDialog h-if="overlay === 'confirm'" :view="view" :cx="cx" />
+<TabDropOverlay h-else-if="overlay === 'drop'" :view="view" />
+<HeaderRow h-else-if="frame" :view="view" :frame="frame" />
+<SettingsHeader h-else :view="view" />
+</template>

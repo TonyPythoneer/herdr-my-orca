@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
+import { WORKTREE__ROOT_ID } from "@/settings/definitions/ui-ids/worktree-ids";
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{
+  handle: FocusHandle;
+  onKeyDown: (e: KeyEvent, cx: Context) => void;
+  children?: NativeElement;
+}>();
+</script>
+<template>
+<v_flex
+  :id="WORKTREE__ROOT_ID"
+  :track_focus="props.handle"
+  @key_down="(e, cx) => props.onKeyDown(e, cx)"
+  size_full
+  :p="UI.WORKTREE_DIALOG__FRAME_PADDING_PX"
+  :gap="UI.WORKTREE_DIALOG__FRAME_GAP_PX"
+  :bg="$theme.surface"
+  :text_size="UI.WORKTREE_DIALOG__TEXT_SIZE_PX"
+>
+  <slot />
+</v_flex>
+</template>

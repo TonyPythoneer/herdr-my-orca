@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { PROVIDER_USAGE_DETAIL_COPY } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ reading: UsageReading; muted: Color }>();
+const hasWindows = props.reading.buckets.length > 0;
+const errorLabel =
+  hasWindows || props.reading.stale
+    ? PROVIDER_USAGE_DETAIL_COPY.refreshCached
+    : PROVIDER_USAGE_DETAIL_COPY.refreshFailed;
+</script>
+<template>
+<div h-if="props.reading.status === 'unavailable'" text_size={12} :text_color="props.muted">
+  {{ props.reading.statusLabel || PROVIDER_USAGE_DETAIL_COPY.unavailable }}
+</div>
+<HoverTooltipTarget
+  h-else-if="props.reading.status === 'error'"
+  :label="props.reading.tooltip || props.reading.label"
+  side="top"
+  :offset="4"
+>
+  <v_flex gap={2}>
+    <div font_medium text_size={11}>{{ errorLabel }}</div>
+    <div text_size={12} :text_color="props.muted">
+      {{ props.reading.statusLabel || props.reading.label || errorLabel }}
+    </div>
+  </v_flex>
+</HoverTooltipTarget>
+<div h-else text_size={12} :text_color="props.muted">{{ PROVIDER_USAGE_DETAIL_COPY.noData }}</div>
+</template>

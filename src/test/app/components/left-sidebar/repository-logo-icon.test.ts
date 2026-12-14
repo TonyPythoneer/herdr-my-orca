@@ -6,7 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { fakeCx } from "@/test/support/fake-async-context";
-import { repositoryLogoIcon } from "@/app/components/left-sidebar/repository-logo-icon";
+import SidebarRepositoryLogoIcon from "@/app/components/left-sidebar/SidebarRepositoryLogoIcon.herdr";
 import { avatarFile, ensureAvatar } from "@/app/services/workspace/project-avatar";
 
 vi.mock("@/test/stubs/herdr.ts", () => ({
@@ -25,7 +25,8 @@ afterEach(() => {
 });
 
 function logoIconOf(size: number, url: string | null): Rec {
-  return (repositoryLogoIcon(size, url) as unknown as { __node: Rec }).__node;
+  return (SidebarRepositoryLogoIcon({ sizePx: size, avatarUrl: url }) as unknown as { __node: Rec })
+    .__node;
 }
 
 test("repositoryLogoIcon draws the repo's avatar when it exists, else a grey folder", async () => {

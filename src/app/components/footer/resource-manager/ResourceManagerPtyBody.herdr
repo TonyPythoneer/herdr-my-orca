@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER__PTYS_BODY_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import type { ResourcePtyPanelProps } from "@/app/components/footer/resource-manager/resource-pty-panel";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
+import ResourcePtyPanel from "@/app/components/footer/resource-manager/ResourcePtyPanel.herdr";
+
+const props = defineProps<{ snapshot: ResourceSnapshot | null; actions: ResourcePopoverActions; listHeight: number }>();
+const panel: ResourcePtyPanelProps = {
+  snapshot: props.snapshot,
+  ending: props.actions.ending,
+  focus: props.actions.onFocus,
+  end: props.actions.onEnd,
+  endGroup: props.actions.onEndGroup,
+  collapsed: props.actions.collapsed,
+  onToggleGroup: props.actions.onToggleRow,
+  hoveredGroupId: props.actions.hoveredPtyGroupId,
+  focusedGroupRowId: props.actions.focusedPtyGroupRowId,
+  onHoverGroup: props.actions.onHoverPtyGroup,
+  onFocusGroupRow: props.actions.onFocusPtyGroupRow,
+  hoveredTerminalId: props.actions.hoveredTerminalId,
+  focusedTerminalRowId: props.actions.focusedTerminalRowId,
+  onHoverTerminal: props.actions.onHoverTerminal,
+  onFocusTerminalRow: props.actions.onFocusTerminalRow,
+};
+</script>
+<template>
+<v_flex :id="RESOURCE_MANAGER__PTYS_BODY_ID" :h="props.listHeight" flex_shrink={1} :min_h="0" overflow_y_scrollbar>
+  <ResourcePtyPanel :panel="panel" />
+</v_flex>
+</template>

@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { ChecksState } from "@/app/components/left-sidebar/workspace-details-hover-card";
+
+const props = defineProps<{ checks: ChecksState; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 11;
+</script>
+<template>
+  <h_flex flex_none items_center :gap="3">
+    <svg
+      :path="props.checks.icon"
+      :size="iconSizePx"
+      flex_none
+      :text_color="props.checks.tone"
+      role="image"
+      :accessibility_label="props.checks.label"
+    />
+    <div>{{ props.checks.label }}</div>
+  </h_flex>
+</template>

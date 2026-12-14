@@ -20,7 +20,7 @@ import { h_flex } from "gpui-base";
 import { defineModel, type Model } from "@/app/runtime/model";
 import { OInput } from "@/app/components/input";
 import type { AgentInfo, Program, Status } from "herdr";
-import { rightSidebarFrame } from "@/app/components/right-sidebar/right-sidebar-motion";
+import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
 import { resumeOmpSession, type Preview, type Session } from "@/app/apis/agents/omp-session-history";
 import {
   discoverLiveAgents,
@@ -617,7 +617,7 @@ function close(): void {
 }
 
 function renderMain(): NativeElement {
-  return rightSidebarFrame(this.renderBody());
+  return RightSidebarFrame({ children: this.renderBody() });
 }
 
 function renderBody(): NativeElement {

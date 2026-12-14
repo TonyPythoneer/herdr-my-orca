@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { TabInfo } from "herdr";
+import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
+
+const props = defineProps<{
+  side: "left" | "right";
+  tab: TabInfo;
+  curveSizePx?: number;
+  circleTopPx?: number;
+  circleSizePx?: number;
+}>();
+const curveSizePx = props.curveSizePx ?? 14;
+const circleTopPx = props.circleTopPx ?? -28;
+const circleSizePx = props.circleSizePx ?? 56;
+const isLeft = props.side === "left";
+const id = `${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${props.side}-${props.tab.id}`;
+</script>
+<template>
+<div :id="id" :w="curveSizePx" h_full flex_none relative :ml="isLeft ? -14 : undefined" :mr="isLeft ? undefined : -14">
+  <div absolute bottom={0} :size="curveSizePx" overflow_hidden>
+    <div
+      absolute
+      :top="circleTopPx"
+      :left="isLeft ? -28 : -14"
+      :size="circleSizePx"
+      rounded_full
+      border={14}
+      :border_color="$theme.background"
+    />
+  </div>
+</div>
+</template>

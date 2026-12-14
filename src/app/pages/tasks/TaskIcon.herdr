@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ path: string; sizePx?: number }>();
+const sizePx = props.sizePx ?? UI.TASKS__ICON_SIZE_PX;
+</script>
+<template>
+<svg :path="props.path" :size="sizePx" flex_none :text_color="$theme.muted" />
+</template>

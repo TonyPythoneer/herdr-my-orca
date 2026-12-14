@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { CommitAction } from "@/app/services/source-control/commit-action";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ host: ChangesHost; action: CommitAction; buttonHeightPx?: number }>();
+const { host, action } = props;
+const buttonHeightPx = props.buttonHeightPx ?? SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX;
+</script>
+<template>
+<div
+  id={SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID}
+  :h="buttonHeightPx"
+  :px="SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX"
+  flex
+  flex_none
+  items_center
+  :rounded_l="SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX"
+  :text_size="SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX"
+  :text_color="action.disabled ? $theme.dim : $theme.foreground"
+  :cursor_pointer="!action.disabled"
+  :hover="action.disabled ? undefined : (s) => s.bg($theme.hover)"
+  @click="(_e, eventCx) => { if (!action.disabled) host.runPrimary(eventCx); }"
+>
+  {{ action.label }}
+</div>
+</template>

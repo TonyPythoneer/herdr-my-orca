@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { FocusHandle } from "gpui-kit";
+import { PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import { addressForPort, type Port } from "@/app/services/workspace/ports";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{
+  port: Port;
+  external: boolean;
+  focus?: FocusHandle;
+  nameHeightPx?: number;
+  children?: NativeElement;
+}>();
+const nameHeightPx = props.nameHeightPx ?? UI.BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX;
+const name = props.port.processName ?? (props.port.pid ? `PID ${props.port.pid}` : COPY.unknownProcess);
+</script>
+<template>
+<v_flex flex_1 min_w={0} :gap="UI.BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX">
+  <h_flex relative w_full :h="nameHeightPx" items_center>
+    <HoverTooltip :label="name" :options="{ offset: 4 }">
+      <div
+        min_w={0}
+        truncate
+        :text_size="UI.BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX"
+        :text_color="$theme.muted"
+        :track_focus="props.focus"
+        :tab_index="props.focus ? 0 : undefined"
+      >
+        {{ name }}
+      </div>
+    </HoverTooltip>
+    <slot />
+  </h_flex>
+  <div
+    min_w={0}
+    truncate
+    :text_size="UI.BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX"
+    :text_color="$theme.dim"
+  >
+    {{ props.external ? props.port.kind : addressForPort(props.port) }}
+  </div>
+</v_flex>
+</template>

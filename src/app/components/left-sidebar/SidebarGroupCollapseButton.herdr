@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "@/settings/ui-settings/sidebar-projects-layout";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { sharedAsset } from "@/app/components/left-sidebar/workspace-card";
+
+const props = defineProps<{
+  owner: Spaces;
+  groupKey: string;
+  folded: boolean;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const owner = props.owner;
+const groupKey = props.groupKey;
+const folded = props.folded;
+const buttonSizePx = props.buttonSizePx ?? 20;
+const iconSizePx = props.iconSizePx ?? 14;
+const chevron = sharedAsset(
+  `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`,
+);
+</script>
+<template>
+<div
+  :size="buttonSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  rounded={6}
+  role="button"
+  :accessibility_label="folded ? 'Expand group' : 'Collapse group'"
+  text_color={$theme.muted}
+  :hover="(s) => s.bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color($theme.foreground)"
+  @click="(_e, cx) => { cx.stop_propagation(); owner.toggleRepo(groupKey, cx); }"
+>
+  <svg :path="chevron" :size="iconSizePx" flex_none />
+</div>
+</template>

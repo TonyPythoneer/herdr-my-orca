@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { RowDescriptor } from "@/app/services/worktrees/worktree-plan";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { stop } from "@/app/components/left-sidebar/focus";
+import SidebarWorkspaceHostHead from "@/app/components/left-sidebar/SidebarWorkspaceHostHead.herdr";
+import { SIDEBAR_PROJECTS__MACHINE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+
+const props = defineProps<{
+  owner: Spaces;
+  item: Extract<RowDescriptor, { kind: "host" }>;
+  headerHeightPx?: number;
+}>();
+const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${props.item.machine ?? "local"}`;
+const head = SidebarWorkspaceHostHead({
+  owner: props.owner,
+  item: props.item,
+  headerHeightPx: props.headerHeightPx ?? 30,
+});
+const header = stop(props.owner, machineId, head, { radius: 8 });
+</script>
+<template>
+{{ header }}
+</template>

@@ -4,6 +4,7 @@ import type { Context } from "@/test/stubs/gpui-kit";
 import { asRecorder, theme, type Rec } from "@/test/support/recording";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
+import HandoffAgentPicker from "@/app/overlays/agent-handoff/HandoffAgentPicker.herdr";
 
 type ExecOptions = { cwd?: string };
 type RunArgs = Record<string, unknown> | undefined;
@@ -145,7 +146,13 @@ test("agent picker rows in one render select only their own agent", () => {
     selectedAgentIndex: -1,
   });
   let notifications = 0;
-  const tree = recOf(view.agentPicker(theme));
+  const tree = recOf(
+    HandoffAgentPicker({
+      agents: view.agentCatalog,
+      selectedIndex: view.selectedAgentIndex,
+      onSelect: (index, cx) => view.selectAgent(index, cx),
+    }),
+  );
   const rows = tree.kids?.flatMap((node) => node.kids ?? []) ?? [];
   assert.equal(rows.length, 2);
   for (const [index, row] of rows.entries()) {

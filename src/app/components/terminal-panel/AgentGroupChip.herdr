@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX } from "@/settings/definitions/ui-ids/pane-header-ids";
+import {
+  PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX,
+  PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX,
+  PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX,
+  PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_STACK_GAP_PX,
+  PANE_HEADER__ICON_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+import {
+  agentGroupSections,
+  type AgentGroupMembership,
+} from "@/app/stores/agent/agent-group-membership";
+import {
+  agentGroupLabel,
+  WORKFLOW_ICON,
+  type AgentGroupPalette,
+} from "@/app/components/terminal-panel/agent-group-card";
+
+const props = defineProps<{
+  pane: string;
+  agentGroup: AgentGroupMembership;
+  palette: AgentGroupPalette;
+  onOpen: () => void;
+  chipHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const chipHeightPx = props.chipHeightPx ?? PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__ICON_SIZE_PX;
+const groups = agentGroupSections(props.agentGroup);
+const label = agentGroupLabel(props.agentGroup);
+</script>
+<template>
+<h_flex
+  :id="`${PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX}${props.pane}`"
+  :h="chipHeightPx"
+  :px="PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX"
+  :gap="PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX"
+  items_center
+  flex_none
+  :rounded="PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX"
+  border_1
+  :border_color="props.palette.ghost"
+  :bg="props.palette.chip"
+  :text_color="props.palette.muted"
+  :hover="(s) => s.bg(props.palette.ghost).text_color(props.palette.white)"
+  cursor_pointer
+  :tooltip="`Orchestration: ${label}`"
+  role="button"
+  :accessibility_label="`Show orchestration: ${label}`"
+  @click="(_e, cx) => { cx.stop_propagation(); props.onOpen(); }"
+>
+  <svg :path="WORKFLOW_ICON" :size="iconSizePx" flex_none />
+  <div h-if="props.agentGroup.managing.length > 0" :text_size="PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX">
+    {{ String(props.agentGroup.managing.length) }}
+  </div>
+  <h_flex h-for="g in groups" :gap="PANE_HEADER__AGENT_GROUP_STACK_GAP_PX" items_center flex_none>
+    <StatusIcon :status="g.status" :sizePx="iconSizePx" />
+    <AgentStack :members="g.members" />
+  </h_flex>
+</h_flex>
+</template>

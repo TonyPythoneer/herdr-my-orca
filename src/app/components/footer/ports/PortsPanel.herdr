@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import { BOTTOM_PORTS__PORTS_LIST_ID, BOTTOM_PORTS__PORTS_POPOVER_ID } from "@/settings/definitions/ui-ids/bottom-ports-ids";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ model: PortsPanelModel }>();
+const widthPx = props.model.panelWidth ?? UI.BOTTOM_PORTS__PANEL_WIDTH_PX;
+</script>
+<template>
+<FooterPanelFrame :overlay="props.model.overlay">
+  <v_flex
+    :id="BOTTOM_PORTS__PORTS_POPOVER_ID"
+    role="dialog"
+    :accessibility_label="COPY.title"
+    :w="widthPx"
+    :bg="$theme.popover"
+    border_1
+    :border_color="$theme.border"
+    :rounded="UI.BOTTOM_PORTS__PANEL_RADIUS_PX"
+    overflow_hidden
+    :track_focus="props.model.focusHandle"
+    @key_down="(event, eventCx) => { if (event.key !== 'escape') return; props.model.closePanel(); eventCx.stop_propagation(); }"
+  >
+    <PortsPanelHeader :model="props.model" />
+    <v_flex
+      :id="BOTTOM_PORTS__PORTS_LIST_ID"
+      :h="props.model.bodyHeight"
+      flex_shrink={1}
+      min_h={0}
+      overflow_y_scrollbar
+    >
+      <PortsRow h-for="row in props.model.rows" :row="row" :model="props.model" />
+    </v_flex>
+  </v_flex>
+</FooterPanelFrame>
+</template>

@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { CommitAction } from "@/app/services/source-control/commit-action";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_GAP_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_TOP_MARGIN_PX,
+  SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; action: CommitAction }>();
+const { host, action } = props;
+</script>
+<template>
+<h_flex
+  :mt="SOURCE_CONTROL__COMMIT_ACTIONS_TOP_MARGIN_PX"
+  :gap="SOURCE_CONTROL__COMMIT_ACTIONS_GAP_PX"
+  items_center
+>
+  <h_flex
+    :rounded="SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX"
+    border_1
+    border_color={$theme.border}
+    items_stretch
+  >
+    <CommitPrimaryActionButton :host="host" :action="action" />
+    <CommitActionsMenuTrigger :host="host" />
+  </h_flex>
+  <div h-if="Boolean(action.reason)" :text_size="SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX" text_color={$theme.dim}>
+    {{ action.reason }}
+  </div>
+</h_flex>
+</template>

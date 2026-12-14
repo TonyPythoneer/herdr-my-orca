@@ -1,5 +1,6 @@
 import {
   compileNativeJsx,
+  RUNTIME_MODULE,
   type NativeJsxMap,
   type NativeJsxSource,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
@@ -851,47 +852,64 @@ function usesOnClose(statements: OxcNode[]): boolean {
   return found;
 }
 
-function viewModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx: string): string {
+function rewriteViewCode(
+  code: string,
+  stateNames: ReadonlySet<string>,
+  methodNames: ReadonlySet<string>,
+): string {
+  return rewriteThisRefs(
+    rewriteMethodCalls(rewriteStateRefs(code, stateNames), methodNames),
+    stateNames,
+    methodNames,
+  );
+}
+
+function stateFieldsText(
+  exposed: string[],
+  profile: BuildProfile,
+): { inline: string; after: string } {
+  if (profile !== "production") {
+    const inline = exposed
+      .map((name) => `get ${name}() { return ${name}; }, set ${name}(value) { ${name} = value; },`)
+      .join("\n");
+    return { inline, after: "" };
+  }
+  if (exposed.length === 0) return { inline: "", after: "" };
+  const fields = exposed.map((name) => `${name}: [() => ${name}, (value) => { ${name} = value; }]`);
+  return { inline: "", after: `defineViewState(__view, { ${fields.join(", ")} });` };
+}
+
+function viewModule(
+  sfc: HerdrSfc,
+  code: string,
+  statements: OxcNode[],
+  jsx: string,
+  profile: BuildProfile,
+): string {
   const stateNames = stateNamesOf(statements);
   const methodNames = viewMethodNamesOf(statements);
   const registersClose = usesOnClose(statements);
   const stateFields = stateFieldLinesFor(code, statements, stateNames, methodNames);
-  const rewrittenInit = viewInitBody(code, statements, stateNames, registersClose).map((line) =>
-    rewriteThisRefs(
-      rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
-      stateNames,
-      methodNames,
-    ),
-  );
-  const rewrittenPatterns = stateFields.patterns.map((line) =>
-    rewriteThisRefs(
-      rewriteMethodCalls(rewriteStateRefs(line, stateNames), methodNames),
-      stateNames,
-      methodNames,
-    ),
-  );
+  const rewrite = (line: string) => rewriteViewCode(line, stateNames, methodNames);
+  const rewrittenInit = viewInitBody(code, statements, stateNames, registersClose).map(rewrite);
+  const rewrittenPatterns = stateFields.patterns.map(rewrite);
   const methods = viewMethodLinesOf(code, statements, stateNames, methodNames).map((line) =>
     rewriteThisRefs(line, stateNames, methodNames),
   );
-  const renderedJsx = rewriteThisRefs(
-    rewriteMethodCalls(rewriteStateRefs(jsx, stateNames), methodNames),
-    stateNames,
-    methodNames,
-  );
+  const renderedJsx = rewrite(jsx);
   const exposed = [...stateNames].filter((name) => !methodNames.has(name));
-  const fields = exposed
-    .map((name) => `get ${name}() { return ${name}; }, set ${name}(value) { ${name} = value; },`)
-    .join("\n");
+  const fields = stateFieldsText(exposed, profile);
   const declarations = stateNames.size > 0 ? `let ${[...stateNames].join(", ")};` : "";
   const parts = [
     importsText(code, statements),
+    fields.after ? `import { defineViewState } from "${RUNTIME_MODULE}";` : "",
     exportsText(code, statements),
     `const ${sfc.name} = function () {`,
     ...(registersClose ? ["const __closeCallbacks: Array<(cx: any) => void> = [];"] : []),
     ...(declarations ? [declarations] : []),
     "const __view: any = {",
     ...(registersClose ? ["__closeCallbacks,"] : []),
-    fields,
+    fields.inline,
     "init(props, cx) {",
     [...rewrittenPatterns, ...rewrittenInit].join("\n"),
     "},",
@@ -903,6 +921,7 @@ function viewModule(sfc: HerdrSfc, code: string, statements: OxcNode[], jsx: str
       : []),
     ...methods.map((line) => `${line},`),
     "};",
+    fields.after,
     ...stateFields.fields,
     "return __view;",
     "};",
@@ -937,7 +956,7 @@ export function compileComponent(
   const jsx = rootExpression(lowerTemplate(sfc));
   const moduleCode =
     options.kind === "view"
-      ? viewModule(sfc, code, statements, jsx)
+      ? viewModule(sfc, code, statements, jsx, options.profile)
       : functionModule(sfc, code, statements, jsx);
   const compiled = compileNativeJsx(moduleCode, sfc.file, {
     profile: options.profile,

@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG } from "@/settings/definitions/product-assets";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+
+const props = defineProps<{ id: string; action: string; toggle: (cx: Context) => void }>();
+const folderBoxSizePx = 32;
+const folderIconSizePx = 25;
+const rowWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+</script>
+<template>
+  <div
+    :id="props.id"
+    relative
+    :w="rowWidthPx"
+    :h="rowHeightPx"
+    flex_none
+    flex
+    items_center
+    justify_center
+    cursor_pointer
+    role="button"
+    :accessibility_label="props.action"
+    :tooltip="props.action"
+    @click="(_e, cx) => props.toggle(cx)"
+  >
+    <div relative :size="folderBoxSizePx" flex items_center justify_center>
+      <svg
+        :path="PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG"
+        :size="folderIconSizePx"
+        :text_color="$theme.accent"
+      />
+      <slot />
+    </div>
+  </div>
+</template>

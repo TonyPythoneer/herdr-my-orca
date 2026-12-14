@@ -53,6 +53,7 @@ import {
 } from "@/app/services/tabs/tab-context-menu-actions";
 import { hoverCardPopup } from "@/app/overlays/agent-launch-options/hover-card-popup";
 import { items } from "@/app/overlays/context-menu/context-menu-items";
+import { labelClips, type ContextHeaderModel, type MenuRowItem } from "@/app/overlays/context-menu/context-menu-view";
 import {
   CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
   CONTEXT_MENU__FORK_DIALOG_SIZE_PX,
@@ -270,68 +271,6 @@ export function tabLabel(tab: TabInfo, pane: PaneInfo | undefined): string {
     ? (tab.name ?? "Terminal")
     : pane?.title || pane?.program?.name || tab.name || "Terminal";
 }
-export function contextHeader(p: MenuProps): NativeElement {
-  const tg = p?.target ?? {};
-  const space = spaces().find((s) => s.id === tg.space) ?? owningSpace(tg.id);
-  const tab = tabsOf(space).find((x) => x.id === tg.id);
-  if (!tab) return <div />;
-  const lead = leadPane(tab.id);
-  const label = tabLabel(tab, lead);
-  const where = [space?.name, space?.branch].filter(Boolean).join(" · ");
-  return (
-    <v_flex
-      px={CONTEXT_MENU__TAB_HEADER_PADDING_PX.x}
-      pt={CONTEXT_MENU__TAB_HEADER_PADDING_PX.top}
-      pb={CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom}
-      gap={CONTEXT_MENU__TAB_HEADER_GAP_PX}
-    >
-      {titleRow(label, tab.settled)}
-      {Boolean(where) && headerNote(where)}
-      {Boolean(lead?.terminal) && headerNote(`hc id: ${lead?.terminal}`)}
-    </v_flex>
-  );
-}
-export function titleRow(label: string, settled: boolean | undefined): NativeElement {
-  return (
-    <h_flex items_center gap={CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX}>
-      <div
-        flex_1
-        min_w={0}
-        truncate
-        text_size={CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX}
-        font_semibold
-        text_color={$theme.foreground}
-      >
-        {label}
-      </div>
-      {Boolean(settled) && pinBadge()}
-    </h_flex>
-  );
-}
-export function pinBadge({
-  iconSizePx = CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX,
-}: { iconSizePx?: number } = {}): NativeElement {
-  return (
-    <h_flex
-      flex_none
-      items_center
-      justify_center
-      p={CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX}
-      rounded={CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX}
-      border_1
-      border_color={$theme.border}
-    >
-      <svg path={PRODUCT_ASSET__PIN_SVG} size={iconSizePx} text_color={$theme.muted} />
-    </h_flex>
-  );
-}
-export function headerNote(text: string): NativeElement {
-  return (
-    <div truncate text_size={CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX} text_color={$theme.muted}>
-      {text}
-    </div>
-  );
-}
 export const CLOSE_ROW_COMMANDS: readonly string[] = [
   CONTEXT_MENU__COMMAND_ID.tabClose,
   CONTEXT_MENU__COMMAND_ID.closeOthers,
@@ -526,14 +465,6 @@ export function rowColor(accent: boolean, off: boolean, { bad }: Look): Color {
   if (accent) return bad;
   return off ? $theme.muted : $theme.foreground;
 }
-export function shortcutElement(p: MenuProps | undefined, it: Row, muted: Color): NativeElement {
-  const value = shortcut(it[1], it[2]);
-  return (
-    <div pl={CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX} flex_none whitespace_nowrap text_color={muted}>
-      {p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? keyHint(value) : value}
-    </div>
-  );
-}
 export function dismiss(p: MenuProps | undefined): void {
   closeOverlay(p?.overlay as string);
 }
@@ -558,24 +489,6 @@ export function submenuKey(key: string, p: MenuProps | undefined, row: Row | und
   return (
     key === (p?.sub ? "left" : "right") &&
     (Boolean(p?.sub) || SUBMENU_BY_COMMAND.has(row?.[1] ?? ""))
-  );
-}
-export function trailing(
-  p: MenuProps | undefined,
-  it: Row,
-  submenu: string | undefined,
-  muted: Color,
-  { chevronSizePx = CONTEXT_MENU__ICON_SIZE_PX }: { chevronSizePx?: number } = {},
-): NativeElement {
-  return submenu ? (
-    <svg
-      path={PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG}
-      size={chevronSizePx}
-      flex_none
-      text_color={muted}
-    />
-  ) : (
-    shortcutElement(p, it, muted)
   );
 }
 export function trackSubmenu(
@@ -626,9 +539,11 @@ export function showSubmenu(
   });
   contextSubmenuState.set({ id, kind });
 }
-export function labelClips({ available, intrinsic }: { available: number; intrinsic: number }): boolean {
-  return available > 0 && intrinsic > available;
+export function shortcutText(p: MenuProps | undefined, it: Row): string {
+  const value = shortcut(it[1], it[2]);
+  return p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? keyHint(value) : value;
 }
+
 export function sharedAsset(path: string): string {
   return (
     CONTEXT_MENU__SHARED_ASSET_PATHS[path] ??
@@ -640,7 +555,6 @@ let at = 0;
 let git: GitKind | null = null;
 let closed = false;
 let handle = { focus: () => {} } as FocusHandle;
-let body = () => this.renderSelf();
 function choose(it: Row | undefined, cx: Context) {
     const p = menuProps();
     if (!it || it[2]?.disabled) return;
@@ -691,55 +605,11 @@ function measureLabel(id: string, part: "available" | "intrinsic", width: number
     this.labelWidths.set(id, next);
     if (labelClips(previous) !== labelClips(next)) cx.notify();
   }
-function rowLabel(id: string, label: string) {
-    const text = (
-      <div w_full min_w={0} truncate>
-        {label}
-      </div>
-    );
-    const widths = this.labelWidths.get(id);
-    const display =
-      widths && labelClips(widths) ? (
-        <HoverCard
-          id={`${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${id}`}
-          w_full
-          anchor="top_center"
-          trigger={text}
-          content={hoverCardPopup(label)}
-        />
-      ) : (
-        text
-      );
-    return (
-      <div
-        relative
-        flex_1
-        min_w={0}
-        on_size_change={({ width }, cx) => this.measureLabel(id, "available", width, cx)}
-      >
-        <div
-          absolute
-          top={0}
-          left={-10_000}
-          opacity={0}
-          whitespace_nowrap
-          on_size_change={({ width }, cx) => this.measureLabel(id, "intrinsic", width, cx)}
-        >
-          {label}
-        </div>
-        {display}
-      </div>
-    );
-  }
-function hoverRow(i: number, off: boolean) {
-    return (hovered: boolean, cx: Context) => {
-      if (hovered && !off && this.at !== i) {
-        this.at = i;
-        cx.notify();
-      }
-    };
-  }
-function row(p: MenuProps | undefined, list: Row[], i: number, look: Look) {
+function rowList(p: MenuProps | undefined): Row[] {
+    return items(p, this.git);
+}
+
+function rowItem(p: MenuProps | undefined, list: Row[], i: number, look: Look): MenuRowItem {
     const { zoomed, bad } = look;
     const it = list[i];
     const off = Boolean(it[2]?.disabled);
@@ -750,47 +620,68 @@ function row(p: MenuProps | undefined, list: Row[], i: number, look: Look) {
     const submenu = SUBMENU_BY_COMMAND.get(it[1]);
     const accent = red || warn;
     const identity = itemIdentity(it[1], it[2], p?.target);
-    return (
-      <v_flex>
-        {section(p, list, i) && (
-          <div
-            mx={CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX}
-            my={CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX}
-            h={1}
-            bg={$theme.border}
-          />
-        )}
-        <h_flex
-          id={`${CONTEXT_MENU__COMMAND_ID_PREFIX}${identity}`}
-          h={rowHeight(p)}
-          px={CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX}
-          pl={indented ? CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX : undefined}
-          gap={CONTEXT_MENU__ROW_GAP_PX}
-          rounded={CONTEXT_MENU__ROW_RADIUS_PX}
-          items_center
-          justify_between
-          line_height="16px"
-          whitespace_nowrap
-          text_color={rowColor(accent, off, look)}
-          bg={rowBackground(current, accent, look)}
-          on_hover={this.hoverRow(i, off)}
-          on_mouse_move={trackSubmenu(p, submenu)}
-          on_click={(_e: ClickEvent, cx: Context) => this.choose(it, cx)}
-        >
-          {!indented && (
-            <svg
-              path={menuIcon(it, zoomed)}
-              size={CONTEXT_MENU__ICON_SIZE_PX}
-              flex_none
-              text_color={accent ? bad : $theme.muted}
-            />
-          )}
-          {this.rowLabel(identity, it[0])}
-          {trailing(p, it, submenu, $theme.muted)}
-        </h_flex>
-      </v_flex>
-    );
-  }
+    return {
+      separator: Boolean(section(p, list, i)),
+      elementId: `${CONTEXT_MENU__COMMAND_ID_PREFIX}${identity}`,
+      height: rowHeight(p),
+      indented,
+      textColor: rowColor(accent, off, look),
+      bg: rowBackground(current, accent, look),
+      iconPath: menuIcon(it, zoomed),
+      iconColor: accent ? bad : $theme.muted,
+      showIcon: !indented,
+      labelId: identity,
+      label: it[0],
+      widths: this.labelWidths.get(identity),
+      onMeasure: (part, width, cx) => this.measureLabel(identity, part, width, cx),
+      hasSubmenu: Boolean(submenu),
+      shortcut: shortcutText(p, it),
+      muted: $theme.muted,
+      onHover: (hovered, cx) => {
+        if (hovered && !off && this.at !== i) {
+          this.at = i;
+          cx.notify();
+        }
+      },
+      onMouseMove: trackSubmenu(p, submenu),
+      onClick: (cx) => this.choose(it, cx),
+    };
+}
+
+function rowItems(): MenuRowItem[] {
+    const p = menuProps();
+    const list = this.rowList(p);
+    const look: Look = {
+      bad: destructive(),
+      zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed,
+    };
+    return list.map((_it, i) => this.rowItem(p, list, i, look));
+}
+
+function showWorkspaceLabel(): boolean {
+    const p = menuProps();
+    return p?.tab === CONTEXT_MENU__TARGET_KIND.space && Boolean(p?.multi);
+}
+
+function showContextHeader(): boolean {
+    const p = menuProps();
+    return p?.tab === CONTEXT_MENU__TARGET_KIND.tab && !p.sub;
+}
+
+function contextHeaderModel(): ContextHeaderModel | null {
+    const tg = menuProps()?.target ?? {};
+    const space = spaces().find((s) => s.id === tg.space) ?? owningSpace(tg.id);
+    const tab = tabsOf(space).find((x) => x.id === tg.id);
+    if (!tab) return null;
+    const lead = leadPane(tab.id);
+    return {
+      label: tabLabel(tab, lead),
+      settled: Boolean(tab.settled),
+      where: [space?.name, space?.branch].filter(Boolean).join(" · "),
+      hcId: lead?.terminal ?? null,
+    };
+}
+
 function initImpl(cx: AsyncContext) {
     this.closed = false;
     this.labelWidths.clear();
@@ -819,41 +710,6 @@ function closeImpl() {
     const p = menuProps();
     if (p?.sub) releaseSubmenu(p);
   }
-function renderSelf() {
-    const p = menuProps();
-    const list = items(p, this.git);
-    const look: Look = {
-      bad: destructive(),
-      zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed,
-    };
-    return (
-      <v_flex
-        id={CONTEXT_MENU__ROOT_ID}
-        track_focus={this.handle}
-        w_full
-        min_h={0}
-        p={CONTEXT_MENU__ROOT_PADDING_PX}
-        bg={$theme.popover}
-        text_size={CONTEXT_MENU__ROOT_TEXT_SIZE_PX}
-        on_key_down={(e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list)}
-      >
-        {p?.tab === CONTEXT_MENU__TARGET_KIND.space && Boolean(p?.multi) && (
-          <div
-            px={CONTEXT_MENU__SECTION_LABEL_PADDING_PX.x}
-            pt={CONTEXT_MENU__SECTION_LABEL_PADDING_PX.top}
-            pb={CONTEXT_MENU__SECTION_LABEL_PADDING_PX.bottom}
-            text_size={CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX}
-            font_semibold
-            text_color={$theme.muted}
-          >
-            Workspace
-          </div>
-        )}
-        {p?.tab === CONTEXT_MENU__TARGET_KIND.tab && !p.sub && contextHeader(p)}
-        {list.map((_it, i) => this.row(p, list, i, look))}
-      </v_flex>
-    );
-  }
 onInit((cx) => {
   this.initImpl(cx);
 });
@@ -862,5 +718,28 @@ onClose(() => {
 });
 </script>
 <template>
-{{ this.body() }}
+<v_flex
+  :id="CONTEXT_MENU__ROOT_ID"
+  :track_focus="this.handle"
+  w_full
+  min_h={0}
+  :p="CONTEXT_MENU__ROOT_PADDING_PX"
+  :bg="$theme.popover"
+  :text_size="CONTEXT_MENU__ROOT_TEXT_SIZE_PX"
+  @key_down="(e, cx) => this.handleKeyDown(e, cx, this.rowList(menuProps()))"
+>
+  <div
+    h-if="this.showWorkspaceLabel()"
+    :px="CONTEXT_MENU__SECTION_LABEL_PADDING_PX.x"
+    :pt="CONTEXT_MENU__SECTION_LABEL_PADDING_PX.top"
+    :pb="CONTEXT_MENU__SECTION_LABEL_PADDING_PX.bottom"
+    :text_size="CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX"
+    font_semibold
+    :text_color="$theme.muted"
+  >
+    Workspace
+  </div>
+  <MenuContextHeader h-if="this.showContextHeader()" :header="this.contextHeaderModel()" />
+  <MenuRow h-for="item in this.rowItems()" :item="item" />
+</v_flex>
 </template>

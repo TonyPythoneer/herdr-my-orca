@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { agentListRows } from "@/app/pages/agent-settings/agent-settings-sidebar";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { settingsViewport } from "@/app/pages/agent-settings/page-view";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; cx: Context }>();
+const owner = props.owner;
+const rows = agentListRows(owner.allRows().all);
+const viewport = settingsViewport(owner);
+</script>
+<template>
+<SettingsPageRoot :owner="owner" :anchor="viewport.anchor" :zoom="viewport.zoom" :currentLeft="viewport.currentLeft">
+  <template #header>
+    <SettingsPageHeader :owner="owner" :rows="rows" :pad="viewport.pad" />
+  </template>
+  <template #body>
+    <SettingsBody :owner="owner" :rows="rows" :unofficial="owner.unofficialRows()" :pad="viewport.pad" :cx="props.cx" />
+  </template>
+</SettingsPageRoot>
+</template>

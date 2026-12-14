@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG } from "@/settings/definitions/product-assets";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ sizePx?: number }>();
+const sizePx = props.sizePx ?? 14;
+const raw = readTheme();
+</script>
+<template>
+<svg :path="PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG" :size="sizePx" :text_color="raw.muted" />
+</template>

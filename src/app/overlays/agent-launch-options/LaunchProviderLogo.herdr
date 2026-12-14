@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__CIRCLE_SVG,
+  PRODUCT_ASSET__HARD_DRIVE_SVG,
+} from "@/settings/definitions/product-assets";
+import { appHome } from "herdr";
+import type { ProviderIconRecord } from "@/app/overlays/agent-launch-options/provider-list";
+
+const props = defineProps<{
+  record: ProviderIconRecord;
+  emptyIconSizePx?: number;
+  logoSizePx?: number;
+  fallbackIconSizePx?: number;
+}>();
+const emptyIconSizePx = props.emptyIconSizePx ?? 13;
+const logoSizePx = props.logoSizePx ?? 20;
+const fallbackIconSizePx = props.fallbackIconSizePx ?? 14;
+const appDir = `${appHome()}/`;
+const path = String(props.record?.iconPath ?? "");
+const fromApp = Boolean(props.record) && path.startsWith(appDir);
+const imagePath = path.slice(appDir.length);
+</script>
+<template>
+<svg h-if="!props.record" :path="PRODUCT_ASSET__CIRCLE_SVG" :size="emptyIconSizePx" :text_color="$theme.muted" />
+<img h-else-if="fromApp" :path="imagePath" :w="logoSizePx" :h="logoSizePx" :rounded="4" />
+<svg h-else :path="PRODUCT_ASSET__HARD_DRIVE_SVG" :size="fallbackIconSizePx" :text_color="$theme.muted" />
+</template>

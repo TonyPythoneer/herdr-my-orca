@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG } from "@/settings/definitions/product-assets";
+import {
+  NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX,
+  NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX,
+  NEW_TAB_MENU__TIP_ARROW_WIDTH_PX,
+  NEW_TAB_MENU__TIP_GAP_PX,
+  NEW_TAB_MENU__TIP_HEIGHT_PX,
+  NEW_TAB_MENU__TIP_KEY_GAP_PX,
+  NEW_TAB_MENU__TIP_KEY_RADIUS_PX,
+  NEW_TAB_MENU__TIP_KEY_SIZE_PX,
+  NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
+  NEW_TAB_MENU__TIP_PADDING_X_PX,
+  NEW_TAB_MENU__TIP_RADIUS_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import { shortcutCaps } from "@/app/components/shortcut-caps";
+import type { MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  row: MenuRow;
+  show?: boolean;
+  tipHeightPx?: number;
+  keySizePx?: number;
+  arrowWidthPx?: number;
+  arrowHeightPx?: number;
+}>();
+const show = props.show ?? true;
+const tipHeightPx = props.tipHeightPx ?? NEW_TAB_MENU__TIP_HEIGHT_PX;
+const keySizePx = props.keySizePx ?? NEW_TAB_MENU__TIP_KEY_SIZE_PX;
+const arrowWidthPx = props.arrowWidthPx ?? NEW_TAB_MENU__TIP_ARROW_WIDTH_PX;
+const arrowHeightPx = props.arrowHeightPx ?? NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX;
+const caps = shortcutCaps(props.row.hint);
+</script>
+<template>
+<div h-if="show" relative :mt="NEW_TAB_MENU__TIP_MARGIN_TOP_PX" :pt="NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX">
+  <h_flex
+    :h="tipHeightPx"
+    :px="NEW_TAB_MENU__TIP_PADDING_X_PX"
+    :gap="NEW_TAB_MENU__TIP_GAP_PX"
+    items_center
+    :rounded="NEW_TAB_MENU__TIP_RADIUS_PX"
+    border_1
+    border_color="#e4e4e7"
+    bg="#f4f4f5"
+    shadow_md
+  >
+    <div :text_size="NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX" font_medium text_color="#18181b">
+      {{ props.row.label }}
+    </div>
+    <h_flex h-if="caps.length > 0" :gap="NEW_TAB_MENU__TIP_KEY_GAP_PX">
+      <div
+        h-for="key in caps"
+        :size="keySizePx"
+        :rounded="NEW_TAB_MENU__TIP_KEY_RADIUS_PX"
+        bg="#a1a1aa"
+        flex
+        items_center
+        justify_center
+        :text_size="NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX"
+        text_color="#18181b"
+      >
+        {{ key }}
+      </div>
+    </h_flex>
+  </h_flex>
+  <div absolute :top="0" :left="0" :right="0" flex justify_center>
+    <svg
+      :path="PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG"
+      :w="arrowWidthPx"
+      :h="arrowHeightPx"
+      flex_none
+    />
+  </div>
+</div>
+<div h-else />
+</template>

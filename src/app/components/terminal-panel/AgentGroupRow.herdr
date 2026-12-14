@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/pane-agent-group-ids";
+import {
+  PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_ROW_GAP_PX,
+  PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX,
+  PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX,
+  PANE_HEADER__ICON_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";
+import {
+  titleOf,
+  type AgentGroupPalette,
+} from "@/app/components/terminal-panel/agent-group-card";
+
+const props = defineProps<{
+  member: TerminalInfo;
+  palette: AgentGroupPalette;
+  onSelectMember: (address: string) => void;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+  logoSizePx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__ICON_SIZE_PX;
+const logoSizePx = props.logoSizePx ?? PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :id="`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${props.member.address}`"
+  :h="rowHeightPx"
+  w_full
+  :pl="PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX"
+  :pr="PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX"
+  :gap="PANE_HEADER__AGENT_GROUP_ROW_GAP_PX"
+  items_center
+  cursor_pointer
+  :hover="(s) => s.bg(props.palette.rowHover)"
+  role="button"
+  :accessibility_label="`${titleOf(props.member)} - ${props.member.status}`"
+  @click="(_e, cx) => { cx.stop_propagation(); props.onSelectMember(props.member.address); }"
+>
+  <StatusIcon :status="props.member.status" :sizePx="iconSizePx" />
+  <AgentLogoIcon :term="props.member" :sizePx="logoSizePx" />
+  <div :min_w="0" flex_1 truncate :text_size="PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX">
+    {{ titleOf(props.member) }}
+  </div>
+</h_flex>
+</template>

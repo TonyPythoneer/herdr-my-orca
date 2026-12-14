@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import {
+  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
+  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
+} from "@/settings/ui-settings/new-tab-menu";
+import { NEW_TAB_MENU__TIP_ID_PREFIX } from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import NewTabIconButton from "@/app/overlays/new-tab-menu/NewTabIconButton.herdr";
+import MenuTipCard from "@/app/overlays/new-tab-menu/MenuTipCard.herdr";
+import type { MenuRow, NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{ menu: NewTabMenuOwner; row: MenuRow; i: number }>();
+</script>
+<template>
+<NewTabIconButton h-if="!props.row.tip" :menu="props.menu" :row="props.row" :i="props.i" />
+<HoverCard
+  h-else
+  :id="`${NEW_TAB_MENU__TIP_ID_PREFIX}${props.row.tip}`"
+  flex_none
+  anchor="top_center"
+  :open_delay="NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS"
+  :close_delay="NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS"
+>
+  <template #trigger>
+    <NewTabIconButton :menu="props.menu" :row="props.row" :i="props.i" />
+  </template>
+  <template #content>
+    <MenuTipCard :row="props.row" :show="props.menu.tipHot === props.row.tip" />
+  </template>
+</HoverCard>
+</template>

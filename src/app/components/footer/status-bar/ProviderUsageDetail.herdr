@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { hostDetailProps } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ provider: string; framed?: boolean; frameHeightPx?: number }>();
+const input = hostDetailProps();
+</script>
+<template>
+<CodexResetDialog
+  h-if="input.route === 'codex-reset-confirm'"
+  :provider="props.provider"
+  :framed="props.framed"
+  :frameHeightPx="props.frameHeightPx"
+/>
+<ProviderUsageDropdownMenu
+  h-else
+  :provider="props.provider"
+  :framed="props.framed"
+  :frameHeightPx="props.frameHeightPx"
+/>
+</template>

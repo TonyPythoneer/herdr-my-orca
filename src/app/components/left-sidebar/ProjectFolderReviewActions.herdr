@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import type { ProjectFolderReview } from "@/app/stores/workspace/options";
+import type { ProjectReviewTheme } from "@/app/components/left-sidebar/project-folder-review-view";
+
+const props = defineProps<{
+  review: ProjectFolderReview;
+  selectedPaths: ReadonlySet<string>;
+  theme: ProjectReviewTheme;
+  onCancel: () => void;
+  onOpenFolder: (folder: string, host: string | null) => void;
+  onImport: (folders: string[], host: string | null) => void;
+  selectedCount: number;
+}>();
+</script>
+<template>
+<h_flex gap={8} items_center justify_end>
+  <ProjectFolderReviewCancelButton :theme="props.theme" :onCancel="props.onCancel" />
+  <ProjectFolderReviewOpenFolderButton :review="props.review" :theme="props.theme" :onOpenFolder="props.onOpenFolder" />
+  <ProjectFolderReviewImportButton
+    :review="props.review"
+    :selectedPaths="props.selectedPaths"
+    :theme="props.theme"
+    :onImport="props.onImport"
+    :selectedCount="props.selectedCount"
+  />
+</h_flex>
+</template>

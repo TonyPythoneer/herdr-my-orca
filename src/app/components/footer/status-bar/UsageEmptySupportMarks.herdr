@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+
+const props = defineProps<{ muted: Color }>();
+const providers = [
+  { provider: "claude", label: USAGE_LINE_COPY.claude },
+  { provider: "openai", label: USAGE_LINE_COPY.openai },
+  { provider: "opencode", label: USAGE_LINE_COPY.opencode },
+];
+</script>
+<template>
+<h_flex items_center gap={6} :text_color="props.muted" mb={2}>
+  {{ USAGE_LINE_COPY.supports }}
+  <h_flex h-for="item in providers" items_center gap={6}>
+    <ProviderLogoIcon :provider="item.provider" :sizePx="13" />
+    <div>{{ item.label }}</div>
+  </h_flex>
+</h_flex>
+</template>

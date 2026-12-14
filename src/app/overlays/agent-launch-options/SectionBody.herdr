@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import type { Element } from "gpui-kit";
+
+const props = defineProps<{ parts: Element[]; gap: number }>();
+</script>
+<template>
+<v_flex w_full :gap="props.gap">{{ props.parts }}</v_flex>
+</template>

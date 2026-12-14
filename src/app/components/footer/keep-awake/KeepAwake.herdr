@@ -46,44 +46,15 @@ let releasePanelState: (() => void) | undefined;
 let arrow = new HoverTooltipArrow();
 let fit = new FooterSegmentFit(LAYOUT__BOTTOM_KEEP_AWAKE_ID);
 
-function body() {
-  if (this.menu) return <KeepAwakeMenu overlay={this.menu} status={keepAwakeStatusState.get()} />;
-  return this.fit.render(this.trigger());
+function pointerDown(event: MouseButtonEvent) {
+  this.pointer = { bounds: event.bounds, position: event.position };
 }
 
-function trigger() {
-  const status = keepAwakeStatusState.get();
-  const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
-  const button = ButtonBuilder.new(BOTTOM_KEEP_AWAKE__SEGMENT_ID)
-    .flex()
-    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
-    .items_center()
-    .justify_center()
-    .px(UI.KEEP_AWAKE__TRIGGER_PADDING_X_PX)
-    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
-    .role("button")
-    .accessibility_label(`${COPY.title}, ${modeLabel(status.mode)} · ${status.active ? COPY.active : COPY.inactive}`)
-    .cursor_pointer()
-    .when(expanded, (el) => el.bg($theme.foreground).text_color($theme.background))
-    .when(!expanded, (el) =>
-      el.text_color(status.active ? $theme.foreground : $theme.muted).hover(footerControlHover),
-    )
-    .on_mouse_down("left" as never, (event) => {
-      this.pointer = { bounds: event.bounds, position: event.position };
-    })
-    .on_click(() => {
-      const pointer = this.pointer;
-      this.pointer = undefined;
-      openFooterPanel({ mod: MOD__BOTTOM_KEEP_AWAKE_ID, key: "keep-awake-menu", width: UI.KEEP_AWAKE__MENU_WIDTH_PX, trigger: pointer?.bounds, props: { route: "keep-awake-menu" } });
-    })
-    .child(<svg path={PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG} size={UI.KEEP_AWAKE__ICON_SIZE_PX} flex_none />);
-  return (
-    <h_flex items_center on_mouse_down={["right", (event: { position: unknown }) => openVisibilityMenu(event.position as never)]}>
-      {hoverTooltip(button, tooltipLabel(status), { id: BOTTOM_KEEP_AWAKE__TOOLTIP_ID, arrow: this.arrow })}
-    </h_flex>
-  );
+function openTrigger() {
+  const pointer = this.pointer;
+  this.pointer = undefined;
+  openFooterPanel({ mod: MOD__BOTTOM_KEEP_AWAKE_ID, key: "keep-awake-menu", width: UI.KEEP_AWAKE__MENU_WIDTH_PX, trigger: pointer?.bounds, props: { route: "keep-awake-menu" } });
 }
-
 
 function isMenuInput(input: unknown): input is { overlay: string } {
   return (
@@ -162,6 +133,14 @@ if (isMenuInput(input)) {
 }
 </script>
 <template>
-<div>{{ this.body() }}</div>
+<KeepAwakeMenu h-if="this.menu" :overlay="this.menu" :status="keepAwakeStatusState.get()" />
+<FooterSegment h-else :fit="this.fit">
+  <KeepAwakeTrigger
+    :status="keepAwakeStatusState.get()"
+    :arrow="this.arrow"
+    :onPointer="(event) => this.pointerDown(event)"
+    :onOpen="() => this.openTrigger()"
+  />
+</FooterSegment>
 </template>
 

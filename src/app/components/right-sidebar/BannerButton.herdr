@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { SOURCE_CONTROL__ROW_HEIGHT_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  handleClick: (_e: ClickEvent, eventCx: Context) => void;
+  enabled: boolean;
+  buttonHeightPx?: number;
+}>();
+const { id, label, handleClick, enabled } = props;
+const buttonHeightPx = props.buttonHeightPx ?? SOURCE_CONTROL__ROW_HEIGHT_PX;
+</script>
+<template>
+<div
+  :id="id"
+  :h="buttonHeightPx"
+  px={8}
+  flex
+  items_center
+  rounded={6}
+  border_1
+  border_color={$theme.border}
+  text_size={11}
+  :text_color="enabled ? $theme.foreground : $theme.dim"
+  :cursor_pointer="enabled"
+  :hover="enabled ? (x) => x.bg($theme.hover) : undefined"
+  @click="enabled ? handleClick : undefined"
+>
+  {{ label }}
+</div>
+</template>

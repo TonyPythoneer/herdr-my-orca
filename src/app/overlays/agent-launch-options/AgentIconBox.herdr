@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import LaunchAgentIcon from "@/app/overlays/agent-launch-options/LaunchAgentIcon.herdr";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; sizePx?: number }>();
+const sizePx = props.sizePx ?? 24;
+</script>
+<template>
+<div :size="sizePx" flex_none flex items_center justify_center :rounded="6" :bg="$theme.raised">
+  <LaunchAgentIcon :view="props.view" />
+</div>
+</template>

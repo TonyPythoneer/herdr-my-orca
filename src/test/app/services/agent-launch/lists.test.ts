@@ -1,5 +1,5 @@
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "@/app/overlays/agent-launch-options/provider-list";
+import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";
 import {
@@ -92,7 +92,10 @@ const metric = (row: Rec, op: string): string =>
   JSON.stringify(row.c.find(([name]) => name === op)?.[1]);
 
 const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
-  providerList(view.providers, view.providerId, view.litellmEnabled, {
+  ProviderList({
+    providers: view.providers,
+    providerId: view.providerId,
+    litellmEnabled: view.litellmEnabled,
     setProvider: () => {},
     openProviders: () => {},
   });

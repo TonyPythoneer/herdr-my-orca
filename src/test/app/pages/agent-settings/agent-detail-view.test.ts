@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import { agentDetailView } from "@/app/pages/agent-settings/agent-detail-view";
+import AgentDetailView from "@/app/pages/agent-settings/AgentDetailView.herdr";
 import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
 import { recordedElement, children, calls } from "@/test/stubs/gpui-recording";
 import {
@@ -10,12 +10,15 @@ import {
 
 vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: { claude: {}, freebuff: {} } }));
 vi.mock("@/app/apis/system/clipboard.js", () => ({ copyText: () => undefined }));
-vi.mock("@/app/pages/agent-settings/permission-menu.tsx", () => ({
-  permissionRow: () => recordedElement("permissionRow"),
+vi.mock("@/app/pages/agent-settings/PermissionRow.herdr", () => ({
+  default: () => recordedElement("permissionRow"),
 }));
 
 const t = new Proxy({}, { get: (_target, key) => String(key) });
 const cx = { notify: () => undefined, focus_handle: () => ({ focus: () => undefined }) };
+
+const agentDetailView = (owner: unknown, row: AgentSettingRow, cx: unknown) =>
+  AgentDetailView({ owner, row, cx });
 
 function owner(overrides: Record<string, unknown> = {}) {
   return {

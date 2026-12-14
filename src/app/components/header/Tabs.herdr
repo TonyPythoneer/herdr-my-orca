@@ -2,8 +2,6 @@
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import { HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
-import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/left-sidebar-ids";
-import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__HEADER_TAB_BAR_ID,
@@ -20,10 +18,8 @@ import type {
   Context,
   FocusHandle,
   MouseMoveEvent,
-  NativeElement,
   Task,
 } from "gpui-kit";
-import { h_flex } from "gpui-base";
 import {
   closeOverlay,
   panes,
@@ -39,11 +35,6 @@ import {
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { selectTabPanes } from "@/app/services/tabs/tab-panes";
 import { edgeZone, type Box, type Zone } from "@/app/components/header/drop-zone";
-import {
-  newSplitOverlay,
-  settingsBackButton,
-  settingsWindowControls,
-} from "@/app/components/header/native-tab-bar-chrome";
 import {
   planRightSidebarRestore,
   storedRightSidebarTools,
@@ -70,11 +61,6 @@ import {
   type SidebarPlan,
 } from "@/app/pages/agent-settings/agent-settings-route";
 import {
-  addEndControls,
-  addSidebarToggle,
-  addTabTrack,
-} from "@/app/components/header/header-controls";
-import {
   find,
   layoutTree,
   scaledWidth,
@@ -82,7 +68,6 @@ import {
   visibleSize,
   zoomOf,
 } from "@/app/components/header/header-layout";
-import { renderCloseDialog, type DialogView } from "@/app/components/header/close-dialog";
 import { seedWindowState } from "@/app/stores/workspace/window-state";
 import { migrateLayoutClickState } from "@/app/services/workspace/layout-click-state-migration";
 import { requestTabClose } from "@/app/services/tabs/close-request";
@@ -107,7 +92,7 @@ import {
   unsplitPaneToTab,
   type DropRecord,
 } from "@/app/components/header/tab-drop";
-import type { TabBarFrame, TabGeometry } from "@/app/components/header/types";
+import type { Frame, TabBarFrame, TabGeometry } from "@/app/components/header/types";
 import type { Tabs as TabsState } from "@/app/components/header/types";
 import type { Flag, HeaderProps, LayoutNode, Point, WindowState } from "@/app/models/layout";
 import {
@@ -117,7 +102,6 @@ import {
   TAB_BAR__TAB_DEFAULT_WIDTH_PX,
   TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
   TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX,
-  TAB_BAR__SETTINGS_BUTTON_OFFSET_PX,
   TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
   TAB_BAR__TAB_DRAG_DISTANCE_PX,
   TAB_BAR__RIGHT_SIDEBAR_RESTORE_TIMEOUT_MS,
@@ -126,7 +110,6 @@ import {
   TAB_BAR__DRAG_POLL_MS,
   TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX,
 } from "@/settings/ui-settings/header/tab-bar";
-import { SIDEBAR_ANIMATION__DURATION_MS } from "@/settings/ui-settings/sidebar-animation";
 import { settingsFrom, settingsStabilized, sidebarPlan } from "@/app/services/workspace/sidebar-plan";
 import {
   dropRecordState,
@@ -145,23 +128,8 @@ type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;
   rightSidebar: SidebarVisibilityController;
 };
-type TabBarState = { bar: Color; leftPad: number };
-export type Frame = TabBarState &
-  TabBarFrame & {
-    sidebar: LayoutNode | null | undefined;
-    rightSidebar: LayoutNode | null | undefined;
-    zoomK: number;
-    w: WindowState;
-    paneDrag:
-      | { inTabBar?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
-      | undefined;
-  };
 type SplitBox = { width: number; height: number; y: number } | null | undefined;
 type WheelTabBarEvent = { delta?: { x?: number; y?: number } };
-type HeaderSurfaceFrame = {
-  rightSidebar: LayoutNode | null | undefined;
-  zoomK: number;
-};
 type SettingsSidebarMove = {
   sidebar: LayoutNode | null | undefined;
   prior: Flag | null | undefined;
@@ -223,7 +191,6 @@ let pressAt: Point | undefined;
 let draggedTabId: string | undefined;
 let dragTerminal: string | null | undefined;
 let dragPane: string | null | undefined;
-let body = (cx: AsyncContext) => this.renderBody(cx);
 
 function buildVisibilityControllers(): SidebarVisibilityControllers {
   return {
@@ -629,39 +596,6 @@ function requestCloseTab(c: TabInfo): void {
   requestTabClose(c, this.getTabLabel(c));
 }
 
-function renderConfirmDialog(cx: AsyncContext): NativeElement {
-  return renderCloseDialog(this as DialogView, cx);
-}
-
-function renderDrop(): NativeElement {
-  const liveDrag = dragRecord() ?? this.drag;
-  if (liveDrag && this.zone !== liveDrag.zone) this.zone = liveDrag.zone;
-  const box = liveDrag?.tabBar;
-  if (!box || !liveDrag?.tab) return <div size_full />;
-  const bodyWidth = box.width;
-  const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
-  const tabBarBox = { left: box.x, top: box.y, width: box.width, height: box.height };
-  const half = dropHalf(this.zone, bodyWidth, bodyHeight);
-  return (
-    <div
-      id={`${HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX}${liveDrag.tab}`}
-      track_focus={this.handle}
-      w={bodyWidth}
-      h={bodyHeight}
-      relative
-      overflow_hidden
-      on_mouse_down={["left", (_e, downCx) => downCx.stop_propagation()]}
-      on_mouse_move={(e, moveCx) =>
-        this.moveDrop(tabBarBox, box.tabBarHeight, e.position, moveCx)
-      }
-      on_mouse_up={["left", () => this.drop()]}
-      on_key_down={(e, keyCx) => this.escapeDrop(e.key, keyCx)}
-    >
-      {half ? newSplitOverlay(half) : null}
-    </div>
-  );
-}
-
 function moveDrop(tabBarBox: Box, tabBarHeight: number, at: Point, moveCx: Context): void {
   const next = edgeZone(
     tabBarBox,
@@ -811,94 +745,6 @@ function releaseTabBar(cx: AsyncContext): void {
   this.dropTargetTabId = null;
   this.dropTargetSide = null;
   cx.notify();
-}
-
-function headerSurface(header: NativeElement, frame: HeaderSurfaceFrame): NativeElement {
-  const rightSidebar = frame.rightSidebar;
-  const zoomK = frame.zoomK;
-  return header
-    .relative()
-    .child(
-      <div
-        id={RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID}
-        absolute
-        left={0}
-        top={0}
-        h={1}
-        w={
-          this.visibilityControllers.rightSidebar.clockPx ??
-          (rightSidebar?.hidden
-            ? 1
-            : (rightSidebar?.size?.px ?? TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX)) / zoomK
-        }
-        transition={[
-          "width",
-          { duration: SIDEBAR_ANIMATION__DURATION_MS, easing: "ease-in-out" as const },
-        ]}
-        on_size_change={(size, cx) =>
-          this.visibilityControllers.rightSidebar.size(size, cx, this.sidebarVisibilityEnv())
-        }
-      />,
-    )
-    .on_mouse_move((e, cx) => {
-      if (this.pressedTabIndex !== null && this.tabBarBounds)
-        this.triggerSplit(this.tabBarBounds, e.position, cx);
-    })
-    .on_mouse_up("left", (_e, cx) => this.releaseTabBar(cx));
-}
-
-function sidebarClock(header: NativeElement): NativeElement {
-  return header
-    .when(Boolean(hostProps()?.pinSidebarTerminal), (el) =>
-      el.on_size_change((size) => {
-        this.nativeHeaderWidth = size.width;
-      }),
-    )
-    .when(hostProps()?.motion === "native", (el) =>
-      el
-        .relative()
-        .child(
-          <div
-            id={LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID}
-            absolute
-            left={0}
-            top={0}
-            h={1}
-            w={this.visibilityControllers.sidebar.clockPx}
-            transition={[
-              "width",
-              { duration: SIDEBAR_ANIMATION__DURATION_MS, easing: "ease-in-out" as const },
-            ]}
-            on_size_change={(size, cx) =>
-              this.visibilityControllers.sidebar.size(size, cx, this.sidebarVisibilityEnv())
-            }
-          />,
-        ),
-    );
-}
-
-function renderBody(cx: AsyncContext): NativeElement {
-  const overlay = this.renderOverlay(cx);
-  if (overlay) return overlay;
-  const currentPage = find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active;
-  const requestedPage = this.stabilizePageRequest(currentPage);
-  this.syncTabsHeight();
-  this.syncSettingsSidebar(cx, requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID);
-  if (requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) this.closeRightSidebarForSettings(cx);
-  const frame = this.frameForPage(cx, currentPage);
-  const base = h_flex().size_full().min_w(0);
-  if (frame) base.pl(frame.leftPad).gap(0).items_center().bg(frame.bar);
-  const header = this.sidebarClock(base);
-  if (!frame) return this.settingsHeader(header);
-  const row = addSidebarToggle(this.headerSurface(header, frame), this, frame);
-  return addEndControls(addTabTrack(row, this, frame), this, frame);
-}
-
-function renderOverlay(cx: AsyncContext): NativeElement | null {
-  const p = hostProps();
-  if (this.isDialog || p?.confirmClose) return this.renderConfirmDialog(cx);
-  if (this.isDropOverlay || p?.drop) return this.renderDrop();
-  return null;
 }
 
 function stabilizePageRequest(currentPage: string | null | undefined): string | null | undefined {
@@ -1060,29 +906,6 @@ function showSettingsNav(show: boolean): void {
   run(show ? HERDR__COMMAND_ID.layoutShow : HERDR__COMMAND_ID.layoutHide, { id: nav.id });
 }
 
-function settingsHeader(header: NativeElement): NativeElement {
-  const desiredLeft = this.settingsButtonPosition();
-  const back = settingsBackButton((cx) => this.returnToApp(cx));
-  const w: WindowState = herdrWindow() ?? this.windowState ?? {};
-  return header
-    .relative()
-    .items_center()
-    .justify_center()
-    .bg($theme.surface)
-    .child(
-      desiredLeft == null ? (
-        back
-      ) : (
-        <div absolute left={desiredLeft} top={TAB_BAR__SETTINGS_BUTTON_OFFSET_PX}>
-          {back}
-        </div>
-      ),
-    )
-    .when(Boolean(w.platform && w.platform !== "macos"), (el) =>
-      el.child(settingsWindowControls(w)),
-    );
-}
-
 function settingsButtonPosition(): number | null {
   const root = layoutTree();
   const rightSidebar = find(root, LAYOUT__RIGHT_SIDEBAR_ID);
@@ -1177,7 +1000,39 @@ function syncWindowChrome(cx: AsyncContext, frame: WindowChromeFrame): void {
 onInit((cx) => {
   this.initImpl(cx);
 });
+function overlayKind(): "confirm" | "drop" | null {
+  const p = hostProps();
+  if (this.isDialog || p?.confirmClose) return "confirm";
+  if (this.isDropOverlay || p?.drop) return "drop";
+  return null;
+}
+
+function headerFrame(cx: AsyncContext): Frame | undefined {
+  const currentPage = find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active;
+  const requestedPage = this.stabilizePageRequest(currentPage);
+  this.syncTabsHeight();
+  this.syncSettingsSidebar(cx, requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID);
+  if (requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) this.closeRightSidebarForSettings(cx);
+  return this.frameForPage(cx, currentPage);
+}
+
+function dropModel() {
+  const liveDrag = dragRecord() ?? this.drag;
+  if (liveDrag && this.zone !== liveDrag.zone) this.zone = liveDrag.zone;
+  const box = liveDrag?.tabBar;
+  if (!box || !liveDrag?.tab) return null;
+  const bodyWidth = box.width;
+  const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
+  return {
+    id: `${HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX}${liveDrag.tab}`,
+    bodyWidth,
+    bodyHeight,
+    tabBarBox: { left: box.x, top: box.y, width: box.width, height: box.height },
+    tabBarHeight: box.tabBarHeight,
+    half: dropHalf(this.zone, bodyWidth, bodyHeight),
+  };
+}
 </script>
 <template>
-{{ this.body(cx) }}
+<TabsBody :view="this" :cx="cx" />
 </template>

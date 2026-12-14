@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
+import { contentSearchStatusMessage } from "@/app/components/right-sidebar/file-explorer/search-view";
+
+const props = defineProps<{ search: ContentSearch }>();
+const message = contentSearchStatusMessage(props.search);
+</script>
+<template>
+<div
+  h-if="message"
+  flex_1
+  flex
+  items_center
+  justify_center
+  :px="16"
+  text_center
+  :text_size="11"
+  :text_color="$theme.muted"
+>
+  {{ message }}
+</div>
+</template>

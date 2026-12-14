@@ -1,7 +1,7 @@
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div } from "@/test/stubs/gpui-kit";
-import { rightSidebarFrame } from "@/app/components/right-sidebar/right-sidebar-motion";
+import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
 import { callsOf } from "@/test/stubs/gpui-kit";
 
 type Call = ReturnType<typeof callsOf>[number];
@@ -43,7 +43,7 @@ describe("panel motion source behavior", () => {
     const inner = div().id("inner");
     configure(240, { id: "right-sidebar", size: { px: 80 } }, true);
     try {
-      assert.deepEqual(rightSidebarFrame(inner), inner);
+      assert.deepEqual(RightSidebarFrame({ children: inner }), inner);
       assert.deepEqual(
         callsOf(inner).map(([name]) => name),
         ["id"],
@@ -66,7 +66,7 @@ describe("panel motion source behavior", () => {
     try {
       for (const [open, layout] of cases) {
         configure(open, layout);
-        assert.deepEqual(rightSidebarFrame(inner), inner);
+        assert.deepEqual(RightSidebarFrame({ children: inner }), inner);
       }
     } finally {
       clearConfiguration();
@@ -77,7 +77,7 @@ describe("panel motion source behavior", () => {
     const inner = div().id("inner");
     configure(240, { id: "right-sidebar", size: { px: "80" } });
     try {
-      const frame = rightSidebarFrame(inner);
+      const frame = RightSidebarFrame({ children: inner });
       assert.notEqual(frame, inner);
       const children = callsOf(frame)
         .filter(([name]) => name === "child")
@@ -96,7 +96,7 @@ describe("panel motion source behavior", () => {
       children: [{ id: "sidebar", children: [{ id: "right-sidebar", size: { px: 100 } }] }],
     });
     try {
-      const frame = rightSidebarFrame(inner);
+      const frame = RightSidebarFrame({ children: inner });
       assert.notEqual(frame, inner);
       assert.deepEqual(
         callsOf(frame).map(([name]) => name),
@@ -126,7 +126,9 @@ describe("panel motion source behavior", () => {
       configure(200, { id: "right-sidebar", size: { px: 100 } }, false, surface);
       try {
         const cover = asElement(
-          callsOf(rightSidebarFrame(inner)).filter(([name]) => name === "child")[1]?.[1][0],
+          callsOf(RightSidebarFrame({ children: inner })).filter(
+            ([name]) => name === "child",
+          )[1]?.[1][0],
         );
         assert.equal(call(cover, "bg")?.[1][0], expected);
       } finally {
@@ -139,7 +141,7 @@ describe("panel motion source behavior", () => {
     const inner = div().id("inner");
     configure(200, { id: "right-sidebar", size: { px: 100 } }, false, "var(--surface)");
     try {
-      const frame = rightSidebarFrame(inner);
+      const frame = RightSidebarFrame({ children: inner });
       const cover = asElement(callsOf(frame).filter(([name]) => name === "child")[1]?.[1][0]);
       assert.equal(call(cover, "bg")?.[1][0], "var(--surface)");
     } finally {

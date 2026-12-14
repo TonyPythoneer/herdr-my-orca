@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{ expiry: string; muted: Color }>();
+</script>
+<template>
+<div text_size={10} :text_color="props.muted">{{ props.expiry }}</div>
+</template>

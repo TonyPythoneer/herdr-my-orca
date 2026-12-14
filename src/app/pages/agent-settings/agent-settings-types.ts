@@ -254,3 +254,12 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   unofficialRow(installed: boolean): NativeElement;
   unofficialRows(): UnofficialAgentRow[];
 };
+
+export type AgentButtonOptions = {
+  disabled?: boolean;
+  height?: number;
+  px?: number;
+  primary?: boolean;
+  color?: import("gpui-base").ColorTokens["foreground"];
+  size?: number;
+};

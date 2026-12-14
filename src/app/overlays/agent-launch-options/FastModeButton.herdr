@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG } from "@/settings/definitions/product-assets";
+import {
+  AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY,
+  AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX,
+  AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX,
+  AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX,
+} from "@/settings/ui-settings/agent-launch-option-toggles";
+import type { OptionToggleInput } from "@/app/overlays/agent-launch-options/option-toggle-types";
+
+const props = defineProps<{
+  input: OptionToggleInput;
+  widthPx?: number;
+  heightPx?: number;
+  iconSizePx?: number;
+}>();
+const widthPx = props.widthPx ?? AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX;
+const heightPx = props.heightPx ?? AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX;
+const { id, on, enabled } = props.input;
+const lit = on && enabled;
+const border = !enabled ? $theme.border : on ? $theme.accent : $theme.input;
+</script>
+<template>
+<h_flex
+  :id="id"
+  :w="widthPx"
+  :h="heightPx"
+  justify_center
+  :rounded="AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX"
+  border_1
+  :border_color="border"
+  :bg="lit ? $theme.accent : $theme.raised"
+  role="button"
+  :accessibility_label="`Fast: ${on ? 'on' : 'off'}`"
+  :cursor_pointer="enabled"
+  :opacity="enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
+  @click="enabled ? (_e, cx) => props.input.onToggle(cx) : undefined"
+>
+  <svg
+    :path="PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG"
+    :size="iconSizePx"
+    :text_color="lit ? $theme.accent_foreground : $theme.foreground"
+  />
+</h_flex>
+</template>

@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { PROVIDER_USAGE_DETAIL__PANEL_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import { usageDisplayState } from "@/app/stores/usage/bottom-status-bar-state";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+import {
+  darkTheme,
+  expiryLabel,
+  liveReset,
+  panelSize,
+  updatedLabel,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{
+  provider: string;
+  reading: UsageReading;
+  panelId?: string;
+  framed?: boolean;
+  frameHeightPx?: number;
+  measured?: boolean;
+}>();
+const foreground = $theme.foreground;
+const muted = $theme.muted;
+const colors = {
+  foreground,
+  background: $theme.raised,
+  dark: darkTheme($theme.popover),
+};
+const remaining = usageDisplayState.get() === "left";
+const { width, height } = panelSize();
+const updated = updatedLabel(props.reading.updatedAt);
+const creditCount = props.reading.resetCreditCount ?? liveReset.offer?.count;
+const hasCreditCount = creditCount !== undefined && creditCount !== null;
+const expiry = expiryLabel(
+  liveReset.offer?.nextExpiresAt ?? props.reading.resetCreditNextExpiry,
+  creditCount ?? 0,
+);
+const framed = props.framed === true;
+const measured = props.measured === true;
+const maxHeight = measured
+  ? RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX
+  : framed
+    ? props.frameHeightPx
+    : height;
+const borderColor = readTheme().border;
+</script>
+<template>
+<v_flex
+  :id="props.panelId ?? PROVIDER_USAGE_DETAIL__PANEL_ID"
+  :w="framed || measured ? undefined : width"
+  :w_full="framed || measured"
+  :max_h="maxHeight"
+  p={UI.PROVIDER_USAGE_DETAIL__PADDING_PX}
+  gap={UI.PROVIDER_USAGE_DETAIL__SECTION_GAP_PX}
+  overflow_y_scrollbar
+  :bg="$theme.popover"
+  :text_color="foreground"
+  font_normal
+  :text_size="UI.PROVIDER_USAGE_DETAIL__BODY_TEXT_SIZE_PX"
+  :border_1="framed || measured"
+  :border_color="framed ? borderColor : undefined"
+  :rounded_md="framed"
+  :invisible="measured"
+>
+  <ProviderHeader :provider="props.provider" :muted="muted" :updated="updated" />
+  <ResetCreditCount h-if="hasCreditCount" :count="creditCount ?? 0" :muted="muted" />
+  <ResetCreditExpiry h-if="hasCreditCount && expiry !== ''" :expiry="expiry" :muted="muted" />
+  <UsageSections
+    :provider="props.provider"
+    :reading="props.reading"
+    :remaining="remaining"
+    :muted="muted"
+    :colors="colors"
+  />
+</v_flex>
+</template>

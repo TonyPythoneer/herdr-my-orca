@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Spaces, MachineStatusInfo } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { stop } from "@/app/components/left-sidebar/focus";
+import SidebarTip from "@/app/components/left-sidebar/SidebarTip.herdr";
+import SidebarConnectWorkspaceHostTrigger from "@/app/components/left-sidebar/SidebarConnectWorkspaceHostTrigger.herdr";
+import { SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+
+const props = defineProps<{
+  owner: Spaces;
+  host: string | null;
+  machine: MachineStatusInfo["machine"];
+  repair: MachineStatusInfo["repair"];
+  errorMaxWidthPx?: number;
+}>();
+const owner = props.owner;
+const host = props.host;
+const repair = props.repair;
+const id = `machine-connect-${props.host}`;
+const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${props.host}`;
+const errorMaxWidthPx = props.errorMaxWidthPx ?? 140;
+const trigger = stop(
+  owner,
+  triggerId,
+  SidebarConnectWorkspaceHostTrigger({
+    owner,
+    id,
+    triggerId,
+    host: props.host,
+    machine: props.machine,
+    repair: props.repair,
+  }),
+  { radius: 4 },
+);
+</script>
+<template>
+<h_flex flex_none gap={3} items_center>
+  <div :max_w="errorMaxWidthPx" truncate>{{ repair?.error || "rebuilt ·" }}</div>
+  <SidebarTip :hoveredTipId="owner.hoveredTipId" :id="id" :label="`Connect ${host}`" :trigger="trigger" />
+</h_flex>
+</template>

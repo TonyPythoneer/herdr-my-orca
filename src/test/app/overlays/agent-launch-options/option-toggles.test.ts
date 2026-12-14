@@ -6,11 +6,9 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import {
-  booleanOptionToggle,
-  fastModeButton,
-  type OptionToggleTheme,
-} from "@/app/overlays/agent-launch-options/option-toggles";
+import BooleanOptionToggle from "@/app/overlays/agent-launch-options/BooleanOptionToggle.herdr";
+import FastModeButton from "@/app/overlays/agent-launch-options/FastModeButton.herdr";
+import type { OptionToggleTheme } from "@/app/overlays/agent-launch-options/option-toggle-types";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
@@ -43,7 +41,9 @@ const press = (cx: Context) => clicks()[0][1]({}, cx);
 test("an enabled fast button reflects its state and toggles through the callback", () => {
   let toggled = 0;
   const button = nodeOf(
-    fastModeButton({ id: "fast", on: true, enabled: true, onToggle: () => (toggled += 1) }),
+    FastModeButton({
+      input: { id: "fast", on: true, enabled: true, onToggle: () => (toggled += 1) },
+    }),
   );
   assert.deepEqual(callsNamed(button, "accessibility_label"), [["Fast: on"]]);
   assert.deepEqual(callsNamed(button, "border_color"), [["#a"]]);
@@ -55,12 +55,14 @@ test("an enabled fast button reflects its state and toggles through the callback
 
 test("a disabled fast button dims itself and registers no click", () => {
   const button = nodeOf(
-    fastModeButton({
-      id: "fast",
-      on: false,
-      enabled: false,
+    FastModeButton({
+      input: {
+        id: "fast",
+        on: false,
+        enabled: false,
 
-      onToggle: () => assert.fail("toggled"),
+        onToggle: () => assert.fail("toggled"),
+      },
     }),
   );
   assert.deepEqual(callsNamed(button, "border_color"), [["#b"]]);
@@ -71,12 +73,15 @@ test("a disabled fast button dims itself and registers no click", () => {
 test("a boolean option shows its label and ON or OFF and toggles when enabled", () => {
   let toggled = 0;
   const on = nodeOf(
-    booleanOptionToggle("Think", {
-      id: "think",
-      on: true,
-      enabled: true,
+    BooleanOptionToggle({
+      label: "Think",
+      input: {
+        id: "think",
+        on: true,
+        enabled: true,
 
-      onToggle: () => (toggled += 1),
+        onToggle: () => (toggled += 1),
+      },
     }),
   );
   assert.ok(JSON.stringify(on).includes('"ON"'));
@@ -87,12 +92,15 @@ test("a boolean option shows its label and ON or OFF and toggles when enabled", 
   setAgentConfigRuntime({ key: "toggles", argv: [] });
   vi.stubGlobal("__herdrTheme", () => T);
   const off = nodeOf(
-    booleanOptionToggle("Think", {
-      id: "think",
-      on: false,
-      enabled: false,
+    BooleanOptionToggle({
+      label: "Think",
+      input: {
+        id: "think",
+        on: false,
+        enabled: false,
 
-      onToggle: () => {},
+        onToggle: () => {},
+      },
     }),
   );
   assert.ok(JSON.stringify(off).includes('"OFF"'));
@@ -102,21 +110,26 @@ test("a boolean option shows its label and ON or OFF and toggles when enabled", 
 test("Fast and boolean option controls keep distinct IDs and call only their own toggle", () => {
   const actions: string[] = [];
   const fast = nodeOf(
-    fastModeButton({
-      id: "agent-launch-options--fast-mode-toggle",
-      on: false,
-      enabled: true,
+    FastModeButton({
+      input: {
+        id: "agent-launch-options--fast-mode-toggle",
+        on: false,
+        enabled: true,
 
-      onToggle: () => actions.push("fast"),
+        onToggle: () => actions.push("fast"),
+      },
     }),
   );
   const option = nodeOf(
-    booleanOptionToggle("Think", {
-      id: "agent-launch-options--option-boolean-toggle-think",
-      on: false,
-      enabled: true,
+    BooleanOptionToggle({
+      label: "Think",
+      input: {
+        id: "agent-launch-options--option-boolean-toggle-think",
+        on: false,
+        enabled: true,
 
-      onToggle: () => actions.push("think"),
+        onToggle: () => actions.push("think"),
+      },
     }),
   );
   const findId = (node: Rec, id: string): boolean =>

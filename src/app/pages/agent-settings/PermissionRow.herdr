@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import {
+  PERMISSION_LABELS,
+  type Permissions,
+  type StoredPermission,
+} from "@/app/services/agent/permissions";
+import { AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import { permissionNote } from "@/app/pages/agent-settings/permission-menu";
+
+const props = defineProps<{
+  owner: Permissions;
+  row: { permission: StoredPermission; permissionOverride: boolean };
+  noteMinWidthPx?: number;
+}>();
+const noteMinWidthPx = props.noteMinWidthPx ?? AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX;
+const inherited = props.owner.default ?? "ask";
+const inheritedLabel = PERMISSION_LABELS[inherited as keyof typeof PERMISSION_LABELS].toLowerCase();
+const noteText = permissionNote(props.row, inheritedLabel);
+</script>
+<template>
+<v_flex w_full :gap="6">
+  <div :text_size="10" font_semibold :text_color="$theme.dim">PERMISSION</div>
+  <h_flex w_full :gap="10" items_center flex_wrap>
+    <div flex_1 :min_w="noteMinWidthPx" :text_size="11" :text_color="$theme.muted">{{ noteText }}</div>
+  </h_flex>
+</v_flex>
+</template>
