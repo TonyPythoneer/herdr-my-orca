@@ -2,7 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { MAIN_LAYOUT } from "@/settings/layouts/main";
 import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
 import { aotFixture, preorderIds } from "@/test/support/aot-tree-fixture";
-import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view";
+import type { DevtoolsRow } from "@/vite-plus/inject/devtools/devtools-view.types";
 import type { ComponentTreeView } from "@/vite-plus/inject/observability/component-tree";
 import {
   aotLayoutTree,

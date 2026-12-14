@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OInput } from "@/app/components/input";
 import type { Model } from "@/app/runtime/model";
 import { WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
 

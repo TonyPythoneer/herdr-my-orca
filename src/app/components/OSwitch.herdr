@@ -1,3 +1,4 @@
+<script setup lang="ts">
 import type { ClickEvent, Color, Context, NativeElement } from "gpui-kit";
 import { theme } from "herdr";
 import {
@@ -5,28 +6,15 @@ import {
   TOGGLE_SWITCH__WIDTH_PX,
   TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
 } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
-import type { Style } from "@/app/runtime/style-properties";
 import { resolveStyles } from "@/app/runtime/styles";
 import {
   SWITCH_DISABLED_OPACITY,
   SWITCH_GEOMETRY,
   switchStyles,
-  type SwitchSlot,
 } from "@/app/components/switch.styles";
+import type { OSwitchProps } from "@/app/components/switch.types";
 
-export type OSwitchProps = {
-  id: string;
-  label: string;
-  checked: boolean;
-  onUpdateChecked: (checked: boolean, cx: Context) => void;
-  description?: string;
-  size?: "sm" | "md";
-  disabled?: boolean;
-  tooltip?: string;
-  onHoverChange?: (hovered: boolean, cx: Context) => void;
-  onClick?: (event: ClickEvent, cx: Context) => void;
-  ui?: Partial<Record<SwitchSlot, Style>>;
-};
+const props = defineProps<OSwitchProps>();
 
 const THUMB_TRANSITION = {
   duration: TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
@@ -145,16 +133,24 @@ function mediumSwitch(props: OSwitchProps): NativeElement {
   );
 }
 
-export function OSwitch(props: OSwitchProps): NativeElement {
-  resolveStyles(switchStyles, selection(props), props.ui);
-  if (props.description) {
-    return (
-      <div flex flex_col gap={4}>
-        {props.size === "sm" ? smallSwitch(props) : mediumSwitch(props)}
-        <div>{props.description}</div>
-      </div>
-    );
-  }
-  if (props.size === "sm") return smallSwitch(props);
-  return mediumSwitch(props);
+resolveStyles(switchStyles, selection(props), props.ui);
+
+function rootElement(
+  props: OSwitchProps,
+  { gapPx = 4 }: { gapPx?: number } = {},
+): NativeElement {
+  const track = props.size === "sm" ? smallSwitch(props) : mediumSwitch(props);
+  if (!props.description) return track;
+  return (
+    <div flex flex_col gap={gapPx}>
+      {track}
+      <div>{props.description}</div>
+    </div>
+  );
 }
+
+const root = rootElement(props);
+</script>
+<template>
+{{ root }}
+</template>

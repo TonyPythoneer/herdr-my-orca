@@ -2,7 +2,6 @@
 import type { Context, KeyEvent } from "gpui-kit";
 import { WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
 import { WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
-import { OInput } from "@/app/components/input";
 import { readOptions, readProjectChoices } from "@/app/stores/workspace/options";
 import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
 

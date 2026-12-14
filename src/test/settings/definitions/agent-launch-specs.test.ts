@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
-import type { SelectMenuTriggerProps } from "@/app/components/select-menu";
+import type { SelectMenuTriggerProps } from "@/app/components/select-menu.types";
 import { SPECS } from "@/settings/definitions/agent-launch-specs";
 
 const CLAUDE_DEFAULT_PROMPT = [

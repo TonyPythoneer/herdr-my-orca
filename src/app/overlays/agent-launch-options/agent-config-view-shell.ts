@@ -101,8 +101,8 @@ export const agentConfigShellParts = {
     return LaunchActionBar({ view: this });
   },
 
-  render(cx: Context): Element {
-    this.syncAgentFromProps(cx);
+  render(): Element {
+    this.scheduleAgentFromProps();
     return AgentConfigRoot({ view: this });
   },
 } satisfies ThisType<AgentConfigCore>;

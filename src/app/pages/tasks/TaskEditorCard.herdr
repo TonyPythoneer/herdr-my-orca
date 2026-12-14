@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
-import { OTextarea } from "@/app/components/input";
 import type { TextareaModel } from "@/app/runtime/model";
 import { TRANSPARENT } from "@/app/pages/tasks/tasks-view";
 import { TASKS_VERSION } from "@/settings/definitions/tasks-storage";

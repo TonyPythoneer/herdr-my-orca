@@ -2,7 +2,6 @@
 import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/settings/definitions/product-assets";
 import { WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
 import { WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
-import { OButton } from "@/app/components/button";
 import { readProjectChoices } from "@/app/stores/workspace/options";
 import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
 

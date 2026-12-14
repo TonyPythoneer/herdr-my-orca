@@ -27,9 +27,9 @@ const CASES: readonly MigratedViewCase[] = [
     chains: ["h_flex().gap(8).items_center().justify_end()"],
   },
   {
-    file: "src/vite-plus/inject/devtools/devtools-view.tsx",
+    file: "src/vite-plus/inject/devtools/DevtoolsView.herdr",
     chains: [
-      "TabBar({ model: model, colors: colors, onModeChange: onModeChange, onClose: onClose })",
+      "TabBar({ model: model, colors: colors, onModeChange: onModeChange, onRequestClose: onClose })",
       "SourceSection({ details: details, colors: colors, onCopySource: onCopySource, onOpenInEditor: onOpenInEditor })",
     ],
   },

@@ -40,8 +40,8 @@ type ToggleProps = {
   onClick?: (event: unknown, cx: unknown) => void;
   onUpdateChecked?: (checked: boolean, cx: unknown) => void;
 };
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: (props: ToggleProps) => {
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: (props: ToggleProps) => {
     toggle.props = props;
     return recordedElement("OSwitch");
   },

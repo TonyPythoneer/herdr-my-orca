@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OSwitch } from "@/app/components/switch";
 import { AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
 

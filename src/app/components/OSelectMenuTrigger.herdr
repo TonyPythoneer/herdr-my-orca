@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import type { Color, Context } from "gpui-kit";
+import { theme } from "herdr";
+import { resolveStyles } from "@/app/runtime/styles";
+import { selectTriggerStyles } from "@/app/components/dropdown-menu.styles";
+import type { SelectMenuTriggerProps } from "@/app/components/select-menu.types";
+
+const props = defineProps<SelectMenuTriggerProps>();
+
+function token(key: string): Color {
+  return theme()[key] as Color;
+}
+
+function onTriggerClick(_event: unknown, cx: Context): void {
+  props.onToggle(cx);
+}
+
+const disabled = props.disabled ?? false;
+const resolved = resolveStyles(
+  selectTriggerStyles,
+  {},
+  props.ui?.trigger ? { trigger: props.ui.trigger } : undefined,
+);
+const borderValue: Color =
+  props.borderColor != null ? props.borderColor : token(props.open ? "ring" : "input");
+const onClick = disabled ? undefined : onTriggerClick;
+const finishStyle = props.ui?.trigger ? resolved.trigger : {};
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  flex_1
+  :min_w="0"
+  :h="props.triggerHeightPx ?? resolved.trigger.height"
+  :px="resolved.trigger.paddingX"
+  :gap="resolved.trigger.gap"
+  items_center
+  justify_between
+  :rounded="resolved.trigger.radius"
+  border_1
+  :border_color="borderValue"
+  :bg="token('raised')"
+  :cursor_pointer="!disabled"
+  :on_click="onClick"
+  :style="dynamic(finishStyle)"
+>
+  <v_flex :min_w="0">
+    <div :text_size="resolved.triggerLabel.fontSize" :text_color="token('dim')">{{ props.label }}</div>
+    <div
+      h-if="props.valueEl == null"
+      :text_size="resolved.triggerValue.fontSize"
+      :text_color="token('foreground')"
+      truncate
+    >{{ props.value }}</div>
+    {{ props.valueEl }}
+  </v_flex>
+  <div flex_none :text_size="resolved.triggerIcon.fontSize" :text_color="token('muted')">▾</div>
+</h_flex>
+</template>

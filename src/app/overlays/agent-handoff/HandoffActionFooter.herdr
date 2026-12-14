@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import { OButton } from "@/app/components/button";
 import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__START_ACTION_BUTTON_ID } from "@/settings/definitions/ui-ids/handoff-ids";
 import { PRODUCT_ASSET__COPY_SVG } from "@/settings/definitions/product-assets";
 

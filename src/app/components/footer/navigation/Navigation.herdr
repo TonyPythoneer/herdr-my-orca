@@ -26,7 +26,6 @@ import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { USAGE_STATS__DIALOG_HEIGHT_SHARE, USAGE_STATS__DIALOG_WIDTH_SHARE } from "@/settings/ui-settings/usage-stats-layout";
 import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
 import { hoverTooltip } from "@/app/components/hover-tooltip";
-import { OButton } from "@/app/components/button";
 import { BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID, BOTTOM_NAVIGATION__HELP_TOOLTIP_ID, BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID, BOTTOM_NAVIGATION__STATS_TOOLTIP_ID, BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID } from "@/settings/definitions/layout-ids";
 import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";

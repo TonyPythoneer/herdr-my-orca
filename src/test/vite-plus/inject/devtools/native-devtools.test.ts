@@ -17,7 +17,7 @@ import {
   observeLifecycle,
   observeStoreAction,
 } from "@/vite-plus/inject/observability/recorder";
-import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view";
+import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view.types";
 import NativeDevtools, { createDevtoolsModel } from "@/vite-plus/inject/devtools/native-devtools";
 import { aotFixture } from "@/test/support/aot-tree-fixture";
 

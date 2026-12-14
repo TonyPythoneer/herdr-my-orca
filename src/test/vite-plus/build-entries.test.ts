@@ -51,7 +51,7 @@ it("derives each role output from main.herdr and keeps the fixed outputs", () =>
     {
       mod: "MOD__DEVTOOLS_ID",
       file: "main.js",
-      source: "src/vite-plus/inject/devtools/native-devtools.tsx",
+      source: "src/vite-plus/inject/devtools/native-devtools.ts",
       output: `mods/${MOD__DEVTOOLS_ID}/main.js`,
       packName: `mods/${MOD__DEVTOOLS_ID}/main`,
     },

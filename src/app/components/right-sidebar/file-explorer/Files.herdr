@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OInput } from "@/app/components/input";
 import { coreModRef } from "@/settings/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,

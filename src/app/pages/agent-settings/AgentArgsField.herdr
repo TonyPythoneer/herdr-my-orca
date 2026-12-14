@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OTextarea } from "@/app/components/input";
 import type { TextareaModel } from "@/app/runtime/model";
 
 const props = defineProps<{ args: TextareaModel; mono: string; textareaHeightPx?: number }>();

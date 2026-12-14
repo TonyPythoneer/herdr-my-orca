@@ -32,8 +32,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => ({}),
   settings: () => ({}),
 }));
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: () => recordedElement("OSwitch"),
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: () => recordedElement("OSwitch"),
 }));
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () => class {},

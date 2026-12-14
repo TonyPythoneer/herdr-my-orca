@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import BotIcon from "@/app/overlays/agent-launch-options/BotIcon.herdr";
 import { AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";

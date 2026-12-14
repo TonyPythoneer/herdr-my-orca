@@ -28,10 +28,10 @@ export default class ObservedOrca extends Orca {
     registerViewOwner(view, role, this.instanceId);
   }
 
-  update(_input: Parameters<NonNullable<View["update"]>>[0]): void {
+  update(input: Parameters<NonNullable<View["update"]>>[0]): void {
     const role = this.roleId;
     if (!role) return;
-    observeLifecycle("view.update", role, this.instanceId, () => undefined);
+    observeLifecycle("view.update", role, this.instanceId, () => super.update(input));
   }
 
   protected captureRender(

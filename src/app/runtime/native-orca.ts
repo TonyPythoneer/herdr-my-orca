@@ -30,6 +30,10 @@ export default class Orca extends View {
 
   private closed = false;
 
+  private pendingInput: Parameters<NonNullable<View["init"]>>[0];
+
+  private hasPendingInput = false;
+
   protected createRole(role: CoreRole): CoreRoleView | undefined {
     const Role = (roles as RoleTable)[role];
     return Role ? new Role() : undefined;
@@ -53,12 +57,14 @@ export default class Orca extends View {
     input: Parameters<NonNullable<View["init"]>>[0],
     cx: AsyncContext,
   ): void {
+    this.closed = false;
+    this.loadFailure = undefined;
     enableCoreRouting();
     const loader = this.roleLoader(role);
     if (!loader) {
       this.role = this.createRole(role);
       if (this.role) {
-        this.role.init?.(input, cx);
+        this.role.init?.(this.takePendingInput(input), cx);
         this.roleReady(role, this.role);
       }
       return;
@@ -70,6 +76,8 @@ export default class Orca extends View {
         loaded = await loader();
       } catch (error) {
         this.loading = false;
+        this.hasPendingInput = false;
+        this.pendingInput = undefined;
         if (this.closed) return;
         const message = error instanceof Error ? error.message : String(error);
         this.loadFailure = `Orca: failed to load ${role}: ${message}`;
@@ -80,7 +88,7 @@ export default class Orca extends View {
       if (this.closed) return;
       const view = new loaded.default();
       this.role = view;
-      view.init?.(input, taskCx);
+      view.init?.(this.takePendingInput(input), taskCx);
       this.roleReady(role, view);
       taskCx.notify();
     });
@@ -92,7 +100,23 @@ export default class Orca extends View {
   }
 
   update(nextProps: Parameters<NonNullable<View["update"]>>[0]): void {
-    this.role?.update?.(nextProps);
+    if (this.closed) return;
+    if (this.role) {
+      this.role.update?.(nextProps);
+      return;
+    }
+    this.pendingInput = nextProps;
+    this.hasPendingInput = true;
+  }
+
+  private takePendingInput(
+    input: Parameters<NonNullable<View["init"]>>[0],
+  ): Parameters<NonNullable<View["init"]>>[0] {
+    if (!this.hasPendingInput) return input;
+    const pending = this.pendingInput;
+    this.pendingInput = undefined;
+    this.hasPendingInput = false;
+    return pending;
   }
 
   render(cx: Context): ReturnType<View["render"]> {
@@ -106,6 +130,8 @@ export default class Orca extends View {
   protected closeRole(cx: AsyncContext): void | Promise<void> {
     this.closed = true;
     this.loading = false;
+    this.hasPendingInput = false;
+    this.pendingInput = undefined;
     const role = this.role;
     this.role = undefined;
     return role?.close?.(cx);

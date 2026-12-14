@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OButton } from "@/app/components/button";
 import {
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
   RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,

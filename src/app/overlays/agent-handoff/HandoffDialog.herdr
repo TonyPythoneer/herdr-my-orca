@@ -27,7 +27,6 @@ import {
 import { props as hostProps, closeOverlay, panes, agents, knownAgents, spaces, hc } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { copyText } from "@/app/apis/system/clipboard";
-import { OButton } from "@/app/components/button";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
 import { svg } from "gpui-kit";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import {
   HEADER__TAB_SCROLL_END_BUTTON_ID,
   HEADER__TAB_SCROLL_START_BUTTON_ID,

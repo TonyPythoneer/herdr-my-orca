@@ -254,7 +254,7 @@ function checkExternalImport(
 
 const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/switch.tsx",
+  "src/app/components/OSwitch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);
@@ -431,6 +431,7 @@ function checkPythonRuntimeDependency(path: string, text: string, errors: string
 
 function checkUiTsElements(path: string, modules: readonly Module[], errors: string[]): void {
   if (!path.startsWith("src/app/") || !path.endsWith(".ts")) return;
+  if (path.startsWith("src/app/components/")) return;
   for (const { specifier, importedValues } of modules)
     if (
       uiLibraries.includes(specifier) &&

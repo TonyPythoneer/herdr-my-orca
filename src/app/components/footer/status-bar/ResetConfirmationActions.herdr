@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
 import { closeOverlay } from "herdr";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import type { UsageReading } from "@/app/stores/usage/usage";
 import { PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID, PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
 import {

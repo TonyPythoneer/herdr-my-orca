@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { NativeElement } from "gpui-kit";
 import type { Model } from "@/app/runtime/model";
-import { OInput } from "@/app/components/input";
 import FieldColumn from "@/app/pages/agent-settings/FieldColumn.herdr";
 
 const props = defineProps<{

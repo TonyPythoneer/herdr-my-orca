@@ -35,7 +35,7 @@ import { h_flex } from "gpui-base";
 import { agents, keys, spaces, type AgentInfo, type Status } from "herdr";
 import { run, nextCommand, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
-import { OButton, type OButtonProps } from "@/app/components/button";
+import type { OButtonProps } from "@/app/components/button.types";
 import { layoutTree, find } from "@/app/components/header/header-layout";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/settings/definitions/layout-ids";
 import { HoverTooltipArrow } from "@/app/components/hover-tooltip";

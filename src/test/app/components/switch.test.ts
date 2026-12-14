@@ -5,7 +5,7 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded } from "@/test/stubs/gpui-recording";
-import { OSwitch } from "@/app/components/switch";
+import OSwitch from "@/app/components/OSwitch.herdr";
 
 const theme = {
   accent: "#aa0000",

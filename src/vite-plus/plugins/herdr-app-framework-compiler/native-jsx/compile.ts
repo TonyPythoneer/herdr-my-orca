@@ -15,6 +15,7 @@ import { NATIVE_TAGS, type NativeTagSpec } from "@/vite-plus/config/native-tags"
 import { THEME_TOKENS } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/theme-tokens";
 import {
   lowerStyle,
+  type StyleApplicator,
   type StyleReader,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/style-lowering";
 
@@ -45,7 +46,7 @@ export type NativeJsxResult = {
   sources: NativeJsxSource[];
 };
 
-export const RUNTIME_MODULE = "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+export const RUNTIME_MODULE = "@/app/runtime/elements";
 const THEME_MACRO = "$theme";
 const THEME_ALIAS = "__theme";
 const THEME_IMPORT = "theme as __orcaTheme";
@@ -98,6 +99,7 @@ type CompileContext = {
   sources: NativeJsxSource[];
   starts: number[];
   themeMap?: EncodedMap;
+  themeUsed: boolean;
   templateRange?: { start: number; end: number };
   methodDepth: number;
   moduleNames: Set<string>;
@@ -803,6 +805,25 @@ function renderTag(
   return expression;
 }
 
+function runtimeStyle(
+  ctx: CompileContext,
+  expression: string,
+  attribute: AstNode,
+): string | undefined {
+  const value = attribute.value as AstNode;
+  const relowered = lowerStyle(
+    {
+      file: ctx.file,
+      code: ctx.code,
+      read: ctx.readStyleFile ?? (() => undefined),
+      element: expression,
+      themeAlias: "__orcaTheme()",
+    },
+    value.expression,
+  );
+  return "runtime" in relowered ? relowered.runtime : undefined;
+}
+
 function applyStyleAttribute(ctx: CompileContext, expression: string, attribute: AstNode): string {
   const value = attribute.value;
   if (!isNode(value) || value.type !== "JSXExpressionContainer") {
@@ -825,11 +846,23 @@ function applyStyleAttribute(ctx: CompileContext, expression: string, attribute:
   if ("chain" in lowered) return `${expression}${lowered.chain}`;
   if ("runtime" in lowered) {
     addImport(ctx, "@/app/runtime/styles", "applyStyle");
-    return lowered.runtime;
+    if (ctx.themeUsed) return lowered.runtime;
+    addImport(ctx, "herdr", THEME_IMPORT);
+    return runtimeStyle(ctx, expression, attribute) ?? lowered.runtime;
   }
-  const applicator = lowered.applicator;
+  return applicatorStyle(ctx, expression, lowered.applicator);
+}
+
+function applicatorStyle(
+  ctx: CompileContext,
+  expression: string,
+  applicator: StyleApplicator,
+): string {
   ctx.preludes.push(applicator.code);
-  const args = [expression, ...applicator.params, "__theme"].join(", ");
+  if (!ctx.themeUsed) addImport(ctx, "herdr", THEME_IMPORT);
+  const args = [expression, ...applicator.params, ctx.themeUsed ? "__theme" : "__orcaTheme()"].join(
+    ", ",
+  );
   if (applicator.ui && applicator.runtime) {
     addImport(ctx, "@/app/runtime/styles", "applyStyle");
     return `${applicator.ui} === undefined ? ${applicator.name}(${args}) : ${applicator.runtime}`;
@@ -1082,6 +1115,7 @@ export function compileNativeJsx(
     sources: [],
     starts,
     themeMap,
+    themeUsed: theme.used,
     templateRange: templateRangeOf(transformed, options.template),
     methodDepth: 0,
     moduleNames: boundNames(program),

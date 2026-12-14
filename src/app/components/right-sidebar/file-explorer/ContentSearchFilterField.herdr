@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OInput } from "@/app/components/input";
 import type { Model } from "@/app/runtime/model";
 
 const props = defineProps<{ id: string; label: string; state: Model; inputHeightPx?: number }>();

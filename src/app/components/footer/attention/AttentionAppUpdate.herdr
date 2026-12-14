@@ -4,7 +4,7 @@ import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
 import { ATTENTION__APP_UPDATE_ID } from "@/settings/definitions/ui-ids/attention-ids";
 import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
 import { ATTENTION_COPY, appReadyDetail, outlineButtonProps } from "@/app/components/footer/attention/attention-copy";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 
 const props = defineProps<{ popover: CliUpdatesPopover; version: string }>();
 const detail = appReadyDetail(props.version);

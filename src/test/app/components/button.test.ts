@@ -6,7 +6,8 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { calls, child, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { countNodes } from "@/test/support/node-count";
-import { OButton, type OButtonProps } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
+import type { OButtonProps } from "@/app/components/button.types";
 
 const theme = {
   muted: "#111111",

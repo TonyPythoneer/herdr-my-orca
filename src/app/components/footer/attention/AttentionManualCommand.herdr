@@ -6,7 +6,7 @@ import { ATTENTION_COPY, outlineButtonProps } from "@/app/components/footer/atte
 import { ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/attention-ids";
 import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
 import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 
 const props = defineProps<{ popover: CliUpdatesPopover; offer: CliUpdate; command: string }>();
 </script>

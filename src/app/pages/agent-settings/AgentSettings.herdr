@@ -15,7 +15,7 @@ import {
 } from "@/settings/definitions/layout-ids";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "@/settings/system-settings/agent-settings-timeouts";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
-import { OSwitch } from "@/app/components/switch";
+import OSwitch from "@/app/components/OSwitch.herdr";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,

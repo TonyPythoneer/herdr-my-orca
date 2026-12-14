@@ -55,7 +55,7 @@ it("indexes feature UI, owner, runtime delivery and colocated behavior tests", (
 });
 
 it("indexes DevTools as a grouped role in the core delivery", () => {
-  const source = "src/vite-plus/inject/devtools/native-devtools.tsx";
+  const source = "src/vite-plus/inject/devtools/native-devtools.ts";
   assert.ok(index.sourceRelations.owners[source].includes(MOD__DEVTOOLS_ID));
   assert.ok(index.sourceRelations.delivery[source].includes(`mods/${APP_PREFIX}/main.js`));
 });

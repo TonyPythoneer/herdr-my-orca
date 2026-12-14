@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OInput } from "@/app/components/input";
 import { PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG } from "@/settings/definitions/product-assets";
 import {
   NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OButton, type OButtonProps } from "@/app/components/button";
+import type { OButtonProps } from "@/app/components/button.types";
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
   AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,

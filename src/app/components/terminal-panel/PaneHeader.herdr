@@ -32,7 +32,6 @@ import {
   type PaneInfo,
 } from "herdr";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
-import { OButton } from "@/app/components/button";
 import {
   agentGroupMembershipOf,
   agentGroupMembers,

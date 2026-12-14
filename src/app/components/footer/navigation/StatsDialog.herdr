@@ -92,7 +92,6 @@ import {
 import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 import { sharedEnabledAgents } from "@/app/stores/agent/switches";
 import { fadeColor } from "@/app/runtime/theme-color";
-import { OButton } from "@/app/components/button";
 import { logoIcon } from "@/app/components/logo-icon";
 
 type Breakdown = "model" | "day";

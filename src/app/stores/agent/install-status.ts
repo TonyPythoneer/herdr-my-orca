@@ -1,7 +1,6 @@
 import { exec } from "herdr";
 import {
   AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
-  AGENT_SETTINGS__FRESH_CHECK_CACHE_MS,
   AGENT_SETTINGS__NPM_ROOT_CACHE_MS,
   AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS,
   AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS,
@@ -118,30 +117,30 @@ export type NpmStatus =
     }
   | { method: InstallMethod; managed: true; path: string; npm: string; root: string; real: string };
 
-let loginShellCache: { path: string; at: number } | null = null;
+let loginShellPending: Promise<string> | null = null;
 
 export async function loginShellPath(
   cachePolicy: "default" | "bypass" = "default",
 ): Promise<string> {
-  const now = Date.now();
-  if (
-    cachePolicy === "default" &&
-    loginShellCache &&
-    now - loginShellCache.at < AGENT_SETTINGS__FRESH_CHECK_CACHE_MS
-  )
-    return loginShellCache.path;
-  let path = "/bin/sh";
-  try {
-    const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
-      timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
+  if (cachePolicy === "default" && loginShellPending) return loginShellPending;
+  const pending = (async () => {
+    try {
+      const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
+        timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
+      });
+      const found = result.code === 0 ? result.stdout.trim() : "";
+      return found.startsWith("/") ? found : "/bin/sh";
+    } catch {
+      return "/bin/sh";
+    }
+  })();
+  if (cachePolicy === "default") {
+    loginShellPending = pending;
+    void pending.finally(() => {
+      if (loginShellPending === pending) loginShellPending = null;
     });
-    const found = result.code === 0 ? result.stdout.trim() : "";
-    path = found.startsWith("/") ? found : "/bin/sh";
-  } catch {
-    path = "/bin/sh";
   }
-  if (cachePolicy === "default") loginShellCache = { path, at: now };
-  return path;
+  return pending;
 }
 
 export async function commandPathOf(command: string, shell: string): Promise<string | null> {

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { OButton } from "@/app/components/button";
 import * as UI from "@/settings/ui-settings/welcome-page-layout";
 import { BUTTON_BACKGROUND, BUTTON_HOVER_BACKGROUND, WELCOME_PAGE_ASSET_DIR, sharedAsset } from "@/app/pages/welcome/welcome-page-model";
 

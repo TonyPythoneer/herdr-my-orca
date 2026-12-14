@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
-import { OTextarea } from "@/app/components/input";
 import type { EditorState } from "@/app/overlays/agent-launch-options/option-editor";
 
 const props = defineProps<{ editor: EditorState; json: boolean; mono: string; danger: Color }>();

@@ -6,7 +6,7 @@ import { ATTENTION_COPY, outlineButtonProps } from "@/app/components/footer/atte
 import { ATTENTION__UPDATE_ALL_BUTTON_ID } from "@/settings/definitions/ui-ids/attention-ids";
 import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
 import { usageProviderLabel } from "@/app/services/usage/usage-sources";
-import { OButton } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
 import AttentionUpdateButton from "@/app/components/footer/attention/AttentionUpdateButton.herdr";
 
 const props = defineProps<{
