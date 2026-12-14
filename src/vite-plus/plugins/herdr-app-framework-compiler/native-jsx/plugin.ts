@@ -77,11 +77,22 @@ function diagnosticKey(diagnostic: NativeJsxDiagnostic): string {
   ].join("\u0000");
 }
 
+function mightContainNativeJsx(code: string, profile: BuildProfile): boolean {
+  if (code.includes("$theme")) return true;
+  if (/<[A-Za-z_\/>]/.test(code)) return true;
+  if (profile === "debug" && (code.includes("gpui-kit") || code.includes("gpui-base"))) return true;
+  return false;
+}
+
 export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOptions): Plugin {
   const collected = new Map<string, NativeJsxDiagnostic>();
+  let testMode = false;
   return {
     name: "orca:native-jsx",
     enforce: "pre",
+    configResolved(config) {
+      testMode = config.mode === "test";
+    },
     buildStart() {
       collected.clear();
     },
@@ -98,8 +109,11 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
       handler(code, id) {
         const path = nativeSourcePath(root, id);
         if (!path) return null;
+        const effectiveProfile = observedProfile(path, profile);
+        if (testMode && effectiveProfile !== "debug" && path.startsWith("src/test/")) return null;
+        if (!mightContainNativeJsx(code, effectiveProfile)) return null;
         const result = compileNativeJsx(code, path, {
-          profile: observedProfile(path, profile),
+          profile: effectiveProfile,
           layout: isLayoutPath(path),
           arity: methodArity(),
           readStyleFile: styleReader(root),
@@ -114,7 +128,7 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
         for (const diagnostic of result.diagnostics)
           collected.set(diagnosticKey(diagnostic), diagnostic);
         if (result.code === code) return null;
-        return { code: result.code, map: result.map };
+        return testMode ? { code: result.code } : { code: result.code, map: result.map };
       },
     },
   };

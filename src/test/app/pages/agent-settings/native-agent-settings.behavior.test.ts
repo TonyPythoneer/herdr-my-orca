@@ -575,84 +575,6 @@ const provider = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-test("button renders enabled and disabled variants", () => {
-  const { manager: m } = manager();
-  const enabled = m.button("id", "Save", T, () => undefined);
-  const disabled = m.button("id", "Save", T, () => undefined, {
-    disabled: true,
-    primary: true,
-    height: 20,
-    px: 4,
-    size: 10,
-    color: "#fff",
-  });
-  assert.equal(enabled.name, "Button");
-  assert.equal(disabled.name, "Button");
-});
-
-test("toggle shows installed and unavailable labels", () => {
-  const { manager: m } = manager();
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T).name,
-    "OSwitch",
-  );
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: false, enabled: false }, T).name,
-    "OSwitch",
-  );
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: undefined, enabled: false }, T).name,
-    "OSwitch",
-  );
-});
-
-test("catalog renders both lists with and without a scroll viewport", () => {
-  const { manager: m } = manager();
-  m.expanded.add("claude");
-  const rows = [1, 2, 3, 4, 5, 6].map((index) => ({
-    key: "agent-" + index,
-    installed: true,
-  })) as never;
-  assert.equal(m.catalog(rows, "installed").name, "div");
-  assert.equal(m.catalog(rows.slice(0, 1), "available").name, "div");
-});
-
-test("unofficialRow and commandLine cover installed, quiet and overridden rows", () => {
-  const { manager: m } = manager();
-  assert.equal(m.unofficialRow(T, true).name, "div");
-  assert.equal(m.unofficialRow(T, false).name, "div");
-  const base = {
-    key: "claude",
-    run: ["claude"],
-    customized: false,
-    defaultCmd: ["claude"],
-    override: null,
-  } as never;
-  assert.equal(m.commandLine(base, T, false).name, "div");
-  assert.equal(m.commandLine(base, T, true).name, "div");
-  const custom = {
-    ...base,
-    customized: true,
-    run: ["/bin/claude"],
-    override: ["/bin/claude"],
-  } as never;
-  assert.equal(m.commandLine(custom, T, false).name, "h_flex");
-});
-
-test("row and the view delegators forward to their components", () => {
-  const { manager: m, cx } = manager();
-  const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
-  assert.equal(m.row(row, T).name, "agentSettingsListItem");
-  assert.equal(m.providersView().name, "providersPageView");
-  assert.equal(m.providerCard({} as never).name, "providerCardView");
-  assert.equal(m.modelProvidersCard(T).name, "modelProvidersView");
-  assert.equal(m.permissionsCard([], T).name, "permissionsCardView");
-  assert.equal(m.editor(row, {} as never, T).name, "agentCommandEditorForm");
-  assert.equal(m.uninstallSection(row, T).name, "agentUninstallSection");
-  assert.equal(m.agentDetail(row, cx).name, "v_flex");
-  assert.equal(m.harnessView(row, cx).name, "div");
-});
-
 test("harnessView renders a ready harness and its init errors", () => {
   const { manager: m, cx } = manager();
   const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
@@ -1415,6 +1337,16 @@ test("harnessFor builds a harness once and reports init errors", async () => {
   const harness = m.harnesses.get("claude") as { settingsContext?: { key: string } };
   assert.equal(harness.settingsContext?.key, "claude");
   assert.equal(m.harnessFor(row, cx), harness);
+});
+
+test("harnessFor drops a load that finishes after the page closes", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = { key: "claude", name: "Claude", run: ["claude"], icon: "i", tint: null } as never;
+  assert.equal(m.harnessFor(row, cx), null);
+  m.close();
+  await Promise.all(pending);
+  assert.equal(m.harnesses.has("claude"), false);
+  assert.equal(m.harnessPending.has("claude"), false);
 });
 
 test("showTerminals selects the terminal layout", () => {

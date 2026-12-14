@@ -67,6 +67,10 @@ type MenuEdge = { left: number; right: number; bottom: number };
 
 export let disabledAgents = new Set<string>();
 
+export function resetDisabledAgents(): void {
+  disabledAgents = new Set<string>();
+}
+
 let catalog = createNewTabMenuAgentCatalog();
 let modelSelection = createNewTabMenuModelSelection();
 let at = 0;

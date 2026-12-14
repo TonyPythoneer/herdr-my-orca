@@ -15,7 +15,9 @@ const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\b(?:OButton|ODropdownMenu|OSelectMenu|renderMenuItem|OSelectMenuTrigger|OSelectMenuList|selectionScrollArea)(?:\.new)?|\bowner\.button|\bgatewayField|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
 const scannedDirs = ["src/app/"];
+import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import type { ContractParseCache } from "@/vite-plus/tasks/check/architecture-contract";
 
 export type ContractReport = {
   errors: string[];
@@ -181,14 +183,33 @@ function checkInjectedPrefixes(
       );
 }
 
-function scannedTextOf(path: string, text: string): string | undefined {
+function herdrScannedText(path: string, text: string, cache?: ContractParseCache): string {
+  const cached = cache?.get(path);
+  if (cached && cached.source === text) {
+    if ("error" in cached) throw cached.error;
+    return cached.script ?? "";
+  }
+  try {
+    const script = parseHerdr(text, path).script?.content;
+    cache?.set(path, { source: text, script });
+    return script ?? "";
+  } catch (error) {
+    if (error instanceof HerdrCompileError) cache?.set(path, { source: text, error });
+    throw error;
+  }
+}
+
+function scannedTextOf(path: string, text: string, cache?: ContractParseCache): string | undefined {
   const isHerdr = path.startsWith("src/app/") && path.endsWith(".herdr");
-  if (isHerdr) return parseHerdr(text, path).script?.content ?? "";
+  if (isHerdr) return herdrScannedText(path, text, cache);
   if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) return undefined;
   return text;
 }
 
-export function checkContract(files: Map<string, string>): ContractReport {
+export function checkContract(
+  files: Map<string, string>,
+  cache?: ContractParseCache,
+): ContractReport {
   const report: ContractReport = {
     errors: [],
     legacyValues: [],
@@ -207,7 +228,7 @@ export function checkContract(files: Map<string, string>): ContractReport {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);
     }
-    const scanned = scannedTextOf(path, text);
+    const scanned = scannedTextOf(path, text, cache);
     if (scanned === undefined) continue;
     checkImports(path, scanned, files, report);
     collectHardcodedSites(path, scanned, report);
@@ -235,9 +256,13 @@ function loadFiles(): Map<string, string> {
   return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
-export function main(argv: string[]): number {
+export function main(
+  argv: string[],
+  files?: Map<string, string>,
+  cache?: ContractParseCache,
+): number {
   const strict = argv.includes("--strict");
-  const report = checkContract(loadFiles());
+  const report = checkContract(files ?? loadFiles(), cache);
   for (const error of report.errors) console.error(`error: ${error}`);
   console.log(
     `ui-ids: ${report.definitionCount} definitions, ${report.errors.length} errors, ` +

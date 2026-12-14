@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { test, vi } from "vite-plus/test";
-import { assertDistInventory, executeApply, planApply } from "@/vite-plus/tasks/deploy/apply";
+import { assertDistInventory, executeApply, main, planApply } from "@/vite-plus/tasks/deploy/apply";
 import { componentTreeBuildOptions } from "@/vite-plus/config/instrumentation";
-
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-const VPX = join(ROOT, "node_modules/.bin/vpx");
 
 async function withTemp(body: (dir: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "tooling-pilot-"));
@@ -30,23 +25,33 @@ async function seed(dir: string, files: Record<string, string>): Promise<void> {
 
 type CliResult = { code: number | null; stdout: string; stderr: string };
 
-async function runCli(
-  script: string,
-  args: string[],
-  env: NodeJS.ProcessEnv = {},
-): Promise<CliResult> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(VPX, ["--tsconfig", "tsconfig.layout.json", script, ...args], {
-      cwd: ROOT,
-      env: { ...process.env, ...env },
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code, stdout, stderr }));
-  });
+async function runMain(args: string[], env: NodeJS.ProcessEnv = {}): Promise<CliResult> {
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const originalLog = console.log;
+  const originalError = console.error;
+  const originalEnv = { ...process.env };
+  console.log = (...values: unknown[]) => {
+    stdout.push(values.map((value) => String(value)).join(" "));
+  };
+  console.error = (...values: unknown[]) => {
+    stderr.push(values.map((value) => String(value)).join(" "));
+  };
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    const code = await main(args);
+    return { code, stdout: stdout.join("\n"), stderr: stderr.join("\n") };
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+    for (const key of Object.keys(env)) {
+      if (originalEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = originalEnv[key];
+    }
+  }
 }
 
 async function fakeHerdrApp(bin: string, script: string): Promise<void> {
@@ -122,7 +127,7 @@ test("remove-live reports blockers and leaves the live installation untouched", 
       "shared.json": JSON.stringify({ layout: "orca" }),
     });
     await fakeHerdrApp(bin, '#!/bin/sh\necho \'{"layout":"orca"}\'\n');
-    const result = await runCli("src/vite-plus/tasks/deploy/apply.ts", ["--delete"], {
+    const result = await runMain(["--delete"], {
       HERDR_APP_HOME: home,
       PATH: `${bin}:${process.env.PATH ?? ""}`,
     });
@@ -143,7 +148,7 @@ test("remove-live deletes owned mods after a successful host check", async () =>
       "layouts/orca.svg": "stale",
     });
     await fakeHerdrApp(bin, '#!/bin/sh\necho \'{"layout":"none"}\'\n');
-    const result = await runCli("src/vite-plus/tasks/deploy/apply.ts", ["--delete"], {
+    const result = await runMain(["--delete"], {
       HERDR_APP_HOME: home,
       PATH: `${bin}:${process.env.PATH ?? ""}`,
     });
@@ -161,7 +166,7 @@ test("remove-live treats a missing host binary or failed status as unverifiable"
     const home = join(dir, "home");
     const bin = join(dir, "bin");
     await mkdir(home, { recursive: true });
-    const missing = await runCli("src/vite-plus/tasks/deploy/apply.ts", ["--delete", "--dry-run"], {
+    const missing = await runMain(["--delete", "--dry-run"], {
       HERDR_APP_HOME: home,
       PATH: `${join(dir, "empty-bin")}:${process.env.PATH ?? ""}`,
     });
@@ -169,7 +174,7 @@ test("remove-live treats a missing host binary or failed status as unverifiable"
     assert.match(missing.stderr, /BLOCKED could not verify the running window layout/);
 
     await fakeHerdrApp(bin, "#!/bin/sh\necho boom >&2\nexit 3\n");
-    const failed = await runCli("src/vite-plus/tasks/deploy/apply.ts", ["--delete", "--dry-run"], {
+    const failed = await runMain(["--delete", "--dry-run"], {
       HERDR_APP_HOME: home,
       PATH: `${bin}:${process.env.PATH ?? ""}`,
     });
@@ -180,7 +185,7 @@ test("remove-live treats a missing host binary or failed status as unverifiable"
 
 test("apply requires an installed home and explains the missing mods folder", async () => {
   await withTemp(async (dir) => {
-    const result = await runCli("src/vite-plus/tasks/deploy/apply.ts", [], {
+    const result = await runMain([], {
       HERDR_APP_HOME: join(dir, "home"),
     });
     assert.equal(result.code, 1);

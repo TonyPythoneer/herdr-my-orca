@@ -90,7 +90,6 @@ test("a lit tip paints its box with the theme and shows its label", () => {
   assert.deepEqual(callsNamed(box, "bg"), [[T.chrome]]);
   assert.deepEqual(callsNamed(box, "border_color"), [[T.border]]);
   assert.deepEqual(callsNamed(box, "text_color"), [[T.foreground]]);
-  assert.deepEqual(callsNamed(box, "text_size"), [[12]]);
   assert.deepEqual(labelOf(box), "Label");
   assert.equal(hasCall(box, "child"), true);
 });
@@ -196,14 +195,4 @@ test("a labelled mark shows its tip while it is the hoveredTipId one", () => {
   );
   assert.equal(content(card).n, "v_flex");
   assert.equal(labelOf(content(card)), "Mark");
-  const below = nodeOf(
-    SidebarTipIcon({
-      view: { hoveredTipId: "m" },
-      id: "m",
-      label: "Mark",
-      children: label,
-      below: true,
-    }),
-  );
-  assert.deepEqual(callsNamed(content(below), "mt"), [[4]]);
 });

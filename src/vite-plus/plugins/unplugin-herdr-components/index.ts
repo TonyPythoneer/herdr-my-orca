@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { parse as parseSfc } from "@vue/compiler-sfc";
@@ -12,9 +10,8 @@ import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compi
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import {
   bindingName,
-  buildGraph,
+  graphForRoot,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
-import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 
 type TagUse = { tag: string; loc: SourceLocation; lazy: boolean };
@@ -200,26 +197,28 @@ export function injectComponentImports(source: string, file: string, graph: Herd
 const herdrComponents: UnpluginInstance<{ root: string }> = createUnplugin<{ root: string }>(
   (options = { root: "." }) => {
     const root = options.root;
-    let graph: HerdrGraph | undefined;
-    const graphFor = (): HerdrGraph => {
-      graph ??= buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
-      return graph;
-    };
+    let testMode = false;
     return {
       name: "herdr:auto-import",
       enforce: "pre",
+      vite: {
+        configResolved(config) {
+          testMode = config.mode === "test";
+        },
+      },
       transformInclude: (id: string) => normalizePath(id).endsWith(".herdr"),
       transform(code: string, id: string) {
         const file = normalizePath(id);
         if (isLayoutFile(file)) {
           return null;
         }
-        const insertion = componentImportInsertion(code, file, graphFor());
+        const insertion = componentImportInsertion(code, file, graphForRoot(root));
         if (insertion === null) {
           return null;
         }
         const output = new MagicString(code);
         output.appendLeft(insertion.offset, insertion.text);
+        if (testMode) return { code: output.toString() };
         return {
           code: output.toString(),
           map: output.generateMap({ hires: true, source: id, includeContent: true }),

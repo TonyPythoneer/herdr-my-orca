@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import MagicString from "magic-string";
@@ -14,10 +13,14 @@ import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler
 import {
   APP_MAIN,
   LAYOUT_MAIN,
+  type HerdrFile,
   type HerdrGraph,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
-import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
+import {
+  graphFingerprint,
+  graphForRoot,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 import type { NativeJsxMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
 import {
@@ -263,26 +266,16 @@ type MainEntriesCache = { fingerprint: string; entries: Entry[] };
 
 const mainEntriesCache = new Map<string, MainEntriesCache>();
 
-function fingerprintOf(root: string, paths: readonly string[]): string {
-  const hash = createHash("sha256");
-  for (const path of paths) {
-    hash.update(path);
-    hash.update("\0");
-    hash.update(readFileSync(join(root, path)));
-    hash.update("\0");
-  }
-  return hash.digest("hex");
+function fingerprintOf(root: string, files: readonly HerdrFile[]): string {
+  return graphFingerprint(files, (path) => readFileSync(join(root, path), "utf8"));
 }
 
 export function mainEntries(root: string): MainEntry[] {
   const files = discoverHerdr(root);
-  const fingerprint = fingerprintOf(
-    root,
-    files.map((file) => file.path),
-  );
+  const fingerprint = fingerprintOf(root, files);
   const cached = mainEntriesCache.get(root);
   if (cached?.fingerprint === fingerprint) return cached.entries.map((entry) => ({ ...entry }));
-  const graph = buildGraph(files, (path) => readFileSync(join(root, path), "utf8"));
+  const graph = graphForRoot(root, fingerprint);
   const sfc = parseHerdr(readFileSync(join(root, APP_MAIN), "utf8"), APP_MAIN);
   const parsedLayout = parseHerdr(readFileSync(join(root, LAYOUT_MAIN), "utf8"), LAYOUT_MAIN);
   const layout = hasCompositionMarkers(parsedLayout)

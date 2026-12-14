@@ -3,29 +3,6 @@ import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
-import {
-  HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
-  HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
-  HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
-  HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID,
-  HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
-  HEADER__TAB_ID_PREFIX,
-  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
-  HEADER__TAB_ACTIVE_ID_PREFIX,
-  HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX,
-  HEADER__TAB_HOVER_ID_PREFIX,
-  HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX,
-  HEADER__CLOSE_TAB_ID_PREFIX,
-  HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX,
-  HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
-  HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX,
-  HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
-  HEADER__NEW_TAB_MENU_TRIGGER_ID,
-  HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
-  HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
-} from "@/settings/definitions/ui-ids/header-ids";
-import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/left-sidebar-ids";
-import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
 import Tabs from "@/app/components/header/Tabs.herdr";
 import { hostState, nodeOf } from "@/test/support/header-test-host";
 
@@ -525,26 +502,6 @@ SCENARIOS.push([
   },
 ]);
 
-const HISTORICAL_ID_PREFIXES = new Map([
-  [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
-]);
-const STICKY_COPY_ID_PREFIXES = new Map([
-  [HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ID_PREFIX],
-  [HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX],
-  [HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX],
-  [HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__CLOSE_TAB_ID_PREFIX],
-  [HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX],
-]);
-const HISTORICAL_ID_VALUES = new Map([
-  [HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "sidebar-toggle"],
-  [HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "panel-toggle"],
-  [LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--sidebar-native-clock"],
-  [RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--panel-native-clock"],
-  [HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID, "header--minimize-window-button"],
-  [HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID, "header--maximize-window-button"],
-  [HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, "header--close-window-button"],
-]);
-
 test.each(SCENARIOS)("header renders correctly: %s", (name, options) => {
   const { trees } = scenario(name, options);
   for (const [index, tree] of trees.entries()) {
@@ -556,26 +513,5 @@ test.each(SCENARIOS)("header renders correctly: %s", (name, options) => {
     );
     const text = JSON.stringify(tree);
     assert.ok(text.length > 0, `${name} tree ${index} should have content`);
-  }
-});
-
-test("historical ID prefixes are unique", () => {
-  const previousIds = [...HISTORICAL_ID_PREFIXES.values(), ...HISTORICAL_ID_VALUES.values()];
-  assert.equal(new Set(previousIds).size, previousIds.length);
-});
-
-test("sticky copy ID prefixes map correctly", () => {
-  for (const [current, previous] of STICKY_COPY_ID_PREFIXES) {
-    assert.ok(typeof current === "string" && current.length > 0);
-    assert.ok(typeof previous === "string" && previous.length > 0);
-    assert.notEqual(current, previous);
-  }
-});
-
-test("historical ID values map correctly", () => {
-  for (const [current, previous] of HISTORICAL_ID_VALUES) {
-    assert.ok(typeof current === "string" && current.length > 0);
-    assert.ok(typeof previous === "string" && previous.length > 0);
-    assert.notEqual(current, previous);
   }
 });

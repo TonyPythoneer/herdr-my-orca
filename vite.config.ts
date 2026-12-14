@@ -65,6 +65,49 @@ const outputDirectory =
 const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
 const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
 const herdrAutoImport = herdrComponents.vite({ root });
+const verifiedPureTestFiles = [
+  "src/test/settings/definitions/agent-catalog.test.ts",
+  "src/test/settings/definitions/agent-launch-specs.test.ts",
+  "src/test/settings/definitions/app-prefix.test.ts",
+  "src/test/settings/definitions/layout-ids.test.ts",
+  "src/test/settings/definitions/mod-ids.test.ts",
+  "src/test/settings/definitions/ui-id-migration-map.test.ts",
+  "src/test/settings/definitions/unofficial-apps.test.ts",
+  "src/test/settings/layouts/footer-bounds.test.ts",
+  "src/test/settings/programs.test.ts",
+  "src/test/settings/static-config.test.ts",
+  "src/test/app/runtime/form.test.ts",
+  "src/test/app/runtime/model.test.ts",
+  "src/test/app/runtime/style-properties.test.ts",
+  "src/test/app/runtime/styles-compound.test.ts",
+  "src/test/app/runtime/styles.test.ts",
+  "src/test/app/services/source-control/change-status.test.ts",
+  "src/test/app/services/source-control/commit-action.test.ts",
+  "src/test/app/services/source-control/commit-push.test.ts",
+  "src/test/app/services/source-control/create-pr.test.ts",
+  "src/test/app/services/source-control/data.flow.test.ts",
+  "src/test/app/services/source-control/diff-data.test.ts",
+  "src/test/app/services/source-control/diff-rows.test.ts",
+  "src/test/app/services/source-control/discard-snapshot.test.ts",
+  "src/test/app/services/source-control/git-matrix.test.ts",
+  "src/test/app/services/source-control/git-operations.test.ts",
+  "src/test/app/services/source-control/git-status.test.ts",
+  "src/test/app/services/source-control/operation-target.test.ts",
+  "src/test/app/services/source-control/push-target-lease.test.ts",
+  "src/test/app/services/source-control/push-target.test.ts",
+  "src/test/app/services/source-control/repository-status.test.ts",
+  "src/test/app/services/agent/configuration-loading.test.ts",
+  "src/test/app/services/agent/model-selection.test.ts",
+];
+const sharedTestPatterns = [
+  ...[
+    "src/test/delivered",
+    "src/test/vite-plus/native-jsx",
+    "src/test/app/services/files",
+    "src/test/vite-plus/plugins/herdr-app-framework-compiler",
+  ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  ...verifiedPureTestFiles,
+];
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 const buildPlugins = [
   herdrAutoImport,
@@ -213,7 +256,6 @@ export default defineConfig({
   test: {
     testTimeout: 30000,
     pool: "threads",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
       "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,
@@ -232,5 +274,26 @@ export default defineConfig({
         ...generatedOutputs.filter((path) => path.endsWith(".js")),
       ],
     },
+    projects: [
+      {
+        test: {
+          name: "shared",
+          pool: "threads",
+          isolate: false,
+          include: sharedTestPatterns,
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        test: {
+          name: "isolated",
+          pool: "threads",
+          isolate: true,
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
+          exclude: sharedTestPatterns,
+          sequence: { groupOrder: 0 },
+        },
+      },
+    ],
   },
 });

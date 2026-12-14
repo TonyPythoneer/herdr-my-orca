@@ -140,6 +140,7 @@ export type AgentSettingsState = {
   harnessPending: Set<string>;
   typing: boolean;
   loading: boolean;
+  detectionStarted: boolean;
   refreshing: boolean;
   detectionError: string | null;
   freshWarning: string | null;
@@ -152,6 +153,7 @@ export type AgentSettingsState = {
   action: AgentAction | null;
   uninstall: UninstallRequest | null;
   providers: ProviderSettings;
+  providersStarted: boolean;
   providersError: string | null;
   litellmEnabled: boolean;
   litellmMode: "remote" | "quickstart";

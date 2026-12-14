@@ -1012,3 +1012,53 @@ test("model selector IDs survive reorder, filtering, insertion and removal", () 
   menu.modelSelection.state.filter = "beta";
   assert.deepEqual(selectorIds(), [defaultId, betaId]);
 });
+
+test("popup centers under the menu, then clamps to the viewport", () => {
+  const menu = new NewTabMenu();
+  const agent: AgentRow = { key: "codex" };
+  assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
+  for (const [width, left, right, bottom, x, y] of [
+    [1200, 400, 600, 60, 260, 66],
+    [900, 100, 200, 80, 8, 86],
+    [700, 380, 480, 90, 190, 96],
+    [350, 30, 140, 100, 8, 106],
+  ]) {
+    vi.stubGlobal("window", { viewport_size: () => ({ width, height: 600 }) });
+    menu.rowEdge = { key: "codex", left, right, bottom };
+    assert.deepEqual(menu.agentLaunchOptionsAt(agent), { x, y });
+  }
+});
+
+test("local inventory is ready after probes, managed commands launch only while enabled", async () => {
+  const agent: AgentRow = { key: "kimi", installed: true, name: "Kimi", run: ["kimi", "--local"] };
+  const inventory = { at: Date.now(), agents: [agent], disabled: [] as string[], freebuff: false };
+  sharedValues.set("agent-manager.inventory", inventory);
+  globals.__herdrReadTextFile = async (path) =>
+    path === "/home/agent-manager.json" ? '{"disabled":["codex"]}' : null;
+  globals.__herdrChecking = () => false;
+  globals.__herdrExec = async (command) => ({ code: command === "zsh" ? 0 : 1 });
+  host.known = [{ ...agent }];
+  const menu = new NewTabMenu();
+  const { cx, jobs } = context();
+  menu.init({}, cx as never);
+  assert.deepEqual(menu.agentRows(), []);
+  for (const task of jobs) await task(cx);
+  assert.ok(menu.disabled.has("codex"));
+  assert.deepEqual(
+    menu.agentRows().map((row) => row.label),
+    ["Kimi", "FreeBuff CLI", "Agent Settings"],
+  );
+  const nodes = palette(menu);
+  assert.ok(byId(nodes, NEW_TAB_MENU__POPUP_ID));
+  assert.deepEqual(labels(menu), ["New Terminal", "Kimi", "FreeBuff CLI", "Agent Settings"]);
+  const row = menu.agentRows()[0];
+  row.run?.();
+  inventory.disabled.push("kimi");
+  row.run?.();
+  assert.deepEqual(runs, [
+    [
+      "tab.new",
+      { space: "s", folder: "/repo", argv: ["env", "HERDR_ENV=1", ...(agent.run ?? [])] },
+    ],
+  ]);
+});

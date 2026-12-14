@@ -1,10 +1,15 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
+import {
+  cleanupGitTemplates,
+  copyGitTemplateRoot,
+  gitTemplate,
+  runGitSync,
+} from "@/test/support/git-fixture";
 import type { ExecResult } from "@/test/stubs/herdr";
 import {
   displayPushDestination,
@@ -16,6 +21,28 @@ import {
 
 const ok = (stdout: string, stderr = ""): ExecResult => ({ code: 0, stdout, stderr });
 const fail = (code: number, stdout = "", stderr = ""): ExecResult => ({ code, stdout, stderr });
+
+test.afterAll(() => cleanupGitTemplates());
+
+const pushTemplate = gitTemplate(`${APP_PREFIX}-push-template-`, (repo) => {
+  runGitSync(repo, "init", "-q", "-b", "main");
+  writeFileSync(join(repo, "file"), "one");
+  runGitSync(repo, "add", "--", "file");
+  runGitSync(repo, "commit", "-qm", "one");
+  runGitSync(repo, "init", "--bare", "-q", join(repo, "..", "remote.git"));
+  runGitSync(repo, "remote", "add", "origin", "../remote.git");
+  runGitSync(repo, "push", "-qu", "origin", "HEAD");
+  runGitSync(repo, "branch", "other");
+  runGitSync(repo, "push", "-q", "origin", "other");
+  runGitSync(repo, "checkout", "-q", "other");
+  runGitSync(repo, "commit", "--allow-empty", "-qm", "other update");
+  runGitSync(repo, "checkout", "-q", "main");
+  writeFileSync(join(repo, "file"), "two");
+  runGitSync(repo, "add", "--", "file");
+  runGitSync(repo, "commit", "-qm", "two");
+  runGitSync(repo, "tag", "-a", "new-tag", "-m", "tag");
+  runGitSync(repo, "config", "push.followTags", "true");
+});
 
 test("force-push confirmation hides URL credentials and query strings", () => {
   assert.equal(
@@ -33,10 +60,9 @@ test("force-push confirmation hides URL credentials and query strings", () => {
 });
 
 test("push targets only one configured branch and never follows tags", async () => {
-  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-push-`));
-  const root = join(temp, "work"),
-    remote = join(temp, "remote.git");
-  mkdirSync(root);
+  const { root: temp, repo: root } = copyGitTemplateRoot(pushTemplate(), `${APP_PREFIX}-push-`);
+  const remote = join(temp, "remote.git");
+  const branch = "main";
   const run = (args: string[], cwd = root) => spawnSync("git", args, { cwd, encoding: "utf8" });
   const git: PushGit = async (args) => {
     const r = run(args);
@@ -47,27 +73,10 @@ test("push targets only one configured branch and never follows tags", async () 
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
+  const configSnapshot = join(temp, "config.snapshot");
+  const restoreConfig = () => cpSync(configSnapshot, join(root, ".git", "config"));
   try {
-    must("init", "-q");
-    must("config", "user.name", "Test");
-    must("config", "user.email", "test@example.invalid");
-    writeFileSync(join(root, "file"), "one");
-    must("add", "--", "file");
-    must("commit", "-qm", "one");
-    must("init", "--bare", "-q", remote);
-    must("remote", "add", "origin", remote);
-    must("push", "-qu", "origin", "HEAD");
-    const branch = must("symbolic-ref", "--short", "HEAD");
-    must("branch", "other");
-    must("push", "-q", "origin", "other");
-    must("checkout", "-q", "other");
-    must("commit", "--allow-empty", "-qm", "other update");
-    must("checkout", "-q", branch);
-    writeFileSync(join(root, "file"), "two");
-    must("add", "--", "file");
-    must("commit", "-qm", "two");
-    must("tag", "-a", "new-tag", "-m", "tag");
-    must("config", "push.followTags", "true");
+    cpSync(join(root, ".git", "config"), configSnapshot);
     const target = await resolvePushTarget(git);
     assert.equal(target.remote, "origin");
     assert.equal(target.ref, `refs/heads/${branch}`);
@@ -105,7 +114,7 @@ test("push targets only one configured branch and never follows tags", async () 
       run(["--git-dir", remote, "rev-parse", "--verify", "refs/tags/new-tag"]).status,
       0,
     );
-    must("config", "--unset", "remote.origin.mirror");
+    restoreConfig();
     must("config", "remote.origin.push", "HEAD:refs/heads/review");
     await assert.rejects(
       resolvePushTarget(git),
@@ -116,13 +125,13 @@ test("push targets only one configured branch and never follows tags", async () 
       resolvePushTarget(git),
       /Custom push refspec|single configured push target/,
     );
-    must("config", "--unset-all", "remote.origin.push");
+    restoreConfig();
     must("config", "push.default", "matching");
     await assert.rejects(resolvePushTarget(git), /push policy|single configured push target/);
-    must("config", "--unset", "push.default");
+    restoreConfig();
     must("config", "--add", `branch.${branch}.merge`, "refs/heads/other");
     await assert.rejects(resolvePushTarget(git), /multiple upstreams/);
-    must("config", "--unset-all", `branch.${branch}.merge`);
+    restoreConfig();
     must("config", `branch.${branch}.merge`, `refs/heads/${branch}`);
     must("remote", "set-url", "--add", "--push", "origin", remote);
     must("remote", "set-url", "--add", "--push", "origin", join(temp, "another"));

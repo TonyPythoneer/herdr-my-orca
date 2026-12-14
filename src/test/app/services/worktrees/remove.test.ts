@@ -1,10 +1,15 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  cleanupGitTemplates,
+  copyGitTemplate,
+  gitTemplate,
+  runGitSync,
+} from "@/test/support/git-fixture";
 import {
   inspectRemoval,
   parseRemovalStatus,
@@ -99,18 +104,19 @@ const run = promisify(execFile);
 const git = async (cwd: string, ...args: string[]) =>
   (await run("git", args, { cwd, encoding: "utf8" })).stdout.trim();
 
+test.afterAll(() => cleanupGitTemplates());
+
+const mainTemplate = gitTemplate("wt-remove-template-", (repo) => {
+  runGitSync(repo, "init", "-b", "main");
+  writeFileSync(join(repo, ".gitignore"), ".env\ncache/\n");
+  writeFileSync(join(repo, "a.txt"), "one\n");
+  runGitSync(repo, "add", "-A");
+  runGitSync(repo, "commit", "-m", "one");
+});
+
 async function linkedWorktree(onTestFinished: (cleanup: () => void) => void) {
-  const root = mkdtempSync(join(tmpdir(), "wt-remove-"));
+  const { root, repo: main } = copyGitTemplate(mainTemplate(), "wt-remove-");
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const main = join(root, "main");
-  mkdirSync(main);
-  await git(main, "init", "-b", "main");
-  await git(main, "config", "user.email", "test@example.com");
-  await git(main, "config", "user.name", "Test");
-  writeFileSync(join(main, ".gitignore"), ".env\ncache/\n");
-  writeFileSync(join(main, "a.txt"), "one\n");
-  await git(main, "add", "-A");
-  await git(main, "commit", "-m", "one");
   const path = join(root, "linked");
   await git(main, "worktree", "add", "-b", "linked", path);
   const repo = await repoOf(path, null);

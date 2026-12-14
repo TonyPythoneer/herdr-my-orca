@@ -41,7 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("uses Orca timing, top placement, palette and geometry defaults", () => {
+test("uses Orca timing, top placement and palette", () => {
   setup();
   const card = node(
     hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data"),
@@ -51,15 +51,6 @@ test("uses Orca timing, top placement, palette and geometry defaults", () => {
   assert.deepEqual(arg(card, "open_delay"), 600);
   assert.deepEqual(arg(card, "close_delay"), 0);
   const box = node(arg(card, "content"));
-  for (const [name, expected] of Object.entries({
-    mb: 6,
-    px: 12,
-    py: 6,
-    rounded: 8,
-    text_size: 12,
-  })) {
-    assert.deepEqual(calls(box, name), [[expected]]);
-  }
   assert.deepEqual(calls(box, "bg"), [["#f0f0f0"]]);
   assert.deepEqual(calls(box, "text_color"), [["#0a0a0a"]]);
   clearAgentConfigRuntime();

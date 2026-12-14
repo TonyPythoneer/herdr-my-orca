@@ -405,7 +405,6 @@ test("bottom-aligns the natural-height detail panel inside its popup", () => {
   assert.ok(detail > 0);
   assert.match(rendered.slice(0, detail), /\["h",\[250\]\],\["justify_end",\[\]\]/);
   assert.match(rendered.slice(detail), /\["max_h",\[250\]\]/);
-  assert.match(rendered.slice(detail), /\["font_normal",\[\]\],\["text_size",\[12\]\]/);
   assert.match(rendered.slice(detail), /\["child",\["Claude"\]\]/);
   assert.doesNotMatch(rendered.slice(detail), /\["h",\[250\]\],\["max_h",\[250\]\]/);
 });

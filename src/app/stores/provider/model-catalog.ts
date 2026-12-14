@@ -39,10 +39,13 @@ export async function fetchAgentCLIVersion(command: string): Promise<string> {
   return (stdout.trim().split("\n").pop() as string).trim();
 }
 
-export async function fetchAgentCLIModels(spec: AgentSpec): Promise<CatalogModel[]> {
-  const first: CatalogModel[] = spec.models.default
+export const defaultCatalogModels = (spec: AgentSpec): CatalogModel[] | null =>
+  spec.models.default
     ? [{ id: "", label: spec.models.default, efforts: [], fallbackEffort: "" }]
-    : [];
+    : null;
+
+export async function fetchAgentCLIModels(spec: AgentSpec): Promise<CatalogModel[]> {
+  const first = defaultCatalogModels(spec) ?? [];
   try {
     const { stdout } = await exec("zsh", ["-lic", spec.models.shell], {
       timeout: AGENT_CLI__TIMEOUT_MS,

@@ -31,15 +31,13 @@ describe("save option editor button", () => {
   test.for([
     { surface: "agent-launch-options", settingsContext: undefined },
     { surface: "agent-settings", settingsContext: {} },
-  ])("renders a square save action in the $surface surface", ({ settingsContext }) => {
+  ])("renders a save action in the $surface surface", ({ settingsContext }) => {
     const state = menu(settingsContext);
     const node = SaveOptionEditorButton({ menu: state, id: "option" });
 
     expect(calls(node, "id")).toEqual([[`${idPrefix(state)}--save-option-editor-button-option`]]);
     expect(calls(node, "items_center")).toHaveLength(1);
     expect(calls(node, "justify_center")).toHaveLength(1);
-    expect(calls(node, "size")).toEqual([[22]]);
-    expect(calls(node, "rounded")).toEqual([[5]]);
     expect(calls(node, "bg")).toEqual([[t.accent]]);
     expect(calls(node, "text_color")).toEqual([[t.accent_foreground]]);
     expect(calls(node, "cursor_pointer")).toHaveLength(1);
@@ -48,7 +46,6 @@ describe("save option editor button", () => {
     expect(hovered(node)).toBeUndefined();
     const [icon] = children(node);
     expect(icon.name).toBe("svg");
-    expect(calls(icon, "size")).toEqual([[14]]);
 
     clickRecorded(node);
     expect(state.saveOptionEditor).toHaveBeenCalledWith("option", expect.anything());

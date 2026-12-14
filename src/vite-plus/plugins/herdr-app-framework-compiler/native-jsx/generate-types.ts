@@ -15,11 +15,18 @@ type Host = {
   source: string;
   interfaces: Map<string, Interface>;
   modules: Map<string, Node[]>;
+  methodsByInterface: Map<Interface, Method[]>;
+  locatedByType: Map<string, Map<string, Located>>;
+  declaredByModule: Map<string, Set<string>>;
+  importedByModule: Map<string, Map<string, string>>;
 };
 
 const NON_PROP_METHODS = new Set(["child", "children", "when", "map"]);
 const ROOT_ELEMENT = "NativeElement";
 const CHILDREN_TYPE = "NativeChildren";
+
+let cachedSource: string | undefined;
+let cachedHost: Host | undefined;
 
 function moduleName(node: Node): string {
   return node.id.value as string;
@@ -52,7 +59,23 @@ function parseHost(source: string): Host {
       });
     }
   }
-  return { source, interfaces, modules };
+  return {
+    source,
+    interfaces,
+    modules,
+    methodsByInterface: new Map(),
+    locatedByType: new Map(),
+    declaredByModule: new Map(),
+    importedByModule: new Map(),
+  };
+}
+
+function parseHostCached(source: string): Host {
+  if (cachedHost !== undefined && cachedSource === source) return cachedHost;
+  const host = parseHost(source);
+  cachedSource = source;
+  cachedHost = host;
+  return host;
 }
 
 function text(host: Host, node: Node): string {
@@ -100,13 +123,17 @@ function methodVariants(host: Host, signatures: Node[]): Method {
 }
 
 function interfaceMethods(host: Host, entry: Interface): Method[] {
+  const cached = host.methodsByInterface.get(entry);
+  if (cached !== undefined) return cached;
   const grouped = new Map<string, Node[]>();
   for (const member of entry.node.body.body as Node[]) {
     if (member.type !== "TSMethodSignature") continue;
     const name = member.key.name as string;
     grouped.set(name, [...(grouped.get(name) ?? []), member]);
   }
-  return [...grouped.values()].map((signatures) => methodVariants(host, signatures));
+  const methods = [...grouped.values()].map((signatures) => methodVariants(host, signatures));
+  host.methodsByInterface.set(entry, methods);
+  return methods;
 }
 
 function elementChain(host: Host, name: string): string[] {
@@ -126,7 +153,7 @@ function builderInterfaces(host: Host): string[] {
 }
 
 export function methodArity(hostDts: string): ReadonlyMap<string, number> {
-  const host = parseHost(hostDts);
+  const host = parseHostCached(hostDts);
   const arity = new Map<string, number>();
   for (const name of builderInterfaces(host)) {
     const entry = host.interfaces.get(name);
@@ -178,19 +205,38 @@ function importedNames(body: Node[]): Map<string, string> {
 
 type Located = { module: string; type: string; names: Set<string> };
 
-function locateTypeNames(module: string, typeSource: string): Located {
+function locateTypeNames(host: Host, module: string, typeSource: string): Located {
+  let byType = host.locatedByType.get(module);
+  if (byType === undefined) {
+    byType = new Map();
+    host.locatedByType.set(module, byType);
+  }
+  const cached = byType.get(typeSource);
+  if (cached !== undefined) return cached;
   const names = new Set<string>();
   const parsed = parseOxc(`type T = ${typeSource};`, "ts");
   if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   referencedTypeNames(parsed.program.body, names);
-  return { module, type: typeSource, names };
+  const located = { module, type: typeSource, names };
+  byType.set(typeSource, located);
+  return located;
 }
 
 function importSource(host: Host, module: string, name: string): string {
   const body = host.modules.get(module) ?? [];
-  if (declaredNames(body).has(name)) return module;
-  const imported = importedNames(body).get(name);
-  if (imported) return imported;
+  let declared = host.declaredByModule.get(module);
+  if (declared === undefined) {
+    declared = declaredNames(body);
+    host.declaredByModule.set(module, declared);
+  }
+  if (declared.has(name)) return module;
+  let imported = host.importedByModule.get(module);
+  if (imported === undefined) {
+    imported = importedNames(body);
+    host.importedByModule.set(module, imported);
+  }
+  const source = imported.get(name);
+  if (source) return source;
   throw new Error(`cannot resolve type ${name} referenced from ${module}`);
 }
 
@@ -214,7 +260,7 @@ function collectProps(
   const methods = ownMethods(host, name);
   for (const method of methods)
     for (const variant of method.variants)
-      located.push(locateTypeNames(entry.module, variant.type));
+      located.push(locateTypeNames(host, entry.module, variant.type));
   interfaces.set(propsName, {
     extendsNames: entry.extendsNames.map((base) => `${base}Props`),
     lines: name === ROOT_ELEMENT ? [...propLines(methods), "  style?: Style;"] : propLines(methods),
@@ -313,7 +359,7 @@ export function generateNativeJsxTypes(
   hostDts: string,
   tags: Readonly<Record<string, NativeTagSpec>>,
 ): string {
-  const host = parseHost(hostDts);
+  const host = parseHostCached(hostDts);
   const located: Located[] = [];
   const propsInterfaces = new Map<string, PropsInterface>();
   const tagTypes = new Map<string, string>();
@@ -322,7 +368,7 @@ export function generateNativeJsxTypes(
     const args = spec.args.map((arg, index) => {
       const parameter = factory.parameters[index];
       if (!parameter) throw new Error(`factory ${spec.factory} has no parameter for ${arg}`);
-      located.push(locateTypeNames(parameter.module, parameter.type));
+      located.push(locateTypeNames(host, parameter.module, parameter.type));
       return { name: arg, type: parameter.type };
     });
     collectProps(host, factory.returns, propsInterfaces, located);

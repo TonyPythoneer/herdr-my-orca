@@ -76,6 +76,12 @@ export type ArchitectureReport = {
   runtimeEdgeCount: number;
 };
 
+export type CachedHerdrScript =
+  | { source: string; script: string | undefined }
+  | { source: string; error: HerdrCompileError };
+
+export type ContractParseCache = Map<string, CachedHerdrScript>;
+
 const isNode = (value: unknown): value is AstNode =>
   typeof value === "object" &&
   value !== null &&
@@ -311,11 +317,27 @@ function checkBareVitestImport(path: string, modules: Module[], errors: string[]
       errors.push(`bare-vitest-import: ${path}: imports ${specifier}`);
 }
 
-function herdrScriptOf(path: string, text: string, errors: string[]): string | undefined {
+function herdrScriptOf(
+  path: string,
+  text: string,
+  errors: string[],
+  cache?: ContractParseCache,
+): string | undefined {
+  const cached = cache?.get(path);
+  if (cached && cached.source === text) {
+    if ("error" in cached) {
+      errors.push(`unparseable: ${cached.error.message}`);
+      return undefined;
+    }
+    return cached.script;
+  }
   try {
-    return parseHerdr(text, path).script?.content;
+    const script = parseHerdr(text, path).script?.content;
+    cache?.set(path, { source: text, script });
+    return script;
   } catch (error) {
     if (error instanceof HerdrCompileError) {
+      cache?.set(path, { source: text, error });
       errors.push(`unparseable: ${error.message}`);
       return undefined;
     }
@@ -332,18 +354,31 @@ function modulesOrError(path: string, script: string, errors: string[]): Module[
   }
 }
 
-function scriptOf(path: string, text: string, errors: string[]): string | undefined {
-  return path.endsWith(".herdr") ? herdrScriptOf(path, text, errors) : text;
-}
-
-function checkSourceFile(
+function scriptOf(
   path: string,
   text: string,
-  files: Map<string, string>,
   errors: string[],
-  dependencies: ArchitectureDependencies,
-): number {
-  const script = scriptOf(path, text, errors);
+  cache?: ContractParseCache,
+): string | undefined {
+  return path.endsWith(".herdr") ? herdrScriptOf(path, text, errors, cache) : text;
+}
+
+function checkSourceFile({
+  path,
+  text,
+  files,
+  errors,
+  dependencies,
+  cache,
+}: {
+  path: string;
+  text: string;
+  files: Map<string, string>;
+  errors: string[];
+  dependencies: ArchitectureDependencies;
+  cache?: ContractParseCache;
+}): number {
+  const script = scriptOf(path, text, errors, cache);
   if (script === undefined) return 0;
   const modules = modulesOrError(path, script, errors);
   if (modules === undefined) return 0;
@@ -450,7 +485,10 @@ function isTestFile(path: string): boolean {
   );
 }
 
-export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
+export function checkArchitecture(
+  files: Map<string, string>,
+  cache?: ContractParseCache,
+): ArchitectureReport {
   const errors: string[] = [];
   const dependencies: ArchitectureDependencies = {
     runtimeGraph: new Map(),
@@ -476,7 +514,14 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
       (path.startsWith("src/") || path.startsWith(".github/scripts/")) &&
       /\.(?:tsx?|herdr)$/.test(path)
     )
-      runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
+      runtimeEdgeCount += checkSourceFile({
+        path,
+        text,
+        files,
+        errors,
+        dependencies,
+        cache,
+      });
   }
   checkIndirectNonUiImports(files, dependencies, errors);
   for (const cycle of stronglyConnectedCycles(dependencies.runtimeGraph))
@@ -504,8 +549,22 @@ function loadFiles(): Map<string, string> {
   return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
-export function main(): number {
-  const report = checkArchitecture(loadFiles());
+export function loadContractFiles(): Map<string, string> {
+  const sourceFiles = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src", ".github/scripts"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  )
+    .split("\0")
+    .filter((path) => path !== "" && existsSync(resolve(root, path)));
+  return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
+}
+
+export function main(files?: Map<string, string>, cache?: ContractParseCache): number {
+  const report = checkArchitecture(files ?? loadFiles(), cache);
   for (const error of report.errors) console.error(`error: ${error}`);
   console.log(
     `architecture: ${report.fileCount} files, ${report.runtimeEdgeCount} runtime edges, ` +

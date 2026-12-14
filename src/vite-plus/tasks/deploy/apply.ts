@@ -276,45 +276,52 @@ function herdrApp(args: string[], home: string): HostStatus {
   return { ok: false, output: `${result.stdout}${result.stderr}`.trim() };
 }
 
-async function main(argv: string[]): Promise<number> {
-  const deleteMode = argv.includes("--delete");
-  const dryRun = argv.includes("--dry-run");
-  const profile = profileFromArgs(argv.filter((arg) => arg !== "--delete" && arg !== "--dry-run"));
-  const base = profile === "production" ? ".vite" : `.vite/${profile}`;
-  const dist = profile === "production" ? join(root, "dist") : join(root, base, "dist");
-  const home = process.env.HERDR_APP_HOME || join(homedir(), ".config/herdr-app");
+export async function main(argv: string[]): Promise<number> {
+  try {
+    const deleteMode = argv.includes("--delete");
+    const dryRun = argv.includes("--dry-run");
+    const profile = profileFromArgs(
+      argv.filter((arg) => arg !== "--delete" && arg !== "--dry-run"),
+    );
+    const base = profile === "production" ? ".vite" : `.vite/${profile}`;
+    const dist = profile === "production" ? join(root, "dist") : join(root, base, "dist");
+    const home = process.env.HERDR_APP_HOME || join(homedir(), ".config/herdr-app");
 
-  if (deleteMode) return runDelete(home, dryRun);
-  if (!(await stat(join(home, "mods")).catch(() => undefined))) {
-    throw new Error(`${home} has no mods/; set HERDR_APP_HOME to an installed Herdr home`);
+    if (deleteMode) return await runDelete(home, dryRun);
+    if (!(await stat(join(home, "mods")).catch(() => undefined))) {
+      throw new Error(`${home} has no mods/; set HERDR_APP_HOME to an installed Herdr home`);
+    }
+    const entries = loadBuildEntries(root);
+    await assertDistInventory(
+      dist,
+      installInventory({
+        entries,
+        chunks: entryChunks(dist, entries),
+        assets: staticAssetSources(root),
+        generated: new Map([...staticConfigFiles(), ...modManifestFiles(profile)]),
+      }),
+    );
+    verifyProfileArtifact(dist, profile, entries);
+    const plan = await planApply(dist, home, new Set(entries.map(({ output }) => output)));
+
+    console.log(`apply ${dist} → ${home}`);
+    printPlan(plan);
+    if (dryRun) return 0;
+    await executeApply(dist, home, plan);
+
+    console.log(
+      JSON.stringify({
+        profile,
+        copied: plan.copies.length,
+        deleted: plan.deletes.length + plan.retiredMods.length,
+        preserved: plan.preserved.length,
+      }),
+    );
+    return 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
   }
-  const entries = loadBuildEntries(root);
-  await assertDistInventory(
-    dist,
-    installInventory({
-      entries,
-      chunks: entryChunks(dist, entries),
-      assets: staticAssetSources(root),
-      generated: new Map([...staticConfigFiles(), ...modManifestFiles(profile)]),
-    }),
-  );
-  verifyProfileArtifact(dist, profile, entries);
-  const plan = await planApply(dist, home, new Set(entries.map(({ output }) => output)));
-
-  console.log(`apply ${dist} → ${home}`);
-  printPlan(plan);
-  if (dryRun) return 0;
-  await executeApply(dist, home, plan);
-
-  console.log(
-    JSON.stringify({
-      profile,
-      copied: plan.copies.length,
-      deleted: plan.deletes.length + plan.retiredMods.length,
-      preserved: plan.preserved.length,
-    }),
-  );
-  return 0;
 }
 
 const invoked = process.argv[1];
