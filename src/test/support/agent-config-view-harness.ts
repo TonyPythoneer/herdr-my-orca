@@ -149,7 +149,10 @@ export const spaceFixture = (id: string, machine: string | null): LaunchSpace =>
   tabs: [],
 });
 
-export const context = asContext({ notify() {} });
+export const context = asContext({
+  notify() {},
+  sleep: async () => {},
+});
 
 export function subjectFor(key = "claude", cx: Context = context) {
   installHerdrGlobalStubs();
@@ -190,6 +193,7 @@ export function jobCx() {
     notify() {
       notifications++;
     },
+    sleep: async () => {},
     spawn(job: (cx: Context) => unknown) {
       jobs.push(job);
       return 0;
@@ -242,6 +246,7 @@ export function startWorld(
   const runtime = setAgentConfigRuntime(world, log);
   const cx: AgentConfigContext = {
     notify: () => log.push(["notify"]),
+    sleep: async () => {},
     spawn: (job) => runtime.jobs.push(job),
     timer: { after: (ms, callback) => runtime.timers.push([ms, callback]) },
     stop_propagation: () => log.push(["stop"]),

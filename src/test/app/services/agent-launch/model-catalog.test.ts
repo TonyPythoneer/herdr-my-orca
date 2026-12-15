@@ -1,19 +1,39 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { AgentSpec } from "@/app/services/agent/agent-launch";
-import { discoverModelCatalog, modelListErrorMessage } from "@/app/stores/provider/model-catalog";
+import { SPECS, type AgentSpec } from "@/app/services/agent/agent-launch";
+import {
+  discoverModelCatalog,
+  fetchAgentCLIModels,
+  modelListErrorMessage,
+} from "@/app/stores/provider/model-catalog";
+import {
+  MODEL_CATALOG__EMPTY_RETRY_BASE_MS,
+  MODEL_CATALOG__EMPTY_MAX_RETRIES,
+} from "@/settings/system-settings/agent-launch-policy";
 
-const env = vi.hoisted(() => ({ version: null as string | null }));
+const env = vi.hoisted(() => ({
+  version: null as string | null,
+  modelsQueue: [] as Array<string | Error>,
+  modelCalls: 0,
+}));
 
 vi.mock("@/test/stubs/herdr.ts", () => ({
-  exec: async () => {
-    if (env.version === null) throw new Error("not installed");
-    return { code: 0, stdout: env.version, stderr: "" };
+  exec: async (_command: string, args: string[]) => {
+    if (String(args[1] ?? "").includes("--version")) {
+      if (env.version === null) throw new Error("not installed");
+      return { code: 0, stdout: env.version, stderr: "" };
+    }
+    env.modelCalls += 1;
+    const next = env.modelsQueue.shift();
+    if (next instanceof Error) throw next;
+    return { code: 0, stdout: next ?? "", stderr: "" };
   },
 }));
 
 beforeEach(() => {
   env.version = null;
+  env.modelsQueue = [];
+  env.modelCalls = 0;
 });
 
 const spec = { command: "agent" } as AgentSpec;
@@ -39,4 +59,73 @@ test("discoverModelCatalog prefers the probed version", async () => {
 
 test("model list failures name the cause", () => {
   assert.equal(modelListErrorMessage(new Error("offline")), "Could not list models: offline");
+});
+
+const EMPTY_CATALOG = JSON.stringify({ data: [] });
+const ONE_MODEL = JSON.stringify({
+  data: [
+    {
+      providerID: "opencode",
+      modelID: "m1",
+      name: "Model One",
+      cost: [{ input: 0, output: 0 }],
+      variants: [{ id: "high" }],
+    },
+  ],
+});
+const RETRY_DELAYS = Array.from(
+  { length: MODEL_CATALOG__EMPTY_MAX_RETRIES },
+  (_unused, attempt) => MODEL_CATALOG__EMPTY_RETRY_BASE_MS * 2 ** attempt,
+);
+
+test.each([
+  {
+    name: "a model on the first try needs no retry",
+    queue: [ONE_MODEL] as Array<string | Error>,
+    expectedIds: ["opencode/m1"],
+    expectedDelays: [] as number[],
+    expectedError: null as string | null,
+  },
+  {
+    name: "an empty catalog is retried until models appear",
+    queue: [EMPTY_CATALOG, ONE_MODEL] as Array<string | Error>,
+    expectedIds: ["opencode/m1"],
+    expectedDelays: RETRY_DELAYS.slice(0, 1),
+    expectedError: null,
+  },
+  {
+    name: "a catalog that stays empty is returned after the retries run out",
+    queue: [EMPTY_CATALOG, EMPTY_CATALOG, EMPTY_CATALOG, ONE_MODEL] as Array<string | Error>,
+    expectedIds: [] as string[],
+    expectedDelays: RETRY_DELAYS,
+    expectedError: null,
+  },
+  {
+    name: "a failed listing is not retried",
+    queue: [new Error("offline"), ONE_MODEL] as Array<string | Error>,
+    expectedIds: [] as string[],
+    expectedDelays: [] as number[],
+    expectedError: "offline",
+  },
+])("fetchAgentCLIModels: $name", async ({ queue, expectedIds, expectedDelays, expectedError }) => {
+  env.modelsQueue = [...queue];
+  const delays: number[] = [];
+  const sleep = async (ms: number): Promise<void> => {
+    delays.push(ms);
+  };
+
+  if (expectedError === null) {
+    const models = await fetchAgentCLIModels(SPECS.opencode, sleep);
+    assert.deepEqual(
+      models.map((entry) => entry.id),
+      expectedIds,
+    );
+  } else {
+    await assert.rejects(
+      () => fetchAgentCLIModels(SPECS.opencode, sleep),
+      new RegExp(expectedError),
+    );
+  }
+  assert.equal(env.modelCalls, expectedDelays.length + 1);
+  assert.deepEqual(delays, expectedDelays);
 });

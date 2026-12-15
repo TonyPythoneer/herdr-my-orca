@@ -3,6 +3,8 @@ import { errorMessage } from "@/app/services/agent/option-json";
 import { parseModels, type AgentSpec, type ModelEntry } from "@/app/services/agent/agent-launch";
 import {
   AGENT_CLI__TIMEOUT_MS,
+  MODEL_CATALOG__EMPTY_MAX_RETRIES,
+  MODEL_CATALOG__EMPTY_RETRY_BASE_MS,
   MODEL_CATALOG__TTL_MS,
 } from "@/settings/system-settings/agent-launch-policy";
 import { MODEL_CATALOG__SCHEMA_VERSION } from "@/settings/definitions/agent-launch-storage";
@@ -44,16 +46,25 @@ export const defaultCatalogModels = (spec: AgentSpec): CatalogModel[] | null =>
     ? [{ id: "", label: spec.models.default, efforts: [], fallbackEffort: "" }]
     : null;
 
-export async function fetchAgentCLIModels(spec: AgentSpec): Promise<CatalogModel[]> {
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function fetchAgentCLIModels(
+  spec: AgentSpec,
+  sleep: (ms: number) => Promise<void> = wait,
+): Promise<CatalogModel[]> {
   const first = defaultCatalogModels(spec) ?? [];
-  try {
-    const { stdout } = await exec("zsh", ["-lic", spec.models.shell], {
-      timeout: AGENT_CLI__TIMEOUT_MS,
-    });
-    return [...first, ...parseModels(spec.models.parser, stdout)];
-  } catch (error) {
-    if (first.length) return first;
-    throw error;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const { stdout } = await exec("zsh", ["-lic", spec.models.shell], {
+        timeout: AGENT_CLI__TIMEOUT_MS,
+      });
+      const models = [...first, ...parseModels(spec.models.parser, stdout)];
+      if (models.length || attempt >= MODEL_CATALOG__EMPTY_MAX_RETRIES) return models;
+    } catch (error) {
+      if (first.length) return first;
+      throw error;
+    }
+    await sleep(MODEL_CATALOG__EMPTY_RETRY_BASE_MS * 2 ** attempt);
   }
 }
 

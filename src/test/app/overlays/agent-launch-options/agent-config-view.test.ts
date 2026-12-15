@@ -1551,11 +1551,11 @@ it.concurrent.each([
 );
 
 it.concurrent.each([
-  { seeded: true, expectedIds: ["m1", "m2"] },
-  { seeded: false, expectedIds: null },
+  { seeded: true, expectedIds: ["m1", "m2"], expectedError: "" },
+  { seeded: false, expectedIds: null, expectedError: "Could not list models: offline" },
 ] as const)(
   "keeps any seeded catalog visible when loading fails (seeded=%s)",
-  async ({ seeded, expectedIds }) => {
+  async ({ seeded, expectedIds, expectedError }) => {
     await withAgentConfigRuntime(async () => {
       if (seeded) seedSharedCodexModels("m1", "high");
       const harness = startWorld({
@@ -1571,10 +1571,11 @@ it.concurrent.each([
         harness.menu.models?.map((model) => model.id) ?? null,
         expectedIds === null ? null : [...expectedIds],
       );
-      assert.equal(harness.menu.error, "Could not list models: offline");
+      assert.equal(harness.menu.error, expectedError);
       const tree = JSON.stringify(viewOf(harness));
       assert.match(tree, /Refresh list/);
-      assert.match(tree, /Could not list models: offline/);
+      if (expectedError) assert.match(tree, /Could not list models: offline/);
+      else assert.doesNotMatch(tree, /Could not list models/);
       if (seeded) assert.match(tree, /Model One/);
     });
   },

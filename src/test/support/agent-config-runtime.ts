@@ -14,6 +14,7 @@ export type AgentConfigWorld = {
 
 export type AgentConfigContext = {
   notify(): void;
+  sleep(ms: number): Promise<void>;
   spawn(job: (cx: AgentConfigContext) => unknown): void;
   timer: { after(ms: number, callback: () => void): void };
   stop_propagation(): void;
