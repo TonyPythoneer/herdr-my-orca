@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
 import { svg } from "gpui-kit";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import { HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID } from "@/settings/definitions/ui-ids/header-ids";
 import { PRODUCT_ASSET_PREFIX__HEADER } from "@/settings/definitions/product-assets";
 import { toggleLeft } from "@/app/components/header/header-layout";
@@ -22,7 +22,7 @@ function toggleSidebar(_e: ClickEvent, ecx: Context): void {
 }
 </script>
 <template>
-{{ OButton({
+{{ Button({
   shape: "icon",
   id: HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   label,

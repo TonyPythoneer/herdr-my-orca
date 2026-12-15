@@ -10,7 +10,7 @@ const label = props.form === "browse" ? "Open folder" : props.nav.submitLabel(pr
 </script>
 <template>
 <h_flex justify_end gap={8} items_center>
-  <Button
+  <GpuiBaseButton
     :id="ids.cancel"
     role="button"
     accessibility_label="Cancel"
@@ -25,8 +25,8 @@ const label = props.form === "browse" ? "Open folder" : props.nav.submitLabel(pr
     :cursor_pointer="!props.nav.formBusy"
     :hover="props.nav.formBusy ? undefined : (s) => s.bg($theme.hover)"
     @click="props.nav.formBusy ? undefined : () => closeOverlay(hostProps()?.overlay)"
-  >Cancel</Button>
-  <Button
+  >Cancel</GpuiBaseButton>
+  <GpuiBaseButton
     :id="ids.submit"
     role="button"
     :accessibility_label="label"
@@ -44,6 +44,6 @@ const label = props.form === "browse" ? "Open folder" : props.nav.submitLabel(pr
     @click="props.nav.formBusy ? undefined : (_e, clickCx) => { void props.nav.submitAddProject(clickCx); }"
   >
     {{ label }}
-  </Button>
+  </GpuiBaseButton>
 </h_flex>
 </template>

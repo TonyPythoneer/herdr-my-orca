@@ -12,7 +12,7 @@ const fieldHeightPx = props.fieldHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_FIE
 const id = props.clone ? WORKSPACE_SETTINGS__CLONE_DEST_BROWSE_ID : WORKSPACE_SETTINGS__CREATE_DEST_BROWSE_ID;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   role="button"
   accessibility_label="Choose folder"
@@ -30,5 +30,5 @@ const id = props.clone ? WORKSPACE_SETTINGS__CLONE_DEST_BROWSE_ID : WORKSPACE_SE
   :hover="props.nav.formBusy ? undefined : (s) => s.bg($theme.hover)"
   @click="props.nav.formBusy ? undefined : (_e, clickCx) => props.nav.pickFolderForForm(clickCx)"
 >
-  <svg :path="ICON.folderOpen" :size="folderIconSizePx" flex_none :text_color="$theme.muted" />Choose folder</Button>
+  <svg :path="ICON.folderOpen" :size="folderIconSizePx" flex_none :text_color="$theme.muted" />Choose folder</GpuiBaseButton>
 </template>

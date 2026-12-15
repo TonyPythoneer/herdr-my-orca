@@ -12,7 +12,6 @@ import "@/app/stores/workspace/keep-awake-state";
 import "@/app/stores/workspace/project-catalog";
 import "@/app/stores/workspace/review-store";
 import "@/app/stores/workspace/sidebar-projects-state";
-import "@/app/stores/workspace/workspace-cleanup-state";
 
 type Host = {
   values: Map<string, unknown>;
@@ -88,9 +87,6 @@ const PERSISTED_KEYS = [
   "sidebar-projects.sectionCollapsed",
   "sidebar-projects.count",
   "sidebar-projects.allCollapsed",
-  "orca-bottom-workspace-cleanup.snapshot",
-  "orca-bottom-workspace-cleanup.action",
-  "orca-bottom-workspace-cleanup.scan-ready",
 ];
 
 describe("defineState", () => {

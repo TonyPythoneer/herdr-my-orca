@@ -45,7 +45,7 @@ const hasQuery = props.model.value().trim() !== "";
   :hidden="props.hidden"
 >
   <svg :path="PRODUCT_ASSET__LIST_FILTER_SVG" :size="iconSizePx" flex_none :text_color="$theme.muted" />
-  <OInput
+  <Input
     :model="props.model"
     :boxFlex1="true"
     :boxMinWidthPx="0"

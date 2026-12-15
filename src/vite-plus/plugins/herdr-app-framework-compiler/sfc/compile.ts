@@ -782,8 +782,17 @@ function renderTag(
     return ctx.code.slice(node.start, node.end);
   }
   const { args, consumed } = factoryArguments(ctx, spec, attributes);
-  addImport(ctx, spec.from, factoryImport(spec.factory));
-  const builder = `${spec.factory}(${args.join(", ")})`;
+  const factoryBase = factoryImport(spec.factory);
+  const factoryAlias =
+    name !== factoryBase && ctx.moduleNames.has(factoryBase) && !ctx.moduleNames.has(name)
+      ? name
+      : factoryBase;
+  addImport(
+    ctx,
+    spec.from,
+    factoryAlias === factoryBase ? factoryBase : `${factoryBase} as ${factoryAlias}`,
+  );
+  const builder = `${factoryAlias}${spec.factory.slice(factoryBase.length)}(${args.join(", ")})`;
   const styleAttribute = attributes.find(
     (attribute) => attribute.type === "JSXAttribute" && nameOf(attribute.name) === "style",
   );
@@ -965,21 +974,44 @@ function collectBindings(node: unknown, names: Set<string>): void {
   if (node.type === "AssignmentPattern") collectBindings(node.left, names);
 }
 
+function exportedDeclaration(statement: AstNode): AstNode | undefined {
+  if (statement.type !== "ExportDefaultDeclaration" && statement.type !== "ExportNamedDeclaration")
+    return statement;
+  return isNode(statement.declaration) ? statement.declaration : undefined;
+}
+
+function boundNameOf(node: unknown): string | undefined {
+  if (!isNode(node) || typeof node.name !== "string") return undefined;
+  return node.name as string;
+}
+
+function addImportNames(statement: AstNode, names: Set<string>): void {
+  for (const specifier of childNodes(statement.specifiers)) {
+    const local = boundNameOf(specifier.local);
+    if (local) names.add(local);
+  }
+}
+
+function addDeclarationNames(declaration: AstNode, names: Set<string>): void {
+  if (declaration.type === "VariableDeclaration") {
+    for (const declarator of childNodes(declaration.declarations))
+      collectBindings(declarator.id, names);
+    return;
+  }
+  if (declaration.type !== "FunctionDeclaration" && declaration.type !== "ClassDeclaration") return;
+  const id = boundNameOf(declaration.id);
+  if (id) names.add(id);
+}
+
 function boundNames(program: AstNode): Set<string> {
   const names = new Set<string>();
   for (const statement of childNodes(program.body)) {
     if (statement.type === "ImportDeclaration") {
-      for (const specifier of childNodes(statement.specifiers)) {
-        const local = specifier.local;
-        if (isNode(local) && typeof local.name === "string") names.add(local.name as string);
-      }
-    } else if (statement.type === "VariableDeclaration") {
-      for (const declarator of childNodes(statement.declarations))
-        collectBindings(declarator.id, names);
-    } else if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
-      const id = statement.id;
-      if (isNode(id) && typeof id.name === "string") names.add(id.name as string);
+      addImportNames(statement, names);
+      continue;
     }
+    const declaration = exportedDeclaration(statement);
+    if (declaration) addDeclarationNames(declaration, names);
   }
   return names;
 }

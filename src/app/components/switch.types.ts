@@ -2,7 +2,7 @@ import type { ClickEvent, Context } from "gpui-kit";
 import type { Style } from "@/app/runtime/style-properties";
 import type { SwitchSlot } from "@/app/components/switch.styles";
 
-export type OSwitchProps = {
+export type SwitchProps = {
   id: string;
   label: string;
   checked: boolean;

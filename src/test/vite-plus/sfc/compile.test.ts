@@ -68,13 +68,13 @@ const ROWS: CompileRow[] = [
   },
   {
     name: "keeps false for a boolean-parameter method",
-    source: "const el = <Popover id={ID} open={false} />;",
+    source: "const el = <GpuiBasePopover id={ID} open={false} />;",
     output: 'import { Popover } from "gpui-base"; const el = Popover.new(ID).open(false);',
     rules: [],
   },
   {
     name: "calls a boolean-parameter method with false",
-    source: "const el = <Popover open={false} />;",
+    source: "const el = <GpuiBasePopover open={false} />;",
     output: 'import { Popover } from "gpui-base"; const el = Popover.new().open(false);',
     rules: [],
   },
@@ -110,7 +110,7 @@ const ROWS: CompileRow[] = [
   },
   {
     name: "consumes factory arguments positionally",
-    source: 'const el = <Button id={ID} label="Save" />;',
+    source: 'const el = <GpuiBaseButton id={ID} label="Save" />;',
     output: 'import { Button } from "gpui-base"; const el = Button.new(ID).label("Save");',
     rules: [],
   },
@@ -122,7 +122,7 @@ const ROWS: CompileRow[] = [
   },
   {
     name: "does not emit consumed factory arguments again",
-    source: "const el = <Popup id={pid} trigger={<div />} />;",
+    source: "const el = <GpuiBasePopup id={pid} trigger={<div />} />;",
     output:
       'import { Popup } from "gpui-base"; import { div } from "gpui-kit"; const el = Popup.new(pid, div());',
     rules: [],

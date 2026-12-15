@@ -1,8 +1,8 @@
 import type { ClickEvent, Context } from "gpui-kit";
-import type { OSwitchProps } from "@/app/components/switch.types";
+import type { SwitchProps } from "@/app/components/switch.types";
 
 export type SwitchClickProps = Pick<
-  OSwitchProps,
+  SwitchProps,
   "checked" | "disabled" | "onClick" | "onUpdateChecked" | "size"
 >;
 

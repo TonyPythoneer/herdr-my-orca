@@ -41,8 +41,8 @@ import {
 } from "@/app/overlays/agent-launch-options/hover-card-popup";
 import { renderMenuItem } from "@/app/components/dropdown-menu";
 import { selectionScrollArea } from "@/app/components/select-menu";
-import OSelectMenuList from "@/app/components/OSelectMenuList.herdr";
-import OSelectMenuTrigger from "@/app/components/OSelectMenuTrigger.herdr";
+import SelectMenuList from "@/app/components/SelectMenuList.herdr";
+import SelectMenuTrigger from "@/app/components/SelectMenuTrigger.herdr";
 import type { SelectMenuTriggerProps } from "@/app/components/select-menu.types";
 import { selectionMark } from "@/app/components/selection-ui";
 import { dangerColor } from "@/app/overlays/agent-launch-options/theme-tokens";
@@ -262,7 +262,7 @@ export const agentConfigViewParts = {
   },
 
   selectTrigger(options: SelectMenuTriggerProps): Element {
-    return OSelectMenuTrigger(options);
+    return SelectMenuTrigger(options);
   },
 
   selectTriggerId(id: string): string {
@@ -284,7 +284,7 @@ export const agentConfigViewParts = {
     current: unknown,
     onPick: (name: string, cx: Context) => void,
   ): Element {
-    return OSelectMenuList({ listId, options, current: current as string, onPick });
+    return SelectMenuList({ listId, options, current: current as string, onPick });
   },
 
   renderOptionField(id: string): Element | null {

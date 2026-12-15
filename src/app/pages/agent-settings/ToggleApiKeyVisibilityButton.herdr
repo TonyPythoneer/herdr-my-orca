@@ -19,7 +19,7 @@ function toggleReveal(cx: Context) {
 }
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="`${AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX}${props.card.id ?? 'new'}`"
   :disabled="false"
   :size="buttonSizePx"
@@ -40,5 +40,5 @@ function toggleReveal(cx: Context) {
     :size="iconSizePx"
     :text_color="$theme.muted"
   />
-</Button>
+</GpuiBaseButton>
 </template>

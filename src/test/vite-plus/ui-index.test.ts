@@ -94,15 +94,15 @@ it("mod test discovery includes tests for shared manifest sources", () => {
   }
 });
 
-it("an OButton tooltip option is indexed", () => {
+it("a Button tooltip option is indexed", () => {
   const back = index.components.find((item) => item.name === "SettingsPageBackButton");
   assert.ok(back.tooltips.includes("Back to terminals"), "tooltip option not indexed");
 });
 
-it("audit skips the OButton helper but still counts other shared controls", () => {
+it("audit skips the Button helper but still counts other shared controls", () => {
   const report = audit(index);
-  assert.ok(report.missingIds.every((item) => item.name !== "OButton"));
-  assert.ok(report.missingLabels.every((item) => item.name !== "OButton"));
+  assert.ok(report.missingIds.every((item) => item.name !== "Button"));
+  assert.ok(report.missingLabels.every((item) => item.name !== "Button"));
   assert.ok(
     report.missingIds.some((item) => item.mod === "shared"),
     "shared controls must still be audited",
@@ -113,13 +113,13 @@ it("audit skips the OButton helper but still counts other shared controls", () =
   );
 });
 
-it("an OButton call site names its id and label for the index", () => {
+it("a Button call site names its id and label for the index", () => {
   const source = [
     "function cancelButton(onClick) {",
-    '  return <OButton id="demo--cancel-button" label="Cancel" onClick={onClick} />;',
+    '  return <Button id="demo--cancel-button" label="Cancel" onClick={onClick} />;',
     "}",
     "function confirmButton(onClick, label) {",
-    '  return <OButton id="demo--confirm-button" label={label} onClick={onClick} />;',
+    '  return <Button id="demo--confirm-button" label={label} onClick={onClick} />;',
     "}",
   ].join("\n");
   const found = parseComponents(source, "demo", "mods/demo/dialog.js");
@@ -130,7 +130,7 @@ it("an OButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, ["OButton", "OSwitch", "ODropdownMenu", "OSelectMenu"]);
+  assert.deepEqual(SHARED_CONTROLS, ["Button", "Switch", "DropdownMenu", "SelectMenu"]);
 });
 
 it("the removed new-workspace button is absent from the index", () => {

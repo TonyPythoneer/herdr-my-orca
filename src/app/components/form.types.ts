@@ -5,13 +5,13 @@ import type { Form } from "@/app/runtime/form";
 
 type AnyForm = Form<Record<string, string | boolean>>;
 
-export type OFormProps = {
+export type FormProps = {
   id: string;
   form: AnyForm;
   children: NativeElement | NativeElement[];
 };
 
-export type OFormFieldProps = {
+export type FormFieldProps = {
   form: AnyForm;
   name: string;
   label: string;

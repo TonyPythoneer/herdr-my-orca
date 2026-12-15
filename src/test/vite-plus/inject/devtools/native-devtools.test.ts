@@ -453,7 +453,7 @@ test.for([
   const [button, buttons] = [builder(), builder()];
   collector.captureView({ roleId: MOD__BOTTOM_NAVIGATION_ID, runtimeInstanceId: 114 }, () => {
     collector.markBuilder(button, {
-      kind: "HoverCard",
+      kind: "GpuiBaseHoverCard",
       sourceId: source,
       semanticId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
       opaque: true,

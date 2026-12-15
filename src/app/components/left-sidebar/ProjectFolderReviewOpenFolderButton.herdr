@@ -12,7 +12,7 @@ const props = defineProps<{
 const buttonHeightPx = props.buttonHeightPx ?? 32;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID"
   role="button"
   accessibility_label="Open selected folder as a folder project"
@@ -26,5 +26,5 @@ const buttonHeightPx = props.buttonHeightPx ?? 32;
   cursor_pointer
   :hover="(style) => style.bg(props.theme.hover)"
   @click="() => props.onOpenFolder(props.review.folder, props.review.host)"
->Open as Folder</Button>
+>Open as Folder</GpuiBaseButton>
 </template>

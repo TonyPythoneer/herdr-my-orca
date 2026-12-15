@@ -3342,19 +3342,19 @@ export declare const jsxs: typeof jsx;
 export declare const jsxDEV: typeof jsx;
 
 declare global {
-  const Button: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Checkbox: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const HoverCard: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Link: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Popover: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Switch: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Tab: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Tabs: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
-  const Input: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: InputState }) => NativeElement;
-  const Textarea: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: TextareaState }) => NativeElement;
-  const Editor: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: EditorState }) => NativeElement;
-  const Popup: (props: Omit<NativeElementProps, "id" | "trigger"> & NativeChildren & { id: string | number; trigger: Element }) => NativeElement;
-  const TextView: (props: Omit<TextViewElementProps, "id" | "html"> & NativeChildren & { id: string; html: string }) => NativeElement;
+  const GpuiBaseButton: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseCheckbox: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseHoverCard: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseLink: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBasePopover: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseSwitch: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseTab: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseTabs: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;
+  const GpuiBaseInput: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: InputState }) => NativeElement;
+  const GpuiBaseTextarea: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: TextareaState }) => NativeElement;
+  const GpuiBaseEditor: (props: Omit<NativeElementProps, "state"> & NativeChildren & { state: EditorState }) => NativeElement;
+  const GpuiBasePopup: (props: Omit<NativeElementProps, "id" | "trigger"> & NativeChildren & { id: string | number; trigger: Element }) => NativeElement;
+  const GpuiBaseTextView: (props: Omit<TextViewElementProps, "id" | "html"> & NativeChildren & { id: string; html: string }) => NativeElement;
 }
 
 export namespace JSX {

@@ -19,7 +19,7 @@ const accessibilityLabel = fillPortsCopy(
     @mouse_down="['right', (_event, cx) => cx.stop_propagation()]"
   >
     <HoverTooltip :label="props.model.label" :options="{ id: BOTTOM_PORTS__PORTS_TOOLTIP_ID, arrow: props.model.arrow }">
-      <Button
+      <GpuiBaseButton
         :id="BOTTOM_PORTS__PORTS_BUTTON_ID"
         flex
         items_center
@@ -44,7 +44,7 @@ const accessibilityLabel = fillPortsCopy(
         <div :font_family="props.model.monoFont" :text_size="UI.BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX" font_medium>
           {{ String(props.model.workspaceCount) }}
         </div>
-      </Button>
+      </GpuiBaseButton>
     </HoverTooltip>
 </h_flex>
 </template>

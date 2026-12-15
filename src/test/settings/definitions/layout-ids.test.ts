@@ -49,8 +49,6 @@ test(`layout definitions match the complete canonical ${APP_NAME} layout invento
     "bottom-keep-awake",
     "bottom-resource-manager",
     "bottom-floating-workspace",
-    "bottom-workspace-cleanup",
-    "bottom-attention",
     "floating-workspace",
   ];
   const nodeIds = collectIds(layout);

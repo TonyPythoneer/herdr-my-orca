@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import Separator from "@/app/components/Separator.herdr";
+import { renderMenuItem, type MenuItem, type DropdownMenuProps } from "@/app/components/dropdown-menu";
+
+const props = defineProps<DropdownMenuProps>();
+
+function onOpenChange(next: boolean, cx: Context): void {
+  props.onUpdateOpen(next, cx);
+}
+
+const separatorHeightPx = props.separatorHeightPx ?? 1;
+const first = props.items[0];
+const groups: MenuItem[][] = Array.isArray(first)
+  ? (props.items as MenuItem[][])
+  : [props.items as MenuItem[]];
+const visible = groups.filter((group) => group.length > 0);
+const rows: NativeElement[] = [];
+const counter = { value: 0 };
+visible.forEach((group, groupIndex) => {
+  if (groupIndex > 0) rows.push(Separator({ heightPx: separatorHeightPx }));
+  group.forEach((item) => {
+    rows.push(
+      renderMenuItem(item, counter.value, {
+        slots: props.slots,
+        boxMarginXPx: props.boxMarginXPx,
+        boxFlexNone: props.boxFlexNone,
+        boxWidthFull: props.boxWidthFull,
+        boxPaddingLeftPx: props.boxPaddingLeftPx,
+        boxPaddingRightPx: props.boxPaddingRightPx,
+        boxPaddingXPx: props.boxPaddingXPx,
+        boxGapPx: props.boxGapPx,
+        boxJustifyStart: props.boxJustifyStart,
+        boxOpacity: props.boxOpacity,
+        ui: props.ui,
+        onFallbackSelect: (_item, _event, cx) => props.onUpdateOpen(false, cx),
+      }),
+    );
+    counter.value += 1;
+  });
+});
+const empty = props.slots?.empty?.();
+</script>
+<template>
+<GpuiBasePopover
+  :id="props.id"
+  :open="props.open"
+  anchor="bottom_left"
+  :on_open_change="onOpenChange"
+  :trigger="props.trigger"
+>
+  <template #content>
+    <v_flex h-if="visible.length > 0" :id="props.id" :accessibility_label="props.label" :gap="2">
+      {{ rows }}
+    </v_flex>
+    <template h-else-if="empty">{{ empty }}</template>
+    <div h-else />
+  </template>
+</GpuiBasePopover>
+</template>

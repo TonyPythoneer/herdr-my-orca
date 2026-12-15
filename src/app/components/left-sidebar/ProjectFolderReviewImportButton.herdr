@@ -23,7 +23,7 @@ function importSelected(): void {
 }
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID"
   role="button"
   :accessibility_label="`Import ${props.selectedCount} selected repositories separately`"
@@ -41,5 +41,5 @@ function importSelected(): void {
   @click="props.selectedCount > 0 ? () => importSelected() : undefined"
 >
   {{ label }}
-</Button>
+</GpuiBaseButton>
 </template>

@@ -69,7 +69,7 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
   :bg="$theme.raised"
   shadow_md
 >
-  <Button
+  <GpuiBaseButton
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID"
     :h="heightPx"
     :px="12"
@@ -85,8 +85,8 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
     @click="chooseLocation"
   >
     {{ locationLabel }}
-  </Button>
-  <Button
+  </GpuiBaseButton>
+  <GpuiBaseButton
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID"
     :h="heightPx"
     :px="12"
@@ -102,8 +102,8 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
     @click="chooseReset"
   >
     {{ COPY.reset }}
-  </Button>
-  <Button
+  </GpuiBaseButton>
+  <GpuiBaseButton
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID"
     :h="heightPx"
     :px="12"
@@ -119,6 +119,6 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
     @click="chooseHide"
   >
     {{ COPY.hide }}
-  </Button>
+  </GpuiBaseButton>
 </v_flex>
 </template>

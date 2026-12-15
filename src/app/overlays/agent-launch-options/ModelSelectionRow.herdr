@@ -30,7 +30,7 @@ const visibilityIdPrefix = options.isSettingsSurface
 const tipKey = `model-${model.id}`;
 </script>
 <template>
-<HoverCard
+<GpuiBaseHoverCard
   :id="ids.popup"
   anchor="top_center"
   :open_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS"
@@ -57,5 +57,5 @@ const tipKey = `model-${model.id}`;
   <template #content>
     <HoverCardPopup :show="options.hotTip === tipKey" :label="model.label" />
   </template>
-</HoverCard>
+</GpuiBaseHoverCard>
 </template>

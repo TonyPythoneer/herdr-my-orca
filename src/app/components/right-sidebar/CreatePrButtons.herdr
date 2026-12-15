@@ -11,7 +11,7 @@ const { form } = props;
 </script>
 <template>
 <h_flex justify_end gap={8}>
-  <OButton
+  <Button
     shape="dialog"
     id={SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID}
     label="Cancel"
@@ -22,7 +22,7 @@ const { form } = props;
     :boxColor="$theme.muted"
     :onClick="() => windowHandle().close_dialog()"
   />
-  <OButton
+  <Button
     shape="dialog"
     id={SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID}
     label="Create PR"

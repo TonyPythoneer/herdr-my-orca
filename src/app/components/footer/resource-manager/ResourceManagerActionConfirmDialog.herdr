@@ -31,13 +31,13 @@ const confirmBackground = props.destructive ? destructiveColor() : $theme.accent
   <div font_semibold>{{ props.title }}</div>
   <div :text_color="$theme.muted">{{ props.body }}</div>
   <h_flex justify_end :gap="8">
-    <OButton
+    <Button
       shape="dialog"
       :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID"
       label="Cancel"
       :onClick="props.onCancel"
     />
-    <OButton
+    <Button
       shape="dialog"
       :id="RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID"
       :label="props.confirmLabel"

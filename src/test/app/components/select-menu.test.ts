@@ -5,8 +5,8 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import OSelectMenu from "@/app/components/OSelectMenu.herdr";
-import OSelectMenuTrigger from "@/app/components/OSelectMenuTrigger.herdr";
+import SelectMenu from "@/app/components/SelectMenu.herdr";
+import SelectMenuTrigger from "@/app/components/SelectMenuTrigger.herdr";
 import { selectionScrollArea } from "@/app/components/select-menu";
 import { renderMenuItem } from "@/app/components/dropdown-menu";
 
@@ -137,10 +137,10 @@ describe("selection scroll area equivalence", () => {
   });
 });
 
-describe("OSelectMenu", () => {
+describe("SelectMenu", () => {
   it("selects the current option and forwards its stable value through an independent click handler", () => {
     const picked: { value: string; context: unknown }[] = [];
-    const list = OSelectMenu({
+    const list = SelectMenu({
       id: "models-scroll",
       label: "Model",
       items: [
@@ -170,7 +170,7 @@ describe("OSelectMenu", () => {
   });
 
   it("uses open-state border colors and keeps disabled triggers inert", () => {
-    const trigger = OSelectMenuTrigger({
+    const trigger = SelectMenuTrigger({
       id: "model-select",
       label: "Model",
       value: "Alpha",
@@ -178,7 +178,7 @@ describe("OSelectMenu", () => {
       onToggle: () => undefined,
     });
     const selectedValue = div().id("selected-value");
-    const disabled = OSelectMenuTrigger({
+    const disabled = SelectMenuTrigger({
       id: "model-select-disabled",
       label: "Model",
       value: "Alpha",
@@ -198,7 +198,7 @@ describe("OSelectMenu", () => {
 
   it("onSelect receives the original click event and cx", () => {
     const seen: unknown[] = [];
-    OSelectMenu({
+    SelectMenu({
       id: "menu--main",
       label: "Main",
       items: [

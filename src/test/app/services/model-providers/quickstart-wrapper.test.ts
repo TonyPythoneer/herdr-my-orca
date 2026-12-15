@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { launchClaudeArgv, wrapperFor } from "@/app/apis/agents/codex-provider";
+import { launchClaudeArgv, wrapperFor } from "@/app/apis/providers/model-provider";
 
 const KEY = "sk-test-quickstart-0000000000000000";
 

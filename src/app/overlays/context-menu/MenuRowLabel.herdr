@@ -25,7 +25,7 @@ const hiddenLeftPx = props.hiddenLeftPx ?? -10000;
   >
     {{ props.label }}
   </div>
-  <HoverCard
+  <GpuiBaseHoverCard
     h-if="props.widths && labelClips(props.widths)"
     :id="`${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${props.id}`"
     w_full
@@ -35,7 +35,7 @@ const hiddenLeftPx = props.hiddenLeftPx ?? -10000;
     <template #trigger>
       <div w_full min_w={0} truncate>{{ props.label }}</div>
     </template>
-  </HoverCard>
+  </GpuiBaseHoverCard>
   <div h-else w_full min_w={0} truncate>{{ props.label }}</div>
 </div>
 </template>

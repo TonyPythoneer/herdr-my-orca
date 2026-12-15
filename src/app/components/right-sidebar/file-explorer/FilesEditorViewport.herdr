@@ -6,6 +6,6 @@ const props = defineProps<{ state: EditorState }>();
 </script>
 <template>
 <div :id="FILES__EDITOR_VIEWPORT_ID" flex_1 :min_h="0" overflow_y_scrollbar mode="always">
-  <Editor :state="props.state" />
+  <GpuiBaseEditor :state="props.state" />
 </div>
 </template>

@@ -3,7 +3,7 @@ import { afterEach, test, vi } from "vite-plus/test";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
-import { wrapperFor } from "@/app/apis/agents/codex-provider";
+import { wrapperFor } from "@/app/apis/providers/model-provider";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";
 import {
   cx,

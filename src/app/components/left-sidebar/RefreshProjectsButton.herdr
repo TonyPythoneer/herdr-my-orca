@@ -9,7 +9,7 @@ const props = defineProps<{ iconSizePx?: number }>();
 const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="WORKSPACE_SETTINGS__REFRESH_PROJECTS_BUTTON_ID"
   label="Refresh projects"
@@ -18,5 +18,5 @@ const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZ
   <template #icon>
     <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
   </template>
-</OButton>
+</Button>
 </template>

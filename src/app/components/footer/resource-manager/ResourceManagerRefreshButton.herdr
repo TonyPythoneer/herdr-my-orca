@@ -10,7 +10,7 @@ const iconSizePx = props.iconSizePx ?? 12;
 const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="RESOURCE_MANAGER__REFRESH_BUTTON_ID"
   :h="actionSizePx"
   :w="actionSizePx"
@@ -27,5 +27,5 @@ const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
   @click="(_event, cx) => { props.actions.onRefresh(); cx.notify(); }"
 >
   <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
-</Button>
+</GpuiBaseButton>
 </template>

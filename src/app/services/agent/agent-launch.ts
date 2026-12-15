@@ -11,7 +11,7 @@ import {
   piModelLimits,
   supportsCodingModel,
   type ModelInfo,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import { focusedNewTabArgs } from "@/app/services/tabs/new-tab";
 export {
   SPECS,

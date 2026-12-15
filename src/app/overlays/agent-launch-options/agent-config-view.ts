@@ -58,7 +58,7 @@ import {
   newTabMenuBoundsState,
 } from "@/app/stores/agents/agent-manager-state";
 import { run } from "@/app/apis/native/herdr/core-routing";
-import { type ModelInfo } from "@/app/apis/agents/codex-provider";
+import { type ModelInfo } from "@/app/apis/providers/model-provider";
 import type { EditorState } from "@/app/overlays/agent-launch-options/option-editor";
 import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
 import {

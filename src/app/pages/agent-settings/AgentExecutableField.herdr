@@ -15,7 +15,7 @@ const transparent = "#00000000" as never;
   :border_color="$theme.input"
   :bg="$theme.background"
 >
-  <OInput
+  <Input
     :model="props.command"
     boxWidthFull
     :boxFontFamily="props.mono"

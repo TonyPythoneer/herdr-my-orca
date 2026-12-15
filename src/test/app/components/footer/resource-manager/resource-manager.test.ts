@@ -19,7 +19,6 @@ import {
   PRODUCT_ASSET__TERMINAL_SVG,
 } from "@/settings/definitions/product-assets";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "@/settings/definitions/workspace-cleanup-state";
 import {
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
   RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
@@ -107,7 +106,6 @@ const copyRows = [
   ["noSessions", "No terminal sessions yet."],
   ["groupedSessions", "Terminal sessions are grouped by workspace."],
   ["openToObserve", "Open Resources to observe terminal sessions."],
-  ["spaceScanReady", "Space scan ready"],
   ["stale", "Stale"],
   ["agentRunning", "Agent running"],
   ["present", "Present"],
@@ -140,17 +138,9 @@ test.each([
   [3, "3 terminal sessions", "Terminal sessions are grouped by workspace."],
   [null, "terminal count unavailable", "Open Resources to observe terminal sessions."],
 ] as const)("trigger tooltip for count %s", (count, summary, hint) => {
-  const lines = triggerTooltip(count, false);
+  const lines = triggerTooltip(count);
   assert.equal(terminalCountLabel(count), summary);
   assert.deepEqual(lines, [`Resource Manager, ${summary}`, hint]);
-});
-
-test("finished space scan is emphasized and included in accessible copy", () => {
-  assert.deepEqual(triggerTooltip(1, true), [
-    "Resource Manager, 1 terminal session",
-    "Space scan ready",
-    "Terminal sessions are grouped by workspace.",
-  ]);
 });
 
 test.each([
@@ -220,13 +210,11 @@ test("resource trigger is highlighted only while the panel is mounted", () => {
   assert.ok(!renderTrigger().includes(activeColor));
 });
 
-test("segment trigger includes scan status and an unknown session count", () => {
+test("segment trigger handles an unknown session count", () => {
   resetHost({
     spaces: [{ id: "space", folder: "/repo/project", machine: null, tabs: [{ id: "tab" }] }],
     panes: [{ terminal: "term-1", tab: "tab", cwd: null, app: null, program: null }],
   });
-  world.shared[WORKSPACE_CLEANUP__SCAN_READY_KEY] = true;
-  assert.ok(renderTrigger().includes("Space scan ready"));
   resetHost();
   world.panes = (() => {
     throw new Error("host unavailable");

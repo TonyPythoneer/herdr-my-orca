@@ -139,7 +139,7 @@ import FilesFileHeader from "@/app/components/right-sidebar/file-explorer/FilesF
 import FilesEditorViewport from "@/app/components/right-sidebar/file-explorer/FilesEditorViewport.herdr";
 import FilesFileMessage from "@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr";
 import FilesTreePane from "@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr";
-import OInput from "@/app/components/OInput.herdr";
+import Input from "@/app/components/Input.herdr";
 import FileActionRow from "@/app/components/right-sidebar/file-explorer/FileActionRow.herdr";
 import FileContextMenu from "@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr";
 import FileContextMenuRow from "@/app/components/right-sidebar/file-explorer/FileContextMenuRow.herdr";
@@ -1325,7 +1325,7 @@ function promptView(): NativeElement {
 }
 
 function promptInput(): NativeElement {
-  return OInput({
+  return Input({
     model: this.input,
     boxHeightPx: FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
     boxPaddingXPx: FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,

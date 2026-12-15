@@ -17,7 +17,7 @@ const markWidthPx = props.markWidthPx ?? 14;
 const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX}${encodeURIComponent(JSON.stringify(props.repository.path))}`;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   flex
   :min_h="minHeightPx"
@@ -42,5 +42,5 @@ const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX}${enco
       {{ props.repository.path }}
     </div>
   </v_flex>
-</Button>
+</GpuiBaseButton>
 </template>

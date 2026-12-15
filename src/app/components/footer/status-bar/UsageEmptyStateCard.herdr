@@ -13,7 +13,7 @@ const dismissed = isUsageEmptyStateDismissed();
 </script>
 <template>
 <div h-if="dismissed" />
-<HoverCard
+<GpuiBaseHoverCard
   h-else
   :id="`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CARD_ID}`"
   anchor="bottom_left"

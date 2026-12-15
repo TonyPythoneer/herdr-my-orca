@@ -16,7 +16,7 @@ const heightPx = props.heightPx ?? 24;
 const iconSizePx = props.iconSizePx ?? 16;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${props.tool.id}`"
   :selected="props.isActive"
   :h="heightPx"
@@ -37,5 +37,5 @@ const iconSizePx = props.iconSizePx ?? 16;
   @click="() => { const child = layoutChildForView(props.tool.id); if (child) run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, child }); }"
 >
   <svg :path="sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${props.tool.icon}.svg`)" :size="iconSizePx" />
-</Button>
+</GpuiBaseButton>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import type { LaunchCommandPreviewInput } from "@/app/overlays/agent-launch-options/command-preview";
 
 const props = defineProps<{ input: LaunchCommandPreviewInput }>();
@@ -10,5 +10,5 @@ const id = props.input.isSettingsSurface
   : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID;
 </script>
 <template>
-{{ OButton({ shape: "dialog", id, label: "Copy", accessibilityName: "Copy command", boxHeightPx: 24, boxPaddingXPx: 8, boxRadiusPx: 6, boxHoverBackground: $theme.hover, onClick: (_e, eventCx) => { if (props.input.isPreviewCurrent()) props.input.copy(props.input.command as string, eventCx); } }) }}
+{{ Button({ shape: "dialog", id, label: "Copy", accessibilityName: "Copy command", boxHeightPx: 24, boxPaddingXPx: 8, boxRadiusPx: 6, boxHoverBackground: $theme.hover, onClick: (_e, eventCx) => { if (props.input.isPreviewCurrent()) props.input.copy(props.input.command as string, eventCx); } }) }}
 </template>

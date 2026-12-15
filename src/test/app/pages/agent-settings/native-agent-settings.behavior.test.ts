@@ -7,7 +7,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { permissionChoices } from "@/app/services/agent/permissions";
-import { linkInfo } from "@/app/apis/agents/codex-provider";
+import { linkInfo } from "@/app/apis/providers/model-provider";
 
 vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
@@ -40,10 +40,10 @@ type ToggleProps = {
   onClick?: (event: unknown, cx: unknown) => void;
   onUpdateChecked?: (checked: boolean, cx: unknown) => void;
 };
-vi.mock("@/app/components/OSwitch.herdr", () => ({
+vi.mock("@/app/components/Switch.herdr", () => ({
   default: (props: ToggleProps) => {
     toggle.props = props;
-    return recordedElement("OSwitch");
+    return recordedElement("Switch");
   },
 }));
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
@@ -179,6 +179,10 @@ vi.mock("@/app/stores/agent/settings.js", () => ({
   ownedProviderIcon: (path?: string | null) => (path && store.owned.includes(path) ? path : null),
 }));
 vi.mock("@/app/services/provider/operations.js", () => ({
+  testProviderHealth: async () => {
+    if (prov.testError) throw prov.testError;
+    return prov.test;
+  },
   testProviderModels: async () => {
     if (prov.testError) throw prov.testError;
     return prov.test;

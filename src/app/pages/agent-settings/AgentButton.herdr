@@ -11,7 +11,7 @@ const props = defineProps<{
 const options = props.options ?? {};
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="props.id"
   :disabled="Boolean(options.disabled)"
   :h="options.height ?? 28"
@@ -36,5 +36,5 @@ const options = props.options ?? {};
   @click="options.disabled ? undefined : (event, cx) => props.onActivate(event, cx)"
 >
   {{ props.label }}
-</Button>
+</GpuiBaseButton>
 </template>

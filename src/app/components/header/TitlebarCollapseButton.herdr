@@ -2,7 +2,7 @@
 import type { TabInfo } from "herdr";
 import { panes } from "herdr";
 import { svg } from "gpui-kit";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG } from "@/settings/definitions/product-assets";
@@ -19,7 +19,7 @@ function collapsePane(): void {
 }
 </script>
 <template>
-{{ OButton({
+{{ Button({
   shape: "icon",
   id,
   label: "Collapse pane",

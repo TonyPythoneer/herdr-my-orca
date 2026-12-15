@@ -35,7 +35,7 @@ const redHover = destructiveHoverColor(red);
   :text_size="13"
   line_height="16px"
 >
-  <Button
+  <GpuiBaseButton
     h-for="item in MENU_ITEMS"
     :id="item.id"
     role="menu_item"
@@ -60,6 +60,6 @@ const redHover = destructiveHoverColor(red);
       :text_color="item.destructive ? red : $theme.muted"
     />
     <div :min_w="0" truncate>{{ item.label }}</div>
-  </Button>
+  </GpuiBaseButton>
 </v_flex>
 </template>

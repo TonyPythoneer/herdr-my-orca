@@ -8,7 +8,7 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import { ICON, SELF_MOD } from "@/app/components/left-sidebar/workspace-settings-model";
 
 const props = defineProps<{ iconSizePx?: number }>();
@@ -27,7 +27,7 @@ function openAddProjectMenu(): void {
   });
 }
 
-const button = OButton({
+const button = Button({
   shape: "icon",
   id: WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
   label: "Add project",

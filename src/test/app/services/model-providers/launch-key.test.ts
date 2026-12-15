@@ -5,7 +5,7 @@ import {
   launchArgv,
   stageLaunchKey,
   type LaunchKeyServices,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import { writeProviderFile } from "@/app/storage/disk/provider-file";
 
 const HOME = "/home";

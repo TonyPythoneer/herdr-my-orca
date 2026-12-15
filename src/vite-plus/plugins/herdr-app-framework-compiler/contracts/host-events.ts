@@ -35,14 +35,14 @@ export const KEY_EVENT_ELEMENTS: ReadonlySet<string> = new Set([
   "div",
   "h_flex",
   "v_flex",
-  "Button",
-  "Link",
-  "Checkbox",
-  "Switch",
+  "GpuiBaseButton",
+  "GpuiBaseLink",
+  "GpuiBaseCheckbox",
+  "GpuiBaseSwitch",
   "Radio",
   "Toggle",
-  "Tabs",
-  "Tab",
+  "GpuiBaseTabs",
+  "GpuiBaseTab",
 ]);
 
 export function hostEvent(name: string): HostEvent | undefined {

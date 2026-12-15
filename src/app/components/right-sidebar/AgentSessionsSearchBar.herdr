@@ -33,7 +33,7 @@ const background = fade($theme.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BA
   :bg="background"
 >
   <svg :path="ICON.search" :size="searchIconSizePx" flex_none :text_color="$theme.muted" />
-  <OInput
+  <Input
     :model="props.model"
     :boxFlex1="true"
     :boxMinWidthPx="0"

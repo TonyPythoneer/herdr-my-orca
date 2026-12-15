@@ -250,7 +250,7 @@ function checkExternalImport(
 
 const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/OSwitch.herdr",
+  "src/app/components/Switch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);

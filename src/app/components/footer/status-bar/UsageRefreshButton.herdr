@@ -9,7 +9,7 @@ const buttonSizePx = props.buttonSizePx ?? 20;
 const iconSizePx = props.iconSizePx ?? 12;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="USAGE_ROSTER__REFRESH_BUTTON_ID"
   :tooltip="copy.refreshTooltip"
   role="menu_item"
@@ -28,6 +28,6 @@ const iconSizePx = props.iconSizePx ?? 12;
     :text_color="$theme.muted"
     :spin="props.refresh?.active === true ? 1000 : undefined"
   />
-</Button>
+</GpuiBaseButton>
 
 </template>

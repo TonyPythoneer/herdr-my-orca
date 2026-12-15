@@ -13,7 +13,7 @@ const props = defineProps<{
 }>();
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID"
   @size_change="props.onSizeChange"
   flex_none
@@ -30,5 +30,5 @@ const props = defineProps<{
   @click="(_event, cx) => props.onRefresh(cx)"
 >
   <StatusBarRefreshIcon :pending="props.pending" />
-</Button>
+</GpuiBaseButton>
 </template>

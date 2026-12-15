@@ -27,7 +27,7 @@ const trigger = HoverTrigger({
 const content = props.view.hotTip === props.optionId ? HoverCardPopup({ label: props.label }) : div();
 </script>
 <template>
-<HoverCard
+<GpuiBaseHoverCard
   :id="props.ids.popup"
   anchor="top_center"
   :open_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS"

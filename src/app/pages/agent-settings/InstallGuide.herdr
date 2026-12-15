@@ -6,7 +6,7 @@ const props = defineProps<{ row: AgentSettingRow; installButtonHeightPx?: number
 const installButtonHeightPx = props.installButtonHeightPx ?? 30;
 </script>
 <template>
-<Link
+<GpuiBaseLink
   h-if="props.row.homepage"
   :id="`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${props.row.key}`"
   :href="props.row.homepage"
@@ -24,7 +24,7 @@ const installButtonHeightPx = props.installButtonHeightPx ?? 30;
   >
     Install
   </div>
-</Link>
+</GpuiBaseLink>
 <div h-else :text_size="12" :text_color="$theme.muted">
   No verified installation guide is available for this CLI.
 </div>

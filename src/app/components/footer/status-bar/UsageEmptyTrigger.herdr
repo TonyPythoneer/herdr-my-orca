@@ -10,7 +10,7 @@ const buttonHeightPx = props.buttonHeightPx ?? 20;
 const iconSizePx = props.iconSizePx ?? 14;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID"
   :h="buttonHeightPx"
   px={6}
@@ -26,5 +26,5 @@ const iconSizePx = props.iconSizePx ?? 14;
 >
   <svg :path="PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG" :size="iconSizePx" flex_none />
   {{ USAGE_LINE_COPY.configure }}
-</Button>
+</GpuiBaseButton>
 </template>

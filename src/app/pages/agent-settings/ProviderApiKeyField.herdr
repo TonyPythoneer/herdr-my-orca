@@ -4,7 +4,7 @@ import {
   AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
   AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import { keyHint } from "@/app/apis/agents/codex-provider";
+import { keyHint } from "@/app/apis/providers/model-provider";
 import type {
   AgentSettingsViewOwner,
   ProviderCard,

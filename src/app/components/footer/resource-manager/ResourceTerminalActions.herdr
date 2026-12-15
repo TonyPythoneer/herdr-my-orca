@@ -21,7 +21,7 @@ const focusButtonMinWidthPx = props.focusButtonMinWidthPx ?? 20;
 </script>
 <template>
 <h_flex :gap="4" items_center>
-  <Button
+  <GpuiBaseButton
     :id="RESOURCE_MANAGER__FOCUS_TERMINAL_BUTTON_ID_PREFIX + props.terminal.id"
     role="button"
     :accessibility_label="COPY.openTerminal.replace('{{terminal}}', props.name)"
@@ -35,8 +35,8 @@ const focusButtonMinWidthPx = props.focusButtonMinWidthPx ?? 20;
     @click="(_event, cx) => { cx.stop_propagation(); props.onFocus(props.terminal); cx.notify(); }"
   >
     ↗
-  </Button>
-  <Button
+  </GpuiBaseButton>
+  <GpuiBaseButton
     :id="RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX + props.terminal.id"
     role="button"
     :accessibility_label="COPY.endTerminal.replace('{{terminal}}', props.name)"
@@ -50,6 +50,6 @@ const focusButtonMinWidthPx = props.focusButtonMinWidthPx ?? 20;
     @click="(_event, cx) => { cx.stop_propagation(); props.onEnd(props.terminal); cx.notify(); }"
   >
     {{ props.pending ? COPY.killing : COPY.end }}
-  </Button>
+  </GpuiBaseButton>
 </h_flex>
 </template>

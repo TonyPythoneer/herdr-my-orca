@@ -36,7 +36,7 @@ function hoverIntent(hovered: boolean, _cx: Context): void {
 </script>
 <template>
 <HoverTooltip :label="props.button.label" :options="{ id: props.button.tooltipId, arrow: props.arrow }">
-  <OButton
+  <Button
     shape="icon"
     :id="props.button.id"
     :label="props.button.label"
@@ -49,6 +49,6 @@ function hoverIntent(hovered: boolean, _cx: Context): void {
     <template #icon>
       <svg :path="iconPath" :size="iconSizePx" />
     </template>
-  </OButton>
+  </Button>
 </HoverTooltip>
 </template>

@@ -39,7 +39,7 @@ const optionsIconSizePx = props.optionsIconSizePx ?? WORKSPACE_SETTINGS__OPTIONS
 >
   <WorkspaceProjectsTitle :model="props.model" :hovered="props.handlers.hovered" />
   <h_flex flex_none items_center :gap="WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX">
-    <OButton
+    <Button
       shape="icon"
       :id="WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID"
       :label="props.model.activity ? 'Turn off activity view' : 'View activity'"
@@ -49,7 +49,7 @@ const optionsIconSizePx = props.optionsIconSizePx ?? WORKSPACE_SETTINGS__OPTIONS
       <template #icon>
         <svg :path="PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG" :size="optionsIconSizePx" />
       </template>
-    </OButton>
+    </Button>
     <RefreshProjectsButton h-if="!props.model.activity" />
     <WorkspaceOptionsButton h-if="!props.model.activity" />
     <WorkspaceAddProjectButton />

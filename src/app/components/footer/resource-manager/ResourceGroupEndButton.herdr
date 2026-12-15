@@ -13,7 +13,7 @@ const props = defineProps<{
 const buttonHeightPx = props.buttonHeightPx ?? 20;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX + props.groupId"
   role="button"
   :accessibility_label="COPY.endAllGroup.replace('{{group}}', props.groupName)"
@@ -27,5 +27,5 @@ const buttonHeightPx = props.buttonHeightPx ?? 20;
   @click="(_event, cx) => { cx.stop_propagation(); props.onEndGroup(props.terminals); cx.notify(); }"
 >
   {{ COPY.endAll }}
-</Button>
+</GpuiBaseButton>
 </template>

@@ -1,6 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ text: string }>();
-</script>
-<template>
-<div flex_1 :min_w="0" truncate :text_color="$theme.muted">{{ props.text }}</div>
-</template>

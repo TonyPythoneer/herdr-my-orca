@@ -13,7 +13,7 @@ const buttonSizePx = props.buttonSizePx ?? 18;
 const iconSizePx = props.iconSizePx ?? 12;
 </script>
 <template>
-  <Button
+  <GpuiBaseButton
     :id="props.id"
     :size="buttonSizePx"
     flex_none
@@ -29,5 +29,5 @@ const iconSizePx = props.iconSizePx ?? 12;
     @click="(_e, cx) => { cx.stop_propagation(); props.onActivate(cx); }"
   >
     <svg :path="props.icon" :size="iconSizePx" />
-  </Button>
+  </GpuiBaseButton>
 </template>

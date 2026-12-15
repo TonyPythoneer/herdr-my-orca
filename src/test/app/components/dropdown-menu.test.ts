@@ -12,7 +12,7 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => {
   };
 });
 import { div } from "@/test/stubs/gpui-kit";
-import ODropdownMenu from "@/app/components/ODropdownMenu.herdr";
+import DropdownMenu from "@/app/components/DropdownMenu.herdr";
 import type { MenuItem } from "@/app/components/dropdown-menu";
 import {
   agentConfigRuntime,
@@ -56,13 +56,13 @@ function trigger(): never {
   return { __node: { n: "trigger", a: [], c: [] } } as never;
 }
 
-describe("ODropdownMenu", () => {
+describe("DropdownMenu", () => {
   it("renders groups with separators between non-empty groups", () => {
     const items: MenuItem[][] = [
       [{ id: "a--one", label: "One" }],
       [{ id: "a--two", label: "Two" }],
     ];
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items,
@@ -77,7 +77,7 @@ describe("ODropdownMenu", () => {
   });
 
   it("renders no separators for empty groups", () => {
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items: [[], [{ id: "a--one", label: "One" }], []],
@@ -91,7 +91,7 @@ describe("ODropdownMenu", () => {
   });
 
   it("renders the empty slot when all groups are empty", () => {
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items: [[], []],
@@ -104,10 +104,10 @@ describe("ODropdownMenu", () => {
   });
 });
 
-describe("ODropdownMenu item behavior", () => {
+describe("DropdownMenu item behavior", () => {
   it("disabled item ignores click and keyboard", () => {
     const picked: unknown[] = [];
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items: [{ id: "a--one", label: "One", disabled: true, onSelect: () => picked.push(1) }],
@@ -124,7 +124,7 @@ describe("ODropdownMenu item behavior", () => {
   });
 
   it("item slot overrides by item.slot name", () => {
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items: [{ id: "a--one", label: "One", slot: "special" }],
@@ -138,7 +138,7 @@ describe("ODropdownMenu item behavior", () => {
 
   it("onSelect receives the original click event and cx", () => {
     const seen: unknown[] = [];
-    const menu = ODropdownMenu({
+    const menu = DropdownMenu({
       id: "menu--main",
       label: "Main",
       items: [

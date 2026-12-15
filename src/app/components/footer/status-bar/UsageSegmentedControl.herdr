@@ -46,7 +46,7 @@ function chooseByKey(key: string, cx: Cx): void {
   :border_color="$theme.border"
   :bg="$theme.canvas ?? $theme.popover"
 >
-  <Button
+  <GpuiBaseButton
     h-for="option in props.options"
     :id="option.id"
     w="50%"
@@ -70,6 +70,6 @@ function chooseByKey(key: string, cx: Cx): void {
     @key_down="(event, cx) => chooseByKey(event.key, cx)"
   >
     {{ option.label }}
-  </Button>
+  </GpuiBaseButton>
 </h_flex>
 </template>

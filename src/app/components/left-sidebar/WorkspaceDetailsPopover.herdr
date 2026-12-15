@@ -13,7 +13,7 @@ const props = defineProps<{
 }>();
 </script>
 <template>
-  <HoverCard
+  <GpuiBaseHoverCard
     :id="`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${props.details.id}`"
     anchor="left_center"
     :open_delay="UI.WORKSPACE_CARD__DETAILS_OPEN_DELAY_MS"

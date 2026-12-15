@@ -10,7 +10,7 @@ import type { ObservationRecordingSnapshot } from "@/vite-plus/inject/observabil
 import { createDevtoolsModel } from "@/vite-plus/inject/devtools/devtools-model";
 
 const inspection: ComponentInspection = {
-  name: "OButton",
+  name: "Button",
   sourceId: "src/app/x.tsx#L1:C9",
   props: { id: '"a"', size: '"sm"' },
   provenance: { id: "passed", size: "passed", variant: "default" },
@@ -35,7 +35,7 @@ const site = (overrides: Partial<ComponentTreeJsxCallsite> = {}): ComponentTreeJ
     instanceId: 1,
     nodeId: 10,
     kind: "component",
-    name: "OButton",
+    name: "Button",
     sourceId: "src/app/x.tsx#L1:C9",
     inspection,
     ...overrides,
@@ -152,19 +152,19 @@ describe("state and registry tabs", () => {
         layout: { id: "root", type: "column" },
         callsites: {},
         components: {
-          OButton: "src/app/components/button.tsx",
-          OSwitch: "src/app/components/OSwitch.herdr",
+          Button: "src/app/components/button.tsx",
+          Switch: "src/app/components/Switch.herdr",
         },
       } as never,
     });
     expect(model.registry).toEqual([
       {
-        name: "OButton",
+        name: "Button",
         file: "src/app/components/button.tsx",
         uses: 2,
         variants: "variant: solid | ghost; size: sm | md",
       },
-      { name: "OSwitch", file: "src/app/components/OSwitch.herdr", uses: 0, variants: "" },
+      { name: "Switch", file: "src/app/components/Switch.herdr", uses: 0, variants: "" },
     ]);
   });
 });

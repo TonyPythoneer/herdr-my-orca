@@ -9,13 +9,11 @@ import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-ho
 import {
   MOD__AGENT_LAUNCH_OPTIONS_ID,
   MOD__AGENT_SETTINGS_ID,
-  MOD__BOTTOM_ATTENTION_ID,
   MOD__BOTTOM_FLOATING_WORKSPACE_ID,
   MOD__BOTTOM_KEEP_AWAKE_ID,
   MOD__BOTTOM_NAVIGATION_ID,
   MOD__BOTTOM_RESOURCE_MANAGER_ID,
   MOD__BOTTOM_STATUS_BAR_ID,
-  MOD__BOTTOM_WORKSPACE_CLEANUP_ID,
   MOD__CHANGES_ID,
   MOD__CONFIRM_ID,
   MOD__CONTEXT_MENU_ID,
@@ -56,11 +54,9 @@ import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import Pane from "@/app/components/terminal-panel/PaneHeader.herdr";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
-import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
 import KeepComputerAwakeButton from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
 import FloatingWorkspaceButton from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
-import WorkspaceCleanupButton from "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr";
 import AgentManager from "@/app/pages/agent-settings/AgentSettings.herdr";
 import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
 import StatusBarButton from "@/app/components/footer/status-bar/StatusBarButton.herdr";
@@ -127,7 +123,6 @@ export const ROLE_FIXTURES: Record<string, RoleFixture> = {
   [MOD__BOTTOM_NAVIGATION_ID]: { props: {}, host: {}, minNodes: 54 },
   [MOD__BOTTOM_KEEP_AWAKE_ID]: { props: {}, host: {}, minNodes: 12 },
   [MOD__BOTTOM_RESOURCE_MANAGER_ID]: { props: {}, host: {}, minNodes: 17 },
-  [MOD__BOTTOM_WORKSPACE_CLEANUP_ID]: { props: {}, host: {}, minNodes: 1 },
   [MOD__SIDEBAR_PROJECTS_ID]: { props: {}, host: {}, minNodes: 8 },
   [MOD__WELCOME_PAGE_ID]: { props: {}, host: {}, minNodes: 23 },
   [MOD__FLOATING_WORKSPACE_ID]: { props: {}, host: {}, minNodes: 1 },
@@ -135,7 +130,6 @@ export const ROLE_FIXTURES: Record<string, RoleFixture> = {
   [MOD__WORKTREE_ID]: { props: {}, host: {}, minNodes: 5 },
   [MOD__CONTEXT_MENU_ID]: { props: {}, host: {}, minNodes: 45 },
   [MOD__NEW_TAB_MENU_ID]: { props: {}, host: {}, minNodes: 10 },
-  [MOD__BOTTOM_ATTENTION_ID]: { props: {}, host: {}, minNodes: 1 },
   [MOD__BOTTOM_FLOATING_WORKSPACE_ID]: { props: {}, host: {}, minNodes: 12 },
   [MOD__AGENT_SETTINGS_ID]: { props: {}, host: {}, minNodes: 12 },
   [MOD__FILES_ID]: { props: {}, host: {}, minNodes: 41 },
@@ -165,11 +159,9 @@ const VIEWS: Record<string, RoleView> = {
   [MOD__HANDOFF_ID]: HandoffDialog,
   [MOD__PANE_HEADER_ID]: Pane,
   [MOD__BOTTOM_NAVIGATION_ID]: Navigation,
-  [MOD__BOTTOM_ATTENTION_ID]: AgentsAndUpdatesButton,
   [MOD__BOTTOM_KEEP_AWAKE_ID]: KeepComputerAwakeButton,
   [MOD__BOTTOM_RESOURCE_MANAGER_ID]: ResourceManagerButton,
   [MOD__BOTTOM_FLOATING_WORKSPACE_ID]: FloatingWorkspaceButton,
-  [MOD__BOTTOM_WORKSPACE_CLEANUP_ID]: WorkspaceCleanupButton,
   [MOD__AGENT_SETTINGS_ID]: AgentManager,
   [MOD__FILES_ID]: Files,
   [MOD__BOTTOM_STATUS_BAR_ID]: StatusBarButton,

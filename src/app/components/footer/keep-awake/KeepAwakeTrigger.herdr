@@ -38,7 +38,7 @@ const accessibilityLabel = `${COPY.title}, ${modeLabel(props.status.mode)} · ${
 <template>
 <h_flex items_center @mouse_down="['right', (event) => openVisibilityMenu(event.position)]">
   <HoverTooltip :label="tooltipLabel(props.status)" :options="{ id: BOTTOM_KEEP_AWAKE__TOOLTIP_ID, arrow: props.arrow }">
-    <Button
+    <GpuiBaseButton
       :id="BOTTOM_KEEP_AWAKE__SEGMENT_ID"
       flex
       :h="heightPx"
@@ -56,7 +56,7 @@ const accessibilityLabel = `${COPY.title}, ${modeLabel(props.status.mode)} · ${
       @click="() => props.onOpen()"
     >
       <svg :path="PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG" :size="iconSizePx" flex_none />
-    </Button>
+    </GpuiBaseButton>
   </HoverTooltip>
 </h_flex>
 </template>

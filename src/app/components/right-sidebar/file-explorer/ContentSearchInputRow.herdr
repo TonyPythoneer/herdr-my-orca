@@ -35,7 +35,7 @@ const transparent = "#00000000" as never;
   :hidden="!props.active"
 >
   <svg :path="PRODUCT_ASSET__LIST_FILTER_SVG" :size="filterIconSizePx" flex_none :text_color="$theme.muted" />
-  <OInput
+  <Input
     :model="props.search.query"
     boxFlex1
     :boxMinWidthPx="0"

@@ -3,7 +3,7 @@ import type { Style } from "@/app/runtime/style-properties";
 import type { InputSlot } from "@/app/components/input.styles";
 import type { Model, TextareaModel } from "@/app/runtime/model";
 
-export type OInputProps = {
+export type InputProps = {
   id?: string;
   label?: string;
   model: Model;
@@ -31,4 +31,4 @@ export type OInputProps = {
   onKeyDown?: (event: { key: string }, cx: Context) => void;
 };
 
-export type OTextareaProps = Omit<OInputProps, "model"> & { model: TextareaModel };
+export type TextareaProps = Omit<InputProps, "model"> & { model: TextareaModel };

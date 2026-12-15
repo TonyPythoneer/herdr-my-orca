@@ -13,7 +13,7 @@ const onActivate = props.onActivate;
 const heightPx = props.heightPx ?? 24;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   :h="heightPx"
   px={8}
@@ -27,5 +27,5 @@ const heightPx = props.heightPx ?? 24;
   @click="(_e, cx) => onActivate(cx)"
 >
   {{ label }}
-</Button>
+</GpuiBaseButton>
 </template>

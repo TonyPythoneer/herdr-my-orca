@@ -29,7 +29,7 @@ const onClick = (_event: unknown, cx: Context) => {
 };
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`"
   :label="accessibleName"

@@ -20,7 +20,7 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/app/components/footer/status-bar/footer-panel-state";
-import { activeButtonStyle } from "@/app/components/OButton.herdr";
+import { activeButtonStyle } from "@/app/components/Button.herdr";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
 import { FooterSegmentFit, footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { footerPanelFrame, openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
@@ -40,15 +40,12 @@ import type {
 import ResourceManagerEndTerminalsDialog from "@/app/components/footer/resource-manager/ResourceManagerEndTerminalsDialog.herdr";
 import ResourceManagerDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerDropdownMenu.herdr";
 import ResourceTrigger from "@/app/components/footer/resource-manager/ResourceTrigger.herdr";
-import { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
-import WorkspaceCleanupDialog from "@/app/components/footer/resource-manager/WorkspaceCleanupDialog.herdr";
 import {
   closeActionsMenu,
   type ResourceManagerAction,
 } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
 import ResourceManagerActionsDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerActionsDropdownMenu.herdr";
 import ResourceManagerActionConfirmDialog from "@/app/components/footer/resource-manager/ResourceManagerActionConfirmDialog.herdr";
-import { workspaceSpaceScanReady } from "@/app/components/footer/resource-manager/workspace-space-row";
 import {
   FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
   FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
@@ -58,7 +55,6 @@ export const pendingEndAllRef: { current: ResourceTerminal[] } = { current: [] }
 export const pendingActionRef: { current: ResourceManagerAction | null } = { current: null };
 export const actionErrorRef: { current: string | null } = { current: null };
 
-let workspaceCleanup = new WorkspaceCleanupController();
 let timer: { cancel(): void } | undefined;
 let releasePanelState: (() => void) | undefined;
 let arrow = new HoverTooltipArrow();
@@ -136,17 +132,8 @@ function nextSortDirection(sort: ResourceSort, column: "name" | "cpu" | "memory"
   return column === "name" ? "asc" : "desc";
 }
 
-export function ResourceManagerWorkspacesDialog(dialog: WorkspaceCleanupController) {
-  return WorkspaceCleanupDialog({ dialog });
-}
-
 function initImpl(cx: Context): void {
   const route = overlayRoute();
-  if (route === "space-manager") {
-    this.workspaceCleanup.init(this.overlayId(), cx);
-    return;
-  }
-
   if (route !== "resource-manager") {
     this.timer = cx.timer.every(RESOURCE_MANAGER__POLL_INTERVAL_MS, (tickCx: Context) =>
       tickCx.notify(),
@@ -171,7 +158,6 @@ function initImpl(cx: Context): void {
 
 function closeImpl(): void {
   this.closed = true;
-  this.workspaceCleanup.dispose();
   this.releasePanelState?.();
   this.timer?.cancel();
   this.timer = undefined;
@@ -180,7 +166,6 @@ function closeImpl(): void {
 
 function renderSelf() {
   const route = overlayRoute();
-  if (route === "space-manager") return ResourceManagerWorkspacesDialog(this.workspaceCleanup);
   if (route === "actions-menu")
     return ResourceManagerActionsDropdownMenu({
       onSelect: (action: ResourceManagerAction) => void this.chooseAction(action),
@@ -228,8 +213,7 @@ function renderTrigger() {
   const visible = segmentVisibilityState.get().resourceManager !== false;
   if (!visible) return this.fit.render(null);
   const count = terminalCount();
-  const scanReady = workspaceSpaceScanReady();
-  const lines = triggerTooltip(count, scanReady);
+  const lines = triggerTooltip(count);
   const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
   const trigger = this.triggerButton(lines, count, expanded);
   return this.fit.render(
@@ -237,7 +221,7 @@ function renderTrigger() {
       onRightMouseDown: (position) => openVisibilityMenu(position as never),
       children: hoverTooltip(
         trigger,
-        lines.map((text, i) => ({ text, emphasis: i === 1 && scanReady })),
+        lines.map((text) => ({ text, emphasis: false })),
         { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
       ),
     }),

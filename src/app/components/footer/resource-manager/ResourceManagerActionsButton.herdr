@@ -15,7 +15,7 @@ const iconSizePx = props.iconSizePx ?? 14;
 const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="MORE_ACTIONS_ID"
   :h="actionSizePx"
   :w="actionSizePx"
@@ -33,5 +33,5 @@ const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
   @click="(_event, cx) => { openResourceManagerActionsMenu(); cx.notify(); }"
 >
   <svg :path="PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG" :size="iconSizePx" />
-</Button>
+</GpuiBaseButton>
 </template>

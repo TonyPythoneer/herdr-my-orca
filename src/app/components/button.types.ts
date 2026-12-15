@@ -2,20 +2,20 @@ import type { AbsoluteLength, ClickEvent, Color, Context, Length, NativeElement 
 import type { Style } from "@/app/runtime/style-properties";
 import type { ButtonSlot } from "@/app/components/button.styles";
 
-export type OButtonColor = "neutral" | "primary" | "error";
-export type OButtonVariant = "solid" | "outline" | "soft" | "ghost" | "link";
-export type OButtonSize = "xs" | "sm" | "md" | "lg";
+export type ButtonColor = "neutral" | "primary" | "error";
+export type ButtonVariant = "solid" | "outline" | "soft" | "ghost" | "link";
+export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 type ClickHandler = (event: ClickEvent, cx: Context) => void;
 
-export type OButtonProps = {
+export type ButtonProps = {
   id: string;
   label: string;
   icon?: NativeElement | string | null;
   children?: NativeElement | string | null;
-  color?: OButtonColor;
-  variant?: OButtonVariant;
-  size?: OButtonSize;
+  color?: ButtonColor;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   square?: boolean;
   active?: boolean;
   disabled?: boolean;

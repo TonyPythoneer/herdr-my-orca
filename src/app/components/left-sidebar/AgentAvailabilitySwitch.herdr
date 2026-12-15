@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import OSwitch from "@/app/components/OSwitch.herdr";
+import Switch from "@/app/components/Switch.herdr";
 import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import { TOGGLE_SWITCH__WIDTH_PX } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
 import { AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
@@ -18,7 +18,7 @@ const onClick = (_e: unknown, cx: Context) => {
   cx.stop_propagation();
   props.owner.toggleEnabled(props.row, cx);
 };
-const switchElement = OSwitch({
+const switchElement = Switch({
   id: `${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${props.row.key}`,
   label: "Enable " + props.row.name,
   size: "sm",

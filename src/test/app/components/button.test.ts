@@ -6,8 +6,8 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { countNodes } from "@/test/support/node-count";
-import OButton from "@/app/components/OButton.herdr";
-import type { OButtonProps } from "@/app/components/button.types";
+import Button from "@/app/components/Button.herdr";
+import type { ButtonProps } from "@/app/components/button.types";
 
 const theme = {
   muted: "#111111",
@@ -17,7 +17,7 @@ const theme = {
   dim: "#555555",
 } as const;
 
-type IconOptions = Omit<OButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
+type IconOptions = Omit<ButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
 type DialogOptions = IconOptions;
 
 type IconRow = {
@@ -172,7 +172,7 @@ describe("icon button source behavior", () => {
   ] as IconRow[])("$name", (row) => {
     const onClick = vi.fn();
     const graphic = row.iconId ? div().id(row.iconId) : (row.icon as string);
-    const button = OButton({
+    const button = Button({
       shape: "icon",
       id: row.id,
       label: row.label,
@@ -203,7 +203,7 @@ describe("icon button source behavior", () => {
 
   test.concurrent("accepts a single props object", () => {
     const onClick = vi.fn();
-    const button = OButton({
+    const button = Button({
       shape: "icon",
       id: "icon-object",
       label: "Refresh",
@@ -328,7 +328,7 @@ describe("dialog button source behavior", () => {
   ] as DialogRow[])("$name", (row) => {
     const onClick = vi.fn();
     const icon = row.iconId ? div().id(row.iconId) : null;
-    const button = OButton({
+    const button = Button({
       id: row.id,
       label: row.label,
       onClick,

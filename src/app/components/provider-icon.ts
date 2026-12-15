@@ -6,7 +6,7 @@ import {
   AGENT_SETTINGS__PROVIDER_ICON_HTML_MAX_BYTES,
   AGENT_SETTINGS__PROVIDER_ICON_MAX_BYTES,
 } from "@/settings/system-settings/agent-settings-timeouts";
-import { iconFromHtml } from "@/app/apis/agents/codex-provider";
+import { iconFromHtml } from "@/app/apis/providers/model-provider";
 import { PROVIDER_ICON_DIR, removeSettingsFile } from "@/app/stores/agent/settings";
 
 const ICO_MAGIC = "00000100";

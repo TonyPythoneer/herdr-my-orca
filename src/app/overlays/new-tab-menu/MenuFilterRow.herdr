@@ -40,7 +40,7 @@ const transparent = "#00000000" as never;
     flex_none
     :text_color="$theme.muted"
   />
-  <OInput
+  <Input
     :model="props.menu.input"
     boxFlex1
     :boxMinWidthPx="0"

@@ -1,6 +1,6 @@
 import { appHome } from "herdr";
 import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/settings/definitions/product-assets";
-import { presetFor } from "@/app/apis/agents/codex-provider";
+import { presetFor } from "@/app/apis/providers/model-provider";
 import type {
   ProviderCard,
   ProviderHealth,

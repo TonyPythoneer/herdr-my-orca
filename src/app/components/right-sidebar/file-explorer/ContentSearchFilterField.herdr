@@ -7,7 +7,7 @@ const inputHeightPx = props.inputHeightPx ?? 26;
 <template>
 <v_flex :id="props.id" :gap="2" :accessibility_label="props.label" :tooltip="props.label">
   <div :text_size="10" :text_color="$theme.muted">{{ props.label }}</div>
-  <OInput
+  <Input
     :model="props.state"
     :boxHeightPx="inputHeightPx"
     :boxPaddingXPx="6"

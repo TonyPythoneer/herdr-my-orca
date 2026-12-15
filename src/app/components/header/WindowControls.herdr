@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { svg, type NativeElement } from "gpui-kit";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
@@ -44,7 +44,7 @@ const controls = [
   },
 ];
 function windowControl(control: (typeof controls)[number]): NativeElement {
-  return OButton({
+  return Button({
     shape: "icon",
     id: control.id,
     label: control.label,

@@ -37,7 +37,6 @@ export const RESOURCE_MANAGER_COPY = {
   openToObserve: "Open Resources to observe terminal sessions.",
   sessionsUnavailable: "Terminal sessions unavailable. The list may be stale.",
   allUnavailable: "Resource snapshots and terminal sessions are unavailable.",
-  spaceScanReady: "Space scan ready",
   loading: "Loading…",
   checkingProcesses: "Checking processes…",
   checkingTabs: "Checking tabs…",
@@ -106,10 +105,9 @@ function terminalActivity(count: number | null): string {
   return count > 0 ? RESOURCE_MANAGER_COPY.groupedSessions : RESOURCE_MANAGER_COPY.noSessions;
 }
 
-export function triggerTooltip(count: number | null, spaceScanReady: boolean): string[] {
+export function triggerTooltip(count: number | null): string[] {
   return [
     `${RESOURCE_MANAGER_COPY.trigger}, ${terminalCountLabel(count)}`,
-    ...(spaceScanReady ? [RESOURCE_MANAGER_COPY.spaceScanReady] : []),
     terminalActivity(count),
   ];
 }

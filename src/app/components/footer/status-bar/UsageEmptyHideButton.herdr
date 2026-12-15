@@ -4,12 +4,12 @@ import { USAGE_LINE_COPY, dismissUsageEmptyState, usageEmptyHideId } from "@/app
 const id = usageEmptyHideId();
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   role="button"
   :accessibility_label="USAGE_LINE_COPY.hide"
   @click="() => dismissUsageEmptyState()"
 >
   {{ USAGE_LINE_COPY.hide }}
-</Button>
+</GpuiBaseButton>
 </template>

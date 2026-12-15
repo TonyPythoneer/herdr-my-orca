@@ -13,7 +13,7 @@ import {
   supportsCodingModel,
   type LaunchKeyServices,
   type Provider,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import { prepareLiteLLMRoute, type PreparedLiteLLMRoute } from "@/app/apis/providers/litellm";
 import { PI_PROVIDER_SCRIPT } from "@/settings/definitions/agent-launch-storage";
 

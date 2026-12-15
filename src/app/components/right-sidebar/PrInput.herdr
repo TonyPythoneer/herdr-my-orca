@@ -5,7 +5,7 @@ const props = defineProps<{ model: Model; heightPx: number }>();
 const { model, heightPx } = props;
 </script>
 <template>
-<OInput
+<Input
   :model="model"
   :boxHeightPx="heightPx"
   :boxPaddingXPx="8"

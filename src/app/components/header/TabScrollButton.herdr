@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
 import { svg } from "gpui-kit";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import {
   HEADER__TAB_SCROLL_END_BUTTON_ID,
   HEADER__TAB_SCROLL_START_BUTTON_ID,
@@ -27,7 +27,7 @@ function scroll(_e: ClickEvent, cx: Context): void {
   relative
   @mouse_down="props.disabled ? undefined : ['left', handleMouseDown]"
 >
-  {{ OButton({
+  {{ Button({
     shape: "icon",
     id,
     label,

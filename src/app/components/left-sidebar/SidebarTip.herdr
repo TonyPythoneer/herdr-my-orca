@@ -30,5 +30,5 @@ const card = SidebarTipCard({
 });
 </script>
 <template>
-<HoverCard :id="tipId" :anchor="anchor" :open_delay="delay" :close_delay="0" :trigger="trigger" :content="card" />
+<GpuiBaseHoverCard :id="tipId" :anchor="anchor" :open_delay="delay" :close_delay="0" :trigger="trigger" :content="card" />
 </template>

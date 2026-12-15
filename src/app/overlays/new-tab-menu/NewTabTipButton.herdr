@@ -12,7 +12,7 @@ const props = defineProps<{ menu: NewTabMenuOwner; row: MenuRow; i: number }>();
 </script>
 <template>
 <NewTabIconButton h-if="!props.row.tip" :menu="props.menu" :row="props.row" :i="props.i" />
-<HoverCard
+<GpuiBaseHoverCard
   h-else
   :id="`${NEW_TAB_MENU__TIP_ID_PREFIX}${props.row.tip}`"
   flex_none
@@ -26,5 +26,5 @@ const props = defineProps<{ menu: NewTabMenuOwner; row: MenuRow; i: number }>();
   <template #content>
     <MenuTipCard :row="props.row" :show="props.menu.tipHot === props.row.tip" />
   </template>
-</HoverCard>
+</GpuiBaseHoverCard>
 </template>

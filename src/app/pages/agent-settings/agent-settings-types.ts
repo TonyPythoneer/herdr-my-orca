@@ -9,7 +9,7 @@ import type {
   PermissionChoice,
   StoredPermission,
 } from "@/app/services/agent/permissions";
-import type { ProviderConfigRecord } from "@/app/apis/agents/codex-provider";
+import type { ProviderConfigRecord } from "@/app/apis/providers/model-provider";
 
 export type AgentRowInfo = {
   override: string[] | null;
@@ -104,7 +104,7 @@ export type ProviderHealth = {
 };
 export type ProviderSettings = Record<string, ProviderRecord>;
 export type ProviderLinkInfo = Extract<
-  ReturnType<typeof import("@/app/apis/agents/codex-provider").linkInfo>,
+  ReturnType<typeof import("@/app/apis/providers/model-provider").linkInfo>,
   { link: string }
 >;
 export type ProviderInput =

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
 import { closeOverlay } from "herdr";
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import type { UsageReading } from "@/app/stores/usage/usage";
 import { PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID, PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
 import {
@@ -16,7 +16,7 @@ const props = defineProps<{ reading: UsageReading; foreground: Color; accent: Co
 </script>
 <template>
 <h_flex justify_end gap={8}>
-  {{ OButton({ shape: "dialog", id: PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID, label: PROVIDER_USAGE_DETAIL_COPY.cancel, boxColor: props.foreground, onClick: () => closeOverlay(currentOverlay()) }) }}
-  {{ OButton({ shape: "dialog", id: PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID, label: liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow, boxColor: props.foreground, boxMedium: true, boxBackground: props.accent, icon: RefreshIcon({ sizePx: props.iconSizePx ?? 14, spin: liveReset.busy }), disabled: liveReset.busy, onClick: (_event, cx) => { if (liveReset.offer) void redeem(cx, liveReset.offer, props.reading); } }) }}
+  {{ Button({ shape: "dialog", id: PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID, label: PROVIDER_USAGE_DETAIL_COPY.cancel, boxColor: props.foreground, onClick: () => closeOverlay(currentOverlay()) }) }}
+  {{ Button({ shape: "dialog", id: PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID, label: liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow, boxColor: props.foreground, boxMedium: true, boxBackground: props.accent, icon: RefreshIcon({ sizePx: props.iconSizePx ?? 14, spin: liveReset.busy }), disabled: liveReset.busy, onClick: (_event, cx) => { if (liveReset.offer) void redeem(cx, liveReset.offer, props.reading); } }) }}
 </h_flex>
 </template>

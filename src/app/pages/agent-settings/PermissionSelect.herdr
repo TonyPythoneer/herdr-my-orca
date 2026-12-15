@@ -9,7 +9,7 @@ const trigger = PermissionTrigger({ spec: props.spec });
 const content = PermissionMenuContent({ spec: props.spec });
 </script>
 <template>
-<Popover
+<GpuiBasePopover
   :id="`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${props.spec.id}`"
   :open="props.spec.open"
   anchor="top_right"

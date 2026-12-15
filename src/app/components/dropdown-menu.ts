@@ -38,7 +38,7 @@ export type MenuItem = {
   onSelect?: (event: ClickEvent, cx: Context) => void;
 };
 
-export type ODropdownMenuProps = {
+export type DropdownMenuProps = {
   id: string;
   label: string;
   items: MenuItem[] | MenuItem[][];
@@ -134,7 +134,7 @@ export type RenderMenuItemOptions<T extends MenuItem = MenuItem> = {
   boxJustifyStart?: boolean;
   boxOpacity?: number;
   boxItemHeightPx?: number;
-  ui?: ODropdownMenuProps["ui"];
+  ui?: DropdownMenuProps["ui"];
   onFallbackSelect?: (item: T, event: ClickEvent, cx: Context) => void;
 };
 

@@ -4,6 +4,7 @@ import { appHome } from "@/test/stubs/herdr";
 import {
   addProviderRecord,
   deleteProviderRecord,
+  testProviderHealth,
   testProviderModels,
   updateProviderRecord,
   type ProviderSaveInput,
@@ -192,6 +193,63 @@ test.each([
     assert.equal(verdict.ok ? "" : verdict.error, expected);
   },
 );
+
+test.each([
+  [200, { ok: true }],
+  [401, { ok: false, error: "Key rejected" }],
+  [403, { ok: false, error: "Key rejected" }],
+  [404, { ok: false, error: "No /models at this host" }],
+  [502, { ok: false, error: "Cannot connect" }],
+] as const)(
+  "testProviderHealth sends a capped GET and judges HTTP %s",
+  async (status, expected) => {
+    const home = appHome();
+    const dir = `${home}/.provider-test.abc`;
+    const seen: string[][] = [];
+    globals.__herdrExec = async (command, args) => {
+      seen.push([command, ...args]);
+      if (command === "mktemp") return ok(`${dir}\n`);
+      if (command === "curl") return ok(`\n${status}`);
+      return ok();
+    };
+    const verdict = await testProviderHealth("http://h", "key");
+    assert.deepEqual(verdict, expected);
+    const curl = seen.find(([command]) => command === "curl");
+    assert.ok(curl);
+    assert.equal(curl.includes("-I"), false);
+    assert.ok(curl.includes("--max-filesize"));
+    assert.ok(curl.includes("4096"));
+    assert.ok(curl.includes("http://h/models"));
+    assert.equal(files.get(`${dir}/headers`), "Authorization: Bearer key\n");
+    assert.deepEqual(seen.at(-1), ["rm", "-rf", dir]);
+  },
+);
+
+test("testProviderHealth rejects keys with line breaks before touching the host", async () => {
+  const calls: string[] = [];
+  globals.__herdrExec = async (command) => {
+    calls.push(command);
+    return ok();
+  };
+  const verdict = await testProviderHealth("http://h", "key\r\nx");
+  assert.equal(verdict.ok, false);
+  assert.deepEqual(calls, []);
+});
+
+test("testProviderHealth treats a thrown curl as unreachable and cleans up", async () => {
+  const home = appHome();
+  const dir = `${home}/.provider-test.abc`;
+  const removed: string[][] = [];
+  globals.__herdrExec = async (command, args) => {
+    if (command === "mktemp") return ok(`${dir}\n`);
+    if (command === "curl") throw new Error("offline");
+    if (command === "rm") removed.push(args);
+    return ok();
+  };
+  const verdict = await testProviderHealth("http://h", "key");
+  assert.equal(verdict.ok, false);
+  assert.deepEqual(removed, [["-rf", dir]]);
+});
 
 test("testProviderModels stages a private header file and reads the trailing status", async () => {
   const home = appHome();

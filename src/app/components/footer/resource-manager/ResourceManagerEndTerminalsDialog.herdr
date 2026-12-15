@@ -15,8 +15,8 @@ const endCount = COPY.endCount.replace("{{count}}", String(props.terminals.lengt
   <div :text_color="$theme.muted">{{ COPY.endAllWarning }}</div>
   <div :text_color="$theme.muted">{{ endCount }}</div>
   <h_flex justify_end :gap="8">
-    <OButton shape="dialog" :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID" :label="COPY.cancel" :onClick="props.onCancel" />
-    <OButton
+    <Button shape="dialog" :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID" :label="COPY.cancel" :onClick="props.onCancel" />
+    <Button
       shape="dialog"
       :id="RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID"
       :label="COPY.endAll"
