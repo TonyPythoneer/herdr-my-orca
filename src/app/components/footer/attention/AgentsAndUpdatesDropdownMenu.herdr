@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import type { CliUpdate } from "@/app/services/system/cli-updates";
-import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import type { AppUpdatePopover } from "@/app/components/footer/attention/attention-popover";
 import { panelContentHeight } from "@/app/components/footer/attention/attention-copy";
 import AttentionPanel from "@/app/components/footer/attention/AttentionPanel.herdr";
 
 const props = defineProps<{
   overlay: string;
-  popover: CliUpdatesPopover;
-  offers: readonly CliUpdate[];
+  popover: AppUpdatePopover;
   appReady: string;
-  startable: readonly CliUpdate[];
 }>();
-const height = Math.min(480, Math.max(64, panelContentHeight(props.offers.length, props.appReady)));
+const height = Math.min(480, Math.max(64, panelContentHeight(props.appReady)));
 </script>
 <template>
 <FooterPanelFrame
   :overlay="props.overlay"
-  :panel="AttentionPanel({ popover: props.popover, offers: props.offers, appReady: props.appReady, startable: props.startable, height })"
+  :panel="AttentionPanel({ popover: props.popover, appReady: props.appReady, height })"
 />
 </template>

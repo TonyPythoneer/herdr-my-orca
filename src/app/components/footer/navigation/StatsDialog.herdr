@@ -3,6 +3,8 @@ import type { Color, Context, KeyEvent, NativeElement } from "gpui-kit";
 import { settingsViewport } from "@/app/pages/agent-settings/page-view";
 import { AGENT_SETTINGS__NARROW_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
 import {
+  publishUsageStatsFreebuff,
+  usageStatsFreebuffState,
   usageStatsRailState,
   usageStatsScopeState,
   type UsageStatsRailRow,
@@ -37,7 +39,7 @@ import {
   readUsageCache,
   type StoredUsage,
 } from "@/app/apis/system/usage-stats-scan";
-import { emptyFreebuffLedger } from "@/app/models/usage-stats-freebuff";
+import { emptyFreebuffLedger, parseFreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import {
   defaultUsageAgents,
   enabledUsageAgents,
@@ -101,6 +103,7 @@ let memo: { key: string; summary: UsageSummary } | null = null;
 let memoAll: { key: string; summary: UsageSummary } | null = null;
 let deferredReady = false;
 let renderEnabled: UsageAgent[] | null = null;
+let hostCx: Context | undefined;
 
 function invalidateSummary(): void {
   memo = null;
@@ -110,6 +113,22 @@ function invalidateSummary(): void {
 function usageChanged(): void {
   invalidateSummary();
   publishRail();
+}
+
+function syncFreebuffLedger(): void {
+  const text = usageStatsFreebuffState.get();
+  if (!text || text === stored.freebuffText) return;
+  const ledger = parseFreebuffLedger(text);
+  const canonical = JSON.stringify(ledger);
+  if (canonical === stored.freebuffText) return;
+  if (ledger.rows.length === 0 && (stored.freebuff?.rows.length ?? 0) > 0) return;
+  stored = { ...stored, freebuff: ledger, freebuffText: canonical };
+  invalidateSummary();
+  if (typeof hostCx?.spawn === "function") {
+    hostCx.spawn(async () => {
+      if (!closed) publishRail();
+    });
+  } else publishRail();
 }
 
 function normalizeProvider(): void {
@@ -158,6 +177,7 @@ function statusLine(): string {
 async function load(cx: Context): Promise<void> {
   if (!loaded) {
     stored = await readUsageCache();
+    publishUsageStatsFreebuff(stored.freebuffText);
     agents = defaultUsageAgents();
     loaded = true;
     usageChanged();
@@ -380,6 +400,7 @@ function usageStatsModel(): StatsPageModel {
   renderEnabled = null;
   const scope = usageStatsScopeState.get();
   provider = enabled().some((agent) => agent.key === scope) ? scope : USAGE_STATS__ALL_SCOPE;
+  syncFreebuffLedger();
   const current = summary();
   const hasAgents = enabled().length > 0;
   const model: StatsPageModel = {
@@ -456,6 +477,7 @@ function choose(nextRange: UsageStatsRange, cx: Context): void {
 
 onInit((cx) => {
   closed = false;
+  hostCx = cx;
   deferredReady = false;
   const peeked = peekUsageCache();
   if (peeked && peeked !== stored) {

@@ -19,21 +19,16 @@ import { ATTENTION_COPY, attentionLabel } from "@/app/components/footer/attentio
 
 const props = defineProps<{
   count: number;
-  failures: number;
   arrow: HoverTooltipArrow;
   onOpen: () => void;
   onPointer: (event: Pick<MouseButtonEvent, "bounds" | "position">) => void;
   heightPx?: number;
   iconSizePx?: number;
-  dotSizePx?: number;
-  dotOffsetPx?: number;
 }>();
 const heightPx = props.heightPx ?? FOOTER_SEGMENTS__CONTROL_HEIGHT_PX;
 const iconSizePx = props.iconSizePx ?? AttentionUI.ATTENTION_PILL__ICON_SIZE_PX;
-const dotSizePx = props.dotSizePx ?? 6;
-const dotOffsetPx = props.dotOffsetPx ?? -2;
 const expanded = footerPanelIsOpen(MOD__BOTTOM_ATTENTION_ID);
-const label = attentionLabel(props.count, props.failures);
+const label = attentionLabel(props.count);
 </script>
 <template>
 <h_flex items_center @mouse_down="['right', (event) => openVisibilityMenu(event.position)]">
@@ -57,18 +52,7 @@ const label = attentionLabel(props.count, props.failures);
         @mouse_down="['left', (event) => props.onPointer(event)]"
         @click="() => props.onOpen()"
       >
-        <div relative>
-          <svg :path="PRODUCT_ASSET__DOWNLOAD_SVG" :size="iconSizePx" flex_none />
-          <div
-            h-if="props.failures > 0"
-            absolute
-            :right="dotOffsetPx"
-            :top="dotOffsetPx"
-            :size="dotSizePx"
-            rounded_full
-            :bg="$theme.blocked"
-          />
-        </div>
+        <svg :path="PRODUCT_ASSET__DOWNLOAD_SVG" :size="iconSizePx" flex_none />
         <div :text_size="11" :text_color="expanded ? undefined : $theme.muted">{{ String(props.count) }}</div>
       </Button>
     </HoverTooltip>

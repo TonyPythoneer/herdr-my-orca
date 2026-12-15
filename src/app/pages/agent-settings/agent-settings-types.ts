@@ -168,6 +168,7 @@ export type AgentSettingsState = {
   litellmApiKey: Model;
   litellmLoadingHost: boolean;
   cards: Map<string, ProviderCard>;
+  providerDeleteConfirmId: string | null;
   selectedProviderId: string | null;
   selectedProviderBeforeAdd: string | null;
   providerHealth: Map<string, ProviderHealth>;
@@ -208,8 +209,10 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   currentPermissions(rows?: AgentSettingRow[]): Permissions;
   cancelEdit(row: AgentSettingRow, cx: Context): void;
   cancelNewCard(card: ProviderCard, cx: Context): boolean;
+  cancelProviderDelete(card: ProviderCard, cx: Context): void;
   cancelUninstall(cx: Context): void;
   commandLine(row: AgentSettingRow, quiet: boolean): NativeElement;
+  confirmProviderDelete(card: ProviderCard, cx: Context): Promise<void>;
   confirmUninstall(row: AgentSettingRow, cx: Context): void;
   deleteProvider(card: ProviderCard, cx: Context): Promise<void>;
   editor(row: AgentSettingRow, editor: AgentEditor): NativeElement;
@@ -219,6 +222,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   providerHealthState(id: string): ProviderHealth;
   refreshProviderHealth(id: string, cx?: Context): Promise<void>;
   reloadRow(row: AgentSettingRow, cx: Context): void;
+  requestProviderDelete(card: ProviderCard, cx: Context): void;
   requestUninstall(row: AgentSettingRow, cx: Context): void;
   reset(row: AgentSettingRow, cx: Context): Promise<void>;
   save(row: AgentSettingRow, cx: Context): Promise<void>;

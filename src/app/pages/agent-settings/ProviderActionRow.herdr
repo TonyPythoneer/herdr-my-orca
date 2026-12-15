@@ -2,6 +2,7 @@
 import type { Context } from "gpui-kit";
 import {
   AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
@@ -12,15 +13,23 @@ const props = defineProps<{
   card: ProviderCard | undefined;
   healthState: string;
 }>();
+const confirmingDelete = props.owner.providerDeleteConfirmId === props.id;
 
 function toggleEditing(cx: Context) {
+  props.owner.providerDeleteConfirmId = null;
   if (props.card) props.card.open = !props.card.open;
   cx.notify();
+}
+
+function requestDelete(cx: Context) {
+  if (props.card) props.owner.requestProviderDelete(props.card, cx);
 }
 </script>
 <template>
 <h_flex w_full :gap="8" items_center>
   {{ props.owner.button(`${AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX}${props.id}`, "Check health", (_e, cx) => props.owner.refreshProviderHealth(props.id, cx), { height: 26, px: 10, color: $theme.muted, disabled: props.healthState === "checking" }) }}
   {{ props.owner.button(`${AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX}${props.id}`, props.card?.open ? "Done editing" : "Edit provider", (_e, cx) => toggleEditing(cx), { height: 26, px: 10, color: $theme.accent }) }}
+  <div flex_1 />
+  {{ props.card?.id && !confirmingDelete ? props.owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${props.id}`, "Delete…", (_e, cx) => requestDelete(cx), { height: 26, px: 10, color: $theme.blocked, disabled: props.card?.testing }) : null }}
 </h_flex>
 </template>

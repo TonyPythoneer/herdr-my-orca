@@ -1221,6 +1221,57 @@ test("deleteProvider guards missing ids, failure and selection", async () => {
   await m.deleteProvider(card, cx);
 });
 
+test("requesting a provider delete only arms confirmation until confirmed", async () => {
+  const { manager: m, cx, pending } = manager();
+  await Promise.all(pending);
+  const card = m.makeCard("p1", null);
+  const other = m.makeCard("p2", null);
+  m.cards.set("p1", card);
+  m.cards.set("p2", other);
+  m.providers = { p1: provider("p1"), p2: provider("p2") } as never;
+  m.selectedProviderId = "p1";
+  card.status = { tone: "blocked", text: "stale" };
+
+  m.requestProviderDelete(m.makeCard(null, null), cx);
+  assert.equal(m.providerDeleteConfirmId, null);
+  card.testing = true;
+  m.requestProviderDelete(card, cx);
+  assert.equal(m.providerDeleteConfirmId, null);
+  card.testing = false;
+
+  m.requestProviderDelete(card, cx);
+  assert.equal(m.providerDeleteConfirmId, "p1");
+  assert.equal(card.status, null);
+  assert.deepEqual(Object.keys(m.providers).sort(), ["p1", "p2"]);
+
+  await m.confirmProviderDelete(other, cx);
+  assert.deepEqual(Object.keys(m.providers).sort(), ["p1", "p2"]);
+
+  m.cancelProviderDelete(card, cx);
+  assert.equal(m.providerDeleteConfirmId, null);
+  await m.confirmProviderDelete(card, cx);
+  assert.deepEqual(Object.keys(m.providers).sort(), ["p1", "p2"]);
+
+  m.requestProviderDelete(card, cx);
+  m.openProvider("p2");
+  assert.equal(m.providerDeleteConfirmId, null);
+  assert.equal(m.selectedProviderId, "p2");
+
+  m.requestProviderDelete(card, cx);
+  prov.remove = { ok: false, error: "nope" };
+  await m.confirmProviderDelete(card, cx);
+  assert.equal(m.providerDeleteConfirmId, "p1");
+  assert.equal(card.status?.text, "nope");
+
+  m.cancelProviderDelete(card, cx);
+  assert.equal(card.status, null);
+  m.requestProviderDelete(card, cx);
+  prov.remove = { ok: true, text: "T", providers: { p2: provider("p2") }, id: "p1" };
+  await m.confirmProviderDelete(card, cx);
+  assert.equal(m.providerDeleteConfirmId, null);
+  assert.equal(m.cards.has("p1"), false);
+});
+
 test("icon previews handle retired cards, fallbacks and cleanup", async () => {
   const { manager: m } = manager();
   const card = m.makeCard(null, null);

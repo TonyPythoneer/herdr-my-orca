@@ -1,5 +1,4 @@
 import {
-  BOTTOM_STATUS_BAR__CLI_UPDATES_KEY,
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
@@ -18,9 +17,7 @@ export type UsageDisplay = "left" | "used";
 export type UsageDensity = "compact" | "detailed";
 
 export type { UsageReading } from "@/app/models/usage";
-export type { CliUpdate } from "@/app/services/system/cli-updates";
 import type { UsageReading } from "@/app/models/usage";
-import type { CliUpdate } from "@/app/services/system/cli-updates";
 
 export type DetailOverlay = { id: string; provider: string };
 
@@ -79,14 +76,6 @@ export const usageSnapshotState: SharedState<UsageReading[] | null | undefined> 
   },
 );
 
-export const cliUpdatesState: SharedState<CliUpdate[]> = defineState(
-  BOTTOM_STATUS_BAR__CLI_UPDATES_KEY,
-  {
-    init: () => [],
-    parse: (raw) => (Array.isArray(raw) ? (raw as CliUpdate[]) : undefined),
-  },
-);
-
 export const codexResetSyncState: SharedState<UsageReading | null> = defineState(
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   {
@@ -114,18 +103,7 @@ export const skipCodexResetConfirmState: SharedState<boolean> = defineState(
   },
 );
 
-import {
-  MOD__BOTTOM_ATTENTION_ID,
-  MOD__BOTTOM_STATUS_BAR_ID,
-} from "@/settings/definitions/mod-ids";
-
-export const failedCliUpdatesState: SharedState<string[]> = defineState(
-  `${MOD__BOTTOM_ATTENTION_ID}.failed-cli-updates`,
-  {
-    init: () => [],
-    parse: (raw) => (Array.isArray(raw) ? (raw as string[]) : undefined),
-  },
-);
+import { MOD__BOTTOM_STATUS_BAR_ID } from "@/settings/definitions/mod-ids";
 
 export const usageEmptyDismissedState: SharedState<boolean> = defineState(
   `${MOD__BOTTOM_STATUS_BAR_ID}.usage-empty-dismissed`,

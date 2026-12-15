@@ -71,11 +71,11 @@ test.for([
     ledger([row(-1, 200)]),
   ],
   [
-    "frozen day keeps ledger value",
+    "latest manual import replaces an older day value",
     ledger([row(-10, 100)]),
     doc([row(-10, 999)]),
     "sig2",
-    { ...ledger([row(-10, 100)]), importSig: "sig2" },
+    { ...ledger([row(-10, 999)]), importSig: "sig2" },
   ],
   [
     "today row is replaced not added",
@@ -85,7 +85,7 @@ test.for([
     { ...ledger([row(0, 500)]), importSig: "sig2" },
   ],
   [
-    "yesterday row inside freeze window is replaced",
+    "yesterday row is replaced",
     ledger([row(-1, 200)]),
     doc([row(-1, 300)]),
     "sig2",
@@ -115,7 +115,7 @@ test.for([
     { ...ledger([row(-1, 200)]), importSig: "sig2" },
   ],
   [
-    "equal frozen-window tokens still update signature only",
+    "equal tokens still update signature only",
     ledger([row(0, 100)]),
     doc([row(0, 100)]),
     "sig2",
@@ -127,7 +127,6 @@ test.for([
       incomingText: text,
       importSig: sig,
       now: NOW,
-      freezeDays: 2,
       retentionDays: 90,
     }),
     expected,
@@ -141,7 +140,6 @@ test("the same signature returns the identical ledger object", () => {
       incomingText: doc([row(-1, 999)]),
       importSig: "sig1",
       now: NOW,
-      freezeDays: 2,
       retentionDays: 90,
     }),
     before,

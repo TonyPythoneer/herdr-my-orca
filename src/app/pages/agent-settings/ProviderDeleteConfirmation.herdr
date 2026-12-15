@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__CANCEL_DELETE_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__CONFIRM_DELETE_PROVIDER_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard, ProviderRecord } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  card: ProviderCard;
+  record: ProviderRecord | undefined;
+}>();
+const name = props.record?.name || "Provider";
+const modelCount = props.record?.models?.length ?? 0;
+const text = `Delete ${name}? This removes ${props.record?.host ?? ""}, its API key and icon from this Mac. Agents will no longer see its ${modelCount} model${modelCount === 1 ? "" : "s"}. This cannot be undone.`;
+const error = props.card.status?.tone === "blocked" ? props.card.status.text : "";
+</script>
+<template>
+<v_flex :gap="8" :p="10" :rounded="8" border_1 :border_color="$theme.blocked" bg="#ef444414">
+  <SettingsNote :color="$theme.blocked" :text="text" />
+  <SettingsNote h-if="error" :color="$theme.blocked" :text="error" />
+  <h_flex :gap="8">
+    {{ props.owner.button(`${AGENT_SETTINGS__CANCEL_DELETE_PROVIDER_BUTTON_ID_PREFIX}${props.card.id}`, "Cancel", (_e, cx) => props.owner.cancelProviderDelete(props.card, cx), { height: 26, px: 10, color: $theme.muted, disabled: props.card.testing }) }}
+    {{ props.owner.button(`${AGENT_SETTINGS__CONFIRM_DELETE_PROVIDER_BUTTON_ID_PREFIX}${props.card.id}`, "Delete provider", (_e, cx) => props.owner.confirmProviderDelete(props.card, cx), { height: 26, px: 10, color: $theme.blocked, disabled: props.card.testing }) }}
+  </h_flex>
+</v_flex>
+</template>
