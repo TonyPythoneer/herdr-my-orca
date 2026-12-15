@@ -227,6 +227,7 @@ let litellmHost: AgentSettingsState["litellmHost"];
 let litellmApiKey: AgentSettingsState["litellmApiKey"];
 let litellmLoadingHost: AgentSettingsState["litellmLoadingHost"];
 let cards: AgentSettingsState["cards"];
+let providerDeleteConfirmId: AgentSettingsState["providerDeleteConfirmId"];
 let selectedProviderId: AgentSettingsState["selectedProviderId"];
 let selectedProviderBeforeAdd: AgentSettingsState["selectedProviderBeforeAdd"];
 let providerHealth: AgentSettingsState["providerHealth"];
@@ -353,6 +354,7 @@ function initProviderInputs(cx: Context): void {
 
 function initProviderState(routeProps: typeof hostProps, cx: Context): void {
   this.cards = new Map();
+  this.providerDeleteConfirmId = null;
   this.selectedProviderId = null;
   this.selectedProviderBeforeAdd = null;
   this.providerHealth = new Map();
@@ -1471,6 +1473,11 @@ function reconcileProviderCards(): void {
   }
   if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId))
     this.selectedProviderId = null;
+  if (
+    this.providerDeleteConfirmId &&
+    !Object.hasOwn(this.providers, this.providerDeleteConfirmId)
+  )
+    this.providerDeleteConfirmId = null;
   for (const [id, record] of Object.entries(this.providers)) {
     const card = this.cards.get(id);
     if (!card) this.cards.set(id, this.makeCard(id, record));
@@ -1631,12 +1638,31 @@ async function saveProvider(
   return { id: saved.id, record: saved.record, error: null };
 }
 
+function requestProviderDelete(card: ProviderCard, cx: Context): void {
+  if (card.testing || !card.id) return;
+  card.status = null;
+  this.providerDeleteConfirmId = card.id;
+  cx.notify();
+}
+
+function cancelProviderDelete(card: ProviderCard, cx: Context): void {
+  if (this.providerDeleteConfirmId === card.id) this.providerDeleteConfirmId = null;
+  if (card.status?.tone === "blocked") card.status = null;
+  cx.notify();
+}
+
+async function confirmProviderDelete(card: ProviderCard, cx: Context): Promise<void> {
+  if (this.providerDeleteConfirmId !== card.id) return;
+  await this.deleteProvider(card, cx);
+}
+
 async function deleteProvider(card: ProviderCard, cx: Context): Promise<void> {
   if (card.testing) return;
   const id = card.id;
   if (!id) return this.showCardStatus(card, cx, "blocked", "No provider is saved.");
   const removed = await deleteProviderRecord(id, card.fetched.path);
   if (!removed.ok) return this.showCardStatus(card, cx, "blocked", removed.error);
+  if (this.providerDeleteConfirmId === id) this.providerDeleteConfirmId = null;
   this.applyProviderMutation(removed);
   this.providerHealth.delete(id);
   if (this.selectedProviderId === id)
@@ -2136,6 +2162,7 @@ function openRequestedAgent(key: string, cx: Context): void {
 }
 
 function openProviderAdd(): void {
+  this.providerDeleteConfirmId = null;
   this.sidebarSelection = "providers";
   if (!this.adding && !this.addRequested)
     this.selectedProviderBeforeAdd = this.selectedProviderId;
@@ -2149,6 +2176,7 @@ function openProviderAdd(): void {
 }
 
 function openProvider(id: string): void {
+  this.providerDeleteConfirmId = null;
   this.addRequested = false;
   this.sidebarSelection = "providers";
   this.selectedProviderId = Object.hasOwn(this.providers, id)
@@ -2159,6 +2187,7 @@ function openProvider(id: string): void {
 }
 
 function openAgent(key: string): void {
+  this.providerDeleteConfirmId = null;
   this.addRequested = false;
   this.sidebarSelection = key;
   if (key === "providers") this.selectedProviderId = Object.keys(this.providers)[0] ?? null;

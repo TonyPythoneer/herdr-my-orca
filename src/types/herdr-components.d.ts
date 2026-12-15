@@ -386,6 +386,7 @@ declare const herdrComponents: {
   ProviderAddItem: (typeof import("@/app/components/left-sidebar/ProviderAddItem.herdr"))["default"];
   ProviderApiKeyField: (typeof import("@/app/pages/agent-settings/ProviderApiKeyField.herdr"))["default"];
   ProviderCardView: (typeof import("@/app/pages/agent-settings/ProviderCardView.herdr"))["default"];
+  ProviderDeleteConfirmation: (typeof import("@/app/pages/agent-settings/ProviderDeleteConfirmation.herdr"))["default"];
   ProviderFormActions: (typeof import("@/app/pages/agent-settings/ProviderFormActions.herdr"))["default"];
   ProviderHeader: (typeof import("@/app/components/footer/status-bar/ProviderHeader.herdr"))["default"];
   ProviderIcon: (typeof import("@/app/overlays/agent-launch-options/ProviderIcon.herdr"))["default"];

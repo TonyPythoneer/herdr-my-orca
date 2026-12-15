@@ -106,6 +106,10 @@ export const AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX =
   "agent-settings--save-provider-button-";
 export const AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX =
   "agent-settings--delete-provider-button-";
+export const AGENT_SETTINGS__CANCEL_DELETE_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--cancel-delete-provider-button-";
+export const AGENT_SETTINGS__CONFIRM_DELETE_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--confirm-delete-provider-button-";
 export const AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX = "agent-settings--reload-agent-button-";
 export const AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX =
   "agent-settings--overwrite-agent-button-";
