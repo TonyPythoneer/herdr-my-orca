@@ -7,6 +7,7 @@ import {
 } from "@/settings/definitions/usage-stats-storage";
 import { USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
 import { enabledAgents, readAgentSwitchState } from "@/app/stores/agent/switches";
+import { publishUsageStatsFreebuff } from "@/app/stores/usage/usage-stats-state";
 import {
   importFreebuffUsage,
   readUsageCache,
@@ -77,6 +78,7 @@ export function importFreebuff(previous?: StoredUsage): Promise<StoredUsage> {
     const stored = previous ?? (await readUsageCache());
     const next = await importFreebuffUsage(stored);
     lastStoredUsage = next;
+    if (next !== stored) publishUsageStatsFreebuff(next.freebuffText);
     return next;
   })().finally(() => {
     importing = null;
@@ -109,6 +111,7 @@ export function refreshUsage(previous?: StoredUsage, force = false): Promise<Sto
     );
     lastScanAt = Date.now();
     lastStoredUsage = scanned;
+    if (scanned !== stored) publishUsageStatsFreebuff(scanned.freebuffText);
     return scanned;
   })().finally(() => {
     running = null;

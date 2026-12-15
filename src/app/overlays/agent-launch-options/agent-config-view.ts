@@ -421,7 +421,7 @@ export class AgentConfigCore {
         if (active()) await this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels);
       },
       reportError: (error) => {
-        if (active()) this.error = modelListErrorMessage(error);
+        if (active() && !this.models?.length) this.error = modelListErrorMessage(error);
       },
     };
   }
@@ -499,7 +499,7 @@ export class AgentConfigCore {
   ): Promise<void> {
     const generation = this.loadGeneration;
     const { version, models } = await discoverModelCatalog(this.spec, cached?.version ?? null, () =>
-      this.listModels(),
+      this.listModels((ms) => cx.sleep(ms)),
     );
     if (generation !== this.loadGeneration || this.closed) return;
     this.modelsFromSeed = false;
@@ -549,8 +549,8 @@ export class AgentConfigCore {
     return getSelectedModel(this.activeModels(), this.model);
   }
 
-  async listModels(): Promise<CatalogModel[]> {
-    return fetchAgentCLIModels(this.spec);
+  async listModels(sleep?: (ms: number) => Promise<void>): Promise<CatalogModel[]> {
+    return fetchAgentCLIModels(this.spec, sleep);
   }
 
   async loadProviders(): Promise<Record<string, ProviderRecord>> {
@@ -756,14 +756,12 @@ export class AgentConfigCore {
     this.refreshing = true;
     this.error = "";
     if (this.settingsContext) this.previewKey = null;
-    const key = this.key;
-    enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
     cx.notify();
     const generation = this.loadGeneration;
     cx.spawn(async (taskCx) => {
       try {
         const { version, models } = await discoverModelCatalog(this.spec, null, () =>
-          this.listModels(),
+          this.listModels((ms) => taskCx.sleep(ms)),
         );
         if (generation !== this.loadGeneration || this.closed) return;
         this.models = models;

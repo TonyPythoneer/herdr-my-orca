@@ -4,6 +4,7 @@ import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-se
 import { providerModels } from "@/app/pages/agent-settings/provider-view";
 import ProviderSummaryRow from "@/app/pages/agent-settings/ProviderSummaryRow.herdr";
 import ProviderActionRow from "@/app/pages/agent-settings/ProviderActionRow.herdr";
+import ProviderDeleteConfirmation from "@/app/pages/agent-settings/ProviderDeleteConfirmation.herdr";
 import ProviderModelList from "@/app/pages/agent-settings/ProviderModelList.herdr";
 
 const props = defineProps<{ owner: AgentSettingsViewOwner; providerId: string }>();
@@ -27,6 +28,12 @@ const presentation = healthPresentation(health.state);
 <v_flex w_full :gap="12">
   <ProviderSummaryRow :record="record" :healthColor="presentation.color" :healthLabel="presentation.label" />
   <ProviderActionRow :owner="props.owner" :id="props.providerId" :card="card" :healthState="health.state" />
+  <ProviderDeleteConfirmation
+    h-if="card !== undefined && props.owner.providerDeleteConfirmId === props.providerId"
+    :owner="props.owner"
+    :card="card"
+    :record="record"
+  />
   <div h-if="health.error" :text_size="11" :text_color="$theme.blocked">{{ health.error }}</div>
   {{ card !== undefined ? props.owner.providerCard(card) : null }}
   <ProviderModelList :providerId="props.providerId" :models="providerModels(health, record)" />

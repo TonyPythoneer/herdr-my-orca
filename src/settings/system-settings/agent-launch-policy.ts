@@ -1,2 +1,4 @@
 export const MODEL_CATALOG__TTL_MS = 10 * 60_000;
 export const AGENT_CLI__TIMEOUT_MS = 60_000;
+export const MODEL_CATALOG__EMPTY_RETRY_BASE_MS = 500;
+export const MODEL_CATALOG__EMPTY_MAX_RETRIES = 2;

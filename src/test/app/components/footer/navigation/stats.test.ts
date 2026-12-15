@@ -18,6 +18,7 @@ import {
   USAGE_STATS__SCROLL_ID,
 } from "@/settings/definitions/ui-ids/usage-stats-ids";
 import {
+  USAGE_STATS__FREEBUFF_KEY,
   USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__RAIL_KEY,
   USAGE_STATS__SCOPE_KEY,
@@ -408,6 +409,37 @@ test("the dialog shows the saved usage with stable control IDs and switches rang
   assert.equal(codexOnly.includes("claude-opus-5-5"), false);
   assert.ok(codexOnly.includes("Stats (Codex)"));
   assert.equal(codexOnly.includes("Stats (All)"), false);
+});
+
+test("a freebuff ledger published to shared state updates the open chart and rail", async () => {
+  const { dialog, runJobs } = openDialogPending();
+  await runJobs();
+  const before = JSON.stringify(nodeOf(dialog.render()));
+  assert.ok(before.includes("150 (100.0%)"));
+  assert.equal(before.includes("500 (76.9%)"), false);
+
+  const day = (daysAgo: number): number => {
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    date.setHours(0, 0, 0, 0);
+    return Math.floor(date.getTime() / 3_600_000);
+  };
+  shared[USAGE_STATS__FREEBUFF_KEY] = JSON.stringify({
+    version: 1,
+    agent: "freebuff",
+    exportedAt: Date.now(),
+    importSig: "manual-1",
+    rows: [
+      [day(0), "freebuff", "freebuff-today", 0, 0, 0, 300],
+      [day(1), "freebuff", "freebuff-yesterday", 0, 0, 0, 200],
+    ],
+  });
+  const after = JSON.stringify(nodeOf(dialog.render()));
+  assert.ok(after.includes("650 (100.0%)"));
+  assert.ok(after.includes("500 (76.9%)"));
+
+  await runJobs();
+  assert.equal(railLabel("freebuff"), "Freebuff, 500 (76.9%) · 2 sessions");
 });
 
 test("arrow keys move the provider selection through the rail", async () => {

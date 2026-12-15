@@ -6,18 +6,11 @@ import type { AttentionModel } from "@/app/components/footer/attention/attention
 const props = defineProps<{ model: AttentionModel; fit: FooterSegmentFit; arrow: HoverTooltipArrow }>();
 </script>
 <template>
-<AttentionFailureDialog
-  h-if="props.model.kind === 'failure'"
-  :agent="props.model.agent"
-  :error="props.model.error"
-  :overlay="props.model.overlay"
-/>
-<AttentionPopover h-else-if="props.model.kind === 'popover'" :popover="props.model.popover" />
+<AttentionPopover h-if="props.model.kind === 'popover'" :popover="props.model.popover" />
 <FooterSegment h-else :fit="props.fit">
   <AttentionPill
     h-if="props.model.kind === 'pill'"
     :count="props.model.count"
-    :failures="props.model.failures"
     :arrow="props.arrow"
     :onOpen="props.model.onOpen"
     :onPointer="props.model.onPointer"

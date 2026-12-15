@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { updates } from "herdr";
+import type { AppUpdatePopover } from "@/app/components/footer/attention/attention-popover";
+import AgentsAndUpdatesDropdownMenu from "@/app/components/footer/attention/AgentsAndUpdatesDropdownMenu.herdr";
+
+const props = defineProps<{ popover: AppUpdatePopover }>();
+const appReady = updates().app.ready ?? "";
+if (!appReady) props.popover.scheduleDismissWhenEmpty();
+</script>
+<template>
+<div h-if="!appReady" />
+<AgentsAndUpdatesDropdownMenu
+  h-else
+  :overlay="props.popover.overlay"
+  :popover="props.popover"
+  :appReady="appReady"
+/>
+</template>

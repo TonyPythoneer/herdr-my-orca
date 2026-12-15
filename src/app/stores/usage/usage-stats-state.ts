@@ -1,5 +1,6 @@
 import {
   USAGE_STATS__ALL_SCOPE,
+  USAGE_STATS__FREEBUFF_KEY,
   USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__RAIL_KEY,
   USAGE_STATS__SCOPE_KEY,
@@ -46,3 +47,15 @@ export const usageStatsRailState: SharedState<UsageStatsRailRow[]> = defineState
     parse: (raw) => (Array.isArray(raw) ? raw.filter(isRailRow) : undefined),
   },
 );
+
+export const usageStatsFreebuffState: SharedState<string | null> = defineState(
+  USAGE_STATS__FREEBUFF_KEY,
+  {
+    init: () => null,
+    parse: (raw) => (typeof raw === "string" && raw ? raw : undefined),
+  },
+);
+
+export function publishUsageStatsFreebuff(text: string | null | undefined): void {
+  if (text && usageStatsFreebuffState.get() !== text) usageStatsFreebuffState.set(text);
+}

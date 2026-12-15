@@ -115,6 +115,49 @@ it("pruning git cache drops only inactive negative entries and preserves project
   assert.deepEqual(cache, { [where(active)]: null, repo: { repo: "known" } });
 });
 
+it("pruning git cache drops inactive linked entries whose checkout left the catalog", async () => {
+  const { pruneGitCache } = await import("@/app/services/worktrees/worktree-plan");
+  const repo = JSON.stringify([null, "/repo/.git"]);
+  const live = { folder: "/live-wt" };
+  const dead = { folder: "/dead-wt" };
+  const alive = { folder: "/alive-wt" };
+  const main = {
+    repo,
+    top: "/repo",
+    linked: false,
+    worktrees: [{ path: "/repo", branch: "main" }],
+  };
+  const cache = {
+    [where(live)]: {
+      repo,
+      top: "/live-wt",
+      linked: true,
+      worktrees: [{ path: "/repo", branch: "main" }],
+    },
+    [where(dead)]: {
+      repo,
+      top: "/dead-wt",
+      linked: true,
+      worktrees: [{ path: "/repo", branch: "main" }],
+    },
+    [where(alive)]: {
+      repo,
+      top: "/alive-wt",
+      linked: true,
+      worktrees: [
+        { path: "/repo", branch: "main" },
+        { path: "/alive-wt", branch: "x" },
+      ],
+    },
+    [where({ folder: "/repo" })]: main,
+  };
+  pruneGitCache(cache, [live]);
+  assert.deepEqual(
+    Object.keys(cache).sort(),
+    [where(live), where(alive), where({ folder: "/repo" })].sort(),
+  );
+});
+
 it("render row planning preserves host, status, fold and repair order", async () => {
   const { planRenderRows } = await import("@/app/services/worktrees/worktree-plan");
   const rows = [

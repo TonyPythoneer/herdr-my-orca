@@ -7,18 +7,21 @@ import {
 import { fakeCx } from "@/test/support/fake-async-context";
 import { avatarFile, ensureAvatar } from "@/app/services/workspace/project-avatar";
 import { avatarUrlFor, parseRemote, tint } from "@/app/models/project";
+import { PROJECT__AVATAR_COMMAND_TIMEOUT_MS } from "@/settings/system-settings/projects-policy";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
   codes: {} as Record<string, number>,
   throws: new Set<string>(),
   calls: [] as [string, string[]][],
+  timeouts: [] as Array<number | undefined>,
 }));
 
 vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home/app",
-  exec: async (command: string, args: string[] = []) => {
+  exec: async (command: string, args: string[] = [], options?: { timeout?: number }) => {
     host.calls.push([command, args]);
+    host.timeouts.push(options?.timeout);
     if (host.throws.has(command)) throw new Error("exec failed");
     return { code: host.codes[command] ?? 0, stdout: "", stderr: "" };
   },
@@ -31,6 +34,7 @@ beforeEach(() => {
   host.codes = {};
   host.throws = new Set();
   host.calls = [];
+  host.timeouts = [];
 });
 
 afterEach(() => {
@@ -106,6 +110,10 @@ test("an avatar already on disk is shown without downloading it again", async ()
   ensureAvatar(url, cx);
   await run();
   assert.deepEqual(commandsRun(), ["mkdir", "test"]);
+  assert.deepEqual(host.timeouts, [
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+  ]);
   assert.equal(notified(), 1);
   assert.match(avatarFile(url) ?? "", /^avatars\/.*\.png$/);
 });
@@ -117,6 +125,13 @@ test("a missing avatar is downloaded, converted to PNG, and the temp file remove
   ensureAvatar(url, cx);
   await run();
   assert.deepEqual(commandsRun(), ["mkdir", "test", "curl", "convert", "rm"]);
+  assert.deepEqual(host.timeouts, [
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+    PROJECT__AVATAR_COMMAND_TIMEOUT_MS,
+  ]);
   const rel = avatarFile(url);
   assert.ok(rel);
   assert.deepEqual(host.calls.at(-1), ["rm", ["-f", `/home/app/${rel}.tmp`]]);

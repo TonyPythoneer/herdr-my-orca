@@ -140,7 +140,17 @@ export function pruneGitCache(
     delete checked[key];
   };
   for (const key of Object.keys(cache)) {
-    if (cache[key] === null && !active.has(key)) remove(key);
+    if (active.has(key)) continue;
+    const info = cache[key];
+    if (info === null) remove(key);
+    else if (
+      info &&
+      info.linked &&
+      typeof info.top === "string" &&
+      Array.isArray(info.worktrees) &&
+      !info.worktrees.some((wt) => wt.path === info.top)
+    )
+      remove(key);
   }
 }
 

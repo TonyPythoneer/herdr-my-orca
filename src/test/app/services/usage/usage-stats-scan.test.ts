@@ -25,6 +25,7 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
 });
 
 import {
+  importFreebuffText,
   importFreebuffUsage,
   readUsageCache,
   scanUsage,
@@ -679,6 +680,26 @@ test.concurrent("importFreebuffUsage imports the inbox without a full scan", asy
     assert.deepEqual(stored.freebuff.rows, rows);
     assert.equal(await readFile(freebuffPathFor(root), "utf8"), JSON.stringify(stored.freebuff));
     await assert.rejects(readFile(cachePathFor(root), "utf8"));
+  });
+});
+
+test.concurrent("a stale snapshot adopts the ledger written by a clipboard import", async () => {
+  await withUsageScanRoot({ canned: true }, async (store) => {
+    const root = store.root;
+    const rows = [dayRow(1, 200), dayRow(0, 100)];
+    const text = JSON.stringify({ version: 1, agent: "freebuff", exportedAt: Date.now(), rows });
+    const stale = emptyStored();
+    await importFreebuffText(await readUsageCache(), text);
+    assert.deepEqual((await readUsageCache()).freebuff.rows, rows);
+
+    const adopted = await importFreebuffUsage(stale);
+    assert.deepEqual(adopted.freebuff.rows, rows);
+    assert.equal(
+      summarizeUsage(adopted.cache, ["freebuff"], "30d", Date.now(), adopted.freebuff.rows).total,
+      300,
+    );
+    assert.deepEqual((await scanUsage([], stale)).freebuff.rows, rows);
+    await rm(freebuffImportPathFor(root), { force: true });
   });
 });
 
