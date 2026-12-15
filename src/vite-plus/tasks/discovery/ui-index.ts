@@ -1,6 +1,15 @@
 import { readCoreRole } from "@/settings/definitions/core-mod-roles";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, extname, join, relative, sep } from "node:path";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { APP_PREFIX } from "@/settings/definitions/app";
@@ -20,8 +29,6 @@ const UI_ID_DIRECTORY = fileURLToPath(
   new URL("../../../settings/definitions/ui-ids/", import.meta.url),
 );
 const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
-const UI_ID_REFERENCE =
-  /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
 export interface UiIdDeclaration {
   name: string;
   value: string;
@@ -57,9 +64,16 @@ function uiIdDeclarationList(): UiIdDeclaration[] {
   return [...loadUiIdDeclarations().values()];
 }
 
+let uiIdValuesCache: Set<string> | undefined;
+
+function declaredUiIdValues(): Set<string> {
+  uiIdValuesCache ??= new Set(uiIdDeclarationList().map((declaration) => declaration.value));
+  return uiIdValuesCache;
+}
+
 function declaredUiIds(body: string, file: string): string[] {
   if (file.startsWith("src/settings/")) return [];
-  const values = new Set(uiIdDeclarationList().map((declaration) => declaration.value));
+  const values = declaredUiIdValues();
   return [...body.matchAll(STRING_LITERAL)]
     .map((m) => m[2])
     .filter((text) => values.has(text) && !text.endsWith("-"));
@@ -95,13 +109,23 @@ function dynamicUiIdPrefix(term: string): UiIdDeclaration | undefined {
 function resolveUiIdReferences(body: string): string {
   return body
     .replace(
-      /\$\{\s*([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
+      /\$\{\s*(?:[A-Za-z_$][\w$]*\.)?([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
       (match, name: string) => uiIdValueOf(name) ?? match,
     )
-    .replace(UI_ID_REFERENCE, (name) => {
-      const value = uiIdValueOf(name);
-      return value === undefined ? name : `"${value}"`;
-    });
+    .replace(
+      /(?<![\w.])([A-Z][A-Z0-9_]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?)\b/g,
+      (match, name: string) => {
+        const value = uiIdValueOf(name);
+        return value === undefined ? match : `"${value}"`;
+      },
+    )
+    .replace(
+      /\b[A-Za-z_$][\w$]*\.([A-Z][A-Z0-9_]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?)\b/g,
+      (match, name: string) => {
+        const value = uiIdValueOf(name);
+        return value === undefined ? match : `"${value}"`;
+      },
+    );
 }
 const SKIP_FILE = /\.test\.(?:js|mjs|ts|tsx|mts)$|\.loader\.(?:js|mjs|ts|tsx|mts)$|\.json$/;
 
@@ -118,12 +142,12 @@ export const SHARED_CONTROLS = ["OButton", "OSwitch", "ODropdownMenu", "OSelectM
 
 export const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/switch.tsx",
+  "src/app/components/OSwitch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);
-function sharedControlRoles(body: string): string[] {
-  if (!CONTROL_CALL.test(body) && !SHARED_CONTROL_TAG.test(body)) return [];
+function sharedControlRoles(body: string, controlCall: boolean, sharedTag: boolean): string[] {
+  if (!controlCall && !sharedTag) return [];
   if (/<\s*OSwitch\b|\bOSwitch\s*\(/.test(body)) return ["switch"];
   if (/<\s*(?:ODropdownMenu|OSelectMenu)\b|\b(?:ODropdownMenu|OSelectMenu)\s*\(/.test(body))
     return ["menu"];
@@ -134,12 +158,27 @@ const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("
 const SHARED_CONTROL_TAG = new RegExp(`<\\s*(?:${SHARED_CONTROLS.join("|")})\\b`);
 const NATIVE_CONTROL_TAG =
   /<\s*(?:Button|Checkbox|HoverCard|Link|Popover|Switch|Tab|Tabs|Input|Textarea|Editor|TextView)\b/;
-const JSX_ATTRIBUTE = (name: string) =>
-  new RegExp(
-    "\\b" +
-      name +
-      "\\s*=\\s*(?:\\{\\s*`([^`]+)`\\s*\\}|\\{\\s*\"([^\"]+)\"\\s*\\}|\\{\\s*'([^']+)'\\s*\\}|\"([^\"]+)\"|'([^']+)'|`([^`]+)`)",
-    "g",
+const patternCache = new Map<string, RegExp>();
+
+function cachedPattern(key: string, build: () => RegExp): RegExp {
+  let pattern = patternCache.get(key);
+  if (!pattern) {
+    pattern = build();
+    patternCache.set(key, pattern);
+  }
+  return pattern;
+}
+
+const JSX_ATTRIBUTE = (name: string): RegExp =>
+  cachedPattern(
+    `jsx:${name}`,
+    () =>
+      new RegExp(
+        "\\b" +
+          name +
+          "\\s*=\\s*(?:\\{\\s*`([^`]+)`\\s*\\}|\\{\\s*\"([^\"]+)\"\\s*\\}|\\{\\s*'([^']+)'\\s*\\}|\"([^\"]+)\"|'([^']+)'|`([^`]+)`)",
+        "g",
+      ),
   );
 
 const CONTROL_LITERALS = new RegExp(
@@ -153,8 +192,10 @@ const CONTROL_OBJECT_LITERALS = new RegExp(
   "g",
 );
 const ICON_TOOLTIP = /\btooltip:\s*(["'`])([^"'`]+)\1/g;
-const QUOTED = (name: string) => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["'\`]`, "g");
-const CALL_START = (name: string) => new RegExp(`\\.${name}\\(`, "g");
+const QUOTED = (name: string): RegExp =>
+  cachedPattern(`quoted:${name}`, () => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["'\`]`, "g"));
+const CALL_START = (name: string): RegExp =>
+  cachedPattern(`call:${name}`, () => new RegExp(`\\.${name}\\(`, "g"));
 const NATIVE_BUTTON_ID = /\bButton\.new\(\s*`([^`]+)`/g;
 const STRING_LITERAL = /(["'`])([^"'`\n]+)\1/g;
 const OBJECT_ID = /\bid\s*:\s*(["'`])([^"'`\n]+)\1/g;
@@ -186,16 +227,29 @@ function controlLiterals(body: string): [string, string][] {
   return [...positional, ...objectProps];
 }
 
-const iconButtonIds = (body: string): string[] => controlLiterals(body).map(([id]) => id);
-const iconButtonLabels = (body: string): string[] =>
-  controlLiterals(body)
-    .map(([, label]) => label)
-    .filter((text) => Boolean(text && !text.includes("${")));
+function controlFacts(body: string): {
+  literals: [string, string][];
+  literalIds: string[];
+  controlCall: boolean;
+  sharedTag: boolean;
+} {
+  const literals = controlLiterals(body);
+  return {
+    literals,
+    literalIds: literals.map(([id]) => id),
+    controlCall: CONTROL_CALL.test(body),
+    sharedTag: SHARED_CONTROL_TAG.test(body),
+  };
+}
 
-const controlLabelFor = (body: string): Record<string, string> =>
-  Object.fromEntries(
-    controlLiterals(body).map(([id, label]) => [id, label.includes("${") ? "" : label]),
-  );
+function iconButtonLabels(literals: [string, string][]): string[] {
+  return literals.map(([, label]) => label).filter((text) => Boolean(text && !text.includes("${")));
+}
+
+function controlLabelFor(literals: [string, string][]): Record<string, string> {
+  return Object.fromEntries(literals.map(([id, label]) => [id, label.includes("${") ? "" : label]));
+}
+
 const jsxAttr = (body: string, name: string): string[] =>
   [...body.matchAll(JSX_ATTRIBUTE(name))]
     .map(
@@ -253,30 +307,27 @@ interface Decl {
   exported: boolean;
 }
 
-function readDirFiles(dir: string, prefix = ""): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .flatMap((entry) => {
-      const file = `${prefix}${entry.name}`;
-      if (entry.isDirectory()) return readDirFiles(join(dir, entry.name), `${file}/`);
-      return entry.isFile() &&
-        /\.(?:js|mjs|ts|tsx|mts|herdr)$/.test(entry.name) &&
-        !SKIP_FILE.test(entry.name)
-        ? [file]
-        : [];
-    })
-    .sort();
+interface SourceScan {
+  sources: string[];
+  tests: string[];
 }
 
-function readTestFiles(dir: string, prefix = ""): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .flatMap((entry) => {
+function scanSourceFiles(root: string): SourceScan {
+  const sources: string[] = [];
+  const tests: string[] = [];
+  const visit = (dir: string, prefix: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = `${prefix}${entry.name}`;
-      if (entry.isDirectory()) return readTestFiles(join(dir, entry.name), `${file}/`);
-      return entry.isFile() && /\.test\.(?:js|mjs|ts|tsx|mts)$/.test(entry.name) ? [file] : [];
-    })
-    .sort();
+      if (entry.isDirectory()) visit(join(dir, entry.name), `${file}/`);
+      else if (!entry.isFile()) continue;
+      else if (/\.test\.(?:js|mjs|ts|tsx|mts)$/.test(entry.name)) tests.push(file);
+      else if (/\.(?:ts|tsx|mts|herdr)$/.test(file) && !SKIP_FILE.test(entry.name))
+        sources.push(file);
+    }
+  };
+  visit(join(root, "src"), "src/");
+  return { sources: sources.sort(), tests: tests.sort() };
 }
 
 function declarationAt(lines: string[], index: number): Decl | null {
@@ -317,13 +368,8 @@ function endOfBlock(lines: string[], start: number, stopAtColumnZero: boolean): 
   return lines.length;
 }
 
-function kindOf(body: string): string {
-  if (
-    CLICK.test(body) ||
-    CONTROL_CALL.test(body) ||
-    SHARED_CONTROL_TAG.test(body) ||
-    NATIVE_CONTROL_TAG.test(body)
-  )
+function kindOf(body: string, controlCall: boolean, sharedTag: boolean): string {
+  if (CLICK.test(body) || controlCall || sharedTag || NATIVE_CONTROL_TAG.test(body))
     return "control";
   if (UI_CALL.test(body) || COMPONENT_TAG.test(body)) return "view";
   if (/=>|\bfunction\b/.test(body)) return "logic";
@@ -340,42 +386,51 @@ interface ComponentParts {
   name: string;
   label: string;
   exported: boolean;
+  line?: number;
 }
 
 function component(parts: ComponentParts): Component {
   const bodyLines = parts.lines.slice(parts.start, parts.end);
-  const body = resolveUiIdReferences(bodyLines.join("\n"));
+  const joined = bodyLines.join("\n");
+  const body = joined.includes("_ID") ? resolveUiIdReferences(joined) : joined;
+  const { literals, literalIds, controlCall, sharedTag } = controlFacts(body);
   return {
     id: `${parts.mod}:${parts.fileName}:${parts.label}`,
     name: parts.name,
     label: parts.label,
     mod: parts.mod,
     file: parts.file,
-    line: parts.start + 1,
+    line: parts.line ?? parts.start + 1,
     exported: parts.exported,
-    kind: kindOf(body),
+    kind: kindOf(body, controlCall, sharedTag),
     description: "",
     ids: unique([
       ...attr(body, "id"),
       ...jsxAttr(body, "id"),
       ...[...body.matchAll(OBJECT_ID)].map((match) => match[2].trim()),
       ...declaredUiIds(body, parts.file),
-      ...iconButtonIds(body),
+      ...literalIds,
       ...[...body.matchAll(NATIVE_BUTTON_ID)].map((match) => match[1]),
+    ])
+      .map((id) => id.trim().replace(/^`/, "").replace(/`$/, ""))
+      .filter((id) => Boolean(id) && !id.includes('"') && !/(?<![\w])ids\./.test(id)),
+    roles: unique([
+      ...attr(body, "role"),
+      ...jsxAttr(body, "role"),
+      ...sharedControlRoles(body, controlCall, sharedTag),
     ]),
-    roles: unique([...attr(body, "role"), ...jsxAttr(body, "role"), ...sharedControlRoles(body)]),
     labels: unique([
       ...attr(body, "accessibility_label"),
       ...jsxAttr(body, "accessibility_label"),
       ...sharedControlAttr(body, "label"),
-      ...iconButtonLabels(body),
+      ...iconButtonLabels(literals),
     ]),
-    labelFor: controlLabelFor(body),
-    controlIds: unique(iconButtonIds(body)),
+    labelFor: controlLabelFor(literals),
+    controlIds: unique(literalIds),
     tooltips: unique([
       ...attr(body, "tooltip"),
       ...jsxAttr(body, "tooltip"),
-      ...(CONTROL_CALL.test(body) ? iconButtonTooltips(body) : []),
+      ...(controlCall ? iconButtonTooltips(body) : []),
     ]),
     texts: unique([
       ...attr(body, "child"),
@@ -500,7 +555,62 @@ type SourceGraph = {
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs", ".herdr"];
 
-function resolveImport(root: string, importer: string, specifier: string): string | undefined {
+interface ModuleSpecifiers {
+  values: string[];
+  unresolved: string[];
+}
+
+interface SourceBuild {
+  root: string;
+  texts: Map<string, string>;
+  graphTexts: Map<string, string>;
+  specifiers: Map<string, ModuleSpecifiers>;
+  resolved: Map<string, string | undefined>;
+}
+
+function createSourceBuild(root: string): SourceBuild {
+  return {
+    root,
+    texts: new Map(),
+    graphTexts: new Map(),
+    specifiers: new Map(),
+    resolved: new Map(),
+  };
+}
+
+function textOf(build: SourceBuild, file: string): string {
+  let text = build.texts.get(file);
+  if (text === undefined) {
+    text = readFileSync(join(build.root, file), "utf8");
+    build.texts.set(file, text);
+  }
+  return text;
+}
+
+function graphSourceOf(file: string, text: string): string {
+  if (!file.endsWith(".herdr")) return text;
+  try {
+    return parseHerdr(text, file).script?.content ?? "";
+  } catch {
+    return text;
+  }
+}
+
+function graphTextOf(build: SourceBuild, file: string): string {
+  let text = build.graphTexts.get(file);
+  if (text === undefined) {
+    text = graphSourceOf(file, textOf(build, file));
+    build.graphTexts.set(file, text);
+  }
+  return text;
+}
+
+function resolveImport(
+  build: SourceBuild,
+  importer: string,
+  specifier: string,
+): string | undefined {
+  const root = build.root;
   const sourceRoot = join(root, "src");
   let base: string | undefined;
   if (specifier.startsWith("@/")) base = join(sourceRoot, specifier.slice(2));
@@ -510,6 +620,7 @@ function resolveImport(root: string, importer: string, specifier: string): strin
     const sourcePath = relative(sourceRoot, base);
     if (sourcePath === ".." || sourcePath.startsWith(`..${sep}`)) return undefined;
   }
+  if (build.resolved.has(base)) return build.resolved.get(base);
   const extension = extname(base);
   const stems = extension ? [base.slice(0, -extension.length), base] : [base];
   const candidates = stems.flatMap((stem) => [
@@ -517,9 +628,13 @@ function resolveImport(root: string, importer: string, specifier: string): strin
     ...SOURCE_EXTENSIONS.map((suffix) => join(stem, `index${suffix}`)),
   ]);
   const found = candidates.find((candidate) => existsSync(candidate));
-  if (!found) return undefined;
-  const file = relative(root, found).split(sep).join("/");
-  return file === ".." || file.startsWith("../") ? undefined : file;
+  let resolved: string | undefined;
+  if (found) {
+    const file = relative(root, found).split(sep).join("/");
+    resolved = file === ".." || file.startsWith("../") ? undefined : file;
+  }
+  build.resolved.set(base, resolved);
+  return resolved;
 }
 
 type ImportNode = {
@@ -536,7 +651,12 @@ function dynamicImportArgument(value: ImportNode): unknown {
   return undefined;
 }
 
-function recordDynamicImport(value: ImportNode, values: string[], unresolved: string[]): void {
+function recordDynamicImport(
+  value: ImportNode,
+  source: string,
+  values: string[],
+  unresolved: string[],
+): void {
   const argument = dynamicImportArgument(value);
   if (argument === undefined) return;
   const imported = argument as ImportNode;
@@ -544,35 +664,55 @@ function recordDynamicImport(value: ImportNode, values: string[], unresolved: st
     values.push(imported.value);
   else
     unresolved.push(
-      `dynamic import at line ${String(value.start !== undefined ? lineOf(unresolvedSource(value), value.start) : "?")}`,
+      `dynamic import at line ${String(value.start !== undefined ? lineOf(source, value.start) : "?")}`,
     );
 }
 
-let dynamicSource = "";
-function unresolvedSource(_value: ImportNode): string {
-  return dynamicSource;
-}
 function lineOf(source: string, offset: number): number {
   return source.slice(0, offset).split("\n").length;
 }
 
-function collectDynamicImports(node: unknown, values: string[], unresolved: string[]): void {
+function collectDynamicImports(
+  node: unknown,
+  source: string,
+  values: string[],
+  unresolved: string[],
+): void {
   if (!node || typeof node !== "object") return;
   const value = node as ImportNode & Record<string, unknown>;
-  recordDynamicImport(value, values, unresolved);
-  Object.entries(value)
-    .filter(([key]) => !["loc", "comments", "tokens"].includes(key))
-    .forEach(([, child]) => visitDynamicChild(child, values, unresolved));
+  recordDynamicImport(value, source, values, unresolved);
+  for (const key of Object.keys(value)) {
+    if (key === "loc" || key === "comments" || key === "tokens") continue;
+    visitDynamicChild(value[key], source, values, unresolved);
+  }
 }
 
-function visitDynamicChild(node: unknown, values: string[], unresolved: string[]): void {
+function visitDynamicChild(
+  node: unknown,
+  source: string,
+  values: string[],
+  unresolved: string[],
+): void {
   if (Array.isArray(node))
-    node.forEach((child) => collectDynamicImports(child, values, unresolved));
-  else collectDynamicImports(node, values, unresolved);
+    for (const child of node) collectDynamicImports(child, source, values, unresolved);
+  else collectDynamicImports(node, source, values, unresolved);
 }
 
-function moduleSpecifiers(source: string): { values: string[]; unresolved: string[] } {
-  dynamicSource = source;
+function mayHaveDynamicImport(source: string): boolean {
+  for (
+    let at = source.indexOf("import");
+    at >= 0;
+    at = source.indexOf("import", at + "import".length)
+  ) {
+    let next = at + "import".length;
+    while (next < source.length && /\s/.test(source[next])) next++;
+    const char = source[next];
+    if (char === "(" || char === "/") return true;
+  }
+  return false;
+}
+
+function moduleSpecifiers(source: string): ModuleSpecifiers {
   const parsed = parseOxc(source, "ts");
   if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   const ast = parsed.program;
@@ -588,20 +728,28 @@ function moduleSpecifiers(source: string): { values: string[]; unresolved: strin
     return [];
   });
   const unresolved: string[] = [];
-  collectDynamicImports(ast.body, values, unresolved);
+  if (mayHaveDynamicImport(source)) collectDynamicImports(ast.body, source, values, unresolved);
   return { values: unique(values), unresolved };
 }
 
-function sourceGraph(root: string, files: string[]): SourceGraph {
+function specifiersOf(build: SourceBuild, file: string): ModuleSpecifiers {
+  let specifiers = build.specifiers.get(file);
+  if (!specifiers) {
+    specifiers = moduleSpecifiers(graphTextOf(build, file));
+    build.specifiers.set(file, specifiers);
+  }
+  return specifiers;
+}
+
+function sourceGraph(build: SourceBuild, files: string[]): SourceGraph {
   const imports = new Map<string, string[]>();
   const unresolved = new Map<string, string[]>();
   for (const file of files) {
-    const source = graphSourceOf(file, readFileSync(join(root, file), "utf8"));
     const resolved: string[] = [];
-    const parsed = moduleSpecifiers(source);
+    const parsed = specifiersOf(build, file);
     const missing = [...parsed.unresolved];
     for (const specifier of parsed.values) {
-      const target = resolveImport(root, file, specifier);
+      const target = resolveImport(build, file, specifier);
       if (target) resolved.push(target);
       else if (specifier.startsWith(".") || specifier.startsWith("@/")) missing.push(specifier);
     }
@@ -621,21 +769,6 @@ function reachableSources(imports: Map<string, string[]>, entry: string): string
     queue.push(...(imports.get(file) ?? []));
   }
   return [...reached].sort();
-}
-
-function sourceFiles(root: string): string[] {
-  return readDirFiles(join(root, "src"), "src/").filter((file) =>
-    /\.(?:ts|tsx|mts|herdr)$/.test(file),
-  );
-}
-
-function graphSourceOf(file: string, text: string): string {
-  if (!file.endsWith(".herdr")) return text;
-  try {
-    return parseHerdr(text, file).script?.content ?? "";
-  } catch {
-    return text;
-  }
 }
 
 function pageOf(node: LayoutNode, stack: string | null, layout: string): Page | null {
@@ -685,10 +818,11 @@ function sourcesByOwner(
 }
 
 function testsBySource(
-  root: string,
+  build: SourceBuild,
   sourceImports: Map<string, string[]>,
+  testFiles: string[],
 ): Map<string, Set<string>> {
-  const testImports = sourceGraph(root, readTestFiles(join(root, "src"), "src/"));
+  const testImports = sourceGraph(build, testFiles);
   const imports = new Map([...sourceImports, ...testImports.imports]);
   const bySource = new Map<string, Set<string>>();
   for (const test of testImports.imports.keys()) {
@@ -738,7 +872,7 @@ function modsFromSources(
 }
 
 function componentsFromSources(
-  root: string,
+  build: SourceBuild,
   files: string[],
   owners: Map<string, Set<string>>,
 ): Component[] {
@@ -747,8 +881,24 @@ function componentsFromSources(
     .flatMap((file) => {
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";
-      const text = readFileSync(join(root, file), "utf8");
-      return parseComponents(graphSourceOf(file, text), mod, file);
+      const text = textOf(build, file);
+      if (!file.endsWith(".herdr")) return parseComponents(text, mod, file);
+      const lines = text.split(/\r?\n/);
+      const templateAt = lines.findIndex((line) => line.trimStart().startsWith("<template"));
+      const stem = basename(file, ".herdr");
+      const synthetic = component({
+        mod,
+        file,
+        fileName: basename(file),
+        lines,
+        start: templateAt >= 0 ? templateAt : 0,
+        end: lines.length,
+        name: stem,
+        label: stem,
+        line: 1,
+        exported: true,
+      });
+      return [...parseComponents(graphTextOf(build, file), mod, file), synthetic];
     });
 }
 
@@ -834,27 +984,140 @@ export function consumerLink(
 }
 
 export function relatedTests(root: string, file: string | undefined, needles: string[]): string[] {
-  const tests = readTestFiles(join(root, "src"), "src/");
+  const { tests } = scanSourceFiles(root);
+  const build = createSourceBuild(root);
   const importers = file
-    ? [...sourceGraph(root, tests).imports].filter(([, imported]) => imported.includes(file))
+    ? [...sourceGraph(build, tests).imports].filter(([, imported]) => imported.includes(file))
     : [];
   const mentions = tests.filter((test) => {
-    const text = readFileSync(join(root, test), "utf8");
+    const text = textOf(build, test);
     return needles.some((needle) => text.includes(needle));
   });
   return unique([...importers.map(([test]) => test), ...mentions]);
 }
 
+const MODULE_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+
+type IndexCacheEnvelope = {
+  version: number;
+  fingerprint: string;
+  payloadHash: string;
+  index: LinkedIndex;
+};
+
+function fingerprintFiles(root: string, prefix: string): string[] {
+  const files: string[] = [];
+  const visit = (dir: string, current: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = `${current}${entry.name}`;
+      if (entry.isDirectory()) visit(join(dir, entry.name), `${file}/`);
+      else if (entry.isFile() && /\.(?:ts|tsx|mts|js|mjs|herdr)$/.test(entry.name))
+        files.push(file);
+    }
+  };
+  visit(join(root, prefix), `${prefix}/`);
+  return files.sort();
+}
+
+function indexFingerprint(root: string): string {
+  const hash = createHash("sha256");
+  const add = (base: string, files: string[], label: string): void => {
+    for (const file of files) {
+      hash.update(label);
+      hash.update(file);
+      hash.update("\0");
+      hash.update(readFileSync(join(base, file), "utf8"));
+      hash.update("\0");
+    }
+  };
+  add(root, fingerprintFiles(root, "src"), "");
+  if (resolve(MODULE_ROOT) !== resolve(root)) {
+    add(MODULE_ROOT, fingerprintFiles(MODULE_ROOT, "src/settings"), "module:");
+    const layout = "src/app/layouts/main.herdr";
+    if (existsSync(join(MODULE_ROOT, layout))) add(MODULE_ROOT, [layout], "module:");
+  }
+  return hash.digest("hex");
+}
+
+function indexCacheFile(root: string): string {
+  return join(root, ".vite", "discovery-index", "index.json");
+}
+
+function hasIndexShape(index: LinkedIndex, root: string): boolean {
+  if (index.schemaVersion !== SCHEMA_VERSION || index.root !== root) return false;
+  if (!index.mods || !index.ids || !index.sourceRelations || !index.consumers) return false;
+  return (
+    Array.isArray(index.components) && Array.isArray(index.pages) && Array.isArray(index.shared)
+  );
+}
+
+function readIndexCache(file: string, fingerprint: string, root: string): LinkedIndex | undefined {
+  try {
+    const envelope = JSON.parse(readFileSync(file, "utf8")) as IndexCacheEnvelope;
+    if (envelope?.version !== SCHEMA_VERSION || envelope?.fingerprint !== fingerprint)
+      return undefined;
+    const index = envelope.index;
+    if (!index || typeof index !== "object" || !hasIndexShape(index, root)) return undefined;
+    const payloadHash = createHash("sha256").update(JSON.stringify(index)).digest("hex");
+    if (payloadHash !== envelope.payloadHash) return undefined;
+    return index;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeIndexCache(file: string, fingerprint: string, index: LinkedIndex): void {
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    const payload = JSON.stringify(index);
+    const envelope: IndexCacheEnvelope = {
+      version: SCHEMA_VERSION,
+      fingerprint,
+      payloadHash: createHash("sha256").update(payload).digest("hex"),
+      index,
+    };
+    writeFileSync(temp, JSON.stringify(envelope));
+    renameSync(temp, file);
+  } catch {
+    try {
+      rmSync(temp, { force: true });
+    } catch {
+      return;
+    }
+  }
+}
+
 export async function buildIndex(root: string): Promise<LinkedIndex> {
+  let fingerprint: string | undefined;
+  try {
+    fingerprint = indexFingerprint(root);
+  } catch {
+    fingerprint = undefined;
+  }
+  const cacheFile = indexCacheFile(root);
+  if (fingerprint !== undefined) {
+    const cached = readIndexCache(cacheFile, fingerprint, root);
+    if (cached) return cached;
+  }
+  const index = await buildIndexUncached(root);
+  if (fingerprint !== undefined) writeIndexCache(cacheFile, fingerprint, index);
+  return index;
+}
+
+async function buildIndexUncached(root: string): Promise<LinkedIndex> {
   const entries = loadSourceEntries(root);
   const core = entries.find(
     (candidate) => candidate.mod === "MOD__CORE_ID" && candidate.file === "main.js",
   );
   const logical = entries.filter((entry) => entry !== core);
-  const files = sourceFiles(root);
-  const graph = sourceGraph(root, files);
+  const scan = scanSourceFiles(root);
+  const build = createSourceBuild(root);
+  const files = scan.sources;
+  const graph = sourceGraph(build, files);
   const { owners, modFiles } = sourcesByOwner(logical, graph.imports);
-  const tests = testsBySource(root, graph.imports);
+  const tests = testsBySource(build, graph.imports, scan.tests);
   const delivery = new Map<string, Set<string>>();
   for (const entry of entries) {
     const output = deliveredOutput(entry, core?.output);
@@ -864,7 +1127,7 @@ export async function buildIndex(root: string): Promise<LinkedIndex> {
       delivery.set(file, outputs);
     }
   }
-  const components = componentsFromSources(root, files, owners);
+  const components = componentsFromSources(build, files, owners);
   const sharedFiles = files.filter((file) => (owners.get(file)?.size ?? 0) > 1);
   const mods = modsFromSources(modFiles, tests);
   mods.shared = {
@@ -953,6 +1216,7 @@ export function searchIndex(
   name?: string;
   file?: string;
   line?: number;
+  lines?: number;
   description?: string;
   score?: number;
 }> {
@@ -964,6 +1228,7 @@ export function searchIndex(
     name?: string;
     file?: string;
     line?: number;
+    lines?: number;
     description?: string;
     score?: number;
   }> = [];
@@ -990,6 +1255,7 @@ export function searchIndex(
       (a, b) =>
         b.score! - a.score! ||
         canonicalFirst(a) - canonicalFirst(b) ||
+        (a.lines ?? Number.MAX_SAFE_INTEGER) - (b.lines ?? Number.MAX_SAFE_INTEGER) ||
         a.name!.localeCompare(b.name!),
     )
     .slice(0, limit);
@@ -1094,6 +1360,7 @@ function templatedId(index: Indexed, query: string): IdEntry | undefined {
     .filter(
       (entry) =>
         literalLength(entry) > 0 &&
+        normalize(entry.id.slice(0, literalLength(entry))).length > 0 &&
         query.startsWith(normalize(entry.id.slice(0, literalLength(entry)))),
     )
     .sort((a, b) => literalLength(b) - literalLength(a))[0];

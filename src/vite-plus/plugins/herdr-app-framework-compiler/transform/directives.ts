@@ -128,7 +128,7 @@ function lowerNode(node: TemplateChildNode, file: string): string {
     return `{${checked}}`;
   }
   if (node.type === NodeTypes.TEXT) {
-    return node.content;
+    return node.content.trim();
   }
   if (node.type === NodeTypes.ELEMENT) {
     return lowerElement(node, file);
@@ -272,11 +272,19 @@ function collectChain(
   return { branches, next };
 }
 
+function branchExpression(jsx: string): string {
+  const trimmed = jsx.trim();
+  const container = /^\{([^{}]*)\}$/.exec(trimmed);
+  if (container) return container[1]!.trim();
+  if (/^[A-Za-z0-9 _-]+$/.test(trimmed)) return JSON.stringify(trimmed);
+  return jsx;
+}
+
 function renderChain(branches: Branch[], file: string): string {
   let rendered = "null";
   for (let index = branches.length - 1; index >= 0; index -= 1) {
     const branch = branches[index]!;
-    const jsx = renderBranch(branch, file);
+    const jsx = branchExpression(renderBranch(branch, file));
     if (!branch.condition) {
       rendered = jsx;
       continue;

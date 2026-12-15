@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { Session } from "@/app/apis/agents/omp-session-history";
+import { OMP_LABEL, UNKNOWN_FOLDER, ago } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ session: Session }>();
+</script>
+<template>
+<h_flex
+  :mt="layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX"
+  :gap="layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX"
+  items_center
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX"
+  :line_height="`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.muted"
+>
+  <div flex_none>{{ OMP_LABEL }}</div>
+  <AgentSessionsSeparator />
+  <div flex_none>{{ ago(props.session.updatedAt) }}</div>
+  <AgentSessionsSeparator h-if="props.session.model" />
+  <div h-if="props.session.model" min_w={0} truncate>{{ props.session.model }}</div>
+  <AgentSessionsSeparator />
+  <div min_w={0} truncate>{{ props.session.cwd || UNKNOWN_FOLDER }}</div>
+</h_flex>
+</template>

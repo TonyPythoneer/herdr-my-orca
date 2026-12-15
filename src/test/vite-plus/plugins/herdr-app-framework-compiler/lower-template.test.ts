@@ -41,6 +41,16 @@ test.each([
   },
   { name: "lone if", template: '<a h-if="ok" />', jsx: "{ok ? <a /> : null}" },
   {
+    name: "else template interpolation",
+    template: '<a h-if="ok" /><template h-else>{{ track }}</template>',
+    jsx: "{ok ? <a /> : track}",
+  },
+  {
+    name: "if template interpolation",
+    template: '<template h-if="ok">{{ track }}</template><b h-else />',
+    jsx: "{ok ? track : <b />}",
+  },
+  {
     name: "for",
     template: '<li h-for="item in items">{{ item }}</li>',
     jsx: "{items.map((item) => <li>{item}</li>)}",

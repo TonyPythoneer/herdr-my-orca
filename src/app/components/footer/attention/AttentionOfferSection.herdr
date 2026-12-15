@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import type { CliUpdate } from "@/app/services/system/cli-updates";
+import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import { ATTENTION_COPY, outlineButtonProps } from "@/app/components/footer/attention/attention-copy";
+import { ATTENTION__UPDATE_ALL_BUTTON_ID } from "@/settings/definitions/ui-ids/attention-ids";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import OButton from "@/app/components/OButton.herdr";
+import AttentionUpdateButton from "@/app/components/footer/attention/AttentionUpdateButton.herdr";
+
+const props = defineProps<{
+  popover: CliUpdatesPopover;
+  offers: CliUpdate[];
+  hasAppDivider: boolean;
+  startable: CliUpdate[];
+}>();
+const rows = props.offers.map((offer) => ({
+  offer,
+  state: props.popover.states.get(offer.agent),
+  name: usageProviderLabel(offer.agent),
+  command: props.popover.commands.get(offer.agent),
+}));
+</script>
+<template>
+<v_flex
+  p={AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX}
+  :border_t="props.hasAppDivider ? 1 : undefined"
+  :border_color="props.hasAppDivider ? $theme.border : undefined"
+>
+  <AttentionSectionHeading
+    :label="ATTENTION_COPY.clis"
+    :trailing="props.startable.length > 1 ? OButton({ shape: 'dialog', id: ATTENTION__UPDATE_ALL_BUTTON_ID, label: ATTENTION_COPY.updateAll, ...outlineButtonProps(), onClick: (_event, cx) => props.startable.forEach((offer) => props.popover.start(offer, cx as Cx)) }) : null"
+  />
+  <AttentionOfferRow
+    h-for="row in rows"
+    :popover="props.popover"
+    :offer="row.offer"
+    :state="row.state"
+    :name="row.name"
+    :command="row.command"
+    :action="AttentionUpdateButton({ popover: props.popover, offer: row.offer, state: row.state, name: row.name })"
+  />
+</v_flex>
+</template>

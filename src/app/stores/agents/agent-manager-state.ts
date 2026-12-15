@@ -1,3 +1,4 @@
+import type { ModelEntry } from "@/settings/definitions/agent-launch-specs";
 import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__NEW_TAB_MENU_ID } from "@/settings/definitions/mod-ids";
 import { defineState, type SharedState } from "@/app/stores/shared-state";
 
@@ -58,6 +59,40 @@ export const agentProvidersState: SharedState<unknown> = defineState("agent-mana
 export const agentLaunchOptionsState: SharedState<AgentLaunchOptionsOpen | null> = defineState(
   MOD__AGENT_LAUNCH_OPTIONS_ID,
   { init: () => null, parse: (raw) => parseRecordOrNull<AgentLaunchOptionsOpen>(raw) },
+);
+
+export type AgentModelSeed = { models: ModelEntry[]; model: string | null; effort: string | null };
+
+function parseAgentModelSeed(raw: unknown): ModelEntry | null {
+  if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.label !== "string") return null;
+  if (!Array.isArray(raw.efforts) || raw.efforts.some((effort) => typeof effort !== "string"))
+    return null;
+  return raw as ModelEntry;
+}
+
+export const agentModelSeedsState: SharedState<Record<string, AgentModelSeed>> = defineState(
+  "agent-manager.model-seeds",
+  {
+    init: () => ({}),
+    parse: (raw) => {
+      if (!isRecord(raw) || Array.isArray(raw)) return undefined;
+      const seeds: Record<string, AgentModelSeed> = {};
+      for (const [key, value] of Object.entries(raw)) {
+        if (!isRecord(value) || !Array.isArray(value.models)) continue;
+        const models = value.models.flatMap((model) => {
+          const parsed = parseAgentModelSeed(model);
+          return parsed ? [parsed] : [];
+        });
+        if (!models.length) continue;
+        seeds[key] = {
+          models,
+          model: typeof value.model === "string" ? value.model : null,
+          effort: typeof value.effort === "string" ? value.effort : null,
+        };
+      }
+      return seeds;
+    },
+  },
 );
 
 export const newTabMenuBoundsState: SharedState<MenuBounds | null> = defineState(

@@ -11,6 +11,7 @@ export const SLOT_NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 export const PANE_HEADER_SLOT = "pane-header";
 
 export const ROLE_ATTRIBUTE = "role";
+export const LAZY_ATTRIBUTE = "lazy";
 export const FLOATING_ATTRIBUTE = "floating";
 export const CONTENT_ATTRIBUTE = "content";
 export const PANE_ATTRIBUTE = "pane";

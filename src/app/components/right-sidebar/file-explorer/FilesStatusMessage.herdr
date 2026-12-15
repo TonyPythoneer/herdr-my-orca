@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div flex_1 flex items_center justify_center :px="16" text_center :text_size="11" :text_color="$theme.muted">
+  {{ props.text }}
+</div>
+</template>

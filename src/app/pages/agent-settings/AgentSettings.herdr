@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
@@ -14,7 +15,7 @@ import {
 } from "@/settings/definitions/layout-ids";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "@/settings/system-settings/agent-settings-timeouts";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
-import { OSwitch } from "@/app/components/switch";
+import OSwitch from "@/app/components/OSwitch.herdr";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
@@ -82,30 +83,24 @@ import {
 import { activeSessions, runNpmUninstall, uninstallCommand } from "@/app/services/agent/install";
 import { errorText, sameRun, tail } from "@/app/models/agent-settings";
 import { rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
-import { empty } from "@/app/pages/agent-settings/parts";
-import { settingsPageView, permissionsCardView } from "@/app/pages/agent-settings/page-view";
-import { agentDetailView } from "@/app/pages/agent-settings/agent-detail-view";
-import {
-  modelProvidersView,
-  providerCardView,
-  providersPageView,
-} from "@/app/pages/agent-settings/provider-view";
-import {
-  agentSettingsListItem,
-  agentCommandEditorForm,
-  agentUninstallSection,
-} from "@/app/pages/agent-settings/views";
+import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
+import SettingsPageView from "@/app/pages/agent-settings/SettingsPageView.herdr";
+import SettingsPermissionsCard from "@/app/pages/agent-settings/SettingsPermissionsCard.herdr";
+import AgentDetailView from "@/app/pages/agent-settings/AgentDetailView.herdr";
+import ModelProvidersView from "@/app/pages/agent-settings/ModelProvidersView.herdr";
+import ProviderCardView from "@/app/pages/agent-settings/ProviderCardView.herdr";
+import ProvidersPageView from "@/app/pages/agent-settings/ProvidersPageView.herdr";
+import AgentSettingsListItem from "@/app/pages/agent-settings/AgentSettingsListItem.herdr";
+import AgentCommandEditorForm from "@/app/pages/agent-settings/AgentCommandEditorForm.herdr";
+import AgentUninstallSection from "@/app/pages/agent-settings/AgentUninstallSection.herdr";
 import {
   agentPermissionItems,
   defaultPermissionItems,
 } from "@/app/pages/agent-settings/permission-menu";
-import {
-  agentButton,
-  agentCatalog,
-  agentCommandLine,
-  unofficialAgentRow,
-  type AgentButtonOptions,
-} from "@/app/pages/agent-settings/native-agent-settings-view";
+import AgentButton from "@/app/pages/agent-settings/AgentButton.herdr";
+import AgentCatalog from "@/app/pages/agent-settings/AgentCatalog.herdr";
+import AgentCommandLine from "@/app/pages/agent-settings/AgentCommandLine.herdr";
+import UnofficialCatalogRow from "@/app/pages/agent-settings/UnofficialCatalogRow.herdr";
 import {
   linkInfo,
   parseProviderFile,
@@ -113,7 +108,7 @@ import {
   validateHost,
 } from "@/app/apis/agents/codex-provider";
 import { agentListRows } from "@/app/pages/agent-settings/agent-settings-sidebar";
-import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
+import { loadHarnessClass } from "@/app/pages/agent-settings/harness-loader";
 import { copyText } from "@/app/apis/system/clipboard";
 import type {
   AgentToggleRow,
@@ -130,6 +125,8 @@ import type {
   ProviderRecord,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
+  AgentButtonOptions,
+  HarnessController,
 } from "@/app/pages/agent-settings/agent-settings-types";
 import {
   applyFreshInstalled,
@@ -146,9 +143,8 @@ import {
   saveRemoteLiteLLMSettings,
   setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
-  type LiteLLMMode,
-  type LiteLLMStatus,
-} from "@/app/apis/providers/litellm";
+} from "@/app/pages/agent-settings/agent-settings-litellm";
+import type { LiteLLMMode, LiteLLMStatus } from "@/app/apis/providers/litellm";
 import { downloadProviderIcon, resolveProviderIconUrl } from "@/app/components/provider-icon";
 import { loginShellPath, npmInstallStatus, type NpmStatus } from "@/app/stores/agent/install-status";
 import {
@@ -162,8 +158,6 @@ import {
   readProgramsText,
   writeSettingsText,
 } from "@/app/stores/agent/settings";
-
-export const Harness = createAgentConfigClass();
 
 export const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
 export const SESSION_STARTED_MESSAGE =
@@ -205,6 +199,7 @@ let harnesses: AgentSettingsState["harnesses"];
 let harnessPending: AgentSettingsState["harnessPending"];
 let typing: AgentSettingsState["typing"];
 let loading: AgentSettingsState["loading"];
+let detectionStarted: AgentSettingsState["detectionStarted"];
 let refreshing: AgentSettingsState["refreshing"];
 let detectionError: AgentSettingsState["detectionError"];
 let freshWarning: AgentSettingsState["freshWarning"];
@@ -217,6 +212,7 @@ let refreshGen: AgentSettingsState["refreshGen"];
 let action: AgentSettingsState["action"];
 let uninstall: AgentSettingsState["uninstall"];
 let providers: AgentSettingsState["providers"];
+let providersStarted: AgentSettingsState["providersStarted"];
 let providersError: AgentSettingsState["providersError"];
 let litellmEnabled: AgentSettingsState["litellmEnabled"];
 let litellmMode: AgentSettingsState["litellmMode"];
@@ -296,6 +292,7 @@ function initImpl(cx: Context) {
   this.harnessPending = new Set();
   this.typing = false;
   this.loading = true;
+  this.detectionStarted = false;
   this.refreshing = false;
   this.detectionError = null;
   this.freshWarning = null;
@@ -317,6 +314,7 @@ function initProviders(routeProps: typeof hostProps, cx: Context) {
 
 function initProviderInputs(cx: Context): void {
   this.providers = {};
+  this.providersStarted = false;
   this.providersError = null;
   this.litellmEnabled = false;
   this.litellmMode = "quickstart";
@@ -371,6 +369,8 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
   }
 
   this.providersPage = routeProps()?.page === "providers";
+  if (this.providersPage) this.sidebarSelection = "providers";
+  this.loadProviders(cx);
   if (this.providersPage) {
     if (!checking()) {
       agentOpenState.set({ key: "providers" });
@@ -382,19 +382,52 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
     return;
   }
   this.restoreCache();
-  if (checking()) return;
-  this.newProviderCard = this.makeCard(null, null);
+  this.startDetection(cx);
+}
+
+function loadProviders(cx: Context): void {
+  if (this.providersStarted || this.closed) return;
+  this.providersStarted = true;
+  this.newProviderCard ??= this.makeCard(null, null);
   cx.spawn(async (taskCx) => {
-    this.applyProviders(await readSettingsFile(PROVIDERS_PATH));
-    await this.readLiteLLMStatus();
+    const readAt = Date.now();
+    const statusReady = this.readLiteLLMStatus();
+    const providers = await readSettingsFile(PROVIDERS_PATH);
+    this.applyProviders(providers, readAt);
+    await statusReady;
     taskCx.notify();
   });
+}
+
+function startDetection(cx: Context): void {
+  if (this.detectionStarted || this.closed || checking()) return;
+  this.detectionStarted = true;
   this.refresh(cx);
   this.timers.push(
     cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => {
       if (!this.closed) this.poll(tickCx);
     }),
   );
+}
+
+function pageFromProps(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const page = (value as { page?: unknown }).page;
+  return typeof page === "string" ? page : undefined;
+}
+
+function applyPage(page: string | undefined): void {
+  this.providersPage = page === "providers";
+  this.sidebarSelection = this.providersPage ? "providers" : GLOBAL_SELECTION_KEY;
+  if (this.providersPage && !this.selectedProviderId && !this.adding)
+    this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
+}
+
+function update(nextProps: unknown): void {
+  if (this.closed || typeof nextProps !== "object" || nextProps === null) return;
+  const record = nextProps as { page?: unknown; role?: unknown };
+  if (!("page" in record) && !("role" in record)) return;
+  this.applyPage(pageFromProps(nextProps));
 }
 
 function closeImpl(): void {
@@ -515,22 +548,24 @@ function currentPermissions(rows?: AgentSettingRow[]): Permissions {
   };
 }
 
-function refresh(cx: Context): void {
+function refresh(cx: Context, force = false): void {
   if (this.refreshing) return;
   this.refreshing = true;
   this.detectionError = null;
   this.freshWarning = null;
   this.writeError = null;
   const gen = ++this.refreshGen;
-  cx.spawn((taskCx) => this.runRefresh(taskCx, gen));
+  cx.spawn((taskCx) => this.runRefresh(taskCx, gen, force));
 }
 
-async function runRefresh(cx: Context, gen: number): Promise<void> {
+async function runRefresh(cx: Context, gen: number, force: boolean): Promise<void> {
   try {
+    const shell = this.shellPath();
     const disk = await readDiskInventory();
     if (gen !== this.refreshGen) return;
     this.applyDiskRead(disk);
-    const fresh = await this.checkFreshlyInstalled();
+    cx.notify();
+    const fresh = await this.checkFreshlyInstalled(shell, force);
     if (gen !== this.refreshGen) return;
     if (fresh) {
       this.agents = applyFreshInstalled(this.agents, fresh);
@@ -565,10 +600,17 @@ function applyDiskRead({ known, failure, programs, manager }: DiskRead): void {
   if (failure && !this.agents) this.loading = false;
 }
 
-async function checkFreshlyInstalled(): Promise<Map<string, boolean> | null> {
+async function checkFreshlyInstalled(
+  shell: Promise<string>,
+  force = false,
+): Promise<Map<string, boolean> | null> {
   if (!this.agents?.length) return null;
   try {
-    const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
+    const fresh = await checkFreshlyInstalled(
+      this.allRows().all,
+      await shell,
+      force ? "bypass" : "default",
+    );
     this.freshWarning = null;
     return fresh;
   } catch (error) {
@@ -599,8 +641,10 @@ function poll(cx: Context): void {
 }
 
 async function readOutsideChanges(cx: Context): Promise<void> {
-  const programs = await readSettingsFile(PROGRAMS_PATH);
-  const manager = await readSettingsFile(MANAGER_PATH);
+  const [programs, manager] = await Promise.all([
+    readSettingsFile(PROGRAMS_PATH),
+    readSettingsFile(MANAGER_PATH),
+  ]);
 
   if (this.persisting) return;
   const update = programsUpdate(
@@ -635,8 +679,9 @@ function shareInventory(): void {
       agents: this.allRows().all,
       disabled: [...this.disabled],
       herdrEnv: this.herdrEnv,
-      freebuff: undefined,
+      freebuff: this.freebuffInstalled,
     });
+    void syncFreebuffPalette().catch(() => {});
   } catch {}
 }
 
@@ -852,11 +897,11 @@ async function writeRun(row: AgentSettingRow, newRun: string[] | null, cx: Conte
   });
 
   this.refreshing = false;
-  this.refresh(cx);
+  this.refresh(cx, true);
 }
 
 async function recheckAgent(key: string): Promise<boolean> {
-  const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
+  const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath(), "bypass");
   if (!fresh) throw new Error("There is no executable to check.");
   this.agents = applyFreshInstalled(this.agents, fresh);
   this.cache();
@@ -1669,7 +1714,7 @@ function handleKeyDown(event: { key?: string }, cx: Context): boolean {
   else if (key === KEYBOARD__ENTER_KEY) this.selectSidebarRow(rows[at].key, cx);
   else if (key === "space" || key === " ") {
     if (rows[at].installed) this.toggleEnabled(rows[at], cx);
-  } else if (key.toLowerCase() === "r") this.refresh(cx);
+  } else if (key.toLowerCase() === "r") this.refresh(cx, true);
   else return false;
   return true;
 }
@@ -1686,7 +1731,7 @@ function applyRowKey(
   const move = listItemMove(key);
   if (move) this.focusKey = rows[move(at, rows.length)].key;
   else if (key === "space" || key === " ") this.toggleEnabled(current, cx);
-  else if (key.toLowerCase() === "r") this.refresh(cx);
+  else if (key.toLowerCase() === "r") this.refresh(cx, true);
   else if (key === KEYBOARD__ESCAPE_KEY) return this.expanded.delete(current.key);
   else return false;
   return true;
@@ -1709,7 +1754,7 @@ function button(
   onActivate: (event: unknown, cx: Context) => void,
   options?: AgentButtonOptions,
 ) {
-  return agentButton(id, label, onActivate, options);
+  return AgentButton({ id, label, onActivate, options });
 }
 
 function toggle(row: AgentToggleRow): NativeElement {
@@ -1740,7 +1785,7 @@ function catalog(rows: AgentSettingRow[], listName: "installed" | "available"): 
     rows.some((row) => this.expanded.has(row.key)),
   );
   const id = `${AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX}${listName}`;
-  return agentCatalog({
+  return AgentCatalog({
     id,
     viewport,
     scroll: listName === "installed" ? this.installedScroll : this.availableScroll,
@@ -1751,27 +1796,27 @@ function catalog(rows: AgentSettingRow[], listName: "installed" | "available"): 
 function unofficialRow(installed: boolean): NativeElement {
   const enabled = Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID);
   const row = { key: FREEBUFF__APP_ID, name: FREEBUFF__AGENT_NAME, installed, enabled };
-  return unofficialAgentRow(this.toggle(row));
+  return UnofficialCatalogRow({ toggle: this.toggle(row) });
 }
 
 function commandLine(row: AgentSettingRow, quiet: boolean): NativeElement {
-  return agentCommandLine(row, quiet);
+  return AgentCommandLine({ row, quiet });
 }
 
 function row(row: AgentSettingRow, last = false): NativeElement {
-  return agentSettingsListItem(this, row, last);
+  return AgentSettingsListItem({ owner: this, row, last });
 }
 
 function providersView(): NativeElement {
-  return providersPageView(this);
+  return ProvidersPageView({ owner: this });
 }
 
 function providerCard(card: ProviderCard): NativeElement {
-  return providerCardView(this, card);
+  return ProviderCardView({ owner: this, card });
 }
 
 function modelProvidersCard(): NativeElement {
-  return modelProvidersView(this);
+  return ModelProvidersView({ owner: this });
 }
 
 async function readLiteLLMStatus(): Promise<void> {
@@ -1965,15 +2010,15 @@ function showTerminals(): void {
 }
 
 function permissionsCard(rows: AgentSettingRow[]): NativeElement {
-  return permissionsCardView(this, rows);
+  return SettingsPermissionsCard({ owner: this, rows });
 }
 
 function editor(row: AgentSettingRow, editor: AgentEditor): NativeElement {
-  return agentCommandEditorForm(this, row, editor);
+  return AgentCommandEditorForm({ owner: this, row, editor });
 }
 
 function uninstallSection(row: AgentSettingRow): NativeElement {
-  return agentUninstallSection(this, row);
+  return AgentUninstallSection({ owner: this, row });
 }
 
 function unofficialRows(): UnofficialAgentRow[] {
@@ -2011,13 +2056,15 @@ function selectSidebarRow(key: string, cx: Context): void {
 function harnessFor(
   row: AgentSettingRow,
   cx: Context,
-): InstanceType<ReturnType<typeof createAgentConfigClass>> | { initError: string } | null {
+): HarnessController | { initError: string } | null {
   if (this.harnesses.has(row.key)) return this.harnesses.get(row.key) ?? null;
   if (this.harnessPending.has(row.key) || checking()) return null;
   this.harnessPending.add(row.key);
   cx.spawn(async (taskCx) => {
     try {
       await taskCx.sleep(1);
+      const Harness = await loadHarnessClass();
+      if (this.closed) return;
       const controller = new Harness();
       controller.settingsContext = {
         key: row.key,
@@ -2029,25 +2076,25 @@ function harnessFor(
       controller.init({}, taskCx);
       this.harnesses.set(row.key, controller);
     } catch (e) {
-      this.harnesses.set(row.key, { initError: errorText(e) });
+      if (!this.closed) this.harnesses.set(row.key, { initError: errorText(e) });
     } finally {
       this.harnessPending.delete(row.key);
-      taskCx.notify();
+      if (!this.closed) taskCx.notify();
     }
   });
   return null;
 }
 
 function agentDetail(row: AgentSettingRow, cx: Context): NativeElement {
-  return agentDetailView(this, row, cx);
+  return AgentDetailView({ owner: this, row, cx });
 }
 
 function harnessView(row: AgentSettingRow, cx: Context): NativeElement {
   const harness = this.harnessFor(row, cx);
-  if (!harness) return empty("Loading harness settings…");
-  if ("initError" in harness) return empty(harness.initError);
+  if (!harness) return SettingsEmpty({ text: "Loading harness settings…" });
+  if ("initError" in harness) return SettingsEmpty({ text: harness.initError });
   const settingsContext = harness.settingsContext;
-  if (!settingsContext) return empty("Harness settings are unavailable.");
+  if (!settingsContext) return SettingsEmpty({ text: "Harness settings are unavailable." });
   settingsContext.herdrEnv = this.herdrEnv;
   return harness.renderSettings(cx, {
     argv: row.run,
@@ -2148,13 +2195,20 @@ function syncSharedState(): void {
 }
 
 function renderMain(cx: Context): NativeElement {
-  if (this.providersPage) return this.providersView();
+  const livePage = pageFromProps(hostProps());
+  if (livePage !== undefined && this.providersPage !== (livePage === "providers"))
+    this.applyPage(livePage);
+  if (this.providersPage) {
+    this.loadProviders(cx);
+    return this.providersView();
+  }
+  this.startDetection(cx);
   const requestedAgent = agentOpenState.get();
   if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
   const toggle = agentToggleState.get();
   if (toggle) this.toggleRequestedAgent(toggle.key, cx);
   this.syncSharedState();
-  return settingsPageView(this, cx);
+  return SettingsPageView({ owner: this, cx });
 }
 
 onInit((cx) => {

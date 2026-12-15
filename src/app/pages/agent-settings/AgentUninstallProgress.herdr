@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__SPINNER_FRAME_MS, AGENT_SETTINGS__SPINNER_FRAMES } from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+import type { UninstallRequest } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ request: UninstallRequest | null }>();
+const text = props.request?.phase === "checking" ? "Checking the installation method…" : "Uninstalling…";
+</script>
+<template>
+<h_flex :gap="6" items_center>
+  <div :text_size="11" :text_color="$theme.accent" :frames="[AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS]" />
+  <SettingsNote :color="$theme.muted" :text="text" />
+</h_flex>
+</template>

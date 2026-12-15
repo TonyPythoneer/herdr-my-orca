@@ -29,6 +29,7 @@ import {
 } from "@/settings/definitions/agent-launch-storage";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "@/settings/ui-settings/agent-launch-options";
 import {
+  defaultCatalogModels,
   discoverModelCatalog,
   fetchAgentCLIModels,
   type CatalogEntry,
@@ -52,13 +53,14 @@ import { defineModel, defineTextareaModel, type Model } from "@/app/runtime/mode
 import { checking, props, closeOverlay, spaces } from "herdr";
 import {
   agentLaunchOptionsState,
+  agentModelSeedsState,
   agentOpenState,
   newTabMenuBoundsState,
 } from "@/app/stores/agents/agent-manager-state";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { type ModelInfo } from "@/app/apis/agents/codex-provider";
 import type { EditorState } from "@/app/overlays/agent-launch-options/option-editor";
-import type { modelList } from "@/app/overlays/agent-launch-options/model-list";
+import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
 import {
   agentConfigViewParts,
   launchSpace,
@@ -90,8 +92,6 @@ import {
   type AgentSpec,
   type OptionSpec,
 } from "@/app/services/agent/agent-launch";
-
-export { resetDefaultsButton } from "@/app/overlays/agent-launch-options/agent-config-view-shell";
 
 type AgentKey = keyof typeof SPECS;
 export type GroupOption = OptionSpec & { groups: Array<{ id: string; label: string }> };
@@ -127,12 +127,25 @@ type ProviderRecord = JsonRecord & {
 };
 type PreviewResult = { argv?: string[]; error?: string };
 
+function contextFromProps(value: unknown): AgentSettingsContext | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as AgentSettingsContext;
+  return typeof record.key === "string" && record.key ? record : null;
+}
+
 export class AgentConfigCore {
   declare settingsContext: AgentSettingsContext | undefined;
+  declare openProps: AgentSettingsContext;
+  declare pendingProps: AgentSettingsContext | null;
+  declare initCx: Context | undefined;
+  declare reinitScheduled: boolean;
+  declare loadGeneration: number;
+  declare savedApplied: boolean;
   declare key: AgentKey;
   declare spec: AgentSpec;
   declare values: ValueState;
   declare models: CatalogModel[] | null;
+  declare modelsFromSeed: boolean;
   declare error: string;
   declare hidden: Set<string>;
   declare modelGroup: string | null | undefined;
@@ -166,27 +179,115 @@ export class AgentConfigCore {
   declare closed: boolean;
 
   context(): AgentSettingsContext {
-    return this.settingsContext ?? props() ?? {};
+    if (this.settingsContext) return this.settingsContext;
+    if (this.openProps?.key) return this.openProps;
+    return props() ?? {};
+  }
+
+  update(nextProps: unknown): void {
+    if (this.settingsContext || this.closed) return;
+    const incoming = contextFromProps(nextProps);
+    if (!incoming) return;
+    if (incoming.key === this.key && !this.pendingProps) {
+      this.openProps = incoming;
+      if (incoming.launchNow) this.scheduleLaunchIfAsked();
+      return;
+    }
+    this.beginAgentSwitch(incoming);
+  }
+
+  beginAgentSwitch(incoming: AgentSettingsContext): void {
+    this.pendingProps = incoming;
+    this.models = null;
+    this.modelsFromSeed = false;
+    this.error = "";
+    this.open = null;
+    this.scheduleReinit();
+  }
+
+  scheduleLaunchIfAsked(): void {
+    const cx = this.initCx;
+    if (!cx || typeof cx.spawn !== "function") return;
+    cx.spawn((taskCx) => {
+      if (this.closed || this.settingsContext) return;
+      this.launchIfAsked(taskCx);
+    });
+  }
+
+  scheduleReinit(): void {
+    if (this.reinitScheduled || this.closed || this.settingsContext) return;
+    const cx = this.initCx;
+    if (!cx || typeof cx.spawn !== "function") return;
+    this.reinitScheduled = true;
+    cx.spawn(async (taskCx) => {
+      this.reinitScheduled = false;
+      if (this.closed || !this.pendingProps) return;
+      const next = this.pendingProps;
+      this.pendingProps = null;
+      this.resetAgent(next, taskCx);
+      taskCx.notify();
+      await this.loadSavedConfiguration(taskCx);
+    });
+  }
+
+  scheduleAgentFromProps(): void {
+    if (this.settingsContext || this.closed) return;
+    const incoming = this.pendingProps ?? contextFromProps(props());
+    if (!incoming?.key) {
+      this.pendingProps = null;
+      return;
+    }
+    if (incoming.key === this.key && !this.pendingProps) {
+      this.openProps = incoming;
+      if (incoming.launchNow) this.scheduleLaunchIfAsked();
+      return;
+    }
+    this.beginAgentSwitch(incoming);
   }
 
   close(): void {
     this.closed = true;
+    this.pendingProps = null;
+    this.reinitScheduled = false;
+    this.initCx = undefined;
   }
 
   init(_props: unknown, cx: Context): void {
+    this.resetAgent(_props, cx);
+    if (checking()) return;
+    cx.spawn((taskCx) => this.loadSavedConfiguration(taskCx));
+  }
+
+  resetAgent(_props: unknown, cx: Context): void {
     this.closed = false;
+    this.initCx = cx;
+    this.reinitScheduled = false;
+    this.loadGeneration = (this.loadGeneration ?? 0) + 1;
+    this.savedApplied = false;
+    this.openProps = contextFromProps(_props) ?? {};
+    this.pendingProps = null;
     this.key = (this.context().key ?? "claude") as AgentKey;
     this.spec = SPECS[this.key];
     this.values = { ...defaultValues(this.spec), model: null, effort: null };
     this.models = null;
+    this.modelsFromSeed = false;
     this.error = "";
     this.hidden = new Set();
     this.modelGroup = this.groupOption()?.group ?? null;
     this.groupOpen = false;
     this.showHidden = false;
     this.collapsedAdvanced = true;
-    this.snapshot = null;
+    this.snapshot = this.snapshot ?? null;
     this.open = null;
+    this.launched = false;
+    this.launching = false;
+    this.refreshing = false;
+    this.litellmEnabled = false;
+    this.settingsLoaded = false;
+    this.settingsSaveError = null;
+    this.previewKey = null;
+    this.previewResult = null;
+    this.commandPreviewGeneration = (this.commandPreviewGeneration ?? 0) + 1;
 
     this.providers = {};
     this.providerId = "none";
@@ -201,74 +302,135 @@ export class AgentConfigCore {
     this.nameError = false;
     this.setupStyleInput();
     this.setupEditors();
+    this.seedModels();
+  }
 
-    if (checking()) return;
+  seedModels(): void {
+    const seed = agentModelSeedsState.get()[this.key];
+    if (seed?.models.length) {
+      this.models = seed.models;
+      this.modelsFromSeed = true;
+      if (seed.model != null)
+        this.choose(pickModel(seed.models, seed.model), seed.effort ?? undefined);
+      return;
+    }
+    this.models = defaultCatalogModels(this.spec);
+    this.modelsFromSeed = this.models !== null;
+  }
 
-    cx.spawn((taskCx) => this.loadSavedConfiguration(taskCx));
+  rememberModelSeed(): void {
+    if (!this.models?.length) return;
+    agentModelSeedsState.set({
+      ...agentModelSeedsState.get(),
+      [this.key]: {
+        models: this.models,
+        model: this.model,
+        effort: typeof this.effort === "string" ? this.effort : null,
+      },
+    });
   }
 
   setupStyleInput(): void {
-    this.styleInput = defineModel({
-      placeholder: "style name",
-      onUpdateValue: () => {
-        this.nameError = false;
-      },
-      onSubmit: (_value, eventCx) => this.createOutputStyle(eventCx),
-      onFocus: () => {
-        this.nameFocused = true;
-      },
-      onBlur: (_cx) => {
-        if (this.nameFocused) this.cancelOutputStyleCreation(_cx);
-      },
-    });
+    try {
+      this.styleInput = defineModel({
+        placeholder: "style name",
+        onUpdateValue: () => {
+          this.nameError = false;
+        },
+        onSubmit: (_value, eventCx) => this.createOutputStyle(eventCx),
+        onFocus: () => {
+          this.nameFocused = true;
+        },
+        onBlur: (_cx) => {
+          if (this.nameFocused) this.cancelOutputStyleCreation(_cx);
+        },
+      });
+    } catch {
+      this.styleInput = undefined as unknown as Model;
+    }
   }
 
   setupEditors(): void {
     this.editors = {};
     for (const [id, option] of Object.entries(this.spec.options)) {
       if (option.type !== "editor") continue;
-      const editor = {
-        input: defineTextareaModel({
-          value: (option.default ?? "") as string,
-          rows: 3,
-          onUpdateValue: (value) => {
-            editor.dirty = value !== this.values[id];
-          },
-        }),
-        dirty: false,
-        error: null,
-      };
-      if (option.language === "json") editor.input.state.set_soft_wrap(false);
-      this.editors[id] = editor;
+      try {
+        this.editors[id] = this.createEditor(id, option);
+      } catch {
+        delete this.editors[id];
+      }
+    }
+  }
+
+  createEditor(id: string, option: OptionSpec): EditorState {
+    const editor: EditorState = {
+      input: defineTextareaModel({
+        value: (this.values[id] ?? option.default ?? "") as string,
+        rows: 3,
+        onUpdateValue: (value) => {
+          editor.dirty = value !== this.values[id];
+        },
+      }),
+      dirty: false,
+      error: null,
+    };
+    if (option.language === "json") editor.input.state.set_soft_wrap(false);
+    return editor;
+  }
+
+  ensureEditors(): void {
+    this.editors ??= {};
+    for (const [id, option] of Object.entries(this.spec.options)) {
+      if (option.type !== "editor" || this.editors[id]) continue;
+      try {
+        this.editors[id] = this.createEditor(id, option);
+      } catch {
+        delete this.editors[id];
+      }
     }
   }
 
   async loadSavedConfiguration(cx: Context): Promise<void> {
-    await loadAgentConfiguration(this.configurationLoadSteps(), cx);
+    const providers = this.spec.options.provider ? this.loadProviders() : undefined;
+    await loadAgentConfiguration(this.configurationLoadSteps(this.loadGeneration, providers), cx);
   }
 
-  configurationLoadSteps(): ConfigurationLoadSteps {
+  configurationLoadSteps(
+    generation: number,
+    providers?: Promise<Record<string, ProviderRecord>>,
+  ): ConfigurationLoadSteps {
+    const active = () => generation === this.loadGeneration && !this.closed;
     return {
       read: readStoredAgentConfiguration,
       store: (stored) => {
+        if (!active()) return;
         this.snapshot = stored.snapshot;
         this.litellmEnabled = stored.litellmEnabled;
       },
       parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
-      applySaved: (saved, cx) => this.applySavedConfiguration(saved, cx),
-      markLoaded: () => {
-        if (this.settingsContext) this.settingsLoaded = true;
+      applySaved: async (saved, cx) => {
+        if (active()) await this.applySavedConfiguration(saved, cx, providers);
       },
-      applyCachedModels: (models, saved, cx) => this.applyCachedModelCatalog(models, saved, cx),
-      checkCatalog: (cx, loaded) =>
-        this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels),
+      markLoaded: () => {
+        if (active() && this.settingsContext) this.settingsLoaded = true;
+      },
+      applyCachedModels: (models, saved, cx) => {
+        if (active()) this.applyCachedModelCatalog(models, saved, cx);
+      },
+      checkCatalog: async (cx, loaded) => {
+        if (active()) await this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels);
+      },
       reportError: (error) => {
-        if (!this.models?.length) this.error = modelListErrorMessage(error);
+        if (active()) this.error = modelListErrorMessage(error);
       },
     };
   }
 
-  async applySavedConfiguration(saved: SavedAgentState, cx: Context): Promise<void> {
+  async applySavedConfiguration(
+    saved: SavedAgentState,
+    cx: Context,
+    providers?: Promise<Record<string, ProviderRecord>>,
+  ): Promise<void> {
     this.values = { ...this.values, ...readValues(this.spec, saved) };
     this.collapsedAdvanced = saved.advancedArgumentsCollapsed !== false;
     for (const [id, editor] of Object.entries(this.editors)) {
@@ -281,15 +443,39 @@ export class AgentConfigCore {
     }
     if (this.hasSource("claudeOutputStyles")) this.loadOutputStyles(cx);
     this.hidden = new Set(saved.hidden ?? []);
-    if (this.spec.options.provider) await this.loadProviders();
+    await this.loadProvidersForSaved(cx, providers);
     if (this.groupOption()) this.modelGroup = readGroup(this.groupOption() as GroupOption, saved);
+    if (
+      !this.collapsedAdvanced &&
+      Object.entries(this.spec.options).some(
+        ([id, option]) => option.type === "editor" && !this.editors[id],
+      )
+    )
+      this.collapsedAdvanced = true;
+    this.restoreSavedModelSelection(saved);
+    this.savedApplied = true;
+    this.launchIfAsked(cx);
   }
 
-  applyCachedModelCatalog(cachedModels: CatalogModel[], saved: SavedAgentState, cx: Context): void {
+  async loadProvidersForSaved(
+    cx: Context,
+    providers?: Promise<Record<string, ProviderRecord>>,
+  ): Promise<void> {
+    if (!this.spec.options.provider) return;
+    const providerIdsBefore = Object.keys(this.providers ?? {}).join();
+    await (providers ?? this.loadProviders());
+    if (Object.keys(this.providers ?? {}).join() !== providerIdsBefore) cx.notify();
+  }
+
+  applyCachedModelCatalog(
+    cachedModels: CatalogModel[],
+    _saved: SavedAgentState,
+    cx: Context,
+  ): void {
     this.models = cachedModels;
-    this.restoreSavedModelSelection(saved);
+    this.modelsFromSeed = false;
+    this.rememberModelSeed();
     cx.notify();
-    this.launchIfAsked(cx);
   }
 
   restoreSavedModelSelection(saved: SavedAgentState): void {
@@ -298,6 +484,7 @@ export class AgentConfigCore {
   }
 
   launchIfAsked(cx: Context): void {
+    if (this.modelsFromSeed) return;
     if (this.context().launchNow && this.current() && !this.launched) {
       this.launched = true;
       this.launch(cx);
@@ -310,9 +497,12 @@ export class AgentConfigCore {
     cached: CatalogEntry | undefined,
     cachedModels: CatalogModel[] | null | undefined,
   ): Promise<void> {
+    const generation = this.loadGeneration;
     const { version, models } = await discoverModelCatalog(this.spec, cached?.version ?? null, () =>
       this.listModels(),
     );
+    if (generation !== this.loadGeneration || this.closed) return;
+    this.modelsFromSeed = false;
     if (JSON.stringify(models) !== JSON.stringify(cachedModels ?? [])) {
       this.models = models;
       const keep = models.find((m) => m.id === this.model);
@@ -320,7 +510,7 @@ export class AgentConfigCore {
       else this.restoreSavedModelSelection(saved);
       cx.notify();
     }
-    this.launchIfAsked(cx);
+    if (this.savedApplied) this.launchIfAsked(cx);
     this.persistModelCatalog(version, models);
   }
 
@@ -352,6 +542,7 @@ export class AgentConfigCore {
 
   choose(model: CatalogModel | null | undefined, effort?: unknown): void {
     selectModelAndEffort(this.values, this.spec, this.providerId, model, effort);
+    if (model && this.providerId === "none") this.rememberModelSeed();
   }
 
   current(): CatalogModel | undefined {
@@ -412,6 +603,7 @@ export class AgentConfigCore {
   }
 
   toggleAdvancedArguments(cx: Context): void {
+    this.ensureEditors();
     this.collapsedAdvanced = !this.collapsedAdvanced;
     const collapsed = this.collapsedAdvanced;
     enqueueSettingsWrite(this, (all) =>
@@ -487,9 +679,10 @@ export class AgentConfigCore {
   }
 
   loadOutputStyles(cx: Context): void {
+    const generation = this.loadGeneration;
     cx.spawn(async (taskCx) => {
       const custom = await listCustomOutputStyles();
-      if (this.closed) return;
+      if (this.closed || generation !== this.loadGeneration) return;
       this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
       taskCx.notify();
     });
@@ -505,10 +698,11 @@ export class AgentConfigCore {
   selectOptionChoice(id: string, name: string, cx: Context): void {
     if (name !== NEW_STYLE) return this.setLaunchOptionValue(id, name, cx);
     this.open = null;
+    this.setupStyleInput();
     this.naming = true;
     this.nameFocused = false;
     this.nameError = false;
-    cx.timer.after(STYLE_NAME_INPUT__MOUNT_DELAY_MS, () => this.styleInput.focus());
+    cx.timer.after(STYLE_NAME_INPUT__MOUNT_DELAY_MS, () => this.styleInput?.focus());
     cx.notify();
   }
 
@@ -517,12 +711,12 @@ export class AgentConfigCore {
     this.naming = false;
     this.nameFocused = false;
     this.nameError = false;
-    this.styleInput.set("");
+    this.styleInput?.set("");
     cx.notify();
   }
 
   createOutputStyle(cx: Context): void {
-    const name = this.styleInput.value().trim();
+    const name = this.styleInput?.value().trim() ?? "";
     if (!name) return this.cancelOutputStyleCreation(cx);
     if (!isValidOutputStyleName(name)) {
       this.nameError = true;
@@ -531,7 +725,7 @@ export class AgentConfigCore {
     }
     this.naming = false;
     this.nameFocused = false;
-    this.styleInput.set("");
+    this.styleInput?.set("");
     const id = Object.keys(this.spec.options).find(
       (key) => this.spec.options[key].source === "claudeOutputStyles",
     );
@@ -565,16 +759,20 @@ export class AgentConfigCore {
     const key = this.key;
     enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
     cx.notify();
+    const generation = this.loadGeneration;
     cx.spawn(async (taskCx) => {
       try {
         const { version, models } = await discoverModelCatalog(this.spec, null, () =>
           this.listModels(),
         );
+        if (generation !== this.loadGeneration || this.closed) return;
         this.models = models;
+        this.modelsFromSeed = false;
         const pick = pickModel(models, this.model);
         this.choose(pick, this.effort);
         this.persistModelCatalog(version, models);
       } catch (e) {
+        if (generation !== this.loadGeneration || this.closed) return;
         this.error = modelListErrorMessage(e);
       }
       this.refreshing = false;
@@ -696,7 +894,7 @@ export class AgentConfigCore {
     return filterModelsByGroup(this.models ?? [], this.modelGroup);
   }
 
-  modelListOptions(): Parameters<typeof modelList>[0] {
+  modelListOptions(): ModelListOptions {
     return {
       models: this.shownModels(),
       selectedModel: this.model,

@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const owner = props.owner;
+</script>
+<template>
+<h_flex :gap="6">
+  {{ owner.button(AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID, "Quickstart", (_event, cx) => owner.setLiteLLMMode("quickstart", cx), { primary: owner.litellmMode === "quickstart", disabled: owner.litellmBusy || owner.litellmEnabled }) }}
+  {{ owner.button(AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID, "Existing", (_event, cx) => owner.setLiteLLMMode("remote", cx), { primary: owner.litellmMode === "remote", disabled: owner.litellmBusy || owner.litellmEnabled }) }}
+</h_flex>
+</template>

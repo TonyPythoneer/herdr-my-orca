@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  selected: boolean;
+  onSelect: (cx: Context) => void;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? 24;
+</script>
+<template>
+<div
+  :id="props.id"
+  flex_1
+  :h="heightPx"
+  flex
+  items_center
+  justify_center
+  :rounded="6"
+  :text_size="12"
+  cursor_pointer
+  :tab_index="0"
+  role="button"
+  :accessibility_label="props.label"
+  :tooltip="props.label"
+  :bg="props.selected ? $theme.hover : undefined"
+  :text_color="props.selected ? $theme.foreground : $theme.muted"
+  :hover="props.selected ? undefined : (x) => x.text_color($theme.foreground)"
+  @click="(_e, cx) => props.onSelect(cx)"
+  @key_down="(event, cx) => { if (event.key !== KEYBOARD__ENTER_KEY && event.key !== 'space') return; cx.stop_propagation(); props.onSelect(cx); }"
+>
+  {{ props.label }}
+</div>
+</template>

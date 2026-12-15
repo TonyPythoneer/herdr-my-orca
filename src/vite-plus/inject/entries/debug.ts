@@ -7,7 +7,7 @@ import type {
   Task,
   View,
 } from "gpui-kit";
-import { appendChild } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+import { appendChild } from "@/app/runtime/elements";
 import { appHome, exec, props as hostProps, setShared } from "herdr";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import { MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";

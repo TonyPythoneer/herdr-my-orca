@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import type { PlanRow } from "@/app/services/worktrees/worktree-plan";
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import WorkspaceAgentListTrigger from "@/app/components/left-sidebar/WorkspaceAgentListTrigger.herdr";
+import ExpandedWorkspaceAgentRows from "@/app/components/left-sidebar/ExpandedWorkspaceAgentRows.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; row: PlanRow; mine: AgentInfo[] }>();
+const expanded = props.owner.expandedAgents.has(props.row.w.id);
+</script>
+<template>
+  <v_flex :min_w="0" :mt="4" :gap="2">
+    <WorkspaceAgentListTrigger :owner="props.owner" :row="props.row" :mine="props.mine" />
+    <ExpandedWorkspaceAgentRows h-if="expanded" :workspace="props.row.w" :mine="props.mine" />
+  </v_flex>
+</template>

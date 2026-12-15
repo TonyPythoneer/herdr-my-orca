@@ -1,0 +1,20 @@
+<script setup lang="ts">
+const props = defineProps<{ checked: boolean; sizePx?: number }>();
+const sizePx = props.sizePx ?? 14;
+</script>
+<template>
+<div
+  :size="sizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="3"
+  border_1
+  :border_color="props.checked ? $theme.accent : $theme.muted"
+  :text_size="10"
+  :text_color="$theme.accent"
+>
+  {{ props.checked ? "✓" : "" }}
+</div>
+</template>

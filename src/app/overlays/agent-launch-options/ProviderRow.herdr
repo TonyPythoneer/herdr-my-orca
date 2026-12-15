@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  responsive: boolean;
+  enabled: boolean;
+  label: string;
+  widthPx?: number;
+}>();
+const widthPx = props.widthPx ?? 48;
+</script>
+<template>
+<v_flex
+  :gap="2"
+  :w="props.responsive ? undefined : widthPx"
+  :w_full="props.responsive"
+  :min_w="props.responsive ? 0 : undefined"
+  :opacity="props.enabled ? undefined : 0.5"
+  role="group"
+  :accessibility_label="`Model source: ${props.label}`"
+>
+  {{ props.view.fieldLabelIcon("source-head", "hard-drive.svg", `Model source: ${props.label}`) }}
+  {{ props.view.selectionListContainer(props.view.modelSourceSelectionList(props.enabled)) }}
+</v_flex>
+</template>

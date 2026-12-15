@@ -52,6 +52,10 @@ class TextInputState {
   }
 
   set_soft_wrap(): void {}
+  set_auto_grow(): void {}
+  set_masked(): void {}
+  set_selected_range(): void {}
+  blur(): void {}
   focus(): void {
     this.emit("focus");
   }
@@ -69,6 +73,50 @@ class TextInputState {
   }
 }
 
+class ScrollHandleStub {
+  static new(): ScrollHandleStub {
+    return new ScrollHandleStub();
+  }
+
+  scroll_to_item(): void {}
+  scroll_to(): void {}
+  scroll_by(): void {}
+  base_handle(): ScrollHandleStub {
+    return this;
+  }
+}
+
+class EditorStateStub {
+  private current: string;
+
+  constructor(value = "") {
+    this.current = value;
+  }
+
+  static new(options: { value?: string } = {}): EditorStateStub {
+    return new EditorStateStub(options.value);
+  }
+
+  value(): string {
+    return this.current;
+  }
+
+  set_value(next: string): void {
+    this.current = next;
+  }
+
+  release(): boolean {
+    return true;
+  }
+
+  on(): boolean {
+    return true;
+  }
+
+  focus(): void {}
+  blur(): void {}
+}
+
 export type ColorTokens = Record<string, `#${string}`>;
 export type TextareaState = TextInputState;
 export type InputState = TextInputState;
@@ -79,6 +127,16 @@ export const InputState = TextInputState;
 export const Textarea = { new: (state: TextInputState): Builder => builder("Textarea", state) };
 export const Input = { new: (state: TextInputState): Builder => builder("Input", state) };
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
+export const ScrollHandle = ScrollHandleStub;
+export const VirtualListScrollHandle = ScrollHandleStub;
+export const EditorState = EditorStateStub;
+export const Editor = { new: (state: unknown): Builder => builder("Editor", state) };
+export const v_virtual_list = (...args: unknown[]): Builder => builder("v_virtual_list", ...args);
+export const Checkbox = { new: (id: string): Builder => builder("Checkbox", id) };
+export const Popover = { new: (id: string): Builder => builder("Popover", id) };
+export const Switch = { new: (id: string): Builder => builder("Switch", id) };
+export const Tab = { new: (id: string): Builder => builder("Tab", id) };
+export const Tabs = { new: (id: string): Builder => builder("Tabs", id) };
 export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
 export const Link = { new: (id: string): Builder => builder("Link", id) };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+import { BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  pending: boolean;
+  onSizeChange: (size: { width: number }, cx: Cx) => void;
+  onRefresh: (cx: Context) => void;
+}>();
+</script>
+<template>
+<Button
+  :id="BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID"
+  @size_change="props.onSizeChange"
+  flex_none
+  flex
+  :px="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_X_PX"
+  :py="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_Y_PX"
+  :rounded="BottomStatusBarUI.REFRESH_USAGE_BUTTON__RADIUS_PX"
+  items_center
+  justify_center
+  role="button"
+  :accessibility_label="USAGE_LINE_COPY.refresh"
+  cursor_pointer
+  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
+  @click="(_event, cx) => props.onRefresh(cx)"
+>
+  <StatusBarRefreshIcon :pending="props.pending" />
+</Button>
+</template>

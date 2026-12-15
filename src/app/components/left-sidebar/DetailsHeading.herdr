@@ -1,0 +1,16 @@
+<script setup lang="ts">
+const props = defineProps<{ title: string; branch: string | null }>();
+</script>
+<template>
+  <v_flex :gap="4">
+    <div font_semibold :text_size="13" truncate>{{ props.title }}</div>
+    <div
+      h-if="Boolean(props.branch && props.branch !== props.title)"
+      font_family="JetBrains Mono"
+      :text_color="$theme.muted"
+      truncate
+    >
+      {{ props.branch ?? "" }}
+    </div>
+  </v_flex>
+</template>

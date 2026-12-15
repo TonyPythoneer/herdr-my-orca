@@ -7,18 +7,12 @@ import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/settings/
 import { LAYOUT__BOTTOM_ATTENTION_ID } from "@/settings/definitions/layout-ids";
 import { cliUpdatesState, failedCliUpdatesState } from "@/app/stores/usage/bottom-status-bar-state";
 import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
-import {
-  footerPanelIsOpen,
-  trackFooterPanel,
-} from "@/app/components/footer/status-bar/footer-panel-state";
+import { trackFooterPanel } from "@/app/components/footer/status-bar/footer-panel-state";
 import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
-import {
-  CliUpdatesPopover,
-  AgentsAndUpdatesUpdateFailedDialog,
-} from "@/app/components/footer/attention/attention-popover";
-import { attentionPillElement } from "@/app/components/footer/attention/attention-pill";
+import { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import type { AttentionModel } from "@/app/components/footer/attention/attention-model";
 
 let popover: CliUpdatesPopover | null = null;
 let failure: { agent: string; error: string; overlay: string } | null = null;
@@ -27,40 +21,33 @@ let releasePanelState: (() => void) | undefined;
 let arrow = new HoverTooltipArrow();
 let fit = new FooterSegmentFit(LAYOUT__BOTTOM_ATTENTION_ID);
 let closed = false;
-let body = () => {
-  if (this.failure) {
-    return AgentsAndUpdatesUpdateFailedDialog(
-      this.failure.agent,
-      this.failure.error,
-      this.failure.overlay,
-    );
-  }
-  if (this.popover) return this.popover.render();
+function openAttentionList() {
+  openFooterPanel({
+    mod: MOD__BOTTOM_ATTENTION_ID,
+    key: "attention-list",
+    width: AttentionUI.CLI_UPDATES_POPOVER__WIDTH_PX,
+    trigger: this.pointer?.bounds,
+    props: { route: "attention-list" },
+  });
+  run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`);
+}
+
+let model = (): AttentionModel => {
+  if (this.failure) return { kind: "failure", ...this.failure };
+  if (this.popover) return { kind: "popover", popover: this.popover };
   const offers = cliUpdatesState.get();
   const appReady = updates().app.ready;
   const count = offers.length + Number(Boolean(appReady));
-  if (!count) return this.fit.render(null);
-  const failures = failedCliUpdatesState.get().length;
-  return attentionPillElement({
+  if (!count) return { kind: "hidden" };
+  return {
+    kind: "pill",
     count,
-    failures,
-    expanded: footerPanelIsOpen(MOD__BOTTOM_ATTENTION_ID),
-    arrow: this.arrow,
-    fit: this.fit,
-    onPointerDown: (event) => {
+    failures: failedCliUpdatesState.get().length,
+    onOpen: () => this.openAttentionList(),
+    onPointer: (event) => {
       this.pointer = { bounds: event.bounds, position: event.position };
     },
-    onOpen: () => {
-      openFooterPanel({
-        mod: MOD__BOTTOM_ATTENTION_ID,
-        key: "attention-list",
-        width: AttentionUI.CLI_UPDATES_POPOVER__WIDTH_PX,
-        trigger: this.pointer?.bounds,
-        props: { route: "attention-list" },
-      });
-      run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`);
-    },
-  });
+  };
 };
 
 const input: unknown = hostProps();
@@ -113,5 +100,5 @@ if (
 }
 </script>
 <template>
-<div>{{ this.body() }}</div>
+<AttentionSurface :model="this.model()" :fit="this.fit" :arrow="this.arrow" />
 </template>

@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/right-sidebar/change-presentation";
+import {
+  SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
+  SOURCE_CONTROL__DISABLED_OPACITY,
+  SOURCE_CONTROL__ICON_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{
+  id: string;
+  icon: string;
+  title: string;
+  enabled: boolean;
+  onActivate: () => void;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const { id, icon, title, enabled, onActivate } = props;
+const buttonSizePx = props.buttonSizePx ?? SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
+const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
+const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`);
+</script>
+<template>
+<div
+  :id="id"
+  :w="buttonSizePx"
+  :h="buttonSizePx"
+  flex
+  flex_none
+  items_center
+  justify_center
+  rounded={4}
+  role="button"
+  :accessibility_label="title"
+  :tooltip="title"
+  :disabled="!enabled"
+  :opacity="opacity"
+  :cursor_pointer="enabled"
+  :hover="enabled ? (x) => x.bg($theme.chrome) : undefined"
+  @click="enabled ? (_e, eventCx) => { eventCx.stop_propagation(); onActivate(); } : undefined"
+>
+  <svg :path="iconPath" :size="iconSizePx" :text_color="$theme.muted" />
+</div>
+</template>

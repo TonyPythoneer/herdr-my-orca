@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__MODEL_PROVIDERS_ID,
+  AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import SettingsPageBackButton from "@/app/pages/agent-settings/SettingsPageBackButton.herdr";
+import {
+  AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; contentMaxWidthPx?: number }>();
+const contentMaxWidthPx = props.contentMaxWidthPx ?? AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX;
+</script>
+<template>
+<v_flex :id="AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID" size_full :min_h="0" overflow_hidden :bg="$theme.background" :text_size="12">
+  <h_flex
+    w_full
+    :max_w="contentMaxWidthPx"
+    mx_auto
+    :px="AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX"
+    :pt="AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX"
+    :pb="AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX"
+    items_center
+    :gap="8"
+  >
+    {{ SettingsPageBackButton({ onActivate: () => props.owner.showTerminals?.() }) }}
+    <div :text_size="20" font_semibold :text_color="$theme.foreground">Model providers</div>
+  </h_flex>
+  <v_flex :id="AGENT_SETTINGS__MODEL_PROVIDERS_ID" w_full :min_h="0" flex_1 overflow_y_scrollbar>
+    <v_flex
+      w_full
+      :max_w="contentMaxWidthPx"
+      mx_auto
+      :px="AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX"
+      :pb="AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX"
+      :gap="8"
+    >
+      <div :text_size="11" line_height="16px" :text_color="$theme.muted">
+        Setup checks whether /models returns a model list; it does not confirm the key was accepted or verify that each agent can chat.
+      </div>
+      {{ props.owner.modelProvidersCard() }}
+    </v_flex>
+  </v_flex>
+</v_flex>
+</template>

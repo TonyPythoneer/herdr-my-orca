@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import { PRODUCT_ASSET__PANELS_TOP_LEFT_SVG } from "@/settings/definitions/product-assets";
+import {
+  FLOATING_WORKSPACE_TOGGLE__BUTTON_ID,
+} from "@/settings/definitions/ui-ids/floating-workspace-toggle-ids";
+import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
+
+const props = defineProps<{
+  open: boolean;
+  attention: boolean;
+  onClick: () => void;
+  onContextMenu: (event: MouseButtonEvent) => void;
+  triggerSizePx?: number;
+  iconSizePx?: number;
+}>();
+const triggerSizePx = props.triggerSizePx ?? UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_SIZE_PX;
+const iconSizePx = props.iconSizePx ?? UI.FLOATING_WORKSPACE_TOGGLE__ICON_SIZE_PX;
+const label = props.open
+  ? FLOATING_WORKSPACE_TOGGLE_COPY.minimize
+  : FLOATING_WORKSPACE_TOGGLE_COPY.show;
+const accessibilityLabel = props.attention
+  ? `${label}${FLOATING_WORKSPACE_TOGGLE_COPY.newActivity}`
+  : label;
+</script>
+<template>
+<Button
+  :id="FLOATING_WORKSPACE_TOGGLE__BUTTON_ID"
+  relative
+  :size="triggerSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX"
+  :text_color="$theme.muted"
+  cursor_pointer
+  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
+  role="button"
+  :accessibility_label="accessibilityLabel"
+  @mouse_down="['right', (event, cx) => { cx.stop_propagation(); props.onContextMenu(event); }]"
+  @click="() => props.onClick()"
+>
+  <svg :path="PRODUCT_ASSET__PANELS_TOP_LEFT_SVG" :size="iconSizePx" flex_none />
+  <FloatingWorkspaceAttentionBadge h-if="props.attention" />
+</Button>
+</template>

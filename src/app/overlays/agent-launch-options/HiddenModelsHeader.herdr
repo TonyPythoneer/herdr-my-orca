@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import { AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
+
+const props = defineProps<{ options: ModelListOptions }>();
+const id = props.options.isSettingsSurface
+  ? AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID
+  : AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID;
+</script>
+<template>
+<div
+  :id="id"
+  :px="14"
+  :pt="6"
+  :text_size="11"
+  :text_color="$theme.dim"
+  cursor_pointer
+  @click="(_e, cx) => props.options.onToggleHidden(cx)"
+>
+  -- hidden --
+</div>
+</template>

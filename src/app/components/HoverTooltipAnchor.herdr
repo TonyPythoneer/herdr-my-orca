@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+
+const props = defineProps<{ arrow: HoverTooltipArrow; children: NativeElement }>();
+</script>
+<template>
+{{ props.arrow.anchorTarget(props.children) }}
+</template>

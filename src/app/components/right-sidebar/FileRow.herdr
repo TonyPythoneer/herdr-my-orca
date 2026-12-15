@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { MOD__CHANGES_ID } from "@/settings/definitions/mod-ids";
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import type { Entry } from "@/app/models/source-control/change-status";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { isSelectedEntry, rowButtons } from "@/app/components/right-sidebar/change-list-view";
+import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/source-control-ids";
+import {
+  SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
+  SOURCE_CONTROL__ROW_HEIGHT_PX,
+  SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; f: Entry; cx: Context; rowHeightPx?: number }>();
+const { host, f, cx } = props;
+const rowHeightPx = props.rowHeightPx ?? SOURCE_CONTROL__ROW_HEIGHT_PX;
+const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`;
+const parts = f.path.split("/");
+const name = parts.pop() as string;
+const isHovered = host.hoveredFilePath === id;
+const buttons = rowButtons(host, f, name, cx);
+const selected = isSelectedEntry(host, f);
+const openEntryMenu = () =>
+  openOverlay({
+    mod: MOD__CHANGES_ID,
+    kind: "popup",
+    width: SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
+    props: { tab: "entry-menu", entry: f, target: host.operationTarget() },
+  });
+</script>
+<template>
+<h_flex
+  :id="id"
+  w_full
+  :h="rowHeightPx"
+  flex_none
+  pl={20}
+  :pr="SOURCE_CONTROL__ROW_PADDING_RIGHT_PX"
+  gap={4}
+  items_center
+  relative
+  :hover="(s) => s.bg(`${$theme.hover}66`)"
+  :bg="selected ? $theme.selected : undefined"
+  @hover="(on, eventCx) => { if (on !== isHovered) { host.hoveredFilePath = on ? id : null; eventCx.notify(); } }"
+  @click="() => host.openDiff(f)"
+  @mouse_down="['right', (_e, eventCx) => { eventCx.stop_propagation(); openEntryMenu(); }]"
+>
+  <FileRowIcon :entry="f" />
+  <PathLabel :name="name" :parts="parts" />
+  <ChangeCounts h-if="f.add > 0 || f.del > 0" :entry="f" />
+  <UnresolvedBadge h-if="f.section === 'conflicts'" />
+  <StatusLetter h-if="f.section !== 'conflicts'" :entry="f" />
+  <ChangeItemActionToolbar h-if="isHovered && buttons.length > 0" :buttons="buttons" />
+</h_flex>
+</template>

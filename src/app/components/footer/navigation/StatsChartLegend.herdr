@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import type { StatsLegendEntry } from "@/app/components/footer/navigation/stats-page-model";
+import { formatCompactTokens, formatShare } from "@/app/models/usage-stats";
+import {
+  USAGE_STATS__CHART_LEGEND_GAP_PX,
+  USAGE_STATS__CHART_LEGEND_SWATCH_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ entries: readonly StatsLegendEntry[]; gapPx?: number; swatchPx?: number }>();
+const gapPx = props.gapPx ?? USAGE_STATS__CHART_LEGEND_GAP_PX;
+const swatchPx = props.swatchPx ?? USAGE_STATS__CHART_LEGEND_SWATCH_PX;
+</script>
+<template>
+<h_flex :gap="gapPx" flex_wrap>
+  <h_flex h-for="entry in props.entries" :gap="8" items_center>
+    <div :size="swatchPx" :rounded="2" :bg="entry.color" />
+    <div :text_color="$theme.muted">{{ entry.name }}</div>
+    <div>{{ `${formatCompactTokens(entry.tokens)} (${formatShare(entry.share)})` }}</div>
+  </h_flex>
+</h_flex>
+</template>

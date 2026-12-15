@@ -3,8 +3,17 @@ import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import {
   FOOTER_SEGMENTS__BAR_PADDING_X_PX,
   FOOTER_SEGMENTS__GROUP_GAP_PX,
+  FOOTER_SEGMENTS__ITEM_GAP_PX,
   FOOTER_SEGMENTS__STRIP_GAP_PX,
 } from "@/settings/ui-settings/bottom-footer-segments-layout";
+import {
+  BOTTOM_NAVIGATION__BUTTON_PX,
+  BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX,
+} from "@/settings/ui-settings/bottom-navigation-layout";
+import {
+  KEEP_AWAKE__ICON_SIZE_PX,
+  KEEP_AWAKE__TRIGGER_PADDING_X_PX,
+} from "@/settings/ui-settings/bottom-keep-awake-layout";
 
 export type BottomBarSlot = { id: string; mod: string; gap: number; px: number };
 
@@ -12,7 +21,11 @@ export const BOTTOM_BAR__NAVIGATION_SEGMENT: BottomBarSlot = {
   id: LAYOUT_IDS.LAYOUT__BOTTOM_NAVIGATION_ID,
   mod: MOD_IDS.MOD__BOTTOM_NAVIGATION_ID,
   gap: 0,
-  px: 121,
+  px:
+    FOOTER_SEGMENTS__BAR_PADDING_X_PX +
+    5 * BOTTOM_NAVIGATION__BUTTON_PX +
+    5 * FOOTER_SEGMENTS__ITEM_GAP_PX +
+    BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX,
 };
 
 export const BOTTOM_BAR__STATUS_BAR_FILL_SEGMENT: BottomBarSlot = {
@@ -61,7 +74,7 @@ export const BOTTOM_BAR__KEEP_AWAKE_SEGMENT: BottomBarSlot = {
   id: LAYOUT_IDS.LAYOUT__BOTTOM_KEEP_AWAKE_ID,
   mod: MOD_IDS.MOD__BOTTOM_KEEP_AWAKE_ID,
   gap: FOOTER_SEGMENTS__GROUP_GAP_PX,
-  px: 36,
+  px: 2 * KEEP_AWAKE__TRIGGER_PADDING_X_PX + KEEP_AWAKE__ICON_SIZE_PX,
 };
 
 export const BOTTOM_BAR__LEFT_REGION: readonly BottomBarSlot[] = [BOTTOM_BAR__NAVIGATION_SEGMENT];

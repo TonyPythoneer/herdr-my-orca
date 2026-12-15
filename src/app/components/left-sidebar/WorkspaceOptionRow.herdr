@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
+  WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import {
+  CHECK_KINDS,
+  SETTINGS_ROW_KIND,
+  checkMark,
+  optionIdentity,
+  type WorkspaceSettingsNav as Nav,
+  type Row,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceOptionValue from "@/app/components/left-sidebar/WorkspaceOptionValue.herdr";
+
+const props = defineProps<{
+  nav: Nav;
+  row: Row;
+  i: number;
+  markWidthPx?: number;
+  rowHeightPx?: number;
+}>();
+const markWidthPx = props.markWidthPx ?? WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX;
+const rowHeightPx = props.rowHeightPx ?? WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX;
+const inert = props.row.kind === SETTINGS_ROW_KIND.gap || Boolean(props.row.disabled);
+const hasMark = CHECK_KINDS.has(props.row.kind);
+const mark = checkMark(props.row);
+const label = props.row.label as string;
+const id = `${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(props.row)}`;
+</script>
+<template>
+<h_flex
+  h-if="inert"
+  :h="rowHeightPx"
+  :px="WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX"
+  :gap="WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX"
+  items_center
+  :rounded="WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX"
+  :text_size="WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX"
+  :line_height="`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.muted"
+  :opacity="WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY"
+  :tooltip="props.row.note as string"
+>
+  <div h-if="hasMark" :w="markWidthPx" flex_none :text_size="WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX">
+    {{ mark }}
+  </div>
+  <div flex_1 min_w={0} truncate>{{ label }}</div>
+  <WorkspaceOptionValue :row="props.row" />
+</h_flex>
+<h_flex
+  h-else
+  :id="id"
+  role="menu_item"
+  :accessibility_label="label"
+  :h="rowHeightPx"
+  :px="WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX"
+  :gap="WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX"
+  items_center
+  :rounded="WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX"
+  :text_size="WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX"
+  :line_height="`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`"
+  :text_color="$theme.foreground"
+  :bg="props.nav.at === props.i ? $theme.selected : undefined"
+  cursor_pointer
+  :hover="(s) => s.bg($theme.hover)"
+  @hover="(isHovered, hoverCx) => { if (isHovered && props.nav.at !== props.i) { props.nav.at = props.i; hoverCx.notify(); } }"
+  @click="(_e, clickCx) => props.nav.act(props.row, clickCx)"
+>
+  <div h-if="hasMark" :w="markWidthPx" flex_none :text_size="WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX">
+    {{ mark }}
+  </div>
+  <div flex_1 min_w={0} truncate>{{ label }}</div>
+  <WorkspaceOptionValue :row="props.row" />
+</h_flex>
+</template>

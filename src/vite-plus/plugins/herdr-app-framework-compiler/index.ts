@@ -10,8 +10,7 @@ import {
   parseHerdr,
   type HerdrSfc,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
-import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
+import { graphForRoot } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import {
   APP_MAIN,
   LAYOUT_MAIN,
@@ -46,7 +45,7 @@ let arityCache: ReadonlyMap<string, number> | undefined;
 
 function methodArity(): ReadonlyMap<string, number> {
   if (!arityCache) {
-    const file = fileURLToPath(new URL("./native-jsx/method-arity.json", import.meta.url));
+    const file = fileURLToPath(new URL("../../../app/runtime/method-arity.json", import.meta.url));
     const entries = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>;
     arityCache = new Map(Object.entries(entries));
   }
@@ -71,11 +70,6 @@ function isHerdrId(id: string): boolean {
 
 function isLayoutPath(path: string): boolean {
   return path.startsWith("src/app/layouts/") && path.endsWith(".herdr");
-}
-
-function graphFor(root: string): HerdrGraph {
-  const files = discoverHerdr(root);
-  return buildGraph(files, (path) => readFileSync(join(root, path), "utf8"));
 }
 
 type VueNodeLike = {
@@ -151,6 +145,7 @@ type CompileDeps = {
   root: string;
   profile: BuildProfile;
   getGraph: () => HerdrGraph;
+  testMode: () => boolean;
 };
 
 const VIRTUAL_TAGS = new Set(["template", "slot"]);
@@ -272,7 +267,7 @@ async function transformHerdr(
     const oxcStarted = performance.now();
     const stripped = await transformWithOxc(compiled.code, path, {
       lang: "ts",
-      sourcemap: true,
+      sourcemap: !deps.testMode(),
     });
     const oxcMs = performance.now() - oxcStarted;
     if (inspection && recorder.enabled) {
@@ -295,7 +290,7 @@ async function transformHerdr(
         diagnostics: [],
       });
     }
-    return { code: stripped.code, map: stripped.map };
+    return deps.testMode() ? { code: stripped.code } : { code: stripped.code, map: stripped.map };
   } catch (error) {
     if (inspection && error instanceof HerdrCompileError) {
       inspection.diagnostics([diagnosticFrom(error, path)]);
@@ -309,18 +304,19 @@ export default function herdrAppFrameworkCompiler({
   profile,
   inspection,
 }: HerdrAppFrameworkCompilerOptions): Plugin {
-  let graph: HerdrGraph | undefined;
+  let testMode = false;
   const deps: CompileDeps = {
     root,
     profile,
-    getGraph: () => {
-      graph ??= graphFor(root);
-      return graph;
-    },
+    getGraph: () => graphForRoot(root),
+    testMode: () => testMode,
   };
   return {
     name: "orca:herdr-compiler",
     enforce: "pre",
+    configResolved(config) {
+      testMode = config.mode === "test";
+    },
     transform: {
       filter: { id: /\.herdr(?:[?#].*)?$/ },
       handler: (code: string, id: string) => transformHerdr(code, id, deps, inspection),

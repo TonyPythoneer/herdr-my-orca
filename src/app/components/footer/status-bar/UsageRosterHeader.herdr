@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { RefreshAction } from "@/app/components/footer/status-bar/usage-popover";
+import { USAGE_POPOVER__GAP_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const props = defineProps<{ refresh?: RefreshAction }>();
+</script>
+<template>
+<h_flex
+  flex_none
+  items_center
+  :gap="RosterUI.USAGE_ROSTER__METRIC_GAP_PX"
+  :pl="RosterUI.USAGE_ROSTER__INSET_X_PX"
+  :pr="RosterUI.USAGE_ROSTER__HEADER_END_PX"
+  :pt="RosterUI.USAGE_ROSTER__HEADER_TOP_PX"
+  :pb="USAGE_POPOVER__GAP_PX"
+>
+  <div font_semibold :text_size="RosterUI.USAGE_ROSTER__TITLE_SIZE_PX">{{ copy.title }}</div>
+  <div min_w={0} :text_color="$theme.muted" :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX">{{ copy.allAgents }}</div>
+  <UsageRefreshButton h-if="props.refresh !== undefined" :refresh="props.refresh" />
+  <div flex_1 />
+  <UsageDisplayToggle />
+</h_flex>
+</template>

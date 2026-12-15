@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  ICON,
+  hostChoices,
+  type WorkspaceSettingsNav as Nav,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+
+type HostChoice = ReturnType<typeof hostChoices>[number];
+
+const props = defineProps<{
+  nav: Nav;
+  hosts: ReturnType<typeof hostChoices>;
+  host: HostChoice;
+  headerHeightPx?: number;
+  chevronSizePx?: number;
+}>();
+const headerHeightPx = props.headerHeightPx ?? 26;
+const chevronSizePx = props.chevronSizePx ?? 12;
+
+function toggleHostPage(_e: ClickEvent, cx: Context): void {
+  props.nav.setAddHostPage(!props.nav.addHostPage, props.hosts);
+  cx.notify();
+}
+</script>
+<template>
+<h_flex :h="headerHeightPx" px={8} gap={8} items_center justify_between rounded={5}>
+  <div text_size={11} font_semibold :text_color="$theme.muted">
+    {{ props.nav.addHostPage ? "Project host" : "Add project" }}
+  </div>
+  <Button
+    :id="WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID"
+    flex
+    items_center
+    gap={4}
+    text_size={12}
+    :text_color="$theme.muted"
+    role="button"
+    :disabled="props.hosts.length <= 1"
+    :accessibility_label="`Project host: ${props.host.label}`"
+    :cursor_pointer="props.hosts.length > 1"
+    @click="props.hosts.length > 1 ? (_e, cx) => toggleHostPage(_e, cx) : undefined"
+  >
+    {{ props.host.label }}
+    <svg h-if="props.hosts.length > 1" :path="ICON.chevronRight" :size="chevronSizePx" flex_none />
+  </Button>
+</h_flex>
+</template>

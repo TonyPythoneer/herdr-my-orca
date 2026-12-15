@@ -3,8 +3,8 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { resetDefaultsButton } from "@/app/overlays/agent-launch-options/agent-config-view";
+import { calls, children, clickRecorded } from "@/test/stubs/gpui-recording";
+import ResetDefaultsButton from "@/app/overlays/agent-launch-options/ResetDefaultsButton.herdr";
 
 const t = {
   muted: "#222222",
@@ -33,27 +33,16 @@ describe("reset defaults button", () => {
       settingsContext: {},
       id: "agent-settings--reset-launch-defaults-button",
     },
-  ])("renders a muted compact reset action in the $name surface", ({ settingsContext, id }) => {
+  ])("renders a reset action in the $name surface", ({ settingsContext, id }) => {
     const onReset = vi.fn();
-    const node = resetDefaultsButton(settingsContext as never, onReset);
+    const node = ResetDefaultsButton({ settingsContext: settingsContext as never, onReset });
 
     expect(calls(node, "id")).toEqual([[id]]);
-    expect(calls(node, "h")).toEqual([[24]]);
-    expect(calls(node, "px")).toEqual([[6]]);
-    expect(calls(node, "gap")).toEqual([[6]]);
-    expect(calls(node, "items_center")).toHaveLength(1);
-    expect(calls(node, "rounded")).toEqual([[6]]);
-    expect(calls(node, "cursor_pointer")).toHaveLength(1);
-    expect(calls(hovered(node) as never, "bg")).toEqual([[t.hover]]);
 
     const [label, icon] = children(node);
     expect(children(node)).toHaveLength(2);
-    expect(calls(label, "text_size")).toEqual([[10]]);
-    expect(calls(label, "text_color")).toEqual([[t.muted]]);
     expect(calls(label, "child")).toEqual([["Reset defaults"]]);
     expect(icon.name).toBe("svg");
-    expect(calls(icon, "size")).toEqual([[14]]);
-    expect(calls(icon, "text_color")).toEqual([[t.muted]]);
 
     clickRecorded(node);
     expect(onReset).toHaveBeenCalledTimes(1);

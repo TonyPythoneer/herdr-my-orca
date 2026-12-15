@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { svg } from "gpui-kit";
+import { WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import OButton from "@/app/components/OButton.herdr";
+import { activeFilterCount, readOptions } from "@/app/stores/workspace/options";
+import {
+  ICON,
+  SELF_MOD,
+  WORKSPACE_OPTIONS_MENU,
+  filterCount,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceOptionsBadge from "@/app/components/left-sidebar/WorkspaceOptionsBadge.herdr";
+
+const props = defineProps<{ iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX;
+const filters = activeFilterCount(readOptions());
+const label = "Workspace options";
+const summary = filters ? `${label} (${filterCount(filters)})` : label;
+const accessibilityLabel = filters ? `${label} (${filterCount(filters)} active)` : label;
+
+function openOptions(): void {
+  openOverlay({
+    mod: SELF_MOD,
+    kind: "popup",
+    width: WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX,
+    height: WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX,
+    at: "pointer",
+    props: { navMenu: WORKSPACE_OPTIONS_MENU },
+  });
+}
+
+const button = OButton({
+  shape: "icon",
+  id: WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID,
+  label: accessibilityLabel,
+  icon: svg(ICON.slidersHorizontal).size(iconSizePx).flex_none(),
+  tooltip: summary,
+  onClick: openOptions,
+  children: filters > 0 ? WorkspaceOptionsBadge({ filters }) : null,
+}).relative();
+</script>
+<template>
+{{ button }}
+</template>

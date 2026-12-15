@@ -4,10 +4,8 @@ import {
 } from "@/settings/definitions/bottom-status-bar-state";
 import { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
 import { watchUsageFolders } from "@/app/services/usage/usage-sources";
-import {
-  usageGroupedPools,
-  usageOverflowChip,
-} from "@/app/components/footer/status-bar/usage-line-states";
+import UsageGroupedPools from "@/app/components/footer/status-bar/UsageGroupedPools.herdr";
+import UsageOverflowChip from "@/app/components/footer/status-bar/UsageOverflowChip.herdr";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
@@ -590,13 +588,15 @@ test("Antigravity groups and collapsed providers retain accessible names without
       bucket({ group: "Flash models", label: "wk", windowMinutes: 10_080, usedPercent: 60 }),
     ],
   });
-  const groupTree = treeOf(usageGroupedPools(pools, false));
+  const groupTree = treeOf(UsageGroupedPools({ reading: pools, remaining: false }));
   assert.ok(groupTree.includes("Gemini"));
   assert.ok(groupTree.includes("Flash"));
   const overflowTree = treeOf(
-    usageOverflowChip([
-      reading({ provider: "claude", buckets: [bucket({ windowMinutes: 300, usedPercent: 88 })] }),
-    ]),
+    UsageOverflowChip({
+      hidden: [
+        reading({ provider: "claude", buckets: [bucket({ windowMinutes: 300, usedPercent: 88 })] }),
+      ],
+    }),
   );
   assert.ok(overflowTree.includes("+1"));
   assert.match(overflowTree, /\["accessibility_label",\["Claude Code"\]\]/);

@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/settings/definitions/product-assets";
+
+const props = defineProps<{ sizePx: number; spin?: boolean }>();
+</script>
+<template>
+<svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="props.sizePx" :spin="props.spin ? 1000 : undefined" />
+</template>

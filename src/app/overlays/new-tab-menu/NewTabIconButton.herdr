@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import type { Context, MouseMoveEvent } from "gpui-kit";
+import {
+  NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
+  NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
+  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
+} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import {
+  NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX,
+  NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
+  NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import MenuIcon from "@/app/overlays/new-tab-menu/MenuIcon.herdr";
+import {
+  iconTooltip,
+  type MenuRow,
+  type NewTabMenuOwner,
+} from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  menu: NewTabMenuOwner;
+  row: MenuRow;
+  i: number;
+  cellSizePx?: number;
+  iconSizePx?: number;
+}>();
+const cellSizePx = props.cellSizePx ?? NEW_TAB_MENU__AGENT_CELL_WIDTH_PX;
+const iconSizePx = props.iconSizePx ?? NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX;
+const id =
+  props.row.id === "new-terminal"
+    ? NEW_TAB_MENU__NEW_TERMINAL_TAB_ID
+    : props.row.settings
+      ? NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID
+      : `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${props.row.id}`;
+const tooltip = iconTooltip(props.row);
+const selected = props.menu.cursorVisible && props.i === props.menu.at;
+
+function moveOver(e: MouseMoveEvent, cx: Context): void {
+  const menu = props.menu;
+  if (!e.local_position || !e.bounds) return;
+  if (!props.row.config) {
+    menu.hoverAgent = null;
+    menu.closeAgentLaunchOptions();
+  } else {
+    menu.hoverAgent = props.row.config;
+    menu.openHover();
+  }
+  menu.hoveredItemId = props.row.id;
+  if (menu.at !== props.i || !menu.cursorVisible) {
+    menu.at = props.i;
+    menu.cursorVisible = true;
+    cx.notify();
+  }
+}
+
+function hoverButton(hovered: boolean, cx: Context): void {
+  const menu = props.menu;
+  if (hovered) menu.hoveredItemId = props.row.id;
+  else if (menu.hoveredItemId === props.row.id) menu.hoveredItemId = null;
+  if (props.row.tip) {
+    const next = hovered ? props.row.tip : null;
+    if (menu.tipHot !== next) {
+      menu.tipHot = next;
+      cx.notify();
+    }
+  }
+  if (!hovered && menu.hoverAgent === (props.row.config ?? null)) menu.hoverAgent = null;
+}
+
+function activate(_e: unknown, cx: Context): void {
+  props.menu.choose(props.i, cx);
+}
+</script>
+<template>
+<h_flex
+  :id="id"
+  :size="cellSizePx"
+  flex_none
+  items_center
+  justify_center
+  :rounded="NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX"
+  cursor_pointer
+  :bg="selected ? $theme.selected : undefined"
+  :hover="(s) => s.bg($theme.hover)"
+  role="button"
+  :accessibility_label="props.row.label"
+  :tooltip="tooltip"
+  @mouse_move="moveOver"
+  @hover="hoverButton"
+  @click="activate"
+>
+  <MenuIcon :row="props.row" :size="iconSizePx" />
+</h_flex>
+</template>

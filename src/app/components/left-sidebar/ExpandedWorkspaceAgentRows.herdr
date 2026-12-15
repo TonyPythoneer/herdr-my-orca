@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import type { Workspace } from "@/app/services/worktrees/worktree-plan";
+import WorkspaceAgentListItem from "@/app/components/left-sidebar/WorkspaceAgentListItem.herdr";
+
+const props = defineProps<{ workspace: Workspace; mine: AgentInfo[] }>();
+</script>
+<template>
+  <v_flex :min_w="0" :gap="2" :pt="2">
+    <WorkspaceAgentListItem h-for="agent in props.mine" :agent="agent" :workspace="props.workspace" />
+  </v_flex>
+</template>

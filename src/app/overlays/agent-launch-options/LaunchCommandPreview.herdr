@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { settings } from "herdr";
+import type { LaunchCommandPreviewInput } from "@/app/overlays/agent-launch-options/command-preview";
+
+const props = defineProps<{ input: LaunchCommandPreviewInput }>();
+const mono = (settings()?.font_family ?? "JetBrains Mono") as string;
+</script>
+<template>
+<v_flex w_full :gap="6">
+  <h_flex items_center :gap="8">
+    <div flex_1 font_semibold :text_color="$theme.foreground">Preview command</div>
+    <CopyLaunchCommandButton h-if="Boolean(props.input.command)" :input="props.input" />
+  </h_flex>
+  <div
+    w_full
+    :p="10"
+    :rounded="8"
+    :bg="$theme.surface"
+    border_1
+    :border_color="$theme.border"
+    :font_family="mono"
+    :text_size="11"
+    :text_color="props.input.command ? $theme.foreground : $theme.muted"
+  >
+    {{ props.input.command ?? props.input.previewError ?? props.input.unavailable }}
+  </div>
+  <div h-if="Boolean(props.input.command)" :text_size="10" :text_color="props.input.herdrEnvEnabled ? $theme.done : $theme.dim">
+    {{ props.input.herdrEnvEnabled ? "HERDR_ENV=1" : "HERDR_ENV: not set" }}
+  </div>
+  <div h-if="props.input.showOpencodeVariantNote && Boolean(props.input.command)" :text_size="11" :text_color="$theme.muted">
+    OpenCode effort is stored separately as its model variant; it is not an argv flag.
+  </div>
+</v_flex>
+</template>

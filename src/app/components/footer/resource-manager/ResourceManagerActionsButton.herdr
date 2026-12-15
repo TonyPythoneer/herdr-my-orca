@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG } from "@/settings/definitions/product-assets";
+import { RESOURCE_MANAGER__ACTION_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import {
+  MORE_ACTIONS_ID,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import {
+  openResourceManagerActionsMenu,
+  rememberActionsMenuTrigger,
+} from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
+const props = defineProps<{ iconSizePx?: number; actionSizePx?: number }>();
+
+const iconSizePx = props.iconSizePx ?? 14;
+const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
+</script>
+<template>
+<Button
+  :id="MORE_ACTIONS_ID"
+  :h="actionSizePx"
+  :w="actionSizePx"
+  flex
+  items_center
+  justify_center
+  :rounded="6"
+  role="button"
+  :accessibility_label="COPY.moreActions"
+  :tooltip="COPY.moreActions"
+  :text_color="$theme.muted"
+  cursor_pointer
+  :hover="(style) => style.bg($theme.hover).text_color($theme.foreground)"
+  @mouse_down="['left', (event) => rememberActionsMenuTrigger(event)]"
+  @click="(_event, cx) => { openResourceManagerActionsMenu(); cx.notify(); }"
+>
+  <svg :path="PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG" :size="iconSizePx" />
+</Button>
+</template>

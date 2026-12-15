@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import type { ExtraUsage as ExtraUsageData } from "@/app/stores/usage/usage";
+import {
+  PROVIDER_USAGE_DETAIL_COPY,
+  currency,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ extra: ExtraUsageData; label: string; foreground: Color }>();
+const value = props.extra.balance === null ? null : currency(props.extra.balance, props.extra.currencyCode);
+const limit = props.extra.spendLimit === null ? null : currency(props.extra.spendLimit, props.extra.currencyCode);
+</script>
+<template>
+<v_flex gap={4}>
+  <div font_medium>{{ props.label }}</div>
+  <div h-if="value !== null" :text_color="props.foreground">{{ `${value} ${PROVIDER_USAGE_DETAIL_COPY.available}` }}</div>
+  <div h-if="value === null && limit !== null" :text_color="props.foreground">{{ `${PROVIDER_USAGE_DETAIL_COPY.limit} ${limit}` }}</div>
+</v_flex>
+</template>

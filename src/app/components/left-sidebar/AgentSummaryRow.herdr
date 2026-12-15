@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import type { SummaryGroup } from "@/app/components/left-sidebar/workspace-card";
+import AgentSummaryGroup from "@/app/components/left-sidebar/AgentSummaryGroup.herdr";
+
+const props = defineProps<{ visible: SummaryGroup[]; hiddenCount: number; mine: AgentInfo[] }>();
+</script>
+<template>
+  <h_flex :min_w="0" flex_1 items_center :gap="4" overflow_hidden>
+    <AgentSummaryGroup h-for="group in props.visible" :group="group" :mine="props.mine" />
+    <div h-if="props.hiddenCount > 0" flex_none :text_size="10" :text_color="$theme.dim">
+      {{ `+${props.hiddenCount}` }}
+    </div>
+  </h_flex>
+</template>

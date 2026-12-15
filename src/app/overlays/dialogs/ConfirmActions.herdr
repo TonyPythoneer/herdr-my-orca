@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { CANCEL_ID, CANCEL_LABEL, CONFIRM_ID, CONFIRM_LABEL } from "@/app/overlays/dialogs/confirm-dialog";
+import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
+
+const props = defineProps<{ onCancel: () => void; onConfirm: () => void }>();
+</script>
+<template>
+<h_flex
+  justify_end
+  :gap="UI.CONFIRM_DIALOG__ACTIONS_GAP_PX"
+  :text_size="UI.CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX"
+>
+  <ConfirmButton
+    :id="CANCEL_ID"
+    :label="CANCEL_LABEL"
+    :buttonStyle="{ border: $theme.input, bg: $theme.raised, fg: $theme.foreground }"
+    :onActivate="props.onCancel"
+  />
+  <ConfirmButton
+    :id="CONFIRM_ID"
+    :label="CONFIRM_LABEL"
+    :buttonStyle="{ border: $theme.solid, bg: $theme.solid, fg: $theme.solid_foreground }"
+    :onActivate="props.onConfirm"
+  />
+</h_flex>
+</template>

@@ -75,11 +75,50 @@ it("applies stored choices and skips the CLI when the cached catalog is fresh", 
     "read",
     "store:true",
     "parse",
+    "applyCached:1",
     "applySaved",
     "markLoaded",
-    "applyCached:1",
   ]);
   assert.equal(notify.count(), 1);
+});
+
+it("shows cached models before saved choices finish applying", async () => {
+  let resolveRead: (value: { snapshot: string; litellmEnabled: boolean }) => void = () => {};
+  let resolveSaved: () => void = () => {};
+  const savedGate = new Promise<void>((resolve) => {
+    resolveSaved = resolve;
+  });
+  const { steps, calls } = recordingSteps({
+    read: () =>
+      new Promise((resolve) => {
+        calls.push("read");
+        resolveRead = resolve;
+      }),
+    parse: () => {
+      calls.push("parse");
+      return loaded({ cached: { checkedAt: Date.now(), models: [model] }, cachedModels: [model] });
+    },
+    applySaved: async () => {
+      calls.push("applySaved:start");
+      await savedGate;
+      calls.push("applySaved:end");
+    },
+  });
+  const pending = loadAgentConfiguration(steps, notifyCounter().cx);
+  resolveRead({ snapshot: "{}", litellmEnabled: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(calls, ["read", "store:true", "parse", "applyCached:1", "applySaved:start"]);
+  resolveSaved();
+  await pending;
+  assert.deepEqual(calls, [
+    "read",
+    "store:true",
+    "parse",
+    "applyCached:1",
+    "applySaved:start",
+    "applySaved:end",
+    "markLoaded",
+  ]);
 });
 
 it("checks the CLI catalog with the loaded configuration when the cache is stale", async () => {
@@ -95,9 +134,9 @@ it("checks the CLI catalog with the loaded configuration when the cache is stale
     "read",
     "store:true",
     "parse",
+    "checkCatalog",
     "applySaved",
     "markLoaded",
-    "checkCatalog",
   ]);
   assert.equal(seen.length, 1);
 });
@@ -127,9 +166,9 @@ it("reports a failed catalog check after the saved choices are applied", async (
     "read",
     "store:true",
     "parse",
+    "checkCatalog",
     "applySaved",
     "markLoaded",
-    "checkCatalog",
     "error:no models available",
   ]);
 });

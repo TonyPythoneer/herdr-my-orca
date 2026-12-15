@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import type { Context, KeyEvent } from "gpui-kit";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID,
+} from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import type { ProjectFolderReviewViewProps } from "@/app/components/left-sidebar/project-folder-review-view";
+
+const props = defineProps<ProjectFolderReviewViewProps>();
+const selectedCount = props.review.repositories.filter((repository) =>
+  props.selectedPaths.has(repository.path),
+).length;
+const found = `Found ${props.review.repositories.length} repositories in ${props.review.folder}`;
+
+function handleKeyDown(event: KeyEvent, cx: Context): void {
+  if (event.key !== KEYBOARD__ESCAPE_KEY) return;
+  props.onCancel();
+  cx.stop_propagation();
+}
+</script>
+<template>
+<v_flex
+  :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID"
+  role="dialog"
+  accessibility_label="Import repositories from folder"
+  :track_focus="props.focusHandle"
+  size_full
+  :p="WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX"
+  gap={10}
+  :bg="props.theme.popover"
+  :text_color="props.theme.foreground"
+  @key_down="(event, cx) => handleKeyDown(event, cx)"
+>
+  <div text_size={16} font_semibold>Import repositories from folder</div>
+  <div text_size={11} :text_color="props.theme.muted" truncate>
+    {{ found }}
+  </div>
+  <ProjectFolderReviewRepositoryList
+    :review="props.review"
+    :selectedPaths="props.selectedPaths"
+    :theme="props.theme"
+    :onToggleRepository="props.onToggleRepository"
+  />
+  <div h-if="props.review.truncated" text_size={11} :text_color="props.theme.muted">The scan reached its safety limit. The list may be incomplete.</div>
+  <ProjectFolderReviewActions
+    :review="props.review"
+    :selectedPaths="props.selectedPaths"
+    :selectedCount="selectedCount"
+    :theme="props.theme"
+    :onCancel="props.onCancel"
+    :onOpenFolder="props.onOpenFolder"
+    :onImport="props.onImport"
+  />
+</v_flex>
+</template>

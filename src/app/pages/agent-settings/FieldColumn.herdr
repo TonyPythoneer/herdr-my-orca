@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+
+const props = defineProps<{ id: string; label: string; inputMinWidthPx?: number }>();
+const inputMinWidthPx = props.inputMinWidthPx ?? AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX;
+</script>
+<template>
+<v_flex :id="props.id" flex_1 :min_w="inputMinWidthPx" :gap="4">
+  <div :text_size="10" font_semibold :text_color="$theme.dim">{{ props.label }}</div>
+  <slot />
+</v_flex>
+</template>

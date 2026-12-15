@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ widthPx: number; title: string; children?: NativeElement | NativeElement[] }>();
+const { widthPx, title } = props;
+</script>
+<template>
+<v_flex
+  :w="widthPx"
+  p={16}
+  gap={12}
+  rounded={8}
+  bg={$theme.popover}
+  border_1
+  border_color={$theme.border}
+>
+  <div text_size={13} font_weight={500} text_color={$theme.foreground}>{{ title }}</div>
+  <slot />
+</v_flex>
+</template>

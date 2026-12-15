@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import type { Element } from "gpui-kit";
+import { AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; preview: Element; actions: Element }>();
+</script>
+<template>
+<v_flex :id="AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID" w_full :min_w="0" :gap="6">
+  {{ props.view.header() }}
+  {{ props.view.settingsStatus() }}
+  {{ props.view.sectionElements() }}
+  {{ props.view.separator() }}
+  {{ props.preview }}
+  {{ props.actions }}
+</v_flex>
+</template>

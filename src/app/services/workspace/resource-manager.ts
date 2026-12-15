@@ -1,5 +1,16 @@
-import { agents, exec, panes, readTextFile, spaces, type PaneInfo, type Program } from "herdr";
+import {
+  agents,
+  exec,
+  panes,
+  readTextFile,
+  spaces,
+  terminals as listTerminals,
+  type PaneInfo,
+  type Program,
+} from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
+import { unofficialAppOf } from "@/app/services/tabs/tab-label";
+import { unofficialByTerminal, type UnofficialApp } from "@/settings/definitions/unofficial-apps";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { paneProcessId } from "@/app/apis/system/pane-process-id";
 import { appProcessId } from "@/app/apis/system/app-process-id";
@@ -18,6 +29,7 @@ export type ResourceRow = {
   kind: "app" | "workspace" | "agent";
   metric: ResourceMetric;
   children: ResourceRow[];
+  terminal?: ResourceTerminal;
 };
 export type ResourceTerminal = {
   id: string;
@@ -49,6 +61,7 @@ type ProcessSample = { pid: number; ppid: number; memory: number; cpu: number; n
 type ProcessRoot = { pid: number; kind: "app" | "agent" | "other" };
 type Dependencies = {
   panes: () => PaneInfo[];
+  terminals: () => ReturnType<typeof listTerminals>;
   spaces: () => ReturnType<typeof spaces>;
   agents: () => ReturnType<typeof agents>;
   projects: () => UserProject[];
@@ -178,11 +191,20 @@ async function terminalEndError(
   return currentAgentOwner ? "agent-owns" : null;
 }
 
+function readUnofficialByTerminal(deps: Dependencies): Map<unknown, UnofficialApp> {
+  try {
+    return unofficialByTerminal(deps.terminals());
+  } catch {
+    return new Map();
+  }
+}
+
 async function readTerminalRows(
   deps: Dependencies,
   runtime: RuntimeProjection,
 ): Promise<ResourceTerminal[]> {
   const agentPanes = new Set(runtime.agents.map((agent) => agent.pane));
+  const unofficialByAddress = readUnofficialByTerminal(deps);
   return Promise.all(
     runtime.panes
       .filter((pane) => Boolean(pane.terminal))
@@ -197,7 +219,7 @@ async function readTerminalRows(
         name: pane.name || pane.title || "",
         processId: await deps.panePid(pane),
         agent: agentPanes.has(pane.pane),
-        app: pane.app ?? null,
+        app: unofficialAppOf(pane, unofficialByAddress)?.key ?? pane.app ?? null,
         program: pane.program ?? null,
       })),
   );
@@ -260,6 +282,7 @@ function resourceRows(
         kind: terminal.agent ? "agent" : "workspace",
         metric: metricFor(terminal.processId),
         children: [],
+        terminal,
       })),
     });
   }
@@ -310,6 +333,7 @@ export class ResourceManagerController {
   constructor(dependencies: Partial<Dependencies> = {}) {
     this.deps = {
       panes,
+      terminals: () => listTerminals(),
       spaces,
       agents,
       projects: readUserProjects,

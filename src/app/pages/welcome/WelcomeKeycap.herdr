@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import { KEYCAP_BACKGROUND } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{ label: string; heightPx?: number; minWidthPx?: number }>();
+const heightPx = props.heightPx ?? UI.WELCOME_PAGE__KEYCAP_HEIGHT_PX;
+const minWidthPx = props.minWidthPx ?? UI.WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX;
+</script>
+<template>
+<div
+  flex_none
+  :h="heightPx"
+  :min_w="minWidthPx"
+  :px="UI.WELCOME_PAGE__KEYCAP_PADDING_X_PX"
+  :py="UI.WELCOME_PAGE__KEYCAP_PADDING_Y_PX"
+  flex
+  items_center
+  justify_center
+  :rounded="UI.WELCOME_PAGE__KEYCAP_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  :bg="KEYCAP_BACKGROUND"
+  :text_size="UI.WELCOME_PAGE__TEXT_SMALL_PX"
+  font_medium
+  :text_color="$theme.muted"
+>
+  {{ props.label }}
+</div>
+</template>

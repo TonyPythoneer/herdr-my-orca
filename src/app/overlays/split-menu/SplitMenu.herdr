@@ -197,7 +197,6 @@ export const SHIFT_PREFIX = "shift+";
 
 let at = 0;
 let handle = { focus: () => {} } as FocusHandle;
-let body = () => this.renderSelf();
 
 function destructiveColor(): Color {
   return (readTheme().appearance === "dark" ? "#ff6568" : "#e40014") as Color;
@@ -287,13 +286,6 @@ function matchesShortcut(shortcut: string, e: KeyEvent): boolean {
   return !isShift && key === shortcut;
 }
 
-function sharedAsset(path: string): string {
-  return (
-    SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
-}
-
 function initImpl(cx: Context): void {
   this.at = 0;
   this.handle = cx.focus_handle();
@@ -335,104 +327,27 @@ function handleKeyDown(e: KeyEvent, cx: Context, list: Row[]): void {
   }
 }
 
-function row(list: Row[], i: number, { bad }: { bad: string }): NativeElement {
-  const it = list[i];
-  const prev = list[i - 1];
-  const hasSeparator = prev && prev.section !== it.section;
-  const isSelected = i === this.at;
-  const isRed = Boolean(it.destructive);
-  const selectedBg = isRed ? (`${bad}1a` as Color) : $theme.selected;
-
-  return (
-    <v_flex>
-      {hasSeparator ? (
-        <div
-          mx={SPLIT_MENU__SEPARATOR_MARGIN_X_PX}
-          my={SPLIT_MENU__SEPARATOR_MARGIN_Y_PX}
-          h={SPLIT_MENU__SEPARATOR_HEIGHT_PX}
-          bg={$theme.border}
-        />
-      ) : null}
-      <h_flex
-        id={it.uiId}
-        h={SPLIT_MENU__ROW_HEIGHT_PX}
-        px={SPLIT_MENU__ROW_PADDING_X_PX}
-        gap={SPLIT_MENU__ROW_GAP_PX}
-        rounded={SPLIT_MENU__ROW_RADIUS_PX}
-        items_center
-        justify_between
-        line_height={`${SPLIT_MENU__ROW_LINE_HEIGHT_PX}px`}
-        whitespace_nowrap
-        text_color={(isRed ? bad : $theme.foreground) as Color}
-        bg={isSelected ? selectedBg : undefined}
-        on_hover={(hovered: boolean, cx: Context) => {
-          if (hovered && this.at !== i) {
-            this.at = i;
-            cx.notify();
-          }
-        }}
-        on_click={(_e: unknown, cx: Context) => this.choose(i, cx)}
-      >
-        <svg
-          path={this.sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`)}
-          size={SPLIT_MENU__ICON_SIZE_PX}
-          flex_none
-          text_color={(isRed ? bad : $theme.muted) as Color}
-        />
-        <div flex_1 min_w={0} truncate>
-          {it.label}
-        </div>
-        <div
-          pl={SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX}
-          flex_none
-          whitespace_nowrap
-          text_color={$theme.muted}
-          text_size={SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX}
-        >
-          {it.shortcut}
-        </div>
-      </h_flex>
-    </v_flex>
-  );
-}
-
-function renderSelf(): NativeElement {
+function rows(): SplitMenuRowItem[] {
   const list = this.items();
   if (this.at >= list.length) this.at = Math.max(0, list.length - 1);
-  const look = { bad: this.destructiveColor() };
-
-  return (
-    <v_flex
-      id={SPLIT_MENU__ROOT_ID}
-      track_focus={this.handle}
-      w_full
-      min_h={0}
-      p={SPLIT_MENU__ROOT_PADDING_PX}
-      bg={$theme.popover}
-      text_size={SPLIT_MENU__ROOT_TEXT_SIZE_PX}
-      on_key_down={(e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list)}
-    >
-      <h_flex
-        px={SPLIT_MENU__HEADER_PADDING_X_PX}
-        pt={SPLIT_MENU__HEADER_PADDING_TOP_PX}
-        pb={SPLIT_MENU__HEADER_PADDING_BOTTOM_PX}
-        items_center
-        justify_between
-      >
-        <div
-          text_size={SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX}
-          font_semibold
-          text_color={$theme.muted}
-        >
-          SPLIT TERMINAL
-        </div>
-        <div text_size={SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX} text_color={$theme.muted}>
-          ↑↓ Navigate • ↵ Select • Esc
-        </div>
-      </h_flex>
-      {list.map((_it, i) => this.row(list, i, look))}
-    </v_flex>
-  );
+  const bad = this.destructiveColor() as Color;
+  return list.map((it, i) => ({
+    uiId: it.uiId,
+    icon: it.icon,
+    label: it.label,
+    shortcut: it.shortcut,
+    destructive: Boolean(it.destructive),
+    hasSeparator: Boolean(list[i - 1] && list[i - 1].section !== it.section),
+    selected: i === this.at,
+    bad,
+    onHover: (hovered: boolean, cx: Context) => {
+      if (hovered && this.at !== i) {
+        this.at = i;
+        cx.notify();
+      }
+    },
+    onClick: (cx: Context) => this.choose(i, cx),
+  }));
 }
 
 onInit((cx) => {
@@ -440,5 +355,30 @@ onInit((cx) => {
 });
 </script>
 <template>
-{{ this.body() }}
+<v_flex
+  :id="SPLIT_MENU__ROOT_ID"
+  :track_focus="this.handle"
+  w_full
+  min_h={0}
+  :p="SPLIT_MENU__ROOT_PADDING_PX"
+  :bg="$theme.popover"
+  :text_size="SPLIT_MENU__ROOT_TEXT_SIZE_PX"
+  @key_down="(e, cx) => this.handleKeyDown(e, cx, this.items())"
+>
+  <h_flex
+    :px="SPLIT_MENU__HEADER_PADDING_X_PX"
+    :pt="SPLIT_MENU__HEADER_PADDING_TOP_PX"
+    :pb="SPLIT_MENU__HEADER_PADDING_BOTTOM_PX"
+    items_center
+    justify_between
+  >
+    <div :text_size="SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX" font_semibold :text_color="$theme.muted">
+      SPLIT TERMINAL
+    </div>
+    <div :text_size="SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX" :text_color="$theme.muted">
+      ↑↓ Navigate • ↵ Select • Esc
+    </div>
+  </h_flex>
+  <SplitMenuRow h-for="item in this.rows()" :item="item" />
+</v_flex>
 </template>

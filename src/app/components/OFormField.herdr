@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { Style } from "@/app/runtime/style-properties";
+import { resolveStyles } from "@/app/runtime/styles";
+import { formStyles, type FormSlot } from "@/app/components/form.styles";
+import type { OFormFieldProps } from "@/app/components/form.types";
+
+const props = defineProps<OFormFieldProps>();
+const ui = props.ui
+  ? (Object.fromEntries(
+      Object.entries(props.ui).filter(([, value]) => value !== undefined),
+    ) as Partial<Record<FormSlot, Style>>)
+  : undefined;
+const resolved = resolveStyles(formStyles, {}, ui);
+const message = props.form.error(props.name as never);
+const labelText = props.required ? `${props.label} *` : props.label;
+</script>
+<template>
+<v_flex :gap="resolved.root.gap">
+  <div :text_size="resolved.label.fontSize" :text_color="resolved.label.color">{{ labelText }}</div>
+  <div
+    h-if="props.description !== undefined"
+    :text_size="resolved.description.fontSize"
+    :text_color="resolved.description.color"
+  >{{ props.description }}</div>
+  <slot />
+  <div
+    h-if="message"
+    :text_size="resolved.error.fontSize"
+    :text_color="resolved.error.color"
+  >{{ message }}</div>
+</v_flex>
+</template>

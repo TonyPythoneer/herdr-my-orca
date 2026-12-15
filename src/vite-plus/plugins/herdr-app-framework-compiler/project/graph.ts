@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
@@ -13,6 +16,7 @@ import {
   TERMINAL_PANEL_TAG,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
 
 type TagUse = { tag: string; loc: SourceLocation; role: boolean };
 
@@ -46,11 +50,12 @@ function collectTags(node: unknown, found: TagUse[]): void {
   for (const child of Object.values(record)) collectTags(child, found);
 }
 
-function scriptJsxUses(content: string | null, baseLine = 1): TagUse[] {
+function scriptJsxUses(
+  content: string,
+  baseLine: number,
+  parsed: ReturnType<typeof parseOxc>,
+): TagUse[] {
   const found: TagUse[] = [];
-  if (!content) return found;
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   const walk = (node: unknown): void => {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) {
@@ -86,19 +91,34 @@ function scriptJsxUses(content: string | null, baseLine = 1): TagUse[] {
   return found;
 }
 
-function tagUses(sfc: ReturnType<typeof parseHerdr>): TagUse[] {
+type FileFacts = { tagUses: TagUse[]; importedNames: Set<string> };
+
+function factsOf(sfc: ReturnType<typeof parseHerdr>): FileFacts {
   const found: TagUse[] = [];
   collectTags(sfc.template.children, found);
-  found.push(...scriptJsxUses(sfc.script?.content ?? null, sfc.script?.line ?? 1));
-  return found;
+  const content = sfc.script?.content ?? null;
+  if (!content) return { tagUses: found, importedNames: new Set<string>() };
+  const parsed = parseOxc(content);
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  found.push(...scriptJsxUses(content, sfc.script?.line ?? 1, parsed));
+  return { tagUses: found, importedNames: importedNames(parsed.program) };
 }
 
-function importedNames(script: string | null): Set<string> {
+const BINDING_KEYS: Record<string, string> = {
+  FunctionDeclaration: "id",
+  ImportSpecifier: "local",
+  ImportDefaultSpecifier: "local",
+  ImportNamespaceSpecifier: "local",
+};
+
+export function bindingName(record: Record<string, unknown>): string | undefined {
+  const key = BINDING_KEYS[record.type as string];
+  const name = key ? (record[key] as Record<string, unknown> | null)?.name : undefined;
+  return typeof name === "string" ? name : undefined;
+}
+
+function importedNames(program: unknown): Set<string> {
   const names = new Set<string>();
-  if (!script) return names;
-  const parsed = parseOxc(script);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
-  const ast = parsed.program;
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) {
       for (const child of node) visit(child);
@@ -106,15 +126,11 @@ function importedNames(script: string | null): Set<string> {
     }
     if (!node || typeof node !== "object") return;
     const record = node as Record<string, unknown>;
-    if (record.type === "ImportDeclaration" && Array.isArray(record.specifiers)) {
-      for (const specifier of record.specifiers as Array<Record<string, unknown>>) {
-        const local = specifier.local as Record<string, unknown> | undefined;
-        if (typeof local?.name === "string") names.add(local.name);
-      }
-    }
+    const name = bindingName(record);
+    if (name) names.add(name);
     for (const child of Object.values(record)) visit(child);
   };
-  visit(ast);
+  visit(program);
   return names;
 }
 
@@ -123,13 +139,14 @@ function fail(path: string, loc: SourceLocation, text: string): never {
 }
 
 function parsedFiles(files: readonly HerdrFile[], read: (path: string) => string) {
-  return files.map((file) => ({ file, sfc: parseHerdr(read(file.path), file.path) }));
+  const sfcs = files.map((file) => ({ file, sfc: parseHerdr(read(file.path), file.path) }));
+  return sfcs.map(({ file, sfc }) => ({ file, sfc, ...factsOf(sfc) }));
 }
 
-function roleTagNames(parsed: readonly { sfc: ReturnType<typeof parseHerdr> }[]): Set<string> {
+function roleTagNames(parsed: readonly { tagUses: readonly TagUse[] }[]): Set<string> {
   const names = new Set<string>();
-  for (const { sfc } of parsed) {
-    for (const use of tagUses(sfc)) {
+  for (const entry of parsed) {
+    for (const use of entry.tagUses) {
       if (use.role) names.add(use.tag);
     }
   }
@@ -216,10 +233,9 @@ function collectEdges(
 ): Collected {
   const views = new Set<string>();
   const edges = new Map<string, readonly string[]>();
-  for (const { file, sfc } of parsed) {
-    const known = importedNames(sfc.script?.content ?? null);
-    const targets = fileTargets(file, tagUses(sfc), known, byName, views);
-    edges.set(isEntryPath(file.path) ? file.path : file.name, targets);
+  for (const entry of parsed) {
+    const targets = fileTargets(entry.file, entry.tagUses, entry.importedNames, byName, views);
+    edges.set(isEntryPath(entry.file.path) ? entry.file.path : entry.file.name, targets);
   }
   return { views, edges };
 }
@@ -283,4 +299,42 @@ export function buildGraph(
   const reachable = reachableNames(collected, namedEdges);
   const unused = [...byName.keys()].filter((name) => !reachable.has(name)).sort();
   return { byName, views: collected.views, edges: collected.edges, unused };
+}
+
+export function graphFingerprint(
+  files: readonly HerdrFile[],
+  read: (path: string) => string,
+): string {
+  const hash = createHash("sha256");
+  for (const file of files) {
+    hash.update(file.path);
+    hash.update("\0");
+    hash.update(read(file.path));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+type GraphMemo = { fingerprint: string; graph: HerdrGraph };
+
+const graphMemo = new Map<string, GraphMemo>();
+
+export function graphForRoot(root: string, fingerprint?: string): HerdrGraph {
+  const key = resolve(root);
+  const memo = graphMemo.get(key);
+  if (memo !== undefined && (fingerprint === undefined || memo.fingerprint === fingerprint)) {
+    return memo.graph;
+  }
+  const files = discoverHerdr(root);
+  const contents = new Map<string, string>();
+  const graph = buildGraph(files, (path) => {
+    const content = readFileSync(join(root, path), "utf8");
+    contents.set(path, content);
+    return content;
+  });
+  const memoFingerprint =
+    fingerprint ??
+    graphFingerprint(files, (path) => contents.get(path) ?? readFileSync(join(root, path), "utf8"));
+  graphMemo.set(key, { fingerprint: memoFingerprint, graph });
+  return graph;
 }

@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/settings/ui-settings/sidebar-animation";
+import type { NativeElement } from "gpui-kit";
+import type { SidebarFrame as Frame } from "@/app/components/left-sidebar/native-workspace-settings-chrome";
+
+const props = defineProps<{ inner: NativeElement; frame: Frame }>();
+</script>
+<template>
+<div size_full overflow_hidden relative>
+  <div :w="props.frame.open" h_full relative :left="-(1 - props.frame.k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX">
+    {{ props.inner }}
+  </div>
+  <div absolute top={0} left={0} right={0} bottom={0} :bg="props.frame.scrim" />
+</div>
+</template>

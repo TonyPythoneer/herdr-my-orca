@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { Entity, NativeElement } from "gpui-kit";
+
+const props = defineProps<{ rows: Array<NativeElement | Entity> | null }>();
+</script>
+<template>
+<v_flex h-if="props.rows" w_full flex_none>
+  {{ props.rows }}
+</v_flex>
+<div h-else />
+</template>

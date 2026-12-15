@@ -8,6 +8,7 @@ import {
   compileNativeJsx,
   type NativeJsxDiagnostic,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { shrinkChunk } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/shrink-chunk";
 import type {
   StyleModule,
   StyleReader,
@@ -22,7 +23,9 @@ let arityCache: ReadonlyMap<string, number> | undefined;
 
 function methodArity(): ReadonlyMap<string, number> {
   if (!arityCache) {
-    const file = fileURLToPath(new URL("./method-arity.json", import.meta.url));
+    const file = fileURLToPath(
+      new URL("../../../../app/runtime/method-arity.json", import.meta.url),
+    );
     const entries = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>;
     arityCache = new Map(Object.entries(entries));
   }
@@ -74,11 +77,22 @@ function diagnosticKey(diagnostic: NativeJsxDiagnostic): string {
   ].join("\u0000");
 }
 
+function mightContainNativeJsx(code: string, profile: BuildProfile): boolean {
+  if (code.includes("$theme")) return true;
+  if (/<[A-Za-z_\/>]/.test(code)) return true;
+  if (profile === "debug" && (code.includes("gpui-kit") || code.includes("gpui-base"))) return true;
+  return false;
+}
+
 export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOptions): Plugin {
   const collected = new Map<string, NativeJsxDiagnostic>();
+  let testMode = false;
   return {
     name: "orca:native-jsx",
     enforce: "pre",
+    configResolved(config) {
+      testMode = config.mode === "test";
+    },
     buildStart() {
       collected.clear();
     },
@@ -87,13 +101,19 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify([...collected.values()], null, 2)}\n`);
     },
+    renderChunk(code) {
+      return profile === "production" ? shrinkChunk(code) : null;
+    },
     transform: {
       filter: { id: /\.(?:ts|tsx)(?:[?#].*)?$/ },
       handler(code, id) {
         const path = nativeSourcePath(root, id);
         if (!path) return null;
+        const effectiveProfile = observedProfile(path, profile);
+        if (testMode && effectiveProfile !== "debug" && path.startsWith("src/test/")) return null;
+        if (!mightContainNativeJsx(code, effectiveProfile)) return null;
         const result = compileNativeJsx(code, path, {
-          profile: observedProfile(path, profile),
+          profile: effectiveProfile,
           layout: isLayoutPath(path),
           arity: methodArity(),
           readStyleFile: styleReader(root),
@@ -108,7 +128,7 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
         for (const diagnostic of result.diagnostics)
           collected.set(diagnosticKey(diagnostic), diagnostic);
         if (result.code === code) return null;
-        return { code: result.code, map: result.map };
+        return testMode ? { code: result.code } : { code: result.code, map: result.map };
       },
     },
   };

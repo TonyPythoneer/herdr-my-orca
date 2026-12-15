@@ -103,13 +103,7 @@ const SAMPLE: Record<keyof Style, unknown> = {
 
 test("every lowered method exists on the pinned host types", () => {
   const methods = JSON.parse(
-    readFileSync(
-      new URL(
-        "../../../vite-plus/plugins/herdr-app-framework-compiler/native-jsx/method-arity.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
+    readFileSync(new URL("../../../app/runtime/method-arity.json", import.meta.url), "utf8"),
   ) as Record<string, number>;
   for (const property of STYLE_PROPERTIES) {
     const lowered = property.lower(SAMPLE[property.name] as never, THEME);

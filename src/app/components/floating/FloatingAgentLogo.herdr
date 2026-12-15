@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX } from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{ path: string; tinted: boolean; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX;
+</script>
+<template>
+<svg h-if="props.tinted" :path="props.path" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+<img h-else :path="props.path" :w="iconSizePx" :h="iconSizePx" flex_none />
+</template>

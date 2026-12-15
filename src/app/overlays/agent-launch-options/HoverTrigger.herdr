@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { Context, Element } from "gpui-kit";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  id: string;
+  optionId: string;
+  full: boolean;
+  child: Element;
+}>();
+
+function setHot(hovered: boolean, cx: Context): void {
+  if (hovered) props.view.hotTip = props.optionId;
+  else if (props.view.hotTip === props.optionId) props.view.hotTip = null;
+  cx.notify();
+}
+</script>
+<template>
+<div :id="props.id" :w_full="props.full" :flex_none="props.full" @hover="(hovered, cx) => setHot(hovered, cx)">
+  {{ props.child }}
+</div>
+</template>

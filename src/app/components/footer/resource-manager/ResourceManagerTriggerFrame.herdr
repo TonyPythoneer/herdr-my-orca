@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ onRightMouseDown: (position: unknown) => void; children?: NativeElement }>();
+</script>
+<template>
+<h_flex items_center :on_mouse_down="['right', (event) => props.onRightMouseDown(event.position)]">
+  <slot />
+</h_flex>
+</template>

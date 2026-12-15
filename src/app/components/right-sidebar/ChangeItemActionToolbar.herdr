@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import type { ActionSpec } from "@/app/components/right-sidebar/change-list-view";
+import { SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ buttons: ActionSpec[] }>();
+const { buttons } = props;
+</script>
+<template>
+<h_flex
+  absolute
+  right={0}
+  top={0}
+  bottom={0}
+  flex_none
+  items_center
+  gap={6}
+  bg={$theme.hover}
+  :pr="SOURCE_CONTROL__ROW_PADDING_RIGHT_PX"
+  pl={8}
+>
+  <ActionButton
+    h-for="button in buttons"
+    :id="button.id"
+    :icon="button.icon"
+    :title="button.title"
+    :enabled="button.enabled"
+    :onActivate="button.onActivate"
+  />
+</h_flex>
+</template>

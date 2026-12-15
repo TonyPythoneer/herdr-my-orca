@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { DraftResult } from "@/app/pages/agent-settings/views";
+import { previewText } from "@/app/pages/agent-settings/views";
+
+const props = defineProps<{ draft: DraftResult; preview: string; mono: string }>();
+const color = props.preview ? $theme.muted : "error" in props.draft ? $theme.blocked : $theme.dim;
+const text = previewText(props.draft, props.preview);
+</script>
+<template>
+<div :min_w="0" truncate :font_family="props.mono" :text_size="11" :text_color="color">{{ text }}</div>
+</template>

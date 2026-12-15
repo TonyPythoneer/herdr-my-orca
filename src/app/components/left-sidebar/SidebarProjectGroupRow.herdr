@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { GitInfo, Workspace } from "@/app/services/worktrees/worktree-plan";
+import { getProjectGroupHeaderPaddingLeft } from "@/app/components/left-sidebar/indentation";
+import SidebarRepositoryLogoIcon from "@/app/components/left-sidebar/SidebarRepositoryLogoIcon.herdr";
+import SidebarProjectGroupActions from "@/app/components/left-sidebar/SidebarProjectGroupActions.herdr";
+import {
+  WORKSPACE_CARD__PROJECT_HEADER_GAP_PX,
+  WORKSPACE_CARD__PROJECT_HEADER_LOGO_SIZE_PX,
+} from "@/settings/ui-settings/left-sidebar-workspace-card";
+
+const props = defineProps<{
+  owner: Spaces;
+  w: Workspace;
+  g?: GitInfo | null;
+  count: number;
+  id: string;
+  groupKey: string;
+  groupSpaces: string[];
+  headerHeightPx: number;
+  logoSizePx?: number;
+}>();
+const owner = props.owner;
+const w = props.w;
+const g = props.g;
+const id = props.id;
+const count = props.count;
+const groupKey = props.groupKey;
+const groupSpaces = props.groupSpaces;
+const headerHeightPx = props.headerHeightPx;
+const logoSizePx = props.logoSizePx ?? WORKSPACE_CARD__PROJECT_HEADER_LOGO_SIZE_PX;
+const folded = owner.foldedRepos.has(groupKey);
+const name = g?.name ?? w.name;
+const paddingLeft = getProjectGroupHeaderPaddingLeft(0);
+</script>
+<template>
+<h_flex
+  :id="id"
+  :h="headerHeightPx"
+  flex_none
+  w_full
+  :pl="paddingLeft"
+  pr={8}
+  :gap="WORKSPACE_CARD__PROJECT_HEADER_GAP_PX"
+  items_center
+  mt={4}
+  role="button"
+  :accessibility_label="name ?? 'Workspace'"
+  @mouse_down="['right', () => owner.openGroupMenu(w, g, groupSpaces)]"
+  @click="(_e, cx) => owner.toggleRepo(groupKey, cx)"
+  @hover="(on, cx) => { if (on) owner.hoveredRepo = groupKey; else if (owner.hoveredRepo === groupKey) owner.hoveredRepo = null; owner.notify(cx); }"
+>
+  <SidebarRepositoryLogoIcon :sizePx="logoSizePx" :avatarUrl="g?.owner" :repositoryName="g?.name" />
+  <div
+    min_w={0}
+    flex_1
+    truncate
+    text_size={13}
+    font_semibold
+    line_height="16px"
+    text_color={$theme.foreground}
+  >
+    {{ name ?? "" }}
+  </div>
+  <SidebarProjectGroupActions
+    :owner="owner"
+    :w="w"
+    :g="g"
+    :count="count"
+    :id="id"
+    :groupKey="groupKey"
+    :folded="folded"
+    :groupSpaces="groupSpaces"
+  />
+</h_flex>
+</template>

@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export type AgentConfigWorld = {
   key: string;
   argv: string[];
@@ -27,27 +29,58 @@ export type AgentConfigRuntime = {
   timers: Array<[number, () => void]>;
 };
 
-let current: AgentConfigRuntime | null = null;
+type AgentConfigStore = {
+  runtime: AgentConfigRuntime | null;
+  herdrGlobals: Map<string, unknown>;
+};
+
+const fallbackStore: AgentConfigStore = { runtime: null, herdrGlobals: new Map() };
+const store = new AsyncLocalStorage<AgentConfigStore>();
+
+const currentStore = (): AgentConfigStore => store.getStore() ?? fallbackStore;
+
+export function runWithAgentConfigRuntime<T>(run: () => T): T {
+  return store.run({ runtime: null, herdrGlobals: new Map() }, run);
+}
 
 export function setAgentConfigRuntime(
   world: AgentConfigWorld,
   log: unknown[][] = [],
 ): AgentConfigRuntime {
-  current = {
-    world,
+  const runtime: AgentConfigRuntime = {
+    world: {
+      ...world,
+      argv: [...world.argv],
+      files: world.files ? { ...world.files } : undefined,
+      exec: world.exec ? { ...world.exec } : undefined,
+    },
     log,
     files: new Map(Object.entries(world.files ?? {})),
     handlers: [],
     jobs: [],
     timers: [],
   };
-  return current;
+  currentStore().runtime = runtime;
+  return runtime;
 }
 
 export function agentConfigRuntime(): AgentConfigRuntime | null {
-  return current;
+  return currentStore().runtime;
 }
 
 export function clearAgentConfigRuntime(): void {
-  current = null;
+  currentStore().runtime = null;
+}
+
+export function setAgentConfigHerdrGlobal(key: string, value: unknown): void {
+  if (value === undefined) currentStore().herdrGlobals.delete(key);
+  else currentStore().herdrGlobals.set(key, value);
+}
+
+export function agentConfigHerdrGlobal(key: string): unknown {
+  return currentStore().herdrGlobals.get(key);
+}
+
+export function clearAgentConfigHerdrGlobals(): void {
+  currentStore().herdrGlobals.clear();
 }

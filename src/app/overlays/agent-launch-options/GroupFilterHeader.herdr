@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { LIST_ITEM } from "@/app/components/list-viewport";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; heightPx?: number }>();
+const heightPx = props.heightPx ?? LIST_ITEM.height;
+</script>
+<template>
+<h_flex :mx="6" :mb="2" :h="heightPx" :px="4" :gap="8" items_center>
+  <div flex_1 :text_size="11" :text_color="$theme.muted">SHOW</div>
+  {{ props.view.groupSelect() }}
+</h_flex>
+</template>

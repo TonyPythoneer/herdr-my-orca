@@ -1,0 +1,6 @@
+<script setup lang="ts">
+const props = defineProps<{ text: string }>();
+</script>
+<template>
+<div :text_size="11" :text_color="$theme.blocked">{{ props.text }}</div>
+</template>

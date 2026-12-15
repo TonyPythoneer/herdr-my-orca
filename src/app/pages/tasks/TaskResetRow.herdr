@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { TaskResetRowItem } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ row: TaskResetRowItem; providerColWidthPx?: number; windowColWidthPx?: number }>();
+const providerColWidthPx = props.providerColWidthPx ?? UI.TASKS__RESET_PROVIDER_COL_W_PX;
+const windowColWidthPx = props.windowColWidthPx ?? UI.TASKS__RESET_WINDOW_COL_W_PX;
+</script>
+<template>
+<h_flex :id="props.row.id" w_full items_center :gap="UI.TASKS__RESET_ROW_GAP_PX">
+  <div :w="providerColWidthPx" flex_none :text_size="UI.TASKS__RESET_TEXT_SIZE_PX" :text_color="$theme.muted">
+    {{ props.row.providerLabel }}
+  </div>
+  <div :w="windowColWidthPx" flex_none :text_size="UI.TASKS__RESET_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ props.row.windowLabel }}
+  </div>
+  <div
+    flex_1
+    min_w={0}
+    :text_size="UI.TASKS__RESET_TIME_TEXT_SIZE_PX"
+    :text_color="props.row.hasTime ? $theme.foreground : $theme.dim"
+  >
+    {{ props.row.text }}
+  </div>
+</h_flex>
+</template>

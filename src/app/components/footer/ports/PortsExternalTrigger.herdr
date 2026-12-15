@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import { ICON, type PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import { PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG } from "@/settings/definitions/product-assets";
+import { PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID } from "@/settings/definitions/ui-ids/ports-ids";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{
+  model: PortsPanelModel;
+  heightPx?: number;
+  iconSizePx?: number;
+}>();
+const heightPx = props.heightPx ?? UI.BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? UI.BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX;
+const chevron = props.model.externalOpen
+  ? `${ICON}chevron-down--files.svg`
+  : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG;
+</script>
+<template>
+<h_flex
+  :id="PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID"
+  w_full
+  :h="heightPx"
+  flex_none
+  items_center
+  :gap="UI.BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX"
+  :px="UI.BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX"
+  border_t={1}
+  :border_color="fadeColor($theme.border, 0.4)"
+  role="button"
+  :accessibility_label="COPY.externalPorts"
+  tab_index={0}
+  cursor_pointer
+  :hover="(style) => style.bg($theme.hover)"
+  @click="(_event, cx) => props.model.toggleExternal(cx)"
+  @key_down="(event, cx) => { if (event.key !== 'enter' && event.key !== 'space') return; props.model.toggleExternal(cx); cx.stop_propagation(); }"
+>
+  <svg :path="chevron" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <div
+    :text_size="UI.BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX"
+    font_medium
+    :text_color="$theme.muted"
+  >
+    {{ COPY.externalPorts }}
+  </div>
+  <div flex_1 />
+  <div
+    flex_none
+    :font_family="props.model.monoFont"
+    :text_size="UI.BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX"
+    :text_color="$theme.dim"
+  >
+    {{ String(props.model.externalCount) }}
+  </div>
+</h_flex>
+</template>

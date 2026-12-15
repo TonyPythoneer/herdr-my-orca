@@ -7,6 +7,7 @@ import {
   mergeUsage,
   niceAxisMax,
   parseExtract,
+  parseExtractDetailed,
   parseListing,
   parseOpencode,
   parseUsageCache,
@@ -187,7 +188,7 @@ test("merging keeps unscanned agents, unread changed files and drops unlisted or
   const next = mergeUsage(
     cache,
     listed,
-    new Map([["/new", [row(H0)]]]),
+    new Map([["/new", { rows: [row(H0)] }]]),
     new Set(["claude"]),
     H0 - 10,
   );
@@ -196,6 +197,85 @@ test("merging keeps unscanned agents, unread changed files and drops unlisted or
     "/failed": { sig: "1:1", agent: "claude", rows: [row(H0)] },
     "/fresh": { sig: "1:1", agent: "claude", rows: [row(H0)] },
     "/new": { sig: "3:3", agent: "claude", rows: [row(H0)] },
+  });
+});
+
+test("an incremental extract resumes Codex cumulative totals and reports the consumed offset", () => {
+  const full = parseExtractDetailed(
+    tsv(
+      ["F", "/c/rollout-a.jsonl"],
+      ["m", "gpt-6.2-sol"],
+      ["t", T0, 250, 140, 100, 10, 10, 150],
+      ["O", "/c/rollout-a.jsonl", 123],
+    ),
+    0,
+  );
+  assert.deepEqual(full.get("/c/rollout-a.jsonl")?.cursor, {
+    offset: 123,
+    total: 250,
+    model: "gpt-6.2-sol",
+  });
+  const cursor = full.get("/c/rollout-a.jsonl")?.cursor;
+  assert.ok(cursor);
+  const tail = parseExtractDetailed(
+    tsv(
+      ["F", "/c/rollout-a.jsonl"],
+      ["t", T0, 400, 200, 120, 10, 20, 180],
+      ["O", "/c/rollout-a.jsonl", 200],
+    ),
+    0,
+    new Map([["/c/rollout-a.jsonl", cursor]]),
+  );
+  assert.deepEqual(tail.get("/c/rollout-a.jsonl")?.rows, [
+    [H0, "gpt-6.2-sol", "rollout-a", 30, 120, 10, 20],
+  ]);
+  assert.deepEqual(tail.get("/c/rollout-a.jsonl")?.cursor, {
+    offset: 200,
+    total: 400,
+    model: "gpt-6.2-sol",
+  });
+});
+
+test("merging an incremental parse adds tail rows to the cached file rows", () => {
+  const cache: UsageCache = {
+    version: 1,
+    files: {
+      "/a": {
+        sig: "1:1",
+        agent: "claude",
+        rows: [[H0, "opus", "s1", 10, 0, 0, 0]],
+        cursor: { offset: 50, total: -1, model: "" },
+      },
+    },
+  };
+  const listed = parseListing("claude\t2\t2\t/a");
+  const next = mergeUsage(
+    cache,
+    listed,
+    new Map([
+      [
+        "/a",
+        {
+          rows: [
+            [H0, "opus", "s1", 5, 0, 0, 0],
+            [H0, "opus", "s2", 7, 0, 0, 0],
+          ],
+          cursor: { offset: 80, total: -1, model: "" },
+          incremental: true,
+        },
+      ],
+    ]),
+    new Set(["claude"]),
+    H0 - 10,
+  );
+  assert.deepEqual(next.files["/a"], {
+    sig: "2:2",
+    agent: "claude",
+    rows: [
+      [H0, "opus", "s1", 15, 0, 0, 0],
+      [H0, "opus", "s2", 7, 0, 0, 0],
+    ],
+    cursor: { offset: 80, total: -1, model: "" },
   });
 });
 

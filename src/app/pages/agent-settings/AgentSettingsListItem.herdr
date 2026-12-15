@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX,
+  AGENT_SETTINGS__LIST_ITEM_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; last?: boolean }>();
+const owner = props.owner;
+const row = props.row;
+const last = props.last ?? false;
+const open = owner.expanded?.has(row.key) ?? false;
+const editor = owner.editors?.get(row.key);
+const quiet = !row.enabled;
+const highlightHeightPx = AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12;
+</script>
+<template>
+<v_flex
+  :id="`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`"
+  relative
+  w_full
+  flex_none
+  :border_b="last ? undefined : 1"
+  :border_color="last ? undefined : $theme.border"
+>
+  <h_flex
+    :id="`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`"
+    w_full
+    :rounded="8"
+    :hover="(style) => style.bg($theme.hover)"
+    :h="highlightHeightPx"
+    :my="6"
+    :px="8"
+    :min_w="0"
+    :gap="12"
+    :py="0"
+    items_center
+    overflow_hidden
+  >
+    <SettingsAgentLogoButton :row="row" :quiet="quiet" />
+    <AgentCommandTitle :owner="owner" :row="row" :open="open" :quiet="quiet" />
+    <AgentSettingsItemActions :owner="owner" :row="row" :open="open" />
+  </h_flex>
+  {{ open && editor !== undefined ? owner.editor(row, editor) : null }}
+</v_flex>
+</template>

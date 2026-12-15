@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { profileFromArgs, type BuildProfile } from "@/vite-plus/config/build-profile";
 import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { entryChunks } from "@/vite-plus/tasks/deploy/entry-chunks";
 import { deliverVerified, type DeliveryPaths } from "@/vite-plus/tasks/deploy/pack-delivery";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 import { assertAppNaming, staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
@@ -95,6 +96,7 @@ export async function build(profile: BuildProfile): Promise<void> {
   const installed = await deliverVerified(
     {
       entries,
+      chunks: entryChunks(paths.typedDir, entries),
       assets: staticAssetSources(root),
       generated: new Map([...staticConfigFiles(), ...modManifestFiles(profile)]),
     },

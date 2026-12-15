@@ -9,7 +9,7 @@ import {
 } from "gpui-kit";
 import { expect, test, vi } from "vite-plus/test";
 import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
-import { applyNativeProps } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/runtime";
+import { applyNativeProps } from "@/app/runtime/elements";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import {

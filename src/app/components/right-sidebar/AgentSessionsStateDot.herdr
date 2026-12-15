@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { Status } from "herdr";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ status: Status; statusIconSizePx?: number }>();
+const statusIconSizePx = props.statusIconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX;
+</script>
+<template>
+<div :size="statusIconSizePx" flex_none flex items_center justify_center>
+  <AgentSessionsStateIndicator :status="props.status" />
+</div>
+</template>

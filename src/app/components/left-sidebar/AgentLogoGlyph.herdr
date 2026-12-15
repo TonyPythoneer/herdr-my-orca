@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BOT_SVG } from "@/settings/definitions/product-assets";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { logoIcon } from "@/app/components/logo-icon";
+import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import type {
+  AgentListOwner,
+  AgentListState,
+} from "@/app/components/left-sidebar/agent-list-view";
+import LitellmBadge from "@/app/components/left-sidebar/LitellmBadge.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; row: AgentListRow; s: AgentListState }>();
+const globalIconSizePx = SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX;
+const logoOpacity = props.row.installed ? undefined : SidebarUI.AGENT_LOGO__MISSING_OPACITY;
+</script>
+<template>
+  <div size_full relative flex items_center justify_center>
+    <svg
+      h-if="props.s.global"
+      :path="PRODUCT_ASSET__BOT_SVG"
+      :size="globalIconSizePx"
+      :text_color="$theme.foreground"
+    />
+    <div h-else :opacity="logoOpacity">{{ logoIcon(props.row, SidebarUI.AGENT_LOGO__SIZE_PX) }}</div>
+    <LitellmBadge h-if="!props.s.global && props.owner.litellmEnabled" />
+  </div>
+</template>

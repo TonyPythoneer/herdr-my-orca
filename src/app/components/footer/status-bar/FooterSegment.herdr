@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+
+const props = defineProps<{ fit: FooterSegmentFit; children?: NativeElement }>();
+</script>
+<template>
+{{ props.fit.render(props.children ?? null) }}
+</template>

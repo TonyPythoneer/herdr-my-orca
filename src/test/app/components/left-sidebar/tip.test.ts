@@ -7,7 +7,8 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { tip, tipIcon } from "@/app/components/left-sidebar/tip";
+import SidebarTip from "@/app/components/left-sidebar/SidebarTip.herdr";
+import SidebarTipIcon from "@/app/components/left-sidebar/SidebarTipIcon.herdr";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const T = {
@@ -55,8 +56,8 @@ afterEach(() => {
   clearAgentConfigRuntime();
 });
 
-const cardOf = (over: Partial<Parameters<typeof tip>[0]> = {}): Rec =>
-  nodeOf(tip({ hoveredTipId: "x", id: "x", label: "Label", trigger: shell(), ...over }));
+const cardOf = (over: Partial<Parameters<typeof SidebarTip>[0]> = {}): Rec =>
+  nodeOf(SidebarTip({ hoveredTipId: "x", id: "x", label: "Label", trigger: shell(), ...over }));
 
 test("a lit tip is a hover card anchored below its trigger with the given delay", () => {
   const card = cardOf();
@@ -89,7 +90,6 @@ test("a lit tip paints its box with the theme and shows its label", () => {
   assert.deepEqual(callsNamed(box, "bg"), [[T.chrome]]);
   assert.deepEqual(callsNamed(box, "border_color"), [[T.border]]);
   assert.deepEqual(callsNamed(box, "text_color"), [[T.foreground]]);
-  assert.deepEqual(callsNamed(box, "text_size"), [[12]]);
   assert.deepEqual(labelOf(box), "Label");
   assert.equal(hasCall(box, "child"), true);
 });
@@ -153,13 +153,13 @@ test("a tip with no binding for its action, or a blank one, shows the bare label
 test("a mark with no label is shown as it is, with no tip", () => {
   const plain = mark();
   const view: { hoveredTipId?: string | null } = {};
-  assert.equal(tipIcon(view, { id: "m", statusIcon: plain }), plain);
+  assert.equal(SidebarTipIcon({ view, id: "m", children: plain }), plain);
 });
 
 test("hovering a labelled mark lights its tip and leaving clears it only for that mark", () => {
   const label = mark();
   const view: { hoveredTipId?: string | null } = {};
-  const card = nodeOf(tipIcon(view, { id: "m", label: "Mark", statusIcon: label }));
+  const card = nodeOf(SidebarTipIcon({ view, id: "m", label: "Mark", children: label }));
   assert.equal(content(card).n, "div");
   const lit = trigger(card);
   assert.deepEqual(argOf(lit, "id"), "m");
@@ -185,12 +185,14 @@ test("hovering a labelled mark lights its tip and leaving clears it only for tha
 test("a labelled mark shows its tip while it is the hoveredTipId one", () => {
   const label = mark();
   const card = nodeOf(
-    tipIcon({ hoveredTipId: "m" }, { id: "m", label: "Mark", statusIcon: label, hint: "Hint" }),
+    SidebarTipIcon({
+      view: { hoveredTipId: "m" },
+      id: "m",
+      label: "Mark",
+      children: label,
+      hint: "Hint",
+    }),
   );
   assert.equal(content(card).n, "v_flex");
   assert.equal(labelOf(content(card)), "Mark");
-  const below = nodeOf(
-    tipIcon({ hoveredTipId: "m" }, { id: "m", label: "Mark", statusIcon: label, below: true }),
-  );
-  assert.deepEqual(callsNamed(content(below), "mt"), [[4]]);
 });

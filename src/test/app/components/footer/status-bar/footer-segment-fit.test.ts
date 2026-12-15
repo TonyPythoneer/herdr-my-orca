@@ -55,13 +55,26 @@ test.for([
 );
 
 test.for([
-  ["bottom-keep-awake", [], 16, 0],
+  ["bottom-keep-awake", [], 0, 0],
   ["bottom-ports", [], 12, 0],
   ["bottom-attention", [], 12, 0],
   ["bottom-floating-workspace", [], 12, 12],
 
   ["bottom-attention", ["bottom-floating-workspace"], 12, 12],
-  ["bottom-navigation", [], 0, 0],
+  ["bottom-ports", ["bottom-keep-awake", "bottom-resource-manager"], 0, 0],
+  [
+    "bottom-floating-workspace",
+    [
+      "bottom-keep-awake",
+      "bottom-resource-manager",
+      "bottom-ports",
+      "bottom-workspace-cleanup",
+      "bottom-attention",
+    ],
+    0,
+    12,
+  ],
+  ["bottom-navigation", [], 0, 12],
 ] as const)(
   "%s with %j hidden pads %i inward and %i at the edge",
   ([slot, hidden, inward, edge]) => {
@@ -130,7 +143,7 @@ test.for([
   "footer hover uses the %s hover tone at 70%%, not the blue accent",
   ([hover, expected]) => {
     resetHost({ theme: { ...world.theme, hover, accent: "#3b82f6", foreground: "#fafafa" } });
-    const tree = treeOf(footerControlHover(recordedElement("control") as never));
+    const tree = treeOf(footerControlHover(recordedElement("control") as never, hover, "#fafafa"));
     assert.ok(tree.includes(`["bg",["${expected}"]]`));
     assert.ok(!tree.includes("#3b82f6"));
   },

@@ -40,8 +40,8 @@ type ToggleProps = {
   onClick?: (event: unknown, cx: unknown) => void;
   onUpdateChecked?: (checked: boolean, cx: unknown) => void;
 };
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: (props: ToggleProps) => {
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: (props: ToggleProps) => {
     toggle.props = props;
     return recordedElement("OSwitch");
   },
@@ -58,20 +58,29 @@ vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
       }
     },
 }));
-vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: {} }));
-vi.mock("@/app/pages/agent-settings/page-view.tsx", () => ({
-  settingsPageView: () => recordedElement("settingsPageView"),
-  permissionsCardView: () => recordedElement("permissionsCardView"),
+vi.mock("@/app/pages/agent-settings/SettingsPageView.herdr", () => ({
+  default: () => recordedElement("settingsPageView"),
 }));
-vi.mock("@/app/pages/agent-settings/provider-view.tsx", () => ({
-  modelProvidersView: () => recordedElement("modelProvidersView"),
-  providerCardView: () => recordedElement("providerCardView"),
-  providersPageView: () => recordedElement("providersPageView"),
+vi.mock("@/app/pages/agent-settings/SettingsPermissionsCard.herdr", () => ({
+  default: () => recordedElement("permissionsCardView"),
 }));
-vi.mock("@/app/pages/agent-settings/views.tsx", () => ({
-  agentSettingsListItem: () => recordedElement("agentSettingsListItem"),
-  agentCommandEditorForm: () => recordedElement("agentCommandEditorForm"),
-  agentUninstallSection: () => recordedElement("agentUninstallSection"),
+vi.mock("@/app/pages/agent-settings/ModelProvidersView.herdr", () => ({
+  default: () => recordedElement("modelProvidersView"),
+}));
+vi.mock("@/app/pages/agent-settings/ProviderCardView.herdr", () => ({
+  default: () => recordedElement("providerCardView"),
+}));
+vi.mock("@/app/pages/agent-settings/ProvidersPageView.herdr", () => ({
+  default: () => recordedElement("providersPageView"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentSettingsListItem.herdr", () => ({
+  default: () => recordedElement("agentSettingsListItem"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentCommandEditorForm.herdr", () => ({
+  default: () => recordedElement("agentCommandEditorForm"),
+}));
+vi.mock("@/app/pages/agent-settings/AgentUninstallSection.herdr", () => ({
+  default: () => recordedElement("agentUninstallSection"),
 }));
 const picks = vi.hoisted(() => ({ values: [] as string[] }));
 const inputs = vi.hoisted(() => [] as Array<Record<string, unknown>>);
@@ -143,12 +152,14 @@ vi.mock("@/app/stores/agent/install-status.js", async (importOriginal) => {
     },
   };
 });
-vi.mock("@/app/pages/agent-settings/permission-menu.tsx", () => ({
+vi.mock("@/app/pages/agent-settings/permission-menu.ts", () => ({
   agentPermissionItems: (_owner: unknown, row: { key: string }) => [
     { label: "Own", onPick: () => picks.values.push(row.key) },
   ],
   defaultPermissionItems: () => [{ label: "Own", onPick: () => picks.values.push("default") }],
-  permissionRow: () => recordedElement("permissionRow"),
+}));
+vi.mock("@/app/pages/agent-settings/PermissionRow.herdr", () => ({
+  default: () => recordedElement("permissionRow"),
 }));
 vi.mock("@/app/stores/agent/settings.js", () => ({
   readSettingsFile: async (path: string) =>
@@ -562,84 +573,6 @@ const provider = (id: string, extra: Record<string, unknown> = {}) => ({
   models: [],
   iconPath: "",
   ...extra,
-});
-
-test("button renders enabled and disabled variants", () => {
-  const { manager: m } = manager();
-  const enabled = m.button("id", "Save", T, () => undefined);
-  const disabled = m.button("id", "Save", T, () => undefined, {
-    disabled: true,
-    primary: true,
-    height: 20,
-    px: 4,
-    size: 10,
-    color: "#fff",
-  });
-  assert.equal(enabled.name, "Button");
-  assert.equal(disabled.name, "Button");
-});
-
-test("toggle shows installed and unavailable labels", () => {
-  const { manager: m } = manager();
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T).name,
-    "OSwitch",
-  );
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: false, enabled: false }, T).name,
-    "OSwitch",
-  );
-  assert.equal(
-    m.toggle({ key: "claude", name: "Claude", installed: undefined, enabled: false }, T).name,
-    "OSwitch",
-  );
-});
-
-test("catalog renders both lists with and without a scroll viewport", () => {
-  const { manager: m } = manager();
-  m.expanded.add("claude");
-  const rows = [1, 2, 3, 4, 5, 6].map((index) => ({
-    key: "agent-" + index,
-    installed: true,
-  })) as never;
-  assert.equal(m.catalog(rows, "installed").name, "div");
-  assert.equal(m.catalog(rows.slice(0, 1), "available").name, "div");
-});
-
-test("unofficialRow and commandLine cover installed, quiet and overridden rows", () => {
-  const { manager: m } = manager();
-  assert.equal(m.unofficialRow(T, true).name, "div");
-  assert.equal(m.unofficialRow(T, false).name, "div");
-  const base = {
-    key: "claude",
-    run: ["claude"],
-    customized: false,
-    defaultCmd: ["claude"],
-    override: null,
-  } as never;
-  assert.equal(m.commandLine(base, T, false).name, "div");
-  assert.equal(m.commandLine(base, T, true).name, "div");
-  const custom = {
-    ...base,
-    customized: true,
-    run: ["/bin/claude"],
-    override: ["/bin/claude"],
-  } as never;
-  assert.equal(m.commandLine(custom, T, false).name, "h_flex");
-});
-
-test("row and the view delegators forward to their components", () => {
-  const { manager: m, cx } = manager();
-  const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
-  assert.equal(m.row(row, T).name, "agentSettingsListItem");
-  assert.equal(m.providersView().name, "providersPageView");
-  assert.equal(m.providerCard({} as never).name, "providerCardView");
-  assert.equal(m.modelProvidersCard(T).name, "modelProvidersView");
-  assert.equal(m.permissionsCard([], T).name, "permissionsCardView");
-  assert.equal(m.editor(row, {} as never, T).name, "agentCommandEditorForm");
-  assert.equal(m.uninstallSection(row, T).name, "agentUninstallSection");
-  assert.equal(m.agentDetail(row, T, cx).name, "v_flex");
-  assert.equal(m.harnessView(row, cx).name, "div");
 });
 
 test("harnessView renders a ready harness and its init errors", () => {
@@ -1404,6 +1337,16 @@ test("harnessFor builds a harness once and reports init errors", async () => {
   const harness = m.harnesses.get("claude") as { settingsContext?: { key: string } };
   assert.equal(harness.settingsContext?.key, "claude");
   assert.equal(m.harnessFor(row, cx), harness);
+});
+
+test("harnessFor drops a load that finishes after the page closes", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = { key: "claude", name: "Claude", run: ["claude"], icon: "i", tint: null } as never;
+  assert.equal(m.harnessFor(row, cx), null);
+  m.close();
+  await Promise.all(pending);
+  assert.equal(m.harnesses.has("claude"), false);
+  assert.equal(m.harnessPending.has("claude"), false);
 });
 
 test("showTerminals selects the terminal layout", () => {

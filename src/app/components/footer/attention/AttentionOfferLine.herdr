@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { hoverTooltip } from "@/app/components/hover-tooltip";
+import type { CliUpdate } from "@/app/services/system/cli-updates";
+import type { CliUpdatesPopover, CliUpdateState } from "@/app/components/footer/attention/attention-popover";
+import { ATTENTION_COPY, offerVersionsText } from "@/app/components/footer/attention/attention-copy";
+import { ATTENTION__UPDATE_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/attention-ids";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+
+const props = defineProps<{
+  popover: CliUpdatesPopover;
+  offer: CliUpdate;
+  state: CliUpdateState | undefined;
+  name: string;
+  action: NativeElement;
+  command?: string;
+}>();
+const rowId = props.state !== "failed" ? ATTENTION__UPDATE_ROW_ID_PREFIX + props.offer.agent : undefined;
+const rowHeightPx = AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX;
+const iconSizePx = AttentionUI.CLI_UPDATES_POPOVER__ICON_SIZE_PX;
+const statusMaxWidthPx = AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH;
+</script>
+<template>
+<h_flex
+  :id="rowId"
+  :h="rowHeightPx"
+  :pl="AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX"
+  :pr="AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX"
+  items_center
+  gap={8}
+>
+  <ProviderLogoIcon :provider="props.offer.agent" :sizePx="iconSizePx" />
+  <div flex_1 min_w={0} truncate :text_size="RosterUI.USAGE_ROSTER__TITLE_SIZE_PX">{{ props.name }}</div>
+  <div
+    ml_auto
+    flex_none
+    :max_w="statusMaxWidthPx"
+    truncate
+    :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX"
+    :text_color="$theme.muted"
+  >
+    {{ offerVersionsText(props.offer) }}
+  </div>
+  <AttentionFailedControl h-if="props.state === 'failed'" :popover="props.popover" :offer="props.offer" />
+  <div h-if="props.state === 'queued'" text_size={11} :text_color="$theme.muted">{{ ATTENTION_COPY.queued }}</div>
+  {{ !props.command ? (props.state === 'failed' ? hoverTooltip(props.action, ATTENTION_COPY.failedTooltip) : props.action) : null }}
+</h_flex>
+</template>

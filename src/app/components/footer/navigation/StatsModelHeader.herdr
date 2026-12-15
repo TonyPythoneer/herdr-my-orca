@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { USAGE_STATS__ROW_HEIGHT_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ rankColumnWidthPx?: number; valueColumnWidthPx?: number; rowHeightPx?: number }>();
+const rankColumnWidthPx = props.rankColumnWidthPx ?? 40;
+const valueColumnWidthPx = props.valueColumnWidthPx ?? 90;
+const rowHeightPx = props.rowHeightPx ?? USAGE_STATS__ROW_HEIGHT_PX;
+</script>
+<template>
+<h_flex :h="rowHeightPx" items_center border_b_1 :border_color="$theme.border" :text_color="$theme.muted">
+  <div :w="rankColumnWidthPx">#</div>
+  <div flex_1>Model</div>
+  <div :w="valueColumnWidthPx" flex justify_end>Share</div>
+  <div :w="valueColumnWidthPx" flex justify_end>Tokens</div>
+</h_flex>
+</template>

@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{ branch: string; isMain: boolean; openHere: boolean; agoText: string | null }>();
+</script>
+<template>
+<h_flex gap={UI.WORKTREE_DIALOG__ROW_GAP_PX} items_center>
+  <div flex_1 min_w={0} truncate :text_color="$theme.foreground">{{ props.branch }}</div>
+  <div h-if="props.isMain" flex_none :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">
+    main checkout
+  </div>
+  <div h-if="props.openHere" flex_none :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.accent">
+    open
+  </div>
+  <div h-if="props.agoText" flex_none :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ props.agoText }}
+  </div>
+</h_flex>
+</template>

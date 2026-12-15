@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import type { Port } from "@/app/services/workspace/ports";
+
+const props = defineProps<{ id: string; ports: Port[] }>();
+const badgeSizePx = 16;
+const iconSizePx = 12;
+const label = `${props.ports.length} live port${props.ports.length === 1 ? "" : "s"}`;
+const stopPropagation = (_e: unknown, cx: Context) => cx.stop_propagation();
+</script>
+<template>
+  <div
+    :id="`${SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX}${props.id}`"
+    :size="badgeSizePx"
+    flex_none
+    flex
+    items_center
+    justify_center
+    role="image"
+    :accessibility_label="label"
+    @mouse_down="['left', stopPropagation]"
+    @mouse_up="['left', stopPropagation]"
+    @click="stopPropagation"
+  >
+    <svg
+      :path="PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG"
+      :size="iconSizePx"
+      :text_color="$theme.muted"
+    />
+  </div>
+</template>

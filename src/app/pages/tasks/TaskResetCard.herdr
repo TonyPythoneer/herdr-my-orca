@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { TaskResetRowItem } from "@/app/pages/tasks/tasks-view";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ windowLabel: string; rows: TaskResetRowItem[] }>();
+</script>
+<template>
+<v_flex w_full :gap="UI.TASKS__RESET_GAP_PX">
+  <TaskSectionHead title="RESET WINDOWS" :note="props.windowLabel" />
+  <v_flex
+    w_full
+    :p="UI.TASKS__RESET_ROWS_PADDING_PX"
+    :gap="UI.TASKS__RESET_ROWS_GAP_PX"
+    :rounded="UI.TASKS__RESET_ROWS_BORDER_RADIUS_PX"
+    border_1
+    :border_color="$theme.border"
+    :bg="$theme.surface"
+  >
+    <TaskResetRow h-for="row in props.rows" :row="row" />
+  </v_flex>
+</v_flex>
+</template>

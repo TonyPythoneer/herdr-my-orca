@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { SpaceMeasurement } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import * as ids from "@/settings/definitions/ui-ids/workspace-space-ids";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; row: SpaceMeasurement; id: string; open: boolean }>();
+const metadata = [props.row.repo.name, props.row.branch, props.row.on].filter(Boolean).join(" · ");
+</script>
+<template>
+<Button
+  :id="ids.WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX + props.id"
+  role="button"
+  :tab_index="0"
+  :accessibility_label="`${props.open ? 'Collapse' : 'Expand'} ${props.row.name}`"
+  :rounded="6"
+  :hover="(style) => style.bg($theme.hover)"
+  flex_1
+  :min_w="0"
+  :px="6"
+  :py="6"
+  @click="(_event, cx) => { props.dialog.toggleExpanded(props.id); cx.notify(); }"
+>
+  <v_flex :min_w="0">
+    <div truncate font_medium>{{ props.row.name }}</div>
+    <div truncate :text_size="12" :text_color="$theme.muted">{{ metadata }}</div>
+  </v_flex>
+</Button>
+</template>

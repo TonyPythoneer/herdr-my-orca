@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ text: string; id?: string; scrollable?: boolean; maxHeightPx?: number }>();
+const maxHeightPx = props.maxHeightPx ?? SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX;
+</script>
+<template>
+<div
+  h-if="props.scrollable"
+  :id="props.id"
+  :max_h="maxHeightPx"
+  overflow_y_scrollbar
+  :text_size="12"
+  :text_color="$theme.muted"
+>
+  {{ props.text }}
+</div>
+<div h-else :text_size="12" :text_color="$theme.muted">{{ props.text }}</div>
+</template>

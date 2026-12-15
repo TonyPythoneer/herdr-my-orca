@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { StatsPageModel } from "@/app/components/footer/navigation/stats-page-model";
+import { USAGE_STATS__RADIUS_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ model: StatsPageModel }>();
+</script>
+<template>
+<v_flex
+  :gap="12"
+  :p="16"
+  :rounded="USAGE_STATS__RADIUS_PX + 4"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+>
+  <h_flex items_center justify_between>
+    <StatsSectionTitle text="Daily processed tokens" />
+    <StatsSegmentGroup :items="props.model.chartSegments" />
+  </h_flex>
+  <StatsUsageChart h-if="props.model.chartInput" :input="props.model.chartInput" />
+  <StatsChartPlaceholder h-else />
+  <StatsChartLegend :entries="props.model.legend" />
+</v_flex>
+</template>

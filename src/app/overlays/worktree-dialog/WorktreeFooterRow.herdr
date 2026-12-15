@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{ busy: boolean; text: string }>();
+</script>
+<template>
+<h_flex
+  justify_end
+  :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX"
+  :text_color="$theme.dim"
+  :gap="UI.WORKTREE_DIALOG__FOOTER_GAP_PX"
+>
+  <div h-if="props.busy" :frames="[UI.WORKTREE_DIALOG__SPINNER_FRAMES, UI.WORKTREE_DIALOG__SPINNER_FRAME_MS]" />
+  {{ props.text }}
+</h_flex>
+</template>

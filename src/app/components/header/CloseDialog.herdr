@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import type { AsyncContext, Context, KeyEvent } from "gpui-kit";
+import { closeOverlay, props as hostProps } from "herdr";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { HEADER__CLOSE_DIALOG_ID } from "@/settings/definitions/ui-ids/header-ids";
+import type { ConfirmClose, HeaderProps } from "@/app/models/layout";
+import {
+  closeTabs,
+  dialogCopy,
+  type DialogView,
+} from "@/app/components/header/close-dialog";
+
+const props = defineProps<{ view: DialogView; cx: AsyncContext }>();
+const { view } = props;
+const p: HeaderProps = hostProps() ?? {};
+const cfg: ConfirmClose = p.confirmClose ?? {};
+const kind = cfg.kind ?? "command";
+const isAgent = kind === "agent";
+const isBulk = kind === "bulk";
+const tabLabel = cfg.tabLabel as string;
+const agentNote =
+  "This terminal will not resume automatically. Cancel and put the workspace to sleep to resume it later.";
+
+if (!view.handle) {
+  view.handle = props.cx.focus_handle();
+  view.handle.focus();
+}
+const focusHandle = view.handle;
+const copy = dialogCopy(kind, cfg);
+
+function confirm(): void {
+  closeTabs(view, p, cfg, kind);
+}
+
+function cancel(): void {
+  closeOverlay(p.overlay as string);
+}
+
+function keyDown(e: KeyEvent, keyCx: Context): void {
+  if (e.key === KEYBOARD__ENTER_KEY) {
+    keyCx.stop_propagation();
+    confirm();
+  } else if (e.key === KEYBOARD__ESCAPE_KEY) {
+    keyCx.stop_propagation();
+    cancel();
+  }
+}
+</script>
+<template>
+<v_flex
+  :id="HEADER__CLOSE_DIALOG_ID"
+  :track_focus="focusHandle"
+  @key_down="keyDown"
+  size_full
+  p={24}
+  gap={16}
+  rounded={8}
+  bg={$theme.popover}
+  border_1
+  border_color={$theme.border}
+>
+  <CloseDialogHeader :copy="copy" :cfg="cfg" />
+  <div h-if="isAgent" text_size={12} text_color={$theme.muted}>{{ agentNote }}</div>
+  <div h-if="cfg.tabLabel" truncate text_size={12} font_medium text_color={$theme.foreground}>{{ tabLabel }}</div>
+  <CloseDialogCheckbox h-if="!isBulk" :view="view" :isPinned="kind === 'pinned'" />
+  <CloseDialogFooter :confirmLabel="copy.confirmLabel" :cancel="cancel" :confirm="confirm" />
+</v_flex>
+</template>

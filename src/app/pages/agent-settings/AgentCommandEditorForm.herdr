@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { monoFont } from "@/app/pages/agent-settings/parts";
+import { argsEditable } from "@/app/stores/agent/state";
+import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { draftSummary, editorKeyDown, previewText } from "@/app/pages/agent-settings/views";
+import PermissionRow from "@/app/pages/agent-settings/PermissionRow.herdr";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; editor: AgentEditor }>();
+const owner = props.owner;
+const row = props.row;
+const editor = props.editor;
+const mono = monoFont();
+const unsafeArgs = !argsEditable(editor.originalArgs);
+const { draft, preview, dirty, saveLabel } = draftSummary(editor, row);
+const onKeyDown = editorKeyDown(owner, row);
+</script>
+<template>
+<v_flex w_full :pl="52" :pr="2" :pb="14" :gap="8" @key_down="(event, cx) => onKeyDown(event, cx)">
+  <AgentCommandConflictNotice h-if="editor.conflict" :owner="owner" :row="row" :editor="editor" />
+  <AgentNotInstalledNotice h-if="!row.installed" :row="row" />
+  <PermissionRow h-if="row.supports" :owner="owner.permissions" :row="row" />
+  <SettingsFieldLabel text="EXECUTABLE" />
+  <AgentExecutableField :command="editor.command" :mono="mono" />
+  <SettingsNote :color="$theme.dim" text="A name from PATH or an absolute path. Spaces are allowed; quotes are literal." />
+  <SettingsFieldLabel text="LAUNCH ARGUMENTS" />
+  <AgentUnsafeArgsBox h-if="unsafeArgs" :originalArgs="editor.originalArgs" :mono="mono" />
+  <AgentArgsField h-if="!unsafeArgs" :args="editor.args" :mono="mono" />
+  <SettingsNote h-if="!unsafeArgs" :color="$theme.dim" text="One argument per line; spaces, quotes and backslashes stay literal. Blank lines are ignored." />
+  <AgentPreviewLine :draft="draft" :preview="preview" :mono="mono" />
+  <AgentResetRow h-if="row.customized && row.builtin" :owner="owner" :row="row" :mono="mono" />
+  <SettingsNote h-if="row.customized && !row.builtin" :color="$theme.dim" text="This agent was added in programs.json; there is no built-in command to reset to." />
+  <SettingsNote h-if="Boolean(row.entryError)" :color="$theme.blocked" :text="row.entryError ?? ''" />
+  <SettingsNote h-if="Boolean(editor.error)" :color="$theme.blocked" :text="editor.error ?? ''" />
+  <SettingsNote h-if="Boolean(owner.writeError) && editor.conflict" :color="$theme.blocked" :text="owner.writeError ?? ''" />
+  <AgentEditorActions :owner="owner" :row="row" :saveLabel="saveLabel" :disabled="!dirty && !editor.conflict" />
+  {{ row.installed ? owner.uninstallSection(row) : null }}
+</v_flex>
+</template>

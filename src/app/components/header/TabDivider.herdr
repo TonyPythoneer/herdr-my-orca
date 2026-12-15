@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { TAB_BAR__DIVIDER_HEIGHT_PX, TAB_BAR__DIVIDER_WIDTH_PX } from "@/settings/ui-settings/header/tab-bar";
+import { tint } from "@/app/components/header/tab-item";
+
+const props = defineProps<{ widthPx?: number; heightPx?: number }>();
+const widthPx = props.widthPx ?? TAB_BAR__DIVIDER_WIDTH_PX;
+const heightPx = props.heightPx ?? TAB_BAR__DIVIDER_HEIGHT_PX;
+</script>
+<template>
+<div absolute right={0} top={0} bottom={0} flex items_center>
+  <div :w="widthPx" :h="heightPx" :bg="tint($theme.foreground, 0.14)" />
+</div>
+</template>

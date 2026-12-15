@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import { MOTION } from "@/app/components/left-sidebar/agent-list-view";
+
+const props = defineProps<{ open: boolean; height: number }>();
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+</script>
+<template>
+  <div
+    relative
+    :w="sidebarWidthPx"
+    :h="props.open ? props.height : 0"
+    overflow_hidden
+    :transition="['height', MOTION]"
+  >
+    <div relative :opacity="props.open ? 1 : 0" :transition="['opacity', MOTION]">
+      <div relative :w="sidebarWidthPx" :h="props.height" overflow_hidden>
+        <slot />
+      </div>
+    </div>
+  </div>
+</template>

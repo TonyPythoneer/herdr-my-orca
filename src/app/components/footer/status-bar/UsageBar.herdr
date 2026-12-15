@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  usedPercent: number;
+  widthPx?: number;
+  heightPx?: number;
+  fillOpacity?: number;
+  fill?: Color;
+  fullWidth?: boolean;
+}>();
+const widthPx = props.widthPx ?? BottomStatusBarUI.USAGE_BAR__WIDTH_PX;
+const heightPx = props.heightPx ?? BottomStatusBarUI.USAGE_BAR__HEIGHT_PX;
+const fillOpacity = props.fillOpacity ?? BottomStatusBarUI.USAGE_BAR__FILL_OPACITY;
+const fillWidth = `${Math.max(0, Math.min(100, props.usedPercent))}%`;
+</script>
+<template>
+<div :w="widthPx" :h="heightPx" flex_none rounded_full :bg="$theme.raised" :w_full="props.fullWidth">
+  <div h_full :w="fillWidth" rounded_full :bg="props.fill ?? $theme.muted" :opacity="fillOpacity" />
+</div>
+</template>

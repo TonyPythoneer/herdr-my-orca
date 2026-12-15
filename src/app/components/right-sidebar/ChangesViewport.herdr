@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex :id="SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID" flex_1 :min_h="0" overflow_y_scrollbar>
+  <slot />
+</v_flex>
+</template>

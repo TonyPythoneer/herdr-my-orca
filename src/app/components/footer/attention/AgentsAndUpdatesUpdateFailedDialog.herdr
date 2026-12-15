@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { closeOverlay } from "herdr";
+import OButton from "@/app/components/OButton.herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "@/settings/definitions/mod-ids";
+import { ATTENTION__RETRY_BUTTON_ID } from "@/settings/definitions/ui-ids/attention-ids";
+import { cliUpdatesState } from "@/app/stores/usage/bottom-status-bar-state";
+import { updateCli } from "@/app/services/system/cli-updates";
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import { ATTENTION_COPY, failedTitleText } from "@/app/components/footer/attention/attention-copy";
+
+const props = defineProps<{ agent: string; error: string; overlay: string }>();
+const title = failedTitleText(usageProviderLabel(props.agent));
+
+function retry(): void {
+  const offer = cliUpdatesState.get().find((row) => row.agent === props.agent);
+  if (offer) void updateCli(offer).then(() => run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`));
+  closeOverlay(props.overlay);
+}
+</script>
+<template>
+<v_flex size_full p={16} gap={12} role="alert_dialog" :accessibility_label="ATTENTION_COPY.dialogTitle">
+  <div font_medium>{{ title }}</div>
+  <div :text_color="$theme.muted">{{ props.error }}</div>
+  {{ OButton({ shape: "dialog", id: ATTENTION__RETRY_BUTTON_ID, label: ATTENTION_COPY.tryAgain, boxBorderColor: $theme.border, onClick: () => retry() }) }}
+</v_flex>
+</template>

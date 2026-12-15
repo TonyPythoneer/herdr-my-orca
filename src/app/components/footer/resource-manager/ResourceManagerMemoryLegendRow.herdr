@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { RESOURCE_MANAGER__CAPTION_SIZE_PX, RESOURCE_MANAGER__ROW_TEXT_SIZE_PX, RESOURCE_MANAGER__SWATCH_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { memoryCell } from "@/app/components/footer/resource-manager/resource-manager-popover";
+
+const props = defineProps<{ name: string; value: number | null; color: Color; index: number; swatchSizePx?: number }>();
+const swatchSizePx = props.swatchSizePx ?? RESOURCE_MANAGER__SWATCH_SIZE_PX;
+const cell = memoryCell(props.value);
+</script>
+<template>
+<v_flex :min_w="0" :gap="2" :items_center="props.index === 1" :items_end="props.index > 1">
+  <h_flex :min_w="0" items_center :gap="4">
+    <div :size="swatchSizePx" :rounded="2" :bg="props.color" flex_none />
+    <div :min_w="0" truncate :text_size="RESOURCE_MANAGER__CAPTION_SIZE_PX" :text_color="$theme.muted">{{ props.name }}</div>
+  </h_flex>
+  <div flex_none :text_size="RESOURCE_MANAGER__ROW_TEXT_SIZE_PX">{{ cell }}</div>
+</v_flex>
+</template>

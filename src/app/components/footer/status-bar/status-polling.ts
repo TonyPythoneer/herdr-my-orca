@@ -1,4 +1,5 @@
 import { CLI_UPDATES__CHECK_INTERVAL_MS } from "@/settings/system-settings/cli-update-policy";
+import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import {
   checkCliUpdate,
   CLI_UPDATE_AGENTS,
@@ -153,6 +154,7 @@ export class StatusUsageCoordinator {
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
       this.switchState = await readAgentSwitchState(true);
+      void syncFreebuffPalette().catch(() => {});
       if (!this.active || generation !== this.generation) return;
       setAgentSwitches(this.switchState.disabled);
       this.readings = PROVIDER_ORDER.filter((provider) =>

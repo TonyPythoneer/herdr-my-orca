@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { UsageReading } from "@/app/stores/usage/usage";
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import { skipCodexResetConfirmState } from "@/app/stores/usage/bottom-status-bar-state";
+import { PROVIDER_USAGE_DETAIL__PANEL_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import { PROVIDER_USAGE_DETAIL_COPY } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{
+  reading: UsageReading;
+  dialogWidthPx?: number;
+  framed?: boolean;
+  frameHeightPx?: number;
+}>();
+const dialogWidthPx = props.dialogWidthPx ?? UI.PROVIDER_USAGE_DETAIL__RESET_DIALOG_WIDTH_PX;
+const skip = skipCodexResetConfirmState.get() === true;
+</script>
+<template>
+<v_flex
+  :id="PROVIDER_USAGE_DETAIL__PANEL_ID"
+  :w="props.framed ? undefined : dialogWidthPx"
+  :w_full="props.framed"
+  :max_h="props.framed ? props.frameHeightPx : undefined"
+  p={16}
+  gap={12}
+  :bg="$theme.popover"
+  :text_color="$theme.foreground"
+  :border_1="props.framed"
+  :border_color="props.framed ? $theme.border : undefined"
+  :rounded_md="props.framed"
+>
+  <div font_semibold text_size={16}>{{ PROVIDER_USAGE_DETAIL_COPY.resetTitle }}</div>
+  <div text_size={12} :text_color="$theme.muted">{{ PROVIDER_USAGE_DETAIL_COPY.resetDescription }}</div>
+  <ResetSkipOption :skip="skip" />
+  <ResetConfirmationActions :reading="props.reading" :foreground="$theme.foreground" :accent="$theme.accent" />
+</v_flex>
+</template>

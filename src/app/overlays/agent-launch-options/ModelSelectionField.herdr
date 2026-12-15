@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore }>();
+</script>
+<template>
+<v_flex :gap="2" :min_w="0">
+  {{ props.view.fieldLabelIcon("model-head", "bot.svg", "Model") }}
+  {{ props.view.selectionListContainer(props.view.modelList()) }}
+</v_flex>
+</template>

@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Color, Context, NativeElement } from "gpui-kit";
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import type { AgentListGeometry } from "@/app/components/left-sidebar/agent-list";
+
+const props = defineProps<{
+  id: string;
+  geometry: Pick<AgentListGeometry, "logoButtonLeft" | "logoButtonTop">;
+  label: string;
+  fill: Color;
+  radius: number;
+  onSelect: (cx: Context) => void;
+  highlight?: NativeElement;
+  glyph?: NativeElement;
+  hideTooltip?: boolean;
+}>();
+const sizePx = SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX;
+</script>
+<template>
+  <div
+    :id="props.id"
+    absolute
+    :left="props.geometry.logoButtonLeft"
+    :top="props.geometry.logoButtonTop"
+    :size="sizePx"
+    :rounded="props.radius"
+    :bg="props.fill"
+    flex
+    items_center
+    justify_center
+    cursor_pointer
+    role="button"
+    :accessibility_label="props.label"
+    :tooltip="props.hideTooltip ? undefined : props.label"
+    @click="(_e, cx) => props.onSelect(cx)"
+  >
+    <slot name="highlight" />
+    <slot name="glyph" />
+  </div>
+</template>

@@ -1,21 +1,24 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import { agentDetailView } from "@/app/pages/agent-settings/agent-detail-view";
+import AgentDetailView from "@/app/pages/agent-settings/AgentDetailView.herdr";
 import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
 import { recordedElement, children, calls } from "@/test/stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-
-vi.mock("@/app/services/agent/agent-launch.js", () => ({ SPECS: { claude: {}, freebuff: {} } }));
+import { SPECS } from "@/settings/definitions/agent-launch-specs";
+import { HARNESS_KEYS, hasHarnessSpec } from "@/app/pages/agent-settings/harness-keys";
 vi.mock("@/app/apis/system/clipboard.js", () => ({ copyText: () => undefined }));
-vi.mock("@/app/pages/agent-settings/permission-menu.tsx", () => ({
-  permissionRow: () => recordedElement("permissionRow"),
+vi.mock("@/app/pages/agent-settings/PermissionRow.herdr", () => ({
+  default: () => recordedElement("permissionRow"),
 }));
 
 const t = new Proxy({}, { get: (_target, key) => String(key) });
 const cx = { notify: () => undefined, focus_handle: () => ({ focus: () => undefined }) };
+
+const agentDetailView = (owner: unknown, row: AgentSettingRow, cx: unknown) =>
+  AgentDetailView({ owner, row, cx });
 
 function owner(overrides: Record<string, unknown> = {}) {
   return {
@@ -110,11 +113,32 @@ test("an installed agent without HERDR_ENV previews the bare command", () => {
   assert.equal(namesOf(view).includes("harnessView"), false);
 });
 
-test("a FreeBuff row is unofficial and a harness spec renders the harness view", () => {
+test("a FreeBuff row is unofficial, has no harness spec, and shows no uninstall section", () => {
   const view = agentDetailView(owner(), row({ key: "freebuff" }), cx as never);
   assert.match(textOf(view), /· Unofficial/);
-  assert.equal(namesOf(view).includes("harnessView"), true);
+  assert.equal(namesOf(view).includes("harnessView"), false);
   assert.equal(namesOf(view).includes("uninstallSection"), false);
+});
+
+test("a harness spec agent renders the harness view", () => {
+  const view = agentDetailView(owner(), row({ key: "claude" }), cx as never);
+  assert.equal(namesOf(view).includes("harnessView"), true);
+});
+
+test("harness keys match the launch spec keys", () => {
+  assert.deepEqual([...HARNESS_KEYS], Object.keys(SPECS));
+});
+
+test.each([
+  { key: "claude", expected: true },
+  { key: "codex", expected: true },
+  { key: "opencode", expected: true },
+  { key: "pi", expected: true },
+  { key: "freebuff", expected: false },
+  { key: "other", expected: false },
+  { key: "", expected: false },
+])("hasHarnessSpec($key) is $expected", ({ key, expected }) => {
+  assert.equal(hasHarnessSpec(key), expected);
 });
 
 test("a programs error replaces the configuration with a fix hint", () => {

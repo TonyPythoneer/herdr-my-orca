@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { AgentSettingRow, AgentSettingsViewOwner, UnofficialAgentRow } from "@/app/pages/agent-settings/agent-settings-types";
+import { selectedAgentRow } from "@/app/pages/agent-settings/page-view";
+import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  rows: AgentSettingRow[];
+  unofficial: UnofficialAgentRow[];
+  cx: Context;
+}>();
+const owner = props.owner;
+const selected = selectedAgentRow(owner, props.rows, props.unofficial);
+</script>
+<template>
+{{ selected ? owner.agentDetail(selected, props.cx) : SettingsEmpty({ text: "Agent unavailable on this computer. Refresh or select another agent." }) }}
+</template>

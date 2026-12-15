@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { MINIMIZE_ICON, TERMINAL_ICON } from "@/app/components/floating/floating-workspace-assets";
+import {
+  FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX,
+  FLOATING_WORKSPACE__EMPTY_WIDTH_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{
+  newTabChord: string;
+  toggleChord: string;
+  onNewTerminal: (cx: Context) => void;
+  onHide: (cx: Context) => void;
+  contentWidthPx?: number;
+}>();
+const contentWidthPx = props.contentWidthPx ?? FLOATING_WORKSPACE__EMPTY_WIDTH_PX;
+</script>
+<template>
+<v_flex size_full items_center justify_center>
+  <v_flex :w="contentWidthPx" items_center :gap="FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX">
+    <FloatingEmptyHeading />
+    <FloatingEmptyAction
+      id="orca-float-new"
+      :icon="TERMINAL_ICON"
+      label="New Terminal"
+      a11y="New terminal"
+      :chord="props.newTabChord"
+      :onActivate="(_e, cx) => props.onNewTerminal(cx)"
+    />
+    <FloatingEmptyAction
+      id="orca-float-minimize"
+      :icon="MINIMIZE_ICON"
+      label="Minimize"
+      a11y="Minimize floating workspace"
+      :chord="props.toggleChord"
+      :onActivate="(_e, cx) => props.onHide(cx)"
+    />
+  </v_flex>
+</v_flex>
+</template>

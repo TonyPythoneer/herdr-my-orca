@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<div :mb="BottomStatusBarUI.USAGE_POPOVER__MARGIN_PX">
+  <slot />
+</div>
+</template>

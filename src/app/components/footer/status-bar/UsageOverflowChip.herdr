@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { usageProviderLabel } from "@/app/services/usage/usage-sources";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ hidden: UsageReading[]; heightPx?: number; widthPx?: number }>();
+const heightPx = props.heightPx ?? UI.USAGE_OVERFLOW__HEIGHT_PX;
+const widthPx = props.widthPx ?? UI.USAGE_OVERFLOW__WIDTH_PX;
+const foreground = readTheme().foreground;
+const label = props.hidden.map((reading) => usageProviderLabel(reading.provider)).join(", ");
+</script>
+<template>
+<h_flex
+  :h="heightPx"
+  :w="widthPx"
+  items_center
+  justify_center
+  px={UI.USAGE_OVERFLOW__PADDING_X_PX}
+  rounded_full
+  border_1
+  text_size={UI.USAGE_OVERFLOW__TEXT_SIZE_PX}
+  font_medium
+  :text_color="foreground"
+  :accessibility_label="label"
+>
+  {{ `+${props.hidden.length}` }}
+</h_flex>
+</template>

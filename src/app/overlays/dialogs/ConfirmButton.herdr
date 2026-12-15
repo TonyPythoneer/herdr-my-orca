@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  buttonStyle: { border: Color; bg: Color; fg: Color };
+  onActivate: () => void;
+}>();
+</script>
+<template>
+<OButton
+  shape="dialog"
+  :id="props.id"
+  :label="props.label"
+  :boxHeightPx="UI.CONFIRM_DIALOG__BUTTON_HEIGHT_PX"
+  :boxPaddingXPx="UI.CONFIRM_DIALOG__BUTTON_PADDING_X_PX"
+  :boxRadiusPx="6"
+  :boxFontSizePx="UI.CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX"
+  :boxBorderColor="props.buttonStyle.border"
+  :boxBackground="props.buttonStyle.bg"
+  :boxColor="props.buttonStyle.fg"
+  :boxHoverOpacity="UI.CONFIRM_DIALOG__BUTTON_HOVER_OPACITY"
+  :onClick="props.onActivate"
+/>
+</template>

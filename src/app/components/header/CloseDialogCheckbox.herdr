@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { PRODUCT_ASSET__CHECK_SVG } from "@/settings/definitions/product-assets";
+import { HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID } from "@/settings/definitions/ui-ids/header-ids";
+import type { DialogView } from "@/app/components/header/close-dialog";
+
+const props = defineProps<{ view: DialogView; isPinned: boolean; boxSizePx?: number; checkSizePx?: number }>();
+const boxSizePx = props.boxSizePx ?? 16;
+const checkSizePx = props.checkSizePx ?? 12;
+const checkboxLabel = props.isPinned
+  ? "Don't ask again for pinned tabs"
+  : "Don't ask again for running terminals";
+const checked = Boolean(props.view.dontAskAgain);
+function toggle(_e: ClickEvent, cx: Context): void {
+  props.view.dontAskAgain = !props.view.dontAskAgain;
+  cx.notify();
+}
+</script>
+<template>
+<h_flex
+  :id="HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID"
+  role="check_box"
+  :accessibility_label="checkboxLabel"
+  items_center
+  gap={8}
+  cursor_pointer
+  @click="toggle"
+>
+  <div
+    :size="boxSizePx"
+    flex_none
+    rounded={4}
+    border_1
+    :border_color="checked ? $theme.solid : $theme.input"
+    :bg="checked ? $theme.solid : '#00000000'"
+    flex
+    items_center
+    justify_center
+  >
+    <svg
+      h-if="checked"
+      :path="PRODUCT_ASSET__CHECK_SVG"
+      :size="checkSizePx"
+      :text_color="$theme.solid_foreground"
+    />
+  </div>
+  <div text_size={12} text_color={$theme.muted}>{{ checkboxLabel }}</div>
+</h_flex>
+</template>

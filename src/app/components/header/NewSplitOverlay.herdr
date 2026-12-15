@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { headerControlsStyles } from "@/app/components/header/header-controls.styles";
+import { TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX } from "@/settings/ui-settings/header/tab-bar";
+
+const props = defineProps<{
+  half: { left: number; top: number; width: number; height: number };
+  labelOffsetPx?: number;
+}>();
+const labelOffsetPx = props.labelOffsetPx ?? TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX;
+</script>
+<template>
+<div
+  absolute
+  :left="props.half.left"
+  :top="props.half.top"
+  :w="props.half.width"
+  :h="props.half.height"
+  border_2
+  :style="dynamic(headerControlsStyles.slots.splitOverlay)"
+>
+  <div
+    absolute
+    :bottom="labelOffsetPx"
+    :left="labelOffsetPx"
+    :text_color="$theme.solid_foreground"
+    :style="dynamic(headerControlsStyles.slots.splitLabel)"
+  >
+    New split
+  </div>
+</div>
+</template>

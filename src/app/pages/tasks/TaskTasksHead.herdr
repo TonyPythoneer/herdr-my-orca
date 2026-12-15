@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID } from "@/settings/definitions/ui-ids/tasks-ids";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{
+  count: string;
+  saved: boolean;
+  toggleLabel: string;
+  onToggle: (event: ClickEvent, cx: Context) => void;
+}>();
+</script>
+<template>
+<TaskSectionHead title="TASKS" :note="props.count">
+  <h_flex items_center :gap="UI.TASKS__HEAD_ACTIONS_GAP_PX">
+    <div h-if="props.saved" :text_size="UI.TASKS__SAVED_TEXT_SIZE_PX" :text_color="$theme.done">Saved.</div>
+    <TaskButton :id="TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID" :label="props.toggleLabel" :onClick="props.onToggle" />
+  </h_flex>
+</TaskSectionHead>
+</template>

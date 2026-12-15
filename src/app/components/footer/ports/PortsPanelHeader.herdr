@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import { PLUG_ICON, type PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ model: PortsPanelModel; heightPx?: number; titleIconSizePx?: number }>();
+const heightPx = props.heightPx ?? UI.BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX;
+const titleIconSizePx = props.titleIconSizePx ?? UI.BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  w_full
+  :h="heightPx"
+  flex_none
+  items_center
+  justify_between
+  :gap="UI.BOTTOM_PORTS__PANEL_HEADER_GAP_PX"
+  :px="UI.BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX"
+  border_b={1}
+  :border_color="$theme.border"
+>
+  <h_flex items_center :gap="UI.BOTTOM_PORTS__PANEL_TITLE_GAP_PX" min_w={0}>
+    <svg :path="PLUG_ICON" :size="titleIconSizePx" flex_none :text_color="$theme.muted" />
+    <div
+      min_w={0}
+      truncate
+      :text_size="UI.BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX"
+      font_medium
+      :text_color="$theme.foreground"
+    >
+      {{ COPY.title }}
+    </div>
+  </h_flex>
+  <PortsPanelHeaderActions :model="props.model" />
+</h_flex>
+</template>

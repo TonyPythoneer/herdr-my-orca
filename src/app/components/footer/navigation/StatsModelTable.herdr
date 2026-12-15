@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { StatsModelRowData } from "@/app/components/footer/navigation/stats-page-model";
+
+const props = defineProps<{ rows: readonly StatsModelRowData[] }>();
+const top = props.rows[0]?.model.share ?? 0;
+</script>
+<template>
+<v_flex>
+  <StatsModelHeader />
+  <StatsModelRow h-for="row in props.rows" :row="row" :top="top" />
+  <div h-if="props.rows.length === 0" :py="16" :text_color="$theme.muted">No usage in this period.</div>
+</v_flex>
+</template>

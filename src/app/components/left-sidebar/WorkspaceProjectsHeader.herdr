@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG } from "@/settings/definitions/product-assets";
+import { WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX,
+  WORKSPACE_SETTINGS__HEADER_GAP_PX,
+  WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
+  WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX,
+  WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { sidebarProjectsActivityState } from "@/app/stores/workspace/sidebar-projects-state";
+import type {
+  ProjectsHeaderHandlers,
+  ProjectsHeaderModel,
+} from "@/app/components/left-sidebar/workspace-settings-projects-header";
+import WorkspaceProjectsTitle from "@/app/components/left-sidebar/WorkspaceProjectsTitle.herdr";
+import RefreshProjectsButton from "@/app/components/left-sidebar/RefreshProjectsButton.herdr";
+import WorkspaceOptionsButton from "@/app/components/left-sidebar/WorkspaceOptionsButton.herdr";
+import WorkspaceAddProjectButton from "@/app/components/left-sidebar/WorkspaceAddProjectButton.herdr";
+
+const props = defineProps<{
+  model: ProjectsHeaderModel;
+  handlers: ProjectsHeaderHandlers;
+  headerHeightPx?: number;
+  optionsIconSizePx?: number;
+}>();
+const headerHeightPx = props.headerHeightPx ?? WORKSPACE_SETTINGS__HEADER_HEIGHT_PX;
+const optionsIconSizePx = props.optionsIconSizePx ?? WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  w_full
+  :h="headerHeightPx"
+  :mt="WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX"
+  :gap="WORKSPACE_SETTINGS__HEADER_GAP_PX"
+  items_center
+  justify_between
+  @hover="(hovered, cx) => props.handlers.onHover(hovered, cx)"
+>
+  <WorkspaceProjectsTitle :model="props.model" :hovered="props.handlers.hovered" />
+  <h_flex flex_none items_center :gap="WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX">
+    <OButton
+      shape="icon"
+      :id="WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID"
+      :label="props.model.activity ? 'Turn off activity view' : 'View activity'"
+      :active="props.model.activity"
+      :onClick="(_e, cx) => { sidebarProjectsActivityState.set(!props.model.activity); cx.notify(); }"
+    >
+      <template #icon>
+        <svg :path="PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG" :size="optionsIconSizePx" />
+      </template>
+    </OButton>
+    <RefreshProjectsButton h-if="!props.model.activity" />
+    <WorkspaceOptionsButton h-if="!props.model.activity" />
+    <WorkspaceAddProjectButton />
+  </h_flex>
+</h_flex>
+</template>

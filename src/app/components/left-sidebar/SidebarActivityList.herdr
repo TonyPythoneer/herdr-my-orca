@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { AGENT_STATUS, AGENT_STATUS_RANK } from "@/settings/definitions/agent-status";
+import { agentsByRow, type PlanRow } from "@/app/services/worktrees/worktree-plan";
+import type { ProjectRuntimeSnapshot } from "@/app/stores/workspace/project-catalog";
+
+const props = defineProps<{
+  owner: Spaces;
+  rows: PlanRow[];
+  runtime?: ProjectRuntimeSnapshot;
+}>();
+const owner = props.owner;
+const runtime = props.runtime ?? owner.projectRuntime();
+const isActive = ({ w }: PlanRow) =>
+  owner.unread.has(w.id) || Boolean(w.status && w.status !== AGENT_STATUS.idle);
+const active = props.rows
+  .filter((row) => !row.unopened && [row, ...(row.also ?? [])].some(isActive))
+  .sort(
+    (a, b) =>
+      (AGENT_STATUS_RANK[b.w.status ?? ""] ?? 0) - (AGENT_STATUS_RANK[a.w.status ?? ""] ?? 0),
+  );
+const rowAgents = agentsByRow(active, runtime.agents);
+const ps = runtime.panes;
+const cards: NativeElement[] = active.map((row, pos) =>
+  owner.card({ ...row, pos, count: 0, activity: true }, ps, rowAgents.get(row) ?? []),
+);
+</script>
+<template>
+<v_flex size_full min_h={0} overflow_y_scroll bg={$theme.surface} pr={12}>
+  {{ cards }}
+  <div h-if="active.length === 0" p={12} text_size={11} text_color={$theme.muted}>
+    No workspace activity
+  </div>
+</v_flex>
+</template>

@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { svg } from "gpui-kit";
+import OButton from "@/app/components/OButton.herdr";
+import {
+  HEADER__TAB_SCROLL_END_BUTTON_ID,
+  HEADER__TAB_SCROLL_START_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/header-ids";
+import { PRODUCT_ASSET_PREFIX__HEADER } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/header/header-controls";
+import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; direction: "start" | "end"; disabled: boolean }>();
+const isStart = props.direction === "start";
+const label = isStart ? "Scroll tabs left" : "Scroll tabs right";
+const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__HEADER}chevron-${isStart ? "left" : "right"}.svg`);
+const id = isStart ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID;
+function scroll(_e: ClickEvent, cx: Context): void {
+  if (!props.disabled) props.view.scrollTabBar(props.direction, cx);
+}
+</script>
+<template>
+<h_flex
+  :ml="isStart ? 2 : 16"
+  :mr="isStart ? 16 : 2"
+  relative
+  @mouse_down="props.disabled ? undefined : ['left', handleMouseDown]"
+>
+  {{ OButton({
+    shape: "icon",
+    id,
+    label,
+    icon: svg(iconPath).size(14),
+    boxWidthPx: 20,
+    boxHeightPx: 24,
+    boxRadiusPx: 8,
+    tooltip: label,
+    disabled: props.disabled,
+    boxHoverBackground: tint($theme.foreground, 0.1),
+    onClick: scroll,
+  }) }}
+</h_flex>
+</template>

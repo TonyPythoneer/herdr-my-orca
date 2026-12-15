@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER__POPOVER_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import {
+  RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
+  RESOURCE_MANAGER__POPOVER_WIDTH_PX,
+  RESOURCE_MANAGER__ROW_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import {
+  resourceListHeight,
+  type ResourcePopoverActions,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot as Snapshot } from "@/app/services/workspace/resource-manager";
+import ResourceManagerHeader from "@/app/components/footer/resource-manager/ResourceManagerHeader.herdr";
+import ResourceManagerMemorySummary from "@/app/components/footer/resource-manager/ResourceManagerMemorySummary.herdr";
+import ResourceManagerSortRow from "@/app/components/footer/resource-manager/ResourceManagerSortRow.herdr";
+import ResourceManagerResourceBody from "@/app/components/footer/resource-manager/ResourceManagerResourceBody.herdr";
+
+const props = defineProps<{
+  snapshot: Snapshot | null;
+  actions: ResourcePopoverActions;
+  widthPx?: number;
+  heightPx?: number;
+}>();
+const widthPx = props.widthPx ?? RESOURCE_MANAGER__POPOVER_WIDTH_PX;
+const maxPanelHeightPx = props.heightPx ?? RESOURCE_MANAGER__POPOVER_HEIGHT_PX;
+const listHeight = resourceListHeight(props.snapshot, props.actions, maxPanelHeightPx);
+</script>
+<template>
+<v_flex
+  :id="RESOURCE_MANAGER__POPOVER_ID"
+  :w="widthPx"
+  :max_h="maxPanelHeightPx"
+  :bg="$theme.popover"
+  border_1
+  :border_color="$theme.border"
+  rounded_md
+  overflow_hidden
+  :text_size="RESOURCE_MANAGER__ROW_TEXT_SIZE_PX"
+>
+  <ResourceManagerHeader :snapshot="props.snapshot" :actions="props.actions" />
+  <ResourceManagerMemorySummary :snapshot="props.snapshot" />
+  <ResourceManagerSortRow :actions="props.actions" />
+  <ResourceManagerResourceBody
+    :snapshot="props.snapshot"
+    :actions="props.actions"
+    :listHeight="listHeight"
+  />
+</v_flex>
+</template>

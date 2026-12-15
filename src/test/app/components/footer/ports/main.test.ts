@@ -10,6 +10,8 @@ import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import type { OverlaySpec } from "@/test/stubs/herdr";
 import PortsButton from "@/app/components/footer/ports/PortsButton.herdr";
+import PortsPanel from "@/app/components/footer/ports/PortsPanel.herdr";
+import PortsTrigger from "@/app/components/footer/ports/PortsTrigger.herdr";
 import { canStopPort, type Port } from "@/app/services/workspace/ports";
 import { fillPortsCopy, PORTS_COPY } from "@/app/components/footer/ports/ports-copy";
 
@@ -164,30 +166,6 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 vi.mock("@/app/apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
-vi.mock("@/app/components/button.tsx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/components/button")>()),
-  OButton: ({
-    id,
-    label,
-    icon,
-    onClick: onActivate,
-  }: {
-    id: string;
-    label: string;
-    icon: unknown;
-    onActivate: (...args: unknown[]) => void;
-  }) => {
-    const node = builder("button");
-    node.calls.push(
-      ["id", [id]],
-      ["accessibility_label", [label]],
-      ["on_click", [onActivate]],
-      ["child", [icon]],
-    );
-    return node;
-  },
-}));
-
 function allNodes(root: object): Node[] {
   const found: Node[] = [];
   const seen = new Set<object>();
@@ -239,6 +217,12 @@ const commands: [string, string[]][] = [];
 const focusState = { focused: false };
 const emptyContext = {} as Context;
 const ports = () => new PortsButton();
+
+const renderPanel = (instance: ReturnType<typeof ports>) =>
+  PortsPanel({ model: instance.panelModel() });
+
+const renderButton = (instance: ReturnType<typeof ports>) =>
+  PortsTrigger({ model: instance.triggerModel() });
 
 function context(): AsyncContext {
   return {
@@ -366,7 +350,7 @@ function clickPortAction(
 ): void {
   instance.scanned = [target];
   instance.hoveredPortId = target.id;
-  const panel = instance.renderPanel();
+  const panel = renderPanel(instance);
   assert.deepEqual(duplicateRecordedIds(panel), []);
   assert.deepEqual(duplicateRecordedIds(panel), []);
   const prefix = action === "open" ? "open-port-button" : "copy-port-address-button";
@@ -545,7 +529,7 @@ it("keeps the last good ports visible and suppresses failure copy after a failed
     throw new Error("lsof unavailable");
   };
   await instance.refresh(context());
-  const panel = textIn(instance.renderPanel()).join(" ");
+  const panel = textIn(renderPanel(instance)).join(" ");
   assert.equal(instance.ports.length, 1);
   assert.match(panel, /5173/);
   assert.doesNotMatch(panel, /Port scan unavailable/);
@@ -575,7 +559,7 @@ it("renders accessible status and workspace/external sections with row actions",
   ];
   instance.externalOpen = true;
   instance.hoveredPortId = instance.scanned[0].id;
-  const panel = instance.renderPanel();
+  const panel = renderPanel(instance);
   const text = textIn(panel).join(" ");
   assert.match(text, /Alpha/);
   assert.match(text, /Beta/);
@@ -635,7 +619,7 @@ it("shows the empty external section and preserves non-hex theme border colors",
   const instance = ports();
   instance.scanned = [port()];
   instance.externalOpen = true;
-  const panel = instance.renderPanel();
+  const panel = renderPanel(instance);
   assert.match(textIn(panel).join(" "), /No external ports detected/);
   assert.ok(
     elements.created.some((node) =>
@@ -649,7 +633,7 @@ it("gives the scrolling port list a stable id so GPUI keeps its scroll offset", 
   host.__herdrProps = () => ({ panel: true });
   const instance = ports();
   instance.scanned = [port()];
-  const list = nodeById(instance.renderPanel(), "bottom-ports--ports-list")!;
+  const list = nodeById(renderPanel(instance), "bottom-ports--ports-list")!;
   assert.ok(callsOf(list).some(([name]) => name === "overflow_y_scrollbar"));
   assert.ok(callsOf(list).some(([name, args]) => name === "h" && args[0] === 114));
 });
@@ -660,7 +644,7 @@ it("sizes the list for external rows over an empty workspace", () => {
   const instance = ports();
   instance.scanned = [port({ kind: "external", owner: undefined })];
   instance.externalOpen = true;
-  const panel = instance.renderPanel();
+  const panel = renderPanel(instance);
   const list = nodeById(panel, "bottom-ports--ports-list")!;
   assert.ok(callsOf(list).some(([name, args]) => name === "h" && args[0] === 123));
   assert.match(textIn(panel).join(" "), /No workspace ports detected/);
@@ -671,7 +655,7 @@ it("keeps the ports button at the shared control height", () => {
   host.__herdrProps = () => ({ panel: false });
   const instance = ports();
   instance.scanned = [port()];
-  const button = nodeById(instance.renderButton(emptyContext), "bottom-ports--ports-button")!;
+  const button = nodeById(renderButton(instance), "bottom-ports--ports-button")!;
   assert.ok(callsOf(button).some(([name, args]) => name === "h" && args[0] === 18));
   assert.ok(callsOf(button).some(([name]) => name === "items_center"));
 });
@@ -681,7 +665,7 @@ it("makes the external ports disclosure keyboard accessible", () => {
   host.__herdrProps = () => ({ panel: true });
   const instance = ports();
   instance.scanned = [port()];
-  const trigger = nodeById(instance.renderPanel(), "ports--external-ports-collapsible-trigger")!;
+  const trigger = nodeById(renderPanel(instance), "ports--external-ports-collapsible-trigger")!;
   assert.ok(
     callsOf(trigger).some(
       ([name, args]) => name === "accessibility_label" && args[0] === "External Ports",
@@ -699,17 +683,17 @@ it("renders scan errors, active scans and a settled empty result", () => {
   configureHost();
   const instance = ports();
   instance.scanning = true;
-  assert.match(textIn(instance.renderPanel()).join(" "), /Scanning for workspace ports/);
+  assert.match(textIn(renderPanel(instance)).join(" "), /Scanning for workspace ports/);
   instance.scanning = false;
   instance.scanned = [];
-  assert.match(textIn(instance.renderPanel()).join(" "), /No workspace ports detected/);
+  assert.match(textIn(renderPanel(instance)).join(" "), /No workspace ports detected/);
   instance.scanError = "permission denied";
   assert.match(
-    textIn(instance.renderPanel()).join(" "),
+    textIn(renderPanel(instance)).join(" "),
     /Port scan unavailable on Local: permission denied/,
   );
   instance.scanned = [port()];
-  const lastGood = textIn(instance.renderPanel()).join(" ");
+  const lastGood = textIn(renderPanel(instance)).join(" ");
   assert.match(lastGood, /5173/);
   assert.doesNotMatch(lastGood, /Port scan unavailable/);
   host.__herdrProps = () => ({ panel: true });
@@ -764,7 +748,7 @@ it("opens the panel from its status button callback with fallback viewport dimen
   host.__herdrProps = () => ({ panel: false });
   const instance = ports();
   instance.scanned = [port({ kind: "external", owner: undefined })];
-  const button = instance.renderButton(emptyContext);
+  const button = renderButton(instance);
   const id = nodeById(button, "bottom-ports--ports-button");
   const tooltip = allNodes(button).find((node) => node.name === "HoverCard");
   assert.equal(tooltip?.args[0], "bottom-ports--ports-tooltip");
@@ -788,7 +772,7 @@ it("highlights the status button while its ports panel is mounted", () => {
   host.__herdrSetShared = (key, value) => sharedValues.set(key, value);
   const status = ports();
   const triggerColors = () =>
-    callsOf(nodeById(status.renderButton(emptyContext), "bottom-ports--ports-button")!).filter(
+    callsOf(nodeById(renderButton(status), "bottom-ports--ports-button")!).filter(
       ([name]) => name === "bg" || name === "text_color",
     );
 
@@ -813,7 +797,7 @@ it("keeps an edge-shifted tooltip arrow aimed at the Ports icon", () => {
     },
   });
   const instance = ports();
-  const before = allNodes(instance.renderButton(emptyContext));
+  const before = allNodes(renderButton(instance));
   const trigger = before.find((node) => callback(node, "on_mouse_move"));
   const labelBox = before.find((node) => callback(node, "on_size_change"));
   const icon = before.find((node) => callback(node, "on_window_mouse_move"));
@@ -823,7 +807,7 @@ it("keeps an edge-shifted tooltip arrow aimed at the Ports icon", () => {
   callback(labelBox, "on_size_change")?.({ width: 200 }, context());
   const moveIcon = callback(icon, "on_window_mouse_move");
   const arrowPoints = () =>
-    allNodes(instance.renderButton(emptyContext)).find((node) => node.name === "path")?.args[0];
+    allNodes(renderButton(instance)).find((node) => node.name === "path")?.args[0];
   moveIcon?.({ bounds: { x: 264, width: 12 } }, context());
   assert.deepEqual(arrowPoints(), [
     ["86.5%", "0%"],
@@ -848,7 +832,7 @@ it("aligns the panel to its trigger and limits its width to the viewport", () =>
     },
   });
   const instance = ports();
-  const button = nodeById(instance.renderButton(context()), "bottom-ports--ports-button");
+  const button = nodeById(renderButton(instance), "bottom-ports--ports-button");
   const mouseDown = callsOf(button!).find(([name]) => name === "on_mouse_down")?.[1][1];
   assert.equal(typeof mouseDown, "function");
   (mouseDown as (event: unknown) => void)({
@@ -1035,7 +1019,7 @@ it("renders a never-initialized instance as an unset list, not as a scan in prog
   configureHost();
   const fresh = ports();
   assert.equal(fresh.scanned, undefined);
-  assert.match(textIn(fresh.renderPanel()).join(" "), /No workspace ports detected/);
+  assert.match(textIn(renderPanel(fresh)).join(" "), /No workspace ports detected/);
 });
 
 it("treats an infinite cache timestamp as legacy did: +Infinity is fresh, -Infinity is not", () => {
@@ -1057,7 +1041,7 @@ it("hands a fresh cache with a non-list port field to the first render as stored
   const instance = ports();
   instance.init(undefined, context());
   assert.equal(instance.ports, "bad");
-  const button = instance.renderButton(emptyContext);
+  const button = renderButton(instance);
   assert.ok(textIn(button).includes("Ports — 0 workspace ports · 3 external"));
 });
 
@@ -1067,7 +1051,7 @@ it("treats a fresh cache with no port list as an unset list, not as a scan in pr
   const instance = ports();
   instance.init(undefined, context());
   assert.deepEqual(instance.ports, []);
-  assert.match(textIn(instance.renderPanel()).join(" "), /No workspace ports detected/);
+  assert.match(textIn(renderPanel(instance)).join(" "), /No workspace ports detected/);
 });
 
 it("reads the panel and external flags only when they are literally true", () => {
@@ -1117,7 +1101,7 @@ it("lays the rendered panel inside its footer frame at the props' width and heig
   });
   const instance = ports();
   instance.scanned = [port()];
-  const panel = nodeById(instance.renderPanel(), BOTTOM_PORTS__PORTS_POPOVER_ID);
+  const panel = nodeById(renderPanel(instance), BOTTOM_PORTS__PORTS_POPOVER_ID);
   assert.ok(panel);
   assert.ok(callsOf(panel!).some(([name, args]) => name === "w" && args[0] === 350));
 
@@ -1158,7 +1142,7 @@ it("fails on a missing theme and writes an empty separator colour for a missing 
   const instance = ports();
   instance.scanned = [port()];
   instance.externalOpen = true;
-  assert.throws(() => instance.renderPanel(), TypeError);
+  assert.throws(() => renderPanel(instance), TypeError);
   host.__herdrTheme = () => ({
     surface: "#111111",
     hover: "#333333",
@@ -1169,7 +1153,7 @@ it("fails on a missing theme and writes an empty separator colour for a missing 
     popover: "#888888",
     background: "#999999",
   });
-  instance.renderPanel();
+  renderPanel(instance);
   assert.ok(
     elements.created.some((node) =>
       node.calls.some(([name, args]) => name === "border_color" && args[0] === ""),
@@ -1253,7 +1237,7 @@ it("renders the singular port count, the scanning spinner and the unnamed worksp
   configureHost();
   const instance = ports();
   instance.scanned = [port({ owner: { spaceId: "space-a", displayName: "" } })];
-  const button = instance.renderButton(emptyContext);
+  const button = renderButton(instance);
   assert.ok(
     callsOf(nodeById(button, "bottom-ports--ports-button")!).some(
       ([name, args]) => name === "accessibility_label" && args[0] === "Ports, 1 workspace port",
@@ -1261,15 +1245,13 @@ it("renders the singular port count, the scanning spinner and the unnamed worksp
   );
   assert.ok(textIn(button).includes("Ports — 1 workspace port"));
   instance.scanned = [port(), port({ id: "remote:8080:99", kind: "external", owner: undefined })];
-  const crowded = instance.renderButton(emptyContext);
+  const crowded = renderButton(instance);
   assert.ok(textIn(crowded).includes("Ports — 1 workspace port · 1 external"));
   instance.scanning = true;
-  assert.ok(
-    textIn(instance.renderButton(emptyContext)).some((value) => value.includes("loader-circle")),
-  );
+  assert.ok(textIn(renderButton(instance)).some((value) => value.includes("loader-circle")));
   instance.scanning = false;
   instance.scanned = [port({ owner: { spaceId: "space-a", displayName: "" } })];
-  assert.ok(textIn(instance.renderPanel()).includes("Workspace"));
+  assert.ok(textIn(renderPanel(instance)).includes("Workspace"));
 });
 
 it("tracks the hovered row only when it changes, names an unnamed process by PID, and offers Stop only for workspace ports", () => {
@@ -1288,7 +1270,7 @@ it("tracks the hovered row only when it changes, names an unnamed process by PID
   instance.scanned = [workspace, external];
   instance.externalOpen = true;
   instance.hoveredPortId = external.id;
-  const panel = instance.renderPanel();
+  const panel = renderPanel(instance);
   assert.ok(textIn(panel).includes("PID 99"));
   assert.equal(nodeById(panel, "bottom-ports--stop-port-process-button-remote:8080:99"), undefined);
   const hover = (id: string) =>

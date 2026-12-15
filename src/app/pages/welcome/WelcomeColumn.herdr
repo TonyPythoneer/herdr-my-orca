@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { APP_NAME } from "@/settings/definitions/app";
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import type { WelcomeShortcut } from "@/app/pages/welcome/welcome-page-model";
+
+const props = defineProps<{ hasProjects: boolean; shortcuts: WelcomeShortcut[] }>();
+</script>
+<template>
+<v_flex items_center :gap="UI.WELCOME_PAGE__COLUMN_GAP_PX" :py="UI.WELCOME_PAGE__COLUMN_PADDING_Y_PX">
+  <WelcomeLogoIcon />
+  <div :text_size="UI.WELCOME_PAGE__HEADING_TEXT_SIZE_PX" font_bold :text_color="$theme.foreground">
+    {{ `Herdr ${APP_NAME}` }}
+  </div>
+  <div :text_size="UI.WELCOME_PAGE__TEXT_BODY_PX" text_center :text_color="$theme.muted">
+    {{ props.hasProjects ? "Select a project from the sidebar to begin." : "Add a project to get started." }}
+  </div>
+  <WelcomeActionRow />
+  <WelcomeShortcutList :shortcuts="props.shortcuts" />
+</v_flex>
+</template>

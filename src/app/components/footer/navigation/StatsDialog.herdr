@@ -1,80 +1,36 @@
 <script setup lang="ts">
+import type { Color, Context, KeyEvent, NativeElement } from "gpui-kit";
+import { settingsViewport } from "@/app/pages/agent-settings/page-view";
+import { AGENT_SETTINGS__NARROW_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
 import {
-  PathBuilder,
-  type Color,
-  type Context,
-  type MouseMoveEvent,
-  type NativeElement,
-  type Window as GpuiWindow,
-} from "gpui-kit";
-import { props as hostProps } from "herdr";
-import { usageStatsOverlayState } from "@/app/stores/usage/usage-stats-state";
+  usageStatsRailState,
+  usageStatsScopeState,
+  type UsageStatsRailRow,
+} from "@/app/stores/usage/usage-stats-state";
+import { USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
 import {
-  PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG,
-  PRODUCT_ASSET__REFRESH_CW_SVG,
+  PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG,
+  PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG,
 } from "@/settings/definitions/product-assets";
 import {
   FREEBUFF__AGENT_KEY,
+  USAGE_STATS__ALL_SCOPE,
   USAGE_STATS__DEFAULT_RANGE,
   USAGE_STATS__RANGE_LABELS,
   USAGE_STATS__RANGES,
   type UsageStatsRange,
 } from "@/settings/definitions/usage-stats-storage";
 import {
-  USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
-  USAGE_STATS__BREAKDOWN_MODEL_TAB_ID,
-  USAGE_STATS__CHART_ID,
-  USAGE_STATS__DIALOG_ID,
-  USAGE_STATS__PROVIDER_MENU_ID,
-  USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
-  USAGE_STATS__PROVIDER_TRIGGER_ID,
-  USAGE_STATS__RANGE_MENU_ID,
+  USAGE_STATS__CHART_BAR_TAB_ID,
+  USAGE_STATS__CHART_LINE_TAB_ID,
   USAGE_STATS__RANGE_OPTION_ID_PREFIX,
-  USAGE_STATS__RANGE_TRIGGER_ID,
-  USAGE_STATS__REFRESH_BUTTON_ID,
-  USAGE_STATS__SCROLL_ID,
 } from "@/settings/definitions/ui-ids/usage-stats-ids";
-import {
-  USAGE_STATS__CHART_AXIS_HEIGHT_PX,
-  USAGE_STATS__CHART_PLOT_HEIGHT_PX,
-  USAGE_STATS__CHART_AXIS_WIDTH_PX,
-  USAGE_STATS__CHART_FILL_ALPHA,
-  USAGE_STATS__CHART_GRID_LINES,
-  USAGE_STATS__CHART_HEIGHT_PX,
-  USAGE_STATS__CHART_LINE_PX,
-  USAGE_STATS__DOT_PX,
-  USAGE_STATS__HEADER_HEIGHT_PX,
-  USAGE_STATS__HERO_PX,
-  USAGE_STATS__ICON_PX,
-  USAGE_STATS__MENU_WIDTH_PX,
-  USAGE_STATS__PADDING_X_PX,
-  USAGE_STATS__PROVIDER_COLORS,
-  USAGE_STATS__RADIUS_PX,
-  USAGE_STATS__ROW_HEIGHT_PX,
-  USAGE_STATS__SECTION_GAP_PX,
-  USAGE_STATS__SHARE_BAR_HEIGHT_PX,
-  USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX,
-  USAGE_STATS__SMALL_TEXT_PX,
-  USAGE_STATS__SUMMARY_WIDTH_PX,
-  USAGE_STATS__TEXT_PX,
-  USAGE_STATS__TITLE_PX,
-  USAGE_STATS__TOOLTIP_WIDTH_PX,
-  USAGE_STATS__TYPE_ALPHAS,
-  USAGE_STATS__TYPE_BAR_GAP_PX,
-  USAGE_STATS__TYPE_BAR_HEIGHT_PX,
-  USAGE_STATS__TYPE_BAR_MIN_SEGMENT_PX,
-  USAGE_STATS__TYPE_BAR_RADIUS_PX,
-  USAGE_STATS__TYPE_LEGEND_GAP_PX,
-  USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
-  USAGE_STATS__VALUE_PX,
-} from "@/settings/ui-settings/usage-stats-layout";
+import { USAGE_STATS__ICON_PX, USAGE_STATS__PROVIDER_COLORS } from "@/settings/ui-settings/usage-stats-layout";
 import {
   emptyUsageCache,
   formatCompactTokens,
   formatShare,
-  niceAxisMax,
   summarizeUsage,
-  type UsageBucket,
   type UsageSummary,
 } from "@/app/models/usage-stats";
 import {
@@ -83,297 +39,23 @@ import {
 } from "@/app/apis/system/usage-stats-scan";
 import { emptyFreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import {
+  defaultUsageAgents,
   enabledUsageAgents,
   importFreebuff,
+  peekUsageCache,
   refreshUsage,
   type UsageAgent,
 } from "@/app/components/footer/navigation/usage-stats-refresh";
+import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 import { sharedEnabledAgents } from "@/app/stores/agent/switches";
-import { fadeColor } from "@/app/runtime/theme-color";
-import { OButton } from "@/app/components/button";
 import { logoIcon } from "@/app/components/logo-icon";
-
-type Breakdown = "model" | "day";
-type Menu = "range" | "provider";
-type DropdownIds = readonly [string, string];
-type Percent = `${number}%`;
-
-function usageStatsOptionId(menu: Menu, value: string): string {
-  if (menu === "range") return `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}${value}`;
-  return `${USAGE_STATS__PROVIDER_OPTION_ID_PREFIX}${value}`;
-}
-
-
-function pct(value: number): Percent {
-  return `${Math.round(value * 1000) / 1000}%`;
-}
-
-function monotoneSegments(values: readonly number[], max: number): CurveSegment[] {
-  const n = values.length;
-  if (n < 2 || !(max > 0)) return [];
-  const dx = 100 / (n - 1);
-  const ys = values.map((value) => 100 - (Math.max(0, value) / max) * 100);
-  const slopes = ys.slice(1).map((y, i) => (y - ys[i]) / dx);
-  const tangents = ys.map((_, i) => {
-    if (i === 0) return slopes[0];
-    if (i === n - 1) return slopes[n - 2];
-    return slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
-  });
-  slopes.forEach((slope, i) => {
-    if (slope === 0) {
-      tangents[i] = 0;
-      tangents[i + 1] = 0;
-      return;
-    }
-    const a = tangents[i] / slope;
-    const b = tangents[i + 1] / slope;
-    const h = Math.hypot(a, b);
-    if (h > 3) {
-      tangents[i] = (3 * a * slope) / h;
-      tangents[i + 1] = (3 * b * slope) / h;
-    }
-  });
-  return slopes.map((_, i) => {
-    const x0 = i * dx;
-    const x1 = (i + 1) * dx;
-    return [
-      pct(x0),
-      pct(ys[i]),
-      pct(x0 + dx / 3),
-      pct(ys[i] + (tangents[i] * dx) / 3),
-      pct(x1 - dx / 3),
-      pct(ys[i + 1] - (tangents[i + 1] * dx) / 3),
-      pct(x1),
-      pct(ys[i + 1]),
-    ] as const;
-  });
-}
-
-
-
-function seriesPaths(series: { agent: string; color: Color; values: readonly number[] }, max: number, hostWindow: GpuiWindow): NativeElement[] {
-  const segments = monotoneSegments(series.values, max);
-  if (!segments.length) return [];
-  const area = PathBuilder.fill().move_to("0%", "100%").line_to(segments[0][0], segments[0][1]);
-  const line = PathBuilder.stroke(USAGE_STATS__CHART_LINE_PX).move_to(
-    segments[0][0],
-    segments[0][1],
-  );
-  for (const [, , c1x, c1y, c2x, c2y, x, y] of segments) {
-    area.cubic_bezier_to(x, y, c1x, c1y, c2x, c2y);
-    line.cubic_bezier_to(x, y, c1x, c1y, c2x, c2y);
-  }
-  area.line_to("100%", "100%").close();
-  const layer = (path: NativeElement): NativeElement => path.absolute().inset_0();
-  return [
-    layer(
-      hostWindow.paint_path(area.build(), fadeColor(series.color, USAGE_STATS__CHART_FILL_ALPHA)),
-    ),
-    layer(hostWindow.paint_path(line.build(), series.color)),
-  ];
-}
-
-export type CurveSegment = readonly [
-  Percent,
-  Percent,
-  Percent,
-  Percent,
-  Percent,
-  Percent,
-  Percent,
-  Percent,
-];
-export type ChartSeries = { agent: string; color: Color; values: readonly number[] };
-export type ChartHover = {
-  index: number | null;
-  set(index: number | null, cx: Context): void;
-};
-export type ChartTooltipRow = { agent: string; label: string; icon: NativeElement; value: number };
-
-
-type GridLineSizes = { lineHeightPx?: number; axisWidthPx?: number };
-
-function gridLine(
-  top: Percent,
-  label: string,
-  { lineHeightPx = 1, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: GridLineSizes = {},
-): NativeElement {
-  return (
-    <h_flex absolute left={0} right={0} top={top} items_center>
-      <div
-        w={axisWidthPx}
-        pr={10}
-        flex
-        justify_end
-        text_size={USAGE_STATS__SMALL_TEXT_PX}
-        text_color={$theme.muted}
-      >
-        {label}
-      </div>
-      <div flex_1 h={lineHeightPx} bg={fadeColor($theme.border, 0.9)} />
-    </h_flex>
-  );
-}
-
-type TooltipSizes = { dividerHeightPx?: number; widthPx?: number };
-
-function tooltip(
-  title: string,
-  rows: readonly ChartTooltipRow[],
-  { dividerHeightPx = 1, widthPx = USAGE_STATS__TOOLTIP_WIDTH_PX }: TooltipSizes = {},
-): NativeElement {
-  const total = rows.reduce((sum, row) => sum + row.value, 0);
-  const line = (icon: NativeElement | null, label: string, value: number, strong = false) => (
-    <h_flex gap={8} items_center>
-      {icon}
-      <div flex_1 text_color={strong ? $theme.foreground : $theme.muted}>
-        {label}
-      </div>
-      <div text_color={$theme.foreground}>{formatCompactTokens(value)}</div>
-    </h_flex>
-  );
-  return (
-    <v_flex
-      w={widthPx}
-      p={12}
-      gap={6}
-      rounded={USAGE_STATS__RADIUS_PX + 4}
-      border_1
-      border_color={$theme.border}
-      bg={$theme.popover}
-      text_size={13}
-    >
-      <div text_color={$theme.muted}>{title}</div>
-      {rows.map((row) => line(row.icon, row.label, row.value))}
-      <div h={dividerHeightPx} bg={$theme.border} />
-      {line(null, "Total", total, true)}
-    </v_flex>
-  );
-}
-
-type ChartInput = {
-  buckets: readonly UsageBucket[];
-  series: readonly ChartSeries[];
-  hover: ChartHover;
-  tooltipRows: (bucket: UsageBucket) => ChartTooltipRow[];
-};
-
-
-function hoverLayer(
-  input: ChartInput,
-  last: number,
-  { hoverLineWidthPx = 1 }: { hoverLineWidthPx?: number } = {},
-): (el: NativeElement) => NativeElement {
-  const { buckets, hover, tooltipRows } = input;
-  const hovered = hover.index !== null ? buckets[hover.index] : undefined;
-  const x = last > 0 ? ((hover.index ?? 0) / last) * 100 : 0;
-  return (el) =>
-    !hovered
-      ? el
-      : el
-          .child(
-            <div absolute top={0} bottom={0} left={pct(x)} w={hoverLineWidthPx} bg={$theme.dim} />,
-          )
-          .child(
-            <div
-              absolute
-              top={0}
-              left={x <= 50 ? pct(x) : undefined}
-              right={x > 50 ? pct(100 - x) : undefined}
-              mx={10}
-            >
-              {tooltip(hovered.label, tooltipRows(hovered))}
-            </div>,
-          );
-}
-
-function plotArea(
-  input: ChartInput,
-  max: number,
-  { plotHeightPx = USAGE_STATS__CHART_PLOT_HEIGHT_PX }: { plotHeightPx?: number } = {},
-): NativeElement {
-  const { buckets, series, hover } = input;
-  const hostWindow = globalThis.window as unknown as GpuiWindow;
-  const last = buckets.length - 1;
-  const plot = (
-    <div
-      id={USAGE_STATS__CHART_ID}
-      relative
-      flex_1
-      h={plotHeightPx}
-      on_mouse_move={(event: MouseMoveEvent, cx: Context) => {
-        const width = event.bounds.width;
-        if (!(width > 0) || last < 0) return;
-        const next = Math.max(
-          0,
-          Math.min(last, Math.round((event.local_position.x / width) * last)),
-        );
-        if (next !== hover.index) hover.set(next, cx);
-      }}
-      on_hover={(inside: boolean, cx: Context) => {
-        if (!inside && hover.index !== null) hover.set(null, cx);
-      }}
-    >
-      {[...series]
-        .sort((a, b) => Math.max(...b.values) - Math.max(...a.values))
-        .flatMap((s) => seriesPaths(s, max, hostWindow))}
-    </div>
-  );
-  return hoverLayer(input, last)(plot);
-}
-
-type XLabelSizes = { axisHeightPx?: number; axisWidthPx?: number };
-
-function xLabels(
-  buckets: readonly UsageBucket[],
-  {
-    axisHeightPx = USAGE_STATS__CHART_AXIS_HEIGHT_PX,
-    axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX,
-  }: XLabelSizes = {},
-): NativeElement {
-  const last = buckets.length - 1;
-  const labels = [0, Math.floor(last / 2), last].filter(
-    (i, at, all) => i >= 0 && all.indexOf(i) === at,
-  );
-  return (
-    <h_flex
-      h={axisHeightPx}
-      pl={axisWidthPx}
-      items_end
-      justify_between
-      text_size={USAGE_STATS__SMALL_TEXT_PX}
-      text_color={$theme.muted}
-    >
-      {labels.map((i) => (
-        <div>{(buckets[i]?.label ?? "").toUpperCase()}</div>
-      ))}
-    </h_flex>
-  );
-}
-
-type ChartSizes = { plotHeightPx?: number; axisWidthPx?: number };
-
-function usageChart(
-  input: ChartInput,
-  { plotHeightPx = USAGE_STATS__CHART_PLOT_HEIGHT_PX, axisWidthPx = USAGE_STATS__CHART_AXIS_WIDTH_PX }: ChartSizes = {},
-): NativeElement {
-  const steps = USAGE_STATS__CHART_GRID_LINES;
-  const max = niceAxisMax(Math.max(0, ...input.series.flatMap((s) => s.values)), steps);
-  return (
-    <v_flex w_full>
-      <div relative w_full h={plotHeightPx}>
-        {Array.from({ length: steps + 1 }, (_, i) =>
-          gridLine(pct(100 - (i / steps) * 100), formatCompactTokens((max / steps) * i)),
-        )}
-        <h_flex absolute inset_0>
-          <div w={axisWidthPx} flex_none />
-          {plotArea(input, max)}
-        </h_flex>
-      </div>
-      {xLabels(input.buckets)}
-    </v_flex>
-  );
-}
+import type { ChartInput, ChartKind } from "@/app/components/footer/navigation/usage-stats-chart";
+import type {
+  StatsLegendEntry,
+  StatsModelRowData,
+  StatsPageModel,
+  StatsSegmentItem,
+} from "@/app/components/footer/navigation/stats-page-model";
 
 function providerColor(agent: string): Color {
   const value = USAGE_STATS__PROVIDER_COLORS[agent] ?? "muted";
@@ -382,416 +64,165 @@ function providerColor(agent: string): Color {
   return $theme.muted;
 }
 
-function agentIcon(agent: UsageAgent | undefined, key: string): NativeElement {
-  return logoIcon(
-    { icon: agent?.icon, tint: agent?.tint, name: agent?.name ?? key },
-    USAGE_STATS__ICON_PX,
-  );
-}
-
-type DropdownTriggerSizes = { heightPx?: number; chevronSizePx?: number };
-
-function dropdownTrigger(
-  triggerId: string,
-  label: string,
-  open: boolean,
-  { heightPx = 32, chevronSizePx = 12 }: DropdownTriggerSizes = {},
-): NativeElement {
-  return (
-    <h_flex
-      id={triggerId}
-      accessibility_label={label}
-      h={heightPx}
-      px={10}
-      gap={6}
-      items_center
-      rounded={USAGE_STATS__RADIUS_PX}
-      cursor_pointer
-      bg={open ? $theme.raised : undefined}
-      hover={(s) => s.bg($theme.hover)}
-    >
-      {label}
-      <svg
-        path={PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG}
-        size={chevronSizePx}
-        text_color={$theme.muted}
-      />
-    </h_flex>
-  );
-}
-
-function dot(
-  color: Color,
-  { dotSizePx = USAGE_STATS__DOT_PX }: { dotSizePx?: number } = {},
-): NativeElement {
-  return <div size={dotSizePx} flex_none rounded_full bg={color} />;
-}
-
-function providerRow(
-  provider: UsageSummary["providers"][number],
+function agentIcon(
   agent: UsageAgent | undefined,
+  key: string,
+  sizePx = USAGE_STATS__ICON_PX,
 ): NativeElement {
-  return (
-    <v_flex gap={4}>
-      <h_flex items_center gap={10}>
-        {dot(providerColor(provider.agent))}
-        {agentIcon(agent, provider.agent)}
-        <div text_size={USAGE_STATS__TITLE_PX}>{agent?.name ?? provider.agent}</div>
-        <div text_color={$theme.muted}>{`${provider.sessions} sessions`}</div>
-        <div flex_1 />
-        <div text_size={USAGE_STATS__TITLE_PX}>{formatCompactTokens(provider.tokens)}</div>
-      </h_flex>
-      <div text_color={$theme.muted}>{`${formatShare(provider.share)} of tokens`}</div>
-    </v_flex>
-  );
+  return logoIcon({ icon: agent?.icon, tint: agent?.tint, name: agent?.name ?? key }, sizePx);
 }
 
-function summaryColumn(
-  summary: UsageSummary,
-  agents: ReadonlyMap<string, UsageAgent>,
-  { summaryWidthPx = USAGE_STATS__SUMMARY_WIDTH_PX }: { summaryWidthPx?: number } = {},
-): NativeElement {
-  return (
-    <v_flex w={summaryWidthPx} flex_none gap={22}>
-      <v_flex gap={4}>
-        <div text_size={USAGE_STATS__HERO_PX} font_semibold>
-          {formatCompactTokens(summary.total)}
-        </div>
-        <div text_color={$theme.muted}>{`${summary.sessions} sessions`}</div>
-      </v_flex>
-      {summary.providers.map((provider) => providerRow(provider, agents.get(provider.agent)))}
-    </v_flex>
-  );
+function agentName(key: string): string {
+  return enabled().find((agent) => agent.key === key)?.name ?? key;
 }
 
-function sectionTitle(text: string): NativeElement {
-  return (
-    <div text_size={USAGE_STATS__TITLE_PX} font_semibold>
-      {text}
-    </div>
-  );
-}
-
-function totalsSection(summary: UsageSummary): NativeElement {
-  const cell = (label: string, value: number) => (
-    <v_flex flex_1 gap={6}>
-      <div text_color={$theme.muted}>{label}</div>
-      <div text_size={USAGE_STATS__VALUE_PX}>{formatCompactTokens(value)}</div>
-    </v_flex>
-  );
-  return (
-    <v_flex gap={16}>
-      {sectionTitle("Totals")}
-      <h_flex>
-        {cell("Processed tokens", summary.total)}
-        {cell("Cached input", summary.totals.cacheRead)}
-        {cell("Uncached input", summary.totals.input)}
-        {cell("Output", summary.totals.output)}
-      </h_flex>
-    </v_flex>
-  );
-}
-
-type TypePart = { label: string; value: number; color: Color };
-
-function typeSegment(
-  part: TypePart,
-  first: boolean,
-  last: boolean,
-  { minSegmentPx = USAGE_STATS__TYPE_BAR_MIN_SEGMENT_PX }: { minSegmentPx?: number } = {},
-): NativeElement {
-  const cap = USAGE_STATS__TYPE_BAR_HEIGHT_PX / 2;
-  return (
-    <div
-      h_full
-      min_w={minSegmentPx}
-      flex_basis={0}
-      flex_grow={part.value}
-      bg={part.color}
-      rounded_l={first ? cap : USAGE_STATS__TYPE_BAR_RADIUS_PX}
-      rounded_r={last ? cap : USAGE_STATS__TYPE_BAR_RADIUS_PX}
-    />
-  );
-}
-
-type TypesSectionSizes = { barHeightPx?: number; legendSwatchPx?: number };
-
-function typesSection(
-  summary: UsageSummary,
-  {
-    barHeightPx = USAGE_STATS__TYPE_BAR_HEIGHT_PX,
-    legendSwatchPx = USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
-  }: TypesSectionSizes = {},
-): NativeElement {
-  const { input, cacheRead, cacheWrite, output } = summary.totals;
-  const parts: TypePart[] = (
-    [
-      ["Input", input],
-      ["Cache read", cacheRead],
-      ["Cache write", cacheWrite],
-      ["Output", output],
-    ] as const
-  ).map(([label, value], i) => ({
-    label,
-    value,
-    color: fadeColor($theme.foreground, USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
-  }));
-
-  const shown = parts.filter((part) => part.value > 0);
-  return (
-    <v_flex gap={16} items_start>
-      {sectionTitle("Tokens by type")}
-      <v_flex gap={14}>
-        <h_flex w_full h={barHeightPx} gap={USAGE_STATS__TYPE_BAR_GAP_PX}>
-          {shown.map((part, i) => typeSegment(part, i === 0, i === shown.length - 1))}
-        </h_flex>
-        <h_flex gap={USAGE_STATS__TYPE_LEGEND_GAP_PX} flex_wrap>
-          {parts.map((part) => (
-            <h_flex gap={8} items_center>
-              <div size={legendSwatchPx} rounded={2} bg={part.color} />
-              <div text_color={$theme.muted}>{part.label}</div>
-              <div>{formatCompactTokens(part.value)}</div>
-            </h_flex>
-          ))}
-        </h_flex>
-      </v_flex>
-    </v_flex>
-  );
-}
-
-type ModelTableSizes = {
-  rankColumnWidthPx?: number;
-  valueColumnWidthPx?: number;
-  shareBarHeightPx?: number;
-  rowHeightPx?: number;
-};
-
-function modelHeader({
-  rankColumnWidthPx = 40,
-  valueColumnWidthPx = 90,
-  rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX,
-}: ModelTableSizes = {}): NativeElement {
-  return (
-    <h_flex
-      h={rowHeightPx}
-      items_center
-      border_b_1
-      border_color={$theme.border}
-      text_color={$theme.muted}
-    >
-      <div w={rankColumnWidthPx}>#</div>
-      <div flex_1>Model</div>
-      <div w={valueColumnWidthPx} flex justify_end>
-        Share
-      </div>
-      <div w={valueColumnWidthPx} flex justify_end>
-        Tokens
-      </div>
-    </h_flex>
-  );
-}
-
-function modelRow(
-  model: UsageSummary["models"][number],
-  rank: number,
-  top: number,
-  agents: ReadonlyMap<string, UsageAgent>,
-  {
-    rankColumnWidthPx = 40,
-    valueColumnWidthPx = 90,
-    shareBarHeightPx = USAGE_STATS__SHARE_BAR_HEIGHT_PX,
-  }: ModelTableSizes & {},
-): NativeElement {
-  const barWidth = top > 0 ? (model.share / top) * USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX : 0;
-  return (
-    <h_flex h={USAGE_STATS__ROW_HEIGHT_PX + 8} items_center border_b_1 border_color={$theme.border}>
-      <div w={rankColumnWidthPx} text_color={$theme.muted}>
-        {String(rank)}
-      </div>
-      <v_flex flex_1 min_w={0} gap={6}>
-        <h_flex gap={10} items_center>
-          {agentIcon(agents.get(model.agent), model.agent)}
-          <div truncate>{model.model}</div>
-        </h_flex>
-        <div
-          h={shareBarHeightPx}
-          w={Math.max(4, barWidth)}
-          rounded_full
-          bg={providerColor(model.agent)}
-        />
-      </v_flex>
-      <div w={valueColumnWidthPx} flex justify_end>
-        {formatShare(model.share)}
-      </div>
-      <div w={valueColumnWidthPx} flex justify_end>
-        {formatCompactTokens(model.tokens)}
-      </div>
-    </h_flex>
-  );
-}
-
-function modelTable(summary: UsageSummary, agents: ReadonlyMap<string, UsageAgent>): NativeElement {
-  const top = summary.models[0]?.share ?? 0;
-  const header = modelHeader();
-  if (!summary.models.length)
-    return (
-      <v_flex>
-        {header}
-        <div py={16} text_color={$theme.muted}>
-          No usage in this period.
-        </div>
-      </v_flex>
-    );
-  return (
-    <v_flex>
-      {header}
-      {summary.models.map((model, i) => modelRow(model, i + 1, top, agents, {}))}
-    </v_flex>
-  );
-}
-
-function dayTable(
-  summary: UsageSummary,
-  agents: ReadonlyMap<string, UsageAgent>,
-  unit: string,
-  { rowHeightPx = USAGE_STATS__ROW_HEIGHT_PX }: { rowHeightPx?: number } = {},
-): NativeElement {
-  const column = (child: string, columnWidthPx = 120): NativeElement => (
-    <div w={columnWidthPx} flex justify_end>
-      {child}
-    </div>
-  );
-  return (
-    <v_flex>
-      <h_flex
-        h={rowHeightPx}
-        items_center
-        border_b_1
-        border_color={$theme.border}
-        text_color={$theme.muted}
-      >
-        <div flex_1>{unit}</div>
-        {summary.providers.map((p) => column(agents.get(p.agent)?.name ?? p.agent))}
-        {column("Total tokens")}
-      </h_flex>
-      {[...summary.buckets].reverse().map((bucket) => (
-        <h_flex h={rowHeightPx} items_center border_b_1 border_color={$theme.border}>
-          <div flex_1>{bucket.label}</div>
-          {summary.providers.map((p) => column(formatCompactTokens(bucket.byAgent[p.agent] ?? 0)))}
-          {column(formatCompactTokens(bucket.total))}
-        </h_flex>
-      ))}
-    </v_flex>
-  );
-}
-
-function statsHeader(
-  providerDropdown: NativeElement,
-  rangeDropdown: NativeElement,
-  refreshButton: NativeElement,
-  { heightPx = USAGE_STATS__HEADER_HEIGHT_PX }: { heightPx?: number } = {},
-): NativeElement {
-  return (
-    <h_flex
-      h={heightPx}
-      flex_none
-      px={USAGE_STATS__PADDING_X_PX}
-      items_center
-      gap={12}
-      text_size={USAGE_STATS__TITLE_PX}
-    >
-      <div text_color={$theme.muted}>Usage</div>
-      <div text_color={$theme.dim}>/</div>
-      {providerDropdown}
-      <div flex_1 />
-      {rangeDropdown}
-      {refreshButton}
-    </h_flex>
-  );
-}
-
-function refreshIcon({ sizePx = USAGE_STATS__ICON_PX }: { sizePx?: number } = {}): NativeElement {
-  return <svg path={PRODUCT_ASSET__REFRESH_CW_SVG} size={sizePx} />;
-}
-
-function dropdownMenu(
-  rows: NativeElement[],
-  { widthPx = USAGE_STATS__MENU_WIDTH_PX }: { widthPx?: number } = {},
-): NativeElement {
-  return (
-    <v_flex
-      w={widthPx}
-      p={4}
-      gap={1}
-      rounded={USAGE_STATS__RADIUS_PX + 4}
-      border_1
-      border_color={$theme.border}
-      bg={$theme.popover}
-      text_size={USAGE_STATS__TEXT_PX + 1}
-    >
-      {rows}
-    </v_flex>
-  );
-}
-
-
-let stored: StoredUsage = {
+let initialStored = peekUsageCache();
+let stored: StoredUsage = initialStored ?? {
   cache: emptyUsageCache(),
   text: null,
   freebuff: emptyFreebuffLedger(),
   freebuffText: null,
 };
-let agents: UsageAgent[] = [];
-let loaded = false;
+let agents: UsageAgent[] = defaultUsageAgents();
+let loaded = initialStored !== undefined;
+let freebuffOn = false;
 let scanning = false;
 let closed = false;
 let range: UsageStatsRange = USAGE_STATS__DEFAULT_RANGE;
-let provider = "all";
-let breakdown: Breakdown = "model";
-let menu: Menu | null = null;
+let provider = USAGE_STATS__ALL_SCOPE;
+let pageWidth = 0;
+let agentsResolved = false;
+let chartKind: ChartKind = "line";
 let hoverIndex: number | null = null;
+let keyboardFocus: ReturnType<Context["focus_handle"]> | undefined;
+let lastChecked: number | null = null;
+let scanFailed = false;
 let memo: { key: string; summary: UsageSummary } | null = null;
-let body = () => this.renderSelf();
+let memoAll: { key: string; summary: UsageSummary } | null = null;
+let deferredReady = false;
+let renderEnabled: UsageAgent[] | null = null;
 
-function overlayId(): string {
-  return String((hostProps() as { overlay?: string } | null)?.overlay ?? "");
+function invalidateSummary(): void {
+  memo = null;
+  memoAll = null;
+}
+
+function usageChanged(): void {
+  invalidateSummary();
+  publishRail();
+}
+
+function normalizeProvider(): void {
+  if (provider !== USAGE_STATS__ALL_SCOPE && !enabled().some((agent) => agent.key === provider))
+    provider = USAGE_STATS__ALL_SCOPE;
+}
+
+function moveProvider(key: string, cx: Context): boolean {
+  const keys = [USAGE_STATS__ALL_SCOPE, ...enabled().map((agent) => agent.key)];
+  const at = Math.max(0, keys.indexOf(provider));
+  let next: number | null = null;
+  if (key === "down") next = (at + 1) % keys.length;
+  else if (key === "up") next = at <= 0 ? keys.length - 1 : at - 1;
+  else if (key === "home") next = 0;
+  else if (key === "end") next = keys.length - 1;
+  if (next === null) return false;
+  provider = keys[next] ?? USAGE_STATS__ALL_SCOPE;
+  usageStatsScopeState.set(provider);
+  hoverIndex = null;
+  cx.notify();
+  return true;
+}
+
+function updateClock(ts: number): string {
+  const date = new Date(ts);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function statusLine(): string {
+  if (!loaded) return "Reading saved usage…";
+  if (!enabled().length)
+    return "No enabled agent keeps token logs on this device. Enable Claude Code, Codex, OpenCode, Pi or OMP in Agents.";
+  if (scanning) {
+    const firstScan =
+      Object.keys(stored.cache.files).length === 0 && !(stored.freebuff?.rows?.length ?? 0);
+    return firstScan
+      ? "Checking for new usage… First scan reads your session logs."
+      : "Checking for new usage…";
+  }
+  if (scanFailed) return "Couldn't check for new usage. Showing saved data.";
+  return lastChecked
+    ? `Updated ${updateClock(lastChecked)} · Next update ${updateClock(lastChecked + USAGE_STATS__SCAN_FRESH_MS)}`
+    : "Saved usage";
 }
 
 async function load(cx: Context): Promise<void> {
-  const [nextStored, nextAgents] = await Promise.all([
-    readUsageCache(),
-    enabledUsageAgents().catch(() => [] as UsageAgent[]),
-  ]);
-  stored = nextStored;
-  agents = nextAgents;
-  loaded = true;
-  memo = null;
-  if (!closed) cx.notify();
+  if (!loaded) {
+    stored = await readUsageCache();
+    agents = defaultUsageAgents();
+    loaded = true;
+    usageChanged();
+    if (!closed) cx.notify();
+  }
+  void enabledUsageAgents()
+    .then((nextAgents) => {
+      if (closed) return;
+      agents = nextAgents;
+      agentsResolved = true;
+      normalizeProvider();
+      usageChanged();
+      cx.notify();
+    })
+    .catch(() => {});
+  void resolveFreebuffShown()
+    .then((shown) => {
+      freebuffOn = shown;
+      usageChanged();
+      if (!closed) cx.notify();
+    })
+    .catch(() => {});
   void importFreebuff(stored)
     .then((next) => {
       if (next !== stored) {
         stored = next;
-        memo = null;
+        usageChanged();
         if (!closed) cx.notify();
       }
     })
     .catch(() => {});
   void refresh(cx);
+  deferChart(cx);
 }
 
-async function refresh(cx: Context): Promise<void> {
+function deferChart(cx: Context): void {
+  if (typeof cx.spawn === "function") {
+    cx.spawn(async (jobCx: Context) => {
+      deferredReady = true;
+      if (!closed) jobCx.notify();
+    });
+    return;
+  }
+  deferredReady = true;
+  if (!closed) cx.notify();
+}
+
+async function refresh(cx: Context, force = false): Promise<void> {
   const imported = await importFreebuff(stored).catch(() => stored);
   if (imported !== stored) {
     stored = imported;
-    memo = null;
+    usageChanged();
     if (!closed) cx.notify();
   }
   if (scanning || !loaded) return;
   scanning = true;
+  scanFailed = false;
   if (!closed) cx.notify();
   try {
-    stored = await refreshUsage(stored).catch(() => stored);
-    memo = null;
+    stored = await refreshUsage(stored, force);
+    lastChecked = Date.now();
+    normalizeProvider();
+    usageChanged();
+  } catch {
+    scanFailed = true;
   } finally {
     scanning = false;
     if (!closed) cx.notify();
@@ -799,12 +230,12 @@ async function refresh(cx: Context): Promise<void> {
 }
 
 function enabled(): UsageAgent[] {
+  if (renderEnabled) return renderEnabled;
   const live = sharedEnabledAgents();
-  return live
-    ? agents.filter(
-        (agent) => agent.key === FREEBUFF__AGENT_KEY || live.has(agent.key),
-      )
-    : agents;
+  renderEnabled = agents.filter((agent) =>
+    agent.key === FREEBUFF__AGENT_KEY ? freebuffOn : !live || live.has(agent.key),
+  );
+  return renderEnabled;
 }
 
 function shownAgents(): UsageAgent[] {
@@ -831,167 +262,78 @@ function summary(): UsageSummary {
   return memo.summary;
 }
 
-function renderSelf(): NativeElement {
-  const summaryData = summary();
-  const hasAgents = enabled().length > 0;
-  return (
-    <v_flex
-      id={USAGE_STATS__DIALOG_ID}
-      size_full
-      bg={$theme.background}
-      text_color={$theme.foreground}
-      text_size={USAGE_STATS__TEXT_PX}
-    >
-      {header()}
-      <v_flex
-        id={USAGE_STATS__SCROLL_ID}
-        flex_1
-        min_h={0}
-        overflow_y_scroll
-        px={USAGE_STATS__PADDING_X_PX * 2}
-        pt={8}
-        pb={USAGE_STATS__SECTION_GAP_PX}
-        gap={USAGE_STATS__SECTION_GAP_PX}
-      >
-        <div text_color={$theme.muted}>{subtitle()}</div>
-        {range === "24h" && (
-          <div text_color={$theme.muted}>Freebuff: daily data only, not shown in Past 24h.</div>
-        )}
-        {hasAgents && overview(summaryData)}
-        {hasAgents && totalsSection(summaryData)}
-        {hasAgents && typesSection(summaryData)}
-        {hasAgents && breakdownSection(summaryData)}
-      </v_flex>
-    </v_flex>
-  );
-}
-
-function subtitle(): string {
-  if (!loaded) return "Reading saved usage…";
-  if (!enabled().length)
-    return "No enabled agent keeps token logs on this device. Enable Claude Code, Codex, OpenCode, Pi or OMP in Agents.";
-  const names = shownAgents().map((agent) => agent.name);
-  const list =
-    names.length > 1
-      ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
-      : names[0];
-  return `Tokens include ${list} sessions on this device.${scanning ? " Checking for new usage…" : ""}`;
-}
-
-function header(): NativeElement {
-  const providerLabel =
-    enabled().find((agent) => agent.key === provider)?.name ?? "All providers";
-  return statsHeader(
-    dropdown(
-      "provider",
-      [USAGE_STATS__PROVIDER_MENU_ID, USAGE_STATS__PROVIDER_TRIGGER_ID],
-      providerLabel,
-      [
-        ["all", "All providers"],
-        ...enabled().map((a): [string, string] => [a.key, a.name]),
-      ],
-    ),
-    dropdown(
-      "range",
-      [USAGE_STATS__RANGE_MENU_ID, USAGE_STATS__RANGE_TRIGGER_ID],
-      USAGE_STATS__RANGE_LABELS[range],
-      USAGE_STATS__RANGES.map((range): [string, string] => [
+function allSummary(): UsageSummary {
+  if (provider === USAGE_STATS__ALL_SCOPE) return summary();
+  const agentKeys = enabled().map((agent) => agent.key);
+  const now = Date.now();
+  const key = `${range}|${agentKeys.join(",")}|${Math.floor(now / 3_600_000)}`;
+  if (memoAll?.key !== key)
+    memoAll = {
+      key,
+      summary: summarizeUsage(
+        stored.cache,
+        agentKeys,
         range,
-        USAGE_STATS__RANGE_LABELS[range],
-      ]),
-    ),
-    refreshButton(),
-  );
+        now,
+        stored.freebuff?.rows ?? [],
+      ),
+    };
+  return memoAll.summary;
 }
 
-function refreshButton(): NativeElement {
-  return (
-    <OButton
-      shape="icon"
-      id={USAGE_STATS__REFRESH_BUTTON_ID}
-      label="Check for new usage"
-      icon={refreshIcon()}
-      boxSizePx={28}
-      tooltip="Check for new usage"
-      onClick={(_event, cx) => {
-        cx.spawn(async (jobCx: Context) => refresh(jobCx));
-      }}
-    />
-  );
+function scopeTitle(): string {
+  return `Stats (${provider === USAGE_STATS__ALL_SCOPE ? "All" : agentName(provider)})`;
 }
 
-function choose(menuName: Menu, value: string, cx: Context): void {
-  if (menuName === "range") {
-    const nextRange = USAGE_STATS__RANGES.find((candidate) => candidate === value);
-    if (nextRange) range = nextRange;
-  } else {
-    provider = value;
-  }
-  menu = null;
-  hoverIndex = null;
-  cx.notify();
+function rangeSegments(): StatsSegmentItem[] {
+  return USAGE_STATS__RANGES.map((candidate) => ({
+    id: `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}${candidate}`,
+    label: USAGE_STATS__RANGE_LABELS[candidate],
+    accessibilityLabel: `Show the last ${USAGE_STATS__RANGE_LABELS[candidate]}`,
+    selected: candidate === range,
+    onSelect: (cx: Context) => choose(candidate, cx),
+  }));
 }
 
-function dropdown(
-  menuName: Menu,
-  [popoverId, triggerId]: DropdownIds,
-  label: string,
-  options: readonly (readonly [string, string])[],
-): NativeElement {
-  const current = menuName === "range" ? range : provider;
-  const open = menu === menuName;
-  return (
-    <Popover
-      id={popoverId}
-      open={open}
-      anchor={menuName === "range" ? "top_right" : "top_left"}
-      on_open_change={(next: boolean, cx: Context) => {
-        menu = next ? menuName : null;
-        cx.notify();
-      }}
-      trigger={dropdownTrigger(triggerId, label, open)}
-      content={dropdownMenu(
-        options.map(([value, text]) => (
-          <div
-            id={usageStatsOptionId(menuName, value)}
-            accessibility_label={text}
-            px={10}
-            py={6}
-            rounded={USAGE_STATS__RADIUS_PX}
-            cursor_pointer
-            bg={value === current ? $theme.selected : undefined}
-            hover={(s) => s.bg($theme.hover)}
-            on_click={(_event, cx: Context) => choose(menuName, value, cx)}
-          >
-            {text}
-          </div>
-        )),
-      )}
-    />
-  );
+function chartTab(id: string, kind: ChartKind, label: string, icon: string): StatsSegmentItem {
+  return {
+    id,
+    label,
+    icon,
+    accessibilityLabel: `Chart as ${label.toLowerCase()}`,
+    selected: chartKind === kind,
+    onSelect: (cx: Context) => {
+      chartKind = kind;
+      hoverIndex = null;
+      cx.notify();
+    },
+  };
 }
 
-function overview(summary: UsageSummary): NativeElement {
+function legendEntries(summary: UsageSummary): StatsLegendEntry[] {
+  const providers = summary.providers.map((entry) => ({
+    name: agentName(entry.agent),
+    color: providerColor(entry.agent),
+    tokens: entry.tokens,
+    share: entry.share,
+  }));
+  if (providers.length <= 1) return providers.map((entry) => ({ ...entry, share: 100 }));
+  return [
+    { name: "All providers", color: $theme.foreground, tokens: summary.total, share: 100 },
+    ...providers,
+  ];
+}
+
+function chartInput(summary: UsageSummary): ChartInput {
   const agents = new Map(enabled().map((agent) => [agent.key, agent]));
-  return (
-    <h_flex items_start gap={USAGE_STATS__SECTION_GAP_PX * 2}>
-      {summaryColumn(summary, agents)}
-      <v_flex flex_1 min_w={0} gap={16}>
-        {sectionTitle(summary.hourly ? "Hourly processed tokens" : "Daily processed tokens")}
-        {chart(summary, agents)}
-      </v_flex>
-    </h_flex>
-  );
-}
-
-function chart(summary: UsageSummary, agents: ReadonlyMap<string, UsageAgent>): NativeElement {
-  return usageChart({
+  return {
     buckets: summary.buckets,
-    series: summary.providers.map((provider) => ({
-      agent: provider.agent,
-      color: providerColor(provider.agent),
-      values: summary.buckets.map((bucket) => bucket.byAgent[provider.agent] ?? 0),
+    series: summary.providers.map((entry) => ({
+      agent: entry.agent,
+      color: providerColor(entry.agent),
+      values: summary.buckets.map((bucket) => bucket.byAgent[entry.agent] ?? 0),
     })),
+    kind: chartKind,
     hover: {
       index: hoverIndex,
       set: (index, cx) => {
@@ -1000,63 +342,140 @@ function chart(summary: UsageSummary, agents: ReadonlyMap<string, UsageAgent>): 
       },
     },
     tooltipRows: (bucket) =>
-      summary.providers.map((provider) => ({
-        agent: provider.agent,
-        label: agents.get(provider.agent)?.name ?? provider.agent,
-        icon: agentIcon(agents.get(provider.agent), provider.agent),
-        value: bucket.byAgent[provider.agent] ?? 0,
-      })),
-  });
+      summary.providers.map((entry) => {
+        const value = bucket.byAgent[entry.agent] ?? 0;
+        return {
+          agent: entry.agent,
+          label: agents.get(entry.agent)?.name ?? entry.agent,
+          icon: agentIcon(agents.get(entry.agent), entry.agent),
+          value,
+          share:
+            summary.providers.length > 1 && bucket.total > 0
+              ? (value / bucket.total) * 100
+              : undefined,
+        };
+      }),
+  };
 }
 
-function breakdownSection(summary: UsageSummary): NativeElement {
-  const tab = (id: string, value: Breakdown, label: string) => (
-    <div
-      id={id}
-      accessibility_label={`Breakdown by ${label.toLowerCase()}`}
-      px={14}
-      py={5}
-      rounded={USAGE_STATS__RADIUS_PX}
-      cursor_pointer
-      text_color={breakdown === value ? $theme.foreground : $theme.muted}
-      bg={breakdown === value ? $theme.raised : undefined}
-      on_click={(_event, cx: Context) => {
-        breakdown = value;
-        cx.notify();
-      }}
-    >
-      {label}
-    </div>
-  );
+function modelRows(summary: UsageSummary): StatsModelRowData[] {
   const agents = new Map(enabled().map((agent) => [agent.key, agent]));
-  return (
-    <v_flex gap={12}>
-      <h_flex items_center justify_between>
-        <div text_size={USAGE_STATS__TITLE_PX} font_semibold>
-          Breakdown
-        </div>
-        <h_flex p={3} gap={2} rounded={USAGE_STATS__RADIUS_PX + 3} bg={$theme.surface}>
-          {tab(USAGE_STATS__BREAKDOWN_MODEL_TAB_ID, "model", "Model")}
-          {tab(USAGE_STATS__BREAKDOWN_DAY_TAB_ID, "day", summary.hourly ? "Hour" : "Day")}
-        </h_flex>
-      </h_flex>
-      {breakdown === "model"
-        ? modelTable(summary, agents)
-        : dayTable(summary, agents, summary.hourly ? "Hour" : "Day")}
-    </v_flex>
-  );
+  return summary.models.map((model, i) => ({
+    model,
+    rank: i + 1,
+    icon: agentIcon(agents.get(model.agent), model.agent),
+    color: providerColor(model.agent),
+  }));
+}
+
+function refreshNow(cx: Context): void {
+  cx.spawn(async (jobCx: Context) => refresh(jobCx, true));
+}
+
+function handleKeyDown(event: KeyEvent, cx: Context): void {
+  if (moveProvider(String(event.key ?? ""), cx)) cx.stop_propagation();
+}
+
+function usageStatsModel(): StatsPageModel {
+  renderEnabled = null;
+  const scope = usageStatsScopeState.get();
+  provider = enabled().some((agent) => agent.key === scope) ? scope : USAGE_STATS__ALL_SCOPE;
+  const current = summary();
+  const hasAgents = enabled().length > 0;
+  const model: StatsPageModel = {
+    title: scopeTitle(),
+    status: statusLine(),
+    hasAgents,
+    scanning,
+    summary: current,
+    viewport: settingsViewport({ width: pageWidth }),
+    keyboardFocus,
+    onSizeChange: (size, cx) => trackPageWidth(size, cx),
+    onKeyDown: (event, cx) => handleKeyDown(event, cx),
+    onRefresh: (cx) => refreshNow(cx),
+    rangeSegments: rangeSegments(),
+    chartSegments: [
+      chartTab(USAGE_STATS__CHART_LINE_TAB_ID, "line", "Line", PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG),
+      chartTab(USAGE_STATS__CHART_BAR_TAB_ID, "bar", "Bar", PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG),
+    ],
+    chartInput: hasAgents && deferredReady ? chartInput(current) : null,
+    legend: hasAgents ? legendEntries(current) : [],
+    modelRows: hasAgents && deferredReady ? modelRows(current) : null,
+  };
+  renderEnabled = null;
+  return model;
+}
+
+function railLabel(name: string, tokens: number, share: number, sessions: number): string {
+  return `${name}, ${formatCompactTokens(tokens)} (${formatShare(share)}) · ${sessions} sessions`;
+}
+
+function railRows(all: UsageSummary): UsageStatsRailRow[] {
+  const allRow: UsageStatsRailRow = {
+    key: USAGE_STATS__ALL_SCOPE,
+    name: "All providers",
+    label: railLabel("All providers", all.total, 100, all.sessions),
+  };
+  if (!agentsResolved) return [allRow];
+  const usage = new Map(all.providers.map((entry) => [entry.agent, entry]));
+  return [
+    allRow,
+    ...enabled().map((agent) => {
+      const entry = usage.get(agent.key);
+      return {
+        key: agent.key,
+        name: agent.name,
+        label: railLabel(agent.name, entry?.tokens ?? 0, entry?.share ?? 0, entry?.sessions ?? 0),
+        ...(agent.icon ? { icon: agent.icon } : {}),
+        tint: agent.tint,
+      };
+    }),
+  ];
+}
+
+function publishRail(): void {
+  renderEnabled = null;
+  const rows = railRows(allSummary());
+  renderEnabled = null;
+  if (JSON.stringify(rows) !== JSON.stringify(usageStatsRailState.get()))
+    usageStatsRailState.set(rows);
+}
+
+function trackPageWidth(size: { width: number }, cx: Context): void {
+  const wasNarrow = (pageWidth || 800) < AGENT_SETTINGS__NARROW_WIDTH_PX;
+  pageWidth = size.width;
+  if (wasNarrow !== size.width < AGENT_SETTINGS__NARROW_WIDTH_PX) cx.notify();
+}
+
+function choose(nextRange: UsageStatsRange, cx: Context): void {
+  range = nextRange;
+  publishRail();
+  hoverIndex = null;
+  cx.notify();
 }
 
 onInit((cx) => {
-  usageStatsOverlayState.set(overlayId());
+  closed = false;
+  deferredReady = false;
+  const peeked = peekUsageCache();
+  if (peeked && peeked !== stored) {
+    stored = peeked;
+    loaded = true;
+    invalidateSummary();
+  }
+  publishRail();
+  keyboardFocus = typeof cx.focus_handle === "function" ? cx.focus_handle() : undefined;
+  keyboardFocus?.focus();
   cx.spawn(async (jobCx: Context) => load(jobCx));
+  cx.timer?.every(USAGE_STATS__SCAN_FRESH_MS, (tickCx: Context) => {
+    if (!closed) void refresh(tickCx, true);
+  });
 });
 
 onClose(() => {
   closed = true;
-  if (usageStatsOverlayState.get() === overlayId()) usageStatsOverlayState.set(null);
 });
 </script>
 <template>
-{{ this.body() }}
+<StatsPage :model="this.usageStatsModel()" />
 </template>

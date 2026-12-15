@@ -117,16 +117,30 @@ export type NpmStatus =
     }
   | { method: InstallMethod; managed: true; path: string; npm: string; root: string; real: string };
 
-export async function loginShellPath(): Promise<string> {
-  try {
-    const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
-      timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
+let loginShellPending: Promise<string> | null = null;
+
+export async function loginShellPath(
+  cachePolicy: "default" | "bypass" = "default",
+): Promise<string> {
+  if (cachePolicy === "default" && loginShellPending) return loginShellPending;
+  const pending = (async () => {
+    try {
+      const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
+        timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
+      });
+      const found = result.code === 0 ? result.stdout.trim() : "";
+      return found.startsWith("/") ? found : "/bin/sh";
+    } catch {
+      return "/bin/sh";
+    }
+  })();
+  if (cachePolicy === "default") {
+    loginShellPending = pending;
+    void pending.finally(() => {
+      if (loginShellPending === pending) loginShellPending = null;
     });
-    const path = result.code === 0 ? result.stdout.trim() : "";
-    return path.startsWith("/") ? path : "/bin/sh";
-  } catch {
-    return "/bin/sh";
   }
+  return pending;
 }
 
 export async function commandPathOf(command: string, shell: string): Promise<string | null> {

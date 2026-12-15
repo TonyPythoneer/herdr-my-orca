@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG } from "@/settings/definitions/product-assets";
+import {
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "@/settings/definitions/layout-ids";
+
+const props = defineProps<{
+  owner: Spaces;
+  id: string;
+  triggerId: string;
+  host: string | null;
+  buttonWidthPx?: number;
+  buttonHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const owner = props.owner;
+const id = props.id;
+const triggerId = props.triggerId;
+const host = props.host;
+const buttonWidthPx = props.buttonWidthPx ?? 26;
+const buttonHeightPx = props.buttonHeightPx ?? 20;
+const iconSizePx = props.iconSizePx ?? 12;
+const glow = owner.glow(id);
+</script>
+<template>
+<div
+  :id="triggerId"
+  :w="buttonWidthPx"
+  :h="buttonHeightPx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  rounded={4}
+  :text_color="owner.hoveredTipId === id ? $theme.foreground : $theme.dim"
+  :on_hover="glow"
+  role="button"
+  accessibility_label="New space here"
+  @click="(_e, cx) => { cx.stop_propagation(); run(HERDR__COMMAND_ID.spaceNew, { machine: host ?? '' }); run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__MAIN_CONTENT_ID, child: LAYOUT__TERMINAL_PAGE_ID }); }"
+>
+  <svg :path="PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG" :size="iconSizePx" />
+</div>
+</template>

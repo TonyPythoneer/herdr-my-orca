@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import type { ScrollHandle } from "gpui-base";
+import { Scrollbar } from "gpui-base";
+
+const props = defineProps<{
+  id: string;
+  viewport: number | null;
+  scroll: ScrollHandle;
+  rows: NativeElement[];
+}>();
+const scrolling = props.viewport !== null;
+function stopScrollWheel(_event: unknown, cx: Context) {
+  cx.stop_propagation();
+}
+</script>
+<template>
+<div
+  w_full
+  flex_none
+  relative
+  :rounded="10"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+  overflow_hidden
+  :h="props.viewport ?? undefined"
+  @scroll_wheel="scrolling ? stopScrollWheel : undefined"
+>
+  <v_flex
+    :id="props.id"
+    :track_scroll="props.scroll"
+    w_full
+    :pl="10"
+    :pr="18"
+    :absolute="scrolling"
+    :inset_0="scrolling"
+    :overflow_y_scroll="scrolling"
+  >
+    {{ props.rows }}
+  </v_flex>
+  {{ props.viewport ? Scrollbar.vertical(props.id).absolute().inset_0() : null }}
+</div>
+</template>

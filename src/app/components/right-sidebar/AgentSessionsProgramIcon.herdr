@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import type { Program } from "herdr";
+
+const props = defineProps<{ program: Program | undefined; size: number; color: Color }>();
+</script>
+<template>
+<svg
+  h-if="props.program?.icon && props.program?.tint"
+  :path="props.program.icon"
+  :size="props.size"
+  flex_none
+  :text_color="props.color"
+/>
+<img h-else-if="props.program?.icon" :path="props.program.icon" :w="props.size" :h="props.size" flex_none />
+</template>

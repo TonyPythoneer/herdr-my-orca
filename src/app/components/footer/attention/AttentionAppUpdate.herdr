@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "@/settings/definitions/product-assets";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import { ATTENTION__APP_UPDATE_ID } from "@/settings/definitions/ui-ids/attention-ids";
+import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import { ATTENTION_COPY, appReadyDetail, outlineButtonProps } from "@/app/components/footer/attention/attention-copy";
+import OButton from "@/app/components/OButton.herdr";
+
+const props = defineProps<{ popover: CliUpdatesPopover; version: string }>();
+const detail = appReadyDetail(props.version);
+const rowHeightPx = AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX;
+const iconSizePx = AttentionUI.CLI_UPDATES_POPOVER__ICON_SIZE_PX;
+</script>
+<template>
+<v_flex p={AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX}>
+  <AttentionSectionHeading :label="ATTENTION_COPY.updates" />
+  <h_flex
+    :h="rowHeightPx"
+    items_center
+    :pl="AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX"
+    :pr="AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX"
+    gap={8}
+  >
+    <svg
+      :path="PRODUCT_ASSET__CIRCLE_CHECK_SVG"
+      :size="iconSizePx"
+      flex_none
+      :text_color="$theme.done"
+    />
+    <div flex_1 :tooltip="detail">{{ ATTENTION_COPY.app }}</div>
+    <div :text_color="$theme.muted">{{ ATTENTION_COPY.appReady }}</div>
+    {{ OButton({ shape: "dialog", id: ATTENTION__APP_UPDATE_ID, label: ATTENTION_COPY.open, ...outlineButtonProps(), accessibilityName: `${ATTENTION_COPY.open}, ${ATTENTION_COPY.app}`, tooltip: detail, onClick: () => props.popover.dismissApp() }) }}
+  </h_flex>
+</v_flex>
+</template>

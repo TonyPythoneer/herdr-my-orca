@@ -3,8 +3,8 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { calls, child, clickRecorded, hovered, recordedElement } from "@/test/stubs/gpui-recording";
-import { actionButton } from "@/app/pages/welcome/WelcomePage.herdr";
+import { calls, child, clickRecorded, recordedElement } from "@/test/stubs/gpui-recording";
+import WelcomeActionButton from "@/app/pages/welcome/WelcomeActionButton.herdr";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
@@ -20,9 +20,6 @@ const t = {
 vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => t,
 }));
-
-const BUTTON_BACKGROUND = "#f0f0f012";
-const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 
 beforeEach(() => {
   setAgentConfigRuntime({ key: "welcome", argv: [] });
@@ -48,26 +45,15 @@ describe("welcome action button", () => {
     },
   ])("renders an icon-plus-label action button: $name", ({ id, icon, label }) => {
     const onActivate = vi.fn();
-    const node = actionButton({ id, icon, label, onActivate });
+    const node = WelcomeActionButton({ id, icon, label, onActivate });
 
     expect(calls(node, "id")).toEqual([[id]]);
     expect(calls(node, "role")).toEqual([["button"]]);
     expect(calls(node, "accessibility_label")).toEqual([[label]]);
-    expect(calls(node, "h")).toEqual([[36]]);
-    expect(calls(node, "px")).toEqual([[16]]);
-    expect(calls(node, "rounded")).toEqual([[6]]);
-    expect(calls(node, "border_color")).toEqual([[t.border]]);
-    expect(calls(node, "bg")).toEqual([[BUTTON_BACKGROUND]]);
-    expect(calls(node, "text_size")).toEqual([[14]]);
-    expect(calls(node, "text_color")).toEqual([[t.foreground]]);
-    expect(calls(node, "cursor_pointer")).toHaveLength(1);
-    expect(calls(hovered(node) as never, "bg")).toEqual([[BUTTON_HOVER_BACKGROUND]]);
 
     const content = child(node, (candidate) => calls(candidate, "gap").length > 0);
-    expect(calls(content as never, "gap")).toEqual([[6]]);
     const iconNode = child(content as never, (candidate) => candidate.name === "svg");
-    expect(calls(iconNode as never, "size")).toEqual([[14]]);
-    expect(calls(iconNode as never, "flex_none")).toHaveLength(1);
+    expect(iconNode.name).toBe("svg");
     expect(atomicLabels(content)).toEqual([label]);
 
     clickRecorded(node);

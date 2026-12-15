@@ -1,0 +1,9 @@
+<script setup lang="ts">
+const props = defineProps<{ sizePx: number }>();
+const sizePx = props.sizePx;
+</script>
+<template>
+<div :size="sizePx" flex_none flex items_center justify_center>
+  <slot />
+</div>
+</template>

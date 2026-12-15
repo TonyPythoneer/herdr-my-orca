@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import SaveOptionEditorButton from "@/app/overlays/agent-launch-options/SaveOptionEditorButton.herdr";
+import type { EditorState, OptionEditorOwner } from "@/app/overlays/agent-launch-options/option-editor";
+
+const props = defineProps<{
+  owner: OptionEditorOwner;
+  id: string;
+  editor: EditorState;
+  label: string;
+  json: boolean;
+  danger: Color;
+  jsonBadgeHeightPx?: number;
+}>();
+const jsonBadgeHeightPx = props.jsonBadgeHeightPx ?? 22;
+
+function jsonValidationBadge(): { text: string; color: Color; bg: Color; border: Color } {
+  if (props.editor.error)
+    return {
+      text: `Invalid JSON · line ${props.editor.error.line}`,
+      color: props.danger,
+      bg: "#ef444414",
+      border: "#ef444440",
+    };
+  if (props.editor.dirty)
+    return { text: "Unsaved changes", color: $theme.working, bg: "#eab30814", border: "#eab30840" };
+  return { text: "Valid JSON", color: $theme.done, bg: "#10b98114", border: "#10b98138" };
+}
+const badge = jsonValidationBadge();
+</script>
+<template>
+<h_flex :mx="6" :mt="2" :gap="8" items_center>
+  <div :text_size="12" font_medium :text_color="$theme.foreground">
+    {{ props.label }}
+  </div>
+  <div flex_1 />
+  <h_flex
+    h-if="props.json"
+    items_center
+    justify_center
+    :px="8"
+    :h="jsonBadgeHeightPx"
+    :rounded="6"
+    border_1
+    :border_color="badge.border"
+    :bg="badge.bg"
+    :text_size="10"
+    :text_color="badge.color"
+  >
+    {{ badge.text }}
+  </h_flex>
+  <div h-if="!props.json" :text_size="10" :text_color="props.editor.dirty ? $theme.working : $theme.done">
+    {{ props.editor.dirty ? "Unsaved changes" : "Saved" }}
+  </div>
+  <div h-if="!props.json" :text_size="10" :text_color="$theme.muted">
+    {{ `${props.editor.input.value().length} chars` }}
+  </div>
+  <SaveOptionEditorButton :menu="props.owner" :id="props.id" />
+</h_flex>
+</template>

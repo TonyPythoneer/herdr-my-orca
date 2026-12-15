@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
-import { settingsPageView } from "@/app/pages/agent-settings/page-view";
+import SettingsPageView from "@/app/pages/agent-settings/SettingsPageView.herdr";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
 import { recordedElement } from "@/test/stubs/gpui-recording";
@@ -29,8 +29,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   shared: () => null,
   theme: () => ({}),
 }));
-vi.mock("@/app/components/switch.tsx", () => ({
-  OSwitch: () => recordedElement("OSwitch"),
+vi.mock("@/app/components/OSwitch.herdr", () => ({
+  default: () => recordedElement("OSwitch"),
 }));
 
 afterEach(clearAgentConfigRuntime);
@@ -55,7 +55,7 @@ test("settings page stops only handled permission and focus-target keys", () => 
     anyDirty: () => false,
     handle: {},
   } as unknown as AgentSettingsViewOwner;
-  settingsPageView(owner, new Proxy({}, { get: () => "#c" }) as never, {} as never);
+  SettingsPageView({ owner, cx: new Proxy({}, { get: () => "#c" }) as never });
 
   const root = runtime.handlers.find(
     ([name, , id]) => name === "on_key_down" && id === AGENT_SETTINGS__PAGE_ROOT_ID,

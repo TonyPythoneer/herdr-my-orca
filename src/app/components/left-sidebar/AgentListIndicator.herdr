@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+import type { AgentListGeometry } from "@/app/components/left-sidebar/agent-list";
+import { MOTION } from "@/app/components/left-sidebar/agent-list-view";
+
+const props = defineProps<{ id: string; geometry: AgentListGeometry }>();
+const indicatorWidthPx = SidebarUI.SELECTION_INDICATOR__WIDTH_PX;
+</script>
+<template>
+  <div
+    absolute
+    :left="props.geometry.indicatorLeft"
+    :top="0"
+    :bottom="0"
+    :w="indicatorWidthPx"
+    flex
+    items_center
+  >
+    <div
+      :id="props.id"
+      w_full
+      :h="props.geometry.indicatorHeight"
+      :rounded_r="indicatorWidthPx"
+      :bg="$theme.foreground"
+      :transition="['height', MOTION]"
+    />
+  </div>
+</template>

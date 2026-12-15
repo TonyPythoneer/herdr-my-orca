@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; card: ProviderCard }>();
+</script>
+<template>
+{{ props.owner.button(AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID, "Cancel", (_e, cx) => props.owner.cancelNewCard(props.card, cx), { height: 26, px: 10, color: $theme.muted, disabled: props.card.testing }) }}
+</template>

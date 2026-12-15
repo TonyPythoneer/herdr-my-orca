@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Context, Element } from "gpui-kit";
+import { selectionScrollArea } from "@/app/components/select-menu";
+import { AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import ProviderOptionRow from "@/app/overlays/agent-launch-options/ProviderOptionRow.herdr";
+import AddMoreProviderRow from "@/app/overlays/agent-launch-options/AddMoreProviderRow.herdr";
+import type { ProviderListRecord } from "@/app/overlays/agent-launch-options/provider-list";
+
+const props = defineProps<{
+  providers: Record<string, ProviderListRecord> | null | undefined;
+  providerId: string;
+  litellmEnabled: boolean;
+  setProvider: (id: string, cx: Context) => void;
+  openProviders: () => void;
+  boxPx?: number;
+  iconPx?: number;
+}>();
+const options = [
+  { id: "none", label: "None" },
+  ...Object.entries(props.providers ?? {}).map(([id, record]) => ({
+    id,
+    label: record?.name ?? id,
+  })),
+];
+const rows = [
+  ...options.map((option) =>
+    ProviderOptionRow({
+      option,
+      providers: props.providers,
+      providerId: props.providerId,
+      litellmEnabled: props.litellmEnabled,
+      setProvider: props.setProvider,
+    }),
+  ),
+  AddMoreProviderRow({ openProviders: props.openProviders, boxPx: props.boxPx, iconPx: props.iconPx }),
+] as Element[];
+</script>
+<template>
+{{ selectionScrollArea(AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID, rows, true) }}
+</template>

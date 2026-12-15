@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { destructiveColor } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  onActivate: (cx: Context) => void;
+  disabled?: boolean;
+}>();
+const background = destructiveColor();
+</script>
+<template>
+<Button
+  :id="props.id"
+  role="button"
+  :tab_index="0"
+  :accessibility_label="props.label"
+  :rounded="6"
+  :hover="(style) => style.bg($theme.hover)"
+  :px="16"
+  :py="9"
+  :bg="background"
+  :disabled="props.disabled ?? false"
+  @click="(_event, cx) => { props.onActivate(cx); cx.notify(); }"
+>
+  {{ props.label }}
+</Button>
+</template>

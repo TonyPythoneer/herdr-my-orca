@@ -49,6 +49,7 @@ function builder(name: string, ...args: unknown[]): Node {
 }
 
 import RightSidebarPlaceholders from "@/app/components/right-sidebar/RightSidebarPlaceholders.herdr";
+import RightSidebarPlaceholderGap from "@/app/components/right-sidebar/RightSidebarPlaceholderGap.herdr";
 
 const ASSET_PREFIX = `mods/${APP_PREFIX}/assets/`;
 const SUFFIX = "--right-sidebar-placeholders.svg";
@@ -66,7 +67,7 @@ const cases = [
 ] as const;
 
 function renderTree(): Node {
-  return new RightSidebarPlaceholders().renderBody() as unknown as Node;
+  return RightSidebarPlaceholderGap({ tab: state.tab }) as unknown as Node;
 }
 
 function childNodes(node: Node): Node[] {
@@ -89,7 +90,7 @@ beforeEach(() => {
 it("renders the right explanation and mod-local icon for each placeholder tab", () => {
   for (const [tab, title, icon, body] of cases) {
     state.tab = tab;
-    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
+    const output = JSON.stringify(RightSidebarPlaceholderGap({ tab: state.tab }));
     assert.ok(output.includes(title), tab);
     assert.ok(output.includes(body), tab);
     assert.ok(output.includes(`${ASSET_PREFIX}${icon}`), tab);
@@ -100,7 +101,7 @@ it("renders the right explanation and mod-local icon for each placeholder tab", 
 it("uses the Checks placeholder for an unknown or missing tab", () => {
   for (const tab of ["unknown", undefined]) {
     state.tab = tab;
-    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
+    const output = JSON.stringify(RightSidebarPlaceholderGap({ tab: state.tab }));
     assert.ok(output.includes("Checks"));
     assert.ok(output.includes(`${ASSET_PREFIX}${LIST_CHECKS_ICON}`));
     assert.ok(
@@ -121,7 +122,7 @@ it("passes the placeholder body through the idle panel frame", () => {
 it("uses the Checks placeholder when props carry no usable tab", () => {
   for (const raw of [null, undefined, "checks", {}]) {
     state.props = () => raw;
-    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
+    const output = JSON.stringify(RightSidebarPlaceholderGap({ tab: state.tab }));
     assert.ok(output.includes("right-sidebar-placeholders--gap-checks"));
     assert.ok(output.includes("Checks"));
   }

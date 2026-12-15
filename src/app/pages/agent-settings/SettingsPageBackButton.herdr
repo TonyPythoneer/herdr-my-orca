@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { OButtonProps } from "@/app/components/button.types";
+import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,
+  AGENT_SETTINGS__BACK_ICON_SIZE_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+import SettingsBackIcon from "@/app/pages/agent-settings/SettingsBackIcon.herdr";
+
+const props = defineProps<{ onActivate: unknown; iconSizePx?: number }>();
+const icon = SettingsBackIcon({ sizePx: props.iconSizePx ?? AGENT_SETTINGS__BACK_ICON_SIZE_PX });
+const onClick = props.onActivate as OButtonProps["onClick"];
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID"
+  label="Back to terminals"
+  :icon="icon"
+  :boxSizePx="AGENT_SETTINGS__BACK_BUTTON_SIZE_PX"
+  tooltip="Back to terminals"
+  :onClick="onClick"
+/>
+</template>

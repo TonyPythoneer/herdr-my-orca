@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { PortsPanelModel, PortsRow } from "@/app/components/footer/ports/ports-model";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ row: PortsRow; model: PortsPanelModel }>();
+</script>
+<template>
+<PortsMessage h-if="props.row.kind === 'error'" :text="props.row.text" :paddingYPx="UI.BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX" />
+<PortsMessage h-else-if="props.row.kind === 'empty'" :text="props.row.text" :paddingYPx="UI.BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX" centered />
+<PortsGroupHeader h-else-if="props.row.kind === 'header'" :group="props.row.group" :first="props.row.first" :model="props.model" />
+<PortsExternalTrigger h-else-if="props.row.kind === 'trigger'" :model="props.model" />
+<PortsMessage h-else-if="props.row.kind === 'external-empty'" :text="props.row.text" :paddingYPx="UI.BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX" />
+<PortsListItem h-else :port="props.row.port" :external="props.row.external" :model="props.model" />
+</template>

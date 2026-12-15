@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { timeLabel } from "@/app/models/agent-settings";
+import type { AgentSettingRow, AgentSettingsViewOwner, UnofficialAgentRow } from "@/app/pages/agent-settings/agent-settings-types";
+import { visibleSections } from "@/app/pages/agent-settings/page-view";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  rows: AgentSettingRow[];
+  unofficial: UnofficialAgentRow[];
+  pad: number;
+  cx: Context;
+  contentMaxWidthPx?: number;
+}>();
+const owner = props.owner;
+const contentMaxWidthPx = props.contentMaxWidthPx ?? 760;
+const { providersSelected, loading, globalSelected, showAgent, showProviders } = visibleSections(owner);
+</script>
+<template>
+<v_flex w_full :max_w="contentMaxWidthPx" mx_auto :px="props.pad" :pb="20" :gap="2">
+  <SettingsLoadingRow h-if="loading" />
+  <div h-if="showProviders" :text_size="18" font_semibold :text_color="$theme.foreground">Model providers</div>
+  <div h-if="showProviders" :mt="4" :text_size="12" line_height="18px" :text_color="$theme.muted">Configure the model sources shared by supported agents.</div>
+  {{ showProviders ? owner.modelProvidersCard() : null }}
+  <SettingsGlobalBody h-if="!loading && globalSelected" :owner="owner" :rows="props.rows" />
+  <SettingsAgentSection h-if="showAgent" :owner="owner" :rows="props.rows" :unofficial="props.unofficial" :cx="props.cx" />
+  <div h-if="!providersSelected" :pt="12" :text_size="11" :text_color="$theme.dim">{{ timeLabel(owner.lastChecked) }}</div>
+</v_flex>
+</template>

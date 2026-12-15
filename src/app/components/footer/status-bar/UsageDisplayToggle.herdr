@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { usageDisplayState } from "@/app/stores/usage/bottom-status-bar-state";
+import { USAGE_ROSTER__DISPLAY_LEFT_ID, USAGE_ROSTER__DISPLAY_USED_ID } from "@/settings/definitions/ui-ids/usage-roster-ids";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const remaining = usageDisplayState.get() === "left";
+const label = remaining ? copy.displayLeft : copy.displayUsed;
+const description = remaining ? copy.showUsed : copy.showLeft;
+</script>
+<template>
+<Button
+  :id="remaining ? USAGE_ROSTER__DISPLAY_LEFT_ID : USAGE_ROSTER__DISPLAY_USED_ID"
+  flex_none
+  :text_color="$theme.muted"
+  role="menu_item"
+  :accessibility_label="`${label}. ${description}`"
+  text_size={12}
+  font_medium
+  cursor_pointer
+  @click="(_event, cx) => { usageDisplayState.set(remaining ? 'used' : 'left'); cx.notify(); }"
+  :tooltip="description"
+>
+  {{ label }}
+</Button>
+
+</template>

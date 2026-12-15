@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import type { ChartTooltipRow } from "@/app/components/footer/navigation/usage-stats-chart";
+import { USAGE_STATS__RADIUS_PX, USAGE_STATS__TOOLTIP_WIDTH_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{
+  title: string;
+  rows: readonly ChartTooltipRow[];
+  hideTotal?: boolean;
+  widthPx?: number;
+  dividerHeightPx?: number;
+}>();
+const widthPx = props.widthPx ?? USAGE_STATS__TOOLTIP_WIDTH_PX;
+const dividerHeightPx = props.dividerHeightPx ?? 1;
+const total = props.rows.reduce((sum, row) => sum + row.value, 0);
+const showShare = props.rows.some((row) => row.share !== undefined);
+</script>
+<template>
+<v_flex
+  :w="widthPx"
+  :p="12"
+  :gap="6"
+  :rounded="USAGE_STATS__RADIUS_PX + 4"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.popover"
+  :text_size="13"
+>
+  <div :text_color="$theme.muted">{{ props.title }}</div>
+  <StatsTooltipLine
+    h-for="row in props.rows"
+    :icon="row.icon"
+    :label="row.label"
+    :value="row.value"
+    :strong="false"
+    :share="row.share"
+    :showShare="showShare"
+  />
+  <div h-if="!props.hideTotal" :h="dividerHeightPx" :bg="$theme.border" />
+  <StatsTooltipLine
+    h-if="!props.hideTotal"
+    :icon="null"
+    label="Total"
+    :value="total"
+    :strong="true"
+    :share="showShare ? 100 : undefined"
+    :showShare="showShare"
+  />
+</v_flex>
+</template>

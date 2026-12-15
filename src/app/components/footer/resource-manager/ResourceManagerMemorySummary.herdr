@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import {
+  RESOURCE_MANAGER__SUMMARY_GAP_PX,
+  RESOURCE_MANAGER__SUMMARY_PADDING_X_PX,
+  RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import {
+  bytes,
+  resourceLegend,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceSnapshot } from "@/app/services/workspace/resource-manager";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import ResourceManagerMemoryTotals from "@/app/components/footer/resource-manager/ResourceManagerMemoryTotals.herdr";
+import ResourceManagerMemoryLegendRows from "@/app/components/footer/resource-manager/ResourceManagerMemoryLegendRows.herdr";
+import ResourceManagerMemoryLegendBar from "@/app/components/footer/resource-manager/ResourceManagerMemoryLegendBar.herdr";
+
+const props = defineProps<{ snapshot: ResourceSnapshot | null }>();
+const legend = resourceLegend(props.snapshot);
+const barScale = Math.max(props.snapshot?.capacity ?? 0, props.snapshot?.tracked ?? 0) || 1;
+const tracked = props.snapshot ? bytes(props.snapshot.tracked) : COPY.loading;
+const capacity = props.snapshot ? "/ " + bytes(props.snapshot.capacity) : "";
+</script>
+<template>
+<v_flex
+  flex_none
+  :px="RESOURCE_MANAGER__SUMMARY_PADDING_X_PX"
+  :py="RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX"
+  :gap="RESOURCE_MANAGER__SUMMARY_GAP_PX"
+  :border_b="1"
+  :border_color="$theme.border"
+>
+  <ResourceManagerMemoryTotals :tracked="tracked" :capacity="capacity" />
+  <ResourceManagerMemoryLegendRows :legend="legend" />
+  <ResourceManagerMemoryLegendBar :legend="legend" :scale="barScale" />
+</v_flex>
+</template>

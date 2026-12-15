@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { foldKey, groupSpaceIds, type PlanRow } from "@/app/services/worktrees/worktree-plan";
+import { stop } from "@/app/components/left-sidebar/focus";
+import SidebarProjectGroupRow from "@/app/components/left-sidebar/SidebarProjectGroupRow.herdr";
+import { SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+
+const props = defineProps<{
+  owner: Spaces;
+  planRow: PlanRow;
+  headerHeightPx?: number;
+}>();
+const owner = props.owner;
+const { w, g, count } = props.planRow;
+const groupKey = foldKey({ w, g });
+const id = `${SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX}${w.id}`;
+const groupSpaces = groupSpaceIds(
+  (owner.plan?.groups ?? []).find((x) => x.key === groupKey),
+  owner.projectRuntime().spaces.flatMap((s) => (typeof s.id === "string" ? [s.id] : [])),
+);
+const row = SidebarProjectGroupRow({
+  owner,
+  w,
+  g,
+  count,
+  id,
+  groupKey,
+  groupSpaces,
+  headerHeightPx: props.headerHeightPx ?? WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX,
+});
+const header = stop(owner, id, row, { radius: 6, enter: () => owner.toggleRepo(groupKey) });
+</script>
+<template>
+{{ header }}
+</template>

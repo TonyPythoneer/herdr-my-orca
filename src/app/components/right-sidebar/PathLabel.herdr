@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX } from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ name: string; parts: string[]; maxWidthPx?: number }>();
+const { name, parts } = props;
+const maxWidthPx = props.maxWidthPx ?? SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX;
+</script>
+<template>
+<h_flex flex_1 min_w={0} items_center>
+  <div flex_none :max_w="maxWidthPx" truncate text_color={$theme.foreground}>{{ name }}</div>
+  <div h-if="parts.length > 0" ml={6} flex_1 min_w={0} truncate text_size={11} text_color={$theme.muted}>
+    {{ parts.join("/") }}
+  </div>
+</h_flex>
+</template>

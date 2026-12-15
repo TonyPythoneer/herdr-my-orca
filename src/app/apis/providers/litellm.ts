@@ -245,8 +245,8 @@ export function quickstartSettings(
   return { host: `http://127.0.0.1:${port}`, apiKey, port };
 }
 
-async function quickstartRemote(): Promise<ResolvedRemote | null> {
-  const status = await quickstartStatus();
+async function quickstartRemote(known?: GatewayQuickstartStatus): Promise<ResolvedRemote | null> {
+  const status = known ?? (await quickstartStatus());
   if (!status.running || !status.cli) return null;
   const cliText = await readTextFile(status.cli).catch(() => null);
   const folder = cliText?.match(/^export LITELLM_DIR='([^']+)'/m)?.[1];
@@ -258,9 +258,12 @@ async function quickstartRemote(): Promise<ResolvedRemote | null> {
   return { host: settings.host, apiKey: settings.apiKey, env };
 }
 
-async function resolveRemote(config: Settings): Promise<ResolvedRemote> {
+async function resolveRemote(
+  config: Settings,
+  known?: GatewayQuickstartStatus,
+): Promise<ResolvedRemote> {
   if (config.mode !== "quickstart") return { host: config.host ?? "", apiKey: config.apiKey ?? "" };
-  const source = await quickstartRemote();
+  const source = await quickstartRemote(known);
   if (!source) throw new Error(QUICKSTART_MISSING);
   return source;
 }
@@ -304,7 +307,7 @@ export async function readLiteLLMGatewayStatus(): Promise<LiteLLMStatus> {
 async function gatewayStatus(config: Settings): Promise<LiteLLMStatus> {
   const quickstart = await quickstartStatus();
   try {
-    const resolved = await resolveRemote(config);
+    const resolved = await resolveRemote(config, quickstart);
     return statusOf(
       config,
       resolved,

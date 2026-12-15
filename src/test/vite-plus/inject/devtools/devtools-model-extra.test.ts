@@ -10,7 +10,10 @@ import type {
   ObservationEvent,
   ObservationTarget,
 } from "@/vite-plus/inject/observability/contracts";
-import type { DevtoolsRow, DevtoolsSelection } from "@/vite-plus/inject/devtools/devtools-view";
+import type {
+  DevtoolsRow,
+  DevtoolsSelection,
+} from "@/vite-plus/inject/devtools/devtools-view.types";
 import {
   ancestorKeys,
   createDevtoolsModel,

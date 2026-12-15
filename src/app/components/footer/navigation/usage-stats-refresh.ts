@@ -5,6 +5,7 @@ import {
   FREEBUFF__AGENT_KEY,
   USAGE_STATS__AGENTS,
 } from "@/settings/definitions/usage-stats-storage";
+import { USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
 import { enabledAgents, readAgentSwitchState } from "@/app/stores/agent/switches";
 import {
   importFreebuffUsage,
@@ -15,10 +16,34 @@ import {
 
 export type UsageAgent = { key: string; name: string; icon: string | null; tint: boolean };
 
+let knownPrograms: Promise<Awaited<ReturnType<typeof knownAgents>>> | undefined;
+
+function knownProgramList(): Promise<Awaited<ReturnType<typeof knownAgents>>> {
+  knownPrograms ??= knownAgents().catch(() => []);
+  return knownPrograms;
+}
+
+export function defaultUsageAgents(): UsageAgent[] {
+  return [
+    ...USAGE_STATS__AGENTS.map((key) => ({
+      key,
+      name: AGENT_DEFINITIONS[key].label,
+      icon: null,
+      tint: false,
+    })),
+    {
+      key: FREEBUFF__AGENT_KEY,
+      name: FREEBUFF__AGENT_NAME,
+      icon: FREEBUFF__ICON_PATH,
+      tint: false,
+    },
+  ];
+}
+
 export async function enabledUsageAgents(): Promise<UsageAgent[]> {
   const [enabled, known] = await Promise.all([
     readAgentSwitchState().then(enabledAgents),
-    knownAgents().catch(() => []),
+    knownProgramList(),
   ]);
   const programs = new Map(known.map((program) => [program.key, program]));
   const scanned = USAGE_STATS__AGENTS.filter((key) => enabled.has(key)).map((key) => ({
@@ -41,26 +66,50 @@ export async function enabledUsageAgents(): Promise<UsageAgent[]> {
 let running: Promise<StoredUsage> | null = null;
 let importing: Promise<StoredUsage> | null = null;
 
+let lastStoredUsage: StoredUsage | undefined;
+
+export function peekUsageCache(): StoredUsage | undefined {
+  return lastStoredUsage;
+}
+
 export function importFreebuff(previous?: StoredUsage): Promise<StoredUsage> {
   importing ??= (async () => {
     const stored = previous ?? (await readUsageCache());
-    return importFreebuffUsage(stored);
+    const next = await importFreebuffUsage(stored);
+    lastStoredUsage = next;
+    return next;
   })().finally(() => {
     importing = null;
   });
   return importing;
 }
 
-export function refreshUsage(previous?: StoredUsage): Promise<StoredUsage> {
+let lastScanAt = 0;
+
+export function refreshUsage(previous?: StoredUsage, force = false): Promise<StoredUsage> {
+  if (
+    !running &&
+    !force &&
+    previous &&
+    lastScanAt > 0 &&
+    Date.now() - lastScanAt < USAGE_STATS__SCAN_FRESH_MS
+  ) {
+    lastStoredUsage = previous;
+    return Promise.resolve(previous);
+  }
   running ??= (async () => {
     const [stored, agents] = await Promise.all([
       previous ?? readUsageCache(),
       enabledUsageAgents(),
     ]);
-    return scanUsage(
+    lastStoredUsage = stored;
+    const scanned = await scanUsage(
       agents.map((agent) => agent.key).filter((key) => key !== FREEBUFF__AGENT_KEY),
       stored,
     );
+    lastScanAt = Date.now();
+    lastStoredUsage = scanned;
+    return scanned;
   })().finally(() => {
     running = null;
   });

@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+import CancelNewProviderButton from "@/app/pages/agent-settings/CancelNewProviderButton.herdr";
+import ProviderStatusText from "@/app/pages/agent-settings/ProviderStatusText.herdr";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; card: ProviderCard }>();
+</script>
+<template>
+<h_flex w_full :gap="10" items_center flex_wrap>
+  {{ props.owner.button(`${AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX}${props.card.id ?? "new"}`, props.card.testing ? "Testing…" : "Test and save", (_e, cx) => props.owner.saveCard(props.card, cx), { height: 26, px: 12, color: $theme.accent, disabled: props.card.testing }) }}
+  <CancelNewProviderButton h-if="!props.card.id" :owner="props.owner" :card="props.card" />
+  <ProviderStatusText :card="props.card" />
+  <div h-if="props.card.status === undefined" flex_1 />
+  {{ props.card.id !== undefined ? props.owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${props.card.id}`, "Delete", (_e, cx) => props.owner.deleteProvider(props.card, cx), { height: 26, px: 10, color: $theme.blocked, disabled: props.card.testing }) : null }}
+</h_flex>
+</template>

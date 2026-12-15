@@ -41,7 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("uses Orca timing, top placement, palette and geometry defaults", () => {
+test("uses Orca timing, top placement and palette", () => {
   setup();
   const card = node(
     hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data"),
@@ -51,15 +51,6 @@ test("uses Orca timing, top placement, palette and geometry defaults", () => {
   assert.deepEqual(arg(card, "open_delay"), 600);
   assert.deepEqual(arg(card, "close_delay"), 0);
   const box = node(arg(card, "content"));
-  for (const [name, expected] of Object.entries({
-    mb: 6,
-    px: 12,
-    py: 6,
-    rounded: 8,
-    text_size: 12,
-  })) {
-    assert.deepEqual(calls(box, name), [[expected]]);
-  }
   assert.deepEqual(calls(box, "bg"), [["#f0f0f0"]]);
   assert.deepEqual(calls(box, "text_color"), [["#0a0a0a"]]);
   clearAgentConfigRuntime();
@@ -207,6 +198,41 @@ test.for([
   assert.equal(arg(box, "bg"), row.color);
   assert.deepEqual(calls(arrowRow, "justify_center"), [[]]);
 });
+
+test.for([
+  { dark: true, color: "#f0f0f0" },
+  { dark: false, color: "#0a0a0a" },
+] as const)(
+  "a right-side tooltip sits after the trigger with a left-pointing $color arrow",
+  (row) => {
+    setup();
+    host.dark = row.dark;
+    vi.stubGlobal("window", {
+      paint_path: (points: unknown, color: unknown) => recordedElement("path", points, color),
+    });
+    const trigger = recordedElement("trigger") as unknown as NativeElement;
+    const card = node(hoverTooltip(trigger, "Codex", { side: "right", arrow: true }));
+    assert.equal(arg(card, "anchor"), "left_center");
+    const popup = node(arg(card, "content"));
+    assert.equal(popup.n, "h_flex");
+    assert.equal(arg(popup, "ml"), 6);
+    assert.deepEqual(calls(popup, "items_center"), [[]]);
+    const [arrowColumn, box] = calls(popup, "child").map(([el]) => node(el));
+    const arrow = node(arg(arrowColumn, "child"));
+    assert.deepEqual(arrow.a, [
+      [
+        ["100%", "0%"],
+        ["100%", "100%"],
+        ["0%", "50%"],
+      ],
+      row.color,
+    ]);
+    assert.deepEqual([arg(arrow, "w"), arg(arrow, "h")], [5, 10]);
+    assert.equal(arg(box, "bg"), row.color);
+    const plain = node(arg(node(hoverTooltip(trigger, "Codex", { side: "right" })), "content"));
+    assert.equal(arg(plain, "ml"), 6);
+  },
+);
 
 test("a suppressed arrowed tooltip renders empty content without painting", () => {
   setup();

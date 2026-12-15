@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
+} from "@/settings/definitions/product-assets";
+import { WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX,
+  WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX,
+  WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { sidebarProjectsSectionCollapsedState } from "@/app/stores/workspace/sidebar-projects-state";
+import {
+  COLOR,
+  ICON,
+  PROJECTS_LABEL,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import type { ProjectsHeaderModel } from "@/app/components/left-sidebar/workspace-settings-projects-header";
+import RefreshProjectsButton from "@/app/components/left-sidebar/RefreshProjectsButton.herdr";
+import CollapseAllButton from "@/app/components/left-sidebar/CollapseAllButton.herdr";
+
+const props = defineProps<{ model: ProjectsHeaderModel; hovered: boolean | undefined; collapseIconSizePx?: number }>();
+const collapseIconSizePx = props.collapseIconSizePx ?? WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex min_w={0} items_center>
+  <div h-if="props.model.activity" :text_size="WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX">Activity</div>
+  <Button
+    h-else
+    :id="WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID"
+    flex
+    items_center
+    gap={8}
+    :pl="WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX"
+    :pr="WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX"
+    :text_size="WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX"
+    font_semibold
+    :text_color="COLOR.projectsTitle"
+    role="button"
+    :accessibility_label="`${props.model.collapsed ? 'Expand' : 'Collapse'} ${props.model.label}`"
+    @click="(_e, cx) => { sidebarProjectsSectionCollapsedState.set(!props.model.collapsed); cx.notify(); }"
+  >
+    <svg
+      :path="props.model.collapsed ? ICON.chevronRight : PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG"
+      :size="collapseIconSizePx"
+    />
+    {{ props.model.label }}
+  </Button>
+  <h_flex
+    h-if="!props.model.activity && !props.model.collapsed && props.model.projectCount > 0 && props.hovered && props.model.label === PROJECTS_LABEL"
+  >
+    <RefreshProjectsButton />
+    <CollapseAllButton :allCollapsed="props.model.allCollapsed" />
+  </h_flex>
+</h_flex>
+</template>

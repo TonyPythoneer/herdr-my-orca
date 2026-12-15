@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import type { AgentListOwner, ProviderRow } from "@/app/components/left-sidebar/agent-list-view";
+import AgentListFrame from "@/app/components/left-sidebar/AgentListFrame.herdr";
+import AgentListItem from "@/app/components/left-sidebar/AgentListItem.herdr";
+import AgentListDivider from "@/app/components/left-sidebar/AgentListDivider.herdr";
+import AgentCategoryGroup from "@/app/components/left-sidebar/AgentCategoryGroup.herdr";
+import ModelProviderGroup from "@/app/components/left-sidebar/ModelProviderGroup.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  official: AgentListRow[];
+  unofficial: AgentListRow[];
+  providers: ProviderRow[];
+}>();
+const agentKeys = new Set(["global"]);
+const uniqueAgents = (rows: AgentListRow[]) =>
+  rows.filter((row) => {
+    if (agentKeys.has(row.key)) return false;
+    agentKeys.add(row.key);
+    return true;
+  });
+const officialRows = uniqueAgents(props.official);
+const unofficialRows = uniqueAgents(props.unofficial);
+const providerIds = new Set<string>();
+const providerRows = props.providers.filter((provider) => {
+  if (providerIds.has(provider.id)) return false;
+  providerIds.add(provider.id);
+  return true;
+});
+</script>
+<template>
+  <AgentListFrame>
+    <AgentListItem :owner="props.owner" :row="{ key: 'global' }" />
+    <AgentListDivider />
+    <AgentCategoryGroup
+      :owner="props.owner"
+      category="official"
+      :rows="officialRows"
+      :scroll="props.owner.officialAgentListScroll"
+    />
+    <AgentCategoryGroup
+      :owner="props.owner"
+      category="unofficial"
+      :rows="unofficialRows"
+      :scroll="props.owner.unofficialAgentListScroll"
+    />
+    <AgentListDivider />
+    <ModelProviderGroup :owner="props.owner" :providers="providerRows" />
+  </AgentListFrame>
+</template>

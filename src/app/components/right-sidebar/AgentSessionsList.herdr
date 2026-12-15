@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { AGENT_SESSIONS__LIVE_AGENTS_LIST_ID } from "@/settings/definitions/ui-ids/agent-sessions-ids";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex :id="AGENT_SESSIONS__LIVE_AGENTS_LIST_ID" flex_1 :min_h="0" overflow_y_scrollbar>
+  <slot />
+</v_flex>
+</template>

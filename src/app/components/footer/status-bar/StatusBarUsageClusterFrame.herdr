@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{ onSizeChange: (size: { width: number }, cx: Cx) => void; children?: NativeElement }>();
+</script>
+<template>
+<h_flex
+  flex_1
+  :min_w="0"
+  @size_change="props.onSizeChange"
+  items_center
+  :gap="BottomStatusBarUI.USAGE_CLUSTER__GAP_PX"
+>
+  <slot />
+</h_flex>
+</template>

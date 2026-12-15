@@ -139,6 +139,24 @@ test.each([
     },
   },
   {
+    name: "lazy attribute is not a component prop",
+    source:
+      MOD_SCRIPT +
+      '<template><HerdrPage id="main-content" active="tasks-page"><block id="tasks-page"><Tasks :role="MOD_IDS.MOD__TASKS_ID" lazy /></block></HerdrPage></template>',
+    expected: {
+      type: "stack",
+      id: "main-content",
+      active: "tasks-page",
+      children: [
+        {
+          type: "block",
+          id: "tasks-page",
+          content: coreRef(modIds.MOD__TASKS_ID),
+        },
+      ],
+    },
+  },
+  {
     name: "TerminalPanel becomes terminal block",
     source:
       MOD_SCRIPT +
@@ -202,7 +220,7 @@ test.each([
         {
           type: "block",
           id: layoutIds.LAYOUT__BOTTOM_NAVIGATION_ID,
-          size: { px: 121 },
+          size: { px: 163 },
           content: coreRef(modIds.MOD__BOTTOM_NAVIGATION_ID),
         },
       ],

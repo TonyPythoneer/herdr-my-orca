@@ -9,13 +9,8 @@ import {
   BOTTOM_NAVIGATION__STATS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
-import Navigation, {
-  AgentsSettingsButton,
-  HelpButton,
-  SettingsButton,
-  StatsButton,
-  TasksButton,
-} from "@/app/components/footer/navigation/Navigation.herdr";
+import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
+import NavigationButton from "@/app/components/footer/navigation/NavigationButton.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
@@ -23,6 +18,7 @@ import {
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
+import { MOD__AGENT_SETTINGS_ID } from "@/settings/definitions/mod-ids";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => ({
   ...(await import("@/test/support/header-test-host")).gpuiKit(),
@@ -35,6 +31,14 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => ({
 vi.mock("@/test/stubs/herdr.ts", async () =>
   (await import("@/test/support/header-test-host")).herdr(),
 );
+
+const prefetches = vi.hoisted(() => ({ roles: [] as string[] }));
+
+vi.mock("@/app/runtime/native-orca", () => ({
+  prefetchRole: (role: string) => {
+    prefetches.roles.push(role);
+  },
+}));
 
 type Node = ReturnType<typeof nodeOf>;
 
@@ -86,6 +90,7 @@ beforeEach(() => {
     children: [{ id: "main-content", active: "tasks-page" }],
   });
   runs = [];
+  prefetches.roles.length = 0;
   hostState.run = (command, args) => runs.push([command, args]);
   runtime = setAgentConfigRuntime({ key: "bottom-navigation", argv: [] });
 });
@@ -134,8 +139,7 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
 });
 
 test("each navigation button is its own component and the row ends with a divider", () => {
-  for (const button of [AgentsSettingsButton, StatsButton, TasksButton, SettingsButton, HelpButton])
-    assert.equal(typeof button, "function");
+  assert.equal(typeof NavigationButton, "function");
   const root = nodeOf(new Navigation().render());
   const ids = nodesOf(root)
     .flatMap((node) =>
@@ -164,6 +168,7 @@ test.each([
   ["agent-settings-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
   ["model-providers-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
   ["tasks-page", BOTTOM_NAVIGATION__TASKS_BUTTON_ID],
+  ["usage-stats-page", BOTTOM_NAVIGATION__STATS_BUTTON_ID],
 ] as const)("clicking the highlighted button closes %s", (page, id) => {
   hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
   nodeOf(new Navigation().render());
@@ -208,3 +213,33 @@ function agentHandler(id: string): (event: unknown, cx: unknown) => unknown {
   assert.ok(handler, `missing click handler for ${id}`);
   return handler;
 }
+
+function agentHoverHandler(id: string): (hovered: unknown, cx: unknown) => unknown {
+  const handler = runtime.handlers.find(
+    ([name, , owner]) => name === "on_hover" && owner === id,
+  )?.[1];
+  assert.ok(handler, `missing hover handler for ${id}`);
+  return handler;
+}
+
+async function flushPrefetch(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+test("hovering the agents button prefetches agent settings and other buttons do not", async () => {
+  nodeOf(new Navigation().render());
+  const hover = agentHoverHandler(BOTTOM_NAVIGATION__AGENTS_BUTTON_ID);
+  hover(true, {});
+  await flushPrefetch();
+  assert.deepEqual(prefetches.roles, [MOD__AGENT_SETTINGS_ID]);
+  hover(false, {});
+  await flushPrefetch();
+  assert.deepEqual(prefetches.roles, [MOD__AGENT_SETTINGS_ID]);
+
+  for (const [id] of [...BUTTONS, [BOTTOM_NAVIGATION__STATS_BUTTON_ID, "Stats"] as const]) {
+    if (id === BOTTOM_NAVIGATION__AGENTS_BUTTON_ID) continue;
+    agentHoverHandler(id)(true, {});
+  }
+  await flushPrefetch();
+  assert.deepEqual(prefetches.roles, [MOD__AGENT_SETTINGS_ID]);
+});

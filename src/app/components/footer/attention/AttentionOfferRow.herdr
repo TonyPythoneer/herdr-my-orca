@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { CliUpdate } from "@/app/services/system/cli-updates";
+import type { CliUpdatesPopover, CliUpdateState } from "@/app/components/footer/attention/attention-popover";
+
+const props = defineProps<{
+  popover: CliUpdatesPopover;
+  offer: CliUpdate;
+  state: CliUpdateState | undefined;
+  name: string;
+  command: string | undefined;
+  action: NativeElement;
+}>();
+</script>
+<template>
+<v_flex h-if="props.command">
+  <AttentionOfferLine :popover="props.popover" :offer="props.offer" :state="props.state" :name="props.name" :action="props.action" :command="props.command" />
+  <AttentionManualCommand :popover="props.popover" :offer="props.offer" :command="props.command" />
+</v_flex>
+<AttentionOfferLine
+  h-else
+  :popover="props.popover"
+  :offer="props.offer"
+  :state="props.state"
+  :name="props.name"
+  :action="props.action"
+/>
+</template>

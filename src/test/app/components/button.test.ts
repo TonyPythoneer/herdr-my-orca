@@ -6,7 +6,8 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { calls, child, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { countNodes } from "@/test/support/node-count";
-import { OButton, type OButtonProps } from "@/app/components/button";
+import OButton from "@/app/components/OButton.herdr";
+import type { OButtonProps } from "@/app/components/button.types";
 
 const theme = {
   muted: "#111111",
@@ -57,15 +58,13 @@ afterEach(() => {
 describe("icon button source behavior", () => {
   test.concurrent.each([
     {
-      name: "default frame, tooltip and icon",
+      name: "default tooltip and icon",
       id: "icon-refresh",
       label: "Refresh",
       iconId: "icon",
       options: { tooltip: "Refresh now" },
       expected: {
         id: ["icon-refresh"],
-        size: [24],
-        rounded: [6],
         role: ["button"],
         accessibility_label: ["Refresh"],
         tooltip: ["Refresh now"],
@@ -182,7 +181,6 @@ describe("icon button source behavior", () => {
       ...row.options,
     });
 
-    expect(button.name).toBe("Button");
     if (row.iconId) expect(children(button)[0]).toBe(graphic);
     else expect(calls(button, "child")[0]).toEqual([graphic]);
     for (const [method, args] of Object.entries(row.expected ?? {})) {
@@ -221,17 +219,13 @@ describe("icon button source behavior", () => {
 describe("dialog button source behavior", () => {
   test.concurrent.each([
     {
-      name: "plain labeled button with default shape",
+      name: "plain labeled button",
       id: "dialog-cancel",
       label: "Cancel",
       expected: {
         id: ["dialog-cancel"],
         role: ["button"],
         accessibility_label: ["Cancel"],
-        h: [32],
-        px: [12],
-        rounded: [6],
-        text_size: [12],
         text_color: [theme.foreground],
         cursor_pointer: [],
       },

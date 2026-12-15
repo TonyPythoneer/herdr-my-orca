@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+</script>
+<template>
+<h_flex
+  :px="layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_X_PX"
+  :py="layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_Y_PX"
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_FONT_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  No live agents
+</h_flex>
+</template>

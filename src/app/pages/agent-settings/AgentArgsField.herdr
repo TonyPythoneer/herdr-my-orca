@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { TextareaModel } from "@/app/runtime/model";
+
+const props = defineProps<{ args: TextareaModel; mono: string; textareaHeightPx?: number }>();
+const textareaHeightPx = props.textareaHeightPx ?? 76;
+const transparent = "#00000000" as never;
+</script>
+<template>
+<v_flex
+  w_full
+  :h="textareaHeightPx"
+  :px="8"
+  :py="6"
+  :rounded="6"
+  border_1
+  :border_color="$theme.input"
+  :bg="$theme.background"
+>
+  <OTextarea
+    :model="props.args"
+    boxSizeFull
+    :boxFontFamily="props.mono"
+    :boxTextSizePx="11"
+    :boxTextColor="$theme.foreground"
+    :boxBackground="transparent"
+  />
+</v_flex>
+</template>

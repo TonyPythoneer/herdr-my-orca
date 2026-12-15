@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import type { SpaceMeasurement, WorkspaceReviewGroup } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import { formatSpaceSize } from "@/app/components/footer/resource-manager/workspace-space-row";
+import WorkspaceCleanupRowSelection from "@/app/components/footer/resource-manager/WorkspaceCleanupRowSelection.herdr";
+import WorkspaceCleanupRowName from "@/app/components/footer/resource-manager/WorkspaceCleanupRowName.herdr";
+import WorkspaceCleanupRowDelete from "@/app/components/footer/resource-manager/WorkspaceCleanupRowDelete.herdr";
+
+const props = defineProps<{
+  dialog: WorkspaceCleanupController;
+  row: SpaceMeasurement;
+  id: string;
+  open: boolean;
+  group: WorkspaceReviewGroup;
+  minHeightPx?: number;
+}>();
+const minHeightPx = props.minHeightPx ?? 52;
+const sizeText = formatSpaceSize(props.row.sizeBytes ?? 0);
+</script>
+<template>
+<h_flex :min_h="minHeightPx" :px="16" :gap="10" items_center>
+  <WorkspaceCleanupRowSelection h-if="props.group !== 'cannot-delete'" :dialog="props.dialog" :row="props.row" :id="props.id" />
+  <WorkspaceCleanupRowName :dialog="props.dialog" :row="props.row" :id="props.id" :open="props.open" />
+  <div h-if="props.row.sizeBytes !== null" :text_color="$theme.muted">{{ sizeText }}</div>
+  <WorkspaceCleanupRowDelete h-if="props.group !== 'cannot-delete'" :dialog="props.dialog" :row="props.row" :id="props.id" />
+</h_flex>
+</template>

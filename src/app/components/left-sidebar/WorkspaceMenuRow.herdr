@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav, type Row } from "@/app/components/left-sidebar/workspace-settings-model";
+import { readOptions } from "@/app/stores/workspace/options";
+import { isStaticRow } from "@/app/components/left-sidebar/native-workspace-settings-chrome";
+import WorkspaceGroupToggle from "@/app/components/left-sidebar/WorkspaceGroupToggle.herdr";
+import WorkspaceFilterRow from "@/app/components/left-sidebar/WorkspaceFilterRow.herdr";
+import WorkspaceStaticRow from "@/app/components/left-sidebar/WorkspaceStaticRow.herdr";
+import WorkspaceOptionRow from "@/app/components/left-sidebar/WorkspaceOptionRow.herdr";
+
+const props = defineProps<{ nav: Nav; row: Row; i: number }>();
+const options = readOptions();
+</script>
+<template>
+<WorkspaceGroupToggle h-if="props.row.kind === SETTINGS_ROW_KIND.groupby" :options="options" />
+<WorkspaceFilterRow h-else-if="props.row.kind === SETTINGS_ROW_KIND.filter" :nav="props.nav" :row="props.row" />
+<WorkspaceStaticRow h-else-if="isStaticRow(props.row)" :row="props.row" />
+<WorkspaceOptionRow h-else :nav="props.nav" :row="props.row" :i="props.i" />
+</template>

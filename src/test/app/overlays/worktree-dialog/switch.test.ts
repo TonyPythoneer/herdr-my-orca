@@ -1,10 +1,15 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
 import { asContext } from "@/test/support/recording";
+import {
+  cleanupGitTemplates,
+  copyGitTemplate,
+  gitTemplate,
+  runGitSync,
+} from "@/test/support/git-fixture";
 
 type ExecOptions = { cwd?: string; timeout?: number; on?: string | null };
 type ExecResult = { code: number; stdout: string; stderr: string };
@@ -56,18 +61,19 @@ const failureCode = (error: { code?: string | number | null }): number =>
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
+test.afterAll(() => cleanupGitTemplates());
+
+const repoTemplate = gitTemplate("wt-switch-template-", (repo) => {
+  runGitSync(repo, "init", "-b", "main");
+  writeFileSync(join(repo, "a.txt"), "one\n");
+  runGitSync(repo, "add", "a.txt");
+  runGitSync(repo, "commit", "-m", "one");
+  runGitSync(repo, "branch", "feat");
+});
+
 function repo() {
-  const root = mkdtempSync(join(tmpdir(), "wt-switch-"));
-  const dir = join(root, "repo");
-  execFileSync("mkdir", [dir]);
-  git(dir, "init", "-b", "main");
-  git(dir, "config", "user.email", "test@example.com");
-  git(dir, "config", "user.name", "Test");
-  execFileSync("sh", ["-c", "echo one > a.txt && git add a.txt && git commit -m one"], {
-    cwd: dir,
-  });
-  git(dir, "branch", "feat");
-  return { root, dir };
+  const copy = copyGitTemplate(repoTemplate(), "wt-switch-");
+  return { root: copy.root, dir: copy.repo };
 }
 
 function dialog(

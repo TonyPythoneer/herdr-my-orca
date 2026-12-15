@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+import { readOptions, readProjectChoices } from "@/app/stores/workspace/options";
+import { WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import WorkspaceProjectFilterHeading from "@/app/components/left-sidebar/WorkspaceProjectFilterHeading.herdr";
+import WorkspaceSelectedProjectFilters from "@/app/components/left-sidebar/WorkspaceSelectedProjectFilters.herdr";
+import WorkspaceProjectFilterInput from "@/app/components/left-sidebar/WorkspaceProjectFilterInput.herdr";
+import WorkspaceOptionRow from "@/app/components/left-sidebar/WorkspaceOptionRow.herdr";
+
+const props = defineProps<{ nav: Nav; resultsMaxHeightPx?: number }>();
+const resultsMaxHeightPx = props.resultsMaxHeightPx ?? WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX;
+const projects = readProjectChoices();
+const selected = projects.filter((project) => readOptions().filterRepoIds.includes(project.id));
+const rows = props.nav.availableProjects();
+const projectRows = rows.map(({ id, label }) => ({ kind: SETTINGS_ROW_KIND.project, project: id, label }));
+</script>
+<template>
+<v_flex gap={4}>
+  <WorkspaceProjectFilterHeading :nav="props.nav" :count="selected.length" />
+  <WorkspaceSelectedProjectFilters h-if="selected.length > 0" :nav="props.nav" :selected="selected" />
+  <WorkspaceProjectFilterInput :nav="props.nav" />
+  <v_flex :max_h="resultsMaxHeightPx" overflow_y_scroll>
+    <div h-if="rows.length === 0" p={8} text_size={11} :text_color="$theme.muted">
+      {{ selected.length ? "No unselected projects match" : "No projects match" }}
+    </div>
+    <WorkspaceOptionRow h-for="(row, i) in projectRows" :nav="props.nav" :row="row" :i="i" />
+  </v_flex>
+</v_flex>
+</template>

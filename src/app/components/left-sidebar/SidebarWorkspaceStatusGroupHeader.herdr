@@ -1,0 +1,41 @@
+<script setup lang="ts">
+const props = defineProps<{
+  label: string;
+  count: number;
+  headerHeightPx?: number;
+  countBadgeHeightPx?: number;
+}>();
+const label = props.label;
+const count = props.count;
+const headerHeightPx = props.headerHeightPx ?? 28;
+const countBadgeHeightPx = props.countBadgeHeightPx ?? 16;
+</script>
+<template>
+<h_flex
+  :h="headerHeightPx"
+  pl={8}
+  pr={2}
+  gap={6}
+  items_center
+  text_size={12}
+  font_semibold
+  text_color={$theme.muted}
+>
+  <div>{{ label }}</div>
+  <div
+    :h="countBadgeHeightPx"
+    px={6}
+    flex
+    items_center
+    justify_center
+    rounded_full
+    border_1
+    border_color={$theme.border}
+    bg={$theme.hover}
+    text_size={9}
+    line_height="9px"
+  >
+    {{ String(count) }}
+  </div>
+</h_flex>
+</template>

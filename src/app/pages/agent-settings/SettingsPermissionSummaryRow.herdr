@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { PERMISSION_LABELS, type Permissions } from "@/app/services/agent/permissions";
+import type { permissionSummary } from "@/app/services/agent/permission-plan";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+import { AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  summary: ReturnType<typeof permissionSummary>;
+  permissions: Permissions;
+  summaryMinWidthPx?: number;
+}>();
+const summaryMinWidthPx = props.summaryMinWidthPx ?? 180;
+const applyLabel =
+  props.permissions.default === "own"
+    ? "Reset every agent to its own settings"
+    : `Use ${PERMISSION_LABELS[props.permissions.default]} for all`;
+</script>
+<template>
+<h_flex w_full :gap="10" items_center flex_wrap>
+  <v_flex flex_1 :min_w="summaryMinWidthPx" :gap="2">
+    <div h-if="Boolean(props.summary.exceptionLine)" :text_size="11" :text_color="$theme.muted">
+      {{ props.summary.exceptionLine ?? "" }}
+    </div>
+    <div h-if="props.summary.custom > 0" :text_size="11" :text_color="$theme.dim">
+      {{ props.summary.customLine ?? "" }}
+    </div>
+  </v_flex>
+  {{ Boolean(props.summary.exceptionLine) ? props.owner.button(AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID, applyLabel, (_event, cx) => props.owner.setDefaultPermission(props.permissions.default, cx), { height: 24, px: 8 }) : null }}
+</h_flex>
+</template>

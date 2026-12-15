@@ -29,6 +29,7 @@ test(`layout definitions match the complete canonical ${APP_NAME} layout invento
     "agent-settings-page",
     "model-providers-page",
     "tasks-page",
+    "usage-stats-page",
     "right-sidebar",
     "right-sidebar-header",
     "right-sidebar-content",

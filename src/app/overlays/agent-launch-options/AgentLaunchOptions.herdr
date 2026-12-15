@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NativeElement } from "gpui-kit";
+import BlankDiv from "@/app/components/BlankDiv.herdr";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
 
 let viewReady = (() => {
@@ -12,7 +13,7 @@ let viewReady = (() => {
 let body = () => this.renderSelf();
 
 function renderSelf(): NativeElement {
-  return <div />;
+  return BlankDiv({});
 }
 </script>
 <template>

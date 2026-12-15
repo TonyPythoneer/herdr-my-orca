@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { AGENT_STATUS } from "@/settings/definitions/agent-status";
+import { AGENT_STATUS__COLORS } from "@/settings/ui-settings/agent-status-colors";
+import {
+  PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX,
+  PANE_HEADER__STATUS_ICON_SIZE_PX,
+  PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS,
+} from "@/settings/ui-settings/pane-header";
+import { BLOCKED_ICON, WORKING_ICON } from "@/app/components/terminal-panel/pane-status";
+
+const props = defineProps<{ status: string | null | undefined; sizePx?: number; iconSizePx?: number }>();
+const sizePx = props.sizePx ?? PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX;
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__STATUS_ICON_SIZE_PX;
+</script>
+<template>
+<div :size="sizePx" flex_none flex items_center justify_center>
+  <svg
+    h-if="props.status === AGENT_STATUS.blocked"
+    :path="BLOCKED_ICON"
+    :size="sizePx"
+    flex_none
+    :text_color="AGENT_STATUS__COLORS.blocked"
+  />
+  <svg
+    h-else-if="props.status === AGENT_STATUS.working"
+    :path="WORKING_ICON"
+    :size="iconSizePx"
+    flex_none
+    :text_color="AGENT_STATUS__COLORS.working"
+    :spin="PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS"
+  />
+  <div
+    h-else
+    :size="iconSizePx"
+    rounded_full
+    flex_none
+    :bg="props.status === AGENT_STATUS.done ? AGENT_STATUS__COLORS.done : AGENT_STATUS__COLORS.idle"
+  />
+</div>
+</template>

@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import {
+  NEW_TAB_MENU__MODEL_PICKER_ID,
+} from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import {
+  NEW_TAB_MENU__PANEL_RADIUS_PX,
+  NEW_TAB_MENU__PANEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__PICKER_PADDING_PX,
+  NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
+} from "@/settings/ui-settings/new-tab-menu";
+import MenuHeading from "@/app/overlays/new-tab-menu/MenuHeading.herdr";
+import MenuFilterRow from "@/app/overlays/new-tab-menu/MenuFilterRow.herdr";
+import MenuItemRow from "@/app/overlays/new-tab-menu/MenuItemRow.herdr";
+import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{ menu: NewTabMenuOwner }>();
+const picking = props.menu.modelSelection.state.agent;
+const pickingName = picking?.name ?? "";
+const page = props.menu.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
+const backRow = { label: "Back", icon: "chevron-left", sep: true, id: "back" };
+</script>
+<template>
+<v_flex
+  :id="NEW_TAB_MENU__MODEL_PICKER_ID"
+  :track_focus="props.menu.handle"
+  w_full
+  :min_h="0"
+  :p="NEW_TAB_MENU__PICKER_PADDING_PX"
+  :bg="$theme.popover"
+  :rounded="NEW_TAB_MENU__PANEL_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  shadow_md
+  @mouse_down="['left', (_e, cx) => cx.stop_propagation()]"
+  @mouse_move="(e) => props.menu.trackBounds(e)"
+  @mouse_down_out="() => props.menu.handleMouseDownOut()"
+  :text_size="NEW_TAB_MENU__PANEL_TEXT_SIZE_PX"
+  @key_down="(e, cx) => props.menu.handleKeyDown(e, cx, picking)"
+  @scroll_wheel="(e, cx) => { if (!e.delta.y) return; props.menu.move(e.delta.y > 0 ? 1 : -1); cx.notify(); }"
+>
+  <MenuHeading :label="pickingName" />
+  <MenuFilterRow :menu="props.menu" />
+  <MenuItemRow
+    h-for="(row, j) in page.rows"
+    :menu="props.menu"
+    :row="row"
+    :index="page.start + j"
+  />
+  <MenuItemRow
+    :menu="props.menu"
+    :row="backRow"
+    :index="-1"
+    :onActivate="(clickCx) => { props.menu.back(); clickCx.notify(); }"
+  />
+</v_flex>
+</template>

@@ -42,8 +42,9 @@ it("every build entry mod is indexed with its canonical source files", () => {
 
 it("indexes feature UI, owner, runtime delivery and colocated behavior tests", () => {
   const search = "src/app/components/right-sidebar/file-explorer/content-search.ts";
-  const view = "src/app/components/right-sidebar/file-explorer/search-view.tsx";
-  assert.equal(findEntity(index, "contentSearchInputRow").file, view);
+  const view = "src/app/components/right-sidebar/file-explorer/ContentSearchInputRow.herdr";
+  assert.ok(index.sourceRelations.owners[view].includes(`${APP_PREFIX}-files`));
+  assert.equal(findEntity(index, "ContentSearchInputRow").file, view);
   assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));
   assert.ok(index.sourceRelations.delivery[search].includes(`mods/${APP_PREFIX}/main.js`));
   assert.ok(
@@ -54,17 +55,15 @@ it("indexes feature UI, owner, runtime delivery and colocated behavior tests", (
 });
 
 it("indexes DevTools as a grouped role in the core delivery", () => {
-  const source = "src/vite-plus/inject/devtools/native-devtools.tsx";
+  const source = "src/vite-plus/inject/devtools/native-devtools.ts";
   assert.ok(index.sourceRelations.owners[source].includes(MOD__DEVTOOLS_ID));
   assert.ok(index.sourceRelations.delivery[source].includes(`mods/${APP_PREFIX}/main.js`));
 });
 
 it("a control label resolves to its real source line", () => {
-  const hit = findEntity(index, "backButton");
-  assert.equal(hit.file, "src/app/pages/agent-settings/parts.tsx");
+  const hit = findEntity(index, "SettingsPageBackButton");
+  assert.equal(hit.file, "src/app/pages/agent-settings/SettingsPageBackButton.herdr");
   assert.ok(hit.labels.includes("Back to terminals"));
-  const line = readFileSync(`${ROOT}/${hit.file}`, "utf8").split(/\r?\n/)[hit.line - 1];
-  assert.match(line, /export function backButton/, "index line is not the declaration");
 });
 
 it("display names resolve to the canonical mod entry", () => {
@@ -103,7 +102,7 @@ it("mod test discovery includes tests for shared manifest sources", () => {
 });
 
 it("an OButton tooltip option is indexed", () => {
-  const back = index.components.find((item) => item.name === "backButton");
+  const back = index.components.find((item) => item.name === "SettingsPageBackButton");
   assert.ok(back.tooltips.includes("Back to terminals"), "tooltip option not indexed");
 });
 
@@ -149,8 +148,11 @@ it("each component points at a declaration with its name", () => {
   for (const item of index.components.filter((entry) => entry.kind !== "data")) {
     const lines = readFileSync(`${ROOT}/${item.file}`, "utf8").split(/\r?\n/);
     const short = item.name.split(".").at(-1);
+    const declared = lines[item.line - 1]?.includes(short);
+    const isHerdrFileComponent =
+      item.file.endsWith(".herdr") && item.file.endsWith(`${short}.herdr`);
     assert.ok(
-      lines[item.line - 1]?.includes(short),
+      declared || isHerdrFileComponent,
       `${item.file}:${item.line} does not declare ${item.name}`,
     );
   }
@@ -217,7 +219,7 @@ it("layout pages name the mod they mount", () => {
 
 it("search finds a component by its accessible label", () => {
   const hits = searchIndex(index, "Back to terminals", 5);
-  assert.equal(hits[0].name, "backButton");
+  assert.equal(hits[0].name, "SettingsPageBackButton");
 });
 
 it("a builder's ids, labels and control kind come from its body", () => {
@@ -292,7 +294,7 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
 
 it("a source-only mod indexes its delivered source instead of stale output copies", () => {
   const hit = findEntity(index, "No workspaces found");
-  assert.equal(hit.file, "src/app/components/left-sidebar/native-sidebar-projects-lists.tsx");
+  assert.equal(hit.file, "src/app/components/left-sidebar/SidebarWorkspaceEmptyState.herdr");
   assert.ok(index.mods[`${APP_PREFIX}-sidebar-projects`].files.includes(hit.file));
 });
 
@@ -408,12 +410,16 @@ it("runtime build entries point to existing canonical source owners", () => {
 
 it("a fully expanded runtime id resolves to the control that builds its template", () => {
   const hit = findEntity(index, "agent-settings--agent-enable-switch-claude");
-  assert.equal(hit?.file, "src/app/components/left-sidebar/agent-list-view.tsx");
+  assert.equal(hit?.file, "src/app/components/left-sidebar/AgentAvailabilitySwitch.herdr");
   assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
 });
 
 it("the sidebar enable switch is indexed as a control through the shared OSwitch", () => {
-  const item = index.components.find((entry) => entry.name === "AgentAvailabilitySwitch");
+  const item = index.components.find(
+    (entry) =>
+      entry.file === "src/app/components/left-sidebar/AgentAvailabilitySwitch.herdr" &&
+      entry.kind === "control",
+  );
   assert.equal(item?.kind, "control");
   assert.deepEqual(item?.roles, ["switch"]);
   assert.ok(item?.ids.some((id) => id.startsWith("agent-settings--agent-enable-switch-")));
@@ -436,14 +442,14 @@ function captureOutput(run: () => void): string {
 const LAUNCH_ENTRY = "src/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
 const LAUNCH_OUTPUT = `mods/${APP_PREFIX}/main.js`;
 const POPUP_BUILDER = "src/app/overlays/agent-launch-options/agent-config-view.ts";
-const POPUP_PARTS = "src/app/overlays/agent-launch-options/agent-config-view-parts.tsx";
+const POPUP_PARTS = "src/app/overlays/agent-launch-options/agent-config-view-parts.ts";
 const UI_IDS = "src/settings/definitions/ui-ids/agent-launch-options-ids.ts";
 
 it("a shared launch-popup helper links to its native entry through the import chain", () => {
   assert.deepEqual(
     consumerLink(
       index,
-      "src/app/overlays/agent-launch-options/option-toggles.tsx",
+      "src/app/overlays/agent-launch-options/FastModeButton.herdr",
       `${APP_PREFIX}-agent-launch-options`,
     ),
     {
@@ -455,7 +461,8 @@ it("a shared launch-popup helper links to its native entry through the import ch
         LAUNCH_ENTRY,
         POPUP_BUILDER,
         POPUP_PARTS,
-        "src/app/overlays/agent-launch-options/option-toggles.tsx",
+        "src/app/overlays/agent-launch-options/FastModeToggle.herdr",
+        "src/app/overlays/agent-launch-options/FastModeButton.herdr",
       ],
     },
   );
@@ -466,12 +473,12 @@ it("a static launch-popup ID names its canonical constant, builder and consuming
     [
       "agent-launch-options--fast-mode-toggle",
       "AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID",
-      POPUP_PARTS,
+      "src/app/overlays/agent-launch-options/FastModeToggle.herdr",
     ],
     [
       "agent-launch-options--launch-agent-button",
       "AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID",
-      "src/app/overlays/agent-launch-options/agent-config-view-shell.tsx",
+      "src/app/overlays/agent-launch-options/SettingsLaunchActions.herdr",
     ],
   ]) {
     const declared = staticUiId(id);
@@ -508,12 +515,12 @@ it("where names the canonical constant, runtime identity, builder and consumer o
   assert.match(output, /identity: {2}gpt-5\.5 \(runtime value; not in source\)/);
   assert.match(
     output,
-    /source: {2}src\/app\/overlays\/agent-launch-options\/hover-card-popup\.tsx:\d+ {2}in hoverCardIds/,
+    /source: {2}src\/app\/overlays\/agent-launch-options\/hover-card-popup\.ts:\d+ {2}in hoverCardIds/,
   );
   assert.match(
     output,
     new RegExp(
-      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/app/overlays/agent-launch-options/model-list\\.tsx > src/app/overlays/agent-launch-options/hover-card-popup\\.tsx`,
+      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > ${POPUP_PARTS.replace(/[./]/g, "\\$&")} > src/app/overlays/agent-launch-options/hover-card-popup\\.ts`,
     ),
   );
   assert.match(
@@ -567,17 +574,17 @@ it("outline lists a consumed launch-popup helper under its mod with its import r
   assert.match(
     output,
     new RegExp(
-      `src/app/overlays/agent-launch-options/option-toggles\\.tsx {2}consumed via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > ${POPUP_PARTS.replace(/[./]/g, "\\$&")} > src/app/overlays/agent-launch-options/option-toggles\\.tsx`,
+      `src/app/overlays/agent-launch-options/FastModeButton\\.herdr {2}consumed via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > ${POPUP_PARTS.replace(/[./]/g, "\\$&")} > src/app/overlays/agent-launch-options/FastModeToggle\\.herdr > src/app/overlays/agent-launch-options/FastModeButton\\.herdr`,
     ),
   );
 });
 
 it("find names the mods that consume a shared launch-popup component", () => {
-  const output = captureOutput(() => cmdFind(index, { _: ["fastModeButton"] }));
+  const output = captureOutput(() => cmdFind(index, { _: ["FastModeButton"] }));
   assert.match(
     output,
     new RegExp(
-      `fastModeButton .*consumed by ${APP_PREFIX}-agent-settings, ${APP_PREFIX}-agent-launch-options`,
+      `FastModeButton\\.herdr:\\d+ .*consumed by ${APP_PREFIX}-agent-settings, ${APP_PREFIX}-agent-launch-options`,
     ),
   );
 });

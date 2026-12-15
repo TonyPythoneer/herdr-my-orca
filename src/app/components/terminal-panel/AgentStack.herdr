@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";
+import {
+  PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX,
+  PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX,
+  PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{ members: TerminalInfo[]; slotSizePx?: number; logoSizePx?: number }>();
+const slotSizePx = props.slotSizePx ?? PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX;
+const logoSizePx = props.logoSizePx ?? PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX;
+const shown = props.members.slice(0, PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT);
+</script>
+<template>
+<h_flex items_center flex_none>
+  <div
+    h-for="(m, i) in shown"
+    :size="slotSizePx"
+    rounded_full
+    flex
+    items_center
+    justify_center
+    :bg="$theme.surface"
+    :ml="i > 0 ? -PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX : undefined"
+  >
+    <AgentLogoIcon :term="m" :sizePx="logoSizePx" />
+  </div>
+  <div
+    h-if="props.members.length > shown.length"
+    :ml="PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX"
+    :text_size="PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX"
+    :text_color="$theme.muted"
+  >
+    {{ `+${props.members.length - shown.length}` }}
+  </div>
+</h_flex>
+</template>

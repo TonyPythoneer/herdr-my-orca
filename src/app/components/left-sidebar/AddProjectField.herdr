@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { Model } from "@/app/runtime/model";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
+
+const props = defineProps<{ id: string; label: string; input: Model; fieldHeightPx?: number }>();
+const fieldHeightPx = props.fieldHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX;
+</script>
+<template>
+<v_flex gap={6}>
+  <div text_size={11} :text_color="$theme.muted">{{ props.label }}</div>
+  <OInput
+    :model="props.input"
+    :id="props.id"
+    :accessibilityLabel="props.label"
+    :boxHeightPx="fieldHeightPx"
+    boxPaddingXPx={8}
+    boxRadiusPx={6}
+    :boxBorderColor="$theme.border"
+    :boxBackground="$theme.background"
+    :boxTextColor="$theme.foreground"
+  />
+</v_flex>
+</template>

@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { readDetailReading } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ provider: string; framed?: boolean; frameHeightPx?: number }>();
+const reading = readDetailReading(props.provider);
+</script>
+<template>
+<ResetConfirmation
+  h-if="reading"
+  :reading="reading!"
+  :framed="props.framed"
+  :frameHeightPx="props.frameHeightPx"
+/>
+<div h-else />
+</template>

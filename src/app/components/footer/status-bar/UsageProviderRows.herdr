@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import type { UsageReading } from "@/app/stores/usage/usage";
+
+const props = defineProps<{ popover: UsagePopover; readings: UsageReading[]; width: number }>();
+</script>
+<template>
+<v_flex flex_none border_t={1} :border_color="$theme.border">
+  <UsageRow h-for="reading in props.readings" :popover="props.popover" :reading="reading" :width="props.width" />
+</v_flex>
+</template>

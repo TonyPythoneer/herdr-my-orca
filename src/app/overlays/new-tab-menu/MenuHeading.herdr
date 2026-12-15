@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import {
+  NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX,
+  NEW_TAB_MENU__HEADING_PADDING_TOP_PX,
+  NEW_TAB_MENU__HEADING_PADDING_X_PX,
+  NEW_TAB_MENU__HEADING_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+
+const props = defineProps<{ label: string }>();
+</script>
+<template>
+<div
+  :px="NEW_TAB_MENU__HEADING_PADDING_X_PX"
+  :pt="NEW_TAB_MENU__HEADING_PADDING_TOP_PX"
+  :pb="NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX"
+  :text_size="NEW_TAB_MENU__HEADING_TEXT_SIZE_PX"
+  :text_color="$theme.dim"
+>
+  {{ props.label }}
+</div>
+</template>

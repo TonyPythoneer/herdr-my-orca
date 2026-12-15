@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { ClickEvent, Color, Context } from "gpui-kit";
+import { SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX } from "@/settings/ui-settings/source-control-dialogs";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  color: Color;
+  borderColor?: Color;
+  background?: Color;
+  hoverBackground?: Color;
+  fontSizePx?: number;
+  heightPx?: number;
+  onClick: (event: ClickEvent, cx: Context) => void;
+}>();
+const heightPx = props.heightPx ?? SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX;
+</script>
+<template>
+<OButton
+  shape="dialog"
+  :id="props.id"
+  :label="props.label"
+  :boxHeightPx="heightPx"
+  :boxFontSizePx="props.fontSizePx"
+  :boxColor="props.color"
+  :boxBorderColor="props.borderColor"
+  :boxBackground="props.background"
+  :boxHoverBackground="props.hoverBackground"
+  :onClick="props.onClick"
+/>
+</template>

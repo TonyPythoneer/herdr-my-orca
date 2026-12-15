@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/task-layout";
+
+const props = defineProps<{ children?: NativeElement; maxWidthPx?: number }>();
+const maxWidthPx = props.maxWidthPx ?? UI.TASKS__CARD_MAX_WIDTH_PX;
+</script>
+<template>
+<v_flex
+  w_full
+  :max_w="maxWidthPx"
+  mx_auto
+  :px="UI.TASKS__CARD_PX_PX"
+  :pb="UI.TASKS__CARD_PB_PX"
+  :gap="UI.TASKS__CARD_GAP_PX"
+>
+  <div :text_size="UI.TASKS__INTRO_TEXT_SIZE_PX" :text_color="$theme.dim">
+    Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.
+  </div>
+  <slot />
+</v_flex>
+</template>

@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { PRODUCT_ASSET_PREFIX__AGENT_SETTINGS } from "@/settings/definitions/product-assets";
+import { permissionIconName, sharedAsset } from "@/app/pages/agent-settings/permission-menu";
+
+const props = defineProps<{ choice: string; color: Color; sizePx?: number }>();
+const sizePx = props.sizePx ?? 14;
+const path = sharedAsset(`${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${permissionIconName(props.choice)}.svg`);
+</script>
+<template>
+<svg :path="path" :size="sizePx" flex_none :text_color="props.color" />
+</template>

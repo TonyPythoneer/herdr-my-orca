@@ -55,7 +55,7 @@ const RECORDING = {
       kind: "component.render",
       target: {
         kind: "component",
-        symbolId: "src/app/components/left-sidebar/project-folder-review-view.tsx#L89:C5",
+        symbolId: "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L89:C5",
         callId: 1,
       },
       durationMs: 16,
@@ -189,7 +189,7 @@ test.concurrent("links compiler symbols and named store actions to source files"
   expect,
 }) => {
   await withRecording(RECORDING, async (path) => {
-    const symbolId = "src/app/components/left-sidebar/project-folder-review-view.tsx#L89:C5";
+    const symbolId = "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L89:C5";
     const componentReport = linkRecordingSources(
       INDEX,
       recordingReport(path, ROOT, { symbol: symbolId }),
@@ -201,7 +201,7 @@ test.concurrent("links compiler symbols and named store actions to source files"
     );
 
     expect(componentReport.sources[`symbol:${symbolId}`]).toEqual({
-      file: "src/app/components/left-sidebar/project-folder-review-view.tsx",
+      file: "src/app/components/left-sidebar/ProjectFolderReviewView.herdr",
       line: 89,
       column: 5,
       output: `mods/${MOD__CORE_ID}/main.js`,

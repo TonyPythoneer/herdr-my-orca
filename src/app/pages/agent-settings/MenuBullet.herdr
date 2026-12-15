@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const props = defineProps<{ selected?: boolean; sizePx?: number }>();
+const sizePx = props.sizePx ?? 5;
+</script>
+<template>
+<div :size="sizePx" :mt="6" flex_none rounded_full :bg="props.selected ? $theme.foreground : '#00000000'" />
+</template>

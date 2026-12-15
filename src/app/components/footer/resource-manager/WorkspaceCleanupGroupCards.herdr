@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { SpaceMeasurement, WorkspaceReviewGroup } from "@/app/stores/workspace/workspace-space";
+import { WORKSPACE_REVIEW_GROUPS } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import WorkspaceCleanupGroupCard from "@/app/components/footer/resource-manager/WorkspaceCleanupGroupCard.herdr";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; groups: ReadonlyMap<WorkspaceReviewGroup, SpaceMeasurement[]> }>();
+</script>
+<template>
+<h_flex
+  role="tab_list"
+  accessibility_label="Workspace groups"
+  :px="16"
+  :py="12"
+  :gap="8"
+  :border_b="1"
+  :border_color="$theme.border"
+>
+  <WorkspaceCleanupGroupCard
+    h-for="group in WORKSPACE_REVIEW_GROUPS"
+    :dialog="props.dialog"
+    :group="group"
+    :rows="props.groups.get(group) ?? []"
+  />
+</h_flex>
+</template>

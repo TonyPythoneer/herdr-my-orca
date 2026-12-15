@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
+} from "@/settings/definitions/product-assets";
+import { RESOURCE_MANAGER__ROW_ICON_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { TAB_AGENT_LOGO_ICON_PATHS } from "@/app/components/header/tab-item";
+import type { ResourceRow } from "@/app/services/workspace/resource-manager";
+import TabAgentIcon from "@/app/components/header/TabAgentIcon.herdr";
+
+const props = defineProps<{ row: ResourceRow; expanded: boolean; rowIconSizePx?: number; dotSizePx?: number }>();
+const rowIconSizePx = props.rowIconSizePx ?? RESOURCE_MANAGER__ROW_ICON_SIZE_PX;
+const dotSizePx = props.dotSizePx ?? 6;
+const terminal = props.row.terminal ?? null;
+const logoIcon = terminal?.app ? TAB_AGENT_LOGO_ICON_PATHS[terminal.app] : undefined;
+const hasTerminalIcon = Boolean(logoIcon ?? terminal?.program?.icon);
+</script>
+<template>
+<svg
+  h-if="props.row.children.length > 0"
+  :path="props.expanded ? PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG"
+  :size="rowIconSizePx"
+  flex_none
+  :text_color="$theme.muted"
+/>
+<TabAgentIcon
+  h-else-if="terminal !== null && hasTerminalIcon"
+  :app="terminal.app"
+  :program="terminal.program ?? undefined"
+  :iconSizePx="rowIconSizePx"
+/>
+<svg
+  h-else-if="terminal !== null"
+  :path="PRODUCT_ASSET__BOTTOM_BAR_SQUARE_TERMINAL_SVG"
+  :size="rowIconSizePx"
+  flex_none
+  :text_color="$theme.muted"
+/>
+<div
+  h-else
+  :size="dotSizePx"
+  rounded_full
+  :bg="props.row.metric.cpu === null ? $theme.muted : $theme.done"
+  flex_none
+/>
+</template>

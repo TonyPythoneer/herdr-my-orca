@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import OInput from "@/app/components/OInput.herdr";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore }>();
+</script>
+<template>
+<div
+  flex_1
+  :min_w="0"
+  @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { props.view.cancelOutputStyleCreation(cx); cx.stop_propagation(); } }"
+>
+  {{ OInput({ model: props.view.styleInput }) }}
+</div>
+</template>

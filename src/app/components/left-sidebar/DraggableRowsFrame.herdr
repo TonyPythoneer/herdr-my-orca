@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
+
+const props = defineProps<{ rowCount: number }>();
+const sidebarWidthPx = SidebarUI.SIDEBAR__WIDTH_PX;
+const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
+</script>
+<template>
+  <div relative :w="sidebarWidthPx" :h="props.rowCount * rowHeightPx">
+    <slot />
+  </div>
+</template>

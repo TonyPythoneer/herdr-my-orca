@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__SAVE_SVG } from "@/settings/definitions/product-assets";
+import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { OptionEditorOwner } from "@/app/overlays/agent-launch-options/option-editor";
+
+const props = defineProps<{
+  menu: Pick<OptionEditorOwner, "settingsContext" | "saveOptionEditor">;
+  id: string;
+  iconSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? 14;
+const idPrefix = props.menu.settingsContext
+  ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
+  : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX;
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="`${idPrefix}${props.id}`"
+  label="Save"
+  :boxSizePx="22"
+  :boxRadiusPx="5"
+  :boxColor="$theme.accent_foreground"
+  :boxBackground="$theme.accent"
+  tooltip="Save"
+  :boxHover="false"
+  :onClick="(_e, cx) => props.menu.saveOptionEditor(props.id, cx)"
+>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__SAVE_SVG" :size="iconSizePx" />
+  </template>
+</OButton>
+</template>

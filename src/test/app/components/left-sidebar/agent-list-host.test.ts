@@ -8,11 +8,8 @@ import {
   agentSettingsOpen,
   leftSidebarAgentList,
 } from "@/app/components/left-sidebar/agent-list-host";
-import {
-  agentListItem,
-  type AgentListOwner,
-  type AgentListTheme,
-} from "@/app/components/left-sidebar/agent-list-view";
+import AgentListItem from "@/app/components/left-sidebar/AgentListItem.herdr";
+import type { AgentListOwner, AgentListTheme } from "@/app/components/left-sidebar/agent-list-view";
 import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
 
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
@@ -146,14 +143,14 @@ it("until the agent settings has published, the agent list shows Global alone", 
   assert.ok(!out.includes("agent-settings--select-agent-claude"));
 });
 
-it("the logo button keeps the same rounded square while its hover colour fades", () => {
+it("the logo button and indicator keep their transitions across hover and selection", () => {
   const [row] = inventory.agents;
   for (const over of [{}, { hoveredAgentId: row.key }, { agentListSelection: row.key }]) {
-    const [indicator, logoButton] = childrenOf(nodeOf(agentListItem(agentList(over), row)));
+    const [indicator, logoButton] = childrenOf(
+      nodeOf(AgentListItem({ owner: agentList(over), row })),
+    );
     const [indicatorBar] = childrenOf(indicator);
     const [fill] = childrenOf(logoButton);
-    assert.ok(logoButton.c.some(([name, args]) => name === "rounded" && args[0] === 13));
-    assert.ok(fill.c.some(([name, args]) => name === "rounded" && args[0] === 13));
     assert.ok(fill.c.some(([name, args]) => name === "transition" && args[0] === "opacity"));
     assert.ok(indicatorBar.c.some(([name, args]) => name === "transition" && args[0] === "height"));
   }
@@ -161,7 +158,9 @@ it("the logo button keeps the same rounded square while its hover colour fades",
 
 it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   const render = (row: AgentListRow, selected = row.key) =>
-    JSON.stringify(nodeOf(agentListItem(agentList({ agentListSelection: selected }), row)));
+    JSON.stringify(
+      nodeOf(AgentListItem({ owner: agentList({ agentListSelection: selected }), row })),
+    );
   const global = render({ key: "global" });
   assert.ok(global.includes(`mods/${APP_PREFIX}/assets/bot.svg`));
   assert.ok(global.includes(`mods/${APP_PREFIX}/assets/settings.svg`));

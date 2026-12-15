@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__DOWNLOAD_SVG } from "@/settings/definitions/product-assets";
+
+const slotWidthPx = 30;
+const slotHeightPx = 27;
+const buttonSizePx = 22;
+const iconSizePx = 14;
+</script>
+<template>
+  <h_flex :w="slotWidthPx" :h="slotHeightPx" items_center justify_center>
+    <div
+      :size="buttonSizePx"
+      rounded_full
+      :bg="$theme.raised"
+      border_1
+      :border_color="$theme.border"
+      :hover="(s) => s.border_color($theme.foreground)"
+      flex
+      items_center
+      justify_center
+      :text_color="$theme.accent"
+    >
+      <svg :path="PRODUCT_ASSET__DOWNLOAD_SVG" :size="iconSizePx" />
+    </div>
+  </h_flex>
+</template>

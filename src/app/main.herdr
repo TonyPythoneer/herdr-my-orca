@@ -61,16 +61,19 @@ import {
         </template>
       </TerminalPanel>
       <block id="welcome-page">
-        <WelcomePage :role="MOD_IDS.MOD__WELCOME_PAGE_ID" />
+        <WelcomePage :role="MOD_IDS.MOD__WELCOME_PAGE_ID" lazy />
       </block>
       <block id="agent-settings-page">
-        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" />
+        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" lazy />
       </block>
       <block id="model-providers-page">
-        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" page="providers" />
+        <AgentSettings :role="MOD_IDS.MOD__AGENT_SETTINGS_ID" page="providers" lazy />
       </block>
       <block id="tasks-page">
-        <Tasks :role="MOD_IDS.MOD__TASKS_ID" />
+        <Tasks :role="MOD_IDS.MOD__TASKS_ID" lazy />
+      </block>
+      <block id="usage-stats-page">
+        <StatsDialog :role="MOD_IDS.MOD__USAGE_STATS_ID" lazy />
       </block>
     </HerdrPage>
   </template>
@@ -82,10 +85,10 @@ import {
       </block>
       <stack id="right-sidebar-content" active="right-sidebar-explorer" :size="{ weight: 1 }">
         <block id="right-sidebar-explorer">
-          <Files :role="MOD_IDS.MOD__FILES_ID" />
+          <Files :role="MOD_IDS.MOD__FILES_ID" lazy />
         </block>
         <block id="right-sidebar-agent-sessions">
-          <RightSidebarAgents :role="MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID" />
+          <RightSidebarAgents :role="MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID" lazy />
         </block>
         <block id="right-sidebar-attached-worktrees">
           <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="workspaces" />
@@ -94,7 +97,7 @@ import {
           <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="pr-checks-tab" />
         </block>
         <block id="right-sidebar-source-control">
-          <Changes :role="MOD_IDS.MOD__CHANGES_ID" />
+          <Changes :role="MOD_IDS.MOD__CHANGES_ID" lazy />
         </block>
         <block id="right-sidebar-checks">
           <RightSidebarPlaceholders :role="MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID" tab="checks" />
@@ -142,16 +145,15 @@ import {
   <overlays>
     <AgentLaunchOptions :role="MOD_IDS.MOD__AGENT_LAUNCH_OPTIONS_ID" />
     <Confirm :role="MOD_IDS.MOD__CONFIRM_ID" />
-    <StatsDialog :role="MOD_IDS.MOD__USAGE_STATS_ID" />
-    <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" />
-    <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" />
-    <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" />
-    <Worktree :role="MOD_IDS.MOD__WORKTREE_ID" />
-    <HandoffDialog :role="MOD_IDS.MOD__HANDOFF_ID" />
-    <Diff :role="MOD_IDS.MOD__DIFF_ID" />
+    <Menu :role="MOD_IDS.MOD__CONTEXT_MENU_ID" lazy />
+    <NewTabMenu :role="MOD_IDS.MOD__NEW_TAB_MENU_ID" lazy />
+    <SplitMenu :role="MOD_IDS.MOD__SPLIT_MENU_ID" lazy />
+    <Worktree :role="MOD_IDS.MOD__WORKTREE_ID" lazy />
+    <HandoffDialog :role="MOD_IDS.MOD__HANDOFF_ID" lazy />
+    <Diff :role="MOD_IDS.MOD__DIFF_ID" lazy />
   </overlays>
 
-  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.tsx" />
+  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.ts" />
   <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-provider.ts" />
   <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />
 </app>

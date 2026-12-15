@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { AgentInfo } from "herdr";
+import { agents } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import SidebarAgentStateIcon from "@/app/components/left-sidebar/SidebarAgentStateIcon.herdr";
+import type { Workspace } from "@/app/services/worktrees/worktree-plan";
+import { workspaceAgentTitle } from "@/app/components/left-sidebar/workspace-card";
+import AgentIcon from "@/app/components/left-sidebar/AgentIcon.herdr";
+
+const props = defineProps<{ agent: AgentInfo; workspace: Workspace }>();
+const rowHeightPx = 24;
+const title = workspaceAgentTitle(props.agent, props.workspace);
+const focusAgent = (_e: unknown, cx: Context) => {
+  cx.stop_propagation();
+  if (agents().some((x) => x.address === props.agent.address))
+    run(HERDR__COMMAND_ID.agentFocus, { terminal: props.agent.address });
+};
+const stopPropagation = (_e: unknown, cx: Context) => cx.stop_propagation();
+</script>
+<template>
+  <h_flex
+    :id="`${SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX}${props.agent.address}`"
+    role="button"
+    :accessibility_label="title"
+    :min_w="0"
+    :h="rowHeightPx"
+    :px="4"
+    :gap="4"
+    items_center
+    :text_size="11"
+    line_height="11px"
+    :text_color="$theme.muted"
+    :hover="(s) => s.bg('#4040402e')"
+    cursor_pointer
+    @click="focusAgent"
+    @mouse_down="['left', stopPropagation]"
+    @mouse_up="['left', stopPropagation]"
+  >
+    {{ SidebarAgentStateIcon({ status: props.agent.status }) }}
+    <AgentIcon :agent="props.agent" />
+    <div :min_w="0" flex_1 truncate>{{ title }}</div>
+  </h_flex>
+</template>

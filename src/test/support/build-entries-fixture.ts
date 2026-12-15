@@ -15,7 +15,7 @@ export function writeFixtureFile(root: string, path: string, text: string): void
 
 export function writeFixedBuildSources(root: string): void {
   writeFixtureFile(root, "src/app/apis/agents/pi-provider.ts", "export {};\n");
-  writeFixtureFile(root, "src/vite-plus/inject/devtools/native-devtools.tsx", "export {};\n");
+  writeFixtureFile(root, "src/vite-plus/inject/devtools/native-devtools.ts", "export {};\n");
   writeFixtureFile(root, DEBUG_ENTRY, DEBUG_ROLES);
 }
 
@@ -41,7 +41,7 @@ export function writeRoleTable(
     root,
     "src/app/main.herdr",
     `<script setup lang="ts">\n${script}\n</script>\n<template>\n<app layout="main">\n<template #main>\n${tags.join("\n")}\n</template>\n` +
-      `  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.tsx" />\n` +
+      `  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.ts" />\n` +
       `  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-provider.ts" />\n` +
       `  <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />\n` +
       `</app>\n</template>\n`,

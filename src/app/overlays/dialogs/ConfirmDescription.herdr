@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/settings/definitions/ui-ids/confirm-dialog-ids";
+
+const props = defineProps<{ detail: string }>();
+</script>
+<template>
+<div
+  :id="CONFIRM_DIALOG__DESCRIPTION_ID"
+  flex_1
+  min_h={0}
+  overflow_y_scrollbar
+  :text_color="$theme.muted"
+>
+  {{ props.detail }}
+</div>
+</template>

@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import type { Notice } from "@/app/components/left-sidebar/discovered-worktrees-notice";
+
+const props = defineProps<{
+  notice: Notice;
+  noticeKey: string;
+  buttonSizePx: number;
+  iconSizePx: number;
+}>();
+const notice = props.notice;
+const buttonSizePx = props.buttonSizePx;
+const iconSizePx = props.iconSizePx;
+const key = props.noticeKey;
+const id = `${SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX}${key}`;
+</script>
+<template>
+<Button
+  :id="id"
+  :size="buttonSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  rounded={6}
+  role="button"
+  accessibility_label="Keep discovered worktrees hidden"
+  tooltip="Keep hidden · recover from the project menu"
+  :hover="(style) => style.bg($theme.hover)"
+  @click="(_e, cx) => notice.keepHidden(cx)"
+>
+  <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="iconSizePx" />
+</Button>
+</template>

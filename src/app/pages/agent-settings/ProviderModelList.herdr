@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { providerModelItemId, providerModelNames } from "@/app/pages/agent-settings/provider-model-ids";
+
+const props = defineProps<{ providerId: string; models: unknown[] }>();
+const names = providerModelNames(props.models);
+</script>
+<template>
+<v_flex w_full :gap="6">
+  <h_flex w_full items_center :gap="8">
+    <div :text_size="13" font_semibold :text_color="$theme.foreground">Models</div>
+    <div :text_size="11" :text_color="$theme.muted">{{ String(names.length) }}</div>
+  </h_flex>
+  <div h-if="names.length === 0" :text_size="11" :text_color="$theme.dim">No model list available.</div>
+  <div
+    h-for="model in names"
+    :id="providerModelItemId(props.providerId, model)"
+    w_full
+    :px="10"
+    :py="7"
+    :rounded="6"
+    :bg="$theme.raised"
+    :text_size="12"
+    :text_color="$theme.foreground"
+  >
+    {{ model }}
+  </div>
+</v_flex>
+</template>

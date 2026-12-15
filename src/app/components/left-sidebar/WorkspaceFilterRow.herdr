@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX,
+  WORKSPACE_SETTINGS__FILTER_ROW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
+  WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { readOptions } from "@/app/stores/workspace/options";
+import {
+  optionIdentity,
+  type WorkspaceSettingsNav as Nav,
+  type Row,
+} from "@/app/components/left-sidebar/workspace-settings-model";
+import WorkspaceFilterSwitch from "@/app/components/left-sidebar/WorkspaceFilterSwitch.herdr";
+
+const props = defineProps<{ nav: Nav; row: Row; iconSizePx?: number; rowHeightPx?: number }>();
+const iconSizePx = props.iconSizePx ?? 14;
+const rowHeightPx = props.rowHeightPx ?? WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX;
+const checked = Boolean(!props.row.disabled && props.row.key && readOptions()[props.row.key]);
+const disabled = Boolean(props.row.disabled);
+const track = checked ? $theme.foreground : $theme.border;
+const knob = checked ? $theme.background : $theme.muted;
+const label = props.row.label as string;
+</script>
+<template>
+<h_flex
+  :id="`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(props.row)}`"
+  :h="rowHeightPx"
+  :px="WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX"
+  :gap="WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX"
+  items_center
+  :rounded="WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX"
+  role="switch"
+  :checked="checked"
+  :accessibility_label="label"
+  :opacity="disabled ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined"
+  :tooltip="disabled ? (props.row.note as string) : undefined"
+  :cursor_pointer="!disabled"
+  :hover="disabled ? undefined : (s) => s.bg($theme.hover)"
+  @click="disabled ? undefined : (_e, clickCx) => props.nav.act(props.row, clickCx)"
+>
+  <svg :path="props.row.icon as string" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <div flex_1 min_w={0} truncate :text_size="WORKSPACE_SETTINGS__FILTER_ROW_TEXT_SIZE_PX" font_medium>
+    {{ label }}
+  </div>
+  <WorkspaceFilterSwitch :checked="checked" :track="track" :knob="knob" />
+</h_flex>
+</template>

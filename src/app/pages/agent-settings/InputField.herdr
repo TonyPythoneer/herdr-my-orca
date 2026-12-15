@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import type { Model } from "@/app/runtime/model";
+import FieldColumn from "@/app/pages/agent-settings/FieldColumn.herdr";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  state: Model;
+  before?: NativeElement;
+  after?: NativeElement;
+  inputHeightPx?: number;
+}>();
+const inputHeightPx = props.inputHeightPx ?? 32;
+const transparent = "#00000000" as never;
+</script>
+<template>
+<FieldColumn :id="props.id" :label="props.label">
+  <h_flex
+    w_full
+    :h="inputHeightPx"
+    :px="8"
+    :gap="6"
+    items_center
+    :rounded="6"
+    border_1
+    :border_color="$theme.input"
+    :bg="$theme.background"
+  >
+    {{ props.before ?? null }}
+    <OInput
+      :model="props.state"
+      boxFlex1
+      :boxMinWidthPx="0"
+      :boxTextSizePx="12"
+      :boxTextColor="$theme.foreground"
+      :boxBackground="transparent"
+    />
+    {{ props.after ?? null }}
+  </h_flex>
+</FieldColumn>
+</template>

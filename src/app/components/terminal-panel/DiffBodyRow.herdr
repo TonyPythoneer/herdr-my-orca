@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { DIFF_ROW_KIND, type DiffRow } from "@/app/models/source-control/diff-rows";
+import {
+  DIFF_VIEWER__ROW_HEIGHT_PX,
+  DIFF_VIEWER__ROW_PADDING_PX,
+} from "@/settings/ui-settings/diff-viewer";
+
+const props = defineProps<{ row: DiffRow; rowHeightPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? DIFF_VIEWER__ROW_HEIGHT_PX;
+const { kind, text } = props.row;
+</script>
+<template>
+<div
+  h-if="kind === DIFF_ROW_KIND.hunk"
+  w_full
+  :px="DIFF_VIEWER__ROW_PADDING_PX"
+  :h="rowHeightPx"
+  flex_none
+  truncate
+  :bg="$theme.raised"
+  :text_color="$theme.dim"
+>
+  {{ text }}
+</div>
+<div
+  h-else-if="kind === DIFF_ROW_KIND.file"
+  w_full
+  :px="DIFF_VIEWER__ROW_PADDING_PX"
+  :h="rowHeightPx"
+  flex_none
+  truncate
+  font_semibold
+  :bg="$theme.selected"
+  :text_color="$theme.foreground"
+>
+  {{ text }}
+</div>
+<div
+  h-else-if="kind === DIFF_ROW_KIND.plain"
+  w_full
+  :px="DIFF_VIEWER__ROW_PADDING_PX"
+  :h="rowHeightPx"
+  flex_none
+  truncate
+  :text_color="$theme.dim"
+>
+  {{ text }}
+</div>
+<DiffBodyNumberedRow h-else :row="props.row" />
+</template>

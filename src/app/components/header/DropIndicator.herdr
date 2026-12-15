@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { headerControlsStyles } from "@/app/components/header/header-controls.styles";
+
+const heightPx = 28;
+</script>
+<template>
+<h_flex
+  :id="HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID"
+  :h="heightPx"
+  px={8}
+  ml={4}
+  items_center
+  justify_center
+  rounded={6}
+  border_2
+  :style="dynamic(headerControlsStyles.slots.dropIndicator)"
+>
+  <div :text_color="$theme.foreground" :style="dynamic(headerControlsStyles.slots.dropIndicatorLabel)">+ Move to Tab</div>
+</h_flex>
+</template>

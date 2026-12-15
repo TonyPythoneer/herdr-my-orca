@@ -1,54 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
-
-type ExecResult = { code: number; stdout?: string; stderr?: string };
-type Timer = { cancel: () => void; cancelled: boolean };
+import { createSearchState, prepareSearchHost, runSearch } from "@/test/support/search-harness";
 
 afterEach(() => vi.unstubAllGlobals());
-
-function prepareHost(exec: (...args: unknown[]) => Promise<ExecResult>): void {
-  vi.stubGlobal("__herdrSpaces", () => [
-    { id: "s1", active: true, machine: null, folder: "/repo" },
-  ]);
-  vi.stubGlobal("__herdrExec", exec);
-}
-
-function searchState(query: string): ContentSearch {
-  const input = (initial: string) => {
-    let value = initial;
-    return { value: () => value, set: (next: string) => (value = next) };
-  };
-  return Object.assign(new ContentSearch(), {
-    query: input(query),
-    include: input(""),
-    exclude: input(""),
-  });
-}
-
-function runSearch(
-  search: ContentSearch,
-  runtime: { root: string | null; isCurrent: () => boolean },
-): { fire: () => void; done: () => Promise<unknown[]>; timer: Timer } {
-  let fireTimer: (() => void) | undefined;
-  let timer: Timer | undefined;
-  const jobs: Promise<unknown>[] = [];
-  const cx = {
-    notify() {},
-    spawn(job: (taskCx: never) => unknown) {
-      jobs.push(Promise.resolve(job(cx as never)));
-    },
-    timer: {
-      after(_ms: number, callback: (timerCx: never) => void): Timer {
-        fireTimer = () => callback(cx as never);
-        timer = { cancelled: false, cancel() {} };
-        return timer;
-      },
-    },
-  };
-  search.rerun(cx as never, { ...runtime, on: null });
-  return { fire: () => fireTimer?.(), done: () => Promise.all(jobs), timer: timer! };
-}
 
 test("init wires the search inputs to the surface", () => {
   const search = new ContentSearch();
@@ -68,8 +23,8 @@ test("init wires the search inputs to the surface", () => {
 });
 
 test("an empty query clears a pending search", () => {
-  prepareHost(async () => ({ code: 0, stdout: "" }));
-  const search = searchState("word");
+  prepareSearchHost(async () => ({ code: 0, stdout: "" }));
+  const search = createSearchState("word");
   const run = runSearch(search, { root: "/repo", isCurrent: () => true });
   run.fire();
   search.query.set("");
@@ -80,8 +35,8 @@ test("an empty query clears a pending search", () => {
 });
 
 test("a missing workspace root reports an actionable error", async () => {
-  prepareHost(async () => ({ code: 0, stdout: "" }));
-  const search = searchState("word");
+  prepareSearchHost(async () => ({ code: 0, stdout: "" }));
+  const search = createSearchState("word");
   const run = runSearch(search, { root: null, isCurrent: () => true });
   run.fire();
   await run.done();
@@ -91,11 +46,11 @@ test("a missing workspace root reports an actionable error", async () => {
 
 test("the search flags follow the toggles and the glob filters", async () => {
   const captured: string[][] = [];
-  prepareHost(async (_command, args) => {
+  prepareSearchHost(async (_command, args) => {
     captured.push(args as string[]);
     return { code: 0, stdout: "" };
   });
-  const search = searchState("word");
+  const search = createSearchState("word");
   search.caseSensitive = true;
   search.wholeWord = true;
   search.useRegex = true;
@@ -114,8 +69,8 @@ test("the search flags follow the toggles and the glob filters", async () => {
 });
 
 test("a runtime that turns stale mid-search drops the result", async () => {
-  prepareHost(async () => ({ code: 0, stdout: "src/a.ts:1:1: word\n" }));
-  const search = searchState("word");
+  prepareSearchHost(async () => ({ code: 0, stdout: "src/a.ts:1:1: word\n" }));
+  const search = createSearchState("word");
   let checks = 0;
   const run = runSearch(search, {
     root: "/repo",
@@ -128,8 +83,8 @@ test("a runtime that turns stale mid-search drops the result", async () => {
 });
 
 test("resetForWorkspace clears flags, filters and hits", () => {
-  prepareHost(async () => ({ code: 0, stdout: "" }));
-  const search = searchState("word");
+  prepareSearchHost(async () => ({ code: 0, stdout: "" }));
+  const search = createSearchState("word");
   search.caseSensitive = true;
   search.wholeWord = true;
   search.useRegex = true;

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vite-plus/test";
+import { main } from "@/vite-plus/tasks/discovery/ui";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const VPX = join(ROOT, "node_modules/.bin/vpx");
@@ -27,7 +28,27 @@ function runCli(args: string[]): Promise<CliResult> {
   });
 }
 
-test.concurrent.for([
+async function runMain(args: string[]): Promise<CliResult> {
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const originalLog = console.log;
+  const originalError = console.error;
+  console.log = (...values: unknown[]) => {
+    stdout.push(values.map((value) => String(value)).join(" "));
+  };
+  console.error = (...values: unknown[]) => {
+    stderr.push(values.map((value) => String(value)).join(" "));
+  };
+  try {
+    const code = await main(args);
+    return { code, stdout: stdout.join("\n"), stderr: stderr.join("\n") };
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+}
+
+test.for([
   {
     name: "no command prints usage",
     args: [] as string[],
@@ -35,12 +56,6 @@ test.concurrent.for([
     match: /usage: vp run discovery/,
   },
   { name: "help prints usage", args: ["help"], code: 0, match: /usage: vp run discovery/ },
-  {
-    name: "an unknown command fails with usage",
-    args: ["nope"],
-    code: 1,
-    match: /unknown command "nope"/,
-  },
   {
     name: "config list prints config declarations",
     args: ["config", "list"],
@@ -99,13 +114,21 @@ test.concurrent.for([
 ])(
   "$name",
   async ({ args, code, match }) => {
-    const result = await runCli(args);
+    const result = await runMain(args);
     assert.equal(result.code, code);
     const output = `${result.stdout}\n${result.stderr}`;
     assert.match(output, match);
   },
   180_000,
 );
+
+test("an unknown command fails with usage via the CLI entrypoint", async () => {
+  const result = await runCli(["nope"]);
+  assert.equal(result.code, 1);
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.match(output, /unknown command "nope"/);
+  assert.match(output, /usage: vp run discovery/);
+}, 180_000);
 
 test("index writes the whole index to --out", async () => {
   const dir = await mkdtemp(join(tmpdir(), "discovery-index-"));
@@ -119,4 +142,4 @@ test("index writes the whole index to --out", async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
-});
+}, 180_000);

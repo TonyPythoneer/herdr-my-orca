@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { afterEach, expect, it } from "vite-plus/test";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import {
   SidebarVisibilityController,
@@ -17,6 +17,12 @@ type RigOptions = {
   write?: (path: string, text: string) => Promise<unknown>;
   specPin?: boolean;
 };
+
+const nativeNow = Date.now;
+
+afterEach(() => {
+  Date.now = nativeNow;
+});
 
 function rig(options: RigOptions = {}) {
   const node: LayoutNode = {
@@ -52,6 +58,8 @@ function rig(options: RigOptions = {}) {
   };
   const jobs: Array<(cx: AsyncContext) => unknown> = [];
   let now = 0;
+  const base = nativeNow();
+  Date.now = () => base + now;
   const cx = {
     sleep: async (ms: number) => {
       now += ms;

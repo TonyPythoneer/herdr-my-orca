@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { TabInfo } from "herdr";
+import {
+  HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX,
+  HEADER__TAB_ACTIVE_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/header-ids";
+
+const props = defineProps<{
+  tab: TabInfo;
+  sticky: boolean;
+  flush: boolean;
+  gapToCard: number;
+  flare: number;
+}>();
+const id = `${props.sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${props.tab.id}`;
+const leftInset = props.flush && props.gapToCard <= 0 ? -2 : 0;
+</script>
+<template>
+<div
+  :id="id"
+  absolute
+  top={0}
+  bottom={0}
+  right={0}
+  :left="leftInset"
+  :opacity="props.tab.active ? 1 : 0"
+  rounded_t={14}
+  :bg="$theme.background"
+>
+  <ActiveTabBottomCurve side="left" :flare="props.flare" />
+  <ActiveTabBottomCurve side="right" :flare="props.flare" />
+</div>
+</template>

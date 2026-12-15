@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import { BOTTOM_PORTS__CLOSE_BUTTON_ID } from "@/settings/definitions/ui-ids/bottom-ports-ids";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ model: PortsPanelModel }>();
+</script>
+<template>
+<h_flex flex_none items_center :gap="UI.BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX">
+  <div :text_size="UI.BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX" :text_color="$theme.muted">
+    {{ fillPortsCopy(COPY.panelCount, { value0: props.model.workspaceCount, value1: props.model.externalCount }) }}
+  </div>
+  <HoverTooltip :label="COPY.close" :options="{ offset: 4 }">
+    <OButton
+      shape="icon"
+      :id="BOTTOM_PORTS__CLOSE_BUTTON_ID"
+      :label="COPY.close"
+      icon="×"
+      :boxSizePx="UI.BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX"
+      :boxRadiusPx="UI.BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX"
+      :boxBorderColor="$theme.border"
+      :boxBackground="$theme.raised"
+      :boxColor="$theme.foreground"
+      :boxFontSizePx="UI.BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX"
+      :onClick="props.model.closePanel"
+    />
+  </HoverTooltip>
+</h_flex>
+</template>

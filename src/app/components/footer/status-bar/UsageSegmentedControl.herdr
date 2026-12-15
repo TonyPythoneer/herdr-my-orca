@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+
+type SegmentOption = { id: string; label: string; tooltip: string; value: string };
+const props = defineProps<{
+  selected: string;
+  options: SegmentOption[];
+  onSelect: (value: string, cx: Cx) => void;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX;
+
+function choose(value: string, cx: Cx): void {
+  if (value === props.selected) return;
+  props.onSelect(value, cx);
+}
+
+function chooseByKey(key: string, cx: Cx): void {
+  const values = props.options.map((option) => option.value);
+  switch (key) {
+    case "home":
+      choose(values[0], cx);
+      break;
+    case "end":
+      choose(values[values.length - 1], cx);
+      break;
+    case "arrowleft":
+    case "arrowright":
+    case "arrowup":
+    case "arrowdown":
+      choose(values.find((candidate) => candidate !== props.selected) ?? props.selected, cx);
+      break;
+  }
+}
+</script>
+<template>
+<h_flex w_full>
+  <Button
+    h-for="option in props.options"
+    :id="option.id"
+    w="50%"
+    min_w={0}
+    :h="heightPx"
+    :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
+    role="radio_button"
+    :checked="props.selected === option.value"
+    :accessibility_label="option.label"
+    :tooltip="option.tooltip"
+    flex
+    items_center
+    justify_center
+    font_medium
+    text_size={12}
+    :text_color="props.selected === option.value ? $theme.foreground : $theme.muted"
+    :bg="props.selected === option.value ? ($theme.selected ?? $theme.hover) : undefined"
+    :hover="(style) => style.text_color($theme.foreground)"
+    cursor_pointer
+    @click="(_event, cx) => choose(option.value, cx)"
+    @key_down="(event, cx) => chooseByKey(event.key, cx)"
+  >
+    {{ option.label }}
+  </Button>
+</h_flex>
+</template>

@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex
+  flex_none
+  :px="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_X_PX"
+  :py="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_Y_PX"
+  :gap="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_GAP_PX"
+  :border_b="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+>
+  <v_flex w_full :min_w="0">
+    <div truncate :text_size="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_TITLE_FONT_SIZE_PX" font_semibold>
+      Agent Session History
+    </div>
+    <div truncate :text_size="layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_DESCRIPTION_FONT_SIZE_PX" :text_color="$theme.muted">
+      Resume past sessions
+    </div>
+  </v_flex>
+  <slot />
+</v_flex>
+</template>

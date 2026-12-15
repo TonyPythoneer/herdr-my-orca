@@ -5,6 +5,7 @@ import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type MenuClass from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
 import { AGENT_BAR_CACHE_KEY } from "@/app/stores/agent/agent-bar-cache";
+import { resetAgentCatalog } from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 
 type Fn = (...args: unknown[]) => unknown;
 type Rec = { n: string; a: unknown[]; c: unknown[] };
@@ -420,12 +421,19 @@ function stubBrowserGlobals(world: World): void {
   });
 }
 
+let modulePromise:
+  | Promise<typeof import("@/app/overlays/new-tab-menu/NewTabMenu.herdr")>
+  | undefined;
+
 async function start(host: Host, effects: Effects): Promise<Opened> {
   const world = worldFor(host, effects);
   live.world = world;
   stubBrowserGlobals(world);
-  vi.resetModules();
-  const { default: NewTabMenu } = await import("@/app/overlays/new-tab-menu/NewTabMenu.herdr");
+  if (!modulePromise) modulePromise = import("@/app/overlays/new-tab-menu/NewTabMenu.herdr");
+  const menuModule = await modulePromise;
+  resetAgentCatalog();
+  menuModule.resetDisabledAgents();
+  const { default: NewTabMenu } = menuModule;
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
   const cx: Cx = {
@@ -456,6 +464,7 @@ async function settle(w: Opened): Promise<void> {
     for (const job of w.jobs.splice(0)) await job(w.cx);
     for (const [, fn] of w.timers.splice(0)) fn();
     await flush();
+    if (!w.jobs.length && !w.timers.length) break;
   }
 }
 
@@ -849,6 +858,48 @@ test(`the flyout opens through the ${APP_PREFIX}-agent-launch-options popup and 
   ]);
 });
 
+test("keyboard moves keep an open flyout on the highlighted agent", async () => {
+  const log: Effects = [];
+  const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  assert.ok(claude);
+  w.menu.at = 1;
+  w.menu.hoverConfig(claude, true, false);
+  w.handlers.length = 0;
+  w.menu.render();
+  const press = handler(w.handlers, "on_key_down");
+  press({ key: "right" }, w.cx);
+  assert.equal(w.menu.at, 2);
+  press({ key: "right" }, w.cx);
+  assert.equal(w.menu.at, 3);
+  assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop1", key: "claude" }],
+    ["closeOverlay", "pop1"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop2", key: "codex" }],
+    ["closeOverlay", "pop2"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+  ]);
+});
+
+test("scrolling the agent strip closes the open flyout", async () => {
+  const log: Effects = [];
+  const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  assert.ok(claude);
+  w.menu.hoverAgent = claude;
+  w.menu.hoverConfig(claude, true, false);
+  const arrow = handlerOf(elementLabelled(renderedTree(w), "More agents"), "on_click");
+  assert.ok(arrow);
+  arrow({}, w.cx);
+  assert.equal(w.menu.agentAt, 1);
+  assert.equal(w.menu.hoverAgent, null);
+  assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop1", key: "claude" }],
+    ["closeOverlay", "pop1"],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+  ]);
+});
+
 const STEP_EXPECTED: Record<string, unknown> = {
   "local, fresh inventory, freebuff on choose 0": [
     [
@@ -867,8 +918,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -893,8 +945,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -967,8 +1020,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "opencode",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1027,8 +1081,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1120,8 +1175,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1146,8 +1202,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1222,8 +1279,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1266,8 +1324,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1292,8 +1351,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1359,8 +1419,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1384,8 +1445,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "codex",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1427,8 +1489,9 @@ const STEP_EXPECTED: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
+          key: "claude",
           kind: "window",
-          width: 480,
+          width: 560,
           at: "pointer",
           props: {
             menu: "menu",

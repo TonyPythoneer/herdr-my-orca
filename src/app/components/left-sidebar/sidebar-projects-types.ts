@@ -96,6 +96,7 @@ export type Spaces = SidebarCardOwner & {
   machineStatus(m: string | null): MachineStatusInfo;
   openGroupMenu(w: Workspace, g: GitInfo | null | undefined, groupSpaces: string[]): void;
   projectRuntime(): ProjectRuntimeSnapshot;
+  refreshProject(repo: string, cx: Context): void;
   reconnect(machine: RemoteMachine | undefined, cx: AsyncContext): void;
   toggleRepo(repo: string, cx?: Context | null): void;
   workspaceHostState(machine: RemoteMachine | undefined): string;

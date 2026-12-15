@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { Element } from "gpui-kit";
+
+const props = defineProps<{
+  view: { hoveredTipId: string | null };
+  id: string;
+  triggerId: string;
+  statusIcon: Element;
+}>();
+</script>
+<template>
+<div
+  :id="props.triggerId"
+  flex_none
+  @hover="(on, cx) => { if (on) props.view.hoveredTipId = props.id; else if (props.view.hoveredTipId === props.id) props.view.hoveredTipId = null; cx.notify(); }"
+>
+  {{ props.statusIcon }}
+</div>
+</template>

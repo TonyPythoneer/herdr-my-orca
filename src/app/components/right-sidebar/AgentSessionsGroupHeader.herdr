@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ label: string; count: number; heightPx?: number }>();
+const heightPx = props.heightPx ?? layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_HEIGHT_PX;
+const background = fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY);
+</script>
+<template>
+<h_flex
+  w_full
+  :h="heightPx"
+  flex_none
+  items_center
+  :gap="layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_GAP_PX"
+  :px="layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_PADDING_X_PX"
+  :border_t="layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX"
+  :border_b="layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+  :bg="background"
+>
+  <div flex_1 :min_w="0" truncate :text_size="layout.RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX" font_semibold>
+    {{ props.label }}
+  </div>
+  <div
+    flex_none
+    :px="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_X_PX"
+    :py="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_Y_PX"
+    :rounded="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_RADIUS_PX"
+    border_1
+    :border_color="$theme.border"
+    :bg="$theme.background"
+    :text_size="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_FONT_SIZE_PX"
+    font_semibold
+  >
+    {{ String(props.count) }}
+  </div>
+</h_flex>
+</template>

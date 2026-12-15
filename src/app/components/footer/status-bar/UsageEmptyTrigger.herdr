@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG } from "@/settings/definitions/product-assets";
+import { BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import { openAgentSettings } from "@/app/components/footer/status-bar/open-agent-settings";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+
+const props = defineProps<{ buttonHeightPx?: number; iconSizePx?: number }>();
+const buttonHeightPx = props.buttonHeightPx ?? 20;
+const iconSizePx = props.iconSizePx ?? 14;
+</script>
+<template>
+<Button
+  :id="BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID"
+  :h="buttonHeightPx"
+  px={6}
+  gap={6}
+  rounded={4}
+  text_size={12}
+  role="button"
+  :accessibility_label="USAGE_LINE_COPY.configure"
+  cursor_pointer
+  :text_color="$theme.muted"
+  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
+  @click="() => openAgentSettings()"
+>
+  <svg :path="PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG" :size="iconSizePx" flex_none />
+  {{ USAGE_LINE_COPY.configure }}
+</Button>
+</template>

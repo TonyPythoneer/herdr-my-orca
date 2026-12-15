@@ -1,0 +1,11 @@
+<script setup lang="ts">
+const props = defineProps<{ clone: boolean }>();
+</script>
+<template>
+<v_flex gap={6}>
+  <div text_size={16} font_semibold>{{ props.clone ? "Clone from URL" : "Create new project" }}</div>
+  <div text_size={12} :text_color="$theme.muted">
+    {{ props.clone ? "Enter a Git URL and a destination folder." : "Create a Git repository in the folder you choose." }}
+  </div>
+</v_flex>
+</template>

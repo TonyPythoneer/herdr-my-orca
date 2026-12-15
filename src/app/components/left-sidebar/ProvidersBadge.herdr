@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/settings/definitions/product-assets";
+
+const rightPx = -7;
+const bottomPx = -6;
+const badgeSizePx = 20;
+const iconSizePx = 12;
+</script>
+<template>
+  <div
+    absolute
+    :right="rightPx"
+    :bottom="bottomPx"
+    :size="badgeSizePx"
+    rounded_full
+    :bg="$theme.raised"
+    border_1
+    :border_color="$theme.border"
+    flex
+    items_center
+    justify_center
+  >
+    <svg :path="PRODUCT_ASSET__HARD_DRIVE_SVG" :size="iconSizePx" :text_color="$theme.muted" />
+  </div>
+</template>

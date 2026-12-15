@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { FREEBUFF__APP_ID } from "@/settings/definitions/freebuff";
+import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { logoIcon } from "@/app/components/logo-icon";
+import InstallGuide from "@/app/pages/agent-settings/InstallGuide.herdr";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  row: AgentSettingRow;
+  installButtonHeightPx?: number;
+  logoCircleSizePx?: number;
+}>();
+const installButtonHeightPx = props.installButtonHeightPx ?? 30;
+const logoCircleSizePx = props.logoCircleSizePx ?? 52;
+
+function installationStatus(row: AgentSettingRow): string {
+  if (row.installed === undefined) return "Installation not yet verified";
+  if (!row.installed) return "Not installed";
+  return row.enabled ? "Installed · Enabled" : "Installed · Disabled";
+}
+
+const status = installationStatus(props.row);
+const origin = props.row.key === FREEBUFF__APP_ID ? " · Unofficial" : " · Official";
+</script>
+<template>
+<v_flex :id="`${AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX}${props.row.key}`" w_full :gap="14">
+  <h_flex items_center :gap="12">
+    <div :size="logoCircleSizePx" rounded_full :bg="$theme.surface" flex items_center justify_center>
+      {{ logoIcon(props.row, 32) }}
+    </div>
+    <v_flex flex_1 :gap="4">
+      <div :text_size="20" font_semibold :text_color="$theme.foreground">{{ props.row.name }}</div>
+      <div :text_size="11" :text_color="$theme.muted">{{ status + origin }}</div>
+    </v_flex>
+    <InstallGuide h-if="props.row.installed === false" :row="props.row" :installButtonHeightPx="installButtonHeightPx" />
+  </h_flex>
+  <slot />
+</v_flex>
+</template>

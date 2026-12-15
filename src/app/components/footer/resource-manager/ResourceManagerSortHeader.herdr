@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  sortColumnId,
+  sortColumnWidth,
+  sortDirectionLabel,
+  type ResourceSort,
+} from "@/app/components/footer/resource-manager/resource-manager-popover";
+
+const props = defineProps<{
+  label: string;
+  sort: ResourceSort["column"] | null;
+  active: ResourceSort;
+  onSort: (sort: ResourceSort["column"]) => void;
+}>();
+const selected = props.sort === props.active.column;
+const text = `${props.label}${sortDirectionLabel(selected, props.active.direction)}`;
+function activate(cx: Context): void {
+  if (props.sort === null) return;
+  props.onSort(props.sort);
+  cx.notify();
+}
+</script>
+<template>
+<div
+  h-if="props.sort === null"
+  role="column_header"
+  :accessibility_label="props.label"
+  flex_1
+  :min_w="0"
+  :text_color="selected ? $theme.foreground : undefined"
+>
+  {{ text }}
+</div>
+<div
+  h-else
+  role="button"
+  :accessibility_label="props.label"
+  :id="sortColumnId(props.sort)"
+  :tab_index="0"
+  cursor_pointer
+  :hover="(style) => style.text_color($theme.foreground)"
+  @click="(_event, cx) => activate(cx)"
+  @key_down="(event, cx) => { if (event.key !== 'enter' && event.key !== 'space' && event.key !== ' ') return; activate(cx); }"
+  :flex_1="props.sort === 'name'"
+  :min_w="props.sort === 'name' ? 0 : undefined"
+  :w="sortColumnWidth(props.sort)"
+  :text_right="props.sort === 'cpu' || props.sort === 'memory'"
+  :text_color="selected ? $theme.foreground : undefined"
+>
+  {{ text }}
+</div>
+</template>

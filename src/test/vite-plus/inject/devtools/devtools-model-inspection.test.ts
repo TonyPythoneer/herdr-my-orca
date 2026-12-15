@@ -153,7 +153,7 @@ describe("state and registry tabs", () => {
         callsites: {},
         components: {
           OButton: "src/app/components/button.tsx",
-          OSwitch: "src/app/components/switch.tsx",
+          OSwitch: "src/app/components/OSwitch.herdr",
         },
       } as never,
     });
@@ -164,7 +164,7 @@ describe("state and registry tabs", () => {
         uses: 2,
         variants: "variant: solid | ghost; size: sm | md",
       },
-      { name: "OSwitch", file: "src/app/components/switch.tsx", uses: 0, variants: "" },
+      { name: "OSwitch", file: "src/app/components/OSwitch.herdr", uses: 0, variants: "" },
     ]);
   });
 });

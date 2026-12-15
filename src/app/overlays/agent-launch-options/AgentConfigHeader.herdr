@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import OButton from "@/app/components/OButton.herdr";
+import BotIcon from "@/app/overlays/agent-launch-options/BotIcon.herdr";
+import { AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; heightPx?: number }>();
+const heightPx = props.heightPx ?? 26;
+const settingsButtonId = props.view.settingsContext
+  ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
+  : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID;
+const settingsButton = props.view.showSettingsShortcut()
+  ? OButton({
+      shape: "icon",
+      id: settingsButtonId,
+      label: "Open " + props.view.spec.label + " settings",
+      icon: BotIcon({}),
+      boxSizePx: 26,
+      boxRadiusPx: null,
+      boxHoverBackground: null,
+      tooltip: "Open agent settings on this computer",
+      onClick: (_e, cx) => {
+        cx.stop_propagation();
+        props.view.openAgentSettings();
+      },
+    })
+  : null;
+</script>
+<template>
+<h_flex :h="heightPx" :mx="6" :mb="2" :gap="8" items_center>
+  <div :text_size="13" font_medium :text_color="$theme.foreground">
+    {{ props.view.settingsContext ? "Harness CLI arguments" : props.view.spec.label }}
+  </div>
+  <div flex_1 />
+  <ResetDefaultsButton
+    h-if="Boolean(props.view.models && props.view.spec.ui?.reset)"
+    :settingsContext="props.view.settingsContext"
+    :onReset="(_e, cx) => props.view.resetLaunchDefaults(cx)"
+  />
+  {{ settingsButton }}
+</h_flex>
+</template>

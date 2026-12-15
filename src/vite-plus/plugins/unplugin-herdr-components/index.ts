@@ -1,18 +1,20 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { parse as parseSfc } from "@vue/compiler-sfc";
+import MagicString from "magic-string";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
+import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-import { buildGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
-import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
+import {
+  bindingName,
+  graphForRoot,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
 
-type TagUse = { tag: string; loc: SourceLocation };
+type TagUse = { tag: string; loc: SourceLocation; lazy: boolean };
 
 function normalizePath(file: string): string {
   return file.split("?")[0]!.replace(/\\/g, "/");
@@ -45,7 +47,10 @@ function collectTags(node: unknown, found: TagUse[]): void {
   const record = node as Record<string, unknown>;
   if (record.type === NodeTypes.ELEMENT) {
     const element = node as unknown as ElementNode;
-    found.push({ tag: element.tag, loc: element.loc });
+    const lazy = element.props.some(
+      (prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === LAZY_ATTRIBUTE,
+    );
+    found.push({ tag: element.tag, loc: element.loc, lazy });
   }
   for (const child of Object.values(record)) collectTags(child, found);
 }
@@ -56,14 +61,32 @@ function importedNames(content: string | null): Set<string> {
   const parsed = parseOxc(content);
   if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   const body = (parsed.program.body ?? []) as unknown as Array<Record<string, unknown>>;
-  for (const statement of body) {
-    if (statement.type !== "ImportDeclaration" || !Array.isArray(statement.specifiers)) continue;
-    for (const specifier of statement.specifiers as Array<Record<string, unknown>>) {
-      const local = specifier.local as Record<string, unknown> | undefined;
-      if (typeof local?.name === "string") names.add(local.name);
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
     }
-  }
+    if (!node || typeof node !== "object") return;
+    const record = node as Record<string, unknown>;
+    const name = bindingName(record);
+    if (name) names.add(name);
+    for (const child of Object.values(record)) visit(child);
+  };
+  visit(body);
   return names;
+}
+
+function hasJsxLazy(attributes: unknown): boolean {
+  if (!Array.isArray(attributes)) return false;
+  return attributes.some((attribute) => {
+    const record = attribute as Record<string, unknown> | undefined;
+    const name = record?.name as Record<string, unknown> | undefined;
+    return (
+      record?.type === "JSXAttribute" &&
+      name?.type === "JSXIdentifier" &&
+      name.name === LAZY_ATTRIBUTE
+    );
+  });
 }
 
 function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
@@ -96,6 +119,7 @@ function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
               column: column + name.name.length,
             },
           } as TagUse["loc"],
+          lazy: hasJsxLazy(record.attributes),
         });
       }
     }
@@ -105,18 +129,21 @@ function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
   return found;
 }
 
-function insertImports(source: string, additions: string[]): string {
+function insertionPoint(source: string, additions: string[]): { offset: number; text: string } {
   const { descriptor } = parseSfc(source);
   const scriptSetup = descriptor.scriptSetup;
   if (!scriptSetup) {
-    return `<script setup lang="ts">\n${additions.join("\n")}\n</script>\n${source}`;
+    return {
+      offset: 0,
+      text: `<script setup lang="ts">\n${additions.join("\n")}\n</script>\n`,
+    };
   }
   const offset = scriptSetup.loc.start.offset;
-  let insertion = `\n${additions.join("\n")}`;
+  let text = `\n${additions.join("\n")}`;
   if (source[offset] !== "\n") {
-    insertion += "\n";
+    text += "\n";
   }
-  return source.slice(0, offset) + insertion + source.slice(offset);
+  return { offset, text };
 }
 
 function missingComponentImports(
@@ -128,7 +155,8 @@ function missingComponentImports(
   const additions: string[] = [];
   const queued = new Set<string>();
   for (const use of uses) {
-    if (!isComponentTag(use.tag) || imported.has(use.tag) || queued.has(use.tag)) continue;
+    if (!isComponentTag(use.tag) || use.lazy || imported.has(use.tag) || queued.has(use.tag))
+      continue;
     const entry = graph.byName.get(use.tag);
     if (!entry) {
       throw new HerdrCompileError(
@@ -144,35 +172,57 @@ function missingComponentImports(
   return additions;
 }
 
-export function injectComponentImports(source: string, file: string, graph: HerdrGraph): string {
-  if (isLayoutFile(file)) return source;
+export function componentImportInsertion(
+  source: string,
+  file: string,
+  graph: HerdrGraph,
+): { offset: number; text: string } | null {
+  if (isLayoutFile(file)) return null;
   const sfc = parseHerdr(source, file);
   const uses: TagUse[] = [];
   collectTags(sfc.template.children, uses);
   uses.push(...scriptJsxTags(sfc.script?.content ?? null, sfc.script?.line ?? 1));
   const imported = importedNames(sfc.script?.content ?? null);
   const additions = missingComponentImports(uses, imported, file, graph);
-  return additions.length === 0 ? source : insertImports(source, additions);
+  return additions.length === 0 ? null : insertionPoint(source, additions);
+}
+
+export function injectComponentImports(source: string, file: string, graph: HerdrGraph): string {
+  const insertion = componentImportInsertion(source, file, graph);
+  return insertion === null
+    ? source
+    : source.slice(0, insertion.offset) + insertion.text + source.slice(insertion.offset);
 }
 
 const herdrComponents: UnpluginInstance<{ root: string }> = createUnplugin<{ root: string }>(
   (options = { root: "." }) => {
     const root = options.root;
-    let graph: HerdrGraph | undefined;
-    const graphFor = (): HerdrGraph => {
-      graph ??= buildGraph(discoverHerdr(root), (path) => readFileSync(join(root, path), "utf8"));
-      return graph;
-    };
+    let testMode = false;
     return {
       name: "herdr:auto-import",
       enforce: "pre",
+      vite: {
+        configResolved(config) {
+          testMode = config.mode === "test";
+        },
+      },
       transformInclude: (id: string) => normalizePath(id).endsWith(".herdr"),
       transform(code: string, id: string) {
         const file = normalizePath(id);
         if (isLayoutFile(file)) {
-          return code;
+          return null;
         }
-        return injectComponentImports(code, file, graphFor());
+        const insertion = componentImportInsertion(code, file, graphForRoot(root));
+        if (insertion === null) {
+          return null;
+        }
+        const output = new MagicString(code);
+        output.appendLeft(insertion.offset, insertion.text);
+        if (testMode) return { code: output.toString() };
+        return {
+          code: output.toString(),
+          map: output.generateMap({ hires: true, source: id, includeContent: true }),
+        };
       },
     };
   },

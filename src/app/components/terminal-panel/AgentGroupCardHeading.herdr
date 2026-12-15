@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import {
+  PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
+  PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX,
+  PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX,
+  PANE_HEADER__BORDER_WIDTH_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{ headerHeightPx?: number }>();
+const headerHeightPx = props.headerHeightPx ?? PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :h="headerHeightPx"
+  flex_none
+  :px="PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX"
+  items_center
+  :border_b="PANE_HEADER__BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+  :text_size="PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX"
+  font_medium
+>
+  Orchestration
+</h_flex>
+</template>

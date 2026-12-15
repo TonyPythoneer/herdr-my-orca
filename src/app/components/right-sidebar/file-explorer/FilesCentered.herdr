@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<div flex_1 flex items_center justify_center>
+  <slot />
+</div>
+</template>

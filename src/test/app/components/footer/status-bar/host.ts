@@ -188,6 +188,7 @@ export function herdr(extensions: Record<string, unknown> = {}) {
       return "notification-test";
     },
     panes: () => world.panes,
+    terminals: () => [],
     props: () => world.props,
     closeOverlay: (id: string) => {
       world.runs.push(["closeOverlay", { id }]);

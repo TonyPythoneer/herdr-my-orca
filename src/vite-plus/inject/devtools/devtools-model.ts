@@ -31,7 +31,7 @@ import type {
   DevtoolsSelection,
   DevtoolsStateRow,
   DevtoolsViewModel,
-} from "@/vite-plus/inject/devtools/devtools-view";
+} from "@/vite-plus/inject/devtools/devtools-view.types";
 
 type DevtoolsModelInput = {
   snapshot: ComponentTreeSnapshot;

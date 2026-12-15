@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { Spaces, MachineStatusInfo } from "@/app/components/left-sidebar/sidebar-projects-types";
+
+const props = defineProps<{
+  owner: Spaces;
+  id: string;
+  triggerId: string;
+  host: string | null;
+  machine: MachineStatusInfo["machine"];
+  repair: MachineStatusInfo["repair"];
+}>();
+const owner = props.owner;
+const machine = props.machine;
+const host = props.host;
+const triggerId = props.triggerId;
+const color = props.repair?.error ? $theme.blocked : $theme.muted;
+const busyLabel = props.repair?.busy ? "Connecting…" : "Connect";
+const glow = owner.glow(props.id);
+</script>
+<template>
+<div
+  :id="triggerId"
+  :text_color="color"
+  :hover="(s) => s.text_color($theme.foreground)"
+  :on_hover="glow"
+  role="button"
+  :accessibility_label="`Connect ${host}`"
+  @click="(_e, cx) => { cx.stop_propagation(); owner.reconnect(machine, cx); }"
+>
+  {{ busyLabel }}
+</div>
+</template>

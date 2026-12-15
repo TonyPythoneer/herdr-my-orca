@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { formatCompactTokens } from "@/app/models/usage-stats";
+import { USAGE_STATS__RADIUS_PX, USAGE_STATS__VALUE_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ label: string; value: number }>();
+</script>
+<template>
+<v_flex
+  flex_1
+  :min_w="0"
+  :gap="6"
+  :p="16"
+  :rounded="USAGE_STATS__RADIUS_PX + 4"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+>
+  <div truncate :text_color="$theme.muted">{{ props.label }}</div>
+  <div :text_size="USAGE_STATS__VALUE_PX">{{ formatCompactTokens(props.value) }}</div>
+</v_flex>
+</template>

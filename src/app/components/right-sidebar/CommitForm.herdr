@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { CommitAction } from "@/app/services/source-control/commit-action";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_FORM_TOP_PADDING_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{ host: ChangesHost; action: CommitAction }>();
+const { host, action } = props;
+</script>
+<template>
+<v_flex
+  flex_none
+  :px="SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX"
+  :pt="SOURCE_CONTROL__COMMIT_FORM_TOP_PADDING_PX"
+  :pb="SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX"
+>
+  <CommitBox :host="host" />
+  <CommitActionGroup :host="host" :action="action" />
+  <CommitActionMenuList h-if="host.isCommitMenuOpen" :host="host" :action="action" />
+</v_flex>
+</template>

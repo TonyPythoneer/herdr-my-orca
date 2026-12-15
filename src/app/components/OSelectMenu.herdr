@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import type { ClickEvent, Element, NativeElement } from "gpui-kit";
+import { renderMenuItem, type MenuSlots } from "@/app/components/dropdown-menu";
+import { selectionScrollArea } from "@/app/components/select-menu";
+import OSelectMenuTrigger from "@/app/components/OSelectMenuTrigger.herdr";
+import type { OSelectMenuProps, SelectMenuItem } from "@/app/components/select-menu.types";
+
+const props = defineProps<OSelectMenuProps>();
+
+function renderSelectOptions<T>(
+  items: SelectMenuItem<T>[],
+  value: T,
+  slots: MenuSlots<SelectMenuItem<T>> | undefined,
+  onPick: (item: SelectMenuItem<T>, event: ClickEvent, cx: import("gpui-kit").Context) => void,
+): NativeElement[] {
+  return items.map((item, index) => {
+    const active = item.value === value;
+    return renderMenuItem(
+      {
+        ...item,
+        active,
+        useLabelElement: true,
+        onSelect: (event, cx) => onPick(item, event, cx),
+      },
+      index,
+      { slots },
+    ) as NativeElement;
+  });
+}
+
+const listId = props.listId ?? props.id;
+const rows = renderSelectOptions(props.items, props.value, props.slots, (item, event, cx) => {
+  if (item.onSelect) item.onSelect(event, cx);
+  else props.onUpdateValue(item.value, cx);
+});
+const list = selectionScrollArea(listId, rows as Element[], props.fixedHeight ?? false);
+const showTrigger = !(props.triggerId === undefined && props.open === undefined && !props.onToggle);
+const trigger = showTrigger
+  ? OSelectMenuTrigger({
+      id: props.triggerId ?? props.id,
+      label: props.label,
+      value: String(props.value ?? ""),
+      open: props.open ?? false,
+      onToggle: props.onToggle ?? (() => undefined),
+      valueEl: props.valueEl,
+      borderColor: props.borderColor,
+      disabled: props.disabled,
+      triggerHeightPx: props.triggerHeightPx,
+      ui: props.ui,
+    })
+  : undefined;
+</script>
+<template>
+<v_flex h-if="showTrigger" :gap="2">{{ trigger }}{{ list }}</v_flex>
+<template h-else>{{ list }}</template>
+</template>

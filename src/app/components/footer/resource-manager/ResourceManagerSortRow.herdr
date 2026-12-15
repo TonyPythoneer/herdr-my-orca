@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import {
+  RESOURCE_MANAGER__CAPTION_SIZE_PX,
+  RESOURCE_MANAGER__HEADER_PADDING_X_PX,
+  RESOURCE_MANAGER__ROW_HEIGHT_PX,
+} from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+import type { ResourcePopoverActions } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import ResourceManagerSortHeader from "@/app/components/footer/resource-manager/ResourceManagerSortHeader.herdr";
+
+const props = defineProps<{ actions: ResourcePopoverActions; rowHeightPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? RESOURCE_MANAGER__ROW_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :h="rowHeightPx"
+  flex_none
+  items_center
+  :gap="8"
+  :px="RESOURCE_MANAGER__HEADER_PADDING_X_PX"
+  :border_b="1"
+  :border_color="$theme.border"
+  :text_size="RESOURCE_MANAGER__CAPTION_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  <div flex_1>
+    <ResourceManagerSortHeader :label="COPY.name" sort="name" :active="props.actions.sort" :onSort="props.actions.onSort" />
+  </div>
+  <ResourceManagerSortHeader :label="COPY.cpu" sort="cpu" :active="props.actions.sort" :onSort="props.actions.onSort" />
+  <ResourceManagerSortHeader :label="COPY.mem" sort="memory" :active="props.actions.sort" :onSort="props.actions.onSort" />
+</h_flex>
+</template>

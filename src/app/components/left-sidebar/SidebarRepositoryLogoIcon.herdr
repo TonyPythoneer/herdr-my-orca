@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { avatarFile } from "@/app/services/workspace/project-avatar";
+import SidebarRepositoryLogoElement from "@/app/components/left-sidebar/SidebarRepositoryLogoElement.herdr";
+
+const props = defineProps<{ sizePx: number; avatarUrl?: string | null; repositoryName?: string }>();
+const sizePx = props.sizePx;
+const repositoryName = props.repositoryName;
+const file = avatarFile(props.avatarUrl);
+const initials = repositoryName
+  ?.split(/[^\p{L}\p{N}]+/u)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => [...part][0])
+  .join("")
+  .toLocaleUpperCase();
+</script>
+<template>
+<h_flex :size="sizePx" flex_none items_center justify_center rounded={4} overflow_hidden>
+  <SidebarRepositoryLogoElement :sizePx="sizePx" :file="file" :repositoryName="repositoryName" :initials="initials" />
+</h_flex>
+</template>

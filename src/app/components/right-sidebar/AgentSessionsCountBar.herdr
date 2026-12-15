@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { countLabel, fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ shown: number; loaded: number; barHeightPx?: number }>();
+const barHeightPx = props.barHeightPx ?? layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX;
+const background = fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY);
+</script>
+<template>
+<h_flex
+  :h="barHeightPx"
+  flex_none
+  items_center
+  :pl="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX"
+  :pr="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_RIGHT_PX"
+  :border_b="layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BORDER_WIDTH_PX"
+  :border_color="$theme.border"
+  :bg="background"
+>
+  <div flex_1 :min_w="0" truncate :text_size="layout.RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX" font_semibold>
+    {{ countLabel(props.shown, props.loaded) }}
+  </div>
+</h_flex>
+</template>

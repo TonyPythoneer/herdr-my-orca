@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { PlanRow } from "@/app/services/worktrees/worktree-plan";
+import SidebarWorkspaceListViewport from "@/app/components/left-sidebar/SidebarWorkspaceListViewport.herdr";
+
+const props = defineProps<{
+  owner: Spaces;
+  cx: Context;
+  rows: PlanRow[];
+  savedRows: NativeElement[];
+}>();
+const owner = props.owner;
+const cx = props.cx;
+const rows = props.rows;
+const savedRows = props.savedRows;
+</script>
+<template>
+<v_flex size_full min_h={0} bg={$theme.surface} text_size={13}>
+  <SidebarWorkspaceListViewport :owner="owner" :cx="cx" :rows="rows" :savedRows="savedRows" />
+</v_flex>
+</template>

@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { RowDescriptor } from "@/app/services/worktrees/worktree-plan";
+import type { Spaces, MachineStatusInfo } from "@/app/components/left-sidebar/sidebar-projects-types";
+import { PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { sharedAsset } from "@/app/components/left-sidebar/workspace-card";
+import SidebarNewWorkspaceOnHostButton from "@/app/components/left-sidebar/SidebarNewWorkspaceOnHostButton.herdr";
+
+const props = defineProps<{
+  owner: Spaces;
+  item: Extract<RowDescriptor, { kind: "host" }>;
+  status: MachineStatusInfo;
+  foldButtonWidthPx?: number;
+  chevronSizePx?: number;
+}>();
+const owner = props.owner;
+const item = props.item;
+const status = props.status;
+const foldButtonWidthPx = props.foldButtonWidthPx ?? 26;
+const chevronSizePx = props.chevronSizePx ?? 12;
+const slug = item.machine ?? "local";
+const folded = owner.folded.has(item.machine);
+const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
+const foldId = `${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`;
+const chevron = sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`);
+</script>
+<template>
+<h_flex flex_none gap={2} items_center>
+  <SidebarNewWorkspaceOnHostButton h-if="status.connected" :owner="owner" :host="item.machine" />
+  <div
+    h-if="item.count > 0"
+    :id="foldId"
+    :w="foldButtonWidthPx"
+    flex_none
+    flex
+    items_center
+    justify_center
+    :opacity="owner.hoveredMachineId === machineId ? 1 : 0"
+  >
+    <svg :path="chevron" :size="chevronSizePx" flex_none />
+  </div>
+</h_flex>
+</template>

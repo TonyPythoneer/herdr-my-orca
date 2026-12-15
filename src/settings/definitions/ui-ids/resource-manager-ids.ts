@@ -2,11 +2,9 @@ export const RESOURCE_MANAGER__TRIGGER_ID = "resource-manager--trigger";
 export const RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID = "resource-manager--trigger-tooltip";
 export const RESOURCE_MANAGER__POPOVER_ID = "resource-manager--popover";
 export const RESOURCE_MANAGER__RESOURCES_BODY_ID = "resource-manager--resources-body";
-export const RESOURCE_MANAGER__PTYS_BODY_ID = "resource-manager--ptys-body";
+export const RESOURCE_MANAGER__SECTION_DIVIDER_ID = "resource-manager--section-divider";
 export const RESOURCE_MANAGER__REFRESH_BUTTON_ID = "resource-manager--refresh-button";
-export const RESOURCE_MANAGER__SPACE_ROW_ID = "resource-manager--space-row";
 export const RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX = "resource-manager--terminal-row-";
-export const RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX = "resource-manager--pty-group-";
 export const RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX =
   "resource-manager--end-terminal-button-";
 export const RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX =

@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  argv: string[];
+  spaceId: string | undefined;
+  remote: boolean;
+  canLaunch: boolean;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? 30;
+const buttonId = props.view.settingsContext
+  ? AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID
+  : AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID;
+
+function launchFromSettings(eventCx: Context): void {
+  if (props.view.previewKey !== props.view.previewSignature(props.argv)) return;
+  props.view.settingsContext = { ...props.view.settingsContext, argv: props.argv, space: props.spaceId as string };
+  props.view.launch(eventCx);
+}
+</script>
+<template>
+<h_flex items_center :gap="8">
+  <div flex_1 :text_size="11" :text_color="$theme.muted">
+    Selections save automatically. Text editors have their own Save control.
+  </div>
+  <div
+    :id="buttonId"
+    :h="heightPx"
+    :px="12"
+    :rounded="7"
+    flex
+    items_center
+    justify_center
+    role="button"
+    accessibility_label="Launch terminal"
+    :bg="props.canLaunch ? $theme.accent : $theme.raised"
+    :text_color="props.canLaunch ? $theme.accent_foreground : $theme.muted"
+    :tooltip="props.remote ? 'Choose a local workspace to launch this agent' : 'Launch with the current configuration'"
+    :cursor_pointer="props.canLaunch"
+    @click="props.canLaunch ? (_e, eventCx) => launchFromSettings(eventCx) : undefined"
+  >
+    Launch terminal
+  </div>
+</h_flex>
+</template>

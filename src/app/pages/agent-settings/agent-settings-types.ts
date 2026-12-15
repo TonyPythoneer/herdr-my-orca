@@ -140,6 +140,7 @@ export type AgentSettingsState = {
   harnessPending: Set<string>;
   typing: boolean;
   loading: boolean;
+  detectionStarted: boolean;
   refreshing: boolean;
   detectionError: string | null;
   freshWarning: string | null;
@@ -152,6 +153,7 @@ export type AgentSettingsState = {
   action: AgentAction | null;
   uninstall: UninstallRequest | null;
   providers: ProviderSettings;
+  providersStarted: boolean;
   providersError: string | null;
   litellmEnabled: boolean;
   litellmMode: "remote" | "quickstart";
@@ -253,4 +255,13 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   toggle(row: AgentToggleRow): NativeElement;
   unofficialRow(installed: boolean): NativeElement;
   unofficialRows(): UnofficialAgentRow[];
+};
+
+export type AgentButtonOptions = {
+  disabled?: boolean;
+  height?: number;
+  px?: number;
+  primary?: boolean;
+  color?: import("gpui-base").ColorTokens["foreground"];
+  size?: number;
 };

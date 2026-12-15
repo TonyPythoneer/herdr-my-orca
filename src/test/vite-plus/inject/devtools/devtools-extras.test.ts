@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vite-plus/test";
-import { type DevtoolsViewModel, escapeHtml } from "@/vite-plus/inject/devtools/devtools-view";
+import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view.types";
+import { escapeHtml } from "@/vite-plus/inject/devtools/DevtoolsView.herdr";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";
@@ -166,6 +167,7 @@ test("the Components tab nests named components by builder containment", () => {
     ["AgentSettingsPage", 3, false],
     ["ModelProvidersPage", 3, false],
     ["TasksPage", 3, false],
+    ["UsageStatsPage", 3, false],
     ["RightSidebar", 2, false],
     ["FloatingWorkspace", 2, false],
     ["Footer", 1, false],
@@ -235,6 +237,7 @@ test("the Components tab nests named components by builder containment", () => {
     "AgentSettingsPage",
     "ModelProvidersPage",
     "TasksPage",
+    "UsageStatsPage",
     "RightSidebar",
     "FloatingWorkspace",
     "Footer",
@@ -302,6 +305,7 @@ test("the tree waits for the opening render round before listing components", ()
     "AgentSettingsPage",
     "ModelProvidersPage",
     "TasksPage",
+    "UsageStatsPage",
     "RightSidebar",
     "FloatingWorkspace",
     "Footer",
@@ -407,6 +411,7 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     ["AgentSettingsPage", 3],
     ["ModelProvidersPage", 3],
     ["TasksPage", 3],
+    ["UsageStatsPage", 3],
     ["RightSidebar", 2],
     ["FloatingWorkspace", 2],
     ["Footer", 1],

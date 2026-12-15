@@ -1,0 +1,3 @@
+<template>
+<v_flex size_full :bg="$theme.surface" />
+</template>

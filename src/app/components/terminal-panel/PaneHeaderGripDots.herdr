@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import {
+  PANE_HEADER__GRIP_COLUMN_COUNT,
+  PANE_HEADER__GRIP_DOT_SIZE_PX,
+  PANE_HEADER__GRIP_GAP_PX,
+  PANE_HEADER__GRIP_ROW_COUNT,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{ dotSizePx?: number }>();
+const dotSizePx = props.dotSizePx ?? PANE_HEADER__GRIP_DOT_SIZE_PX;
+const rows = Array.from({ length: PANE_HEADER__GRIP_ROW_COUNT });
+const columns = Array.from({ length: PANE_HEADER__GRIP_COLUMN_COUNT });
+</script>
+<template>
+<div flex flex_col :gap="PANE_HEADER__GRIP_GAP_PX" items_center>
+  <div h-for="row in rows" flex :gap="PANE_HEADER__GRIP_GAP_PX">
+    <div h-for="column in columns" :size="dotSizePx" rounded_full :bg="PALETTE.grip" />
+  </div>
+</div>
+</template>

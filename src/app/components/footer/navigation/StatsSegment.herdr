@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import type { StatsSegmentItem } from "@/app/components/footer/navigation/stats-page-model";
+import { USAGE_STATS__RADIUS_PX, USAGE_STATS__SEGMENT_ICON_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ item: StatsSegmentItem; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? USAGE_STATS__SEGMENT_ICON_PX;
+const color = props.item.selected ? $theme.foreground : $theme.muted;
+</script>
+<template>
+<h_flex
+  :id="props.item.id"
+  :accessibility_label="props.item.accessibilityLabel"
+  :px="14"
+  :py="5"
+  :gap="6"
+  items_center
+  :rounded="USAGE_STATS__RADIUS_PX"
+  cursor_pointer
+  :text_color="color"
+  :bg="props.item.selected ? $theme.raised : undefined"
+  :hover="(s) => s.bg(props.item.selected ? $theme.raised : $theme.hover)"
+  @click="(_event, cx) => props.item.onSelect(cx)"
+>
+  <svg h-if="props.item.icon" :path="props.item.icon" :size="iconSizePx" :text_color="color" />
+  {{ props.item.label }}
+</h_flex>
+</template>

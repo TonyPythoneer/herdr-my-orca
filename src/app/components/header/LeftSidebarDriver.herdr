@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/settings/definitions/ui-ids/left-sidebar-ids";
+import { SIDEBAR_ANIMATION__DURATION_MS } from "@/settings/ui-settings/sidebar-animation";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs }>();
+const transition = { duration: SIDEBAR_ANIMATION__DURATION_MS, easing: "ease-in-out" as const };
+const driverHeightPx = 1;
+function resize(size: { width: number }, cx: Context): void {
+  props.view.visibilityControllers.sidebar.size(size, cx, props.view.sidebarVisibilityEnv());
+}
+</script>
+<template>
+<div
+  :id="LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID"
+  absolute
+  left={0}
+  top={0}
+  :h="driverHeightPx"
+  :w="props.view.visibilityControllers.sidebar.clockPx"
+  :transition="['width', transition]"
+  @size_change="resize"
+/>
+</template>

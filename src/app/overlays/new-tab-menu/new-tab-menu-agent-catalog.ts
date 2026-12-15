@@ -3,7 +3,10 @@ import {
   currentInventory,
   mergeInventory,
   refreshAgentCatalog,
+  resetAgentCatalog,
 } from "@/app/stores/agent/catalog";
+
+export { resetAgentCatalog };
 import type { AgentInventory, DiscoveredAgent } from "@/app/models/agent";
 
 export type NewTabMenuInventory = AgentInventory & {
