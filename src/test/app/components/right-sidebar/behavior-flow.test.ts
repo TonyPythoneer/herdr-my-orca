@@ -4,15 +4,8 @@ import type { ForcePushTarget } from "@/app/models/source-control/push-target";
 import type { OperationTarget } from "@/app/models/source-control/operation-target";
 import type { PrSnapshot } from "@/app/services/source-control/create-pr";
 import { handlers, plain } from "@/test/support/recording";
-import {
-  FILES,
-  assertFlow,
-  dialogTree,
-  fire,
-  ready,
-  recFrom,
-  settle,
-} from "@/test/support/right-sidebar-behavior";
+import { assertFlow, dialogTree, fire, ready } from "@/test/support/right-sidebar-drivers";
+import { FILES, recFrom, settle } from "@/test/support/right-sidebar-host-fake";
 
 const guardedMethods = [
   "runPrimary",

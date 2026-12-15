@@ -1,10 +1,24 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { test } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { callsOf } from "@/test/stubs/gpui-kit";
-import { AGENT_STATUS__COLORS } from "@/settings/ui-settings/agent-status-colors";
 import SidebarAgentStateIcon from "@/app/components/left-sidebar/SidebarAgentStateIcon.herdr";
 import SidebarStatusIcon from "@/app/components/left-sidebar/SidebarStatusIcon.herdr";
+
+const theme = {
+  blocked: "#b10001",
+  working: "#b10002",
+  done: "#b10003",
+  idle: "#b10004",
+} as const;
+
+beforeEach(() => {
+  vi.stubGlobal("__herdrTheme", () => theme);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 type Element = object;
 
@@ -21,30 +35,27 @@ test("card status icons: blocked is the question icon filling the box", () => {
   const blockedIcon = SidebarStatusIcon({ status: "blocked" }) as Element;
   const icon = childOf(blockedIcon);
   assert.equal(pathOf(icon), `mods/${APP_PREFIX}/assets/message-circle-question.svg`);
-  assert.deepEqual(first(icon, "text_color"), [AGENT_STATUS__COLORS.blocked]);
+  assert.deepEqual(first(icon, "text_color"), [theme.blocked]);
 });
 
 test("card status icons: working is the spinning ring, one turn a second", () => {
   const icon = childOf(SidebarStatusIcon({ status: "working" }) as Element);
   assert.equal(pathOf(icon), `mods/${APP_PREFIX}/assets/agent-working-spinner.svg`);
   assert.deepEqual(first(icon, "spin"), [1000]);
-  assert.deepEqual(first(icon, "text_color"), [AGENT_STATUS__COLORS.working]);
+  assert.deepEqual(first(icon, "text_color"), [theme.working]);
 });
 
 test("card status icons: done and idle are dots, emerald for both done and idle", () => {
   const done = childOf(SidebarStatusIcon({ status: "done" }) as Element);
   assert.deepEqual(first(done, "rounded_full"), []);
-  assert.equal(fill(done), AGENT_STATUS__COLORS.done);
-  assert.equal(
-    fill(childOf(SidebarStatusIcon({ status: "idle" }) as Element)),
-    AGENT_STATUS__COLORS.done,
-  );
+  assert.equal(fill(done), theme.done);
+  assert.equal(fill(childOf(SidebarStatusIcon({ status: "idle" }) as Element)), theme.done);
 });
 
 test("card status icons: unknown states are a grey dot, and box size is configurable", () => {
   const unknownIcon = SidebarStatusIcon({ status: "unopened", sizePx: 16 }) as Element;
   assert.deepEqual(first(unknownIcon, "size"), [16]);
-  assert.equal(fill(childOf(unknownIcon)), AGENT_STATUS__COLORS.idle);
+  assert.equal(fill(childOf(unknownIcon)), `${theme.idle}66`);
 });
 
 test("card status icons take a custom palette, falling back to the defaults", () => {
@@ -76,22 +87,22 @@ test("card status icons take a custom palette, falling back to the defaults", ()
       childOf(SidebarStatusIcon({ status: "blocked", sizePx: 12, colors: {} }) as Element),
       "text_color",
     ),
-    [AGENT_STATUS__COLORS.blocked],
+    [theme.blocked],
   );
   assert.equal(
     fill(childOf(SidebarStatusIcon({ status: "done", sizePx: 12, colors: {} }) as Element)),
-    AGENT_STATUS__COLORS.done,
+    theme.done,
   );
   assert.equal(
     fill(childOf(SidebarStatusIcon({ status: "unopened", sizePx: 12, colors: null }) as Element)),
-    AGENT_STATUS__COLORS.idle,
+    `${theme.idle}66`,
   );
   assert.deepEqual(
     first(
       childOf(SidebarStatusIcon({ status: "working", sizePx: 12, colors: null }) as Element),
       "text_color",
     ),
-    [AGENT_STATUS__COLORS.working],
+    [theme.working],
   );
 });
 
@@ -105,16 +116,16 @@ test("agent row status icons: each state resolves to its icon or fill", () => {
 
   const done = childOf(SidebarAgentStateIcon({ status: "done" }) as Element);
   assert.equal(pathOf(done), `mods/${APP_PREFIX}/assets/circle-check.svg`);
-  assert.deepEqual(first(done, "text_color"), [AGENT_STATUS__COLORS.done]);
+  assert.deepEqual(first(done, "text_color"), [theme.done]);
 
   const idle = childOf(SidebarAgentStateIcon({ status: "idle" }) as Element);
-  assert.equal(fill(idle), AGENT_STATUS__COLORS.idle);
+  assert.equal(fill(idle), `${theme.idle}66`);
 });
 
 test("agent row status icons resolve a custom or unknown state through the palette", () => {
   assert.equal(
     fill(childOf(SidebarAgentStateIcon({ status: "idle", colors: {} }) as Element)),
-    AGENT_STATUS__COLORS.idle,
+    `${theme.idle}66`,
   );
   assert.equal(
     fill(
@@ -145,10 +156,10 @@ test("agent row status icons resolve a custom or unknown state through the palet
       childOf(SidebarAgentStateIcon({ status: "blocked", colors: null }) as Element),
       "text_color",
     )?.[0],
-    AGENT_STATUS__COLORS.blocked,
+    theme.blocked,
   );
   assert.equal(
     fill(childOf(SidebarAgentStateIcon({ status: "unknown", colors: null }) as Element)),
-    AGENT_STATUS__COLORS.idle,
+    `${theme.idle}66`,
   );
 });

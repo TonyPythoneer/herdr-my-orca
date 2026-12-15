@@ -23,18 +23,12 @@ function chooseDensity(value: string, cx: Cx): void {
   :px="RosterUI.USAGE_ROSTER__INSET_X_PX"
   :pb="RosterUI.USAGE_ROSTER__ROW_INSET_Y_PX"
 >
-  <h_flex
-    role="radio_group"
-    :accessibility_label="copy.detail"
-    w_full
-    p={2}
-    :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
-    border_1
-    :border_color="$theme.border"
-    :bg="$theme.canvas ?? $theme.popover"
-  >
-    <UsageSegmentedControl :selected="selected" :options="options" :onSelect="chooseDensity" />
-  </h_flex>
+  <UsageSegmentedControl
+    :selected="selected"
+    :options="options"
+    :onSelect="chooseDensity"
+    :groupLabel="copy.detail"
+  />
 </v_flex>
 
 </template>

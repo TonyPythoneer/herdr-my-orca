@@ -109,13 +109,12 @@ import {
   TAB_BAR__OVERLAY_CHECK_DELAY_MS,
   TAB_BAR__SLIDE_GRACE_MS,
   TAB_BAR__DRAG_POLL_MS,
-  TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX,
 } from "@/settings/ui-settings/header/tab-bar";
+import { trafficLightPadding } from "@/app/components/header/window-chrome";
 import { settingsFrom, settingsStabilized, sidebarPlan } from "@/app/services/workspace/sidebar-plan";
 import {
   dropRecordState,
   headerActionState,
-  leftSidebarCollapsedState,
   leftSidebarOpenPxState,
   paneDragState,
   panelOpenPxState,
@@ -203,7 +202,6 @@ function buildVisibilityControllers(): SidebarVisibilityControllers {
         hostProps()?.pinSidebarTerminal && !this.nativePinned && this.nativeHeaderWidth > 0
           ? this.nativeHeaderWidth / zoomOf()
           : null,
-      after: (target) => leftSidebarCollapsedState.set(target === 0),
     }),
     rightSidebar: new SidebarVisibilityController({
       id: LAYOUT__RIGHT_SIDEBAR_ID,
@@ -234,19 +232,6 @@ function takeToggle(view: TabsState, field: "wantToggle" | "wantRightSidebarTogg
   if (!count) return false;
   view[field] = 0;
   return count % 2 === 1;
-}
-
-function lightsOverlap(w: WindowState, lights: number[] | undefined): boolean {
-  return (
-    w.platform === "macos" && w.titlebar === "none" && !w.fullscreen && Boolean(lights?.length)
-  );
-}
-
-function trafficLightPadding(root: LayoutNode | null | undefined, w: WindowState): number {
-  const lights = root?.traffic_lights;
-  return this.lightsOverlap(w, lights) && lights
-    ? Math.max(0, (lights[0] + TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX) / zoomOf())
-    : 0;
 }
 
 function initImpl(cx: AsyncContext): void {
@@ -864,7 +849,6 @@ function moveSettingsSidebar(
     this.sidebarVisibilityEnv(),
     { open: restore, target, from: from / restore },
     () => {
-      leftSidebarCollapsedState.set(target === 0);
       this.finishSettings(open);
     },
   );
@@ -917,14 +901,9 @@ function settingsButtonPosition(): number | null {
   const vp = globalWindow()?.viewport_size();
   const left = 0;
   const right = rightSidebar
-    ? this.rightSidebarWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom)
+    ? scaledWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom)
     : 0;
   return settingsButtonLeft(vp?.width, left, right, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX);
-}
-
-function rightSidebarWidth(rightSidebar: LayoutNode, defaultPx: number, zoom: number): number {
-  if (rightSidebar.hidden) return 0;
-  return (rightSidebar.size?.px ?? defaultPx) / zoom;
 }
 
 function returnToApp(cx: Context): void {
@@ -955,8 +934,8 @@ function tabBarFrame(cx: AsyncContext): Frame {
   const sidebar = find(root, "left-sidebar");
   this.recoverMainWidth(root, cx);
   const w = this.currentWindow();
-  const leftPad = this.trafficLightPadding(root, w);
   const zoomK = zoomOf();
+  const leftPad = trafficLightPadding(root, w, zoomK);
   const toggleRightX = toggleLeft(w) + 36;
   const sbPx = scaledWidth(sidebar, 0, zoomK);
   const gapToCard = Math.max(sbPx, toggleRightX) - sbPx;

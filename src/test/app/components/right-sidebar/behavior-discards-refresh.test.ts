@@ -5,17 +5,8 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { EntryLike } from "@/app/components/right-sidebar/changes-host";
 import { handlers, plain, recOf, type HandlerRecord, type Rec } from "@/test/support/recording";
-import {
-  FILES,
-  assertFlow,
-  dialogTree,
-  fire,
-  ready,
-  recFrom,
-  settle,
-  setup,
-  type Env,
-} from "@/test/support/right-sidebar-behavior";
+import { assertFlow, dialogTree, fire, ready } from "@/test/support/right-sidebar-drivers";
+import { FILES, recFrom, settle, setup, type Env } from "@/test/support/right-sidebar-host-fake";
 
 const discardPatches: [string, Record<string, unknown>][] = [
   ["ok", {}],

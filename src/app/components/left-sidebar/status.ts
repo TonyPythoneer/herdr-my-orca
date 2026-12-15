@@ -1,9 +1,17 @@
 import type { Color } from "gpui-kit";
-import { AGENT_STATUS__COLORS } from "@/settings/ui-settings/agent-status-colors";
+import { readTheme } from "@/app/runtime/theme-color";
 
 export type StatusColors = Partial<Record<string, Color>>;
 
-export const DEFAULT_COLORS: Record<string, Color> = AGENT_STATUS__COLORS;
+export function defaultColors(): Record<string, Color> {
+  const theme = readTheme();
+  return {
+    blocked: theme.blocked,
+    working: theme.working,
+    done: theme.done,
+    idle: `${theme.idle}66` as Color,
+  };
+}
 
 export const statusColor = (colors: StatusColors, key: string) =>
-  colors[key] ?? DEFAULT_COLORS[key];
+  colors[key] ?? defaultColors()[key];

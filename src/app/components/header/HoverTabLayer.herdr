@@ -10,12 +10,11 @@ import {
 } from "@/settings/ui-settings/header/tab-bar";
 import { TAB_ITEM_HOVER_LAYER_RADIUS_PX } from "@/app/components/header/tab-item.styles";
 import { tint } from "@/app/components/header/tab-item";
-import type { Tabs } from "@/app/components/header/types";
 
 const props = defineProps<{
-  view: Tabs;
   tab: TabInfo;
   sticky: boolean;
+  hovered: boolean;
   hoverLayerOffsetPx?: number;
 }>();
 const hoverLayerOffsetPx = props.hoverLayerOffsetPx ?? TAB_BAR__HOVER_LAYER_OFFSET_PX;
@@ -30,7 +29,7 @@ const id = `${props.sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : H
   :bottom="hoverLayerOffsetPx"
   left={0}
   right={0}
-  :opacity="!props.tab.active && props.view.hoveredTabId === props.tab.id ? 1 : 0"
+  :opacity="!props.tab.active && props.hovered ? 1 : 0"
   :transition="['opacity', fade]"
   :rounded="TAB_ITEM_HOVER_LAYER_RADIUS_PX"
   :bg="tint($theme.foreground, 0.08)"

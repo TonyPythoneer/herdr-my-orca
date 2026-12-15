@@ -4,7 +4,7 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { calls, child, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
+import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { countNodes } from "@/test/support/node-count";
 import OButton from "@/app/components/OButton.herdr";
 import type { OButtonProps } from "@/app/components/button.types";
@@ -349,10 +349,9 @@ describe("dialog button source behavior", () => {
     if (icon === null) {
       expect(calls(button, "child")).toEqual([[row.label]]);
     } else {
-      const wrapper = child(button, (candidate) => calls(candidate, "child").length > 0);
-      expect(calls(wrapper as never, "gap")).toEqual([[row.gap]]);
-      expect(children(wrapper as never)[0]).toBe(icon);
-      expect(calls(wrapper as never, "child")[1]).toEqual([row.label]);
+      expect(calls(button, "gap")).toEqual([[row.gap]]);
+      expect(children(button)[0]).toBe(icon);
+      expect(calls(button, "child")[1]).toEqual([row.label]);
     }
 
     if (row.clickable === false) return;

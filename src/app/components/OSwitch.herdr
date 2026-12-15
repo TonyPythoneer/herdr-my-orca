@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { resolveStyles } from "@/app/runtime/styles";
-import { switchStyles } from "@/app/components/switch.styles";
+import OSwitchMedium from "@/app/components/OSwitchMedium.herdr";
+import OSwitchSmall from "@/app/components/OSwitchSmall.herdr";
+import { registerSwitchStyles } from "@/app/components/switch.styles";
 import type { OSwitchProps } from "@/app/components/switch.types";
 
 const props = defineProps<OSwitchProps>();
@@ -12,14 +13,37 @@ function selection(props: OSwitchProps): { size: "sm" | "md"; state: "on" | "off
   };
 }
 
-resolveStyles(switchStyles, selection(props), props.ui);
+registerSwitchStyles(selection(props), props.ui);
+const switchElement =
+  props.size === "sm"
+    ? OSwitchSmall({
+        id: props.id,
+        label: props.label,
+        checked: props.checked,
+        onUpdateChecked: props.onUpdateChecked,
+        size: props.size,
+        disabled: props.disabled,
+        tooltip: props.tooltip,
+        onHoverChange: props.onHoverChange,
+        onClick: props.onClick,
+      })
+    : OSwitchMedium({
+        id: props.id,
+        label: props.label,
+        checked: props.checked,
+        onUpdateChecked: props.onUpdateChecked,
+        size: props.size,
+        disabled: props.disabled,
+        tooltip: props.tooltip,
+        onHoverChange: props.onHoverChange,
+        onClick: props.onClick,
+      });
 </script>
 <template>
-<div h-if="props.description" flex flex_col :gap="4">
-  <OSwitchSmall h-if="props.size === 'sm'" :switchProps="props" />
-  <OSwitchMedium h-else :switchProps="props" />
-  <div>{{ props.description }}</div>
-</div>
-<OSwitchSmall h-else-if="props.size === 'sm'" :switchProps="props" />
-<OSwitchMedium h-else :switchProps="props" />
+{{ props.description ? (
+  <div flex flex_col gap={4}>
+    {switchElement}
+    {props.description}
+  </div>
+) : switchElement }}
 </template>

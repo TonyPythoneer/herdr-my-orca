@@ -1,8 +1,10 @@
 import type { AsyncContext } from "gpui-kit";
+import { notify } from "herdr";
 import { MOD__SPLIT_MENU_ID } from "@/settings/definitions/mod-ids";
 import { nextCommand, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
 import { goToFreebuff, importFreebuffFromClipboard } from "@/app/services/usage/freebuff-import";
+import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 
 export type HeaderCommandHandlers = {
   toggleAgentSettings(cx: AsyncContext): void;
@@ -23,9 +25,26 @@ export function registerHeaderCommand(command: string, handler: () => void): () 
   };
 }
 
+function runFreebuffCommand(cx: AsyncContext, run: (cx: AsyncContext) => void): void {
+  void resolveFreebuffShown().then((shown) => {
+    if (!shown) {
+      notify({
+        title: "FreeBuff is unavailable",
+        body: "Install FreeBuff and enable it in Agents settings, then try again.",
+        level: "warning",
+      });
+      return;
+    }
+    run(cx);
+  });
+}
+
 const freebuffCommands = new Map<string, (cx: AsyncContext) => void>([
-  ["freebuff-go-to", (cx) => goToFreebuff(cx)],
-  ["freebuff-import-from-clipboard", (cx) => void importFreebuffFromClipboard(cx)],
+  ["freebuff-go-to", (cx) => runFreebuffCommand(cx, (commandCx) => goToFreebuff(commandCx))],
+  [
+    "freebuff-import-from-clipboard",
+    (cx) => runFreebuffCommand(cx, (commandCx) => void importFreebuffFromClipboard(commandCx)),
+  ],
 ]);
 
 function dispatchHeaderCommand(

@@ -13,10 +13,9 @@ import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
 import { FLOATING_WORKSPACE_MENU_COPY as COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
 import { find, layoutTree } from "@/app/components/header/header-layout";
 import {
-  floatingWorkspaceHiddenState,
   floatingWorkspaceLayoutState,
   floatingWorkspaceLocationChangedState,
-  floatingWorkspaceOpenState,
+  floatingWorkspaceVisibilityState,
 } from "@/app/stores/workspace/floating-workspace-state";
 import {
   hideFooterSegment,
@@ -49,8 +48,9 @@ function chooseReset(): void {
 }
 
 function chooseHide(): void {
-  floatingWorkspaceHiddenState.set(true);
-  if (floatingWorkspaceOpenState.get() === true) run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+  const wasOpen = floatingWorkspaceVisibilityState.get().kind === "open";
+  floatingWorkspaceVisibilityState.set({ kind: "hidden" });
+  if (wasOpen) run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
   closeMenu();
 }
 

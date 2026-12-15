@@ -51,10 +51,10 @@ describe("welcome action button", () => {
     expect(calls(node, "role")).toEqual([["button"]]);
     expect(calls(node, "accessibility_label")).toEqual([[label]]);
 
-    const content = child(node, (candidate) => calls(candidate, "gap").length > 0);
-    const iconNode = child(content as never, (candidate) => candidate.name === "svg");
+    expect(calls(node, "gap")).toHaveLength(1);
+    const iconNode = child(node, (candidate) => candidate.name === "svg");
     expect(iconNode.name).toBe("svg");
-    expect(atomicLabels(content)).toEqual([label]);
+    expect(atomicLabels(node)).toEqual([label]);
 
     clickRecorded(node);
     expect(onActivate).toHaveBeenCalledTimes(1);

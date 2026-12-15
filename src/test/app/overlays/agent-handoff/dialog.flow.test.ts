@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asRecorder, theme, type Rec } from "@/test/support/recording";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import HandoffAgentPicker from "@/app/overlays/agent-handoff/HandoffAgentPicker.herdr";
@@ -71,8 +72,9 @@ test("fork launches once after Git probes, with the original folder and prompt",
     host.exec = (cmd, args, opts) => {
       assert.equal(cmd, "git");
       assert.equal(opts?.cwd, cwd);
-      events.push(args[0]);
-      if (args[0] === "rev-parse") return { code: top, stdout: cwd };
+      const subcommand = args.slice(GIT_OPTIONS.length)[0];
+      events.push(subcommand);
+      if (subcommand === "rev-parse") return { code: top, stdout: cwd };
       if (branch === null) throw Error("unavailable");
       return { code: 0, stdout: branch };
     };

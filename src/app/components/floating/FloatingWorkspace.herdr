@@ -39,11 +39,10 @@ import {
   FLOATING_WORKSPACE__POLL_INTERVAL_MS,
 } from "@/settings/system-settings/floating-workspace";
 import {
-  floatingWorkspaceAttentionState,
-  floatingWorkspaceHiddenState,
   floatingWorkspaceLayoutState,
   floatingWorkspaceLocationChangedState,
-  floatingWorkspaceOpenState,
+  floatingWorkspaceVisibilityFor,
+  floatingWorkspaceVisibilityState,
 } from "@/app/stores/workspace/floating-workspace-state";
 
 export const MOD = MOD__FLOATING_WORKSPACE_ID;
@@ -124,7 +123,6 @@ function initImpl(cx: Context): void {
       const cmd = await nextCommand();
       if (this.closed) return;
       if (cmd === COMMAND_TOGGLE) {
-        floatingWorkspaceHiddenState.set(false);
         this.setOpen(!this.open, taskCx);
       }
       taskCx.notify();
@@ -133,8 +131,9 @@ function initImpl(cx: Context): void {
   this.timers.push(
     cx.timer.every(FLOATING_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
       if (this.closed) return;
-      this.publish();
-      const now = this.trackedAgents()
+      const agents = this.trackedAgents();
+      this.publish(agents);
+      const now = agents
         .map((a) => `${a.address}:${a.status}`)
         .join(",");
       if (now === this.seen) return;
@@ -157,12 +156,12 @@ function setOpen(next: boolean, cx?: Context): void {
   cx?.notify();
 }
 
-function publish(): void {
-  const attention = this.trackedAgents().some((a) => a.status === "blocked");
+function publish(agents: AgentInfo[] = this.trackedAgents()): void {
+  const attention = agents.some((a) => a.status === "blocked");
   if (this.published.open === this.open && this.published.attention === attention) return;
   this.published = { open: this.open, attention };
-  floatingWorkspaceOpenState.set(this.open);
-  floatingWorkspaceAttentionState.set(attention);
+  if (floatingWorkspaceVisibilityState.get().kind === "hidden") return;
+  floatingWorkspaceVisibilityState.set(floatingWorkspaceVisibilityFor(this.open, attention));
 }
 
 function startAgent(): void {
@@ -177,7 +176,7 @@ function startAgent(): void {
 function renderSelf(): NativeElement {
   const triggerInFloatingButton =
     find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID)?.hidden === true;
-  const hidden = floatingWorkspaceHiddenState.get() === true;
+  const hidden = floatingWorkspaceVisibilityState.get().kind === "hidden";
   const locationVersion = floatingWorkspaceLocationChangedState.get();
   void locationVersion;
   const chords: Chords = {
@@ -193,7 +192,6 @@ function renderSelf(): NativeElement {
           attention,
           chord: chords.toggle,
           onClick: () => {
-            floatingWorkspaceHiddenState.set(false);
             run(ACTION_TOGGLE);
           },
           onContextMenu: openFloatingWorkspaceMenu,

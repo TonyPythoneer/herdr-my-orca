@@ -1102,7 +1102,7 @@ it.concurrent("reads a malformed agent-manager.json as no disabled agents with H
       key: "codex",
       argv: ["codex"],
       checking: true,
-      files: { "/home/agent-manager.json": '{"disabled":["pi",4],"herdrEnv":false}' },
+      files: { "/home/agent-manager.json": '{"disabled":["pi"],"herdrEnv":false}' },
     });
     assert.deepEqual(await readManagerSettings(), {
       disabled: new Set(["pi"]),

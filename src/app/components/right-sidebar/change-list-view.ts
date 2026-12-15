@@ -16,6 +16,10 @@ import {
 } from "@/app/models/source-control/change-status";
 import { RESOLUTION } from "@/app/components/right-sidebar/change-presentation";
 import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__ROW_HEIGHT_PX,
+  SOURCE_CONTROL__SECTION_HEADER_HEIGHT_PX,
+} from "@/settings/ui-settings/source-control-layout";
 
 export type ActionSpec = {
   id: string;
@@ -24,8 +28,6 @@ export type ActionSpec = {
   enabled: boolean;
   onActivate: () => void;
 };
-
-export type SectionGroup = { sectionKey: Section; label: string };
 
 const SECTION_LABELS: [Section, string][] = [
   ["conflicts", "Conflicts"],
@@ -36,10 +38,36 @@ const SECTION_LABELS: [Section, string][] = [
 export const isSelectedEntry = (host: ChangesHost, f: Entry): boolean =>
   host.openTarget?.path === f.path && host.openTarget?.section === f.section;
 
-export function visibleSectionGroups(host: ChangesHost): SectionGroup[] {
-  return SECTION_LABELS.filter(([sectionKey]) =>
-    host.files.some((f) => f.section === sectionKey),
-  ).map(([sectionKey, label]) => ({ sectionKey, label }));
+export type ChangeListRow =
+  | { kind: "header"; sectionKey: Section; label: string; items: Entry[] }
+  | { kind: "file"; entry: Entry };
+
+export function flattenChangeList(host: ChangesHost): ChangeListRow[] {
+  const rows: ChangeListRow[] = [];
+  for (const [sectionKey, label] of SECTION_LABELS) {
+    const items = host.files.filter((f) => f.section === sectionKey);
+    if (items.length === 0) continue;
+    rows.push({ kind: "header", sectionKey, label, items });
+    if (!host.collapsed[sectionKey])
+      rows.push(...items.map((entry) => ({ kind: "file" as const, entry })));
+  }
+  return rows;
+}
+
+export function changeListRowKey(row: ChangeListRow): string {
+  return row.kind === "header"
+    ? `header-${row.sectionKey}`
+    : `file-${row.entry.section}-${row.entry.path}`;
+}
+
+export function changeListRowHeight(row: ChangeListRow): number {
+  return row.kind === "header"
+    ? SOURCE_CONTROL__SECTION_HEADER_HEIGHT_PX
+    : SOURCE_CONTROL__ROW_HEIGHT_PX;
+}
+
+export function changeListRowSizes(rows: readonly ChangeListRow[]): number[] {
+  return rows.map(changeListRowHeight);
 }
 
 export function rowButtons(host: ChangesHost, f: Entry, name: string, cx: Context): ActionSpec[] {

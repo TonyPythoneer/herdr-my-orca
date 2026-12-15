@@ -21,7 +21,7 @@ const widthPx = props.widthPx ?? UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX;
   :border_color="$theme.border"
 >
   <div font_medium>{{ props.title }}</div>
-  <div>{{ props.progress }}</div>
+  {{ props.progress }}
   <slot />
 </v_flex>
 </template>

@@ -140,8 +140,7 @@ it("every control of an open panel does its one job and hides the panel where it
   click(byId(controls, "orca-float-new"), cx);
   assert.deepEqual(log.splice(0), [
     ["run", "tab.new", { space: "s1", folder: "/proj" }],
-    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
-    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.state`, { kind: "closed" }],
     ["notify"],
   ]);
   view.open = true;
@@ -199,16 +198,14 @@ it("publishing writes only a change in visibility or attention", () => {
   const { view, log } = setup();
   view.publish();
   assert.deepEqual(log.splice(0), [
-    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
-    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.state`, { kind: "closed" }],
   ]);
   view.publish();
   assert.deepEqual(log, []);
   setTrackedAgents([{ address: "a", status: "blocked" }]);
   view.publish();
   assert.deepEqual(log, [
-    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
-    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, true],
+    ["setShared", `${APP_PREFIX}-floating-workspace.state`, { kind: "attention" }],
   ]);
 });
 
@@ -221,8 +218,7 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   assert.ok(tick);
   tick(cx);
   assert.deepEqual(log.splice(0), [
-    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
-    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.state`, { kind: "closed" }],
   ]);
   tick(cx);
   assert.deepEqual(log, []);
@@ -232,8 +228,7 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   setTrackedAgents([{ address: "a", status: "blocked" }]);
   tick(cx);
   assert.deepEqual(log, [
-    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
-    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, true],
+    ["setShared", `${APP_PREFIX}-floating-workspace.state`, { kind: "attention" }],
     ["notify"],
   ]);
 });

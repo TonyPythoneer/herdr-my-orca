@@ -46,7 +46,7 @@ function customize(): void {
     :heightPx="rowHeightPx"
     :onActivate="() => openApp(app.app)"
   />
-  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <Separator :heightPx="separatorHeightPx" :marginXPx="4" :marginYPx="3" />
   <FileActionRow
     :id="`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`"
     label="Customize apps…"

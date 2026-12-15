@@ -8,6 +8,7 @@ import {
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
+import { nodes, type Rec } from "@/test/support/recording";
 import { stopsInit } from "@/app/components/left-sidebar/focus";
 import WorkspaceCard from "@/app/components/left-sidebar/WorkspaceCard.herdr";
 import Spaces from "@/app/components/left-sidebar/SidebarProjects.herdr";
@@ -53,7 +54,6 @@ vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   };
 });
 
-type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type Button = "left" | "right";
 type Handler = (event: unknown, cx: Context) => unknown;
 type Rendered = {
@@ -125,21 +125,8 @@ function agentIn(w: Workspace): AgentInfo {
   };
 }
 
-function isRec(value: unknown): value is Rec {
-  return typeof value === "object" && value !== null && "n" in value && "c" in value;
-}
-
-function nodesOf(value: unknown, out: Rec[] = []): Rec[] {
-  if (Array.isArray(value)) value.forEach((item) => nodesOf(item, out));
-  else if (isRec(value)) {
-    out.push(value);
-    for (const [, args] of value.c) nodesOf(args, out);
-  }
-  return out;
-}
-
 function idsOf(root: Rec): string[] {
-  return nodesOf(root).flatMap((node) =>
+  return nodes(root).flatMap((node) =>
     node.c.flatMap(([call, args]) =>
       call === "id" && typeof args[0] === "string" ? [args[0]] : [],
     ),
@@ -148,7 +135,7 @@ function idsOf(root: Rec): string[] {
 
 function indicatorEdge(root: Rec): "top" | "bottom" | undefined {
   const edgeCall = (edge: "top" | "bottom") =>
-    nodesOf(root).some((node) => node.c.some(([call, args]) => call === edge && args[0] === -6));
+    nodes(root).some((node) => node.c.some(([call, args]) => call === edge && args[0] === -6));
   if (edgeCall("bottom")) return "bottom";
   if (edgeCall("top")) return "top";
   return undefined;
@@ -243,7 +230,7 @@ function handlerFor(
   key: string,
   button?: Button,
 ): Handler | undefined {
-  const node = nodesOf(rendered.root).find((n) =>
+  const node = nodes(rendered.root).find((n) =>
     n.c.some(([call, args]) => call === "id" && args[0] === id),
   );
   if (!node) return undefined;
@@ -274,7 +261,7 @@ function bubble(
 
 function assertRenderedWithin(rendered: Rendered, childId: string): void {
   assert.ok(
-    nodesOf(rendered.root).some((node) =>
+    nodes(rendered.root).some((node) =>
       node.c.some(([call, args]) => call === "id" && args[0] === childId),
     ),
     `${childId} is rendered inside the card`,
@@ -465,13 +452,13 @@ test("an expanded agent row keeps its domain ID and focuses only that agent", ()
 });
 
 function childTextNode(root: Rec, text: string): Rec | undefined {
-  return nodesOf(root).find((node) =>
+  return nodes(root).find((node) =>
     node.c.some(([call, args]) => call === "child" && (args as unknown[])[0] === text),
   );
 }
 
 function parentOf(root: Rec, target: Rec): Rec | undefined {
-  return nodesOf(root).find((node) =>
+  return nodes(root).find((node) =>
     node.c.some(([, args]) => {
       const values = Array.isArray(args) ? args : [args];
       return values.some((arg) => arg === target || (Array.isArray(arg) && arg.includes(target)));
@@ -480,7 +467,7 @@ function parentOf(root: Rec, target: Rec): Rec | undefined {
 }
 
 function textIn(root: Rec): string[] {
-  return nodesOf(root).flatMap((node) =>
+  return nodes(root).flatMap((node) =>
     node.c.flatMap(([method, args]) =>
       method === "child" ? args.filter((arg): arg is string => typeof arg === "string") : [],
     ),
@@ -493,7 +480,7 @@ test("the worktree title stays clear of PR state", () => {
     named: false,
     review: REVIEW_WITH_TITLE,
   });
-  const titleNode = nodesOf(rendered.root).find((node) =>
+  const titleNode = nodes(rendered.root).find((node) =>
     node.c.some(([call, args]) => call === "line_height" && args[0] === "20px"),
   );
   assert.ok(titleNode, "the workspace title has a dedicated row");
@@ -545,8 +532,7 @@ test("the whole workspace row previews its review and own live port without chan
   const contentId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}ws-beta`;
   const reviewId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX}ws-beta`;
   const portId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX}ws-beta-${encodeURIComponent(port.id)}`;
-  const nodes = nodesOf(rendered.root);
-  const card = nodes.find(
+  const card = nodes(rendered.root).find(
     (node) =>
       node.c.some(([method]) => method === "trigger") &&
       node.c.some(([method]) => method === "content"),
@@ -601,7 +587,7 @@ test("the sidebar renders cached pending PR checks with the host's ANSI yellow",
   sidebar.retainedRows = new Map();
   sidebar.restoreWorkspaceState();
   const root = (sidebar.render(cx) as unknown as { __node: Rec }).__node;
-  const checksIcon = nodesOf(root).find((node) =>
+  const checksIcon = nodes(root).find((node) =>
     node.c.some(([call, args]) => call === "accessibility_label" && args[0] === "Checks pending"),
   );
   assert.ok(checksIcon);
@@ -673,7 +659,7 @@ test("workspace live ports are labeled status inside the workspace button", () =
     },
   ];
   const rendered = cardFor(["alpha", "beta"], "beta");
-  const status = nodesOf(rendered.root).find((node) =>
+  const status = nodes(rendered.root).find((node) =>
     node.c.some(
       ([method, args]) =>
         method === "id" && args[0] === `${SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX}ws-beta`,

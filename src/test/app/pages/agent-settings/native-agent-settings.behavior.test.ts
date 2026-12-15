@@ -782,6 +782,20 @@ test("unofficialRows reports configured, installed and default runs", () => {
   m.programsText = JSON.stringify({ programs: { freebuff: { run: ["/bin/fb"] } } });
   assert.deepEqual(m.unofficialRows()[0].run, ["/bin/fb"]);
 });
+
+test("unofficialRows keeps the published installed flag before the fresh check lands", () => {
+  const { manager: m } = manager();
+  m.agents = [{ key: "freebuff", run: ["fb"], installed: false }] as never;
+  m.freebuffInstalled = undefined;
+  sharedState.current = { unofficial: [{ key: "freebuff", installed: true }] };
+  try {
+    const row = m.unofficialRows()[0];
+    assert.equal(row.installed, true);
+    assert.equal(row.enabled, true);
+  } finally {
+    sharedState.current = null;
+  }
+});
 test("toggleEnabled adds and removes a disabled agent", async () => {
   const { manager: m, cx, pending } = manager();
   store.text = validManager([], true);
@@ -812,6 +826,46 @@ test("toggleEnabled reports parse and write failures", async () => {
   store.writeError = null;
   m.toggleEnabled({ key: "claude", installed: false }, cx);
   assert.equal(m.disabled.has("claude"), false);
+});
+
+test("toggleEnabled flips the switch before the manager save finishes", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  assert.equal(m.disabled.has("claude"), true);
+  await Promise.all(pending);
+  assert.equal(m.disabled.has("claude"), true);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
+});
+
+test("toggleEnabled ignores a repeat click while the save is in flight", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  const before = pending.length;
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  assert.equal(pending.length, before + 1);
+  await Promise.all(pending);
+  assert.deepEqual([...m.disabled], ["claude"]);
+});
+
+test("toggleEnabled restores the switch when the manager save fails", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  store.writeError = new Error("disk");
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  assert.equal(m.disabled.has("claude"), true);
+  await Promise.all(pending);
+  assert.equal(m.disabled.has("claude"), false);
+  assert.match(String(m.writeError), /Could not save agent-manager/);
+  assert.equal(m.toggleSaving, false);
 });
 
 test("setHerdrEnv saves the manager file and guards repeats", async () => {

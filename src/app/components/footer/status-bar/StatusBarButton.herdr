@@ -580,5 +580,5 @@ onInit((cx) => {
 });
 </script>
 <template>
-<div>{{ this.body() }}</div>
+{{ this.body() }}
 </template>

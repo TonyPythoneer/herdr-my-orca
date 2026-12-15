@@ -31,6 +31,11 @@ const isObjectLike = (value: unknown): value is object =>
   (typeof value === "object" || typeof value === "function") && value !== null;
 const isRec = (value: unknown): value is Rec =>
   typeof value === "object" && value !== null && "n" in value;
+const isTreeNode = (value: unknown): value is Rec =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as Rec).n === "string" &&
+  Array.isArray((value as Rec).c);
 
 function recordedNode(value: unknown): Rec | null {
   if (!isObjectLike(value)) return null;
@@ -168,6 +173,47 @@ export function handlers(
     fns.forEach((fn, idx) => out.push({ name, fn, idx, path: path.join("/"), rec }));
   (rec.kids ?? []).forEach((kid, i) => handlers(kid, [...path, `${kid.n}${i}`], out));
   return out;
+}
+
+export function nodes(value: unknown): Rec[] {
+  const found: Rec[] = [];
+  const visit = (current: unknown): void => {
+    if (Array.isArray(current)) current.forEach(visit);
+    else if (isTreeNode(current)) {
+      found.push(current);
+      current.c.forEach(([, args]) => visit(args));
+    } else if (current && typeof current === "object") Object.values(current).forEach(visit);
+  };
+  visit(value);
+  return found;
+}
+
+export function walk(value: unknown, visit: (found: Rec) => void): void {
+  for (const found of nodes(value)) visit(found);
+}
+
+export function byId(value: unknown, id: string): Rec | undefined {
+  return nodes(value).find((item) =>
+    item.c.some(([method, args]) => method === "id" && Array.isArray(args) && args[0] === id),
+  );
+}
+
+export function labels(value: unknown): string[] {
+  return nodes(value).flatMap((item) =>
+    item.c.flatMap(([method, args]) =>
+      method === "accessibility_label" && Array.isArray(args) && typeof args[0] === "string"
+        ? [args[0]]
+        : [],
+    ),
+  );
+}
+
+export function texts(value: unknown): string[] {
+  return nodes(value).flatMap((item) =>
+    item.c.flatMap(([method, args]) =>
+      method === "child" && Array.isArray(args) && typeof args[0] === "string" ? [args[0]] : [],
+    ),
+  );
 }
 
 export const theme = new Proxy<Record<string, string | boolean>>(

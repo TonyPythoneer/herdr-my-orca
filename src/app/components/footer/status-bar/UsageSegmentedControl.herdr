@@ -7,6 +7,7 @@ const props = defineProps<{
   selected: string;
   options: SegmentOption[];
   onSelect: (value: string, cx: Cx) => void;
+  groupLabel: string;
   heightPx?: number;
 }>();
 const heightPx = props.heightPx ?? RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX;
@@ -35,7 +36,16 @@ function chooseByKey(key: string, cx: Cx): void {
 }
 </script>
 <template>
-<h_flex w_full>
+<h_flex
+  role="radio_group"
+  :accessibility_label="props.groupLabel"
+  w_full
+  p={2}
+  :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.canvas ?? $theme.popover"
+>
   <Button
     h-for="option in props.options"
     :id="option.id"

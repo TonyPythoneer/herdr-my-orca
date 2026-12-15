@@ -1,5 +1,4 @@
 import type { ClickEvent, Color, Context } from "gpui-kit";
-import type { TextareaModel } from "@/app/runtime/model";
 
 export const TRANSPARENT = "#00000000";
 export const NO_FIVE_HOUR_LIMIT_RUN = "Disabled: no 5h limit on this plan";
@@ -56,5 +55,3 @@ export type TaskSectionModel = {
   waiting: boolean;
   tasks: TaskCardItem[];
 };
-
-export type TaskEditor = TextareaModel | null;

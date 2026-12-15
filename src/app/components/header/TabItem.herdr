@@ -7,7 +7,7 @@ import TabAgentIcon from "@/app/components/header/TabAgentIcon.herdr";
 import TabCollapseButton from "@/app/components/header/TabCollapseButton.herdr";
 import TabCloseButton from "@/app/components/header/TabCloseButton.herdr";
 import type { Context, MouseButtonEvent, MouseMoveEvent } from "gpui-kit";
-import { panes, type TabInfo } from "herdr";
+import { panes, type PaneInfo, type TabInfo } from "herdr";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__CONTEXT_MENU_ID } from "@/settings/definitions/mod-ids";
 import { PRODUCT_ASSET__PIN_SVG } from "@/settings/definitions/product-assets";
@@ -28,33 +28,54 @@ import {
 import { openOverlay, run } from "@/app/apis/native/herdr/core-routing";
 import { resolveStyles } from "@/app/runtime/styles";
 import { tabItemStyles } from "@/app/components/header/tab-item.styles";
-import { showsDivider, type TabMode } from "@/app/components/header/tab-item";
-import type { TabBarFrame, Tabs } from "@/app/components/header/types";
+import { showsDivider, type TabPressState } from "@/app/components/header/tab-item";
 
 const props = defineProps<{
-  view: Tabs;
-  frame: TabBarFrame;
   tab: TabInfo;
   index: number;
-  mode: TabMode;
+  label: string;
+  agentApp?: string | null;
+  program?: PaneInfo["program"];
+  dragTerminal: string | null;
+  dragPane: string | null;
+  spaceId: string;
+  flush: boolean;
+  gapToCard: number;
+  pressedTabIndex?: number | null;
+  dropTargetTabId?: string | null;
+  dropTargetSide?: "left" | "right" | null;
+  hoveredTabId?: string | null;
+  nextTabId?: string;
+  nextTabActive?: boolean;
+  hidden?: boolean;
+  sticky?: boolean;
+  overlayVisualLeft?: number;
+  overlayWidth?: number;
+  sliding?: boolean;
+  onPressTab: (state: TabPressState) => void;
+  onHoverTab: (tab: TabInfo, hovered: boolean, cx: Context) => void;
+  onMoveOverTab: (tab: TabInfo, index: number, e: MouseMoveEvent, cx: Context) => void;
+  onReleaseTab: (tab: TabInfo, index: number, cx: Context) => void;
+  onMeasureTab: (tabId: string, width: number, cx: Context) => void;
+  onRequestCloseTab: (tab: TabInfo) => void;
 }>();
-const { view, tab, index, mode } = props;
-const { shown, space, tabPanes, unofficialPanes, flushable, gapToCard } = props.frame;
-const pane = tabPanes.get(tab.id) ?? null;
-const program = pane?.program;
-const unofficial = view.unofficialApp(pane, unofficialPanes);
-const label = view.getTabLabel(tab, pane, unofficial);
-const sticky = Boolean(mode.overlay);
-const overlay = mode.overlay;
-const flush = flushable(tab, index);
+const { tab, index, label, agentApp, program, flush, gapToCard } = props;
+const sticky = props.sticky ?? false;
+const overlayVisualLeft = props.overlayVisualLeft;
+const overlayWidth = props.overlayWidth;
+const hovered = props.hoveredTabId === tab.id;
 const flare = flush ? Math.min(1, gapToCard / 14) : 1;
 const surface = tab.active ? "active" : "inactive";
 const surfaceStyle = resolveStyles(tabItemStyles, { surface }).tabSurface;
 const dragging =
-  view.pressedTabIndex === index && view.dropTargetTabId !== null && view.dropTargetTabId !== tab.id;
+  props.pressedTabIndex === index &&
+  props.dropTargetTabId !== null &&
+  props.dropTargetTabId !== tab.id;
 const dropping =
-  view.pressedTabIndex !== null && view.dropTargetTabId === tab.id && view.pressedTabIndex !== index;
-const divider = showsDivider(view, shown, tab, index, mode);
+  props.pressedTabIndex !== null &&
+  props.dropTargetTabId === tab.id &&
+  props.pressedTabIndex !== index;
+const divider = showsDivider(tab, props.nextTabId, props.nextTabActive, props.hoveredTabId, sticky);
 const rootId = `${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`;
 const minWidthPx = TAB_BAR__TAB_MIN_WIDTH_PX;
 const maxWidthPx = TAB_BAR__TAB_MAX_WIDTH_PX;
@@ -63,14 +84,14 @@ const slide = { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const };
 
 function pressTab(e: MouseButtonEvent, cx: Context): void {
   cx.stop_propagation();
-  view.pressedTabIndex = index;
-  view.dropTargetTabId = tab.id;
-  view.dropTargetSide = null;
-  view.tabBarBounds = e.bounds;
-  view.pressAt = e.position;
-  view.draggedTabId = tab.id;
-  view.dragTerminal = pane?.terminal ?? null;
-  view.dragPane = pane?.pane ?? null;
+  props.onPressTab({
+    index,
+    tabId: tab.id,
+    bounds: e.bounds,
+    position: e.position,
+    terminal: props.dragTerminal,
+    pane: props.dragPane,
+  });
   if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
   cx.notify();
 }
@@ -86,7 +107,7 @@ function openTabMenu(_e: MouseButtonEvent, cx: Context): void {
       tab: "tab",
       target: {
         id: tab.id,
-        space: space.id,
+        space: props.spaceId,
         ...(replyTerminal ? { replyTerminal } : {}),
       },
     },
@@ -95,27 +116,23 @@ function openTabMenu(_e: MouseButtonEvent, cx: Context): void {
 
 function closeOnMiddle(_e: MouseButtonEvent, cx: Context): void {
   cx.stop_propagation();
-  view.requestCloseTab(tab);
+  props.onRequestCloseTab(tab);
 }
 
 function hoverTab(hoveredNow: boolean, cx: Context): void {
-  if (!hoveredNow && view.hoveredTabId !== tab.id) return;
-  const next = hoveredNow ? tab.id : null;
-  if (next === view.hoveredTabId) return;
-  view.hoveredTabId = next;
-  cx.notify();
+  props.onHoverTab(tab, hoveredNow, cx);
 }
 
 function moveOver(e: MouseMoveEvent, cx: Context): void {
-  view.moveOverTab(tab, index, e, cx);
+  props.onMoveOverTab(tab, index, e, cx);
 }
 
 function releaseTab(_e: MouseButtonEvent, cx: Context): void {
-  view.releaseTab(tab, index, shown, cx);
+  props.onReleaseTab(tab, index, cx);
 }
 
 function measure(size: { width: number }, cx: Context): void {
-  view.measureTabWidth(tab.id, size.width, cx);
+  props.onMeasureTab(tab.id, size.width, cx);
 }
 </script>
 <template>
@@ -128,13 +145,13 @@ function measure(size: { width: number }, cx: Context): void {
   flex_none
   :min_w="minWidthPx"
   :max_w="maxWidthPx"
-  @size_change="overlay === undefined ? measure : undefined"
-  :absolute="overlay !== undefined"
-  :top="overlay !== undefined ? 0 : undefined"
-  :left="overlay?.visualLeft"
-  :w="overlay?.width"
-  :opacity="mode.hidden ? 0 : undefined"
-  :transition="overlay !== undefined && mode.sliding ? ['left', slide] : undefined"
+  @size_change="sticky ? undefined : measure"
+  :absolute="sticky"
+  :top="sticky ? 0 : undefined"
+  :left="overlayVisualLeft"
+  :w="overlayWidth"
+  :opacity="props.hidden ? 0 : undefined"
+  :transition="sticky && props.sliding ? ['left', slide] : undefined"
 >
   {{ (
     <h_flex
@@ -154,12 +171,12 @@ function measure(size: { width: number }, cx: Context): void {
       on_mouse_move={moveOver}
       on_mouse_up={["left", releaseTab]}
     >
-      <HoverTabLayer view={view} tab={tab} sticky={sticky} />
+      <HoverTabLayer hovered={hovered} tab={tab} sticky={sticky} />
       <ActiveTabLayer tab={tab} sticky={sticky} flush={flush} gapToCard={gapToCard} flare={flare} />
-      {dropping ? <TabDropLine view={view} /> : null}
+      {dropping ? <TabDropLine side={props.dropTargetSide} /> : null}
       {tab.status !== null ? <TabStatusMark status={tab.status} /> : null}
       <TabAgentIcon
-        app={unofficial?.key ?? pane?.app}
+        app={agentApp}
         program={program}
         opacity={tab.active ? undefined : TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY}
       />
@@ -175,8 +192,8 @@ function measure(size: { width: number }, cx: Context): void {
       <div flex_1 min_w={0} truncate>
         {label}
       </div>
-      {tab.zoomed ? <TabCollapseButton view={view} tab={tab} sticky={sticky} /> : null}
-      {tab.settled ? null : <TabCloseButton view={view} tab={tab} sticky={sticky} />}
+      {tab.zoomed ? <TabCollapseButton hovered={hovered} tab={tab} sticky={sticky} /> : null}
+      {tab.settled ? null : <TabCloseButton hovered={hovered} onRequestClose={props.onRequestCloseTab} tab={tab} sticky={sticky} />}
     </h_flex>
   ) }}<TabDivider h-if="divider" />
 </h_flex>

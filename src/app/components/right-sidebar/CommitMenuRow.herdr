@@ -7,11 +7,10 @@ const props = defineProps<{ host: ChangesHost; spec: ActionMenuItemSpec | "separ
 const { host, spec, separatorHeightPx } = props;
 </script>
 <template>
-<div
+<Separator
   h-if="spec === 'separator'"
-  :h="separatorHeightPx"
-  my={SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX}
-  bg={$theme.border}
+  :heightPx="separatorHeightPx"
+  :marginYPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX"
 />
 <ActionMenuItem h-else :host="host" :spec="spec" />
 </template>

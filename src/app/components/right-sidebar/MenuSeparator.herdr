@@ -1,7 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ heightPx?: number }>();
-const heightPx = props.heightPx ?? 1;
-</script>
-<template>
-<div :h="heightPx" my={3} mx={4} bg={$theme.border} />
-</template>

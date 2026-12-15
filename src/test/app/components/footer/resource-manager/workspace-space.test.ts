@@ -19,6 +19,7 @@ import {
   treeOf,
   world,
 } from "@/test/app/components/footer/status-bar/host";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 
 const input = {
@@ -133,6 +134,7 @@ test("opening the dialog scans immediately and wires up review, selection, searc
   world.exec = async (command, args, options) => {
     const cwd = options && typeof options === "object" && "cwd" in options ? options.cwd : null;
     if (command === "du") return { code: 0, stdout: `10 ${args.at(-1)}\n`, stderr: "" };
+    if (args[0] === GIT_OPTIONS[0]) args = args.slice(GIT_OPTIONS.length);
     const output = args.includes("--show-toplevel")
       ? "/repo"
       : args.includes("--git-common-dir")

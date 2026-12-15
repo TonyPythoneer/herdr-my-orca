@@ -1,5 +1,3 @@
-import type { Color } from "gpui-kit";
-
 export type WorktreeNoticeModel = { text: string; tone: "muted" | "blocked" };
 
 export type OpenRowItem = {
@@ -22,5 +20,3 @@ export type SwitchRowItem = {
   disabled: boolean;
   onSwitch: (cx: unknown) => void;
 };
-
-export type WorktreeTone = Color;

@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import {
-  handler,
-  nodeOf,
-  resetHost,
-  type RecordedNode,
-} from "@/test/support/agent-config-test-host";
+import { handler, nodeOf, resetHost } from "@/test/support/agent-config-test-host";
+import { nodes, type Rec } from "@/test/support/recording";
 import {
   agentListOwner,
   agentSettingsOpen,
@@ -44,14 +40,9 @@ const RAIL = [
   { key: "codex", name: "Codex", label: "Codex, 50 (33.3%) · 1 sessions" },
 ];
 
-let shared: Record<string, unknown>;
+type RecordedNode = Rec;
 
-function nodes(value: unknown): RecordedNode[] {
-  if (Array.isArray(value)) return value.flatMap(nodes);
-  if (!value || typeof value !== "object" || !("c" in value)) return [];
-  const node = value as RecordedNode;
-  return [node, ...node.c.flatMap(([, args]) => nodes(args))];
-}
+let shared: Record<string, unknown>;
 
 const idOf = (node: RecordedNode): string | undefined =>
   node.c.find(([method]) => method === "id")?.[1][0] as string | undefined;

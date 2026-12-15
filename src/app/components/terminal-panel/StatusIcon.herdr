@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { AGENT_STATUS } from "@/settings/definitions/agent-status";
-import { AGENT_STATUS__COLORS } from "@/settings/ui-settings/agent-status-colors";
 import {
   PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX,
   PANE_HEADER__STATUS_ICON_SIZE_PX,
@@ -19,14 +18,14 @@ const iconSizePx = props.iconSizePx ?? PANE_HEADER__STATUS_ICON_SIZE_PX;
     :path="BLOCKED_ICON"
     :size="sizePx"
     flex_none
-    :text_color="AGENT_STATUS__COLORS.blocked"
+    :text_color="$theme.blocked"
   />
   <svg
     h-else-if="props.status === AGENT_STATUS.working"
     :path="WORKING_ICON"
     :size="iconSizePx"
     flex_none
-    :text_color="AGENT_STATUS__COLORS.working"
+    :text_color="$theme.working"
     :spin="PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS"
   />
   <div
@@ -34,7 +33,7 @@ const iconSizePx = props.iconSizePx ?? PANE_HEADER__STATUS_ICON_SIZE_PX;
     :size="iconSizePx"
     rounded_full
     flex_none
-    :bg="props.status === AGENT_STATUS.done ? AGENT_STATUS__COLORS.done : AGENT_STATUS__COLORS.idle"
+    :bg="props.status === AGENT_STATUS.done ? $theme.done : `${$theme.idle}66`"
   />
 </div>
 </template>

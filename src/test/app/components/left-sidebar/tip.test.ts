@@ -37,7 +37,10 @@ const argOf = (node: Rec, name: string): unknown => callsNamed(node, name)[0]?.[
 const hasCall = (node: Rec, name: string): boolean => callsNamed(node, name).length > 0;
 const trigger = (card: Rec): Rec => argOf(card, "trigger") as Rec;
 const content = (card: Rec): Rec => argOf(card, "content") as Rec;
-const labelOf = (node: Rec): unknown => argOf(argOf(node, "child") as Rec, "child");
+const labelOf = (node: Rec): unknown => {
+  const first = argOf(node, "child");
+  return typeof first === "string" ? first : argOf(first as Rec, "child");
+};
 
 const shell = (): Element => recordedElement("trigger") as unknown as Element;
 const mark = (): Element => recordedElement("mark") as unknown as Element;

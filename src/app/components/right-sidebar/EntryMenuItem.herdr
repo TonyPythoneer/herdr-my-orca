@@ -32,6 +32,6 @@ const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`)
   @click="enabled ? (_e, clickCx) => { item.onActivate(clickCx); close(); } : undefined"
 >
   <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="$theme.muted" />
-  <div>{{ item.label }}</div>
+  {{ item.label }}
 </h_flex>
 </template>

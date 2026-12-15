@@ -19,7 +19,7 @@ import {
 
 installAgentConfigViewCleanup();
 
-const WORLD_NAMES = AGENT_CONFIG_WORLD_GROUPS[0];
+const WORLD_NAMES = AGENT_CONFIG_WORLD_GROUPS.flat();
 const WORLD_OPERATIONS = agentConfigWorldOperations(WORLD_NAMES);
 
 it.concurrent.each(WORLD_NAMES)(

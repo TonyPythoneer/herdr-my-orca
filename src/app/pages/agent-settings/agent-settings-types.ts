@@ -186,6 +186,7 @@ export type AgentSettingsState = {
   permissionActive: number;
   persistFailed: boolean;
   persisting: number;
+  toggleSaving: boolean;
   writeChain?: Promise<void>;
 };
 
