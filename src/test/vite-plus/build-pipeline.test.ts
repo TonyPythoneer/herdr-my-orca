@@ -6,11 +6,27 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 
 const spawned: string[][] = [];
 const results: Array<{ status: number; error?: { code?: string } }> = [];
+const diagnostics = vi.hoisted(() => ({ json: "[]", missing: false }));
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
   return {
     ...actual,
+    readFileSync: (target: unknown, ...rest: unknown[]) => {
+      if (String(target).endsWith("sfc-diagnostics.json")) {
+        if (diagnostics.missing) {
+          throw Object.assign(
+            new Error(`ENOENT: no such file or directory, open '${String(target)}'`),
+            { code: "ENOENT" },
+          );
+        }
+        return diagnostics.json;
+      }
+      return (actual.readFileSync as (path: unknown, ...args: unknown[]) => unknown)(
+        target,
+        ...rest,
+      );
+    },
     rmSync: (
       target: Parameters<typeof actual.rmSync>[0],
       options?: Parameters<typeof actual.rmSync>[1],
@@ -69,6 +85,8 @@ const { build } = await import("@/vite-plus/tasks/deploy/build");
 afterEach(() => {
   spawned.length = 0;
   results.length = 0;
+  diagnostics.json = "[]";
+  diagnostics.missing = false;
   vi.restoreAllMocks();
 });
 
@@ -121,6 +139,20 @@ test("a failing pack step fails the build", async () => {
 test("an unexpected spawn error fails the build", async () => {
   queue({ status: 0 }, { status: 0, error: { code: "EACCES" } });
   await expect(build("debug")).rejects.toThrow();
+});
+
+test("sfc diagnostics errors fail the build", async () => {
+  diagnostics.json = JSON.stringify([
+    { rule: "R4", file: "src/app/view.tsx", line: 3, column: 5, message: "boom" },
+  ]);
+  queue({ status: 0 }, { status: 0 });
+  await expect(build("debug")).rejects.toThrow(/sfc diagnostics failed/);
+});
+
+test("missing sfc diagnostics fail the build", async () => {
+  diagnostics.missing = true;
+  queue({ status: 0 }, { status: 0 });
+  await expect(build("debug")).rejects.toThrow(/sfc diagnostics are missing/);
 });
 
 test.afterAll(() => {

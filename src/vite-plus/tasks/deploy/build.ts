@@ -122,7 +122,13 @@ export async function build(profile: BuildProfile): Promise<void> {
 
 function verifySfcDiagnostics(paths: DeliveryPaths): void {
   const file = join(paths.typedDir, "..", "sfc-diagnostics.json");
-  const diagnostics = JSON.parse(readFileSync(file, "utf8")) as SfcDiagnostic[];
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    throw new Error(`sfc diagnostics are missing; run the pack step first: ${file}`);
+  }
+  const diagnostics = JSON.parse(text) as SfcDiagnostic[];
   const { errors } = checkSfc(diagnostics);
   if (errors.length) throw new Error(`sfc diagnostics failed:\n${errors.join("\n")}`);
 }
