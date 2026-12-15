@@ -1,16 +1,13 @@
-export const USAGE_STATS__DIALOG_WIDTH_SHARE = 0.86;
-export const USAGE_STATS__DIALOG_HEIGHT_SHARE = 0.88;
+import { PROVIDER_LOGO_ICON__CLAUDE_COLOR } from "@/settings/ui-settings/bottom-status-bar-layout";
+
 export const USAGE_STATS__CONTENT_MAX_WIDTH_PX = 760;
 export const USAGE_STATS__PAGE_TITLE_PX = 20;
-export const USAGE_STATS__HEADER_HEIGHT_PX = 52;
 export const USAGE_STATS__SECTION_GAP_PX = 36;
 export const USAGE_STATS__TEXT_PX = 13;
 export const USAGE_STATS__SMALL_TEXT_PX = 12;
 export const USAGE_STATS__TITLE_PX = 15;
-export const USAGE_STATS__HERO_PX = 40;
 export const USAGE_STATS__VALUE_PX = 18;
 export const USAGE_STATS__ICON_PX = 16;
-export const USAGE_STATS__DOT_PX = 8;
 export const USAGE_STATS__CHART_BAR_GAP_PX = 2;
 export const USAGE_STATS__CHART_BAR_RADIUS_PX = 2;
 export const USAGE_STATS__CHART_DOT_PX = 8;
@@ -39,7 +36,7 @@ export const USAGE_STATS__SHARE_BAR_MAX_WIDTH_PX = 320;
 export const USAGE_STATS__RADIUS_PX = 8;
 
 export const USAGE_STATS__PROVIDER_COLORS: Readonly<Record<string, string>> = {
-  claude: "#d97757",
+  claude: PROVIDER_LOGO_ICON__CLAUDE_COLOR,
   codex: "foreground",
   opencode: "#6b9ac4",
   pi: "#8b5cf6",

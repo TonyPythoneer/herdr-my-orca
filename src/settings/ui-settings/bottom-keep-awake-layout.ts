@@ -1,6 +1,5 @@
 export const KEEP_AWAKE__ICON_SIZE_PX = 12;
 export const KEEP_AWAKE__TRIGGER_PADDING_X_PX = 4;
-export const KEEP_AWAKE__TRIGGER_PADDING_Y_PX = 2;
 export const KEEP_AWAKE__MENU_WIDTH_PX = 256;
 
 export const KEEP_AWAKE__MENU_PADDING_PX = 6;

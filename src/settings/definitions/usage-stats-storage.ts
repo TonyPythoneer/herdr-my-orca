@@ -12,8 +12,6 @@ export const USAGE_STATS__RAIL_KEY = `${MOD__USAGE_STATS_ID}.rail`;
 export const USAGE_STATS__FREEBUFF_KEY = `${MOD__USAGE_STATS_ID}.freebuff`;
 export const USAGE_STATS__ALL_SCOPE = "all";
 
-export const USAGE_STATS__ROUTE = "usage-stats";
-
 export const USAGE_STATS__AGENTS = ["claude", "codex", "opencode", "pi", "omp"] as const;
 export const USAGE_STATS__FREEBUFF_USAGE_URL = "https://freebuff.com/?settings=usage";
 export const USAGE_STATS__RANGES = ["7d", "30d", "90d"] as const;

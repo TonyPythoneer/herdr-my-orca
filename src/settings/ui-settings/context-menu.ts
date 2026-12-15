@@ -1,4 +1,6 @@
 import { AGENT_STATUS } from "@/settings/definitions/agent-status";
+import { APP_PREFIX } from "@/settings/definitions/app";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import {
   MOD__CONTEXT_MENU_ID,
@@ -20,15 +22,15 @@ export const CONTEXT_MENU__COMMAND_ID = {
   copyName: `${MOD__CONTEXT_MENU_ID}.copy-name`,
   copyPaneId: `${MOD__CONTEXT_MENU_ID}.copy-pane-id`,
   copyPath: `${MOD__CONTEXT_MENU_ID}.copy-path`,
-  copyHcSend: "orca-context-menu.copy-hc-send",
-  copyHcSendReply: "orca-context-menu.copy-hc-send-reply",
+  copyHcSend: `${MOD__CONTEXT_MENU_ID}.copy-hc-send`,
+  copyHcSendReply: `${MOD__CONTEXT_MENU_ID}.copy-hc-send-reply`,
   copyTerminal: `${MOD__CONTEXT_MENU_ID}.copy-terminal`,
   deleteAllTabs: `${MOD__CONTEXT_MENU_ID}.delete-all-tabs`,
   setDiscoveredWorktrees: `${MOD__CONTEXT_MENU_ID}.set-discovered-worktrees`,
   forgetProject: `${MOD__CONTEXT_MENU_ID}.forget-project`,
   fork: `${MOD__CONTEXT_MENU_ID}.fork`,
   handoff: `${MOD__CONTEXT_MENU_ID}.handoff`,
-  layoutSelect: "layout.select",
+  layoutSelect: HERDR__COMMAND_ID.layoutSelect,
   modOpen: "mod.open",
   moveTabSplit: `${MOD__CONTEXT_MENU_ID}.move-tab-split`,
   moveTabSplitMenu: `${MOD__CONTEXT_MENU_ID}.move-tab-split-menu`,
@@ -41,15 +43,15 @@ export const CONTEXT_MENU__COMMAND_ID = {
   resetTerminal: `${MOD__CONTEXT_MENU_ID}.reset-terminal`,
   selectAll: `${MOD__CONTEXT_MENU_ID}.select-all`,
   spaceClose: "space.close",
-  spaceNew: "space.new",
+  spaceNew: HERDR__COMMAND_ID.spaceNew,
   spaceRename: "space.rename",
   spaceSelect: "space.select",
   splitLeft: `${MOD__CONTEXT_MENU_ID}.split-left`,
   splitTerminalMenu: `${MOD__CONTEXT_MENU_ID}.split-terminal-menu`,
   splitUp: `${MOD__CONTEXT_MENU_ID}.split-up`,
   tabClose: PANE__COMMAND_ID.closeTab,
-  tabMove: "tab.move",
-  tabRename: "tab.rename",
+  tabMove: HERDR__COMMAND_ID.tabMove,
+  tabRename: HERDR__COMMAND_ID.tabRename,
   tabSelect: "tab.select",
   tabSettle: "tab.settle",
   tabUnsettle: "tab.unsettle",
@@ -64,12 +66,12 @@ export const CONTEXT_MENU__COMMAND_ID = {
 } as const;
 
 export const CONTEXT_MENU__EXTERNAL_KEY = {
-  confirmClosePinnedTab: "orca.confirmClosePinnedTab",
+  confirmClosePinnedTab: `${APP_PREFIX}.confirmClosePinnedTab`,
   headerAction: `${MOD__HEADER_ID}.action`,
   projectsForget: `${MOD__SIDEBAR_PROJECTS_ID}.forget`,
   rightClickLabel: "herdr.right-click",
   submenuOverlay: `${MOD__CONTEXT_MENU_ID}.submenu`,
-  skipCloseRunningProcess: "orca.skipCloseTerminalWithRunningProcessConfirm",
+  skipCloseRunningProcess: `${APP_PREFIX}.skipCloseTerminalWithRunningProcessConfirm`,
   unreadStorage: "spaces.unread.v1",
 } as const;
 
