@@ -1,14 +1,7 @@
-import { CLI_UPDATES__CHECK_INTERVAL_MS } from "@/settings/system-settings/cli-update-policy";
 import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
-import {
-  checkCliUpdate,
-  CLI_UPDATE_AGENTS,
-  type CliUpdate,
-} from "@/app/services/system/cli-updates";
 import { window as appWindow } from "herdr";
 import { nextCommand } from "@/app/apis/native/herdr/core-routing";
 import {
-  cliUpdatesState,
   codexResetSyncState,
   refreshRequestState,
   usageSnapshotState,
@@ -33,7 +26,6 @@ import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
 import { reconcilePendingCodexReset } from "@/app/components/footer/status-bar/codex-reset-sync";
 import {
   enabledAgents,
-  isAgentEnabled,
   providerEnabled,
   readAgentSwitchState,
   setAgentSwitches,
@@ -43,7 +35,6 @@ import {
 export type StatusPollingHandlers = {
   refreshUsage(cx: Cx, force?: boolean): void;
   startFollow(cx: Cx): void;
-  checkCliUpdates(cx: Cx, force?: boolean): void;
   syncCodexReset(cx: Cx): void;
   refreshAgentSwitches?(cx: Cx): void;
   consumeRefreshRequest?(cx: Cx): void;
@@ -71,7 +62,6 @@ export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () 
         const command = await nextCommand();
         if (active && command === "refresh") handlers.refreshUsage(jobCx, true);
         if (active && command === "sync-codex-reset") handlers.syncCodexReset(jobCx);
-        if (active && command === "check-cli-updates") handlers.checkCliUpdates(jobCx, true);
       } catch (error) {
         if (active) throw error;
         return;
@@ -85,10 +75,7 @@ export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () 
   let focused = appWindow()?.active ?? true;
   timers.push(
     cx.timer.every(BOTTOM_STATUS_BAR__LOCAL_POLL_INTERVAL_MS, (tickCx) => {
-      if (active) {
-        handlers.refreshUsage(tickCx);
-        handlers.checkCliUpdates(tickCx);
-      }
+      if (active) handlers.refreshUsage(tickCx);
     }),
   );
   timers.push(
@@ -102,7 +89,6 @@ export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () 
     }),
   );
   handlers.refreshUsage(cx);
-  handlers.checkCliUpdates(cx);
   return () => {
     active = false;
     for (const timer of timers)
@@ -119,8 +105,6 @@ export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () 
 
 export class StatusUsageCoordinator {
   readings: UsageReading[] | null = null;
-  cliUpdates: CliUpdate[] = [];
-  private nextCliCheckAt = 0;
   isRefreshing = false;
   refreshingAt = 0;
   lastRefresh = 0;
@@ -173,7 +157,6 @@ export class StatusUsageCoordinator {
         refreshUsage: (tickCx, force) => this.refreshUsage(tickCx, force),
         startFollow,
         syncCodexReset: (tickCx) => this.syncCodexReset(tickCx),
-        checkCliUpdates: (tickCx, force) => this.checkCliUpdates(tickCx, force),
         refreshAgentSwitches: (tickCx) => void this.refreshAgentSwitches(tickCx),
         consumeRefreshRequest: (tickCx) => this.consumeRefreshRequest(tickCx),
       });
@@ -189,8 +172,6 @@ export class StatusUsageCoordinator {
     this.extendedPending = false;
     this.extendedPendingAt = 0;
     this.extendedRefreshAt = 0;
-    this.nextCliCheckAt = 0;
-    this.cliUpdates = [];
     this.codexResetReconciled = false;
   }
 
@@ -204,9 +185,7 @@ export class StatusUsageCoordinator {
       (reading) => !present.has(reading.provider) && providerEnabled(reading.provider, enabled),
     );
     this.readings = [...real, ...seeds];
-    this.cliUpdates = this.cliUpdates.filter((offer) => isAgentEnabled(offer.agent));
     usageSnapshotState.set(this.readings);
-    cliUpdatesState.set(this.cliUpdates);
   }
 
   private async refreshAgentSwitches(cx: Cx): Promise<void> {
@@ -231,7 +210,6 @@ export class StatusUsageCoordinator {
         }
         this.refreshUsage(cx, true);
       }
-      this.checkCliUpdates(cx, true);
     } catch {}
   }
 
@@ -251,27 +229,6 @@ export class StatusUsageCoordinator {
     this.local = [...this.local.filter((entry) => entry.provider !== "codex"), reading];
     this.publish();
     cx.notify();
-  }
-
-  private checkCliUpdates(cx: Cx, force = false): void {
-    const now = Date.now();
-    if (!force && now < this.nextCliCheckAt) return;
-    const generation = this.generation;
-    const next = now + CLI_UPDATES__CHECK_INTERVAL_MS;
-    this.nextCliCheckAt = next;
-    cx.spawn(async (jobCx) => {
-      const offers = await Promise.all(
-        CLI_UPDATE_AGENTS.map((agent) =>
-          isAgentEnabled(agent) ? checkCliUpdate(agent) : Promise.resolve(null),
-        ),
-      );
-      if (generation !== this.generation || next !== this.nextCliCheckAt) return;
-      this.cliUpdates = offers.filter(
-        (offer): offer is CliUpdate => offer !== null && isAgentEnabled(offer.agent),
-      );
-      this.publish();
-      jobCx.notify();
-    });
   }
 
   private refreshExtendedUsage(cx: Cx, now: number, force: boolean): void {

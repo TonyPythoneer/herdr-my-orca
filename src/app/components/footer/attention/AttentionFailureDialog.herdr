@@ -1,8 +1,0 @@
-<script setup lang="ts">
-import AgentsAndUpdatesUpdateFailedDialog from "@/app/components/footer/attention/AgentsAndUpdatesUpdateFailedDialog.herdr";
-
-const props = defineProps<{ agent: string; error: string; overlay: string }>();
-</script>
-<template>
-<AgentsAndUpdatesUpdateFailedDialog :agent="props.agent" :error="props.error" :overlay="props.overlay" />
-</template>

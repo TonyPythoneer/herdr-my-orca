@@ -14,19 +14,12 @@ import {
   StatusUsageCoordinator,
   startStatusPolling,
 } from "@/app/components/footer/status-bar/status-polling";
-import { CLI_UPDATE_AGENTS } from "@/app/services/system/cli-updates";
 import { fakeCx, resetHost, world } from "@/test/app/components/footer/status-bar/host";
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
 
 vi.mock("@/test/stubs/herdr.ts", async () =>
   (await import("@/test/app/components/footer/status-bar/host")).herdr(),
 );
-
-const { cliUpdateCheck } = vi.hoisted(() => ({ cliUpdateCheck: vi.fn() }));
-vi.mock("@/app/services/system/cli-updates.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/services/system/cli-updates")>()),
-  checkCliUpdate: cliUpdateCheck,
-}));
 
 test("polling subscribes to commands before its first read and consumes shared refresh requests", async () => {
   resetHost({ windowActive: false });
@@ -40,12 +33,11 @@ test("polling subscribes to commands before its first read and consumes shared r
   const stop = startStatusPolling(cx, {
     refreshUsage: (_cx, force) => calls.push(force ? "refresh:force" : "refresh"),
     startFollow: () => calls.push("follow"),
-    checkCliUpdates: () => calls.push("updates"),
     syncCodexReset: () => calls.push("reset"),
     consumeRefreshRequest: () => calls.push("refresh-request"),
   });
   assert.ok(jobs[0]?.toString().includes("nextCommand"));
-  assert.deepEqual(calls.slice(0, 3), ["follow", "refresh", "updates"]);
+  assert.deepEqual(calls.slice(0, 2), ["follow", "refresh"]);
   world.shared[BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY] = 1;
   let pending = true;
   world.nextCommand = async () => {
@@ -62,21 +54,6 @@ test("polling subscribes to commands before its first read and consumes shared r
   assert.ok(calls.includes("refresh:force"));
   assert.ok(calls.includes("refresh-request"));
   stop();
-});
-
-test("the coordinator checks every supported CLI key", async () => {
-  resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  const coordinator = new StatusUsageCoordinator();
-  const check = coordinator as unknown as { checkCliUpdates(cx: Cx, force?: boolean): void };
-  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
-  check.checkCliUpdates(cx, true);
-  await jobs[0]?.(cx);
-  assert.deepEqual(
-    cliUpdateCheck.mock.calls.map(([agent]) => agent),
-    CLI_UPDATE_AGENTS,
-  );
 });
 
 test("polling reacts to routed commands, a regained focus and cancels its timers", async () => {
@@ -96,21 +73,21 @@ test("polling reacts to routed commands, a regained focus and cancels its timers
   const stop = startStatusPolling(cx, {
     refreshUsage: (_cx, force) => calls.push(force ? "refresh:force" : "refresh"),
     startFollow: () => calls.push("follow"),
-    checkCliUpdates: (_cx, force) => calls.push(force ? "updates:force" : "updates"),
     syncCodexReset: () => calls.push("reset"),
     refreshAgentSwitches: () => calls.push("switches"),
     consumeRefreshRequest: () => calls.push("refresh-request"),
   });
-  const commands = ["refresh", "check-cli-updates"];
+  const commands = ["refresh", "check-cli-updates", "sync-codex-reset"];
   world.nextCommand = async () => {
     const next = commands.shift();
     if (!next) throw new Error("stream closed");
     return next;
   };
   await assert.rejects(Promise.resolve(jobs[0](cx)), /stream closed/);
-  assert.deepEqual(calls.slice(0, 3), ["follow", "refresh", "updates"]);
+  assert.deepEqual(calls.slice(0, 2), ["follow", "refresh"]);
   assert.ok(calls.includes("refresh:force"));
-  assert.ok(calls.includes("updates:force"));
+  assert.ok(calls.includes("reset"));
+  assert.ok(!calls.some((call) => call.includes("updates")));
   world.windowActive = true;
   timers.find(([ms]) => ms === USAGE__AGENT_SWITCH_POLL_INTERVAL_MS)?.[1](cx);
   assert.ok(calls.includes("switches"));
@@ -125,7 +102,6 @@ test("polling reacts to routed commands, a regained focus and cancels its timers
 
 test("the coordinator seeds usage rows from the shared inventory", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   world.shared["agent-manager.inventory"] = {
     disabled: [],
     agents: [{ key: "claude", installed: true }],
@@ -142,7 +118,6 @@ test("the coordinator seeds usage rows from the shared inventory", async () => {
 
 test("the coordinator refreshes usage when an agent switch turns a provider on", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   const coordinator = new StatusUsageCoordinator();
@@ -205,7 +180,6 @@ test("the coordinator refreshes usage when an agent switch turns a provider on",
 
 test("the coordinator treats a disabled or newly installed agent as a state change", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   const coordinator = new StatusUsageCoordinator();
@@ -221,7 +195,6 @@ test("the coordinator treats a disabled or newly installed agent as a state chan
   await jobs[0](cx);
   const refresh = vi.fn();
   coordinator.refreshUsage = refresh;
-  coordinator.cliUpdates = [{ agent: "claude" } as never];
   world.shared["agent-manager.inventory"] = {
     disabled: ["freebuff"],
     agents: [
@@ -240,13 +213,12 @@ test("the coordinator treats a disabled or newly installed agent as a state chan
     ],
   };
   await internal.refreshAgentSwitches(cx);
-  assert.equal(coordinator.cliUpdates.length, 1);
+  assert.ok(coordinator.readings?.some((row) => row.provider === "claude"));
   coordinator.stop();
 });
 
 test("the coordinator ignores a reset sync from another provider", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   const coordinator = new StatusUsageCoordinator();
@@ -261,7 +233,6 @@ test("the coordinator ignores a reset sync from another provider", async () => {
 
 test("the switch timer reaches the coordinator's refresh request handler", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   const timers: Array<[number, (cx: Cx) => void]> = [];
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({
@@ -292,7 +263,6 @@ test("the switch timer reaches the coordinator's refresh request handler", async
 
 test("the coordinator skips extended usage when only codex is installed", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   const coordinator = new StatusUsageCoordinator();
@@ -313,7 +283,6 @@ test("the coordinator skips extended usage when only codex is installed", async 
 
 test("a stuck local refresh stops pending after the timeout and can restart", async () => {
   resetHost();
-  cliUpdateCheck.mockResolvedValue(null);
   world.shared["agent-manager.inventory"] = {
     disabled: [],
     agents: [{ key: "codex", installed: true }],

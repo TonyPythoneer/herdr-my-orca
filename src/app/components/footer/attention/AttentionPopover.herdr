@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import type { AppUpdatePopover } from "@/app/components/footer/attention/attention-popover";
 
-const props = defineProps<{ popover: CliUpdatesPopover }>();
+const props = defineProps<{ popover: AppUpdatePopover }>();
 </script>
 <template>
 {{ props.popover.render() }}

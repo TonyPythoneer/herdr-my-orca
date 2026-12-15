@@ -65,7 +65,6 @@ declare const herdrComponents: {
   AgentResetRow: (typeof import("@/app/pages/agent-settings/AgentResetRow.herdr"))["default"];
   AgentsAndUpdatesButton: (typeof import("@/app/components/footer/attention/AgentsAndUpdatesButton.herdr"))["default"];
   AgentsAndUpdatesDropdownMenu: (typeof import("@/app/components/footer/attention/AgentsAndUpdatesDropdownMenu.herdr"))["default"];
-  AgentsAndUpdatesUpdateFailedDialog: (typeof import("@/app/components/footer/attention/AgentsAndUpdatesUpdateFailedDialog.herdr"))["default"];
   AgentSessionsControls: (typeof import("@/app/components/right-sidebar/AgentSessionsControls.herdr"))["default"];
   AgentSessionsCountBar: (typeof import("@/app/components/right-sidebar/AgentSessionsCountBar.herdr"))["default"];
   AgentSessionsEmptyState: (typeof import("@/app/components/right-sidebar/AgentSessionsEmptyState.herdr"))["default"];
@@ -100,19 +99,13 @@ declare const herdrComponents: {
   AgentUninstallProgress: (typeof import("@/app/pages/agent-settings/AgentUninstallProgress.herdr"))["default"];
   AgentUninstallSection: (typeof import("@/app/pages/agent-settings/AgentUninstallSection.herdr"))["default"];
   AgentUnsafeArgsBox: (typeof import("@/app/pages/agent-settings/AgentUnsafeArgsBox.herdr"))["default"];
+  AppUpdatePopoverView: (typeof import("@/app/components/footer/attention/AppUpdatePopoverView.herdr"))["default"];
   AttentionAppUpdate: (typeof import("@/app/components/footer/attention/AttentionAppUpdate.herdr"))["default"];
-  AttentionFailedControl: (typeof import("@/app/components/footer/attention/AttentionFailedControl.herdr"))["default"];
-  AttentionFailureDialog: (typeof import("@/app/components/footer/attention/AttentionFailureDialog.herdr"))["default"];
-  AttentionManualCommand: (typeof import("@/app/components/footer/attention/AttentionManualCommand.herdr"))["default"];
-  AttentionOfferLine: (typeof import("@/app/components/footer/attention/AttentionOfferLine.herdr"))["default"];
-  AttentionOfferRow: (typeof import("@/app/components/footer/attention/AttentionOfferRow.herdr"))["default"];
-  AttentionOfferSection: (typeof import("@/app/components/footer/attention/AttentionOfferSection.herdr"))["default"];
   AttentionPanel: (typeof import("@/app/components/footer/attention/AttentionPanel.herdr"))["default"];
   AttentionPill: (typeof import("@/app/components/footer/attention/AttentionPill.herdr"))["default"];
   AttentionPopover: (typeof import("@/app/components/footer/attention/AttentionPopover.herdr"))["default"];
   AttentionSectionHeading: (typeof import("@/app/components/footer/attention/AttentionSectionHeading.herdr"))["default"];
   AttentionSurface: (typeof import("@/app/components/footer/attention/AttentionSurface.herdr"))["default"];
-  AttentionUpdateButton: (typeof import("@/app/components/footer/attention/AttentionUpdateButton.herdr"))["default"];
   BannerButton: (typeof import("@/app/components/right-sidebar/BannerButton.herdr"))["default"];
   BlankDiv: (typeof import("@/app/components/BlankDiv.herdr"))["default"];
   BooleanOptionToggle: (typeof import("@/app/overlays/agent-launch-options/BooleanOptionToggle.herdr"))["default"];
@@ -135,7 +128,6 @@ declare const herdrComponents: {
   CheckboxOptionAction: (typeof import("@/app/overlays/agent-launch-options/CheckboxOptionAction.herdr"))["default"];
   CheckMark: (typeof import("@/app/overlays/agent-launch-options/CheckMark.herdr"))["default"];
   ChecksIndicator: (typeof import("@/app/components/left-sidebar/ChecksIndicator.herdr"))["default"];
-  CliUpdatesPopoverView: (typeof import("@/app/components/footer/attention/CliUpdatesPopoverView.herdr"))["default"];
   CloseDialog: (typeof import("@/app/components/header/CloseDialog.herdr"))["default"];
   CloseDialogCheckbox: (typeof import("@/app/components/header/CloseDialogCheckbox.herdr"))["default"];
   CloseDialogFooter: (typeof import("@/app/components/header/CloseDialogFooter.herdr"))["default"];
