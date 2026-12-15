@@ -1,29 +1,16 @@
 import { appHome, readTextFile } from "herdr";
+import { parseManagerConfig } from "@/app/stores/agent/state";
 import { AGENT_MANAGER_FILE } from "@/settings/definitions/agent-launch-storage";
 
 export type ManagerSettings = { disabled: Set<string>; herdrEnv: boolean };
 
 const MANAGER_FILE = `${appHome()}/${AGENT_MANAGER_FILE}`;
 
-export function parseManagerSettings(text: string | null | undefined): ManagerSettings {
-  try {
-    const saved = JSON.parse(text ?? "{}") as { disabled?: unknown; herdrEnv?: unknown };
-    return {
-      disabled: new Set(
-        Array.isArray(saved.disabled)
-          ? saved.disabled.filter((key): key is string => typeof key === "string")
-          : [],
-      ),
-      herdrEnv: saved.herdrEnv !== false,
-    };
-  } catch {
-    return { disabled: new Set(), herdrEnv: true };
-  }
-}
-
 export async function readManagerSettings(): Promise<ManagerSettings> {
-  const text = await readTextFile(MANAGER_FILE).catch(() => null);
-  return parseManagerSettings(text);
+  const parsed = parseManagerConfig(await readTextFile(MANAGER_FILE).catch(() => null));
+  return "error" in parsed
+    ? { disabled: new Set(), herdrEnv: true }
+    : { disabled: parsed.disabled, herdrEnv: parsed.herdrEnv };
 }
 
 export function withHerdrEnvArgv(argv: string[], herdrEnv: boolean): string[] {

@@ -49,8 +49,6 @@ type JsonRecord = Record<string, unknown>;
 
 export const OMLX = "omlx";
 
-export const PROVIDER_FILE = "model-providers.json";
-
 export const TEST_ERRORS = {
   connect: "Cannot connect",
   key: "Key rejected",
@@ -564,6 +562,11 @@ export function parseProviderFile(text: unknown): ParseProviderFileResult {
   if (!isRecord(root)) {
     return { error: "model-providers.json must contain a JSON object." };
   }
+  for (const [id, record] of Object.entries(root)) {
+    if (!isRecord(record)) {
+      return { error: `model-providers.json's \`${id}\` must be an object.` };
+    }
+  }
   return { providers: root as ProviderFile };
 }
 
@@ -579,24 +582,6 @@ async function requireProviderMode(
 ): Promise<void> {
   const result = await exec("chmod", [mode, path]);
   if (result?.code !== 0) throw new Error(message);
-}
-
-const PROVIDER_CHANGED_ERROR = "Provider file changed or could not be installed.";
-
-export async function writeProviderFile(
-  { appHome, exec, writeTextFile }: ProviderWriteServices,
-  text: string,
-  expected?: string | null,
-): Promise<void> {
-  const home = typeof appHome === "function" ? appHome() : appHome;
-  const file = `${home}/${PROVIDER_FILE}`;
-  if (expected != null) await requireProviderMode(exec, "600", file, PROVIDER_CHANGED_ERROR);
-  try {
-    await writeTextFile(file, text, expected ?? null);
-  } catch {
-    throw new Error(PROVIDER_CHANGED_ERROR);
-  }
-  await requireProviderMode(exec, "600", file, PROVIDER_CHANGED_ERROR);
 }
 
 export type LaunchKeyServices = {

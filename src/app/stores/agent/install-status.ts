@@ -143,17 +143,6 @@ export async function loginShellPath(
   return pending;
 }
 
-export async function commandPathOf(command: string, shell: string): Promise<string | null> {
-  try {
-    const result = await exec(shell, checkArgs(shell, commandPathScript(shell), [command], false), {
-      timeout: AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
-    });
-    return result.code === 0 ? parseCommandPath(result.stdout) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function parseCommandReals(stdout: string): string[] {
   return stdout
     .split("\n")

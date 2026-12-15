@@ -99,14 +99,6 @@ export const headerActionState: SharedState<HeaderAction | null> = defineState(
   },
 );
 
-export const leftSidebarCollapsedState: SharedState<boolean> = defineState(
-  "left-sidebar.collapsed",
-  {
-    init: () => false,
-    parse: (raw) => (typeof raw === "boolean" ? raw : undefined),
-  },
-);
-
 export const leftSidebarOpenPxState: SharedState<number> = defineState("left-sidebar.openPx", {
   init: () => 0,
   parse: parseNumberOrZero,

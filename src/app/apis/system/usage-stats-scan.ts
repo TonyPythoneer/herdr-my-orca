@@ -259,14 +259,22 @@ async function adoptDiskFreebuff(previous: StoredUsage, now: number): Promise<St
   return { ...previous, freebuff: fresh.freebuff, freebuffText: fresh.freebuffText };
 }
 
+async function saveOrAdoptFreebuff(
+  freebuff: FreebuffLedger,
+  previous: StoredUsage,
+  now: number,
+): Promise<StoredUsage> {
+  if (freebuff === (previous.freebuff ?? null)) return previous;
+  if (!(await saveFreebuff(freebuff, previous))) return adoptDiskFreebuff(previous, now);
+  return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+}
+
 export async function importFreebuffUsage(
   previous: StoredUsage,
   now = Date.now(),
 ): Promise<StoredUsage> {
   const freebuff = await nextFreebuff(previous, now);
-  if (freebuff === (previous.freebuff ?? null)) return previous;
-  if (!(await saveFreebuff(freebuff, previous))) return adoptDiskFreebuff(previous, now);
-  return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+  return saveOrAdoptFreebuff(freebuff, previous, now);
 }
 
 export async function importFreebuffText(
@@ -292,9 +300,7 @@ export async function importFreebuffText(
       retentionDays: USAGE_STATS__RETENTION_DAYS,
     },
   );
-  if (freebuff === (previous.freebuff ?? null)) return previous;
-  if (!(await saveFreebuff(freebuff, previous))) return adoptDiskFreebuff(previous, importedAt);
-  return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+  return saveOrAdoptFreebuff(freebuff, previous, importedAt);
 }
 
 async function run(script: string, args: string[], timeout: number): Promise<string | null> {
@@ -898,8 +904,8 @@ async function persistScan(input: PersistScanInput): Promise<StoredUsage> {
   const text = JSON.stringify(next);
   let freebuff = await nextFreebuff(previous, now);
   let freebuffText = JSON.stringify(freebuff);
-  if (freebuff !== (previous.freebuff ?? null) && !(await saveFreebuff(freebuff, previous))) {
-    const adopted = await adoptDiskFreebuff(previous, now);
+  if (freebuff !== (previous.freebuff ?? null)) {
+    const adopted = await saveOrAdoptFreebuff(freebuff, previous, now);
     freebuff = adopted.freebuff;
     freebuffText = adopted.freebuffText ?? freebuffText;
   }

@@ -1,7 +1,5 @@
 import { MOD__SIDEBAR_PROJECTS_ID } from "@/settings/definitions/mod-ids";
-import { PROJECTS__GIT_SCOPE_KEY } from "@/settings/system-settings/projects-policy";
 import { defineState, sharedStateFor, type SharedState } from "@/app/stores/shared-state";
-import type { ReviewCache } from "@/app/stores/workspace/review-store";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -29,18 +27,6 @@ function parseCount(raw: unknown): number | undefined {
 
 export type ProjectForgetAsk = { repo?: string; at?: number };
 
-export const EMPTY_PR_CACHE: ReviewCache = {};
-
-export const prCacheState: SharedState<ReviewCache> = defineState("pr.cache.v2", {
-  init: () => EMPTY_PR_CACHE,
-  parse: (raw) => parseRecord<ReviewCache>(raw),
-});
-
-export const prActiveState: SharedState<string[]> = defineState("pr.active.v1", {
-  init: () => [],
-  parse: parseStringArray,
-});
-
 export const spacesUnreadState: SharedState<string[]> = defineState("spaces.unread.v1", {
   init: () => [],
   parse: parseStringArray,
@@ -57,24 +43,6 @@ export const projectForgetState: SharedState<ProjectForgetAsk | null> = defineSt
     },
   },
 );
-
-export const projectsAllCollapsedState: SharedState<boolean> = defineState(
-  "projects.allCollapsed",
-  {
-    init: () => false,
-    parse: parseBoolean,
-  },
-);
-
-export const projectsCountState: SharedState<number> = defineState("projects.count", {
-  init: () => 0,
-  parse: parseCount,
-});
-
-export const projectsGitScopeState: SharedState<string> = defineState(PROJECTS__GIT_SCOPE_KEY, {
-  init: () => "{}",
-  parse: (raw) => (typeof raw === "string" ? raw : undefined),
-});
 
 export const spaceColorsState: SharedState<Record<string, string>> = defineState("space.colors", {
   init: () => ({}),

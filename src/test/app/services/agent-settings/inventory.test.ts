@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { applyFreshInstalled, splitInventory } from "@/app/stores/agent/inventory";
+import {
+  applyFreshInstalled,
+  publishedUnofficialInstalled,
+  splitInventory,
+} from "@/app/stores/agent/inventory";
 
 const AGENTS = [
   { key: "claude", installed: true },
@@ -36,6 +40,34 @@ test("an uninstalled agent's switch is unavailable even when it was never disabl
     available.map((agent) => [agent.key, agent.enabled]),
     [["codex", false]],
   );
+});
+
+test.for([
+  [
+    "published installed true for the key",
+    { unofficial: [{ key: "freebuff", installed: true }] },
+    "freebuff",
+    true,
+  ],
+  [
+    "published installed false for the key",
+    { unofficial: [{ key: "freebuff", installed: false }] },
+    "freebuff",
+    false,
+  ],
+  ["different key", { unofficial: [{ key: "other", installed: true }] }, "freebuff", undefined],
+  [
+    "non-boolean installed",
+    { unofficial: [{ key: "freebuff", installed: "yes" }] },
+    "freebuff",
+    undefined,
+  ],
+  ["missing installed", { unofficial: [{ key: "freebuff" }] }, "freebuff", undefined],
+  ["unofficial is not an array", { unofficial: { key: "freebuff" } }, "freebuff", undefined],
+  ["null inventory", null, "freebuff", undefined],
+  ["non-object inventory", "saved", "freebuff", undefined],
+] as const)("publishedUnofficialInstalled: %s", ([, inventory, key, expected]) => {
+  assert.equal(publishedUnofficialInstalled(inventory, key), expected);
 });
 
 test("fresh checks change only the installed flag", () => {

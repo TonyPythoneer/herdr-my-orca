@@ -11,6 +11,7 @@ import {
   parseCommandCheck,
 } from "@/app/stores/agent/install-status";
 import { MANAGER_PATH, PROGRAMS_PATH, readSettingsFile } from "@/app/storage/disk/agent-settings";
+import { parseAgentInventory } from "@/app/stores/agent/inventory-state";
 
 export type KnownAgent = Program & { run: string[]; installed: boolean };
 export type DiskRead = {
@@ -32,6 +33,10 @@ export function splitInventory<T extends { key: string; installed: boolean }>(
     installed: withEnabled.filter((agent) => agent.installed),
     available: withEnabled.filter((agent) => !agent.installed),
   };
+}
+
+export function publishedUnofficialInstalled(inventory: unknown, key: string): boolean | undefined {
+  return parseAgentInventory(inventory)?.unofficial?.find((row) => row.key === key)?.installed;
 }
 
 export function applyFreshInstalled<T extends { key: string }>(

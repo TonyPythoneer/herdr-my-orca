@@ -4,6 +4,7 @@ import {
   initializeSharedProjectCatalog,
   projectContainsFolder,
   projectRuntimeSnapshot,
+  readProjectGitScope,
   readUserProjects,
   registerUserProjects,
   removeUserProject,
@@ -167,6 +168,78 @@ test("tracks only added projects, including worktrees linked outside their folde
     ["agent-added", "agent-linked"],
   );
   assert.deepEqual([...snapshot.repoIds], [repoId]);
+});
+
+test("repeated catalog and git scope reads return the identical cached value", () => {
+  registerUserProjects(["/repo/orca"], null);
+  const projects = readUserProjects();
+  assert.equal(readUserProjects(), projects);
+  registerUserProjects(["/repo/docs"], null);
+  assert.equal(projects.length, 1);
+  assert.deepEqual(
+    readUserProjects().map((project) => project.folder),
+    ["/repo/orca", "/repo/docs"],
+  );
+  removeUserProject("/repo/orca", null);
+  assert.deepEqual(
+    readUserProjects().map((project) => project.folder),
+    ["/repo/docs"],
+  );
+  host.shared.set(PROJECTS__GIT_SCOPE_KEY, JSON.stringify({ a: { repo: "r" } }));
+  const scope = readProjectGitScope();
+  assert.equal(readProjectGitScope(), scope);
+  host.shared.set(PROJECTS__GIT_SCOPE_KEY, JSON.stringify({ b: { repo: "s" } }));
+  const nextScope = readProjectGitScope();
+  assert.notEqual(nextScope, scope);
+  assert.deepEqual(Object.keys(nextScope ?? {}), ["b"]);
+});
+
+test("default git scope ownership is reused until the scope or projects change", () => {
+  registerUserProjects(["/repo/orca"], null);
+  host.shared.set(
+    PROJECTS__GIT_SCOPE_KEY,
+    JSON.stringify({
+      [JSON.stringify([null, "/repo/orca"])]: { repo: "repo-1" },
+    }),
+  );
+  const spaces = [{ id: "s1", folder: "/repo/orca", machine: null, tabs: [] }] as never;
+  const first = projectRuntimeSnapshot(readUserProjects(), spaces);
+  const second = projectRuntimeSnapshot(readUserProjects(), spaces);
+  assert.equal(second.repoIds, first.repoIds);
+  host.shared.set(
+    PROJECTS__GIT_SCOPE_KEY,
+    JSON.stringify({
+      [JSON.stringify([null, "/repo/orca"])]: { repo: "repo-2" },
+    }),
+  );
+  const third = projectRuntimeSnapshot(readUserProjects(), spaces);
+  assert.notEqual(third.repoIds, first.repoIds);
+  assert.deepEqual([...third.repoIds], ["repo-2"]);
+});
+
+test("an explicitly passed git cache is re-read on every snapshot", () => {
+  registerUserProjects(["/repo/orca"], null);
+  const gitCache = {
+    [JSON.stringify([null, "/repo/orca"])]: { repo: "repo-1", worktrees: [] },
+  };
+  const spaces = [{ id: "s1", folder: "/repo/orca", machine: null, tabs: [] }] as never;
+  const first = projectRuntimeSnapshot(readUserProjects(), spaces, [], [], gitCache);
+  gitCache[JSON.stringify([null, "/repo/orca"])] = { repo: "repo-2", worktrees: [] };
+  const second = projectRuntimeSnapshot(readUserProjects(), spaces, [], [], gitCache);
+  assert.notEqual(second.repoIds, first.repoIds);
+  assert.deepEqual([...second.repoIds], ["repo-2"]);
+});
+
+test.each([
+  ["/repo/orca/", "/repo/orca", 1],
+  ["/repo/orca", "/repo/orca/nested", 0],
+  ["/repo/orca", "/Repo/orca", 0],
+  ["C:\\Repo\\Orca", "c:/repo/orca", 1],
+  ["C:\\Repo\\Orca", "/repo/orca", 0],
+])("snapshot folder matching is exact after normalization: %s vs %s", (project, folder, count) => {
+  const spaces = [{ id: "s1", folder, machine: null, tabs: [] }] as never;
+  const snapshot = projectRuntimeSnapshot([{ folder: project, machine: null }], spaces);
+  assert.equal(snapshot.spaces.length, count);
 });
 
 test("folder containment is separator- and platform-aware", () => {

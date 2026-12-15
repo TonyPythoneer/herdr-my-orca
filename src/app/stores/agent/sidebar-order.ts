@@ -1,4 +1,4 @@
-import { shared, setShared } from "herdr";
+import { defineState, type SharedState } from "@/app/stores/shared-state";
 
 export const AGENT_LIST_ORDER_KEY = "rail.order";
 
@@ -11,20 +11,30 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item): item is string => typeof item === "string");
 }
 
-export function readAgentListOrder(): AgentListOrder {
-  const raw = shared(AGENT_LIST_ORDER_KEY);
-  const record =
-    raw !== null && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
+function parseAgentListOrder(raw: unknown): AgentListOrder | undefined {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const record = raw as Record<string, unknown>;
   return {
     unofficial: isStringArray(record.unofficial) ? [...record.unofficial] : [],
     providers: isStringArray(record.providers) ? [...record.providers] : [],
   };
 }
 
+export const agentListOrderState: SharedState<AgentListOrder> = defineState(AGENT_LIST_ORDER_KEY, {
+  init: () => ({ unofficial: [], providers: [] }),
+  parse: parseAgentListOrder,
+});
+
+export function readAgentListOrder(): AgentListOrder {
+  const order = agentListOrderState.get();
+  return {
+    unofficial: [...order.unofficial],
+    providers: [...order.providers],
+  };
+}
+
 export function persistAgentListOrder(order: AgentListOrder): void {
-  setShared(AGENT_LIST_ORDER_KEY, order);
+  agentListOrderState.set(order);
 }
 
 export function applyAgentListOrder<T>(

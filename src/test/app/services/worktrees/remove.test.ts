@@ -73,17 +73,17 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: async (cmd: string, args: string[], opts?: { cwd?: string; on?: string | null }) => {
     if (
       opts?.cwd?.includes("/.worktrees/feature") &&
-      ["status", "worktree"].includes(args[0] ?? "")
+      (args.includes("status") || args.includes("worktree"))
     )
       return { code: 0, stdout: "", stderr: "" };
     if (
       ["active-host", "agent-host", "terminal-host", "windows-host"].includes(opts?.on ?? "") &&
-      args[0] === "status"
+      args.includes("status")
     )
       return { code: 0, stdout: "", stderr: "" };
     if (
       ["active-host", "agent-host", "terminal-host", "windows-host"].includes(opts?.on ?? "") &&
-      args[0] === "worktree"
+      args.includes("worktree")
     )
       return { code: 0, stdout: "", stderr: "" };
     const { execFile } = await import("node:child_process");

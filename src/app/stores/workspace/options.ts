@@ -15,68 +15,15 @@ import {
   readUserProjects,
   registerUserProjects,
 } from "@/app/stores/workspace/project-catalog";
+import type { WorkspaceOptions as Options } from "@/app/stores/workspace/persistence";
 
-export type Options = {
-  groupBy: string;
-  sortBy: string;
-  projectOrderBy: string;
-  filterRepoIds: string[];
-  visibleWorkspaceHostIds: Array<string | null> | null;
-  hideSleepingWorkspaces: boolean;
-  alwaysShowDefaultBranchWorkspace: boolean;
-  hideDefaultBranchWorkspace: boolean;
-  hideAutomationGeneratedWorkspaces: boolean;
-  hideCliCreatedWorkspaces: boolean;
-  hideWorkspacesFromOtherDevices: boolean;
-  hideDetachedHeadWorkspaces: boolean;
-};
+export type { WorkspaceOptions as Options } from "@/app/stores/workspace/persistence";
+export { readOptions, writeOptions } from "@/app/stores/workspace/persistence";
 export type OptionKey = keyof Options;
 export const SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
 export const SIDEBAR_PROJECTS_ACTIVITY_KEY = "sidebar-projects.activity";
 export const SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY = "sidebar-projects.sectionCollapsed";
 export const SIDEBAR_PROJECTS_COUNT_KEY = "sidebar-projects.count";
-const OPTIONS_KEY = "workspace.options.v1";
-const OPTIONS_DEFAULT_GROUP = "repo";
-const OPTIONS_DEFAULT_SORT = "manual";
-const OPTIONS_DEFAULTS: Options = {
-  groupBy: OPTIONS_DEFAULT_GROUP,
-  sortBy: OPTIONS_DEFAULT_SORT,
-  projectOrderBy: OPTIONS_DEFAULT_SORT,
-  filterRepoIds: [],
-  visibleWorkspaceHostIds: null,
-  hideSleepingWorkspaces: false,
-  alwaysShowDefaultBranchWorkspace: true,
-  hideDefaultBranchWorkspace: false,
-  hideAutomationGeneratedWorkspaces: false,
-  hideCliCreatedWorkspaces: false,
-  hideWorkspacesFromOtherDevices: false,
-  hideDetachedHeadWorkspaces: false,
-};
-
-function isOptions(value: unknown): value is Partial<Options> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function storedOptions(): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
-  } catch {
-    return null;
-  }
-}
-
-export function readOptions(): Options {
-  let saved: unknown = shared(OPTIONS_KEY);
-  if (!isOptions(saved)) saved = storedOptions();
-  return isOptions(saved) ? { ...OPTIONS_DEFAULTS, ...saved } : { ...OPTIONS_DEFAULTS };
-}
-
-export function writeOptions(patch: Partial<Options>): Options {
-  const next = { ...readOptions(), ...patch };
-  localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-  setShared(OPTIONS_KEY, next);
-  return next;
-}
 
 export function migrateLegacyProjectsShared(): void {
   if (

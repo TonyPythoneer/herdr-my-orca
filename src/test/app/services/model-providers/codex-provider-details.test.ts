@@ -17,9 +17,9 @@ import {
   slugId,
   supportsCodingModel,
   validateHost,
-  writeProviderFile,
   wrapperFor,
 } from "@/app/apis/agents/codex-provider";
+import { writeProviderFile } from "@/app/storage/disk/provider-file";
 
 const ERROR = { error: "Enter a link like https://github.com/owner/repo or https://example.com" };
 const NONE = { link: "", name: "", iconUrl: "" };
@@ -329,6 +329,8 @@ test("provider files reject malformed shapes and writes always clean private sta
   );
   assert.ok(parseProviderFile("{").error);
   assert.ok(parseProviderFile("null").error);
+  assert.match(String(parseProviderFile('{"local":"http://localhost"}').error), /`local`/);
+  assert.match(String(parseProviderFile('{"local":[1]}').error), /`local`/);
 
   const calls = [];
   const writes = [];
