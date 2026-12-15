@@ -1,6 +1,7 @@
 import { exec } from "herdr";
 import { avatarUrlFor, parseRemote, type RemoteRepo } from "@/app/models/project";
 import { base, parseWorktreeList, type GitInfo } from "@/app/services/worktrees/worktree-plan";
+import { PROJECTS__GIT_CHECK_TIMEOUT_MS } from "@/settings/system-settings/projects-policy";
 
 export type ReviewChecksStatus =
   | "success"
@@ -34,6 +35,7 @@ async function readGitIdentity(cwd: string, on: string | null): Promise<GitIdent
   const paths = await exec("git", ["rev-parse", "--show-toplevel", "--git-common-dir"], {
     cwd,
     on,
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
   });
   const [topDir = "", reported = ""] = paths.stdout.trim().split("\n");
   if (paths.code !== 0 || !topDir || !reported) throw new Error("Incomplete git identity");
@@ -53,7 +55,7 @@ async function forkParent(
   const q = await exec(
     "gh",
     ["repo", "view", `${origin.owner}/${origin.repo}`, "--json", "isFork,parent"],
-    { cwd },
+    { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ).catch(() => null);
   if (q?.code !== 0) return null;
   const d = JSON.parse(q.stdout);
@@ -99,7 +101,11 @@ export function parseRemotes(stdout: string): Map<string, string> {
 }
 
 async function readRemotes(cwd: string, on: string | null): Promise<Map<string, string>> {
-  const list = await exec("git", ["remote", "-v"], { cwd, on }).catch(() => null);
+  const list = await exec("git", ["remote", "-v"], {
+    cwd,
+    on,
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  }).catch(() => null);
   return list?.code === 0 ? parseRemotes(list.stdout) : new Map<string, string>();
 }
 
@@ -137,7 +143,11 @@ export async function readGitInfo(
     linked: commonDir !== `${topDir}/.git`,
   };
 
-  const wt = await exec("git", ["worktree", "list", "--porcelain"], { cwd, on });
+  const wt = await exec("git", ["worktree", "list", "--porcelain"], {
+    cwd,
+    on,
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  });
   if (wt.code !== 0) throw new Error("Couldn't list git worktrees");
   info.worktrees = parseWorktreeList(wt.stdout);
   return { info, commonDir };
@@ -222,7 +232,7 @@ export async function readPullRequestChecks(
       "-F",
       `number=${number}`,
     ],
-    { cwd },
+    { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ).catch(() => null);
   if (!result || result.code !== 0) return "unavailable";
 
@@ -235,7 +245,9 @@ export async function readPullRequestChecks(
 }
 
 export async function isFolderMissing(folder: string): Promise<boolean> {
-  const result = await exec("test", ["-d", folder]).catch(() => null);
+  const result = await exec("test", ["-d", folder], {
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  }).catch(() => null);
   return result ? result.code !== 0 : false;
 }
 
@@ -251,19 +263,34 @@ export const readBranchStatus = (cwd: string | undefined, on: string | null) =>
       "--branch",
       "--untracked-files=no",
     ],
-    { cwd, on },
+    { cwd, on, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   );
 
-export const listRepositoryWorktrees = (gitDir: string, on: string | null) =>
-  exec("git", ["--git-dir", gitDir, "worktree", "list", "--porcelain"], { on });
+const worktreeListFlights = new Map<string, ReturnType<typeof exec>>();
+
+export const listRepositoryWorktrees = (gitDir: string, on: string | null) => {
+  const flightKey = JSON.stringify([on, gitDir]);
+  const existing = worktreeListFlights.get(flightKey);
+  if (existing) return existing;
+  const flight = exec("git", ["--git-dir", gitDir, "worktree", "list", "--porcelain"], {
+    on,
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  }).finally(() => {
+    if (worktreeListFlights.get(flightKey) === flight) worktreeListFlights.delete(flightKey);
+  });
+  worktreeListFlights.set(flightKey, flight);
+  return flight;
+};
 
 export async function listPullRequests(
   query: string,
   cwd: string | undefined,
 ): Promise<PullRequest[]> {
-  const result = await exec("gh", ["api", query], { cwd });
+  const result = await exec("gh", ["api", query], { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS });
   return (result.code === 0 ? JSON.parse(result.stdout || "[]") : []) as PullRequest[];
 }
 
 export const openUrl = (url: string, platform: string | undefined) =>
-  exec(platform === "macos" ? "open" : "xdg-open", [url]);
+  exec(platform === "macos" ? "open" : "xdg-open", [url], {
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  });

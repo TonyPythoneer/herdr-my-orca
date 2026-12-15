@@ -204,6 +204,7 @@ let watching: Map<string, ReturnType<typeof watchFolder>>;
 let loaded: boolean;
 let refreshing: boolean;
 let refreshingAll: boolean;
+let refreshingMachines: boolean;
 let missingFolders: Set<string>;
 let savedChecked: Set<string>;
 let pressedWorkspaceId: string | null;
@@ -284,23 +285,25 @@ function listenForCommands(cx: AsyncContext): void {
       const cmd = await nextCommand();
       if (this.closed) return;
 
-      if (cmd === "focus") {
-        this.menuKey = null;
+      try {
+        if (cmd === "focus") {
+          this.menuKey = null;
 
-        const first = this.ordered().find((r) => r.head);
-        if (first)
-          enter(this, taskCx, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${first.w.id}`);
-      } else if (cmd === "collapse-all" || cmd === "expand-all") {
-        if (cmd === "collapse-all") {
-          for (const k of this.projectKeys(taskCx)) this.foldedRepos.add(k);
-        } else {
-          this.foldedRepos.clear();
-        }
-        localStorage.setItem("repos.folded", JSON.stringify([...this.foldedRepos]));
-        this.notify(taskCx);
-      } else if (cmd === "options-changed") this.notify(taskCx);
-      else if (cmd === "refresh") this.refreshAll(taskCx);
-      else if (cmd === "forget-project") this.forgetProject(taskCx);
+          const first = this.ordered().find((r) => r.head);
+          if (first)
+            enter(this, taskCx, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${first.w.id}`);
+        } else if (cmd === "collapse-all" || cmd === "expand-all") {
+          if (cmd === "collapse-all") {
+            for (const k of this.projectKeys(taskCx)) this.foldedRepos.add(k);
+          } else {
+            this.foldedRepos.clear();
+          }
+          localStorage.setItem("repos.folded", JSON.stringify([...this.foldedRepos]));
+          this.notify(taskCx);
+        } else if (cmd === "options-changed") this.notify(taskCx);
+        else if (cmd === "refresh") this.refreshAll(taskCx);
+        else if (cmd === "forget-project") this.forgetProject(taskCx);
+      } catch {}
     }
   });
 }
@@ -320,6 +323,9 @@ function restoreWorkspaceState(): void {
   this.watching = new Map();
 
   this.loaded = Object.keys(this.git).length > 0;
+  this.refreshing = false;
+  this.refreshingAll = false;
+  this.refreshingMachines = false;
 
   this.missingFolders = new Set();
   this.savedChecked = new Set();
@@ -661,17 +667,20 @@ function sameRepo(key: string, keys: Set<string>): string[] {
 }
 
 function refreshMachines(cx: AsyncContext): void {
-  if (this.closed) return;
+  if (this.closed || this.refreshingMachines) return;
+  this.refreshingMachines = true;
   cx.spawn(async (taskCx) => {
     try {
       const r = await hc(["machine", "ls", "--json"]);
-      if (this.closed) return;
-      if (r.code === 0)
+      if (!this.closed && r.code === 0)
         this.machines = (
           (JSON.parse(r.stdout) as { machines?: RemoteMachine[] }).machines ?? []
         ).filter((machine) => !machine.temporary);
     } catch {}
-    if (!this.closed) this.notify(taskCx);
+    this.refreshingMachines = false;
+    try {
+      if (!this.closed) this.notify(taskCx);
+    } catch {}
   });
 }
 
@@ -753,20 +762,32 @@ function refreshGit(keys: Set<string>, cx: AsyncContext): void {
   if (this.refreshing) return;
   this.refreshing = true;
   cx.spawn(async (taskCx) => {
-    while (this.pending.size) {
-      const batch = [...this.pending];
-      this.pending.clear();
-      await Promise.all(batch.map((key) => this.check(key, taskCx)));
-    }
-    if (this.closed) return;
-    const runtime = this.projectRuntime();
-    pruneGitCache(this.git, [...runtime.spaces, ...readUserProjects()], this.checked);
+    try {
+      while (this.pending.size) {
+        const batch = [...this.pending];
+        this.pending.clear();
+        await Promise.allSettled(batch.map((key) => this.check(key, taskCx)));
+        if (!this.closed) {
+          try {
+            localStorage.setItem("git.cache.v2", JSON.stringify(this.git));
+          } catch {}
+        }
+      }
+    } catch {}
     this.refreshing = false;
     this.refreshingAll = false;
+    if (this.closed) return;
+    try {
+      const runtime = this.projectRuntime();
+      pruneGitCache(this.git, [...runtime.spaces, ...readUserProjects()], this.checked);
+    } catch {}
     this.loaded = true;
-
-    localStorage.setItem("git.cache.v2", JSON.stringify(this.git));
-    this.notify(taskCx);
+    try {
+      localStorage.setItem("git.cache.v2", JSON.stringify(this.git));
+    } catch {}
+    try {
+      this.notify(taskCx);
+    } catch {}
   });
 }
 
@@ -783,11 +804,11 @@ async function check(key: string, cx: AsyncContext): Promise<void> {
   try {
     const r = await readBranchStatus(cwd, on);
     if (!stillCurrent()) return;
-    if (r.code !== 0) return await this.checkFailed(key, cached, on, stillCurrent, r.stderr);
+    if (r.code !== 0) return await this.checkFailed(key, cached, stillCurrent, r.stderr);
     if (!cwd) return;
     await this.checkSucceeded(r.stdout, { key, cwd, on, cx, stillCurrent });
   } catch {
-    await this.checkFailed(key, cached, on, stillCurrent);
+    await this.checkFailed(key, cached, stillCurrent);
   }
 }
 
@@ -808,12 +829,11 @@ async function checkSucceeded(
 async function checkFailed(
   key: string,
   cached: GitInfo | null | undefined,
-  on: string | null,
   stillCurrent: () => boolean,
   stderr = "",
 ): Promise<void> {
   if (!stillCurrent()) return;
-  await this.refreshCatalog(cached, on, stillCurrent);
+  await this.refreshCatalog(cached, stillCurrent);
   if (!stillCurrent()) return;
 
   if (/not a git repository/i.test(stderr)) this.git[key] = null;
@@ -825,13 +845,13 @@ async function checkFailed(
 
 async function refreshCatalog(
   cached: GitInfo | null | undefined,
-  on: string | null,
   stillCurrent: () => boolean = () => true,
 ): Promise<void> {
-  if (!cached?.linked) return;
+  if (!cached?.repo) return;
+  const [repoOn, repoDirectory] = readPair(cached.repo);
+  if (!repoDirectory) return;
   try {
-    const repoDirectory = readPair(cached.repo)[1];
-    const wt = await listRepositoryWorktrees(repoDirectory ?? "", on);
+    const wt = await listRepositoryWorktrees(repoDirectory, repoOn);
     if (wt.code === 0 && stillCurrent()) {
       const worktrees = parseWorktreeList(wt.stdout);
       for (const entry of Object.values(this.git))

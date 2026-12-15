@@ -13,6 +13,7 @@ import {
   reviewFromPullRequests,
   type PullRequest,
 } from "@/app/services/workspace/git-identity";
+import { PROJECTS__GIT_CHECK_TIMEOUT_MS } from "@/settings/system-settings/projects-policy";
 
 type Route = (
   command: string,
@@ -196,8 +197,13 @@ test("readPullRequestChecks handles invalid repositories, failures and responses
 });
 
 test("isFolderMissing treats a thrown probe as present and codes as missing", async () => {
-  host.exec = async () => ok("");
+  const seen: unknown[] = [];
+  host.exec = async (_command, _args, options) => {
+    seen.push(options);
+    return ok("");
+  };
   assert.equal(await isFolderMissing("/repo"), false);
+  assert.deepEqual(seen, [{ timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS }]);
   host.exec = async () => fail();
   assert.equal(await isFolderMissing("/repo"), true);
   host.exec = async () => {
@@ -225,14 +231,57 @@ test("openUrl, readBranchStatus and worktree listing pass the platform and git a
   await openUrl("https://x", "linux");
   await readBranchStatus("/repo", "build");
   await listRepositoryWorktrees("/repo/.git", "build");
-  assert.deepEqual(calls[0], ["open", ["https://x"], undefined]);
-  assert.deepEqual(calls[1], ["xdg-open", ["https://x"], undefined]);
+  assert.deepEqual(calls[0], ["open", ["https://x"], { timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS }]);
+  assert.deepEqual(calls[1], [
+    "xdg-open",
+    ["https://x"],
+    { timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
+  ]);
   assert.equal(calls[2]?.[0], "git");
   assert.ok(String(calls[2]?.[1]).includes("--porcelain=v2"));
-  assert.deepEqual(calls[2]?.[2], { cwd: "/repo", on: "build" });
+  assert.deepEqual(calls[2]?.[2], {
+    cwd: "/repo",
+    on: "build",
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  });
   assert.deepEqual(calls[3], [
     "git",
     ["--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
-    { on: "build" },
+    { on: "build", timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ]);
+});
+
+test("concurrent worktree listings for one repository share a single exec", async () => {
+  const calls: Array<[string, string[], unknown]> = [];
+  const releases: Array<(result: ExecResult) => void> = [];
+  host.exec = async (command, args, options) => {
+    calls.push([command, args, options]);
+    return await new Promise<ExecResult>((resolve) => {
+      releases.push(resolve);
+    });
+  };
+  const first = listRepositoryWorktrees("/repo/.git", null);
+  const second = listRepositoryWorktrees("/repo/.git", null);
+  const other = listRepositoryWorktrees("/other/.git", "build");
+  assert.deepEqual(calls, [
+    [
+      "git",
+      ["--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
+      { on: null, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
+    ],
+    [
+      "git",
+      ["--git-dir", "/other/.git", "worktree", "list", "--porcelain"],
+      { on: "build", timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
+    ],
+  ]);
+  for (const release of releases) release(ok("worktree /repo\n"));
+  assert.deepEqual(await first, ok("worktree /repo\n"));
+  assert.deepEqual(await second, ok("worktree /repo\n"));
+  assert.deepEqual(await other, ok("worktree /repo\n"));
+
+  const third = listRepositoryWorktrees("/repo/.git", null);
+  assert.equal(calls.length, 3);
+  releases[2]?.(ok("worktree /repo\n"));
+  assert.deepEqual(await third, ok("worktree /repo\n"));
 });
