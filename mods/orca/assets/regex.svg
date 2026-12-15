@@ -1,6 +1,4 @@
-<!-- @license lucide-static v1.74.0 - ISC -->
 <svg
-  class="lucide lucide-regex"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -10,9 +8,14 @@
   stroke-width="2"
   stroke-linecap="round"
   stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-regex"
 >
-  <path d="M17 3v10" />
-  <path d="m12.67 5.5 8.66 5" />
-  <path d="m12.67 10.5 8.66-5" />
-  <path d="M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2z" />
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M6.5 15a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0 -5" />
+  <path d="M17 7.875l3 -1.687" />
+  <path d="M17 7.875v3.375" />
+  <path d="M17 7.875l-3 -1.687" />
+  <path d="M17 7.875l3 1.688" />
+  <path d="M17 4.5v3.375" />
+  <path d="M17 7.875l-3 1.688" />
 </svg>

@@ -1,0 +1,1 @@
+const e=2e4,t=25e3,n=6e4,r=10080,i=86400,a=9e4,o=45e3,s={claude:[`claude`],codex:[`codex`],opencode:[`opencode`],antigravity:[`antigravity`],anthropic:[`omp`],openai:[`omp`],commandcode:[`omp`],"github-copilot":[`copilot`,`omp`],cursor:[`cursor`,`omp`]};export{o as a,r as c,a as i,e as n,n as o,i as r,s,t};

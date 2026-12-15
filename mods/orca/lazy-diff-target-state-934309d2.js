@@ -1,0 +1,1 @@
+import{_ as e}from"./lazy-elements-1052ff82.js";import{t}from"./lazy-shared-state-2170f0b8.js";const n=t(`${e}.target`,{init:()=>null,parse:e=>{if(e===null)return null;if(e!==void 0)return e}});export{n as t};

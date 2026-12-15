@@ -1,6 +1,4 @@
-<!-- @license lucide-static v1.74.0 - ISC -->
 <svg
-  class="lucide lucide-file-music"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -10,9 +8,11 @@
   stroke-width="2"
   stroke-linecap="round"
   stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-file-music"
 >
-  <path d="M11.65 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v10.35" />
-  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
-  <path d="M8 20v-7l3 1.474" />
-  <circle cx="6" cy="20" r="2" />
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+  <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+  <path d="M10 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  <path d="M12 16l0 -5l2 1" />
 </svg>

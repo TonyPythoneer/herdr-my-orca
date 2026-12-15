@@ -1,0 +1,1 @@
+const e=15e3,t=1e3,n=`projects.catalog.v1`,r=`projects.git-scope.v1`;export{e as i,r as n,t as r,n as t};

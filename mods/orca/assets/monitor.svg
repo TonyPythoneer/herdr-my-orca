@@ -1,6 +1,4 @@
-<!-- @license lucide-static v1.74.0 - ISC -->
 <svg
-  class="lucide lucide-monitor"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -10,8 +8,11 @@
   stroke-width="1.5"
   stroke-linecap="round"
   stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-device-desktop"
 >
-  <rect width="20" height="14" x="2" y="3" rx="2" />
-  <line x1="8" x2="16" y1="21" y2="21" />
-  <line x1="12" x2="12" y1="17" y2="21" />
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" />
+  <path d="M7 20h10" />
+  <path d="M9 16v4" />
+  <path d="M15 16v4" />
 </svg>

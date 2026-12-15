@@ -1,6 +1,4 @@
-<!-- @license lucide-static v1.74.0 - ISC -->
 <svg
-  class="lucide lucide-text-select"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -10,20 +8,13 @@
   stroke-width="2"
   stroke-linecap="round"
   stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-text-recognition"
 >
-  <path d="M14 21h1" />
-  <path d="M14 3h1" />
-  <path d="M19 3a2 2 0 0 1 2 2" />
-  <path d="M21 14v1" />
-  <path d="M21 19a2 2 0 0 1-2 2" />
-  <path d="M21 9v1" />
-  <path d="M3 14v1" />
-  <path d="M3 9v1" />
-  <path d="M5 21a2 2 0 0 1-2-2" />
-  <path d="M5 3a2 2 0 0 0-2 2" />
-  <path d="M7 12h10" />
-  <path d="M7 16h6" />
-  <path d="M7 8h8" />
-  <path d="M9 21h1" />
-  <path d="M9 3h1" />
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 8v-2a2 2 0 0 1 2 -2h2" />
+  <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+  <path d="M16 20h2a2 2 0 0 0 2 -2v-2" />
+  <path d="M12 16v-7" />
+  <path d="M9 9h6" />
 </svg>

@@ -1,1 +1,1 @@
-{"place":"none","focusable":true,"overlay":{"width":240}}
+{"place":"none","focusable":true,"overlay":{"width":240},"palette":[{"title":"Go to Freebuff with a script in paste","command":"orca.header--freebuff-go-to","group":"Usage","words":"open freebuff usage page copy export script tokens console clipboard"},{"title":"Import Freebuff Stats from Clipboard","command":"orca.header--freebuff-import-from-clipboard","group":"Usage","words":"freebuff share import clipboard usage tokens stats save"}]}

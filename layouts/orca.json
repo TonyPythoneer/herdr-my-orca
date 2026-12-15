@@ -1,4 +1,5 @@
 {
+  "type": "column",
   "id": "root",
   "cloned_from": {
     "name": "main",
@@ -19,6 +20,7 @@
   "terminal_menu": "orca",
   "children": [
     {
+      "type": "block",
       "id": "header-tab-bar",
       "size": {
         "px": 32
@@ -31,27 +33,28 @@
           "pinSidebarTerminal": true,
           "role": "orca-header"
         }
-      },
-      "type": "block"
+      }
     },
     {
+      "type": "row",
       "id": "body",
       "floating": [
         {
+          "type": "block",
           "id": "floating-workspace",
+          "edge": "bottom",
+          "align": "end",
           "content": {
             "mod": "orca",
             "props": {
               "role": "orca-floating-workspace"
             }
-          },
-          "edge": "bottom",
-          "align": "end",
-          "type": "block"
+          }
         }
       ],
       "children": [
         {
+          "type": "column",
           "id": "left-sidebar",
           "size": {
             "px": 280
@@ -62,23 +65,25 @@
           "resizable": false,
           "children": [
             {
+              "type": "column",
               "id": "nav",
               "resizable": false,
               "children": [
                 {
+                  "type": "block",
                   "id": "left-sidebar-navigation",
+                  "size": {
+                    "px": 86
+                  },
                   "content": {
                     "mod": "orca",
                     "props": {
                       "role": "orca-workspace-settings"
                     }
-                  },
-                  "size": {
-                    "px": 86
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "left-sidebar-projects",
                   "size": {
                     "weight": 1
@@ -88,20 +93,19 @@
                     "props": {
                       "role": "orca-sidebar-projects"
                     }
-                  },
-                  "type": "block"
+                  }
                 }
-              ],
-              "type": "column"
+              ]
             }
-          ],
-          "type": "column"
+          ]
         },
         {
+          "type": "stack",
           "id": "main-content",
           "active": "terminal-page",
           "children": [
             {
+              "type": "block",
               "id": "terminal-page",
               "movable": false,
               "content": {
@@ -122,30 +126,30 @@
                     "position": "top"
                   }
                 }
-              },
-              "type": "block"
+              }
             },
             {
+              "type": "block",
               "id": "welcome-page",
               "content": {
                 "mod": "orca",
                 "props": {
                   "role": "orca-welcome-page"
                 }
-              },
-              "type": "block"
+              }
             },
             {
+              "type": "block",
               "id": "agent-settings-page",
               "content": {
                 "mod": "orca",
                 "props": {
                   "role": "orca-agent-settings"
                 }
-              },
-              "type": "block"
+              }
             },
             {
+              "type": "block",
               "id": "model-providers-page",
               "content": {
                 "mod": "orca",
@@ -153,23 +157,32 @@
                   "page": "providers",
                   "role": "orca-agent-settings"
                 }
-              },
-              "type": "block"
+              }
             },
             {
+              "type": "block",
               "id": "tasks-page",
               "content": {
                 "mod": "orca",
                 "props": {
                   "role": "orca-tasks"
                 }
-              },
-              "type": "block"
+              }
+            },
+            {
+              "type": "block",
+              "id": "usage-stats-page",
+              "content": {
+                "mod": "orca",
+                "props": {
+                  "role": "orca-usage-stats"
+                }
+              }
             }
-          ],
-          "type": "stack"
+          ]
         },
         {
+          "type": "column",
           "id": "right-sidebar",
           "size": {
             "px": 350
@@ -179,6 +192,7 @@
           "background": "surface",
           "children": [
             {
+              "type": "block",
               "id": "right-sidebar-header",
               "size": {
                 "px": 31
@@ -188,10 +202,10 @@
                 "props": {
                   "role": "orca-right-sidebar-header"
                 }
-              },
-              "type": "block"
+              }
             },
             {
+              "type": "stack",
               "id": "right-sidebar-content",
               "active": "right-sidebar-explorer",
               "size": {
@@ -199,26 +213,27 @@
               },
               "children": [
                 {
+                  "type": "block",
                   "id": "right-sidebar-explorer",
                   "content": {
                     "mod": "orca",
                     "props": {
                       "role": "orca-files"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-agent-sessions",
                   "content": {
                     "mod": "orca",
                     "props": {
                       "role": "orca-right-sidebar-agents"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-attached-worktrees",
                   "content": {
                     "mod": "orca",
@@ -226,10 +241,10 @@
                       "tab": "workspaces",
                       "role": "orca-right-sidebar-placeholders"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-pr-checks",
                   "content": {
                     "mod": "orca",
@@ -237,20 +252,20 @@
                       "tab": "pr-checks-tab",
                       "role": "orca-right-sidebar-placeholders"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-source-control",
                   "content": {
                     "mod": "orca",
                     "props": {
                       "role": "orca-changes"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-checks",
                   "content": {
                     "mod": "orca",
@@ -258,10 +273,10 @@
                       "tab": "checks",
                       "role": "orca-right-sidebar-placeholders"
                     }
-                  },
-                  "type": "block"
+                  }
                 },
                 {
+                  "type": "block",
                   "id": "right-sidebar-ports",
                   "content": {
                     "mod": "orca",
@@ -269,19 +284,16 @@
                       "tab": "ports",
                       "role": "orca-right-sidebar-placeholders"
                     }
-                  },
-                  "type": "block"
+                  }
                 }
-              ],
-              "type": "stack"
+              ]
             }
-          ],
-          "type": "column"
+          ]
         }
-      ],
-      "type": "row"
+      ]
     },
     {
+      "type": "row",
       "id": "footer",
       "size": {
         "px": 24
@@ -290,6 +302,7 @@
       "resizable": false,
       "children": [
         {
+          "type": "row",
           "id": "left-region",
           "size": {
             "weight": 1
@@ -298,10 +311,10 @@
           "resizable": false,
           "children": [
             {
-              "id": "bottom-navigation",
               "type": "block",
+              "id": "bottom-navigation",
               "size": {
-                "px": 121
+                "px": 163
               },
               "content": {
                 "mod": "orca",
@@ -311,6 +324,7 @@
               }
             },
             {
+              "type": "block",
               "id": "bottom-status-bar",
               "size": {
                 "weight": 1
@@ -320,25 +334,24 @@
                 "props": {
                   "role": "orca-bottom-status-bar"
                 }
-              },
-              "type": "block"
+              }
             }
-          ],
-          "type": "row"
+          ]
         },
         {
+          "type": "row",
           "id": "right-region",
           "size": {
-            "px": 186
+            "px": 170
           },
           "gap": 0,
           "resizable": false,
           "children": [
             {
-              "id": "bottom-keep-awake",
               "type": "block",
+              "id": "bottom-keep-awake",
               "size": {
-                "px": 36
+                "px": 20
               },
               "content": {
                 "mod": "orca",
@@ -348,8 +361,8 @@
               }
             },
             {
-              "id": "bottom-resource-manager",
               "type": "block",
+              "id": "bottom-resource-manager",
               "size": {
                 "px": 71
               },
@@ -361,8 +374,8 @@
               }
             },
             {
-              "id": "bottom-ports",
               "type": "block",
+              "id": "bottom-ports",
               "size": {
                 "px": 45
               },
@@ -374,8 +387,8 @@
               }
             },
             {
-              "id": "bottom-workspace-cleanup",
               "type": "block",
+              "id": "bottom-workspace-cleanup",
               "size": {
                 "px": 1
               },
@@ -387,8 +400,8 @@
               }
             },
             {
-              "id": "bottom-attention",
               "type": "block",
+              "id": "bottom-attention",
               "size": {
                 "px": 1
               },
@@ -400,8 +413,8 @@
               }
             },
             {
-              "id": "bottom-floating-workspace",
               "type": "block",
+              "id": "bottom-floating-workspace",
               "size": {
                 "px": 32
               },
@@ -412,12 +425,9 @@
                 }
               }
             }
-          ],
-          "type": "row"
+          ]
         }
-      ],
-      "type": "row"
+      ]
     }
-  ],
-  "type": "column"
+  ]
 }

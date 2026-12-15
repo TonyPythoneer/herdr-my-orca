@@ -1,0 +1,1 @@
+const e={focus:`pane.focus`,split:`pane.split`,close:`pane.close`,closeTab:`tab.close`,zoom:`pane.zoom`,swap:`pane.swap`};export{e as t};
