@@ -10,7 +10,7 @@ const detail = props.item.detail ?? "";
 </script>
 <template>
 <v_flex w_full>
-  <SettingsMenuSeparator h-if="props.item.separator" />
+  <Separator h-if="props.item.separator" fullWidth :marginYPx="4" />
   <h_flex
     :id="`${AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX}${props.menuId}-${props.item.id}`"
     w_full

@@ -20,14 +20,14 @@ const menu = entryMenu();
 >
   <EntryPathCaption :path="menu.entry.path" />
   <EntryMenuItem :item="menu.view" :close="menu.close" />
-  <MenuSeparator h-if="menu.resolutions.length > 0" />
+  <Separator :marginXPx="4" :marginYPx="3" h-if="menu.resolutions.length > 0" />
   <EntryMenuItem h-for="item in menu.resolutions" :item="item" :close="menu.close" />
-  <MenuSeparator />
+  <Separator :marginXPx="4" :marginYPx="3" />
   <EntryMenuItem :item="menu.copyPath" :close="menu.close" />
   <EntryMenuItem :item="menu.copyRelativePath" :close="menu.close" />
-  <MenuSeparator />
+  <Separator :marginXPx="4" :marginYPx="3" />
   <EntryMenuItem :item="menu.reveal" :close="menu.close" />
-  <MenuSeparator />
+  <Separator :marginXPx="4" :marginYPx="3" />
   <EntryMenuItem :item="menu.explorer" :close="menu.close" />
 </v_flex>
 <div h-else />

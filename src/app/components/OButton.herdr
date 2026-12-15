@@ -291,6 +291,7 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
   flex
   items_center
   justify_center
+  :gap="dialogHasIcon ? dialogIconGapPx : undefined"
   :rounded_full="dialogRadius === FULL_EXTENT"
   :rounded="dialogRadius === FULL_EXTENT || dialogRadius === undefined || dialogRadius === null ? undefined : dialogRadius"
   :text_size="dialogFontSize"
@@ -309,10 +310,6 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
   :hover="dialogHover !== null ? (style) => applyHover(style, dialogHover) : undefined"
   :style="dynamic(finishStyle)"
 >
-  <div h-if="dialogHasIcon" flex items_center :gap="dialogIconGapPx">
-    {{ props.icon as NativeElement }}
-    {{ props.label }}
-  </div>
-  <template h-else>{{ props.label }}</template>
+  {{ dialogHasIcon ? (props.icon as NativeElement) : null }}{{ props.label }}
 </Button>
 </template>

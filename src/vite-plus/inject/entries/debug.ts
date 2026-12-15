@@ -704,13 +704,6 @@ function mutePointerActions(builder: unknown): void {
   }
 }
 
-function withoutPointerActions<Props>(props: Props): Props {
-  if (typeof props !== "object" || props === null) return props;
-  return Object.fromEntries(
-    Object.entries(props).filter(([key]) => !PICK_MUTED_PROPS.has(key)),
-  ) as Props;
-}
-
 export function observeNativeBuilder<T>(
   builder: T,
   kind: string,
@@ -852,21 +845,32 @@ export function observeNativeBuilderId(builder: unknown): unknown {
   };
 }
 
-export function overrideJsxProps<Props>(sourceId: string, input: Props): Props {
-  const props = debugComponentTree.isPicking() ? withoutPointerActions(input) : input;
+export function overrideJsxProps(
+  sourceId: string,
+  input: readonly (readonly [string, unknown])[],
+): readonly (readonly [string, unknown])[] {
+  if (!Array.isArray(input)) return input;
+  let entries = input;
+  if (debugComponentTree.isPicking()) {
+    const filtered = entries.filter(([key]) => !PICK_MUTED_PROPS.has(key));
+    if (filtered.length !== entries.length) entries = filtered;
+  }
   const overrides = propOverrides.get(sourceId);
-  const merged =
-    !overrides || typeof props !== "object" || props === null
-      ? props
-      : { ...props, ...Object.fromEntries(overrides) };
-  outlineSelectedTrigger(sourceId, merged);
-  return withObservedListeners(sourceId, merged);
+  if (overrides && entries.some(([key]) => overrides.has(key))) {
+    entries = entries.map(([key, value]) =>
+      overrides.has(key) ? ([key, overrides.get(key)] as const) : ([key, value] as const),
+    );
+  }
+  outlineSelectedTrigger(sourceId, entries);
+  return withObservedListeners(sourceId, entries);
 }
 
-function outlineSelectedTrigger(sourceId: string, props: unknown): void {
+function outlineSelectedTrigger(
+  sourceId: string,
+  entries: readonly (readonly [string, unknown])[],
+): void {
   const tracked = trackedSelection;
-  const trigger: unknown =
-    typeof props === "object" && props !== null ? Reflect.get(props, "trigger") : undefined;
+  const trigger: unknown = entries.find(([key]) => key === "trigger")?.[1];
   if (
     !tracked ||
     !isReceiverObject(trigger) ||
@@ -887,31 +891,36 @@ type ListenerBinding = {
 
 let pendingBinding: ListenerBinding | undefined;
 
-function withObservedListeners<Props>(sourceId: string, props: Props): Props {
+function withObservedListeners(
+  sourceId: string,
+  input: readonly (readonly [string, unknown])[],
+): readonly (readonly [string, unknown])[] {
   pendingBinding = undefined;
-  if (!capturing() || typeof props !== "object" || props === null) return props;
-  const source = props as Record<string, unknown>;
+  if (!capturing()) return input;
   const binding: ListenerBinding = { sourceId, claimed: new Set() };
-  const composed: Record<string, unknown> = { ...source };
-  const move = source.on_mouse_move;
-  if (typeof move === "function") {
-    binding.claimed.add("on_mouse_move");
-    composed.on_mouse_move = (event: MouseMoveEvent, cx: Context): void => {
-      Reflect.apply(move, undefined, [event, cx]);
-      if (binding.reference) recordMouseBounds(binding.reference)(event, cx);
-    };
-  }
-  const hover = source.on_hover;
-  if (typeof hover === "function" && debugComponentTree.snapshot().picker.enabled) {
-    binding.claimed.add("on_hover");
-    composed.on_hover = (hovered: boolean, cx: Context): void => {
-      Reflect.apply(hover, undefined, [hovered, cx]);
+  const wrap = (slot: ListenerSlot, value: unknown): unknown => {
+    if (typeof value !== "function") return value;
+    if (slot === "on_hover" && !debugComponentTree.snapshot().picker.enabled) return value;
+    binding.claimed.add(slot);
+    const handler = value as (...args: unknown[]) => unknown;
+    if (slot === "on_mouse_move") {
+      return (event: MouseMoveEvent, cx: Context): void => {
+        Reflect.apply(handler, undefined, [event, cx]);
+        if (binding.reference) recordMouseBounds(binding.reference)(event, cx);
+      };
+    }
+    return (hovered: boolean, cx: Context): void => {
+      Reflect.apply(handler, undefined, [hovered, cx]);
       if (binding.reference) observeHover(binding.reference)(hovered);
     };
-  }
-  if (binding.claimed.size === 0) return props;
+  };
+  const entries = input.map(([key, value]) => {
+    if (key !== "on_mouse_move" && key !== "on_hover") return [key, value] as const;
+    return [key, wrap(key, value)] as const;
+  });
+  if (binding.claimed.size === 0) return input;
   pendingBinding = binding;
-  return composed as Props;
+  return entries;
 }
 
 installConsoleCapture();

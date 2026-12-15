@@ -1,5 +1,5 @@
 import { rowButtons, sectionBulkButtons } from "@/app/components/right-sidebar/change-list-view";
-import SourceControlChangeGroup from "@/app/components/right-sidebar/SourceControlChangeGroup.herdr";
+import SourceControlSectionHeader from "@/app/components/right-sidebar/SourceControlSectionHeader.herdr";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
@@ -145,11 +145,16 @@ function asCheck(value: Check | undefined): Check {
 test("section View all opens only its own paths with mouse and keyboard", () => {
   const f = fixture(),
     cx = asContext({ notify() {}, stop_propagation() {} });
+  const header = (sectionKey: "changes" | "staged" | "conflicts", label: string) =>
+    SourceControlSectionHeader({
+      host: f.view,
+      sectionKey,
+      label,
+      items: f.view.files.filter((entry) => entry.section === sectionKey),
+      cx,
+    });
   const button = asCheck(
-    f.find(
-      SourceControlChangeGroup({ host: f.view, sectionKey: "changes", label: "Changes", cx }),
-      "source-control--view-all-button-changes",
-    ),
+    f.find(header("changes", "Changes"), "source-control--view-all-button-changes"),
   );
   assert.equal(button.nodeRole, "button");
   assert.equal(button.label, "View all Changes");
@@ -164,19 +169,13 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.equal(first[1], "/repo");
   assert.equal(first[2], "host");
   const staged = asCheck(
-    f.find(
-      SourceControlChangeGroup({ host: f.view, sectionKey: "staged", label: "Staged Changes", cx }),
-      "source-control--view-all-button-staged",
-    ),
+    f.find(header("staged", "Staged Changes"), "source-control--view-all-button-staged"),
   );
   staged.keydown({ key: "space", modifiers: {} }, cx);
   const third = f.actions[2] as [{ paths: string[] }];
   assert.deepEqual(Array.from(third[0].paths), ["staged"]);
   assert.equal(
-    f.find(
-      SourceControlChangeGroup({ host: f.view, sectionKey: "conflicts", label: "Conflicts", cx }),
-      "source-control--view-all-button-conflicts",
-    ),
+    f.find(header("conflicts", "Conflicts"), "source-control--view-all-button-conflicts"),
     undefined,
   );
   f.setActive({ active: true, folder: "/other", machine: "host", id: "other" });

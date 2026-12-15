@@ -1,6 +1,8 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
+import { writeProviderFile } from "@/app/storage/disk/provider-file";
+
 type ProviderApi = typeof import("@/app/apis/agents/codex-provider");
 const api: ProviderApi = await import("@/app/apis/agents/codex-provider");
 
@@ -81,7 +83,7 @@ it("canonical providers launch local models safely and clean up provider writes"
     calls.push([command, args]);
     return { code: 0, stdout: "", stderr: "" };
   };
-  await api.writeProviderFile(
+  await writeProviderFile(
     {
       appHome: () => home,
       exec,
@@ -94,7 +96,7 @@ it("canonical providers launch local models safely and clean up provider writes"
   );
   assert.deepEqual(writes, [[`${home}/model-providers.json`, '{"m":{}}\n', null]]);
   await assert.rejects(
-    api.writeProviderFile(
+    writeProviderFile(
       {
         appHome: home,
         exec,

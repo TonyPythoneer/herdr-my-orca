@@ -1,13 +1,16 @@
 import {
-  compileNativeJsx,
-  type NativeJsxMap,
-  type NativeJsxSource,
-} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+  compileSfc,
+  type SfcMap,
+  type SfcSource,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { CORE_MOD_ROLES_MODULE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import type { HerdrSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  parseOrThrow,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { lowerLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/transform/layouts";
 
 function isMacroStatement(statement: OxcNode): boolean {
@@ -35,8 +38,7 @@ function scriptStatements(sfc: HerdrSfc): string[] {
     return [];
   }
   const content = sfc.script.content;
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(content);
   const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
   return body
     .filter((statement) => !isMacroStatement(statement))
@@ -46,7 +48,7 @@ function scriptStatements(sfc: HerdrSfc): string[] {
 export function compileLayout(
   sfc: HerdrSfc,
   options: { profile: BuildProfile; arity: ReadonlyMap<string, number> },
-): { code: string; map: NativeJsxMap; sources: NativeJsxSource[] } {
+): { code: string; map: SfcMap; sources: SfcSource[] } {
   const jsx = lowerLayout(sfc);
   const statements = scriptStatements(sfc);
   const moduleCode = [
@@ -54,7 +56,7 @@ export function compileLayout(
     ...statements,
     `export default (${jsx});`,
   ].join("\n");
-  const compiled = compileNativeJsx(moduleCode, sfc.file, {
+  const compiled = compileSfc(moduleCode, sfc.file, {
     profile: options.profile,
     layout: true,
     arity: options.arity,

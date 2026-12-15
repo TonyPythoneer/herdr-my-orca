@@ -1,9 +1,9 @@
 import {
-  compileNativeJsx,
+  compileSfc,
   RUNTIME_MODULE,
-  type NativeJsxMap,
-  type NativeJsxSource,
-} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+  type SfcMap,
+  type SfcSource,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import type { HerdrSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
@@ -12,16 +12,18 @@ import { lowerTemplate } from "@/vite-plus/plugins/herdr-app-framework-compiler/
 export type ComponentKind = "view" | "function";
 export type CompiledComponent = {
   code: string;
-  map: NativeJsxMap;
+  map: SfcMap;
   kind: ComponentKind;
   name: string;
-  sources: NativeJsxSource[];
+  sources: SfcSource[];
 };
 
 import {
+  isNode,
   oxcError,
   parseOxc,
   positionAt,
+  walk,
   type OxcNode,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 
@@ -32,34 +34,6 @@ function failAt(context: Context, node: OxcNode, text: string): never {
   const line = context.line + position.line - 1;
   const column = position.column + 1;
   throw new HerdrCompileError(context.file, line, column, text);
-}
-
-function isNode(value: unknown): value is OxcNode {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    "type" in value &&
-    typeof (value as { type: unknown }).type === "string"
-  );
-}
-
-function walk(value: unknown, visit: (node: OxcNode) => void, seen: Set<object>): void {
-  if (!value || typeof value !== "object" || seen.has(value)) {
-    return;
-  }
-  seen.add(value);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      walk(item, visit, seen);
-    }
-    return;
-  }
-  if (isNode(value)) {
-    visit(value);
-  }
-  for (const child of Object.values(value)) {
-    walk(child, visit, seen);
-  }
 }
 
 function scriptCode(sfc: HerdrSfc): string {
@@ -414,13 +388,9 @@ function checkStatement(statement: OxcNode, context: Context): void {
       "function Components cannot hold state; bind this Component to a role or move the state to its View",
     );
   }
-  walk(
-    statement,
-    (node) => {
-      checkCall(node, context);
-    },
-    new Set(),
-  );
+  walk(statement, (node) => {
+    checkCall(node, context);
+  });
 }
 
 function slice(code: string, node: OxcNode): string {
@@ -718,22 +688,18 @@ function rewriteMethodCalls(code: string, methodNames: ReadonlySet<string>): str
   if (parsed.errors.length > 0) return code;
   const ast = parsed.program as unknown as OxcNode;
   const ranges: { start: number; end: number }[] = [];
-  walk(
-    ast,
-    (node) => {
-      const callee = node.callee as OxcNode | undefined;
-      if (
-        node.type === "CallExpression" &&
-        callee &&
-        callee.type === "Identifier" &&
-        typeof callee.name === "string" &&
-        methodNames.has(callee.name)
-      ) {
-        ranges.push({ start: callee.start, end: callee.end });
-      }
-    },
-    new Set(),
-  );
+  walk(ast, (node) => {
+    const callee = node.callee as OxcNode | undefined;
+    if (
+      node.type === "CallExpression" &&
+      callee &&
+      callee.type === "Identifier" &&
+      typeof callee.name === "string" &&
+      methodNames.has(callee.name)
+    ) {
+      ranges.push({ start: callee.start, end: callee.end });
+    }
+  });
   ranges.sort((a, b) => a.start - b.start);
   let result = "";
   let cursor = 0;
@@ -839,15 +805,11 @@ function viewInitBody(
 function usesOnClose(statements: OxcNode[]): boolean {
   let found = false;
   for (const statement of statements) {
-    walk(
-      statement,
-      (node) => {
-        if (node.type === "CallExpression" && callName(node) === "onClose") {
-          found = true;
-        }
-      },
-      new Set(),
-    );
+    walk(statement, (node) => {
+      if (node.type === "CallExpression" && callName(node) === "onClose") {
+        found = true;
+      }
+    });
   }
   return found;
 }
@@ -958,7 +920,7 @@ export function compileComponent(
     options.kind === "view"
       ? viewModule(sfc, code, statements, jsx, options.profile)
       : functionModule(sfc, code, statements, jsx);
-  const compiled = compileNativeJsx(moduleCode, sfc.file, {
+  const compiled = compileSfc(moduleCode, sfc.file, {
     profile: options.profile,
     layout: false,
     arity: options.arity,

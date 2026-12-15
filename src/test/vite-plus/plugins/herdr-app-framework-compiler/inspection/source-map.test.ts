@@ -5,9 +5,25 @@ import {
   lookupOriginal,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/source-map";
 import type { EncodedMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/inspection/contract";
-import { prePassTheme } from "@/test/vite-plus/plugins/herdr-app-framework-compiler/inspection/fixture-compiler";
 
 const SOURCE = 'function view() { return { color: $theme.done, label: "Healthy" } }';
+
+function prePassTheme(source: string): { code: string; map: EncodedMap } {
+  const magic = new MagicString(source);
+  let index = source.indexOf("$theme");
+  while (index >= 0) {
+    magic.overwrite(index, index + "$theme".length, "__theme");
+    index = source.indexOf("$theme", index + 1);
+  }
+  return {
+    code: magic.toString(),
+    map: magic.generateMap({
+      source: "fixture.herdr",
+      hires: true,
+      includeContent: true,
+    }) as unknown as EncodedMap,
+  };
+}
 
 function stage2(code: string): { code: string; map: EncodedMap } {
   const magic = new MagicString(code);

@@ -1,4 +1,4 @@
-import { shared } from "herdr";
+import { setShared, shared } from "herdr";
 
 const _storedCache = new Map<string, { raw: string | null; value: unknown }>();
 
@@ -25,7 +25,7 @@ export type WorkspaceOptions = {
   sortBy: string;
   projectOrderBy: string;
   filterRepoIds: string[];
-  visibleWorkspaceHostIds: string[] | null;
+  visibleWorkspaceHostIds: Array<string | null> | null;
   hideSleepingWorkspaces: boolean;
   alwaysShowDefaultBranchWorkspace: boolean;
   hideDefaultBranchWorkspace: boolean;
@@ -54,21 +54,48 @@ const WORKSPACE_OPTIONS_DEFAULTS: WorkspaceOptions = {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-let _workspaceOptionsCache: { src: unknown; value: WorkspaceOptions | null } = {
-  src: undefined,
-  value: null,
-};
+function localOptionsRaw(): string | null {
+  try {
+    return localStorage.getItem(WORKSPACE_OPTIONS_KEY);
+  } catch {
+    return null;
+  }
+}
 
-export function workspaceOptions(): WorkspaceOptions {
+function parseLocalOptions(raw: string | null): unknown {
+  try {
+    return JSON.parse(raw ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+let optionsCache:
+  | { published: unknown; localRaw: string | null; value: WorkspaceOptions }
+  | undefined;
+
+export function readOptions(): WorkspaceOptions {
   const published = shared(WORKSPACE_OPTIONS_KEY);
-  const saved: unknown = isRecord(published)
-    ? published
-    : stored<unknown>(WORKSPACE_OPTIONS_KEY, null);
-  if (_workspaceOptionsCache.src === saved && _workspaceOptionsCache.value)
-    return _workspaceOptionsCache.value;
+  const localRaw = localOptionsRaw();
+  if (optionsCache && optionsCache.published === published && optionsCache.localRaw === localRaw)
+    return optionsCache.value;
+  const saved: unknown = isRecord(published) ? published : parseLocalOptions(localRaw);
   const value: WorkspaceOptions = isRecord(saved)
     ? { ...WORKSPACE_OPTIONS_DEFAULTS, ...saved }
     : { ...WORKSPACE_OPTIONS_DEFAULTS };
-  _workspaceOptionsCache = { src: saved, value };
+  optionsCache = { published, localRaw, value };
   return value;
+}
+
+export function writeOptions(patch: Partial<WorkspaceOptions>): WorkspaceOptions {
+  const next: WorkspaceOptions = { ...readOptions(), ...patch };
+  const raw = JSON.stringify(next);
+  localStorage.setItem(WORKSPACE_OPTIONS_KEY, raw);
+  setShared(WORKSPACE_OPTIONS_KEY, next);
+  optionsCache = { published: next, localRaw: raw, value: next };
+  return next;
+}
+
+export function workspaceOptions(): WorkspaceOptions {
+  return readOptions();
 }

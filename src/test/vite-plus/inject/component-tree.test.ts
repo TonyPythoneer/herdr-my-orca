@@ -8,7 +8,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { expect, test, vi } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { applyNativeProps } from "@/app/runtime/elements";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
@@ -216,7 +216,10 @@ test("devtools bounds tracking keeps the product move and hover handlers when th
       observeNativeBuilder(
         applyNativeProps(
           builder,
-          overrideJsxProps(sourceId, { on_mouse_move: product.move, on_hover: product.hover }),
+          overrideJsxProps(sourceId, [
+            ["on_mouse_move", product.move],
+            ["on_hover", product.hover],
+          ]),
         ),
         "div",
         sourceId,
@@ -244,7 +247,7 @@ test("a binding left by a failed element is not used by an unrelated builder", (
   };
   try {
     debugComponentTree.captureView(view, () => {
-      overrideJsxProps("src/app/failed.tsx#L1:C1", { on_mouse_move: () => undefined });
+      overrideJsxProps("src/app/failed.tsx#L1:C1", [["on_mouse_move", () => undefined]]);
       return observeNativeBuilder(unrelated, "div", sourceId);
     });
     expect(registered).toEqual(["on_mouse_move"]);
@@ -342,28 +345,31 @@ test("pick mode picks the clicked builder in one click, ends picking and mutes p
 test.for([
   {
     picking: true,
-    expected: { px: 2, on_hover: "hover" },
+    expected: [
+      ["px", 2],
+      ["on_hover", "hover"],
+    ],
   },
   {
     picking: false,
-    expected: {
-      px: 2,
-      on_hover: "hover",
-      on_click: "click",
-      on_mouse_down: ["left", "down"],
-      on_mouse_up: ["left", "up"],
-    },
+    expected: [
+      ["px", 2],
+      ["on_hover", "hover"],
+      ["on_click", "click"],
+      ["on_mouse_down", ["left", "down"]],
+      ["on_mouse_up", ["left", "up"]],
+    ],
   },
 ])(
   "JSX pointer actions are muted only while picking: picking $picking",
   ({ picking, expected }) => {
-    const props = {
-      px: 2,
-      on_hover: "hover",
-      on_click: "click",
-      on_mouse_down: ["left", "down"],
-      on_mouse_up: ["left", "up"],
-    };
+    const props = [
+      ["px", 2],
+      ["on_hover", "hover"],
+      ["on_click", "click"],
+      ["on_mouse_down", ["left", "down"]],
+      ["on_mouse_up", ["left", "up"]],
+    ] as const;
     try {
       debugComponentTree.setPicking(picking);
       expect(overrideJsxProps(sourceId, props)).toEqual(expected);
@@ -685,7 +691,7 @@ test.for([
   }
 });
 
-test("native JSX tags and function components associate with the original observed builder", () => {
+test("sfc tags and function components associate with the original observed builder", () => {
   const view = { roleId, runtimeInstanceId: 5 };
   const location = (lineNumber: number) => ({
     fileName: "src/app/example.tsx",
@@ -740,7 +746,7 @@ function fakeBuilder(): object {
 }
 
 function instrumentedRender(source: string): (...args: unknown[]) => unknown {
-  const { code: output } = compileNativeJsx(source, "src/app/example.tsx", {
+  const { code: output } = compileSfc(source, "src/app/example.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, test, vi } from "vite-plus/test";
 import { SHARED_STATES, defineState, sharedStateByKey } from "@/app/stores/shared-state";
+import "@/app/stores/agent/sidebar-order";
 import "@/app/stores/agents/agent-manager-state";
 import "@/app/stores/files/file-explorer-state";
 import "@/app/stores/usage/bottom-status-bar-state";
@@ -8,6 +9,8 @@ import "@/app/stores/workspace/diff-target-state";
 import "@/app/stores/workspace/floating-workspace-state";
 import "@/app/stores/workspace/header-state";
 import "@/app/stores/workspace/keep-awake-state";
+import "@/app/stores/workspace/project-catalog";
+import "@/app/stores/workspace/review-store";
 import "@/app/stores/workspace/sidebar-projects-state";
 import "@/app/stores/workspace/workspace-cleanup-state";
 
@@ -59,15 +62,12 @@ const PERSISTED_KEYS = [
   "orca-usage-stats.rail",
   "orca-usage-stats.freebuff",
   "orca-diff.target",
-  "orca-floating-workspace.hidden",
-  "orca-floating-workspace.open",
-  "orca-floating-workspace.attention",
+  "orca-floating-workspace.state",
   "orca-floating-workspace.trigger-location-changed",
   "orca-floating-workspace.layout",
   "orca-header.drop",
   "orca-header.pane-drag",
   "orca-header.action",
-  "left-sidebar.collapsed",
   "left-sidebar.openPx",
   "right-sidebar.openPx",
   "panel.openPx",
@@ -82,8 +82,6 @@ const PERSISTED_KEYS = [
   "pr.active.v1",
   "spaces.unread.v1",
   "orca-sidebar-projects.forget",
-  "projects.allCollapsed",
-  "projects.count",
   "projects.git-scope.v1",
   "space.colors",
   "sidebar-projects.activity",

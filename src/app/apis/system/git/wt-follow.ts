@@ -3,7 +3,6 @@ import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { notify, panes, setShared, shared, spaces } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 
-export { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS } from "@/settings/system-settings/bottom-status-bar-policy";
 export const FOLLOW_STATE_KEY = "wt-follow.moved";
 
 export type Checkout = { top: string; gitdir: string; common: string; branch: string | null };

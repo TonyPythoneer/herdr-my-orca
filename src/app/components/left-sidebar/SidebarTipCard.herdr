@@ -30,7 +30,7 @@ const below = props.below;
   text_size={12}
   text_color={$theme.foreground}
 >
-  <div>{{ keyText ? `${label} (${keyText})` : label }}</div>
+  {{ keyText ? `${label} (${keyText})` : label }}
   <div h-if="Boolean(hint)" text_color={$theme.muted}>{{ hint ?? "" }}</div>
 </v_flex>
 </template>

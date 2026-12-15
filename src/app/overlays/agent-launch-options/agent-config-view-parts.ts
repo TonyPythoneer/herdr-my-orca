@@ -75,7 +75,7 @@ import ProviderRow from "@/app/overlays/agent-launch-options/ProviderRow.herdr";
 import SectionBody from "@/app/overlays/agent-launch-options/SectionBody.herdr";
 import LaunchSectionHeading from "@/app/overlays/agent-launch-options/LaunchSectionHeading.herdr";
 import SelectionListContainer from "@/app/overlays/agent-launch-options/SelectionListContainer.herdr";
-import Separator from "@/app/overlays/agent-launch-options/Separator.herdr";
+import Separator from "@/app/components/Separator.herdr";
 import Tip from "@/app/overlays/agent-launch-options/Tip.herdr";
 
 export function launchSpace(p: { space?: string }): ReturnType<typeof spaces>[number] | undefined {
@@ -220,7 +220,7 @@ export const agentConfigViewParts = {
   },
 
   separator(): Element {
-    return Separator({});
+    return Separator({ marginXPx: 6, marginTopPx: 14 });
   },
 
   effortList(): Element {

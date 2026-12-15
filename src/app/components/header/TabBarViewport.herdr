@@ -1,15 +1,55 @@
 <script setup lang="ts">
-import type { Context } from "gpui-kit";
+import type { Context, MouseMoveEvent } from "gpui-kit";
 import type { TabInfo } from "herdr";
 import { HEADER__TAB_BAR_VIEWPORT_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { tabPresentation, type TabPressState } from "@/app/components/header/tab-item";
 import type { TabBarFrame, Tabs } from "@/app/components/header/types";
 
 const props = defineProps<{ view: Tabs; frame: TabBarFrame }>();
 const stickyTab = props.frame.geometry.activeTab as TabInfo;
+const stickyPresentation = props.frame.geometry.activeTab
+  ? tabPresentation(
+      props.frame.geometry.activeTab,
+      props.frame.tabPanes.get(props.frame.geometry.activeTab.id) ?? null,
+      props.frame.unofficialPanes,
+      props.view,
+    )
+  : null;
 function resizeViewport(size: { width: number }, cx: Context): void {
   if (Math.abs(size.width - props.view.viewportWidth) < 0.5) return;
   props.view.viewportWidth = size.width;
   cx.notify();
+}
+function pressTab(state: TabPressState): void {
+  const view = props.view;
+  view.pressedTabIndex = state.index;
+  view.dropTargetTabId = state.tabId;
+  view.dropTargetSide = null;
+  view.tabBarBounds = state.bounds;
+  view.pressAt = state.position;
+  view.draggedTabId = state.tabId;
+  view.dragTerminal = state.terminal;
+  view.dragPane = state.pane;
+}
+function hoverTab(tab: TabInfo, hoveredNow: boolean, cx: Context): void {
+  const view = props.view;
+  if (!hoveredNow && view.hoveredTabId !== tab.id) return;
+  const next = hoveredNow ? tab.id : null;
+  if (next === view.hoveredTabId) return;
+  view.hoveredTabId = next;
+  cx.notify();
+}
+function moveOverTab(tab: TabInfo, index: number, e: MouseMoveEvent, cx: Context): void {
+  props.view.moveOverTab(tab, index, e, cx);
+}
+function releaseTab(tab: TabInfo, index: number, cx: Context): void {
+  props.view.releaseTab(tab, index, props.frame.shown, cx);
+}
+function measureTab(tabId: string, width: number, cx: Context): void {
+  props.view.measureTabWidth(tabId, width, cx);
+}
+function requestCloseTab(tab: TabInfo): void {
+  props.view.requestCloseTab(tab);
 }
 </script>
 <template>
@@ -23,14 +63,33 @@ function resizeViewport(size: { width: number }, cx: Context): void {
   @size_change="resizeViewport"
   @scroll_wheel="(e, cx) => props.view.wheelTabBar(e, cx)"
 >
-  <TabBarList :view="props.view" :frame="props.frame" />
+  <TabBarList :view="props.view" :frame="props.frame" :onPressTab="pressTab" :onHoverTab="hoverTab" :onMoveOverTab="moveOverTab" :onReleaseTab="releaseTab" :onMeasureTab="measureTab" :onRequestCloseTab="requestCloseTab" />
   <TabItem
     h-if="props.frame.geometry.stickyActiveTab"
-    :view="props.view"
-    :frame="props.frame"
     :tab="stickyTab"
     :index="props.frame.geometry.activeIndex"
-    :mode="{ overlay: { ...props.frame.geometry.slot, width: props.frame.geometry.activeWidth }, sliding: props.view.sliding() }"
+    :label="stickyPresentation?.label ?? ''"
+    :agentApp="stickyPresentation?.agentApp"
+    :program="stickyPresentation?.program"
+    :dragTerminal="stickyPresentation?.dragTerminal ?? null"
+    :dragPane="stickyPresentation?.dragPane ?? null"
+    :spaceId="props.frame.space.id"
+    :flush="props.frame.flushable(stickyTab, props.frame.geometry.activeIndex)"
+    :gapToCard="props.frame.gapToCard"
+    :pressedTabIndex="props.view.pressedTabIndex"
+    :dropTargetTabId="props.view.dropTargetTabId"
+    :dropTargetSide="props.view.dropTargetSide"
+    :hoveredTabId="props.view.hoveredTabId"
+    :sticky="true"
+    :overlayVisualLeft="props.frame.geometry.slot.visualLeft"
+    :overlayWidth="props.frame.geometry.activeWidth"
+    :sliding="props.view.sliding()"
+    :onPressTab="pressTab"
+    :onHoverTab="hoverTab"
+    :onMoveOverTab="moveOverTab"
+    :onReleaseTab="releaseTab"
+    :onMeasureTab="measureTab"
+    :onRequestCloseTab="requestCloseTab"
   />
 </div>
 </template>

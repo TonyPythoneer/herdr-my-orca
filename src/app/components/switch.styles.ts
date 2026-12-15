@@ -12,7 +12,7 @@ import {
   TOGGLE_SWITCH_THUMB__SIZE_PX,
 } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
 import type { Style } from "@/app/runtime/style-properties";
-import { defineStyles } from "@/app/runtime/styles";
+import { defineStyles, resolveStyles } from "@/app/runtime/styles";
 
 export type SwitchSlot = "base" | "track" | "thumb" | "label" | "description";
 
@@ -71,3 +71,12 @@ export const SWITCH_GEOMETRY = {
 } as const;
 
 export const SWITCH_DISABLED_OPACITY = SETTINGS_TOGGLE_SWITCH__DISABLED_OPACITY;
+
+export type SwitchSelection = { size: "sm" | "md"; state: "on" | "off" };
+
+export function registerSwitchStyles(
+  selection: SwitchSelection,
+  ui?: Partial<Record<SwitchSlot, Style>>,
+): void {
+  void resolveStyles(switchStyles, selection, ui);
+}

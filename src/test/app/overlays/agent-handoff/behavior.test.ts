@@ -13,6 +13,7 @@ import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
 } from "@/app/apis/agents/transcript";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 
 type InventoryAgent = { key: string; name: string; run: string[]; installed: boolean };
@@ -153,10 +154,11 @@ function setup(options: Options = {}): Env {
     },
     async exec(command, args, opts) {
       log.exec.push([command, args, opts]);
-      const answer = git[args[0]];
+      const subcommand = args[0] === GIT_OPTIONS[0] ? args[GIT_OPTIONS.length] : args[0];
+      const answer = git[subcommand];
       if (typeof answer === "function") return (answer as () => unknown)();
       if (answer) return answer;
-      return args[0] === "rev-parse"
+      return subcommand === "rev-parse"
         ? { code: 0, stdout: `${(opts as { cwd: string }).cwd}\n` }
         : { code: 0, stdout: "topic\n" };
     },
@@ -637,8 +639,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [
       [
@@ -657,8 +659,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [
       [
@@ -677,8 +679,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [
       [
@@ -697,8 +699,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [
       [
@@ -716,7 +718,7 @@ const FLOW_EXPECTED: Record<string, unknown> = {
   "fork-notRepo": {
     thrown: null,
     returned: null,
-    exec: [["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }]],
+    exec: [["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }]],
     runs: [
       [
         "tab.new",
@@ -733,7 +735,7 @@ const FLOW_EXPECTED: Record<string, unknown> = {
   "fork-revParseThrows": {
     thrown: null,
     returned: null,
-    exec: [["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }]],
+    exec: [["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }]],
     runs: [
       [
         "tab.new",
@@ -768,8 +770,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [
       [
@@ -788,8 +790,8 @@ const FLOW_EXPECTED: Record<string, unknown> = {
     thrown: null,
     returned: null,
     exec: [
-      ["git", ["rev-parse", "--show-toplevel"], { cwd: "/repo" }],
-      ["git", ["branch", "--show-current"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "rev-parse", "--show-toplevel"], { cwd: "/repo" }],
+      ["git", [...GIT_OPTIONS, "branch", "--show-current"], { cwd: "/repo" }],
     ],
     runs: [["tab.new", { name: "Fork: topic-fork", folder: "/repo" }]],
     closed: ["ov"],

@@ -18,6 +18,7 @@ import {
   switchToBranch,
   worktreeAddArgs,
 } from "@/app/services/worktrees/helpers";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { WORKTREE__ADD_TIMEOUT_MS } from "@/settings/system-settings/worktree-policy";
 
 const git = vi.hoisted(() => ({
@@ -28,7 +29,8 @@ const git = vi.hoisted(() => ({
 vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: async (_command: string, args: string[], options: { cwd: string; timeout?: number }) => {
     git.calls.push({ cwd: options.cwd, args, timeout: options.timeout });
-    const reply = git.replies.get(args.join(" ")) ?? { code: 0 };
+    const reply = git.replies.get(args.join(" ")) ??
+      git.replies.get(args.slice(GIT_OPTIONS.length).join(" ")) ?? { code: 0 };
     return { code: reply.code, stdout: reply.stdout ?? "", stderr: reply.stderr ?? "" };
   },
 }));
@@ -132,7 +134,7 @@ test("adding a worktree checks the branch, runs in the repository top with the a
   assert.equal(await addWorktree("/top", "/main", "feat", "/p", null), "");
   assert.deepEqual(git.calls[1], {
     cwd: "/top",
-    args: ["worktree", "add", "-b", "feat", "/p", "HEAD"],
+    args: [...GIT_OPTIONS, "worktree", "add", "-b", "feat", "/p", "HEAD"],
     timeout: WORKTREE__ADD_TIMEOUT_MS,
   });
 });

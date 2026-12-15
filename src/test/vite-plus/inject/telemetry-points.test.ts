@@ -13,15 +13,15 @@ import { TELEMETRY_POINTS } from "@/vite-plus/config/telemetry-points";
 
 const FIXTURES = [
   {
-    module: "src/app/stores/workspace/options.ts",
+    module: "src/app/stores/workspace/persistence.ts",
     point: {
-      module: "src/app/stores/workspace/options.ts",
+      module: "src/app/stores/workspace/persistence.ts",
       export: "writeOptions",
       kind: "store.action",
     },
     source: "export function writeOptions(patch) { return patch; }",
     marker: "observeStoreAction",
-    target: "src/app/stores/workspace/options.ts#writeOptions",
+    target: "src/app/stores/workspace/persistence.ts#writeOptions",
   },
   {
     module: "src/app/storage/disk/agent-settings.ts",

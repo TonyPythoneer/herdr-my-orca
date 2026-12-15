@@ -3,7 +3,7 @@ import { SourceMap } from "node:module";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   createDevtoolsInstrumentationPlugin,
   planNativeBuilderInstrumentation,
@@ -332,7 +332,7 @@ function transformBuilders(
   source: string,
   profile: "production" | "profiling" | "debug" = "debug",
 ) {
-  const { code: output, map } = compileNativeJsx(source, builderFixture, {
+  const { code: output, map } = compileSfc(source, builderFixture, {
     profile,
     layout: false,
     arity: new Map(),

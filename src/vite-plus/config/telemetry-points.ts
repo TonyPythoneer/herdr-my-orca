@@ -12,7 +12,7 @@ export type TelemetryPoint =
 
 export const TELEMETRY_POINTS = [
   {
-    module: "src/app/stores/workspace/options.ts",
+    module: "src/app/stores/workspace/persistence.ts",
     export: "writeOptions",
     kind: "store.action",
   },

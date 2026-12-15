@@ -1,14 +1,8 @@
 import { setShared, shared } from "herdr";
 import { MOD__NEW_TAB_MENU_ID } from "@/settings/definitions/mod-ids";
-import type { DiscoveredAgent } from "@/app/models/agent";
+import { parseAgentBarCache, type AgentBarCache } from "@/app/stores/agent/inventory-state";
 
-export type AgentBarCache = {
-  at: number;
-  agents: DiscoveredAgent[];
-  disabled: string[];
-  herdrEnv: boolean;
-  freebuff: boolean | undefined;
-};
+export type { AgentBarCache };
 
 export const AGENT_BAR_CACHE_KEY = `${MOD__NEW_TAB_MENU_ID}.agent-bar.v1`;
 
@@ -25,57 +19,28 @@ function all(): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
-function isDiscoveredAgent(value: unknown): value is DiscoveredAgent {
+function sameBar(previous: AgentBarCache, next: Omit<AgentBarCache, "at">): boolean {
   return (
-    value !== null && typeof value === "object" && "key" in value && typeof value.key === "string"
-  );
-}
-
-function isAgentBarCache(value: unknown): value is AgentBarCache {
-  if (!isRecord(value)) return false;
-  if (!hasValidCacheTime(value)) return false;
-  if (!hasValidAgentList(value)) return false;
-  if (!hasValidDisabledList(value)) return false;
-  return (
-    typeof value.herdrEnv === "boolean" &&
-    (!("freebuff" in value) || value.freebuff === undefined || typeof value.freebuff === "boolean")
-  );
-}
-
-function hasValidCacheTime(value: Record<string, unknown>): boolean {
-  return "at" in value && typeof value.at === "number" && Number.isFinite(value.at);
-}
-
-function hasValidAgentList(value: Record<string, unknown>): boolean {
-  return "agents" in value && Array.isArray(value.agents) && value.agents.every(isDiscoveredAgent);
-}
-
-function hasValidDisabledList(value: Record<string, unknown>): boolean {
-  return (
-    "disabled" in value &&
-    Array.isArray(value.disabled) &&
-    value.disabled.every((agent) => typeof agent === "string")
+    previous.herdrEnv === next.herdrEnv &&
+    previous.freebuff === next.freebuff &&
+    JSON.stringify(previous.agents) === JSON.stringify(next.agents) &&
+    JSON.stringify(previous.disabled) === JSON.stringify(next.disabled)
   );
 }
 
 export function cachedAgentBar(machine: string | null): AgentBarCache | null {
-  const hit = all()[slot(machine)];
-  return isAgentBarCache(hit) ? hit : null;
+  return parseAgentBarCache(all()[slot(machine)]);
 }
 
 export function rememberAgentBar(machine: string | null, bar: Omit<AgentBarCache, "at">): void {
   const key = slot(machine);
   const current = all();
-  const previous = current[key];
-  const next = {
+  const previous = parseAgentBarCache(current[key]);
+  const next: Omit<AgentBarCache, "at"> = {
     ...bar,
-    freebuff: bar.freebuff ?? (isAgentBarCache(previous) ? previous.freebuff : undefined),
+    freebuff: bar.freebuff ?? previous?.freebuff,
   };
 
-  if (
-    isAgentBarCache(previous) &&
-    JSON.stringify({ ...previous, at: 0 }) === JSON.stringify({ ...next, at: 0 })
-  )
-    return;
+  if (previous && sameBar(previous, next)) return;
   setShared(AGENT_BAR_CACHE_KEY, { ...current, [key]: { ...next, at: Date.now() } });
 }

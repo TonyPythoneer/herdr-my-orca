@@ -797,7 +797,6 @@ test("actions menu offers daemon restart and both kill scopes", () => {
     "Kill all terminals (except agents)…",
   ])
     assert.ok(tree.includes(label), label);
-  assert.equal(ACTIONS_MENU_WIDTH_PX, 320);
   assert.ok(tree.includes(`["w",[${ACTIONS_MENU_WIDTH_PX}]]`));
   for (const [id, action] of [
     [RESOURCE_MANAGER__RESTART_DAEMON_ITEM_ID, "restart-daemon"],

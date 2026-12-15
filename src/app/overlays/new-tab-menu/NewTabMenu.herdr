@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
@@ -24,8 +23,8 @@ import {
   agentInventoryState,
   agentLaunchOptionsState,
   newTabMenuBoundsState,
-  railOrderState,
 } from "@/app/stores/agents/agent-manager-state";
+import { readAgentListOrder } from "@/app/stores/agent/sidebar-order";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
 import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";
@@ -149,8 +148,7 @@ function menuWidth(n: number): number {
 }
 
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
-  const saved = railOrderState.get();
-  const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
+  const order = readAgentListOrder().unofficial;
   const rank = (row: MenuRow): number => {
     const i = order.indexOf(row.tip ?? "");
     return i < 0 ? order.length : i;
@@ -260,7 +258,6 @@ function cacheAgentBar(): void {
     herdrEnv: state.herdrEnv,
     freebuff: this.freebuff,
   });
-  void syncFreebuffPalette().catch(() => {});
 }
 
 async function loadManager(taskCx: Context): Promise<void> {

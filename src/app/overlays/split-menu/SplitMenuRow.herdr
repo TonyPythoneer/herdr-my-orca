@@ -37,12 +37,11 @@ function sharedAsset(path: string): string {
 </script>
 <template>
 <v_flex>
-  <div
+  <Separator
     h-if="props.item.hasSeparator"
-    :mx="UI.SPLIT_MENU__SEPARATOR_MARGIN_X_PX"
-    :my="UI.SPLIT_MENU__SEPARATOR_MARGIN_Y_PX"
-    :h="separatorHeightPx"
-    :bg="$theme.border"
+    :marginXPx="UI.SPLIT_MENU__SEPARATOR_MARGIN_X_PX"
+    :marginYPx="UI.SPLIT_MENU__SEPARATOR_MARGIN_Y_PX"
+    :heightPx="separatorHeightPx"
   />
   <h_flex
     :id="props.item.uiId"

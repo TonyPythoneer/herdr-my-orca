@@ -16,7 +16,6 @@ const finishStyle = props.ui?.base ? resolved : {};
 </script>
 <template>
 <Input
-  h-if="borderColor !== undefined"
   :id="props.id"
   :state="props.model?.state"
   :w_full="props.boxWidthFull"
@@ -28,35 +27,12 @@ const finishStyle = props.ui?.base ? resolved : {};
   :px="box.paddingXPx"
   :py="box.paddingYPx"
   :rounded="box.radiusPx"
-  border_1
+  :border_1="borderColor !== undefined"
   :border_color="borderColor"
   :bg="box.background"
   :text_size="box.textSizePx"
   :text_color="props.boxTextColor"
   :font_family="props.boxFontFamily"
-  :accessibility_label="props.accessibilityLabel"
-  :role="props.role"
-  :cursor_text="props.boxCursorText"
-  :on_key_down="props.onKeyDown"
-  :style="dynamic(finishStyle)"
-/>
-<Input
-  h-else
-  :id="props.id"
-  :state="props.model?.state"
-  :w_full="props.boxWidthFull"
-  :flex_1="props.boxFlex1"
-  :size_full="props.boxSizeFull"
-  :items_center="props.boxItemsCenter"
-  :min_w="props.boxMinWidthPx"
-  :font_family="props.boxFontFamily"
-  :h="box.heightPx"
-  :px="box.paddingXPx"
-  :py="box.paddingYPx"
-  :rounded="box.radiusPx"
-  :text_size="box.textSizePx"
-  :text_color="props.boxTextColor"
-  :bg="box.background"
   :accessibility_label="props.accessibilityLabel"
   :role="props.role"
   :cursor_text="props.boxCursorText"

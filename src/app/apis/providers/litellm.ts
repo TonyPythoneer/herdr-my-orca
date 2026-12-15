@@ -1,4 +1,5 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
+import { MODEL_GATEWAY_FILE } from "@/settings/definitions/agent-launch-storage";
 import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "@/settings/system-settings/agent-settings-timeouts";
 
 export const LITELLM_MODES = ["remote", "quickstart"] as const;
@@ -34,14 +35,13 @@ type Settings = {
 };
 type ResolvedRemote = { host: string; apiKey: string; env?: string };
 
-const SETTINGS_FILE = "model-gateway.json";
 const CONNECTION_ERROR = "Could not connect to LiteLLM. Check the host and network.";
 const RETIRED_LOCAL_MESSAGE =
   "LiteLLM managed mode was retired and is now off. Choose Quickstart or Existing, then turn LiteLLM on again.";
 const QUICKSTART_MISSING = "Start the LiteLLM quickstart on this Mac first.";
 
 function settingsPath(): string {
-  return `${appHome()}/${SETTINGS_FILE}`;
+  return `${appHome()}/${MODEL_GATEWAY_FILE}`;
 }
 
 function remoteRoot(host: unknown): string {
@@ -73,7 +73,7 @@ function errorOf(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-function parseSettings(text: string | null): Settings {
+export function parseLiteLLMSettings(text: string | null): Settings {
   if (text === null) return { enabled: false, mode: "quickstart" };
   let value: unknown;
   try {
@@ -96,7 +96,7 @@ function parseSettings(text: string | null): Settings {
 }
 
 async function readSettings(): Promise<Settings> {
-  return parseSettings(await readTextFile(settingsPath()));
+  return parseLiteLLMSettings(await readTextFile(settingsPath()));
 }
 
 async function withPrivateDirectory<T>(

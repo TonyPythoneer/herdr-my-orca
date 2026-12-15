@@ -43,6 +43,7 @@ import {
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
+import { byId, nodes, texts, type Rec } from "@/test/support/recording";
 
 const scheduler = vi.hoisted(() => ({ starts: 0 }));
 const usage = vi.hoisted(() => ({
@@ -117,7 +118,7 @@ vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
   },
 }));
 
-type Node = ReturnType<typeof nodeOf>;
+type Node = Rec;
 
 let runtime: AgentConfigRuntime;
 let shared: Record<string, unknown>;
@@ -128,13 +129,6 @@ const ids = (root: Node): string[] =>
   nodes(root).flatMap((node) =>
     node.c.filter(([method]) => method === "id").map(([, args]) => String(args[0])),
   );
-
-function nodes(value: unknown): Node[] {
-  if (Array.isArray(value)) return value.flatMap(nodes);
-  if (!value || typeof value !== "object" || !("c" in value)) return [];
-  const node = value as Node;
-  return [node, ...node.c.flatMap(([, args]) => nodes(args))];
-}
 
 const railRows = (): { key: string; label: string }[] =>
   (shared[USAGE_STATS__RAIL_KEY] ?? []) as { key: string; label: string }[];
@@ -154,15 +148,6 @@ const callArg = (node: Node | undefined, method: string): unknown =>
   node?.c.find(([name]) => name === method)?.[1][0];
 const hasCall = (node: Node | undefined, method: string): boolean =>
   Boolean(node?.c.some(([name]) => name === method));
-const byId = (tree: Node[], id: string): Node | undefined =>
-  tree.find((node) => callArg(node, "id") === id);
-const texts = (node: Node | undefined): string[] =>
-  nodes(node).flatMap((item) =>
-    item.c.flatMap(([method, args]) =>
-      method === "child" && typeof args[0] === "string" ? [args[0]] : [],
-    ),
-  );
-
 function asDialog(): void {
   hostState.props = () => ({ overlay: "ov-1" });
 }

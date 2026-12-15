@@ -1,0 +1,22 @@
+<script setup lang="ts">
+const props = defineProps<{
+  heightPx?: number;
+  marginXPx?: number;
+  marginYPx?: number;
+  marginTopPx?: number;
+  marginBottomPx?: number;
+  fullWidth?: boolean;
+}>();
+const heightPx = props.heightPx ?? 1;
+</script>
+<template>
+<div
+  :h="heightPx"
+  :mx="props.marginXPx"
+  :my="props.marginYPx"
+  :mt="props.marginTopPx"
+  :mb="props.marginBottomPx"
+  :w_full="props.fullWidth"
+  :bg="$theme.border"
+/>
+</template>

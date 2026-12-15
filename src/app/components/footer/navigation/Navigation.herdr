@@ -164,15 +164,13 @@ export const NAV_BUTTONS: readonly NavButton[] = [
 </script>
 <template>
 <FooterSegment :fit="this.fit">
-  <h_flex items_center :text_size="BOTTOM_NAVIGATION__TEXT_PX">
-    <h_flex flex_1 items_center justify_end :gap="FOOTER_SEGMENTS__ITEM_GAP_PX">
+  <h_flex flex_1 items_center justify_end :gap="FOOTER_SEGMENTS__ITEM_GAP_PX" :text_size="BOTTOM_NAVIGATION__TEXT_PX">
       <NavigationButton :button="NAV_BUTTONS[0]" :arrow="this.arrowFor(NAV_BUTTONS[0].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[1]" :arrow="this.arrowFor(NAV_BUTTONS[1].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[2]" :arrow="this.arrowFor(NAV_BUTTONS[2].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[3]" :arrow="this.arrowFor(NAV_BUTTONS[3].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[4]" :arrow="this.arrowFor(NAV_BUTTONS[4].id)" :page="this.page()" />
       <NavigationDivider />
-    </h_flex>
   </h_flex>
 </FooterSegment>
 </template>

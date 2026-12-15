@@ -1,6 +1,30 @@
-import { describe, expect, test } from "vite-plus/test";
-import { freebuffShown, paletteWithFreebuff } from "@/app/services/usage/freebuff-palette";
-import { FREEBUFF__GO_TO_COMMAND, FREEBUFF__IMPORT_COMMAND } from "@/settings/definitions/freebuff";
+import { describe, expect, test, vi } from "vite-plus/test";
+import { freebuffShown, resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
+
+const paletteHost = vi.hoisted(() => ({
+  disabled: [] as string[],
+  freebuff: true as boolean | undefined,
+  execCode: 0,
+  execError: false,
+}));
+
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  exec: async () => {
+    if (paletteHost.execError) throw new Error("exec failed");
+    return { code: paletteHost.execCode };
+  },
+}));
+
+vi.mock("@/app/stores/agent/switches", () => ({
+  readAgentSwitchState: async () => ({
+    disabled: new Set(paletteHost.disabled),
+    installed: null,
+  }),
+}));
+
+vi.mock("@/app/stores/agent/agent-bar-cache", () => ({
+  cachedAgentBar: () => ({ freebuff: paletteHost.freebuff }),
+}));
 
 describe("freebuffShown", () => {
   test.each([
@@ -14,27 +38,40 @@ describe("freebuffShown", () => {
   });
 });
 
-describe("paletteWithFreebuff", () => {
-  const other = { command: "orca.header--devtools" };
+describe("resolveFreebuffShown", () => {
   test.each([
-    { palette: [], shown: true, expected: [FREEBUFF__GO_TO_COMMAND, FREEBUFF__IMPORT_COMMAND] },
+    { freebuff: true, disabled: [] as string[], execCode: 0, execError: false, expected: true },
+    { freebuff: true, disabled: ["freebuff"], execCode: 0, execError: false, expected: false },
+    { freebuff: false, disabled: [] as string[], execCode: 0, execError: false, expected: false },
     {
-      palette: [other],
-      shown: true,
-      expected: [FREEBUFF__GO_TO_COMMAND, FREEBUFF__IMPORT_COMMAND, other.command],
-    },
-    { palette: [other], shown: false, expected: [other.command] },
-    {
-      palette: [{ command: FREEBUFF__GO_TO_COMMAND }, other],
-      shown: false,
-      expected: [other.command],
+      freebuff: undefined,
+      disabled: [] as string[],
+      execCode: 0,
+      execError: false,
+      expected: true,
     },
     {
-      palette: [{ command: FREEBUFF__GO_TO_COMMAND }, other],
-      shown: true,
-      expected: [FREEBUFF__GO_TO_COMMAND, FREEBUFF__IMPORT_COMMAND, other.command],
+      freebuff: undefined,
+      disabled: [] as string[],
+      execCode: 1,
+      execError: false,
+      expected: false,
     },
-  ])("shown $shown", ({ palette, shown, expected }) => {
-    expect(paletteWithFreebuff(palette, shown).map((entry) => entry.command)).toEqual(expected);
-  });
+    {
+      freebuff: undefined,
+      disabled: [] as string[],
+      execCode: 0,
+      execError: true,
+      expected: false,
+    },
+  ])(
+    "freebuff $freebuff disabled $disabled exec $execCode/$execError",
+    async ({ freebuff, disabled, execCode, execError, expected }) => {
+      paletteHost.freebuff = freebuff;
+      paletteHost.disabled = disabled;
+      paletteHost.execCode = execCode;
+      paletteHost.execError = execError;
+      expect(await resolveFreebuffShown()).toBe(expected);
+    },
+  );
 });

@@ -13,6 +13,7 @@ import {
   type SpaceMeasurement,
 } from "@/app/stores/workspace/workspace-space";
 import { WORKSPACE_CLEANUP__SNAPSHOT_KEY } from "@/settings/definitions/workspace-cleanup-state";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { PROJECTS__CATALOG_SHARED_KEY } from "@/settings/system-settings/projects-policy";
 
 vi.mock("@/test/stubs/herdr.ts", async () =>
@@ -77,6 +78,7 @@ test("rechecks worktrees, confirms ignored paths, and removes only selected clea
   const calls: { args: string[]; options: unknown }[] = [];
   world.exec = async (command, args, options) => {
     if (command !== "git") return { code: 1, stdout: "", stderr: "unexpected command" };
+    args = args.slice(GIT_OPTIONS.length);
     calls.push({ args, options });
     if (args[0] === "status") return { code: 0, stdout: "!! cache\n", stderr: "" };
     if (args[0] === "worktree" && args[1] === "remove") return { code: 0, stdout: "", stderr: "" };
@@ -123,6 +125,7 @@ test("destructive approval covers only the confirmed changes on the selected hos
   const local = item("/repo/linked", ["notes.txt"]);
   const remote = item(local.path, ["notes.txt"], { on: "remote" });
   world.exec = async (_command, args, options) => {
+    args = args.slice(GIT_OPTIONS.length);
     calls.push({ args, options });
     return { code: 0, stdout: args[0] === "status" ? "?? notes.txt" : "", stderr: "" };
   };
@@ -146,6 +149,7 @@ test("refuses deletion if a new local file appears after approval", async () => 
   resetHost();
   const dirty = item("/repo/dirty", ["notes.txt"]);
   world.exec = async (_command, args) => {
+    args = args.slice(GIT_OPTIONS.length);
     assert.equal(args[0], "status");
     return { code: 0, stdout: "?? notes.txt\n?? new.txt", stderr: "" };
   };
@@ -171,6 +175,7 @@ test("a scan measures checkouts, disk usage and workspace activity", async () =>
   world.exec = async (command, args, options) => {
     if (command === "du") return { code: 0, stdout: "12\t/repo\n", stderr: "" };
     if (command !== "git") return { code: 1, stdout: "", stderr: "" };
+    args = args.slice(GIT_OPTIONS.length);
     const cwd = String((options as { cwd?: string } | undefined)?.cwd ?? "");
     if (args[0] === "rev-parse" && args.includes("--show-toplevel"))
       return { code: 0, stdout: cwd || "/repo/main", stderr: "" };
@@ -220,6 +225,7 @@ test("a held cleanup publishes minimized progress and refuses to start twice", a
   const started = deferred<void>();
   world.exec = async (command, args) => {
     if (command !== "git") return { code: 1, stdout: "", stderr: "unexpected command" };
+    args = args.slice(GIT_OPTIONS.length);
     if (args[0] === "status") return { code: 0, stdout: "", stderr: "" };
     if (args[0] === "worktree" && args[1] === "remove") {
       started.resolve();
@@ -402,6 +408,7 @@ test("a scan survives unreadable worktree commands", async () => {
   world.exec = async (command, args, options) => {
     if (command === "du") return { code: 0, stdout: "", stderr: "" };
     if (command !== "git") return { code: 1, stdout: "", stderr: "" };
+    args = args.slice(GIT_OPTIONS.length);
     const cwd = String((options as { cwd?: string } | undefined)?.cwd ?? "");
     if (args[0] === "rev-parse" && args.includes("--show-toplevel"))
       return { code: 0, stdout: cwd, stderr: "" };
@@ -428,6 +435,7 @@ test("a scan handles unreadable disk usage and commit counts", async () => {
       return { code: 0, stdout: "", stderr: "" };
     }
     if (command !== "git") return { code: 1, stdout: "", stderr: "" };
+    args = args.slice(GIT_OPTIONS.length);
     const cwd = String((options as { cwd?: string } | undefined)?.cwd ?? "");
     if (args[0] === "rev-parse" && args.includes("--show-toplevel"))
       return { code: 0, stdout: cwd, stderr: "" };

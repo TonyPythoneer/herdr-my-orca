@@ -19,7 +19,6 @@ import {
   FILES__MAX_LISTED_PATH_COUNT,
   FILES__MAX_NAME_QUERY_CHARACTER_COUNT,
   FILES__MAX_PREVIEW_CHARACTER_COUNT,
-  FILES__MAX_TREE_DEPTH_COUNT,
   FILES__REFRESH_INTERVAL_MS,
 } from "@/settings/system-settings/files-policy";
 import type {
@@ -58,7 +57,20 @@ import { queueSave } from "@/app/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/app/apis/system/files/editor-path";
 import { type ShellExec, type WorkspaceTarget } from "@/app/apis/system/files/workspace-path";
 import { resolveTreeKey } from "@/app/components/right-sidebar/file-explorer/tree-nav";
-import { fadeColor } from "@/app/runtime/theme-color";
+import {
+  compareEntries,
+  nameProjection,
+} from "@/app/components/right-sidebar/file-explorer/entry-filter";
+import {
+  flat,
+  type FileRow,
+} from "@/app/components/right-sidebar/file-explorer/visible-entries";
+import {
+  gitStatusColor,
+  rowBackground,
+  rowIcon,
+  type RowPresentationContext,
+} from "@/app/components/right-sidebar/file-explorer/row-presentation";
 import { fileIcon } from "@/app/components/right-sidebar/file-explorer/file-icons";
 import {
   copyFileToClipboard,
@@ -118,7 +130,7 @@ import FilesToolbarButton from "@/app/components/right-sidebar/file-explorer/Fil
 import FilesToolbarIcon from "@/app/components/right-sidebar/file-explorer/FilesToolbarIcon.herdr";
 import FilesToolbar from "@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr";
 import FilesMoreToggle from "@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr";
-import FilesMoreDivider from "@/app/components/right-sidebar/file-explorer/FilesMoreDivider.herdr";
+import Separator from "@/app/components/Separator.herdr";
 import FilesMoreMenu from "@/app/components/right-sidebar/file-explorer/FilesMoreMenu.herdr";
 import FilesQueryPanel from "@/app/components/right-sidebar/file-explorer/FilesQueryPanel.herdr";
 import FilesQueryRow from "@/app/components/right-sidebar/file-explorer/FilesQueryRow.herdr";
@@ -135,7 +147,6 @@ import FileOpenInMenu from "@/app/components/right-sidebar/file-explorer/FileOpe
 
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };
-type FileRow = FileEntry & { path: string; entry: FileEntry; depth: number; open: boolean };
 type FileDraft = { text: string; disk: string | undefined; error: string };
 type FileDocument = {
   full: string;
@@ -181,7 +192,6 @@ export type FileRequestTarget = {
   dir: boolean;
 };
 type FileContextMenuAction = { target: FileRequestTarget; full: string; close: () => void };
-type FileTreeFilterSource = "name" | undefined;
 type FileToolbarButton = {
   id: string;
   label: string;
@@ -297,19 +307,6 @@ function globalViewport(): ViewportSize | null {
     : null;
 }
 
-function compareNames(a: string, b: string): number {
-  if (a < b) return -1;
-  return a > b ? 1 : 0;
-}
-
-function compareEntries(a: FileEntry, b: FileEntry): number {
-  return (
-    Number(b.dir) - Number(a.dir) ||
-    this.compareNames(a.name.toLowerCase(), b.name.toLowerCase()) ||
-    this.compareNames(a.name, b.name)
-  );
-}
-
 function location(): FileLocation {
   const space = (spaces() ?? []).find((s) => s.active);
   return { cwd: space?.folder ?? null, on: space?.machine ?? null, space: space?.id };
@@ -321,31 +318,6 @@ function workspaceKey(): string {
 
 function sameFileLocation(target: FileRequestTarget["location"]): boolean {
   return JSON.stringify(target) === this.workspaceKey();
-}
-
-function rowBackground(selectedFile: boolean, selectedRow: boolean): Color | undefined {
-  if (selectedFile) return fadeColor($theme.accent, 0.7);
-  if (selectedRow) return fadeColor($theme.accent, 0.55);
-  return undefined;
-}
-
-function gitStatusColor(statusCode: string): Color {
-  switch (statusCode) {
-    case "A":
-      return "#81b88b";
-    case "D":
-      return "#c74e39";
-    case "M":
-      return "#e2c08d";
-    case "R":
-    case "U":
-    case "C":
-      return "#73c991";
-    case "!":
-      return "#808080";
-    default:
-      return $theme.dim;
-  }
 }
 
 function filters(root: string | null): FileFilter {
@@ -525,7 +497,7 @@ function updateFolderEntries(path: string, entries: FileEntry[]): void {
     FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
     FILES__LIST_ENTRIES_TOTAL_COUNT - used,
   );
-  const visible = entries.slice(0, Math.max(0, capacity)).sort((a, b) => this.compareEntries(a, b));
+  const visible = entries.slice(0, Math.max(0, capacity)).sort((a, b) => compareEntries(a, b));
   this.entries.set(path, visible);
   this.entryCount = used + visible.length;
   if (visible.length < entries.length) this.limited = true;
@@ -649,16 +621,6 @@ function collapseAll(cx: UiContext): void {
   cx.notify();
 }
 
-function isGitIgnored(path: string): boolean {
-  if (!this.git || !this.ignored.size) return false;
-  for (let p = path; ;) {
-    if (this.ignored.has(p)) return true;
-    const i = p.lastIndexOf("/");
-    if (i < 0) return false;
-    p = p.slice(0, i);
-  }
-}
-
 function scheduleName(cx: UiContext): void {
   this.nfTimer?.cancel();
   const query = this.name.value().trim();
@@ -711,46 +673,13 @@ async function nameMatches(cx: UiContext): Promise<void> {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean),
     paths = await this.fileList();
   if (!this.current(activeContext) || this.name.value().trim() !== query) return;
-  this.nfMap = this.nameProjection(paths, f, tokens);
+  this.nfMap = nameProjection(paths, f, tokens, {
+    ignored: this.ignored,
+    git: this.git,
+    statusCodes: this.statusCodes,
+  });
   this.nfLoading = false;
   cx.notify();
-}
-
-function matchesName(rel: string, f: FileFilter, tokens: string[]): boolean {
-  if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
-  if (!f.ignored && this.isGitIgnored(rel)) return false;
-  if (this.statusCodes[rel] === "D") return false;
-  const hay = rel.toLowerCase();
-  return tokens.every((token) => hay.includes(token));
-}
-
-function nameProjection(paths: string[], f: FileFilter, tokens: string[]): Map<string, FileEntry[]> {
-  const map = new Map<string, FileEntry[]>(),
-    seen = new Set<string>(),
-    add = (prefix: string, name: string, dir: boolean) => {
-      const id = `${prefix}\0${name}`;
-      if (seen.has(id)) return;
-      seen.add(id);
-      const list = map.get(prefix) ?? [];
-      list.push({ name, dir });
-      map.set(prefix, list);
-    };
-  let count = 0;
-  for (const rel of paths) {
-    if (count >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
-    if (!this.matchesName(rel, f, tokens)) continue;
-    count++;
-    const parts = rel.split("/");
-    let prefix = "";
-    for (let i = 0; i < parts.length - 1; i++) {
-      add(prefix, parts[i], true);
-      prefix = prefix ? `${prefix}/${parts[i]}` : parts[i];
-    }
-    add(prefix, parts[parts.length - 1], false);
-  }
-
-  for (const list of map.values()) list.sort((a, b) => this.compareEntries(a, b));
-  return map;
 }
 
 function nameToggle(path: string, cx: UiContext): void {
@@ -1188,35 +1117,6 @@ function rerun(cx: UiContext): void {
   });
 }
 
-function flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
-  if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT || depth > FILES__MAX_TREE_DEPTH_COUNT)
-    return out;
-  const named = source === "name",
-    f = this.filters(this.root);
-  for (const entry of this.listed(prefix, named)) {
-    if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-
-    if (!named && this.hiddenByFilter(entry, path, f)) continue;
-
-    const open = named ? !this.nfCollapsed.has(path) : this.folders.has(path);
-    out.push({ path, name: entry.name, entry, dir: entry.dir, link: entry.link, depth, open });
-    if (entry.dir && open) this.flat(path, depth + 1, out, source);
-  }
-  return out;
-}
-
-function listed(prefix: string, named: boolean): FileEntry[] {
-  return (named ? this.nfMap?.get(prefix) : this.entries.get(prefix)) ?? [];
-}
-
-function hiddenByFilter(entry: FileEntry, path: string, f: FileFilter): boolean {
-  if (!f.dotfiles && entry.name.length > 1 && entry.name !== ".." && entry.name.startsWith("."))
-    return true;
-
-  return !f.ignored && this.isGitIgnored(path);
-}
-
 function treeKey(e: KeyEvent, cx: UiContext): void {
   if (!this.treeOwnsKeyboard()) return;
   const mods = e.modifiers ?? {};
@@ -1329,7 +1229,18 @@ function requestDelete(path: string, dir: boolean, cx: UiContext): void {
 }
 
 function treeList(): NativeElement {
-  const list = this.flat("", 0, [], this.name.value().trim() ? "name" : undefined);
+  const list = flat("", 0, [], this.name.value().trim() ? "name" : undefined, {
+    entries: this.entries,
+    nfMap: this.nfMap,
+    folders: this.folders,
+    nfCollapsed: this.nfCollapsed,
+    filter: this.filters(this.root),
+    entryFilter: {
+      ignored: this.ignored,
+      git: this.git,
+      statusCodes: this.statusCodes,
+    },
+  });
   const named = Boolean(this.name.value().trim());
   const findRow = (key: string): FileRow | undefined => list.find((r) => r.path === key);
   this.visible = list;
@@ -1360,27 +1271,20 @@ function treeList(): NativeElement {
   });
 }
 
-function rowIcon(
-  { path, name, dir, link, open }: FileRow,
-  failed: string | null | undefined,
-): { path: string; color: Color; spin?: number } {
-  const treeIcon = (file: string, color: Color, spin?: number) => ({
-    path: sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`),
-    color,
-    spin,
-  });
-  if (!dir) return link ? treeIcon("link", $theme.muted) : treeIcon(fileIcon(name), $theme.muted);
-  if (this.pending.has(path)) return treeIcon("loader-circle", $theme.muted, SPINNER__PERIOD_MS);
-  if (failed) return treeIcon("circle-alert", $theme.blocked);
-  return treeIcon(open ? "folder-open" : "folder", $theme.muted);
-}
-
 function row(r: FileRow): NativeElement {
   const { path, name, dir, depth, open } = r;
 
   const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
   const failed = dir ? this.folderErrors[path] : null;
-  const icon = this.rowIcon(r, failed);
+  const presentation: RowPresentationContext = {
+    accent: $theme.accent,
+    dim: $theme.dim,
+    muted: $theme.muted,
+    blocked: $theme.blocked,
+    pending: this.pending,
+    sharedAsset,
+  };
+  const icon = rowIcon(r, failed, presentation);
   const selectedFile = this.file === path;
   const selectedRow = this.selected === path && !selectedFile;
   return FilesTreeRow({
@@ -1393,9 +1297,9 @@ function row(r: FileRow): NativeElement {
     iconColor: icon.color,
     iconSpin: icon.spin,
     selectedFile,
-    background: rowBackground(selectedFile, selectedRow),
+    background: rowBackground(selectedFile, selectedRow, presentation),
     statusCode,
-    statusColor: statusCode ? this.gitStatusColor(statusCode) : undefined,
+    statusColor: statusCode ? gitStatusColor(statusCode, presentation) : undefined,
     failed,
   });
 }
@@ -1597,7 +1501,7 @@ function moreActions({ root, git, currentFilters, fileManager, close: closeMenu 
           ),
         ]
       : []),
-    FilesMoreDivider({}),
+    Separator({ marginTopPx: 4, marginBottomPx: 4 }),
     FileActionRow({
       id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
       label: "Open in Terminal",

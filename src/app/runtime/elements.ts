@@ -3,9 +3,11 @@ import type { NativeElement } from "gpui-kit";
 
 const METHOD_ARITY_BY_NAME: Readonly<Record<string, number>> = METHOD_ARITY;
 
-export function applyNativeProps<T extends object>(el: T, props: Record<string, unknown>): T {
+export type NativePropEntry = readonly [string, unknown];
+
+export function applyNativeProps<T extends object>(el: T, props: readonly NativePropEntry[]): T {
   let builder: Record<string, unknown> = el as unknown as Record<string, unknown>;
-  for (const [method, value] of Object.entries(props)) {
+  for (const [method, value] of props) {
     if (value === null || value === undefined) continue;
     const apply: unknown = builder[method];
     if (typeof apply !== "function") continue;

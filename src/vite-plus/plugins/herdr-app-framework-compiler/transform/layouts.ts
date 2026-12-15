@@ -95,7 +95,7 @@ export function checkLayoutImports(sfc: HerdrSfc): void {
       sfc.file,
       line,
       column,
-      "layout expressions may only use constants from src/settings or src/config",
+      "layout expressions may only use constants from src/settings",
     );
   }
 }

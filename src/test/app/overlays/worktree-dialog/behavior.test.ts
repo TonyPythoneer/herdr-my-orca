@@ -93,6 +93,7 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
   };
 });
 
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import Worktree from "@/app/overlays/worktree-dialog/Worktree.herdr";
 
 const settle = async () => {
@@ -245,9 +246,12 @@ type FlowSummary = {
 };
 
 function assertFlow(name: string, env: ReturnType<typeof setup>, returned: unknown = null): void {
+  const exec = env.log.exec.map(([command, args, opts]) =>
+    command === "git" ? [command, args.slice(GIT_OPTIONS.length), opts] : [command, args, opts],
+  );
   const summary = plain({
     returned: returned ?? null,
-    exec: env.log.exec,
+    exec,
     runs: env.log.runs,
     closed: env.log.closed,
     error: env.view.error,

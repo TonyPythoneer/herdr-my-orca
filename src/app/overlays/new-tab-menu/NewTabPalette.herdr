@@ -35,7 +35,7 @@ const widthPx = props.menu.menuWidth(props.menu.agentRows().length);
   @scroll_wheel="(e, cx) => { if (!e.delta.y) return; props.menu.move(e.delta.y > 0 ? 1 : -1); cx.notify(); }"
 >
   <NewTabOperationBar :menu="props.menu" />
-  <div w_full :h="separatorHeightPx" :bg="$theme.border" />
+  <Separator fullWidth :heightPx="separatorHeightPx" />
   <NewTabAgentBar :menu="props.menu" />
 </v_flex>
 </template>

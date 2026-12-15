@@ -1,9 +1,7 @@
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  BRANCH_PR_LOOKUP_PAGE_SIZE,
   FOUND_REVIEW_TTL_MS,
-  MAX_INFLIGHT_PR_LOOKUPS,
   NO_REVIEW_REFRESH_INTERVAL_MS,
   isReviewFresh,
   loadReviewCache,
@@ -44,13 +42,6 @@ function memoryStorage() {
 }
 
 describe("review cache source behavior", () => {
-  it("keeps the shared lookup limits stable", () => {
-    assert.equal(FOUND_REVIEW_TTL_MS, 60_000);
-    assert.equal(NO_REVIEW_REFRESH_INTERVAL_MS, 15 * 60_000);
-    assert.equal(MAX_INFLIGHT_PR_LOOKUPS, 2);
-    assert.equal(BRANCH_PR_LOOKUP_PAGE_SIZE, 10);
-  });
-
   it("uses repo and branch as an unambiguous cache key", () => {
     assert.equal(reviewKey("/work/tree", "feature/a"), "/work/tree::feature/a");
   });

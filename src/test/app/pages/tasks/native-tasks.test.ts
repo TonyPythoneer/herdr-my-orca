@@ -8,6 +8,7 @@ import {
 import Tasks from "@/app/pages/tasks/Tasks.herdr";
 import TaskCard from "@/app/pages/tasks/TaskCard.herdr";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
+import { nodes, type Rec } from "@/test/support/recording";
 import { SHARED, type Task } from "@/app/services/tasks/tasks";
 import {
   TASKS__DELETE_TASK_BUTTON_ID_PREFIX,
@@ -49,7 +50,6 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => herdr.palette,
 }));
 
-type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type Theme = Parameters<Tasks["taskCard"]>[1];
 
 const THEME: Theme = {
@@ -80,21 +80,8 @@ function taskNamed(id: string, name = id, overrides: Partial<Task> = {}): Task {
   };
 }
 
-function isRec(value: unknown): value is Rec {
-  return typeof value === "object" && value !== null && "n" in value && "c" in value;
-}
-
-function nodesOf(value: unknown, out: Rec[] = []): Rec[] {
-  if (Array.isArray(value)) value.forEach((item) => nodesOf(item, out));
-  else if (isRec(value)) {
-    out.push(value);
-    for (const [, args] of value.c) nodesOf(args, out);
-  }
-  return out;
-}
-
 function idsOf(root: Rec): string[] {
-  return nodesOf(root).flatMap((node) =>
+  return nodes(root).flatMap((node) =>
     node.c.flatMap(([call, args]) =>
       call === "id" && typeof args[0] === "string" ? [args[0]] : [],
     ),
@@ -208,7 +195,7 @@ test("the enable control is a switch that reports whether its task is enabled", 
     ["task-alpha", true],
     ["task-beta", false],
   ] as const) {
-    const control = nodesOf(cardOf(rows, id)).find((node) =>
+    const control = nodes(cardOf(rows, id)).find((node) =>
       node.c.some(
         ([call, args]) =>
           call === "id" && args[0] === `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${id}`,
@@ -229,7 +216,7 @@ test("Run and Delete controls on one task invoke only their own actions", () => 
     spawn: () => actions.push("delete"),
   } as never;
   const activate = (id: string) => {
-    const control = nodesOf(row).find((node) =>
+    const control = nodes(row).find((node) =>
       node.c.some(([call, args]) => call === "id" && args[0] === id),
     );
     assert.ok(control, `${id} is rendered`);

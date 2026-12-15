@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -21,6 +22,8 @@ import { entryChunks } from "@/vite-plus/tasks/deploy/entry-chunks";
 import { deliverVerified, type DeliveryPaths } from "@/vite-plus/tasks/deploy/pack-delivery";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 import { assertAppNaming, staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
+import type { SfcDiagnostic } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
+import { checkSfc } from "@/vite-plus/tasks/check/sfc";
 import { verifyCandidate } from "@/vite-plus/tasks/deploy/verify-output";
 import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
@@ -107,6 +110,7 @@ export async function build(profile: BuildProfile): Promise<void> {
       checkQuickJs(candidate);
     },
   );
+  verifySfcDiagnostics(paths);
   console.log(
     JSON.stringify({
       profile,
@@ -114,6 +118,19 @@ export async function build(profile: BuildProfile): Promise<void> {
       compiledOutputs: entries.length,
     }),
   );
+}
+
+function verifySfcDiagnostics(paths: DeliveryPaths): void {
+  const file = join(paths.typedDir, "..", "sfc-diagnostics.json");
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    throw new Error(`sfc diagnostics are missing; run the pack step first: ${file}`);
+  }
+  const diagnostics = JSON.parse(text) as SfcDiagnostic[];
+  const { errors } = checkSfc(diagnostics);
+  if (errors.length) throw new Error(`sfc diagnostics failed:\n${errors.join("\n")}`);
 }
 
 function isDirectEntry(): boolean {

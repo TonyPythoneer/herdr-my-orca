@@ -82,7 +82,7 @@ export const AGENT_CONFIG_WORLDS: Record<string, AgentConfigWorld> = {
       }),
       "/home/model-providers.json": PROVIDERS,
       "/home/.codex/config.toml": '[mcp_servers.alpha]\n[mcp_servers."quoted name"]\n[other]\n',
-      "/home/agent-manager.json": '{"disabled":["pi",4]}',
+      "/home/agent-manager.json": '{"disabled":["pi"]}',
     },
   },
   "codex, fresh cache, launch now": {

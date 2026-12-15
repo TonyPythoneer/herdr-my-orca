@@ -130,7 +130,7 @@ jobs:
           if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
             PATH="$build_path" vp run deploy
           else
-            PATH="$build_path" vp run build
+            PATH="$build_path" vp run build:prod
           fi
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
           node_modules/.bin/vp test run src --coverage
@@ -181,7 +181,7 @@ jobs:
       - name: Build and verify delivery
         run: |
           start=$SECONDS
-          vp run build
+          vp run build:prod
           echo "- build: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -239,7 +239,7 @@ jobs:
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
       - name: Build the production dist of this branch
-        run: vp run build
+        run: vp run build:prod
       - name: Find the latest tag
         id: tag
         run: |
@@ -264,7 +264,7 @@ jobs:
           if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
             vp run deploy
           else
-            vp run build
+            vp run build:prod
           fi
           cp -R dist "$RUNNER_TEMP/tag-dist"
       - name: Render the size table

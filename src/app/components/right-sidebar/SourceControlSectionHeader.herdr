@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { Entry, Section } from "@/app/models/source-control/change-status";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { location } from "@/app/components/right-sidebar/workspace-location";
+import { sectionBulkButtons } from "@/app/components/right-sidebar/change-list-view";
+import {
+  SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
+  SOURCE_CONTROL__SECTION_HEADER_HEIGHT_PX,
+} from "@/settings/ui-settings/source-control-layout";
+
+const props = defineProps<{
+  host: ChangesHost;
+  sectionKey: Section;
+  label: string;
+  items: Entry[];
+  cx: Context;
+  headerHeightPx?: number;
+}>();
+const { host, sectionKey, label, items, cx } = props;
+const headerHeightPx = props.headerHeightPx ?? SOURCE_CONTROL__SECTION_HEADER_HEIGHT_PX;
+const collapsed = Boolean(host.collapsed[sectionKey]);
+const bulk = sectionBulkButtons(host, sectionKey, items, cx);
+const viewAll = () => {
+  if (host.context !== JSON.stringify(location())) {
+    host.note = "Workspace or host changed; action cancelled.";
+    return;
+  }
+  host.openDiff(
+    {
+      sectionAll: true,
+      section: sectionKey,
+      paths: items.map((item) => item.path),
+      limited: host.limited,
+    },
+    host.root,
+    host.on,
+  );
+};
+</script>
+<template>
+<h_flex
+  w_full
+  :h="headerHeightPx"
+  flex_none
+  rounded={6}
+  pl={4}
+  :pr="SOURCE_CONTROL__ROW_PADDING_RIGHT_PX + 4"
+  pt={12}
+  pb={4}
+  gap={4}
+  items_center
+>
+  <SectionToggle :host="host" :sectionKey="sectionKey" :label="label" :collapsed="collapsed" :count="items.length" />
+  <h_flex flex_none items_center gap={6}>
+    <ActionButton
+      h-for="button in bulk"
+      :id="button.id"
+      :icon="button.icon"
+      :title="button.title"
+      :enabled="button.enabled"
+      :onActivate="button.onActivate"
+    />
+    <ViewAllButton h-if="sectionKey !== 'conflicts'" :host="host" :sectionKey="sectionKey" :label="label" :viewAll="viewAll" />
+  </h_flex>
+</h_flex>
+</template>

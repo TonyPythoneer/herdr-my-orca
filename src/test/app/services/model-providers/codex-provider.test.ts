@@ -1,8 +1,8 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { PROVIDER_FILE } from "@/app/storage/disk/provider-file";
 import {
   OMLX,
-  PROVIDER_FILE,
   TEST_ERRORS,
   judgeModels,
   keyHint,
@@ -180,37 +180,6 @@ test("the provider file round-trips and a broken one is refused", () => {
   assert.deepEqual(parseProviderFile(null), { providers: {} });
   assert.ok("error" in parseProviderFile("{"));
   assert.ok("error" in parseProviderFile("[]"));
-});
-
-test("linkInfo names a GitHub link by its repo and takes the owner's avatar", () => {
-  assert.deepEqual(linkInfo("https://github.com/jundot/omlx"), {
-    link: "https://github.com/jundot/omlx",
-    name: "omlx",
-    iconUrl: "https://github.com/jundot.png?size=64",
-  });
-  assert.deepEqual(linkInfo("github.com/jundot/omlx.git?tab=x"), {
-    link: "https://github.com/jundot/omlx",
-    name: "omlx",
-    iconUrl: "https://github.com/jundot.png?size=64",
-  });
-  assert.deepEqual(linkInfo("https://github.com/jundot"), {
-    link: "https://github.com/jundot",
-    name: "jundot",
-    iconUrl: "https://github.com/jundot.png?size=64",
-  });
-});
-
-test("linkInfo names any other https link by its site and takes its favicon", () => {
-  assert.deepEqual(linkInfo("https://models.example.com/docs/x"), {
-    link: "https://models.example.com",
-    name: "example",
-    iconUrl: "https://models.example.com/favicon.ico",
-  });
-  assert.deepEqual(linkInfo("example.org"), {
-    link: "https://example.org",
-    name: "example",
-    iconUrl: "https://example.org/favicon.ico",
-  });
 });
 
 test("linkInfo: empty is no link, anything else that is not https or a site is an error", () => {

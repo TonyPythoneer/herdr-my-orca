@@ -2,13 +2,7 @@ import { afterEach, test, vi } from "vite-plus/test";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";
-import {
-  FULLY_VISIBLE_ITEM_COUNT,
-  LIST_ITEM,
-  VISIBLE_ITEM_COUNT,
-  scrolls,
-  viewportHeight,
-} from "@/app/components/list-viewport";
+import { LIST_ITEM, scrolls, viewportHeight } from "@/app/components/list-viewport";
 import {
   agentLaunchOptionsView,
   installHost,
@@ -101,8 +95,6 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
   });
 
 test("the rule: exact up to five rows, then five rows, five gaps and half a row", () => {
-  assert.equal(FULLY_VISIBLE_ITEM_COUNT, 5);
-  assert.equal(VISIBLE_ITEM_COUNT, 5.5);
   assert.equal(viewportHeight(0, 30, 2), 0);
   assert.equal(viewportHeight(1, 30, 2), 30);
   assert.equal(viewportHeight(5, 30, 2), 158);

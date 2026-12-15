@@ -1,4 +1,3 @@
-import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { window as appWindow } from "herdr";
 import { nextCommand } from "@/app/apis/native/herdr/core-routing";
 import {
@@ -138,7 +137,6 @@ export class StatusUsageCoordinator {
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
       this.switchState = await readAgentSwitchState(true);
-      void syncFreebuffPalette().catch(() => {});
       if (!this.active || generation !== this.generation) return;
       setAgentSwitches(this.switchState.disabled);
       this.readings = PROVIDER_ORDER.filter((provider) =>

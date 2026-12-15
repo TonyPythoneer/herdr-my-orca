@@ -5,7 +5,7 @@ import {
 } from "@/settings/definitions/product-assets";
 import { AGENT_STATUS } from "@/settings/definitions/agent-status";
 import {
-  DEFAULT_COLORS,
+  defaultColors,
   statusColor,
   type StatusColors,
 } from "@/app/components/left-sidebar/status";
@@ -19,11 +19,12 @@ const props = defineProps<{
 const sizePx = props.sizePx ?? 12;
 const spinnerSizePx = props.spinnerSizePx ?? 12;
 const status = props.status;
-const c = props.colors ?? DEFAULT_COLORS;
+const defaults = defaultColors();
+const c = props.colors ?? defaults;
 const blocked = status === AGENT_STATUS.blocked;
 const working = status === AGENT_STATUS.working;
 const emerald = status === AGENT_STATUS.done || status === AGENT_STATUS.idle;
-const dotColor = emerald ? statusColor(c, "done") : DEFAULT_COLORS.idle;
+const dotColor = emerald ? statusColor(c, "done") : defaults.idle;
 </script>
 <template>
 <SidebarStatusBox h-if="blocked" :sizePx="sizePx">

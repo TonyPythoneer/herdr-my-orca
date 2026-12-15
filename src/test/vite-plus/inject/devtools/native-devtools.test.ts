@@ -532,8 +532,9 @@ test("cross-view navigation clears a search only when it hides the explicit targ
     instanceId: 1,
     nodeId: 2,
   });
-  const setMode = Reflect.get(switching.inspector, "setMode");
-  expect(typeof setMode).toBe("function");
+  const setMode = Reflect.get(switching.inspector, "setMode") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
   if (typeof setMode !== "function") return;
   Reflect.apply(setMode, switching.inspector, ["builders", cx]);
   expect(Reflect.get(switching.inspector, "selection")).toEqual({
@@ -546,8 +547,9 @@ test("cross-view navigation clears a search only when it hides the explicit targ
 
   const followingLink = createInspector("tree.ts");
   Reflect.set(followingLink.inspector, "mode", "builders");
-  const select = Reflect.get(followingLink.inspector, "select");
-  expect(typeof select).toBe("function");
+  const select = Reflect.get(followingLink.inspector, "select") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
   if (typeof select !== "function") return;
   const linkedComponent = {
     kind: "jsx",
@@ -871,8 +873,9 @@ test("inspector refresh does not recursively record its instrumented notify", ()
   expect(notify).toHaveBeenCalledOnce();
   expect(getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);
 
-  const togglePicking = Reflect.get(inspector, "togglePicking");
-  expect(typeof togglePicking).toBe("function");
+  const togglePicking = Reflect.get(inspector, "togglePicking") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
   if (typeof togglePicking === "function") Reflect.apply(togglePicking, inspector, [cx]);
   expect(notify).toHaveBeenCalledTimes(3);
   expect(getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);

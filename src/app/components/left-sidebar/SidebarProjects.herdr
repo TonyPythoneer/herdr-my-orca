@@ -31,14 +31,10 @@ import {
 } from "herdr";
 import { focusModeState } from "@/app/stores/workspace/header-state";
 import {
-  EMPTY_PR_CACHE,
-  prActiveState,
-  prCacheState,
   projectForgetState,
-  projectsAllCollapsedState,
-  projectsCountState,
-  projectsGitScopeState,
   sidebarProjectsActivityState,
+  sidebarProjectsAllCollapsedState,
+  sidebarProjectsCountState,
   sidebarProjectsSectionCollapsedState,
   spaceColorsState,
   spacesUnreadState,
@@ -100,13 +96,18 @@ import { readSavedProjectFolders } from "@/app/stores/workspace/options";
 import {
   initializeSharedProjectCatalog,
   projectRuntimeSnapshot,
+  projectsGitScopeState,
   readUserProjects,
   sameProjectFolder,
+  type ProjectGitScope,
   type ProjectRuntimeSnapshot,
 } from "@/app/stores/workspace/project-catalog";
 import { stored, workspaceOptions } from "@/app/stores/workspace/persistence";
 import {
+  EMPTY_PR_CACHE,
   loadReviewCache,
+  prActiveState,
+  prCacheState,
   reviewKey,
   saveReviewCache,
   isReviewFresh,
@@ -568,7 +569,7 @@ function checkNew(cx: AsyncContext): void {
     this.notify(cx);
   }
 
-  this.stabilizeRows(cx);
+  this.stabilizeRows(cx, runtime);
 
   if (this.runtimeStatusChanged(runtime) && !this.refreshing) this.notify(cx);
 
@@ -976,9 +977,8 @@ function menuTarget(w: Workspace, g: GitInfo | null | undefined, path: unknown):
   };
 }
 
-function ordered(): PlanRow[] {
+function ordered(runtime: ProjectRuntimeSnapshot = this.projectRuntime()): PlanRow[] {
   const cache = this.reviewCache();
-  const runtime = this.projectRuntime();
   const computedPlan = projectWorktreePlan({
     spaces: runtime.spaces,
     panes: runtime.panes,
@@ -998,8 +998,8 @@ function ordered(): PlanRow[] {
   return computedPlan.visibleRows;
 }
 
-function stabilizeRows(cx: AsyncContext): void {
-  const out = this.ordered();
+function stabilizeRows(cx: AsyncContext, runtime?: ProjectRuntimeSnapshot): void {
+  const out = this.ordered(runtime);
   const keys = activeReviewKeys(out);
   const signature = JSON.stringify(keys);
   if (signature !== this.activeReviewSignature) {
@@ -1235,11 +1235,11 @@ function row(
 function publishProjectState(cx: Context, savedCount: number): void {
   const keys = this.projectKeys(cx);
   const allCollapsed = keys.length > 0 && keys.every((k) => this.foldedRepos.has(k));
-  if (allCollapsed !== projectsAllCollapsedState.get())
-    projectsAllCollapsedState.set(allCollapsed);
+  if (allCollapsed !== sidebarProjectsAllCollapsedState.get())
+    sidebarProjectsAllCollapsedState.set(allCollapsed);
 
   const count = keys.length + savedCount;
-  if (count !== projectsCountState.get()) projectsCountState.set(count);
+  if (count !== sidebarProjectsCountState.get()) sidebarProjectsCountState.set(count);
 }
 
 function publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
@@ -1260,8 +1260,8 @@ function publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
         : [],
     ),
   );
-  const json = JSON.stringify(scope);
-  if (json !== projectsGitScopeState.get()) projectsGitScopeState.set(json);
+  if (JSON.stringify(scope) !== JSON.stringify(projectsGitScopeState.get() ?? {}))
+    projectsGitScopeState.set(scope as ProjectGitScope);
 }
 
 function renderMain(cx: Context): Element {
@@ -1284,7 +1284,7 @@ function renderBody(cx: Context): NativeElement {
 
   this.unread = new Set(spacesUnreadState.get());
 
-  const rows = this.ordered();
+  const rows = this.ordered(runtime);
   this.retainedPending = new Map();
   this.retainedFocus = focusedStopId(this);
   this.retainedKeyboardMode = Boolean(focusModeState.get());

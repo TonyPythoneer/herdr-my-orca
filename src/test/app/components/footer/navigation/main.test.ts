@@ -18,6 +18,7 @@ import {
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
+import { nodes, type Rec } from "@/test/support/recording";
 import { MOD__AGENT_SETTINGS_ID } from "@/settings/definitions/mod-ids";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => ({
@@ -40,7 +41,7 @@ vi.mock("@/app/runtime/native-orca", () => ({
   },
 }));
 
-type Node = ReturnType<typeof nodeOf>;
+type Node = Rec;
 
 const BUTTONS = [
   [BOTTOM_NAVIGATION__AGENTS_BUTTON_ID, "Agents"],
@@ -56,17 +57,8 @@ function isNode(value: unknown): value is Node {
   return typeof value === "object" && value !== null && "n" in value && "c" in value;
 }
 
-function nodesOf(root: Node): Node[] {
-  return [root, ...root.c.flatMap(([, value]) => nodesIn(value))];
-}
-
-function nodesIn(value: unknown): Node[] {
-  if (isNode(value)) return nodesOf(value);
-  return Array.isArray(value) ? value.flatMap(nodesIn) : [];
-}
-
 function buttonNode(root: Node, id: string): Node {
-  const found = nodesOf(root).find((node) =>
+  const found = nodes(root).find((node) =>
     node.c.some(([method, args]) => method === "id" && args[0] === id),
   );
   assert.ok(found, `missing button ${id}`);
@@ -141,7 +133,7 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
 test("each navigation button is its own component and the row ends with a divider", () => {
   assert.equal(typeof NavigationButton, "function");
   const root = nodeOf(new Navigation().render());
-  const ids = nodesOf(root)
+  const ids = nodes(root)
     .flatMap((node) =>
       node.c.filter(([method]) => method === "id").map(([, args]) => String(args[0])),
     )
@@ -153,7 +145,7 @@ test("each navigation button is its own component and the row ends with a divide
     BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
     BOTTOM_NAVIGATION__HELP_BUTTON_ID,
   ]);
-  const row = nodesOf(root).find(
+  const row = nodes(root).find(
     (node) => node.n === "h_flex" && node.c.filter(([method]) => method === "child").length === 6,
   );
   assert.ok(row, "missing navigation button row");

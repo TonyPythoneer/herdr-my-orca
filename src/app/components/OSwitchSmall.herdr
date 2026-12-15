@@ -9,7 +9,15 @@ import { switchClick } from "@/app/components/switch-click";
 import type { OSwitchProps } from "@/app/components/switch.types";
 
 const props = defineProps<{
-  switchProps: OSwitchProps;
+  id: string;
+  label: string;
+  checked: boolean;
+  onUpdateChecked: OSwitchProps["onUpdateChecked"];
+  size?: OSwitchProps["size"];
+  disabled?: OSwitchProps["disabled"];
+  tooltip?: OSwitchProps["tooltip"];
+  onHoverChange?: OSwitchProps["onHoverChange"];
+  onClick?: OSwitchProps["onClick"];
   widthPx?: number;
   heightPx?: number;
   thumbSizePx?: number;
@@ -19,18 +27,18 @@ const widthPx = props.widthPx ?? TOGGLE_SWITCH__WIDTH_PX;
 const heightPx = props.heightPx ?? TOGGLE_SWITCH__HEIGHT_PX;
 const thumbSizePx = props.thumbSizePx ?? SWITCH_GEOMETRY.sm.thumbSizePx;
 const thumbInsetPx = props.thumbInsetPx ?? SWITCH_GEOMETRY.sm.thumbInsetPx;
-const checked = props.switchProps.checked;
+const checked = props.checked;
 const trackColor = checked ? $theme.accent : $theme.ring;
 const thumbLeftPx = checked ? widthPx - thumbSizePx - 4 : thumbInsetPx;
 const thumbTransition = [
   "left",
   { duration: TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS, easing: "ease-out" },
 ] as const;
-const onClick = switchClick(props.switchProps);
+const onClick = switchClick(props);
 </script>
 <template>
 <div
-  :id="props.switchProps.id"
+  :id="props.id"
   :w="widthPx"
   :h="heightPx"
   flex
@@ -38,10 +46,10 @@ const onClick = switchClick(props.switchProps);
   justify_center
   role="switch"
   :checked="checked"
-  :accessibility_label="props.switchProps.label"
+  :accessibility_label="props.label"
   cursor_pointer
   :on_click="onClick"
-  :on_hover="props.switchProps.onHoverChange"
+  :on_hover="props.onHoverChange"
 >
   <div
     relative

@@ -10,7 +10,7 @@ const [
   buildProfileModule,
   instrumentationModule,
   buildManifestsModule,
-  nativeJsxModule,
+  sfcModule,
   aotTreeModule,
   herdrCompilerModule,
   herdrComponentsModule,
@@ -19,7 +19,7 @@ const [
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
   loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
-  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin.ts"),
   loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
   loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/index.ts"),
   loadSourceModule("src/vite-plus/plugins/unplugin-herdr-components/index.ts"),
@@ -28,7 +28,7 @@ const [
   typeof import("./src/vite-plus/config/build-profile"),
   typeof import("./src/vite-plus/config/instrumentation"),
   typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
-  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin"),
   typeof import("./src/vite-plus/config/aot-tree-plugin"),
   typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/index"),
   typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
@@ -37,7 +37,7 @@ const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
 const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
-const nativeJsxPlugin = nativeJsxModule.default;
+const sfcPlugin = sfcModule.default;
 const { aotTreePlugin } = aotTreeModule;
 const herdrAppFrameworkCompiler = herdrCompilerModule.default;
 const herdrComponents = herdrComponentsModule.default;
@@ -62,7 +62,7 @@ const componentTreeDefine: Record<string, string> =
 const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
-const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
+const sfc = sfcPlugin({ root, profile: buildProfile });
 const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
 const herdrAutoImport = herdrComponents.vite({ root });
 const verifiedPureTestFiles = [
@@ -102,7 +102,7 @@ const verifiedPureTestFiles = [
 const sharedTestPatterns = [
   ...[
     "src/test/delivered",
-    "src/test/vite-plus/native-jsx",
+    "src/test/vite-plus/sfc",
     "src/test/app/services/files",
     "src/test/vite-plus/plugins/herdr-app-framework-compiler",
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
@@ -112,7 +112,7 @@ const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildP
 const buildPlugins = [
   herdrAutoImport,
   herdrCompiler,
-  nativeJsx,
+  sfc,
   ...instrumentationPlugins,
   ...(buildProfile === "debug"
     ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
@@ -120,7 +120,7 @@ const buildPlugins = [
 ];
 
 export default defineConfig({
-  plugins: [herdrAutoImport, herdrCompiler, nativeJsx],
+  plugins: [herdrAutoImport, herdrCompiler, sfc],
   resolve: {
     alias: { "@": `${root}/src` },
   },
@@ -129,68 +129,25 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      "check:native-jsx": {
-        command: "vpx src/vite-plus/tasks/check/native-jsx.ts",
-        cache: false,
-      },
-      discovery: {
-        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts",
-        cache: false,
-      },
-      "check:render-equivalence": {
-        command: "vpx src/vite-plus/tasks/check/render-equivalence.ts",
-        cache: false,
-      },
-      dev: {
-        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/dev.ts",
-        cache: false,
-      },
       build: {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile production",
-        cache: false,
-      },
-      "build:profiling": {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile profiling",
-        cache: false,
-      },
-      "build:debug": {
         command:
           "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile debug",
         cache: false,
       },
+      "build:prod": {
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile production",
+        cache: false,
+      },
       apply: {
         command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile production",
-        cache: false,
-      },
-      "apply:profiling": {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile profiling",
-        cache: false,
-      },
-      "apply:debug": {
-        command:
           "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile debug",
-        cache: false,
-      },
-      "remove-live": {
-        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --delete",
-        cache: false,
-      },
-      "benchmark:git-status": {
-        command: "vpx src/test/benchmark/benchmark-git-status.ts",
-        cache: false,
-      },
-      "benchmark:host-calls": {
-        command: "vpx src/test/benchmark/benchmark-host-calls.ts",
         cache: false,
       },
     },
   },
   fmt: {
-    ignorePatterns: ["src/types/herdr/host.d.ts", "src/types/herdr/native-jsx.d.ts"],
+    ignorePatterns: ["src/types/herdr/host.d.ts", "src/types/herdr/sfc.d.ts"],
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
@@ -221,7 +178,7 @@ export default defineConfig({
       "**/*.test.ts",
       "**/dist/**",
       "**/node_modules/**",
-      "src/types/herdr/native-jsx.d.ts",
+      "src/types/herdr/sfc.d.ts",
       ...generatedOutputs,
     ],
   },

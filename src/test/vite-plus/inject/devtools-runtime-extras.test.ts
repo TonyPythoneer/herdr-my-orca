@@ -2,7 +2,7 @@ import { expect, test, vi } from "vite-plus/test";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { getConsoleEntries } from "@/vite-plus/inject/observability/console-capture";
 import DebugOrca, {
   clearDevtoolsHighlights,
@@ -576,7 +576,7 @@ test("selecting a component built with fluent calls outlines its root on the nex
   const id = 110;
   const { probe, cx } = probeWithTimer();
   const attached: object[] = [];
-  const { code } = compileNativeJsx(
+  const { code } = compileSfc(
     'import { h_flex } from "gpui-base";\nfunction Header() { return h_flex().gap(2); }',
     "src/app/example.tsx",
     { profile: "debug", layout: false, arity: new Map() },
@@ -816,17 +816,18 @@ test.each(["HoverCard", "Popover"])(
           "div",
           "src/app/example.tsx#L2:C1",
         );
-        const props = overrideJsxProps(sourceId, { trigger });
+        const props = overrideJsxProps(sourceId, [["trigger", trigger]]);
         const surface = {
           child() {
             return this;
           },
-          trigger() {
+          trigger(_value: unknown) {
             mounted = true;
             return this;
           },
         };
-        return observeNativeBuilder(surface.trigger(props.trigger), kind, sourceId);
+        const triggerValue = props.find(([key]) => key === "trigger")?.[1];
+        return observeNativeBuilder(surface.trigger(triggerValue), kind, sourceId);
       });
     try {
       run();
@@ -1059,7 +1060,7 @@ test("style overrides ignore builders from another source file", () => {
 
 test("jsx props without listeners or with a primitive value pass through", () => {
   const { probe, cx } = probeWithTimer();
-  const plain = { label: "x" };
+  const plain = [["label", "x"]] as const;
   try {
     probe.run(MOD__HEADER_ID, 146, () => {
       expect(overrideJsxProps(sourceId, plain)).toBe(plain);
@@ -1121,10 +1122,15 @@ test("jsx overrides merge into the props and leave primitives alone", () => {
   setDevtoolsOverride({ kind: "jsx", sourceId }, "label", "patched");
   try {
     probe.run(MOD__HEADER_ID, 150, () => {
-      expect(overrideJsxProps(sourceId, { label: "x", size: 1 })).toEqual({
-        label: "patched",
-        size: 1,
-      });
+      expect(
+        overrideJsxProps(sourceId, [
+          ["label", "x"],
+          ["size", 1],
+        ]),
+      ).toEqual([
+        ["label", "patched"],
+        ["size", 1],
+      ]);
       return { child: vi.fn() };
     });
   } finally {

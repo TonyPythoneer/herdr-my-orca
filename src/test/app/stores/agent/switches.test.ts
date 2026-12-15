@@ -44,6 +44,12 @@ test("setAgentSwitches reports only real changes", () => {
   assert.equal(isAgentEnabled("pi"), true);
 });
 
+test("isAgentEnabled derives from the published inventory disabled list", () => {
+  host.inventory = { disabled: ["codex", 1] };
+  assert.equal(isAgentEnabled("codex"), false);
+  assert.equal(isAgentEnabled("claude"), true);
+});
+
 test("enabledAgents intersects installed agents with the disabled set", () => {
   assert.ok(enabledAgents({ disabled: new Set(), installed: null }).size > 0);
   assert.deepEqual(

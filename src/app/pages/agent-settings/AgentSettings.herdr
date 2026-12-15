@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
@@ -82,7 +81,7 @@ import {
 } from "@/app/services/provider/operations";
 import { activeSessions, runNpmUninstall, uninstallCommand } from "@/app/services/agent/install";
 import { errorText, sameRun, tail } from "@/app/models/agent-settings";
-import { rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
+import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
 import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
 import SettingsPageView from "@/app/pages/agent-settings/SettingsPageView.herdr";
 import SettingsPermissionsCard from "@/app/pages/agent-settings/SettingsPermissionsCard.herdr";
@@ -131,6 +130,7 @@ import type {
 import {
   applyFreshInstalled,
   checkFreshlyInstalled,
+  publishedUnofficialInstalled,
   readDiskInventory,
   splitInventory,
   type DiskRead,
@@ -245,6 +245,7 @@ let pendingRuns: AgentSettingsState["pendingRuns"] | undefined;
 let permissionActive: AgentSettingsState["permissionActive"];
 let persistFailed: AgentSettingsState["persistFailed"];
 let persisting: AgentSettingsState["persisting"];
+let toggleSaving: AgentSettingsState["toggleSaving"];
 let writeChain: AgentSettingsState["writeChain"] | undefined;
 let body = (cx: Context) => this.renderMain(cx);
 
@@ -302,7 +303,11 @@ function initImpl(cx: Context) {
   this.externalConflict = false;
   this.savedKey = null;
   this.shell = null;
+  this.freebuffInstalled =
+    publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
+    cachedAgentBar(null)?.freebuff;
   this.refreshGen = 0;
+  this.toggleSaving = false;
   this.action = null;
   this.uninstall = null;
   this.initProviders(hostProps, cx);
@@ -683,7 +688,6 @@ function shareInventory(): void {
       herdrEnv: this.herdrEnv,
       freebuff: this.freebuffInstalled,
     });
-    void syncFreebuffPalette().catch(() => {});
   } catch {}
 }
 
@@ -1081,15 +1085,25 @@ function finishUninstall(
 type ToggleRowArg = Pick<AgentToggleRow, "key"> & { installed?: boolean };
 
 function toggleEnabled(row: ToggleRowArg, cx: Context): void {
-  if (!row.installed || this.herdrEnvSaving) return;
-  if (this.managerError) return;
-  const saveEnabledToggle = () =>
-    cx.spawn(async (taskCx) => {
+  if (!row.installed || this.herdrEnvSaving || this.toggleSaving || this.managerError) return;
+  const previous = this.disabled;
+  const optimistic = new Set(previous);
+  if (optimistic.has(row.key)) optimistic.delete(row.key);
+  else optimistic.add(row.key);
+  this.disabled = optimistic;
+  this.toggleSaving = true;
+  this.persisting = (this.persisting ?? 0) + 1;
+  this.shareInventory();
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
       const latest = await readSettingsText(MANAGER_PATH, this.managerText);
       const base = latest === undefined ? this.managerText : latest;
       const parsed = parseManagerConfig(base);
       if ("error" in parsed) {
         this.managerError = parsed.error;
+        this.disabled = previous;
+        this.shareInventory();
         taskCx.notify();
         return;
       }
@@ -1101,19 +1115,26 @@ function toggleEnabled(row: ToggleRowArg, cx: Context): void {
         await writeSettingsText(MANAGER_PATH, text, base ?? null);
       } catch (error) {
         this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+        this.disabled = previous;
+        this.shareInventory();
         taskCx.notify();
         return;
       }
       this.managerText = text;
       this.managerError = null;
-      this.disabled = next;
       this.permissions = parsed.permissions;
       this.herdrEnv = parsed.herdrEnv;
       this.writeError = null;
-      this.shareInventory();
-      taskCx.notify();
-    });
-  saveEnabledToggle();
+      if (next.size !== this.disabled.size || [...next].some((key) => !this.disabled.has(key))) {
+        this.disabled = next;
+        this.shareInventory();
+        taskCx.notify();
+      }
+    } finally {
+      this.toggleSaving = false;
+      this.persisting -= 1;
+    }
+  });
 }
 
 function setHerdrEnv(enabled: boolean, cx: Context): void {
@@ -2053,7 +2074,11 @@ function unofficialRows(): UnofficialAgentRow[] {
     this.programsText === undefined ? null : readRunOverride(this.programsText, FREEBUFF__APP_ID);
   const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
   const installed =
-    typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
+    typeof this.freebuffInstalled === "boolean"
+      ? this.freebuffInstalled
+      : (publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
+        cachedAgentBar(null)?.freebuff ??
+        agent?.installed);
   return [
     {
       key: FREEBUFF__APP_ID,

@@ -60,9 +60,13 @@ function choose(mode: KeepAwakeMode): void {
       :text_color="$theme.muted"
     >
       <div font_semibold>{{ COPY.title }}</div>
-      <div>{{ details }}</div>
+      {{ details }}
     </h_flex>
-    <div :h="dividerHeightPx" :mx="-UI.KEEP_AWAKE__MENU_PADDING_PX" :my="UI.KEEP_AWAKE__MENU_PADDING_PX" :bg="$theme.border" />
+    <Separator
+      :heightPx="dividerHeightPx"
+      :marginXPx="-UI.KEEP_AWAKE__MENU_PADDING_PX"
+      :marginYPx="UI.KEEP_AWAKE__MENU_PADDING_PX"
+    />
     <v_flex :id="BOTTOM_KEEP_AWAKE__TOGGLE_ID" role="radio_group" :accessibility_label="COPY.title">
       <h_flex
         h-for="option in options"
@@ -94,7 +98,7 @@ function choose(mode: KeepAwakeMode): void {
           <div :size="dotSizePx" rounded_full :bg="$theme.foreground" />
         </h_flex>
         <v_flex flex_1 min_w={0}>
-          <div>{{ option.label }}</div>
+          {{ option.label }}
           <div min_w={0} whitespace_normal :text_size="UI.KEEP_AWAKE__ROW_TEXT_SIZE_PX" :text_color="$theme.muted">
             {{ option.description }}
           </div>

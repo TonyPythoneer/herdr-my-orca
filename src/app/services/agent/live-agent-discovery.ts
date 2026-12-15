@@ -7,12 +7,12 @@ export function focusLiveAgent(address: string): void {
   run(HERDR__COMMAND_ID.agentFocus, { terminal: address });
 }
 
-export function discoverLiveAgents(): AgentInfo[] {
-  return projectRuntimeSnapshot(readUserProjects(), spaces(), [], agents() ?? []).agents;
+export function discoverRuntime() {
+  return projectRuntimeSnapshot(readUserProjects(), spaces(), [], agents() ?? []);
 }
 
-export function discoverSpaces(): SpaceInfo[] {
-  return projectRuntimeSnapshot(readUserProjects(), spaces()).spaces;
+export function discoverLiveAgents(): AgentInfo[] {
+  return discoverRuntime().agents;
 }
 
 export function liveAgents(

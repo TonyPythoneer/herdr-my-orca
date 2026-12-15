@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   createDevtoolsInstrumentationPlugin,
   planNativeBuilderInstrumentation,
@@ -180,8 +180,8 @@ test("a missing MagicString is reported as an error", () => {
 
 test("a telemetry module without its exported function is an error", () => {
   runExpectingError("const other = 1;", {
-    id: "/repo/src/app/stores/workspace/options.ts",
-    expect: /telemetry point src\/app\/stores\/workspace\/options\.ts#writeOptions is missing/,
+    id: "/repo/src/app/stores/workspace/persistence.ts",
+    expect: /telemetry point src\/app\/stores\/workspace\/persistence.ts#writeOptions is missing/,
     mutate(program) {
       program.body.push(
         "junk",
@@ -216,7 +216,7 @@ test("a telemetry module without its exported function is an error", () => {
 
 test("a program without a statement list is an error", () => {
   runExpectingError("const other = 1;", {
-    id: "/repo/src/app/stores/workspace/options.ts",
+    id: "/repo/src/app/stores/workspace/persistence.ts",
     expect: /telemetry point .*writeOptions is missing/,
     mutate(program) {
       program.body = "junk";
@@ -237,11 +237,11 @@ test("a hashbang keeps the instrumentation below it", () => {
 
 test("a store action wraps its exported function body", () => {
   const { output } = run("export function writeOptions(next) { return next; }", {
-    id: "/repo/src/app/stores/workspace/options.ts",
+    id: "/repo/src/app/stores/workspace/persistence.ts",
   });
   assert.match(
     output,
-    /return __orcaObserveStoreAction\("src\/app\/stores\/workspace\/options\.ts#writeOptions", \(\) => \{ return next; \}\);\}$/,
+    /return __orcaObserveStoreAction\("src\/app\/stores\/workspace\/persistence.ts#writeOptions", \(\) => \{ return next; \}\);\}$/,
   );
 });
 
@@ -525,7 +525,7 @@ test("long style chains and long arguments are truncated", () => {
     () => '.bg("0123456789012345678901234567890123456789")',
   ).join("");
   const source = `import { div } from "gpui-kit";\ndiv()${chain};`;
-  const { code } = compileNativeJsx(source, "src/app/builders.tsx", {
+  const { code } = compileSfc(source, "src/app/builders.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),

@@ -2,6 +2,7 @@ import { beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asContext, asRecorder, type Rec } from "@/test/support/recording";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 
 type ExecOptions = { cwd?: string | null; on?: string | null; timeout?: number };
 type Reply = { code: number; stdout: string; stderr: string };
@@ -193,7 +194,7 @@ test("a null folder is passed to git as null and reads as not in a repository", 
   assert.equal(view.repo, null);
   assert.deepEqual(host.execs[0], [
     "git",
-    ["rev-parse", "--show-toplevel"],
+    [...GIT_OPTIONS, "rev-parse", "--show-toplevel"],
     { cwd: null, on: null },
   ]);
   assert.ok(texts(recOf(view.render(cx))).includes("This folder is not in a git repository."));

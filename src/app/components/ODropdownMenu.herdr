@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Context, NativeElement } from "gpui-kit";
-import ODropdownMenuSeparator from "@/app/components/ODropdownMenuSeparator.herdr";
+import Separator from "@/app/components/Separator.herdr";
 import { renderMenuItem, type MenuItem, type ODropdownMenuProps } from "@/app/components/dropdown-menu";
 
 const props = defineProps<ODropdownMenuProps>();
@@ -18,7 +18,7 @@ const visible = groups.filter((group) => group.length > 0);
 const rows: NativeElement[] = [];
 const counter = { value: 0 };
 visible.forEach((group, groupIndex) => {
-  if (groupIndex > 0) rows.push(ODropdownMenuSeparator({ heightPx: separatorHeightPx }));
+  if (groupIndex > 0) rows.push(Separator({ heightPx: separatorHeightPx }));
   group.forEach((item) => {
     rows.push(
       renderMenuItem(item, counter.value, {

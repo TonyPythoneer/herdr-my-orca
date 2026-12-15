@@ -1,4 +1,9 @@
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  isNode,
+  parseOrThrow,
+  walk,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
@@ -62,7 +67,6 @@ const valueImportRules = [
 ];
 
 type Module = { specifier: string; typeOnly: boolean; importedValues?: string[] };
-type AstNode = { type: string } & Record<string, unknown>;
 type Visit = { index: number; low: number };
 type ArchitectureDependencies = {
   runtimeGraph: Map<string, string[]>;
@@ -81,11 +85,6 @@ export type CachedHerdrScript =
   | { source: string; error: HerdrCompileError };
 
 export type ContractParseCache = Map<string, CachedHerdrScript>;
-
-const isNode = (value: unknown): value is AstNode =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as { type?: unknown }).type === "string";
 
 const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
@@ -130,7 +129,7 @@ const sourced = (value: unknown, typeOnly: boolean): Module | undefined => {
   return specifier === undefined ? undefined : { specifier, typeOnly };
 };
 
-function importModule(node: AstNode): Module | undefined {
+function importModule(node: OxcNode): Module | undefined {
   const module = sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
   if (!module || !Array.isArray(node.specifiers)) return module;
   module.importedValues = node.specifiers.flatMap((specifier) => {
@@ -152,7 +151,7 @@ function importedName(value: unknown): string | undefined {
   if (typeof value.value === "string") return value.value;
 }
 
-function moduleOf(node: AstNode): Module | undefined {
+function moduleOf(node: OxcNode): Module | undefined {
   switch (node.type) {
     case "ImportDeclaration":
       return importModule(node);
@@ -169,22 +168,13 @@ function moduleOf(node: AstNode): Module | undefined {
   }
 }
 
-function collectModules(node: unknown, found: Module[]): void {
-  if (Array.isArray(node)) {
-    for (const child of node) collectModules(child, found);
-    return;
-  }
-  if (!isNode(node)) return;
-  const module = moduleOf(node);
-  if (module) found.push(module);
-  for (const child of Object.values(node)) collectModules(child, found);
-}
-
 function modulesOf(text: string, typescript: boolean): Module[] {
-  const parsed = parseOxc(text, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(text, "ts");
   const found: Module[] = [];
-  collectModules(parsed.program, found);
+  walk(parsed.program, (node) => {
+    const module = moduleOf(node);
+    if (module) found.push(module);
+  });
   return found;
 }
 

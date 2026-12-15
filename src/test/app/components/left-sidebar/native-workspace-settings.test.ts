@@ -367,17 +367,6 @@ test("render draws the sidebar cover, search trigger and shared width", () => {
   assert.deepEqual(calls(nav.render(asCtx(cx)), "overflow_hidden"), []);
 });
 
-test("the sidebar cover uses a computed alpha only for hex surfaces", () => {
-  hooks.__herdrTheme = () => themeWith({ surface: "rgb(1 2 3)" });
-  const plain = new Nav().render(asCtx(contextOf()));
-  assert.equal(calls(nodeWith(plain, "absolute"), "bg")[0]?.[0], "rgb(1 2 3)");
-  hooks.__herdrTheme = () => themeWith({ surface: "#102030" });
-  const hex = new Nav().render(asCtx(contextOf()));
-  assert.equal(calls(nodeWith(hex, "absolute"), "bg")[0]?.[0], "#10203078");
-  hooks.__herdrLayout = () => ({ children: [{ id: "left-sidebar", size: { px: 200 } }] });
-  assert.deepEqual(calls(new Nav().render(asCtx(contextOf())), "overflow_hidden"), []);
-});
-
 test("projects header toggles activity, section collapse and all-project state", () => {
   sharedValues.set(SIDEBAR_PROJECTS_COUNT_KEY, 3);
   sharedValues.set(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, true);

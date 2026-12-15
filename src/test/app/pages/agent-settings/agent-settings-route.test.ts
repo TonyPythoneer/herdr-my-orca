@@ -266,7 +266,8 @@ test("settings renders one narrowing motion and restores from the saved width af
   while (tasks.length) await tasks.shift()?.(cx);
   assert.equal(sidebar.hidden, false);
   assert.equal(sidebar.size.px, SIDEBAR__WIDTH_PX);
-  assert.equal(shared["left-sidebar.collapsed"], false);
+  assert.equal(shared["left-sidebar.collapsed"], undefined);
+  assert.equal(shared["left-sidebar.openPx"], 259);
   assert.ok(
     log.some(
       ([name, args]) =>
@@ -292,7 +293,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   while (tasks.length) await tasks.shift()?.(cx);
   assert.equal(sidebar.hidden, true);
   assert.equal(sidebar.size.px, 259);
-  assert.equal(shared["left-sidebar.collapsed"], true);
+  assert.equal(shared["left-sidebar.collapsed"], undefined);
   assert.equal(shared["left-sidebar.settingsPrior"], null);
   assert.equal(shared["left-sidebar.openPx"], 259);
   const mainResizes = log.filter(
