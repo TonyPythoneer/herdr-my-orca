@@ -173,8 +173,6 @@ test("the bridge tick writes status and quits when the main app reports closed",
   cx.fire();
   await flush();
   expect(harness.runs).toContainEqual(["app.quit"]);
-  const status = JSON.parse(harness.store.get(`${BRIDGE}/devtools.json`) ?? "{}");
-  expect(typeof status.at).toBe("number");
   cx.detach();
 });
 

@@ -12,7 +12,7 @@ import * as coreModRoles from "@/settings/definitions/core-mod-roles";
 import * as bottomStatusBarLayout from "@/settings/ui-settings/bottom-status-bar-layout";
 import * as sidebarProjectsLayout from "@/settings/ui-settings/sidebar-projects-layout";
 import * as agentSidebar from "@/settings/ui-settings/agent-settings/sidebar";
-import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { composeLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
@@ -272,7 +272,7 @@ test.each([
     name: "script imports outside settings and config",
     source:
       '<script setup lang="ts">import { s } from "@/app/stores/s";</script>\n<template><column id="x" /></template>',
-    text: "layout expressions may only use constants from src/settings or src/config",
+    text: "layout expressions may only use constants from src/settings",
   },
 ])("$name", ({ source, text }) => {
   const message = messageOf(() => compileOnly(source, "main.herdr"));

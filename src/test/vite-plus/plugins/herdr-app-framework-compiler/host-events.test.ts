@@ -6,11 +6,8 @@ import {
   hostEvent,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/host-events";
 
-test("matches native-jsx.d.ts", () => {
-  const source = readFileSync(
-    new URL("../../../../types/herdr/native-jsx.d.ts", import.meta.url),
-    "utf8",
-  );
+test("matches sfc.d.ts", () => {
+  const source = readFileSync(new URL("../../../../types/herdr/sfc.d.ts", import.meta.url), "utf8");
   const names = [...source.matchAll(/\bon_(\w+)\?:/g)].map(([, name]) => name).sort();
   expect(names).toHaveLength(28);
   expect(HOST_EVENTS.map((event) => event.name).sort()).toEqual(names);

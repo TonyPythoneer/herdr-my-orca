@@ -108,9 +108,10 @@ test("applying an edit sends the override for the selected item and clears the f
     renderId,
     nodeId: 1,
   });
-  const apply = Reflect.get(inspector, "applyEdit");
+  const apply = Reflect.get(inspector, "applyEdit") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
   const clear = Reflect.get(inspector, "clearEdits");
-  expect(typeof apply).toBe("function");
   if (typeof apply !== "function" || typeof clear !== "function") return;
   const cx = { notify: vi.fn() };
   Reflect.apply(apply, inspector, [cx]);

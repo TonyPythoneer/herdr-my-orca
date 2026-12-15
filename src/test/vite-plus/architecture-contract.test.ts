@@ -449,9 +449,9 @@ it("resolves internal JSON modules through the src alias", () => {
     errorsFor([
       [
         "src/vite-plus/runtime.ts",
-        'import methods from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json";',
+        'import methods from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/methods.json";',
       ],
-      ["src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json", "{}"],
+      ["src/vite-plus/plugins/herdr-app-framework-compiler/sfc/methods.json", "{}"],
     ]),
     [],
   );

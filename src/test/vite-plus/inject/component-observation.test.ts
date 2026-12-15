@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { getConsoleEntries } from "@/vite-plus/inject/observability/console-capture";
 import { defineStyles, resolveStyles } from "@/app/runtime/styles";
 import DebugOrca, {
@@ -109,7 +109,7 @@ test("style resolutions outside a captured render are not recorded", () => {
 });
 
 test("the compiled debug call passes a single props object through the observer", () => {
-  const { code } = compileNativeJsx("const el = <Widget id={makeId()} />;", "src/app/example.tsx", {
+  const { code } = compileSfc("const el = <Widget id={makeId()} />;", "src/app/example.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),

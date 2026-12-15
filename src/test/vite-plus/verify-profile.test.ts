@@ -53,8 +53,8 @@ function bundleFor(profile: BuildProfile): string {
     ...(profile === "debug"
       ? [
           ...inspectorMarkers,
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", {})), "div", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", "");',
-          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", {})), "v_flex", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
+          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", [])), "div", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L93:C9", "");',
+          'observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", [])), "v_flex", "src/app/components/left-sidebar/ProjectFolderReviewView.herdr#L215:C10", "").id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).child(repositoryList({ review })).child(reviewActions({ review }));',
         ]
       : []),
   ].join("\n");

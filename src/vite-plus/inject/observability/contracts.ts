@@ -18,21 +18,27 @@ export function createObservationTraceId(runtimeId: string, sequence: number): O
 
 export const RECORDING_SCHEMA_VERSION = 5;
 
-export type ViewEventKind = "view.init" | "view.update" | "view.render" | "view.close";
-export type ObservationEventKind =
-  | ViewEventKind
-  | "component.render"
-  | "store.action"
-  | "user.action"
-  | "api.call"
-  | "task.create"
-  | "task.start"
-  | "task.complete"
-  | "task.error"
-  | "task.cancel.request"
-  | "invalidation.request"
-  | "storage.read"
-  | "storage.write";
+export const VIEW_EVENT_KINDS = ["view.init", "view.update", "view.render", "view.close"] as const;
+
+export type ViewEventKind = (typeof VIEW_EVENT_KINDS)[number];
+
+export const OBSERVATION_EVENT_KINDS = [
+  ...VIEW_EVENT_KINDS,
+  "component.render",
+  "store.action",
+  "user.action",
+  "api.call",
+  "task.create",
+  "task.start",
+  "task.complete",
+  "task.error",
+  "task.cancel.request",
+  "invalidation.request",
+  "storage.read",
+  "storage.write",
+] as const;
+
+export type ObservationEventKind = (typeof OBSERVATION_EVENT_KINDS)[number];
 export type EventOutcome = "success" | "error";
 
 export type ObservationTarget =

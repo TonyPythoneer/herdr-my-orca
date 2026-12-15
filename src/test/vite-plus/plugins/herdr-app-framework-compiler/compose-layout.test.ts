@@ -9,7 +9,7 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/compose-layout";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
-import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
 import herdrAppFrameworkCompiler from "@/vite-plus/plugins/herdr-app-framework-compiler/index";
 import * as modIds from "@/settings/definitions/mod-ids";
 import * as layoutRuntime from "@/settings/layouts/jsx-runtime";

@@ -14,7 +14,7 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import {
-  parseOxc,
+  parseOrThrow,
   positionAt,
   type OxcNode,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
@@ -322,7 +322,6 @@ type ImportBinding = {
 
 function isLayoutAllowedImport(specifier: string, file: string): boolean {
   if (specifier === "@/settings" || specifier.startsWith("@/settings/")) return true;
-  if (specifier === "@/config" || specifier.startsWith("@/config/")) return true;
   if (!specifier.startsWith(".")) return false;
   const segments = file.split("/").slice(0, -1);
   for (const part of specifier.split("/")) {
@@ -331,7 +330,7 @@ function isLayoutAllowedImport(specifier: string, file: string): boolean {
     else segments.push(part);
   }
   const path = segments.join("/");
-  return path.startsWith("src/settings/") || path.startsWith("src/config/");
+  return path.startsWith("src/settings/");
 }
 
 function collectImports(
@@ -341,8 +340,7 @@ function collectImports(
   keep?: (specifier: string, file: string) => boolean,
 ): void {
   if (!sfc.script) return;
-  const parsed = parseOxc(sfc.script.content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(sfc.script.content);
   const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
   for (const statement of body) {
     if (statement.type !== "ImportDeclaration") continue;
@@ -377,8 +375,7 @@ function renderImport(spec: { local: string; specifier: string; imported: string
 
 function mergeScripts(layout: HerdrSfc, app: HerdrSfc): HerdrSfc["script"] {
   if (app.script) {
-    const parsed = parseOxc(app.script.content);
-    if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+    const parsed = parseOrThrow(app.script.content);
     const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
     for (const statement of body) {
       if (statement.type !== "ImportDeclaration") {
@@ -396,7 +393,7 @@ function mergeScripts(layout: HerdrSfc, app: HerdrSfc): HerdrSfc["script"] {
   collectImports(app, seen, lines, isLayoutAllowedImport);
   let extra: string[] = [];
   if (layout.script) {
-    const parsed = parseOxc(layout.script.content);
+    const parsed = parseOrThrow(layout.script.content);
     const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
     extra = body
       .filter((s) => s.type !== "ImportDeclaration")

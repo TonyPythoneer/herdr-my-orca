@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import { parseOrThrow } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
 import {
@@ -713,8 +713,7 @@ function mayHaveDynamicImport(source: string): boolean {
 }
 
 function moduleSpecifiers(source: string): ModuleSpecifiers {
-  const parsed = parseOxc(source, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(source, "ts");
   const ast = parsed.program;
   const values = ast.body.flatMap((statement) => {
     const node = statement as unknown as { type: string; source?: { value?: unknown } | null };

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildId } from "@/vite-plus/config/build-id";
 import {
+  OBSERVATION_EVENT_KINDS,
   RECORDING_SCHEMA_VERSION,
   isObservationTraceId,
   type ObservationEvent,
@@ -13,24 +14,7 @@ import {
 } from "@/vite-plus/inject/observability/contracts";
 import { canonicalModEntry, type LinkedIndex } from "@/vite-plus/tasks/discovery/ui-index";
 
-const EVENT_KINDS = new Set<ObservationEventKind>([
-  "view.init",
-  "view.update",
-  "view.render",
-  "view.close",
-  "component.render",
-  "store.action",
-  "user.action",
-  "api.call",
-  "task.create",
-  "task.start",
-  "task.complete",
-  "task.error",
-  "task.cancel.request",
-  "invalidation.request",
-  "storage.read",
-  "storage.write",
-]);
+const EVENT_KINDS = new Set<ObservationEventKind>(OBSERVATION_EVENT_KINDS);
 const SCHEMA_THREE_EVENT_KINDS = new Set<ObservationEventKind>([
   "view.init",
   "view.update",

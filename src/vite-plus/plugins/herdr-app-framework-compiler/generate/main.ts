@@ -8,7 +8,10 @@ import {
   type HerdrSfc,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import { readDirectives } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/template";
-import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  parseOrThrow,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import {
   APP_MAIN,
@@ -22,7 +25,7 @@ import {
   graphForRoot,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
-import type { NativeJsxMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import type { SfcMap } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   composeLayout,
   hasCompositionMarkers,
@@ -156,8 +159,7 @@ function scriptInfo(sfc: HerdrSfc): ScriptInfo {
     return { imports, statements: [] };
   }
   const content = sfc.script.content;
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(content);
   const body = (parsed.program.body as OxcNode[] | undefined) ?? [];
   const statements: string[] = [];
   for (const statement of body) {
@@ -299,7 +301,7 @@ export function compileMain(
   layout: HerdrSfc,
   graph: HerdrGraph,
   root: string = process.cwd(),
-): { code: string; map: NativeJsxMap } {
+): { code: string; map: SfcMap } {
   if (hasCompositionMarkers(layout)) composeLayout(sfc, layout);
   const info = scriptInfo(sfc);
   const bindings = dedupeBindings([...collectRoleBindings(layout), ...collectRoleBindings(sfc)]);
@@ -340,6 +342,6 @@ export function compileMain(
     source: sfc.file,
     hires: "boundary",
     includeContent: true,
-  }) as NativeJsxMap;
+  }) as SfcMap;
   return { code, map };
 }

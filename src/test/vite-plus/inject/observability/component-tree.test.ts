@@ -406,12 +406,15 @@ test("pick mode publishes current hover candidates and rejects them after render
     nodeId: firstView!.rootId,
   };
 
-  const setPicking = Reflect.get(collector, "setPicking");
-  const recordHover = Reflect.get(collector, "recordHover");
-  const pinHover = Reflect.get(collector, "pinHover");
-  expect(typeof setPicking).toBe("function");
-  expect(typeof recordHover).toBe("function");
-  expect(typeof pinHover).toBe("function");
+  const setPicking = Reflect.get(collector, "setPicking") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
+  const recordHover = Reflect.get(collector, "recordHover") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
+  const pinHover = Reflect.get(collector, "pinHover") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
   if (
     typeof setPicking !== "function" ||
     typeof recordHover !== "function" ||

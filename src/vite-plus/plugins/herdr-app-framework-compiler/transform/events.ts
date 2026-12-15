@@ -10,6 +10,7 @@ import {
   oxcError,
   parseOxc,
   positionAt,
+  walk,
   type OxcNode,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 
@@ -38,34 +39,6 @@ function columnIn(text: string, offset: number): number {
   const slice = text.slice(0, Math.min(offset, text.length));
   const lastBreak = slice.lastIndexOf("\n");
   return lastBreak === -1 ? offset : offset - lastBreak - 1;
-}
-
-function isNode(value: unknown): value is OxcNode {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    "type" in value &&
-    typeof (value as { type: unknown }).type === "string"
-  );
-}
-
-function walk(value: unknown, visit: (node: OxcNode) => void, seen: Set<object>): void {
-  if (!value || typeof value !== "object" || seen.has(value)) {
-    return;
-  }
-  seen.add(value);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      walk(item, visit, seen);
-    }
-    return;
-  }
-  if (isNode(value)) {
-    visit(value);
-  }
-  for (const child of Object.values(value)) {
-    walk(child, visit, seen);
-  }
 }
 
 function failAt(
@@ -212,35 +185,27 @@ export function transformExpression(
     return expression;
   }
   const ast = parseTemplateExpression(expression, loc, file);
-  walk(
-    ast,
-    (node) => {
-      if (isExecute(node)) {
-        failAt(
-          file,
-          loc,
-          node,
-          {
-            line: 1 + countNewlines(expression.slice(0, Math.max(0, node.start - 17))),
-            column: columnIn(expression, Math.max(0, node.start - 17)),
-          },
-          "execute() is not allowed in templates",
-        );
-      }
-    },
-    new Set(),
-  );
+  walk(ast, (node) => {
+    if (isExecute(node)) {
+      failAt(
+        file,
+        loc,
+        node,
+        {
+          line: 1 + countNewlines(expression.slice(0, Math.max(0, node.start - 17))),
+          column: columnIn(expression, Math.max(0, node.start - 17)),
+        },
+        "execute() is not allowed in templates",
+      );
+    }
+  });
   const calls: EmitCall[] = [];
-  walk(
-    ast,
-    (node) => {
-      const call = emitCall(node, loc, file);
-      if (call) {
-        calls.push(call);
-      }
-    },
-    new Set(),
-  );
+  walk(ast, (node) => {
+    const call = emitCall(node, loc, file);
+    if (call) {
+      calls.push(call);
+    }
+  });
   if (calls.length === 0) {
     return expression;
   }

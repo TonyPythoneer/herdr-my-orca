@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  importedNames,
+  parseOrThrow,
+  walk,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 import {
@@ -12,13 +17,15 @@ import {
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import {
+  LAZY_ATTRIBUTE,
   PAGE_TAG,
+  ROLE_ATTRIBUTE,
   TERMINAL_PANEL_TAG,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import { discoverHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/discover";
 
-type TagUse = { tag: string; loc: SourceLocation; role: boolean };
+export type TagUse = { tag: string; loc: SourceLocation; role: boolean; lazy: boolean };
 
 function isComponentTag(tag: string): boolean {
   return (
@@ -32,106 +39,96 @@ function hasRole(element: ElementNode): boolean {
       prop.type === NodeTypes.DIRECTIVE &&
       prop.name === "bind" &&
       prop.arg?.type === NodeTypes.SIMPLE_EXPRESSION &&
-      prop.arg.content === "role",
+      prop.arg.content === ROLE_ATTRIBUTE,
   );
 }
 
-function collectTags(node: unknown, found: TagUse[]): void {
+function hasLazy(element: ElementNode): boolean {
+  return element.props.some(
+    (prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === LAZY_ATTRIBUTE,
+  );
+}
+
+function collectTemplateTags(node: unknown, found: TagUse[]): void {
   if (Array.isArray(node)) {
-    for (const child of node) collectTags(child, found);
+    for (const child of node) collectTemplateTags(child, found);
     return;
   }
   if (!node || typeof node !== "object") return;
   const record = node as Record<string, unknown>;
   if (record.type === NodeTypes.ELEMENT) {
     const element = node as unknown as ElementNode;
-    found.push({ tag: element.tag, loc: element.loc, role: hasRole(element) });
+    found.push({
+      tag: element.tag,
+      loc: element.loc,
+      role: hasRole(element),
+      lazy: hasLazy(element),
+    });
   }
-  for (const child of Object.values(record)) collectTags(child, found);
+  for (const child of Object.values(record)) collectTemplateTags(child, found);
 }
 
-function scriptJsxUses(
+function hasJsxLazy(attributes: unknown): boolean {
+  if (!Array.isArray(attributes)) return false;
+  return attributes.some((attribute) => {
+    const record = attribute as Record<string, unknown> | undefined;
+    const name = record?.name as Record<string, unknown> | undefined;
+    return (
+      record?.type === "JSXAttribute" &&
+      name?.type === "JSXIdentifier" &&
+      name.name === LAZY_ATTRIBUTE
+    );
+  });
+}
+
+function collectScriptTags(
   content: string,
   baseLine: number,
-  parsed: ReturnType<typeof parseOxc>,
-): TagUse[] {
-  const found: TagUse[] = [];
-  const walk = (node: unknown): void => {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    const record = node as Record<string, unknown>;
-    if (record.type === "JSXOpeningElement") {
-      const name = record.name as Record<string, unknown> | undefined;
-      if (name?.type === "JSXIdentifier" && typeof name.name === "string") {
-        const start = typeof name.start === "number" ? name.start : 0;
-        const before = content.slice(0, start);
-        const line = baseLine + before.split("\n").length - 1;
-        const column = start - before.lastIndexOf("\n");
-        found.push({
-          tag: name.name,
-          role: false,
-          loc: {
-            source: content,
-            start: { offset: start, line, column },
-            end: {
-              offset: typeof name.end === "number" ? name.end : start,
-              line,
-              column: column + name.name.length,
-            },
-          } as TagUse["loc"],
-        });
-      }
-    }
-    for (const child of Object.values(record)) walk(child);
-  };
-  walk(parsed.program);
-  return found;
+  program: unknown,
+  found: TagUse[],
+): void {
+  walk(program, (node: OxcNode) => {
+    if (node.type !== "JSXOpeningElement") return;
+    const name = node.name as Record<string, unknown> | undefined;
+    if (name?.type !== "JSXIdentifier" || typeof name.name !== "string") return;
+    const start = typeof name.start === "number" ? name.start : 0;
+    const before = content.slice(0, start);
+    const line = baseLine + before.split("\n").length - 1;
+    const column = start - before.lastIndexOf("\n");
+    found.push({
+      tag: name.name,
+      role: false,
+      lazy: hasJsxLazy(node.attributes),
+      loc: {
+        source: content,
+        start: { offset: start, line, column },
+        end: {
+          offset: typeof name.end === "number" ? name.end : start,
+          line,
+          column: column + name.name.length,
+        },
+      } as TagUse["loc"],
+    });
+  });
+}
+
+export type FileTagFacts = { tagUses: TagUse[]; imported: Map<string, string> };
+
+export function collectFileFacts(sfc: ReturnType<typeof parseHerdr>): FileTagFacts {
+  const tagUses: TagUse[] = [];
+  collectTemplateTags(sfc.template.children, tagUses);
+  const content = sfc.script?.content ?? null;
+  if (!content) return { tagUses, imported: new Map<string, string>() };
+  const parsed = parseOrThrow(content);
+  collectScriptTags(content, sfc.script?.line ?? 1, parsed.program, tagUses);
+  return { tagUses, imported: importedNames(parsed.program) };
 }
 
 type FileFacts = { tagUses: TagUse[]; importedNames: Set<string> };
 
 function factsOf(sfc: ReturnType<typeof parseHerdr>): FileFacts {
-  const found: TagUse[] = [];
-  collectTags(sfc.template.children, found);
-  const content = sfc.script?.content ?? null;
-  if (!content) return { tagUses: found, importedNames: new Set<string>() };
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
-  found.push(...scriptJsxUses(content, sfc.script?.line ?? 1, parsed));
-  return { tagUses: found, importedNames: importedNames(parsed.program) };
-}
-
-const BINDING_KEYS: Record<string, string> = {
-  FunctionDeclaration: "id",
-  ImportSpecifier: "local",
-  ImportDefaultSpecifier: "local",
-  ImportNamespaceSpecifier: "local",
-};
-
-export function bindingName(record: Record<string, unknown>): string | undefined {
-  const key = BINDING_KEYS[record.type as string];
-  const name = key ? (record[key] as Record<string, unknown> | null)?.name : undefined;
-  return typeof name === "string" ? name : undefined;
-}
-
-function importedNames(program: unknown): Set<string> {
-  const names = new Set<string>();
-  const visit = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const child of node) visit(child);
-      return;
-    }
-    if (!node || typeof node !== "object") return;
-    const record = node as Record<string, unknown>;
-    const name = bindingName(record);
-    if (name) names.add(name);
-    for (const child of Object.values(record)) visit(child);
-  };
-  visit(program);
-  return names;
+  const facts = collectFileFacts(sfc);
+  return { tagUses: facts.tagUses, importedNames: new Set(facts.imported.keys()) };
 }
 
 function fail(path: string, loc: SourceLocation, text: string): never {

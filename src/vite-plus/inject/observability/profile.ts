@@ -1,4 +1,6 @@
-export type BuildProfile = "production" | "profiling" | "debug";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
+
+export type { BuildProfile };
 
 declare const __ORCA_BUILD_PROFILE__: BuildProfile;
 declare const __ORCA_BUILD_ID__: string;
