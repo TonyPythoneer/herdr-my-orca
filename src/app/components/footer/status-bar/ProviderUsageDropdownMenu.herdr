@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { closeOverlay } from "herdr";
+import {
+  hostDetailProps,
+  readReading,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ provider: string; framed?: boolean; frameHeightPx?: number }>();
+const routeProvider = hostDetailProps().provider || props.provider;
+const reading = readReading(routeProvider);
+if (!reading) closeOverlay("provider-detail");
+</script>
+<template>
+<div h-if="!reading" />
+<ProviderUsagePanel
+  h-else
+  :provider="routeProvider"
+  :reading="reading!"
+  :framed="props.framed"
+  :frameHeightPx="props.frameHeightPx"
+/>
+</template>

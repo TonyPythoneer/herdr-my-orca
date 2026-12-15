@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { AgentSettingRow, AgentSettingsViewOwner, UninstallRequest } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; request: UninstallRequest }>();
+const packageName = (props.request as { status?: { method?: { package?: string } } }).status?.method?.package;
+const text = `Remove ${props.row.name}? This runs npm uninstall -g ${packageName}. It does not delete settings, sessions, or your command override.`;
+</script>
+<template>
+<v_flex :gap="8" :p="10" :rounded="8" border_1 :border_color="$theme.blocked" bg="#ef444414">
+  <SettingsNote :color="$theme.blocked" :text="text" />
+  <AgentConfirmActions :owner="props.owner" :row="props.row" />
+</v_flex>
+</template>

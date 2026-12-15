@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { TERMINAL_ICON } from "@/app/components/floating/floating-workspace-assets";
+import {
+  FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX,
+  FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{ headingHeightPx?: number; iconSizePx?: number }>();
+const headingHeightPx = props.headingHeightPx ?? FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :h="headingHeightPx"
+  w_full
+  :px="FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX"
+  :gap="FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX"
+  :rounded="FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX"
+  items_center
+>
+  <div flex_none :opacity="0.9" :text_color="$theme.foreground">
+    <svg :path="TERMINAL_ICON" :size="iconSizePx" />
+  </div>
+  <div
+    :min_w="0"
+    truncate
+    :text_size="FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX"
+    :line_height="`${FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX}px`"
+    :text_color="$theme.foreground"
+  >
+    No live agent sessions
+  </div>
+</h_flex>
+</template>

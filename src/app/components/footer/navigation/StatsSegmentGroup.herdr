@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { StatsSegmentItem } from "@/app/components/footer/navigation/stats-page-model";
+import { USAGE_STATS__RADIUS_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ items: readonly StatsSegmentItem[]; id?: string }>();
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :p="3"
+  :gap="2"
+  items_center
+  :rounded="USAGE_STATS__RADIUS_PX + 3"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+>
+  <StatsSegment h-for="item in props.items" :item="item" />
+</h_flex>
+</template>

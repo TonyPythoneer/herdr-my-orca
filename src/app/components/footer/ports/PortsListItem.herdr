@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { PORTS__LIST_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/ports-ids";
+import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import type { Port } from "@/app/services/workspace/ports";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{
+  model: PortsPanelModel;
+  port: Port;
+  external: boolean;
+  heightPx?: number;
+}>();
+const heightPx = props.heightPx ?? UI.BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX;
+const hovered = props.model.hoveredPortId === props.port.id;
+const focus = props.model.focusFor(props.port.id);
+const actionsVisible = hovered || Boolean(focus?.is_focused());
+</script>
+<template>
+<h_flex
+  :id="`${PORTS__LIST_ITEM_ID_PREFIX}${props.port.id}`"
+  w_full
+  :h="heightPx"
+  flex_none
+  items_start
+  :gap="UI.BOTTOM_PORTS__PANEL_ROW_GAP_PX"
+  :px="UI.BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX"
+  :py="UI.BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX"
+  :rounded="UI.BOTTOM_PORTS__PANEL_ROW_RADIUS_PX"
+  :bg="hovered ? $theme.hover : undefined"
+  :track_focus="focus"
+  @hover="(isHovered, cx) => props.model.setHovered(props.port, isHovered, cx)"
+>
+  <PortsPortNumber :port="props.port" :monoFont="props.model.monoFont" />
+  <PortsDetails :port="props.port" :external="props.external" :focus="focus">
+    <PortsRowActions h-if="actionsVisible" :model="props.model" :port="props.port" />
+  </PortsDetails>
+</h_flex>
+</template>

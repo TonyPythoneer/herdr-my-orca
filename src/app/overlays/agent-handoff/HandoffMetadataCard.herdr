@@ -1,0 +1,25 @@
+<script setup lang="ts">
+const props = defineProps<{
+  paneTitle: string;
+  sourceAgent: string;
+  cwd: string;
+  loading: boolean;
+  charCount: number;
+}>();
+</script>
+<template>
+<v_flex w_full p={10} gap={4} rounded={6} border={1} :border_color="$theme.border" :bg="$theme.background">
+  <h_flex w_full justify_between items_center>
+    <h_flex gap={6} items_center>
+      <div font_medium text_size={12} :text_color="$theme.foreground">{{ props.paneTitle || "Active Terminal" }}</div>
+      <div text_size={11} :text_color="$theme.muted">{{ `· ${props.sourceAgent}` }}</div>
+    </h_flex>
+    <div text_size={11} :text_color="$theme.muted">
+      {{ props.loading ? "Capturing transcript…" : `${props.charCount} chars` }}
+    </div>
+  </h_flex>
+  <div text_size={11} :text_color="$theme.muted" truncate>
+    {{ props.cwd || "Working directory: (not set)" }}
+  </div>
+</v_flex>
+</template>

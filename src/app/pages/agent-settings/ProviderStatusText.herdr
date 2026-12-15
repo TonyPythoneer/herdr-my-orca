@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ card: ProviderCard; statusMinWidthPx?: number }>();
+const statusMinWidthPx = props.statusMinWidthPx ?? 120;
+
+function statusColor(tone: string | undefined) {
+  if (tone === "blocked") return $theme.blocked;
+  if (tone === "done") return $theme.done;
+  return $theme.muted;
+}
+</script>
+<template>
+<div
+  h-if="props.card.status !== undefined"
+  flex_1
+  :min_w="statusMinWidthPx"
+  :text_size="11"
+  :text_color="statusColor(props.card.status?.tone)"
+>
+  {{ props.card.status?.text ?? "" }}
+</div>
+</template>

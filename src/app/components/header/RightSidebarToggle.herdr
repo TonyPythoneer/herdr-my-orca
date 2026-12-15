@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import { svg } from "gpui-kit";
+import OButton from "@/app/components/OButton.herdr";
+import { find, layoutTree } from "@/app/components/header/header-layout";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/settings/definitions/layout-ids";
+import {
+  PRODUCT_ASSET__PANEL_RIGHT_CLOSE_RIGHT_SIDEBAR_HEADER_SVG,
+  PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG,
+} from "@/settings/definitions/product-assets";
+import { HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; iconSizePx?: number; widthPx?: number; heightPx?: number }>();
+const iconSizePx = props.iconSizePx ?? 16;
+const widthPx = props.widthPx ?? 32;
+const heightPx = props.heightPx ?? 24;
+const hidden = Boolean(find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID)?.hidden);
+const label = hidden ? "Expand right sidebar" : "Collapse right sidebar";
+const iconPath = hidden ? PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG : PRODUCT_ASSET__PANEL_RIGHT_CLOSE_RIGHT_SIDEBAR_HEADER_SVG;
+function toggleRightSidebar(_e: ClickEvent, cx: Context): void {
+  props.view.wantRightSidebarToggle = (props.view.wantRightSidebarToggle ?? 0) + 1;
+  cx.notify();
+}
+</script>
+<template>
+{{ OButton({
+  shape: "icon",
+  id: HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  label,
+  icon: svg(iconPath).size(iconSizePx),
+  boxWidthPx: widthPx,
+  boxHeightPx: heightPx,
+  boxRadiusPx: 8,
+  tooltip: label,
+  boxHoverBackground: tint($theme.foreground, 0.1),
+  onClick: toggleRightSidebar,
+}).mr(8).on_mouse_down("left", handleMouseDown) }}
+</template>

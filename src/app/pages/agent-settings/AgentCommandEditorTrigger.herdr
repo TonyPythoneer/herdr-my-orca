@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { PRODUCT_ASSET_PREFIX__AGENT_SETTINGS } from "@/settings/definitions/product-assets";
+import { AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import { sharedAsset } from "@/app/pages/agent-settings/permission-menu";
+import AgentChevronIcon from "@/app/pages/agent-settings/AgentChevronIcon.herdr";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  row: AgentSettingRow;
+  open: boolean;
+  chevronSizePx?: number;
+}>();
+const owner = props.owner;
+const row = props.row;
+const chevronSizePx = props.chevronSizePx ?? 14;
+const accessibleName = props.open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
+const icon = AgentChevronIcon({
+  path: sharedAsset(
+    `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${props.open ? "chevron-down" : "chevron-right"}.svg`,
+  ) as `#${string}`,
+  sizePx: chevronSizePx,
+});
+const onClick = (_event: unknown, cx: Context) => {
+  cx.stop_propagation();
+  owner.toggleExpand(row, cx);
+};
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`"
+  :label="accessibleName"
+  :icon="icon"
+  :boxSizePx="AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX"
+  :tooltip="props.open ? 'Hide command editor' : 'Edit command and arguments'"
+  :onClick="onClick"
+/>
+</template>

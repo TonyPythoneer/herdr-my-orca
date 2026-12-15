@@ -1,0 +1,10 @@
+<script setup lang="ts">
+const props = defineProps<{ path: string; label: string; sizePx?: number; iconSizePx?: number }>();
+const sizePx = props.sizePx ?? 18;
+const iconSizePx = props.iconSizePx ?? 12;
+</script>
+<template>
+<div :size="sizePx" flex_none flex items_center justify_center :accessibility_label="props.label">
+  <svg :path="props.path" :size="iconSizePx" flex_none :text_color="$theme.foreground" />
+</div>
+</template>

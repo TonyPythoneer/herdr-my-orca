@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import NewTabTipButton from "@/app/overlays/new-tab-menu/NewTabTipButton.herdr";
+import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{ menu: NewTabMenuOwner }>();
+const row = props.menu.createRows()[0];
+</script>
+<template>
+<h_flex items_center>
+  <NewTabTipButton :menu="props.menu" :row="row" :i="0" />
+</h_flex>
+</template>

@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { SearchResults } from "@/app/apis/system/files/text-search";
+import { FILES__SEARCH_SUMMARY_ID } from "@/settings/definitions/ui-ids/files-ids";
+import { contentSearchSummaryText } from "@/app/components/right-sidebar/file-explorer/search-results";
+
+const props = defineProps<{ hits: SearchResults | null }>();
+const summary = props.hits ? contentSearchSummaryText(props.hits) : "";
+</script>
+<template>
+<h_flex
+  h-if="props.hits"
+  :id="FILES__SEARCH_SUMMARY_ID"
+  flex_none
+  :px="8"
+  :py="4"
+  :border_b="1"
+  :border_color="$theme.border"
+  :text_size="11"
+  :text_color="$theme.muted"
+>
+  {{ summary }}
+</h_flex>
+<div h-else flex_1 flex items_center justify_center />
+</template>

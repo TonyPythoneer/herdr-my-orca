@@ -13,18 +13,18 @@ function lastInvalidationTarget(): unknown {
 
 test("an invalidation inside a store action records that action as its cause", () => {
   const context = {};
-  observeStoreAction("src/stores/example.ts#save", () =>
-    observeInvalidationRequest("src/ui/example.ts#L1:C1", context, () => undefined),
+  observeStoreAction("src/app/stores/example.ts#save", () =>
+    observeInvalidationRequest("src/app/example.ts#L1:C1", context, () => undefined),
   );
   expect(lastInvalidationTarget()).toEqual({
     kind: "invalidation-callsite",
-    sourceId: "src/ui/example.ts#L1:C1",
-    causeActionId: "src/stores/example.ts#save",
+    sourceId: "src/app/example.ts#L1:C1",
+    causeActionId: "src/app/stores/example.ts#save",
   });
 
-  observeInvalidationRequest("src/ui/example.ts#L2:C1", context, () => undefined);
+  observeInvalidationRequest("src/app/example.ts#L2:C1", context, () => undefined);
   expect(lastInvalidationTarget()).toEqual({
     kind: "invalidation-callsite",
-    sourceId: "src/ui/example.ts#L2:C1",
+    sourceId: "src/app/example.ts#L2:C1",
   });
 });

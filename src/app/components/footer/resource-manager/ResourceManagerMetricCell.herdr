@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+
+const props = defineProps<{ widthPx?: number; value: number | null; text: string }>();
+const widthPx = props.widthPx ?? RESOURCE_MANAGER__CPU_COLUMN_WIDTH_PX;
+</script>
+<template>
+<div
+  :w="widthPx"
+  flex_none
+  text_right
+  :text_color="props.value === null || props.value <= 0 ? $theme.muted : undefined"
+>
+  {{ props.text }}
+</div>
+</template>

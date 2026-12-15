@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  kind: "loading" | "unavailable" | "pools";
+  reading: UsageReading;
+  remaining: boolean;
+  tightestOnly: boolean;
+}>();
+</script>
+<template>
+<h_flex h-if="props.kind === 'loading'" items_center>
+  <ProviderLogoIcon :provider="props.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  {{ USAGE_LINE_COPY.pending }}
+</h_flex>
+<h_flex h-else-if="props.kind === 'unavailable'" items_center :text_color="$theme.muted">
+  <ProviderLogoIcon :provider="props.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  <div :opacity="0.5">{{ USAGE_LINE_COPY.unavailable }}</div>
+</h_flex>
+<h_flex h-else items_center :gap="5">
+  <ProviderLogoIcon :provider="props.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  <UsageGroupedPools :reading="props.reading" :remaining="props.remaining" :tightestOnly="props.tightestOnly" />
+</h_flex>
+</template>

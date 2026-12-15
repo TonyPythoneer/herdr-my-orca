@@ -1,0 +1,42 @@
+import {
+  AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import {
+  AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
+  AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
+  AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
+  AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+
+export type HoverCardIds = { trigger: string; popup: string };
+
+export function hoverCardIds(
+  kind: "model" | "source" | "control",
+  identity: string,
+  isSettingsSurface: boolean,
+): HoverCardIds {
+  switch (kind) {
+    case "model":
+      return {
+        trigger: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
+        popup: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
+      };
+    case "source":
+      return {
+        trigger: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
+        popup: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
+      };
+    case "control":
+      return {
+        trigger: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
+        popup: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
+      };
+  }
+}

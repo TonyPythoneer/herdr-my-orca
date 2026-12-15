@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { formatPoolWindowName, shortenGroup, type UsageReading } from "@/app/stores/usage/usage";
+import { readTheme } from "@/app/runtime/theme-color";
+import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+
+const props = defineProps<{
+  reading: UsageReading;
+  remaining: boolean;
+  tightestOnly?: boolean;
+  dividerWidthPx?: number;
+  dividerHeightPx?: number;
+  groupLabelMaxWidthPx?: number;
+}>();
+const dividerWidthPx = props.dividerWidthPx ?? 1;
+const dividerHeightPx = props.dividerHeightPx ?? 12;
+const groupLabelMaxWidthPx = props.groupLabelMaxWidthPx ?? 120;
+const theme = readTheme();
+const selectedBuckets = props.tightestOnly
+  ? [...props.reading.buckets].sort((a, b) => a.windowMinutes - b.windowMinutes).slice(0, 1)
+  : props.reading.buckets;
+const groupMap = new Map<string, typeof props.reading.buckets>();
+for (const bucket of selectedBuckets) {
+  const group = bucket.group ?? "";
+  groupMap.set(group, [...(groupMap.get(group) ?? []), bucket]);
+}
+const groups = [...groupMap].map(([group, buckets], index) => ({
+  index,
+  label: shortenGroup(group),
+  pools: buckets.map((bucket, poolIndex) => ({
+    index: poolIndex,
+    text: `${props.remaining ? 100 - bucket.usedPercent : bucket.usedPercent}% ${formatPoolWindowName(bucket)}`,
+  })),
+}));
+</script>
+<template>
+<h_flex items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
+  <h_flex h-for="group in groups" items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
+    <div h-if="group.index > 0" :w="dividerWidthPx" :h="dividerHeightPx" :bg="theme.border" />
+    <div max_w={groupLabelMaxWidthPx} truncate :text_color="theme.muted">{{ group.label }}</div>
+    <h_flex h-for="pool in group.pools" items_center gap={UI.USAGE_DETAIL_PART__GAP_PX}>
+      <div h-if="pool.index > 0" :text_color="theme.muted">{{ USAGE_LINE_COPY.separator }}</div>
+      <div>{{ pool.text }}</div>
+    </h_flex>
+  </h_flex>
+</h_flex>
+</template>

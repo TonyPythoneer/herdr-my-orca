@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import type { Context, KeyEvent } from "gpui-kit";
+import { WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { readOptions, readProjectChoices } from "@/app/stores/workspace/options";
+import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ nav: Nav; fieldHeightPx?: number }>();
+const fieldHeightPx = props.fieldHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX;
+
+function handleKeyDown(e: KeyEvent, cx: Context): void {
+  if (e.key !== "backspace" || props.nav.projectQuery?.value() !== "") return;
+  const project = readProjectChoices()
+    .filter(({ id }) => readOptions().filterRepoIds.includes(id))
+    .at(-1);
+  if (project) props.nav.act({ kind: SETTINGS_ROW_KIND.project, project: project.id, checked: true }, cx);
+  cx.stop_propagation();
+}
+</script>
+<template>
+<div h-if="!props.nav.projectQuery" />
+<OInput
+  h-else
+  :model="props.nav.projectQuery"
+  :id="WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID"
+  accessibilityLabel="Filter projects"
+  :boxHeightPx="fieldHeightPx"
+  boxPaddingXPx={8}
+  boxRadiusPx={7}
+  :boxBorderColor="$theme.border"
+  :onKeyDown="(e, cx) => handleKeyDown(e, cx)"
+/>
+</template>

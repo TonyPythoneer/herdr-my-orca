@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+import type { SwitchRowItem } from "@/app/overlays/worktree-dialog/worktree-view";
+
+const props = defineProps<{ item: SwitchRowItem; heightPx?: number }>();
+const heightPx = props.heightPx ?? UI.WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :id="props.item.id"
+  flex_none
+  :h="heightPx"
+  :px="UI.WORKTREE_DIALOG__ROW_PADDING_X_PX"
+  :gap="UI.WORKTREE_DIALOG__ROW_GAP_PX"
+  items_center
+  :rounded="UI.WORKTREE_DIALOG__ROW_RADIUS_PX"
+  :bg="props.item.highlighted && !props.item.disabled ? $theme.selected : undefined"
+  :hover="!props.item.highlighted && !props.item.disabled ? (s) => s.bg($theme.hover) : undefined"
+  :opacity="props.item.disabled ? UI.WORKTREE_DIALOG__DISABLED_ROW_OPACITY : undefined"
+  :cursor_pointer="!props.item.disabled"
+  @click="(_e, cx) => { if (!props.item.disabled) props.item.onSwitch(cx); }"
+>
+  <div flex_1 min_w={0} truncate :text_color="$theme.foreground">{{ props.item.branch }}</div>
+  <div flex_none :text_size="UI.WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="props.item.tagCurrent ? $theme.accent : $theme.dim">
+    {{ props.item.tag }}
+  </div>
+</h_flex>
+</template>

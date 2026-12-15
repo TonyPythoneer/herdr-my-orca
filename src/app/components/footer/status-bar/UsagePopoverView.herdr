@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { UsagePopover, RefreshAction } from "@/app/components/footer/status-bar/usage-popover";
+
+const props = defineProps<{ popover: UsagePopover; refresh?: RefreshAction }>();
+</script>
+<template>
+<UsageDetailRoute h-if="props.popover.route !== 'usage-roster'" :popover="props.popover" />
+<UsageRosterScreen h-else :popover="props.popover" :refresh="props.refresh" />
+</template>

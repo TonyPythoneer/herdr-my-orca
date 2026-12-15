@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { formatCompactTokens, formatShare } from "@/app/models/usage-stats";
+import {
+  USAGE_STATS__ICON_PX,
+  USAGE_STATS__TOOLTIP_COLUMN_GAP_PX,
+  USAGE_STATS__TOOLTIP_ROW_HEIGHT_PX,
+  USAGE_STATS__TOOLTIP_SHARE_WIDTH_PX,
+  USAGE_STATS__TOOLTIP_TOKENS_WIDTH_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{
+  icon: NativeElement | null;
+  label: string;
+  value: number;
+  strong: boolean;
+  share: number | undefined;
+  showShare: boolean;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+  shareWidthPx?: number;
+  tokensWidthPx?: number;
+  columnGapPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? USAGE_STATS__TOOLTIP_ROW_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? USAGE_STATS__ICON_PX;
+const shareWidthPx = props.shareWidthPx ?? USAGE_STATS__TOOLTIP_SHARE_WIDTH_PX;
+const tokensWidthPx = props.tokensWidthPx ?? USAGE_STATS__TOOLTIP_TOKENS_WIDTH_PX;
+const columnGapPx = props.columnGapPx ?? USAGE_STATS__TOOLTIP_COLUMN_GAP_PX;
+</script>
+<template>
+<h_flex :h="rowHeightPx" :gap="columnGapPx" items_center>
+  <div h-if="props.icon" :size="iconSizePx" flex_none flex items_center justify_center>
+    {{ props.icon }}
+  </div>
+  <div flex_1 :min_w="0" truncate :text_color="props.strong ? $theme.foreground : $theme.muted">
+    {{ props.label }}
+  </div>
+  <div :w="tokensWidthPx" flex_none flex justify_end :text_color="$theme.foreground">
+    {{ formatCompactTokens(props.value) }}
+  </div>
+  <div h-if="props.showShare" :w="shareWidthPx" flex_none flex justify_end :text_color="$theme.foreground">
+    {{ props.share !== undefined ? formatShare(props.share) : "" }}
+  </div>
+</h_flex>
+</template>

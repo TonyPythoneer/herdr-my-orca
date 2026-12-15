@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import type { PaneInfo, AgentInfo } from "herdr";
+import { stop } from "@/app/components/left-sidebar/focus";
+import { SIDEBAR_PROJECTS__SPACE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { WORKSPACE_CARD__CORNER_RADIUS_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+import type {
+  Review,
+  SidebarCardOwner,
+} from "@/app/components/left-sidebar/sidebar-projects-types";
+import {
+  activateCard,
+  workspaceCardData,
+  type WorkspaceCardRow,
+} from "@/app/components/left-sidebar/workspace-card";
+import WorkspaceCardSurface from "@/app/components/left-sidebar/WorkspaceCardSurface.herdr";
+import WorkspaceDetailsHoverCard from "@/app/components/left-sidebar/WorkspaceDetailsHoverCard.herdr";
+
+const props = defineProps<{
+  owner: SidebarCardOwner;
+  row: WorkspaceCardRow;
+  ps: PaneInfo[];
+  mine: AgentInfo[];
+}>();
+const data = workspaceCardData(props.owner, props.row, props.ps, props.mine);
+const interactive = WorkspaceCardSurface({ owner: props.owner, row: props.row, data });
+const stopped = stop(props.owner, SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id, interactive, {
+  radius: WORKSPACE_CARD__CORNER_RADIUS_PX,
+  enter: () => activateCard(data.w, data.g, data.unopened),
+});
+const trigger = stopped.on_mouse_down("right", () => props.owner.menu(data.w, data.g));
+const details = {
+  id: data.w.id,
+  title: data.title ?? data.w.name ?? "Workspace",
+  branch: data.branch,
+  repository: data.g?.base,
+  review: props.owner.reviewOf(data.g),
+  openReview: (review: Review) => props.owner.openPR(review, data.g),
+  ports: data.ports,
+};
+</script>
+<template>
+{{ WorkspaceDetailsHoverCard({ trigger, details }) }}
+</template>

@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { type NativeElement } from "gpui-kit";
+import * as UI from "@/settings/ui-settings/left-sidebar-workspace-card";
+import type { Details } from "@/app/components/left-sidebar/workspace-details-hover-card";
+import WorkspaceDetailsPopover from "@/app/components/left-sidebar/WorkspaceDetailsPopover.herdr";
+
+const props = defineProps<{
+  trigger: NativeElement;
+  details: Details;
+  widthPx?: number;
+  maxHeightPx?: number;
+}>();
+const widthPx = props.widthPx ?? UI.WORKSPACE_CARD__DETAILS_WIDTH_PX;
+const maxHeightPx = props.maxHeightPx ?? UI.WORKSPACE_CARD__DETAILS_MAX_HEIGHT_PX;
+const { title, branch, review, ports } = props.details;
+const hasDetails = Boolean(review) || ports.length > 0 || Boolean(branch && branch !== title);
+</script>
+<template>
+{{ hasDetails ? WorkspaceDetailsPopover({ trigger: props.trigger, details: props.details, widthPx, maxHeightPx }) : props.trigger }}
+</template>

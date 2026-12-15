@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import { Scrollbar } from "gpui-base";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { PlanRow } from "@/app/services/worktrees/worktree-plan";
+import SidebarWorkspaceListContent from "@/app/components/left-sidebar/SidebarWorkspaceListContent.herdr";
+import { SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+
+const props = defineProps<{
+  owner: Spaces;
+  cx: Context;
+  rows: PlanRow[];
+  savedRows: NativeElement[];
+}>();
+const owner = props.owner;
+const cx = props.cx;
+const rows = props.rows;
+const savedRows = props.savedRows;
+const scrollbar = Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID)
+  .mode(owner.listHover ? "always" : "hover")
+  .absolute()
+  .inset_0();
+</script>
+<template>
+<div w_full flex_1 min_h={0} relative>
+  <v_flex
+    :id="SIDEBAR_PROJECTS__WORKSPACE_LIST_ID"
+    absolute
+    inset_0
+    overflow_y_scroll
+    @mouse_up="['left', (_e, upCx) => { owner.pressedWorkspaceId = owner.dropTargetWorkspaceId = null; owner.notify(upCx); }]"
+    @hover="(on, hoverCx) => { if (owner.listHover !== on) { owner.listHover = on; owner.notify(hoverCx); } if (on || owner.pressedWorkspaceId === null) return; owner.pressedWorkspaceId = owner.dropTargetWorkspaceId = null; owner.notify(hoverCx); }"
+  >
+    <SidebarWorkspaceListContent :owner="owner" :cx="cx" :rows="rows" :savedRows="savedRows" />
+  </v_flex>
+  {{ scrollbar }}
+</div>
+</template>

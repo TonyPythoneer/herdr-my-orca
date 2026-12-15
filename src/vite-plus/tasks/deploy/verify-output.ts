@@ -1,48 +1,11 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { parse } from "@babel/parser";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { type BuildEntry, HOST_MODULES } from "@/vite-plus/tasks/deploy/build-manifests";
+import { entryChunks, importSpecifiers } from "@/vite-plus/tasks/deploy/entry-chunks";
 
-type AstNode = {
-  type?: string;
-  source?: AstNode;
-  value?: unknown;
-  callee?: AstNode;
-  arguments?: AstNode[];
-  [key: string]: unknown;
-};
-type PiHost = { registerProvider: (name: string, config: unknown) => void };
-
-const PI_ENV = {
-  HERDR_PI_BASE_URL: "https://models.example/v1",
-  HERDR_PI_MODELS: '["herdr/model-a"]',
-  HERDR_PI_MODEL_INFO: '{"herdr/model-a":{"contextWindow":32768,"maxTokens":8192}}',
-  HERDR_PROVIDER_API_KEY: "test-key",
-};
-
-const PI_CONTRACT = [
-  [
-    "herdr",
-    {
-      baseUrl: "https://models.example/v1",
-      api: "openai-completions",
-      apiKey: "test-key",
-      models: [
-        {
-          id: "herdr/model-a",
-          name: "herdr/model-a",
-          reasoning: false,
-          input: ["text"],
-          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-          contextWindow: 32768,
-          maxTokens: 8192,
-        },
-      ],
-    },
-  ],
-];
-
+export { importSpecifiers };
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((item) => {
     const path = join(dir, item.name);
@@ -50,65 +13,28 @@ function walk(dir: string): string[] {
   });
 }
 
-function importSource(node: AstNode): AstNode | undefined {
-  if (
-    ["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"].includes(
-      String(node.type),
-    )
-  )
-    return node.source;
-  if (node.type === "CallExpression" && node.callee?.type === "Import") return node.arguments?.[0];
-  return undefined;
-}
-
-function importSpecifiers(node: unknown, found: string[] = []): string[] {
-  if (Array.isArray(node)) node.forEach((child) => importSpecifiers(child, found));
-  else if (node && typeof node === "object") {
-    const ast = node as AstNode;
-    const source = importSource(ast);
-    if (source?.type === "StringLiteral" && typeof source.value === "string")
-      found.push(source.value);
-    for (const [key, child] of Object.entries(ast))
-      if (key !== "loc" && key !== "start" && key !== "end") importSpecifiers(child, found);
-  }
-  return found;
-}
-
-export function assertModLocalImports(candidate: string, entry: BuildEntry): void {
-  const file = join(candidate, entry.output);
-  const modDir = join(candidate, dirname(entry.output));
-  const ast = parse(readFileSync(file, "utf8"), { sourceType: "module" });
-  for (const specifier of importSpecifiers(ast.program)) {
+export function assertModLocalImports(candidate: string, output: string, modDir: string): void {
+  const file = join(candidate, output);
+  const resolvedModDir = isAbsolute(modDir) ? resolve(modDir) : resolve(join(candidate, modDir));
+  const source = readFileSync(file, "utf8");
+  const parsed = parseOxc(source, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = parsed.program;
+  for (const specifier of importSpecifiers(ast)) {
     if (specifier.startsWith(".")) {
       const target = resolve(dirname(file), specifier);
       assert.ok(
-        target.startsWith(`${modDir}${sep}`),
-        `${entry.output} imports outside its mod: ${specifier}`,
+        target.startsWith(`${resolvedModDir}${sep}`),
+        `${output} imports outside its mod: ${specifier}`,
       );
-      assert.ok(existsSync(target), `${entry.output} imports a missing file: ${specifier}`);
+      assert.ok(existsSync(target), `${output} imports a missing file: ${specifier}`);
     } else {
       assert.ok(
         HOST_MODULES.includes(specifier),
-        `${entry.output} imports unsupported module: ${specifier}`,
+        `${output} imports unsupported module: ${specifier}`,
       );
     }
   }
-}
-
-export function runPiProviderContract(provider: (host: PiHost) => void): unknown[][] {
-  const previous = Object.fromEntries(Object.keys(PI_ENV).map((key) => [key, process.env[key]]));
-  Object.assign(process.env, PI_ENV);
-  const providers: unknown[][] = [];
-  try {
-    provider({ registerProvider: (...args) => providers.push(args) });
-  } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  }
-  assert.deepEqual(providers, PI_CONTRACT, "Pi provider output contract");
-  return providers;
 }
 
 export async function verifyCandidate(
@@ -123,5 +49,8 @@ export async function verifyCandidate(
     [...installFiles].sort(),
     "candidate host inventory",
   );
-  for (const entry of entries) assertModLocalImports(candidate, entry);
+  for (const entry of entries)
+    assertModLocalImports(candidate, entry.output, join(candidate, dirname(entry.output)));
+  for (const chunk of entryChunks(candidate, entries))
+    assertModLocalImports(candidate, chunk, join(candidate, dirname(chunk)));
 }

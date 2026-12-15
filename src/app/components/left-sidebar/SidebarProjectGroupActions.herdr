@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { GitInfo, Workspace } from "@/app/services/worktrees/worktree-plan";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { MOD__SIDEBAR_PROJECTS_ID } from "@/settings/definitions/mod-ids";
+import { stop, within } from "@/app/components/left-sidebar/focus";
+import { newSpaceIn } from "@/app/components/left-sidebar/native-sidebar-projects-groups";
+import SidebarGroupCollapseButton from "@/app/components/left-sidebar/SidebarGroupCollapseButton.herdr";
+import SidebarGroupMenuButton from "@/app/components/left-sidebar/SidebarGroupMenuButton.herdr";
+import SidebarRefreshProjectButton from "@/app/components/left-sidebar/SidebarRefreshProjectButton.herdr";
+import SidebarNewWorkspaceButton from "@/app/components/left-sidebar/SidebarNewWorkspaceButton.herdr";
+import {
+  SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX,
+  SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+
+const props = defineProps<{
+  owner: Spaces;
+  w: Workspace;
+  g?: GitInfo | null;
+  count?: number;
+  id: string;
+  groupKey: string;
+  folded: boolean;
+  groupSpaces: string[];
+  edgeOffsetPx?: number;
+}>();
+const owner = props.owner;
+const w = props.w;
+const g = props.g;
+const groupKey = props.groupKey;
+const groupSpaces = props.groupSpaces;
+const folded = props.folded;
+const count = props.count ?? 0;
+const edgeOffsetPx = props.edgeOffsetPx ?? 4;
+const visible =
+  owner.hoveredRepo === groupKey ||
+  owner.menuKey === groupKey ||
+  within(owner, [
+    props.id,
+    `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
+    `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
+    `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
+    `${SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX}${w.id}`,
+  ]);
+const collapse =
+  count > 0
+    ? stop(
+        owner,
+        `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
+        SidebarGroupCollapseButton({ owner, groupKey, folded }),
+        { radius: 6, enter: () => owner.toggleRepo(groupKey, null) },
+      )
+    : null;
+const refresh = g
+  ? stop(
+      owner,
+      `${SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX}${w.id}`,
+      SidebarRefreshProjectButton({ owner, repo: g.repo }),
+      { radius: 6, enter: () => run(`${MOD__SIDEBAR_PROJECTS_ID}.refresh`) },
+    )
+  : null;
+const menu = stop(
+  owner,
+  `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
+  SidebarGroupMenuButton({ owner, w, g, groupKey, groupSpaces }),
+  {
+    radius: 6,
+    enter: () => {
+      owner.menuKey = groupKey;
+      owner.openGroupMenu(w, g, groupSpaces);
+    },
+  },
+);
+const add = stop(
+  owner,
+  `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
+  SidebarNewWorkspaceButton({ w, g }),
+  {
+    radius: 6,
+    enter: () => {
+      newSpaceIn(w, g);
+    },
+  },
+);
+</script>
+<template>
+<h_flex
+  absolute
+  :right="edgeOffsetPx"
+  :top="edgeOffsetPx"
+  flex_none
+  items_center
+  gap={2}
+  rounded={6}
+  bg={$theme.surface}
+  pl={4}
+  :opacity="visible ? 1 : 0"
+>
+  {{ collapse }}
+  {{ refresh }}
+  {{ menu }}
+  {{ add }}
+</h_flex>
+</template>

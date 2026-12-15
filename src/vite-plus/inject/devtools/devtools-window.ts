@@ -1,6 +1,6 @@
 import { appHome, checking, exec, readTextFile, writeTextFile } from "herdr";
-import { coreModRef } from "@/config/definitions/core-mod-roles";
-import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
+import { coreModRef } from "@/settings/definitions/core-mod-roles";
+import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";
 import type {
   DevtoolsActions,
   DevtoolsCollector,

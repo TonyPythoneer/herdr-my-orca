@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX } from "@/settings/ui-settings/pane-header";
+import {
+  agentLogoSource,
+  type AgentTerm,
+} from "@/app/components/terminal-panel/pane-status";
+
+const props = defineProps<{ term: AgentTerm | null | undefined; sizePx?: number }>();
+const sizePx = props.sizePx ?? PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX;
+const logo = agentLogoSource(props.term);
+</script>
+<template>
+<svg h-if="logo?.mask" :path="logo?.path" :size="sizePx" flex_none :text_color="$theme.muted" />
+<img h-else-if="logo" :path="logo.path" :w="sizePx" :h="sizePx" flex_none />
+</template>

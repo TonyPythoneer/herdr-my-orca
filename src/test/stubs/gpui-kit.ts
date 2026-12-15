@@ -23,6 +23,8 @@ export function element(name: string, ...args: unknown[]): Builder {
 }
 
 export const div = (): Builder => element("div");
+export const list = (...args: unknown[]): Builder => element("list", ...args);
+export const uniform_list = (...args: unknown[]): Builder => element("uniform_list", ...args);
 export const svg = (path: string): Builder => element("svg", path);
 export const image = (path: string): Builder => element("image", path);
 export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];

@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import {
   agentConfigRuntime,
   setAgentConfigRuntime,

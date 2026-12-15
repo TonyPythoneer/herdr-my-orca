@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { Context, MouseButtonEvent } from "gpui-kit";
+
+const props = defineProps<{
+  showGrip: boolean;
+  onMouseDown: (event: MouseButtonEvent, cx: Context) => void;
+  onMouseUp: (event: MouseButtonEvent, cx: Context) => void;
+}>();
+</script>
+<template>
+<div
+  flex_1
+  h_full
+  flex
+  items_center
+  justify_center
+  cursor_grab
+  :active="(s) => s.cursor_grabbing()"
+  :on_mouse_down="['left', props.onMouseDown]"
+  :on_mouse_up="['left', props.onMouseUp]"
+>
+  <PaneHeaderGripDots h-if="props.showGrip" />
+</div>
+</template>

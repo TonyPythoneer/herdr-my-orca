@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const owner = props.owner;
+</script>
+<template>
+<SettingsBanner :text="owner.detectionError ?? ''">
+  <template #actions>
+    <h_flex :gap="8">
+      {{ owner.button(AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID, "Retry", (_event, cx) => owner.refresh(cx), { height: 24, px: 8, color: $theme.blocked }) }}
+    </h_flex>
+  </template>
+</SettingsBanner>
+</template>

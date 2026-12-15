@@ -1,0 +1,675 @@
+<script setup lang="ts">
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import {
+  WORKTREE__BRANCH_ID_PREFIX,
+  WORKTREE__BRANCH_LIST_ID,
+  WORKTREE__CHECKOUT_ID_PREFIX,
+  WORKTREE__CHECKOUT_LIST_ID,
+  WORKTREE__ROOT_ID,
+} from "@/settings/definitions/ui-ids/worktree-ids";
+import type { AsyncContext, Context, FocusHandle, KeyEvent } from "gpui-kit";
+import type { OpenRowItem, SwitchRowItem, WorktreeNoticeModel } from "@/app/overlays/worktree-dialog/worktree-view";
+import { defineForm, type Form } from "@/app/runtime/form";
+import { props as hostProps, closeOverlay, spaces, panes, agents, home } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import {
+  filterBranches,
+  filterCheckouts,
+  isBranchRow,
+  isCheckout,
+  selectedIndex as indexOfSelectedKey,
+  steppedSelectionKey,
+  type SelectableRow,
+} from "@/app/components/left-sidebar/worktree-selection";
+import { loadWorktreeRepoState } from "@/app/stores/workspace/repo-state";
+import { removalBlocker, removeWorktree, type WorktreeRemoval } from "@/app/services/worktrees/remove";
+import {
+  ROOT,
+  tilde,
+  ago,
+  spaceOf,
+  remoteHome,
+  type WorktreeRepo,
+  type WorktreeCheckout,
+  type BranchRow,
+  type Checkout,
+  type SpaceRef,
+  type TabRef,
+  createCheckout,
+  loadBranchState,
+  switchBlockerFor,
+  switchToBranch,
+} from "@/app/services/worktrees/helpers";
+import {
+  WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX,
+  WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX,
+  WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX,
+  WORKTREE_DIALOG__DISABLED_ROW_OPACITY,
+  WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX,
+  WORKTREE_DIALOG__FOOTER_GAP_PX,
+  WORKTREE_DIALOG__FRAME_GAP_PX,
+  WORKTREE_DIALOG__FRAME_PADDING_PX,
+  WORKTREE_DIALOG__PATH_TEXT_SIZE_PX,
+  WORKTREE_DIALOG__ROW_GAP_PX,
+  WORKTREE_DIALOG__ROW_PADDING_X_PX,
+  WORKTREE_DIALOG__ROW_RADIUS_PX,
+  WORKTREE_DIALOG__SPINNER_FRAME_MS,
+  WORKTREE_DIALOG__SPINNER_FRAMES,
+  WORKTREE_DIALOG__TEXT_SIZE_PX,
+} from "@/settings/ui-settings/worktree-dialog";
+import {
+  WORKTREE__INPUT_FOCUS_DELAY_MS,
+  WORKTREE__REMOVAL_LISTED_FILE_LIMIT,
+} from "@/settings/system-settings/worktree-policy";
+
+export const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
+type Action = (typeof ACTION)[keyof typeof ACTION];
+
+export const KEY = {
+  escape: KEYBOARD__ESCAPE_KEY,
+  enter: KEYBOARD__ENTER_KEY,
+  up: "up",
+  down: "down",
+} as const;
+export const NO_FOLDER = "This folder";
+export const ELLIPSIS = "…";
+export const ESC_CLOSE = "esc close";
+export const NAV_HINT = "↑↓ choose · ";
+
+type WorktreeProps = {
+  overlay?: string;
+  action?: Action;
+  space?: string;
+  folder?: string;
+  machine?: string | null;
+  branch?: string;
+  tab?: string;
+  argv?: string[];
+};
+
+type SwitchRow = { branch: string; current?: boolean | null; held?: string | null };
+type Identity = {
+  spaceId: string | null;
+  folder: string | null;
+  spaceFolder: string | null;
+  spaceMachine: string | null;
+  on: string | null;
+  active: string | null;
+};
+type WorktreeSpace = {
+  id?: string;
+  folder: string;
+  machine: string | null;
+  name: string;
+  active?: boolean;
+  tabs?: TabRef[];
+};
+type RepoMainRef = { main: string };
+type BranchTagInput = { current?: boolean | null; held?: string | null };
+
+export const PLACEHOLDER = new Map<Action | undefined, string>([
+  [ACTION.open, "filter worktrees"],
+  [ACTION.switch, "filter branches"],
+]);
+
+export const dialogProps = (): WorktreeProps | null | undefined => hostProps();
+
+export const notARepo = (folder: string, userHome: string): string =>
+  `${folder ? tilde(folder, userHome) : NO_FOLDER} is not in a git repository.`;
+
+export const countLabel = (shown: number, all: number, noun: string): string =>
+  shown === all ? `${all} ${noun}` : `${shown}/${all} ${noun}`;
+
+let initialIdentity: Identity;
+let on: string | null;
+let userHome: string | null;
+let opening: boolean;
+let switching: boolean;
+let form: Form<{ text: string }>;
+let pendingText: string | undefined;
+let pendingBusy = false;
+let pendingError = "";
+let list: WorktreeCheckout[] | undefined;
+let branches: BranchRow[] | undefined;
+let current: string | null;
+let blocker: string;
+let selected: string | null;
+let inputFocused: boolean;
+let handle: FocusHandle;
+let repo: WorktreeRepo | null | undefined;
+let removal: WorktreeRemoval | string | undefined;
+let folder: string;
+let accessorsReady = (() => {
+  Object.defineProperty(this, "text", {
+    configurable: true,
+    get() {
+      return this.form ? this.form.state().text : (this.pendingText ?? "");
+    },
+    set(value: string) {
+      if (this.form) this.form.set("text", value);
+      else this.pendingText = value;
+    },
+  });
+  Object.defineProperty(this, "busy", {
+    configurable: true,
+    get() {
+      return this.form ? this.form.submitting() : this.pendingBusy;
+    },
+    set(value: boolean) {
+      if (this.form) this.form.setSubmitting(value);
+      else this.pendingBusy = value;
+    },
+  });
+  Object.defineProperty(this, "error", {
+    configurable: true,
+    get() {
+      if (!this.form) return this.pendingError;
+      return this.form.error("$form") || this.form.errors("text")[0] || "";
+    },
+    set(value: string) {
+      if (this.form) this.form.setError("$form", value);
+      else this.pendingError = value;
+    },
+  });
+  return true;
+})();
+
+function initImpl(cx: AsyncContext): void {
+  this.initialIdentity = this.identity();
+  this.on = this.initialIdentity.on;
+  this.userHome = this.on ? null : home();
+  this.opening = dialogProps()?.action === ACTION.open;
+
+  this.switching = dialogProps()?.action === ACTION.switch;
+  this.folder = (this.initialIdentity.folder || this.userHome) as string;
+  const initialText = dialogProps()?.branch ?? "";
+  this.list = undefined;
+  this.branches = undefined;
+  this.current = null;
+  this.blocker = "";
+  this.selected = null;
+  this.inputFocused = true;
+  this.form = this.buildForm(initialText);
+  this.form.model("text", {
+    placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name",
+    onUpdateValue: () => {
+      this.selected = null;
+    },
+    onFocus: () => {
+      this.inputFocused = true;
+    },
+    onBlur: () => {
+      this.inputFocused = false;
+    },
+  });
+  this.handle = cx.focus_handle();
+  this.handle.focus();
+  if (dialogProps()?.action !== ACTION.remove) this.form.model("text").focus();
+  this.repo = undefined;
+  this.removal = undefined;
+  cx.spawn((taskCx) => this.load(taskCx));
+}
+
+function buildForm(initialText: string): Form<{ text: string }> {
+  const form = defineForm({
+    state: { text: initialText },
+    onSubmit: (_state, eventCx) => this.submitWork(eventCx),
+  });
+  this.applyPendingFormState(form);
+  return form;
+}
+
+function applyPendingFormState(form: Form<{ text: string }>): void {
+  if (this.pendingText !== undefined) form.set("text", this.pendingText);
+  if (this.pendingBusy) form.setSubmitting(true);
+  if (this.pendingError) form.setError("$form", this.pendingError);
+}
+
+async function load(cx: Context): Promise<void> {
+  try {
+    if (this.on) this.userHome = await remoteHome(this.on);
+    this.folder = (this.initialIdentity.folder || this.userHome) as string;
+    await this.loadRepo();
+    cx.notify();
+
+    this.handle.focus();
+    const p = dialogProps() ?? {};
+    if (p.action !== ACTION.remove)
+      cx.timer.after(WORKTREE__INPUT_FOCUS_DELAY_MS, () => this.form.model("text").focus());
+    if (p.branch && p.action !== ACTION.remove) await this.work(cx);
+  } catch (error) {
+    this.repo = null;
+    this.error = String(error);
+    cx.notify();
+  }
+}
+
+async function loadRepo(): Promise<void> {
+  const state = await loadWorktreeRepoState(this.folder, this.on, {
+    opening: this.opening,
+    switching: this.switching,
+    removing: dialogProps()?.action === ACTION.remove,
+  });
+  this.list = state.list ?? this.list;
+  if (state.repo && this.switching) await this.loadBranches(state.repo);
+  this.repo = state.repo;
+  this.removal = state.removal ?? this.removal;
+}
+
+function space(): WorktreeSpace | undefined {
+  const p = dialogProps() ?? {};
+  return (
+    spaces().find((s) => s.id === p.space) ??
+    (p.folder ? { folder: p.folder, machine: p.machine ?? null, name: "" } : undefined)
+  );
+}
+
+function identity(): Identity {
+  const p = dialogProps() ?? {},
+    all = spaces(),
+    s = p.space ? all.find((item) => item.id === p.space) : null;
+  const spaceValue = { folder: s?.folder ?? null, machine: s?.machine ?? null };
+  return {
+    spaceId: p.space ?? null,
+    folder: p.folder ?? spaceValue.folder,
+    spaceFolder: spaceValue.folder,
+    spaceMachine: spaceValue.machine,
+    on: p.machine ?? spaceValue.machine,
+    active: all.find((item) => item.active)?.id ?? null,
+  };
+}
+
+function closeImpl(): void {
+  closeOverlay(hostProps().overlay);
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function go(cx: Context): void {
+  if (this.busy || !this.repo) return;
+  if (dialogProps()?.action === ACTION.remove && !this.removalReady()) return;
+
+  if (this.switching) return this.act(this.selectedRow(), cx);
+  cx.spawn((taskCx) => this.work(taskCx));
+}
+
+async function submitWork(eventCx: Context): Promise<void> {
+  if (!this.repo) return;
+  this.form.setError("$form", "");
+  eventCx.notify();
+  try {
+    const message = hostProps().action === ACTION.remove ? await this.remove() : await this.create();
+    if (message) this.form.setError("$form", message);
+  } catch (error) {
+    this.form.setError("$form", String(error));
+  }
+  if (!this.form.error("$form")) this.close();
+  eventCx.notify();
+}
+
+async function work(cx: Context): Promise<void> {
+  await this.form.submit(cx);
+}
+
+async function create(): Promise<string> {
+  const created = await createCheckout(this.repo!, this.text.trim(), this.userHome!, this.on);
+  if (created.error) return created.error;
+  const p = hostProps();
+
+  run(HERDR__COMMAND_ID.spaceNew, {
+    folder: created.path,
+    machine: this.on ?? "",
+    tab: p.tab,
+    argv: p.argv,
+  });
+  return "";
+}
+
+function shown(): WorktreeCheckout[] {
+  return filterCheckouts(this.list ?? [], this.text);
+}
+
+function branchList(): BranchRow[] {
+  return filterBranches(this.branches ?? [], this.text);
+}
+
+function visible(): WorktreeCheckout[] | BranchRow[] {
+  if (this.opening) return this.shown();
+  return this.switching ? this.branchList() : [];
+}
+
+function selectedIndex(rows: readonly SelectableRow[]): number {
+  return indexOfSelectedKey(rows, this.selected);
+}
+
+function selectedRow(): SelectableRow | undefined {
+  const rows = this.visible();
+  return rows[this.selectedIndex(rows)];
+}
+
+function moveSelection(step: 1 | -1): void {
+  this.selected = steppedSelectionKey(this.visible(), this.selected, step);
+}
+
+function act(row: SelectableRow | undefined, cx: Context): void {
+  if (this.opening) {
+    if (isCheckout(row)) this.open(row);
+  } else if (this.switching && isBranchRow(row)) void this.switchTo(row, cx);
+}
+
+async function loadBranches(repo: RepoMainRef): Promise<void> {
+  const state = await loadBranchState(this.folder, repo.main, this.on, this.list ?? []);
+  this.current = state.current;
+  this.branches = state.branches;
+  this.blocker = await this.blockerNow();
+}
+
+async function blockerNow(): Promise<string> {
+  const tabs = new Set((this.space()?.tabs ?? []).map((tab) => tab.id));
+  const agentWorking = agents().some(
+    (a) => tabs.has(a.tab) && (a.status === "working" || a.status === "blocked"),
+  );
+  return switchBlockerFor(this.folder, this.on, agentWorking);
+}
+
+async function switchTo(row: SwitchRow | undefined, cx: Context): Promise<void> {
+  if (!row || row.current || row.held || this.busy) return;
+  this.busy = true;
+  this.error = "";
+  cx.notify();
+  const blocker = await this.blockerNow();
+  if (blocker) {
+    this.busy = false;
+    this.blocker = this.error = blocker;
+    cx.notify();
+    return;
+  }
+  const failure = await switchToBranch(this.folder, row.branch, this.on);
+  this.busy = false;
+  if (failure) this.error = failure;
+  else this.close();
+  cx.notify();
+}
+
+function open(c: Checkout | undefined): void {
+  if (!c) return;
+  this.close();
+  const s = spaceOf(c.path, this.list!, this.on, spaces(), panes());
+  if (s) run(HERDR__COMMAND_ID.spaceSelect, { id: s.id });
+  else run(HERDR__COMMAND_ID.spaceNew, { folder: c.path, machine: this.on ?? "" });
+}
+
+function removalReady(): boolean {
+  return typeof this.removal === "object" && !removalBlocker(this.removal);
+}
+
+async function remove(): Promise<string> {
+  if (typeof this.removal !== "object" || !this.removalReady())
+    return "Wait until the checkout's files are checked.";
+  const result = await removeWorktree(this.repo!, this.on, this.removal.ignored);
+  if (typeof result === "string") return result;
+  this.removal = result;
+  return "Ignored files changed. Review the current list and confirm again.";
+}
+
+function handleKeyDown(e: KeyEvent, cx: Context): void {
+  if (e.key === KEY.escape) return this.close();
+  if (this.opening || this.switching) {
+    if (e.key === KEY.enter) this.act(this.selectedRow(), cx);
+    else if ((e.key === KEY.down || e.key === KEY.up) && this.visible().length)
+      this.moveSelection(e.key === KEY.down ? 1 : -1);
+    else return;
+    cx.stop_propagation();
+    return cx.notify();
+  }
+  if (e.key === KEY.enter && dialogProps()?.action === ACTION.remove) return this.go(cx);
+}
+
+function branchTag(b: BranchTagInput): string {
+  if (b.current) return "current";
+  return b.held ? `in ${b.held.split("/").pop()}` : "";
+}
+
+function folderText(): string {
+  const f = this.folder || "";
+  if (!f) return NO_FOLDER;
+  return this.userHome ? tilde(f, this.userHome) : f.replace(/\\/g, "/");
+}
+
+function seedName(): string {
+  const f = (this.folder || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  return f.split("/").pop() ?? "";
+}
+
+function switchDetail(r: WorktreeRepo | null | undefined): string {
+  if (r === undefined) return `Moves ${this.folderText()} to the branch you pick.`;
+  if (r === null) return notARepo(this.folder, this.userHome!);
+  return (
+    this.blocker || `Moves ${tilde(this.folder, this.userHome ?? "")} to the branch you pick.`
+  );
+}
+
+function branchesLoading(r: WorktreeRepo | null | undefined): boolean {
+  return r === undefined || Boolean(r && this.branches === undefined);
+}
+
+function switchTarget(r: WorktreeRepo | null | undefined): string {
+  return this.space()?.name || r?.name || this.seedName() || "this checkout";
+}
+
+function switchFooterText(): string {
+  if (this.busy) return `switching${ELLIPSIS}`;
+  return this.blocker ? ESC_CLOSE : `${NAV_HINT}↵ checkout · ${ESC_CLOSE}`;
+}
+
+function removalFiles(): string[] {
+  if (typeof this.removal !== "object") return [];
+  const files = this.removal.changed.length ? this.removal.changed : this.removal.ignored;
+  const shown = files.slice(0, WORKTREE__REMOVAL_LISTED_FILE_LIMIT);
+  const more = files.length - shown.length;
+  return more > 0 ? [...shown, `and ${more} more`] : shown;
+}
+
+function removalDetail(r: WorktreeRepo | null | undefined): string {
+  if (r === undefined) return `Removes ${this.folderText()}. The branch is kept.`;
+  if (r === null) return notARepo(this.folder, this.userHome!);
+  if (this.removal === undefined)
+    return `Removes ${tilde(r.top, this.userHome ?? "")}. The branch is kept.`;
+  if (typeof this.removal === "string") return this.removal;
+  const blocker = removalBlocker(this.removal);
+  if (blocker) return blocker;
+  const where = tilde(r.top, this.userHome ?? "");
+  return this.removal.ignored.length
+    ? `Removes ${where}. Git will also delete these ignored files:`
+    : `Removes ${where}. The branch is kept.`;
+}
+
+function newDetail(removing: boolean, r: WorktreeRepo | null | undefined): string {
+  if (removing) return this.removalDetail(r);
+  if (r === undefined) {
+    const name = this.seedName();
+    const where = this.userHome
+      ? `${tilde(ROOT(this.userHome), this.userHome)}${name ? `/${name}` : ""}`
+      : this.folderText();
+    return `A new space on a checkout in ${where}/. A branch that exists is checked out; a new one starts from here.`;
+  }
+  if (r === null) return notARepo(this.folder, this.userHome!);
+  return `A new space on a checkout in ${tilde(ROOT(this.userHome!), this.userHome!)}/${r.name}/. A branch that exists is checked out; a new one starts from here.`;
+}
+
+function newFooterText(removing: boolean, blocked: boolean): string {
+  if (this.busy) return "working…";
+  if (blocked) return ESC_CLOSE;
+  return removing ? "↵ remove · esc cancel" : "↵ create · esc cancel";
+}
+
+function dialogTitle(
+  removing: boolean,
+  s: WorktreeSpace | undefined,
+  r: WorktreeRepo | null | undefined,
+): string {
+  if (removing) return `Remove worktree ${s?.name || this.seedName()}?`;
+  const name = r?.name || this.seedName();
+  return `New worktree${name ? ` of ${name}` : ""}`;
+}
+
+function isRemoving(): boolean {
+  return dialogProps()?.action === ACTION.remove;
+}
+
+function isBlocked(): boolean {
+  return this.isRemoving() ? !this.removalReady() : !this.repo;
+}
+
+function removalRowFiles(): string[] {
+  return this.isRemoving() ? this.removalFiles() : [];
+}
+
+function newNotice(): WorktreeNoticeModel {
+  return { text: this.newDetail(this.isRemoving(), this.repo), tone: "muted" };
+}
+
+function newErrorNotice(): WorktreeNoticeModel | null {
+  return this.error ? { text: this.error, tone: "blocked" } : null;
+}
+
+function openListed(): boolean {
+  return Boolean(this.repo && this.list);
+}
+
+function openTitle(): string {
+  const name = this.repo?.name || this.seedName();
+  return `Open worktree${name ? ` of ${name}` : ""}`;
+}
+
+function openCount(): string {
+  return countLabel(this.shown().length, (this.list ?? []).length, "checkouts");
+}
+
+function openNotice(): WorktreeNoticeModel | null {
+  const r = this.repo;
+  if (r === null) return { text: notARepo(this.folder || "", this.userHome ?? ""), tone: "muted" };
+  if (r === undefined || this.list === undefined) return { text: this.folderText(), tone: "muted" };
+  return null;
+}
+
+function openRowItems(): OpenRowItem[] {
+  const all = this.list ?? [];
+  const spaceList = spaces();
+  const paneList = panes();
+  const selectedIndex = this.selectedIndex(this.shown());
+  return this.shown().map((c, i) => {
+    const there = spaceOf(c.path, all, this.on, spaceList, paneList);
+    return {
+      id: `${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`,
+      branch: c.branch ?? "detached",
+      isMain: Boolean(c.main),
+      openHere: Boolean(there),
+      agoText: !there && c.at > 0 ? ago(c.at) : null,
+      pathText: tilde(c.path, this.userHome ?? ""),
+      selected: i === selectedIndex,
+      onOpen: () => this.open(c),
+    };
+  });
+}
+
+function switchRows(): BranchRow[] {
+  return this.blocker ? [] : this.branchList();
+}
+
+function switchListed(): boolean {
+  return Boolean(this.repo && this.branches && !this.blocker);
+}
+
+function switchCount(): string {
+  return this.blocker ? "" : countLabel(this.switchRows().length, (this.branches ?? []).length, "branches");
+}
+
+function switchRowItems(): SwitchRowItem[] {
+  const selectedIndex = this.selectedIndex(this.switchRows());
+  return this.switchRows().map((b, i) => {
+    const on = i === selectedIndex;
+    return {
+      id: `${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`,
+      branch: b.branch,
+      tag: this.branchTag(b),
+      tagCurrent: Boolean(b.current),
+      highlighted: on && !this.blocker,
+      disabled: Boolean(b.current || b.held),
+      onSwitch: (cx) => void this.switchTo(b, cx as Context),
+    };
+  });
+}
+
+function switchNotice(): WorktreeNoticeModel | null {
+  const r = this.repo;
+  if (r === null)
+    return { text: notARepo(this.folder || "", this.userHome ?? ""), tone: "muted" };
+  if (this.branchesLoading(r)) return { text: this.switchDetail(r), tone: "muted" };
+  if (this.branches === undefined) return null;
+  return { text: this.switchDetail(r), tone: this.blocker ? "blocked" : "muted" };
+}
+
+function switchErrorNotice(): WorktreeNoticeModel | null {
+  if (!this.error || this.error === this.blocker) return null;
+  return { text: this.error, tone: "blocked" };
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+<WorktreeFrame h-if="this.opening" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <WorktreeDialogHeader :title="this.openTitle()" :count="this.openCount()" />
+  <WorktreeNotice :notice="this.openNotice()" />
+  <WorktreeFilterInput :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeRowsContainer
+    :id="WORKTREE__CHECKOUT_LIST_ID"
+    :empty="this.openListed() && this.openRowItems().length === 0"
+    emptyText="No matching worktrees."
+  >
+    <WorktreeOpenRow h-for="row in this.openRowItems()" :item="row" />
+  </WorktreeRowsContainer>
+  <h_flex justify_end :text_size="WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ `${NAV_HINT}↵ open · ${ESC_CLOSE}` }}
+  </h_flex>
+</WorktreeFrame>
+<WorktreeFrame h-else-if="this.switching" :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <WorktreeDialogHeader :title="`Checkout branch in ${this.switchTarget(this.repo)}`" :count="this.switchCount()" />
+  <WorktreeNotice :notice="this.switchNotice()" />
+  <WorktreeFilterInput :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeRowsContainer
+    :id="WORKTREE__BRANCH_LIST_ID"
+    :empty="this.switchListed() && this.switchRowItems().length === 0"
+    emptyText="No matching branches."
+  >
+    <WorktreeSwitchRow h-for="row in this.switchRowItems()" :item="row" />
+  </WorktreeRowsContainer>
+  <WorktreeNotice :notice="this.switchErrorNotice()" />
+  <div flex_1 />
+  <WorktreeFooterRow :busy="this.busy" :text="this.switchFooterText()" />
+</WorktreeFrame>
+<WorktreeFrame h-else :handle="this.handle" :onKeyDown="(e, cx) => this.handleKeyDown(e, cx)">
+  <div font_semibold :text_color="$theme.foreground">{{ this.dialogTitle(this.isRemoving(), this.space(), this.repo) }}</div>
+  <WorktreeNotice :notice="this.newNotice()" />
+  <div
+    h-for="file in this.removalRowFiles()"
+    :text_size="WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX"
+    :text_color="$theme.dim"
+    truncate
+  >
+    {{ file }}
+  </div>
+  <WorktreeFilterInput h-if="!this.isRemoving()" :model="this.form?.model('text')" :focused="this.inputFocused" />
+  <WorktreeNotice :notice="this.newErrorNotice()" />
+  <div flex_1 />
+  <WorktreeFooterRow :busy="this.busy" :text="this.newFooterText(this.isRemoving(), this.isBlocked())" />
+</WorktreeFrame>
+</template>

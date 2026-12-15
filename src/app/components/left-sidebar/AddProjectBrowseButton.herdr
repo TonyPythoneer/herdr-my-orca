@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import {
+  WORKSPACE_SETTINGS__CLONE_DEST_BROWSE_ID,
+  WORKSPACE_SETTINGS__CREATE_DEST_BROWSE_ID,
+} from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { ICON, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ nav: Nav; clone: boolean; folderIconSizePx?: number; fieldHeightPx?: number }>();
+const folderIconSizePx = props.folderIconSizePx ?? 14;
+const fieldHeightPx = props.fieldHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX;
+const id = props.clone ? WORKSPACE_SETTINGS__CLONE_DEST_BROWSE_ID : WORKSPACE_SETTINGS__CREATE_DEST_BROWSE_ID;
+</script>
+<template>
+<Button
+  :id="id"
+  role="button"
+  accessibility_label="Choose folder"
+  :h="fieldHeightPx"
+  px={10}
+  gap={6}
+  flex
+  items_center
+  rounded={6}
+  border_1
+  :border_color="$theme.border"
+  text_size={12}
+  :disabled="props.nav.formBusy"
+  :cursor_pointer="!props.nav.formBusy"
+  :hover="props.nav.formBusy ? undefined : (s) => s.bg($theme.hover)"
+  @click="props.nav.formBusy ? undefined : (_e, clickCx) => props.nav.pickFolderForForm(clickCx)"
+>
+  <svg :path="ICON.folderOpen" :size="folderIconSizePx" flex_none :text_color="$theme.muted" />Choose folder</Button>
+</template>

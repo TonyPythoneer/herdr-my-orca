@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { PlanRow } from "@/app/services/worktrees/worktree-plan";
+import { workspaceOptions } from "@/app/stores/workspace/persistence";
+import SidebarWorkspaceLoadingRow from "@/app/components/left-sidebar/SidebarWorkspaceLoadingRow.herdr";
+import SidebarWorkspaceEmptyState from "@/app/components/left-sidebar/SidebarWorkspaceEmptyState.herdr";
+import SidebarSavedProjectsSection from "@/app/components/left-sidebar/SidebarSavedProjectsSection.herdr";
+import { SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+
+const props = defineProps<{
+  owner: Spaces;
+  cx: Context;
+  rows: PlanRow[];
+  savedRows: NativeElement[];
+}>();
+const owner = props.owner;
+const rows = props.rows;
+const savedRows = props.savedRows;
+const notices: NativeElement[] =
+  workspaceOptions().groupBy !== "repo"
+    ? (owner.plan?.groups ?? []).flatMap((group) => owner.discoveredNotice(group.key))
+    : [];
+const grouped: NativeElement[] = rows.length ? owner.grouped(props.cx, rows) : [];
+</script>
+<template>
+<v_flex
+  :id="SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID"
+  w_full
+  flex_none
+  :px="WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX"
+  pb={8}
+>
+  <SidebarWorkspaceLoadingRow h-if="!owner.loaded || owner.refreshingAll" :owner="owner" />
+  <SidebarWorkspaceEmptyState h-if="owner.loaded && rows.length === 0 && savedRows.length === 0" />
+  {{ notices }}
+  {{ grouped }}
+  <SidebarSavedProjectsSection h-if="savedRows.length > 0" :rows="savedRows" />
+</v_flex>
+</template>

@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { props as hostProps } from "herdr";
+
+function currentTab(): unknown {
+  return hostProps()?.tab;
+}
+</script>
+<template>
+<RightSidebarFrame>
+  <RightSidebarPlaceholderGap :tab="this.currentTab()" />
+</RightSidebarFrame>
+</template>

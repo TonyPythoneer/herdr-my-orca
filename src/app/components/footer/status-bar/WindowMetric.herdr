@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/provider-usage-detail-layout";
+import { PROVIDER_USAGE_DETAIL__WINDOW_ID_PREFIX } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import type { Color } from "gpui-kit";
+import type { UsageBucket } from "@/app/stores/usage/usage";
+import { usageBucketDetail } from "@/app/services/usage/usage-sources";
+import {
+  healthColor,
+  percent,
+  windowLabel,
+  windowReset,
+} from "@/app/components/footer/status-bar/provider-usage-detail";
+
+type DetailColors = { foreground: Color; background: Color; dark: boolean };
+const props = defineProps<{
+  provider: string;
+  bucket: UsageBucket;
+  index: number;
+  remaining: boolean;
+  colors: DetailColors;
+}>();
+const reset = windowReset(props.bucket.resetTime);
+const label = windowLabel(props.bucket);
+const stable =
+  props.bucket.id ||
+  `${props.bucket.kind ?? props.bucket.windowMinutes}-${props.bucket.group ?? ""}-${props.bucket.name ?? props.bucket.label ?? props.index}`;
+const shown = percent(props.bucket.usedPercent, props.remaining);
+const fill = healthColor(props.bucket.usedPercent, props.colors.dark);
+</script>
+<template>
+<v_flex
+  :id="`${PROVIDER_USAGE_DETAIL__WINDOW_ID_PREFIX}${props.provider}-${stable}`"
+  w_full
+  gap={UI.PROVIDER_USAGE_DETAIL__WINDOW_GAP_PX}
+  :tooltip="usageBucketDetail(props.bucket)"
+>
+  <h_flex items_baseline justify_between gap={8}>
+    <h_flex min_w={0} items_baseline gap={4}>
+      <div font_semibold>{{ label }}</div>
+      <div h-if="reset !== ''" :text_color="props.colors.foreground" :opacity="UI.PROVIDER_USAGE_DETAIL__MUTED_OPACITY">
+        {{ ` · ${reset}` }}
+      </div>
+    </h_flex>
+    <div flex_none font_semibold>{{ `${shown}%` }}</div>
+  </h_flex>
+  <UsageBar
+    :usedPercent="shown"
+    :widthPx="UI.PROVIDER_USAGE_DETAIL__BAR_WIDTH_PX"
+    :heightPx="UI.PROVIDER_USAGE_DETAIL__BAR_HEIGHT_PX"
+    :fillOpacity="1"
+    :fill="fill"
+    fullWidth
+  />
+</v_flex>
+</template>

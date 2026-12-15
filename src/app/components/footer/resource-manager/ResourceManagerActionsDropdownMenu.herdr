@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { RESOURCE_MANAGER__ACTIONS_MENU_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
+import {
+  ACTIONS_MENU_WIDTH_PX,
+  MENU_ITEMS,
+  MENU_PADDING_PX,
+  MENU_ROW_HEIGHT_PX,
+  destructiveColor,
+  destructiveHoverColor,
+  type ResourceManagerAction,
+} from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
+
+const props = defineProps<{
+  onSelect: (action: ResourceManagerAction) => void;
+  itemIconSizePx?: number;
+  menuWidthPx?: number;
+  rowHeightPx?: number;
+}>();
+const itemIconSizePx = props.itemIconSizePx ?? 14;
+const menuWidthPx = props.menuWidthPx ?? ACTIONS_MENU_WIDTH_PX;
+const rowHeightPx = props.rowHeightPx ?? MENU_ROW_HEIGHT_PX;
+const red = destructiveColor();
+const redHover = destructiveHoverColor(red);
+</script>
+<template>
+<v_flex
+  :id="RESOURCE_MANAGER__ACTIONS_MENU_ID"
+  :w="menuWidthPx"
+  :p="MENU_PADDING_PX"
+  :gap="0"
+  :bg="$theme.popover"
+  border_1
+  :border_color="$theme.border"
+  :rounded="12"
+  :text_size="13"
+  line_height="16px"
+>
+  <Button
+    h-for="item in MENU_ITEMS"
+    :id="item.id"
+    role="menu_item"
+    :accessibility_label="item.label"
+    :h="rowHeightPx"
+    w_full
+    flex
+    items_center
+    justify_start
+    :px="10"
+    :gap="8"
+    :rounded="6"
+    cursor_pointer
+    :text_color="item.destructive ? red : $theme.foreground"
+    :hover="(style) => style.bg(item.destructive ? redHover : $theme.hover)"
+    @click="(_event, cx) => { cx.notify(); props.onSelect(item.action); }"
+  >
+    <svg
+      :path="item.icon"
+      :size="itemIconSizePx"
+      flex_none
+      :text_color="item.destructive ? red : $theme.muted"
+    />
+    <div :min_w="0" truncate>{{ item.label }}</div>
+  </Button>
+</v_flex>
+</template>

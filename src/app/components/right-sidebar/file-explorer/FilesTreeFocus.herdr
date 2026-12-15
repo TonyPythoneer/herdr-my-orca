@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
+
+const props = defineProps<{
+  handle: FocusHandle;
+  onKeyDown: (event: KeyEvent, cx: Context) => void;
+  children?: NativeElement;
+}>();
+</script>
+<template>
+<div size_full :track_focus="props.handle" :tab_index="0" role="tree" @key_down="props.onKeyDown">
+  <slot />
+</div>
+</template>

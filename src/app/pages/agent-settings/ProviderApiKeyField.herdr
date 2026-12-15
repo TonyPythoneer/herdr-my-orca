@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
+  AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { keyHint } from "@/app/apis/agents/codex-provider";
+import type {
+  AgentSettingsViewOwner,
+  ProviderCard,
+  ProviderRecord,
+} from "@/app/pages/agent-settings/agent-settings-types";
+import FieldColumn from "@/app/pages/agent-settings/FieldColumn.herdr";
+import InputField from "@/app/pages/agent-settings/InputField.herdr";
+import ToggleApiKeyVisibilityButton from "@/app/pages/agent-settings/ToggleApiKeyVisibilityButton.herdr";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  card: ProviderCard;
+  record: ProviderRecord | null;
+  keyRowHeightPx?: number;
+}>();
+const keyRowHeightPx = props.keyRowHeightPx ?? 32;
+const showSaved = Boolean(props.record) && !props.card.replacing;
+const keyText = props.record ? keyHint(props.record.apiKey as string) : "";
+const visibilityButton = ToggleApiKeyVisibilityButton({ card: props.card });
+
+function startReplacing(cx: Context) {
+  props.card.replacing = true;
+  cx.notify();
+}
+</script>
+<template>
+<FieldColumn
+  h-if="showSaved"
+  :id="`${AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX}${props.card.id}`"
+  label="API KEY"
+>
+  <h_flex
+    w_full
+    :h="keyRowHeightPx"
+    :px="8"
+    :gap="6"
+    items_center
+    :rounded="6"
+    border_1
+    :border_color="$theme.input"
+    :bg="$theme.background"
+  >
+    <div flex_1 :min_w="0" truncate :text_size="12" :text_color="$theme.muted">{{ keyText }}</div>
+    {{ props.owner.button(`${AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX}${props.card.id}`, "Replace", (_e, cx) => startReplacing(cx), { height: 22, px: 8, color: $theme.muted }) }}
+  </h_flex>
+</FieldColumn>
+<InputField
+  h-else
+  :id="`${AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX}${props.card.id ?? 'new'}`"
+  label="API KEY"
+  :state="props.card.key"
+  :after="visibilityButton"
+/>
+</template>

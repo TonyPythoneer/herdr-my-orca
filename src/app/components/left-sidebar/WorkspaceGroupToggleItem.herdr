@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { writeOptions, type Options } from "@/app/stores/workspace/options";
+import { COLOR } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{
+  value: string;
+  label: string;
+  options: Options;
+  itemHeightPx?: number;
+}>();
+const itemHeightPx = props.itemHeightPx ?? WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX;
+const selected = props.options.groupBy === props.value;
+</script>
+<template>
+<div
+  :id="`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${props.value}`"
+  flex_1
+  :h="itemHeightPx"
+  flex
+  items_center
+  justify_center
+  :px="WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX"
+  :text_size="WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX"
+  cursor_pointer
+  :bg="selected ? COLOR.groupSelectedBg : undefined"
+  :font_semibold="selected"
+  :text_color="selected ? $theme.foreground : $theme.muted"
+  :hover="selected ? undefined : (s) => s.text_color($theme.foreground)"
+  @click="(_e, clickCx) => { writeOptions({ groupBy: props.value }); clickCx.notify(); }"
+>
+  {{ props.label }}
+</div>
+</template>

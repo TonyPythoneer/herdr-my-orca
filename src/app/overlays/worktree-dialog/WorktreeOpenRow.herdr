@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+import type { OpenRowItem } from "@/app/overlays/worktree-dialog/worktree-view";
+
+const props = defineProps<{ item: OpenRowItem; heightPx?: number }>();
+const heightPx = props.heightPx ?? UI.WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX;
+</script>
+<template>
+<v_flex
+  :id="props.item.id"
+  flex_none
+  :h="heightPx"
+  :px="UI.WORKTREE_DIALOG__ROW_PADDING_X_PX"
+  justify_center
+  :rounded="UI.WORKTREE_DIALOG__ROW_RADIUS_PX"
+  cursor_pointer
+  :bg="props.item.selected ? $theme.selected : undefined"
+  :hover="props.item.selected ? undefined : (s) => s.bg($theme.hover)"
+  @click="() => props.item.onOpen()"
+>
+  <WorktreeOpenRowTitle
+    :branch="props.item.branch"
+    :isMain="props.item.isMain"
+    :openHere="props.item.openHere"
+    :agoText="props.item.agoText"
+  />
+  <div truncate :text_size="UI.WORKTREE_DIALOG__PATH_TEXT_SIZE_PX" :text_color="$theme.dim">
+    {{ props.item.pathText }}
+  </div>
+</v_flex>
+</template>

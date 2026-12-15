@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { RESOURCE_MANAGER__ROW_INDENT_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { resourceRowLabel } from "@/app/components/footer/resource-manager/resource-manager-popover";
+import type { ResourceRow } from "@/app/services/workspace/resource-manager";
+
+const props = defineProps<{ row: ResourceRow; depth: number; lead: NativeElement }>();
+const label = resourceRowLabel(props.row);
+</script>
+<template>
+<h_flex flex_1 :min_w="0" :pl="props.depth * RESOURCE_MANAGER__ROW_INDENT_PX" :gap="6" items_center>
+  {{ props.lead }}
+  <div :min_w="0" truncate :font_medium="props.depth === 0">{{ label }}</div>
+</h_flex>
+</template>

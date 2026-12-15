@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import {
+  PANE_HEADER__ACTION_ACTIVE_OPACITY,
+  PANE_HEADER__ACTION_CLUSTER_GAP_PX,
+  PANE_HEADER__ACTION_INACTIVE_OPACITY,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{ focused: boolean; children?: NativeElement }>();
+</script>
+<template>
+<h_flex
+  items_center
+  :gap="PANE_HEADER__ACTION_CLUSTER_GAP_PX"
+  :opacity="props.focused ? undefined : PANE_HEADER__ACTION_INACTIVE_OPACITY"
+  :hover="props.focused ? undefined : (s) => s.opacity(PANE_HEADER__ACTION_ACTIVE_OPACITY)"
+>
+  <slot />
+</h_flex>
+</template>

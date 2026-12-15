@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import {
+  FILES__CONTENT_SEARCH_BUTTON_ID,
+  FILES__NAME_SEARCH_BUTTON_ID,
+  FILES__QUERY_PANEL_ID,
+} from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{
+  view: "files" | "search";
+  onSelectView: (view: "files" | "search", cx: Context) => void;
+  modesHeightPx?: number;
+  children?: NativeElement;
+}>();
+const modesHeightPx = props.modesHeightPx ?? 28;
+</script>
+<template>
+<v_flex :id="FILES__QUERY_PANEL_ID" flex_none :p="8" :gap="8" :border_b="1" :border_color="$theme.border">
+  <h_flex w_full :h="modesHeightPx" :p="2" :gap="4" :rounded="6" :bg="$theme.raised">
+    <FilesQueryModeButton
+      :id="FILES__NAME_SEARCH_BUTTON_ID"
+      label="Names"
+      :selected="props.view === 'files'"
+      :onSelect="(cx) => props.onSelectView('files', cx)"
+    />
+    <FilesQueryModeButton
+      :id="FILES__CONTENT_SEARCH_BUTTON_ID"
+      label="Contents"
+      :selected="props.view === 'search'"
+      :onSelect="(cx) => props.onSelectView('search', cx)"
+    />
+  </h_flex>
+  <slot />
+</v_flex>
+</template>

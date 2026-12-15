@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Plugin } from "vite-plus";
@@ -25,29 +25,29 @@ function renderChunkOf(plugin: Plugin): RenderChunk {
 test.for([
   [
     "observeNativeBuilder",
-    'observeNativeBuilder(x, "div", "src/ui/a.tsx#L1:C2", "")',
-    { "src/ui/a.tsx#L1:C2": "div" },
+    'observeNativeBuilder(x, "div", "src/app/a.tsx#L1:C2", "")',
+    { "src/app/a.tsx#L1:C2": "div" },
   ],
   [
     "observeComponent",
-    'observeComponent("IconButton", "src/ui/b.tsx#L3:C4", IconButton)',
-    { "src/ui/b.tsx#L3:C4": "IconButton" },
+    'observeComponent("IconButton", "src/app/b.tsx#L3:C4", IconButton)',
+    { "src/app/b.tsx#L3:C4": "IconButton" },
   ],
   [
     "builder marker",
-    '__orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/c.tsx#L5:C6", ".gap(2)")',
-    { "src/ui/c.tsx#L5:C6": "h_flex" },
+    '__orcaObserveNativeBuilder(h_flex(), "h_flex", "src/app/c.tsx#L5:C6", ".gap(2)")',
+    { "src/app/c.tsx#L5:C6": "h_flex" },
   ],
   [
     "component marker",
-    '__orcaObserveNativeBuilderComponent("navButton", "src/ui/d.tsx#L7:C1", v)',
-    { "src/ui/d.tsx#L7:C1": "navButton" },
+    '__orcaObserveNativeBuilderComponent("navButton", "src/app/d.tsx#L7:C1", v)',
+    { "src/app/d.tsx#L7:C1": "navButton" },
   ],
   ["not a sourceId", 'f("a", "b")', {}],
   [
     "first name wins",
-    'g("one", "src/ui/e.tsx#L1:C1"); g("two", "src/ui/e.tsx#L1:C1")',
-    { "src/ui/e.tsx#L1:C1": "one" },
+    'g("one", "src/app/e.tsx#L1:C1"); g("two", "src/app/e.tsx#L1:C1")',
+    { "src/app/e.tsx#L1:C1": "one" },
   ],
 ] as const)("collectAotCallsites reads %s", ([, code, expected]) => {
   expect(collectAotCallsites(code)).toEqual(expected);
@@ -71,12 +71,12 @@ test.for([0, 2])("injectAotTree rejects %i placeholders", (count) => {
 });
 
 test("the plugin leaves chunks without the placeholder alone", () => {
-  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b", root: "" });
   expect(renderChunkOf(plugin)("const a = 1;")).toBeNull();
 });
 
 test("the plugin requires the layout file when the placeholder is present", () => {
-  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b" });
+  const plugin = aotTreePlugin({ layoutFile: undefined, buildId: "b", root: "" });
   expect(() => renderChunkOf(plugin)(`x = "${AOT_TREE_PLACEHOLDER}"`)).toThrow(
     "ORCA_AOT_LAYOUT_FILE is not set for the debug build",
   );
@@ -86,9 +86,14 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
   const dir = await mkdtemp(join(tmpdir(), "aot-"));
   const layoutFile = join(dir, "layout.json");
   await writeFile(layoutFile, '{"id":"root","type":"column"}');
+  await mkdir(join(dir, "src/app/components"), { recursive: true });
+  await writeFile(
+    join(dir, "src/app/components/button.tsx"),
+    "export function OButton() {}\nexport const OSwitch = 1;\nexport function helper() {}\n",
+  );
   try {
-    const code = `c("div", "src/ui/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
-    const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9" }))(code) as {
+    const code = `c("div", "src/app/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
+    const out = renderChunkOf(aotTreePlugin({ layoutFile, buildId: "b9", root: dir }))(code) as {
       code: string;
     };
     const embedded: unknown = JSON.parse(
@@ -97,7 +102,11 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
     expect(embedded).toEqual({
       buildId: "b9",
       layout: { id: "root", type: "column" },
-      callsites: { "src/ui/a.tsx#L1:C1": "div" },
+      callsites: { "src/app/a.tsx#L1:C1": "div" },
+      components: {
+        OButton: "src/app/components/button.tsx",
+        OSwitch: "src/app/components/button.tsx",
+      },
     });
   } finally {
     await rm(dir, { recursive: true, force: true });

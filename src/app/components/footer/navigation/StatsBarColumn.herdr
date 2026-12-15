@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { pct, type ChartSeries } from "@/app/components/footer/navigation/usage-stats-chart";
+import type { UsageBucket } from "@/app/models/usage-stats";
+import { USAGE_STATS__CHART_BAR_RADIUS_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{
+  bucket: UsageBucket;
+  series: readonly ChartSeries[];
+  max: number;
+  radiusPx?: number;
+}>();
+const radiusPx = props.radiusPx ?? USAGE_STATS__CHART_BAR_RADIUS_PX;
+const parts = props.series
+  .map((entry) => ({ entry, value: props.bucket.byAgent[entry.agent] ?? 0 }))
+  .filter((part) => part.value > 0)
+  .reverse();
+</script>
+<template>
+<v_flex flex_1 h_full :min_w="0" justify_end>
+  <div
+    h-for="(part, i) in parts"
+    w_full
+    :h="pct(props.max > 0 ? (part.value / props.max) * 100 : 0)"
+    :bg="part.entry.color"
+    :rounded_t="i === 0 ? radiusPx : 0"
+  />
+</v_flex>
+</template>

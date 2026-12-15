@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const card = props.owner.adding as ProviderCard;
+</script>
+<template>
+<v_flex w_full :gap="10">
+  <div :text_size="17" font_semibold :text_color="$theme.foreground">Add model provider</div>
+  <div :text_size="11" :text_color="$theme.dim">A provider is added after its /models endpoint returns a model list.</div>
+  {{ props.owner.providerCard(card) }}
+</v_flex>
+</template>

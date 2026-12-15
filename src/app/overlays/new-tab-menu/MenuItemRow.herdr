@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX,
+  NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX,
+  NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX,
+} from "@/settings/ui-settings/new-tab-menu";
+import MenuItemLine from "@/app/overlays/new-tab-menu/MenuItemLine.herdr";
+import type { MenuRow, NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
+
+const props = defineProps<{
+  menu: NewTabMenuOwner;
+  row: MenuRow;
+  index: number;
+  onActivate?: (cx: Context) => void;
+  separatorHeightPx?: number;
+}>();
+const separatorHeightPx = props.separatorHeightPx ?? NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX;
+</script>
+<template>
+<v_flex>
+  <div
+    h-if="props.row.sep"
+    :mx="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX"
+    :my="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX"
+    :h="separatorHeightPx"
+    :bg="$theme.border"
+  />
+  <MenuItemLine :menu="props.menu" :row="props.row" :index="props.index" :onActivate="props.onActivate" />
+</v_flex>
+</template>

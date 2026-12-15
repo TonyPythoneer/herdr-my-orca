@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/settings/definitions/mod-ids";
+import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "@/settings/definitions/ui-ids/welcome-page-ids";
+import * as UI from "@/settings/ui-settings/welcome-page-layout";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX, WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { CREATE_WORKSPACE } from "@/app/pages/welcome/welcome-page-model";
+</script>
+<template>
+<h_flex items_center justify_center :gap="UI.WELCOME_PAGE__ACTION_ROW_GAP_PX">
+  <WelcomeActionButton
+    :id="WELCOME_PAGE__ADD_PROJECT_BUTTON_ID"
+    icon="folder-plus"
+    label="Add project"
+    :onActivate="() => openOverlay({ mod: MOD__WORKSPACE_SETTINGS_ID, kind: 'popup', width: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX, height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX, at: 'pointer', props: { addProjectMenu: true } })"
+  />
+  <WelcomeActionButton
+    :id="WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID"
+    icon="git-branch-plus"
+    :label="CREATE_WORKSPACE"
+    :onActivate="() => openOverlay({ mod: MOD__NEW_TAB_MENU_ID, kind: 'window', frame: 'none', width: UI.WELCOME_PAGE__CREATE_MENU_WIDTH_PX })"
+  />
+</h_flex>
+</template>

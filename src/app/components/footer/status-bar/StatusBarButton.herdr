@@ -1,0 +1,584 @@
+<script setup lang="ts">
+import {
+  refreshRequestState,
+  usageDensityState,
+  usageDisplayState,
+  usageSnapshotState,
+  usageVisibilityState,
+} from "@/app/stores/usage/bottom-status-bar-state";
+import { sharedAsset } from "@/app/components/footer/status-bar/usage-meter";
+import ProviderLogoIcon from "@/app/components/footer/status-bar/ProviderLogoIcon.herdr";
+import UsageBar from "@/app/components/footer/status-bar/UsageBar.herdr";
+import {
+  PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
+  PRODUCT_ASSET__REFRESH_CW_SVG,
+} from "@/settings/definitions/product-assets";
+import {
+  BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
+} from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import type { Color, NativeElement } from "gpui-kit";
+import { Popover } from "gpui-base";
+import { machines, props as hostProps, updates } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { USAGE_ROSTER_COPY } from "@/app/components/footer/status-bar/usage-roster-copy";
+import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import StatusBarVisibilityDropdownMenu from "@/app/components/footer/status-bar/StatusBarVisibilityDropdownMenu.herdr";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+import { StatusUsageCoordinator } from "@/app/components/footer/status-bar/status-polling";
+import { WorktreeFollow } from "@/app/components/footer/status-bar/worktree-follow";
+import { ResetCountdownClock } from "@/app/components/footer/status-bar/reset-countdown-clock";
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import {
+  formatBucketChipLabel,
+  getTightestUsageBucket,
+  type UsageReading,
+} from "@/app/stores/usage/usage";
+import { visibleUsageReadings } from "@/app/services/usage/usage-sources";
+import { USAGE_ROSTER__ANCHOR_ID } from "@/settings/definitions/ui-ids/usage-roster-ids";
+export type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import {
+  chooseUsageRowLayout,
+  USAGE_LINE_COPY,
+  type UsageRowWidths,
+} from "@/app/components/footer/status-bar/usage-line-states";
+import StatusBarMaintenanceSegment from "@/app/components/footer/status-bar/StatusBarMaintenanceSegment.herdr";
+import StatusBarUsageDetailChip from "@/app/components/footer/status-bar/StatusBarUsageDetailChip.herdr";
+import StatusBarPendingChip from "@/app/components/footer/status-bar/StatusBarPendingChip.herdr";
+import StatusBarUnitLabel from "@/app/components/footer/status-bar/StatusBarUnitLabel.herdr";
+import StatusBarStaleWrap from "@/app/components/footer/status-bar/StatusBarStaleWrap.herdr";
+import StatusBarUsageNotice from "@/app/components/footer/status-bar/StatusBarUsageNotice.herdr";
+import StatusBarErrorChip from "@/app/components/footer/status-bar/StatusBarErrorChip.herdr";
+import StatusBarTightestChip from "@/app/components/footer/status-bar/StatusBarTightestChip.herdr";
+import StatusBarFrame from "@/app/components/footer/status-bar/StatusBarFrame.herdr";
+import StatusBarMeasurementFrame from "@/app/components/footer/status-bar/StatusBarMeasurementFrame.herdr";
+import StatusBarMeasured from "@/app/components/footer/status-bar/StatusBarMeasured.herdr";
+import StatusBarOverflowChip from "@/app/components/footer/status-bar/StatusBarOverflowChip.herdr";
+import BlankDiv from "@/app/components/BlankDiv.herdr";
+import StatusBarEmptyRow from "@/app/components/footer/status-bar/StatusBarEmptyRow.herdr";
+import StatusBarUsageTrigger from "@/app/components/footer/status-bar/StatusBarUsageTrigger.herdr";
+import StatusBarUsageClusterFrame from "@/app/components/footer/status-bar/StatusBarUsageClusterFrame.herdr";
+import StatusBarPopoverContent from "@/app/components/footer/status-bar/StatusBarPopoverContent.herdr";
+import StatusBarRefreshButton from "@/app/components/footer/status-bar/StatusBarRefreshButton.herdr";
+import StatusBarMaintenanceGroup from "@/app/components/footer/status-bar/StatusBarMaintenanceGroup.herdr";
+import UsageEmptyStateCard from "@/app/components/footer/status-bar/UsageEmptyStateCard.herdr";
+import UsageErrorAlert from "@/app/components/footer/status-bar/UsageErrorAlert.herdr";
+import UsageGroupedPools from "@/app/components/footer/status-bar/UsageGroupedPools.herdr";
+import UsageOverflowChip from "@/app/components/footer/status-bar/UsageOverflowChip.herdr";
+
+let refreshTooltipArrow = new HoverTooltipArrow();
+let usage = new StatusUsageCoordinator();
+let worktreeFollow = new WorktreeFollow();
+let resetCountdown = new ResetCountdownClock();
+let resetTimesKey = "";
+let context: Cx | undefined;
+let usageWidth = Infinity;
+let usageMeasurements = new Map<string, number>();
+let usageLayoutUpdateQueued = false;
+let roster: UsagePopover | null = null;
+let popover: UsagePopover | null = null;
+let visibilityMenu: NativeElement | null = null;
+let body = () => this.renderBody();
+
+function hostSummary(): { connected: number; known: boolean } {
+  const hosts = (machines() ?? []).filter((machine) => machine.name !== null);
+  return {
+    connected: hosts.filter((machine) => machine.layout === "ready").length,
+    known: hosts.length > 0 && !hosts.some((machine) => machine.layout === "loading"),
+  };
+}
+
+type UsageChipOptions = {
+  reading: UsageReading;
+  compactForm: boolean;
+  compactDensity: boolean;
+  remaining: boolean;
+  tightestOnly?: boolean;
+};
+type UsageChipRowOptions = Omit<UsageChipOptions, "reading">;
+
+type SegmentOptions = {
+  muted?: boolean;
+  on?: () => void;
+  iconColor?: Color;
+  spin?: boolean;
+  iconSizePx?: number;
+};
+
+function maintenanceSegment(
+  id: string,
+  iconName: string,
+  label: string,
+  { muted, on, iconColor, spin, iconSizePx }: SegmentOptions = {},
+): NativeElement {
+  const segment = StatusBarMaintenanceSegment({
+    id,
+    iconPath:
+      iconName === "refresh-cw"
+        ? PRODUCT_ASSET__REFRESH_CW_SVG
+        : sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${iconName}.svg`),
+    label,
+    muted,
+    iconColor,
+    spin,
+    onClick: on,
+    iconSizePx,
+  });
+  return on ? hoverTooltip(segment, label) : segment;
+}
+
+function openSettings(section: string): () => void {
+  return () => run("app.settings", { section });
+}
+
+function hostsSegment(hosts: { connected: number }): NativeElement {
+  return maintenanceSegment(
+    BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+    "server",
+    `${hosts.connected} host${hosts.connected === 1 ? "" : "s"}`,
+    { muted: true, on: openSettings("machines") },
+  );
+}
+
+
+
+function shownUsageReadings(readings: UsageReading[] | null | undefined): UsageReading[] {
+  const visibility = usageVisibilityState.get();
+  return visibleUsageReadings(readings ?? null).filter(
+    (reading) => visibility[reading.provider] !== false,
+  );
+}
+
+function pendingUsageChips(providers: string[]): NativeElement[] {
+  return providers.map((provider) => StatusBarPendingChip({ provider }));
+}
+
+function usageUnitLabel(remaining: boolean, compact: boolean): NativeElement {
+  return StatusBarUnitLabel({
+    label: remaining ? USAGE_LINE_COPY.remaining : USAGE_LINE_COPY.used,
+    compact,
+  });
+}
+
+function withStaleMarker(
+  reading: UsageReading,
+  content: NativeElement,
+  compact: boolean,
+): NativeElement {
+  return reading.stale ? StatusBarStaleWrap({ compact, children: content }) : content;
+}
+
+function usageStateContent(
+  reading: UsageReading,
+  remaining: boolean,
+  compactForm: boolean,
+  tightestOnly: boolean,
+): NativeElement | null {
+  const notice = (kind: "loading" | "unavailable" | "pools") =>
+    StatusBarUsageNotice({ kind, reading, remaining, tightestOnly });
+  if (reading.rowState === "loading") return notice("loading");
+  if (
+    reading.status === "unavailable" ||
+    reading.rowState === "unavailable" ||
+    reading.rowState === "sign-in"
+  )
+    return notice("unavailable");
+  if (
+    !compactForm &&
+    reading.provider === "antigravity" &&
+    reading.buckets.some((bucket) => bucket.group)
+  )
+    return notice("pools");
+  return null;
+}
+
+function usageChipRows(readings: UsageReading[], options: UsageChipRowOptions): NativeElement[] {
+  return readings.map((reading) => usageChipContent({ ...options, reading }).flex_none());
+}
+
+function hasUsageBuckets(readings: UsageReading[]): boolean {
+  return readings.some(
+    (reading) => (reading.status === "ok" || reading.stale === true) && reading.buckets.length > 0,
+  );
+}
+
+function usageRichContent(options: UsageChipOptions): NativeElement | null {
+  const { reading, compactForm, compactDensity, remaining, tightestOnly = false } = options;
+  const state = usageStateContent(reading, remaining, compactForm, tightestOnly);
+  if (state) return withStaleMarker(reading, state, compactForm);
+  if (reading.detail && (!tightestOnly || reading.buckets.length === 0))
+    return withStaleMarker(
+      reading,
+      StatusBarUsageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
+      compactForm,
+    );
+  if (
+    (reading.status === "ok" || reading.stale === true) &&
+    reading.buckets.length > 0 &&
+    !tightestOnly
+  )
+    return withStaleMarker(
+      reading,
+      StatusBarUsageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
+      compactForm,
+    );
+  return null;
+}
+
+function usageChipContent(options: UsageChipOptions): NativeElement {
+  const { reading, compactForm, compactDensity, tightestOnly = false } = options;
+  const headlineOnly = tightestOnly || compactDensity;
+  const rich = usageRichContent({
+    ...options,
+    compactForm: compactForm || compactDensity,
+    tightestOnly: headlineOnly,
+  });
+  if (rich) return rich;
+  const tightest =
+    reading.status === "ok" || reading.stale ? getTightestUsageBucket(reading.buckets) : null;
+  if (!tightest) return StatusBarErrorChip({ reading });
+  return withStaleMarker(
+    reading,
+    tightestUsageContent(options, tightest, headlineOnly),
+    compactForm,
+  );
+}
+
+function tightestUsageContent(
+  options: UsageChipOptions,
+  tightest: NonNullable<ReturnType<typeof getTightestUsageBucket>>,
+  headlineOnly: boolean,
+): NativeElement {
+  const { reading, compactForm, remaining } = options;
+  const usedPercent = remaining ? 100 - tightest.usedPercent : tightest.usedPercent;
+  return StatusBarTightestChip({
+    provider: reading.provider,
+    usedPercent,
+    label: tightest.group || tightest.name || usefulBucketLabel(tightest.label),
+    compactPercent: headlineOnly || compactForm,
+    headlineOnly,
+    percentText: `${usedPercent}% ${formatBucketChipLabel(tightest)}`,
+  });
+}
+
+function usefulBucketLabel(label: string | undefined): string {
+  if (!label || /^(?:\d+[hmd]|wk|mo)$/i.test(label)) return "";
+  return label;
+}
+
+function initImpl(cx: Cx): void {
+  this.context = cx;
+  const input = hostProps() as { overlay?: string; route?: string } | null;
+  if (
+    input?.overlay &&
+    (input.route === "usage-roster" ||
+      input.route === "provider-detail" ||
+      input.route === "codex-reset-confirm")
+  ) {
+    this.popover = new UsagePopover(input.overlay, input.route);
+    this.popover.loadCredits(cx);
+    return;
+  }
+  if (input?.overlay && input.route === "visibility-menu") {
+    this.visibilityMenu = StatusBarVisibilityDropdownMenu({ overlay: input.overlay });
+    return;
+  }
+  this.usage.start(cx, (jobCx) => this.worktreeFollow.start(jobCx));
+}
+
+function closeImpl(): void {
+  this.resetCountdown.stop();
+  this.resetTimesKey = "";
+  this.context = undefined;
+  this.popover?.close();
+  this.roster?.close();
+  this.roster = null;
+  this.usage.stop();
+  this.worktreeFollow.stop();
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function renderBody(): NativeElement {
+  if (this.popover) return this.popover.render();
+  if (this.visibilityMenu) return this.visibilityMenu;
+  if (usageSnapshotState.get() === undefined && this.usage.readings !== null)
+    usageSnapshotState.set(this.usage.readings);
+  const readings = usageSnapshotState.get();
+  const drawn = shownUsageReadings(readings);
+  this.updateResetClock(drawn);
+  return StatusBarFrame({
+    onRightMouseDown: (position) => openVisibilityMenu(position as never),
+    children: [this.usageCluster(readings, drawn), this.measurementRow(drawn), this.maintenanceGroup()],
+  });
+}
+
+function measureUsageWidth(width: number, cx: Cx): void {
+  if (width === this.usageWidth) return;
+  this.usageWidth = width;
+  this.scheduleUsageLayout(cx);
+}
+
+function updateResetClock(readings: UsageReading[]): void {
+  if (!this.context) return;
+  const resetTimes = readings.flatMap((reading) => [
+    reading.resetTime,
+    ...reading.buckets.map((bucket) => bucket.resetTime),
+  ]);
+  const key = resetTimes.map((time) => time ?? "").join("|");
+  if (key === this.resetTimesKey) return;
+  this.resetTimesKey = key;
+  if (resetTimes.some(Boolean)) {
+    const cx = this.context;
+    void Promise.resolve().then(() => {
+      if (this.context !== cx || this.resetTimesKey !== key) return;
+      this.resetCountdown.start(
+        cx,
+        () =>
+          usageSnapshotState
+            .get()
+            ?.flatMap((reading) => [
+              reading.resetTime,
+              ...reading.buckets.map((bucket) => bucket.resetTime),
+            ]) ?? [],
+        () => cx.notify(),
+      );
+    });
+  } else {
+    this.resetCountdown.stop();
+  }
+}
+
+function measureUsagePart(key: string, width: number, cx: Cx): void {
+  if (Math.abs((this.usageMeasurements.get(key) ?? -1) - width) < 0.5) return;
+  this.usageMeasurements.set(key, width);
+  this.scheduleUsageLayout(cx);
+}
+
+function scheduleUsageLayout(cx: Cx): void {
+  if (this.usageLayoutUpdateQueued) return;
+  this.usageLayoutUpdateQueued = true;
+  const context = this.context;
+  void Promise.resolve().then(() => {
+    this.usageLayoutUpdateQueued = false;
+    if (context === this.context) cx.notify();
+  });
+}
+
+function measurementRow(drawn: UsageReading[]): NativeElement {
+  if (drawn.length === 0) return BlankDiv({});
+  const remaining = usageDisplayState.get() === "left";
+  const compact = usageDensityState.get() === "compact";
+  const unit = usageUnitLabel(remaining, compact).on_size_change(({ width }, cx) =>
+    this.measureUsagePart("unit", width, cx),
+  );
+  return StatusBarMeasurementFrame({
+    children: [
+    unit,
+    ...drawn.flatMap((reading) =>
+      ([0, 1, 2] as const).map((level) =>
+        StatusBarMeasured({
+          onSizeChange: ({ width }, cx) => this.measureUsagePart(`${reading.provider}:${level}`, width, cx),
+          children: usageChipContent({
+            reading,
+            compactForm: level > 0,
+            compactDensity: compact,
+            remaining,
+            tightestOnly: level === 2,
+          }),
+        }),
+      ),
+    ),
+    StatusBarOverflowChip({
+      count: drawn.length,
+      onSizeChange: ({ width }, cx) => this.measureUsagePart("more", width, cx),
+    }),
+    ],
+  });
+}
+
+function usageRowWidths(drawn: UsageReading[], compact: boolean): UsageRowWidths {
+  const chips: UsageRowWidths["chips"] = {};
+  for (const reading of drawn) {
+    chips[reading.provider] = [0, 1, 2].map(
+      (level) => this.usageMeasurements.get(`${reading.provider}:${level}`) ?? 0,
+    ) as [number, number, number];
+  }
+  return {
+    available: Math.max(
+      0,
+      this.usageWidth -
+        (this.usageMeasurements.get("refresh") ?? 0) -
+        BottomStatusBarUI.USAGE_CLUSTER__GAP_PX -
+        BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX * 2,
+    ),
+    chipGap: compact
+      ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX
+      : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX,
+    unitLabelWidth: this.usageMeasurements.get("unit") ?? 0,
+    moreChipWidth: this.usageMeasurements.get("more") ?? 0,
+    chips,
+  };
+}
+
+function usageLayout(drawn: UsageReading[], compact: boolean) {
+  return chooseUsageRowLayout(
+    this.usageRowWidths(drawn, compact),
+    drawn.map((reading) => {
+      const tightest = getTightestUsageBucket(reading.buckets);
+      const percentage =
+        (reading.status === "ok" || reading.stale === true) &&
+        reading.buckets.length > 0 &&
+        !(reading.detail && reading.text && !reading.stale);
+      return {
+        provider: reading.provider,
+        urgent: Boolean(tightest && tightest.usedPercent >= 80),
+        percentage: [percentage, percentage, percentage] as const,
+      };
+    }),
+  );
+}
+
+function usageControl(
+  readings: UsageReading[] | null | undefined,
+  drawn: UsageReading[],
+  remaining: boolean,
+  compactDensity: boolean,
+): NativeElement {
+  const layout = this.usageLayout(drawn, compactDensity);
+  const collapsed = new Set(layout.collapsed);
+  const visible = drawn.filter((reading) => !collapsed.has(reading.provider));
+  const compact = compactDensity || layout.level > 0;
+  const base: NativeElement = drawn.length ? StatusBarUsageTrigger({}) : StatusBarEmptyRow({});
+  return base
+    .flex()
+    .gap(
+      compact
+        ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX
+        : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX,
+    )
+    .items_center()
+    .px(BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX)
+    .py(BottomStatusBarUI.USAGE_CLUSTER__PADDING_Y_PX)
+    .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
+    .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
+    .font_normal()
+    .when(hasUsageBuckets(visible), (el) => el.child(usageUnitLabel(remaining, compactDensity)))
+    .when(
+      drawn.length === 0 &&
+        readings !== null &&
+        visibleUsageReadings(readings ?? null).length === 0,
+      (el) => el.child(UsageEmptyStateCard({})),
+    )
+    .when(readings === null, (el) => el.children(pendingUsageChips(this.usage.pendingExtendedProviders)))
+    .overflow_hidden()
+    .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
+    .children(
+      usageChipRows(visible, {
+        compactForm: compact,
+        compactDensity,
+        remaining,
+        tightestOnly: layout.level === 2,
+      }),
+    )
+    .when(layout.collapsed.length > 0, (el) =>
+      el.child(UsageOverflowChip({ hidden: drawn.filter((reading) => collapsed.has(reading.provider)) })),
+    );
+}
+
+function usageCluster(
+  readings: UsageReading[] | null | undefined,
+  drawn: UsageReading[],
+): NativeElement {
+  const remaining = usageDisplayState.get() === "left";
+  const compactDensity = usageDensityState.get() === "compact";
+  const trigger = this.usageControl(readings, drawn, remaining, compactDensity);
+  const control = drawn.length
+    ? Popover.new(USAGE_ROSTER__ANCHOR_ID)
+        .anchor("bottom_left")
+        .open(this.roster !== null)
+        .on_open_change((open, cx) => this.setUsageOpen(open, cx))
+        .trigger(trigger)
+        .content(
+          this.roster
+            ? StatusBarPopoverContent({
+                children: this.roster.render({
+                  active: this.usage.isUsageRefreshPending,
+                  request: (cx) => this.usage.refreshUsage(cx, true),
+                }),
+              })
+            : BlankDiv({}),
+        )
+    : trigger;
+  return StatusBarUsageClusterFrame({
+    onSizeChange: ({ width }, cx) => this.measureUsageWidth(width, cx),
+    children: [control, this.refreshUsageButton(drawn.length > 0)],
+  });
+}
+
+function setUsageOpen(open: boolean, cx: Cx): void {
+  if (open === (this.roster !== null)) return;
+  this.roster?.close();
+  this.roster = open
+    ? new UsagePopover("", "usage-roster", (eventCx) => this.setUsageOpen(false, eventCx))
+    : null;
+  cx.notify();
+}
+
+function refreshUsageButton(visible: boolean): NativeElement {
+  if (!visible) return BlankDiv({});
+  const button = StatusBarRefreshButton({
+    pending: this.usage.isUsageRefreshPending,
+    onSizeChange: ({ width }, cx) => this.measureUsagePart("refresh", width, cx),
+    onRefresh: (clickCx) => {
+      refreshRequestState.update((request) => request + 1);
+      this.usage.consumeRefreshRequest(clickCx);
+    },
+  });
+  return hoverTooltip(button, USAGE_ROSTER_COPY.refreshTooltip, {
+    id: BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
+    arrow: this.refreshTooltipArrow,
+  });
+}
+
+function maintenanceGroup(): NativeElement {
+  const up = updates();
+  const hosts = hostSummary();
+  return StatusBarMaintenanceGroup({
+    children: [
+      up.core.updating
+        ? maintenanceSegment(BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
+            spin: true,
+            on: openSettings("updates"),
+          })
+        : null,
+      !up.core.updating && Boolean(up.core.error)
+        ? maintenanceSegment(
+            BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+            "alert-circle",
+            "1 server update failed",
+            {
+              iconColor: $theme.blocked,
+              on: openSettings("updates"),
+            },
+          )
+        : null,
+      hosts.known ? hostsSegment(hosts) : null,
+    ],
+  });
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+<div>{{ this.body() }}</div>
+</template>

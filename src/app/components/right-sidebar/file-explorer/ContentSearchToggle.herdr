@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+import type { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
+import type { SearchToggle } from "@/app/components/right-sidebar/file-explorer/search-view";
+
+const props = defineProps<{
+  search: ContentSearch;
+  assetPath: (icon: string) => string;
+  toggle: SearchToggle;
+  iconSizePx?: number;
+}>();
+const iconSizePx = props.iconSizePx ?? 14;
+
+function activate(cx: Parameters<ContentSearch["requestRerun"]>[0]): void {
+  props.toggle.flip();
+  props.search.requestRerun(cx);
+}
+</script>
+<template>
+<div
+  :id="props.toggle.id"
+  flex_none
+  :p="2"
+  :rounded="4"
+  cursor_pointer
+  :tab_index="0"
+  role="button"
+  :accessibility_label="props.toggle.label"
+  :tooltip="props.toggle.label"
+  :bg="props.toggle.enabled ? $theme.accent : undefined"
+  :text_color="props.toggle.enabled ? $theme.accent_foreground : $theme.muted"
+  :hover="props.toggle.enabled ? undefined : (hover) => hover.bg($theme.hover).text_color($theme.foreground)"
+  @click="(_event, cx) => activate(cx)"
+  @key_down="(event, cx) => { if (event.key !== KEYBOARD__ENTER_KEY && event.key !== 'space') return; cx.stop_propagation(); activate(cx); }"
+>
+  <svg :path="props.assetPath(props.toggle.icon)" :size="iconSizePx" />
+</div>
+</template>

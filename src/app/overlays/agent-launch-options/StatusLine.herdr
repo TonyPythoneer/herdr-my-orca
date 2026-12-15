@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const props = defineProps<{ text: string; tone: "muted" | "blocked"; px: number; py?: number }>();
+</script>
+<template>
+<div :px="props.px" :py="props.py ?? 0" :text_color="props.tone === 'muted' ? $theme.muted : $theme.blocked">
+  {{ props.text }}
+</div>
+</template>

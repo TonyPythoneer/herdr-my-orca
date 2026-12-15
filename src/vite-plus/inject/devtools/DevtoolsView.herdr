@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import {
+  v_flex,
+} from "gpui-base";
+import {
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__ROOT_ID,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsViewModel,
+  DevtoolsViewProps,
+} from "@/vite-plus/inject/devtools/devtools-view.types";
+
+import TabBar from "@/vite-plus/inject/devtools/DevtoolsTabBar.herdr";
+import TreeToolbar from "@/vite-plus/inject/devtools/DevtoolsTreeToolbar.herdr";
+import StatusBar from "@/vite-plus/inject/devtools/DevtoolsStatusBar.herdr";
+import PickCandidates from "@/vite-plus/inject/devtools/DevtoolsPickCandidates.herdr";
+import ProfilerPane from "@/vite-plus/inject/devtools/DevtoolsProfilerPane.herdr";
+import ConsolePane from "@/vite-plus/inject/devtools/DevtoolsConsolePane.herdr";
+import StatePane from "@/vite-plus/inject/devtools/DevtoolsStatePane.herdr";
+import RegistryPane from "@/vite-plus/inject/devtools/DevtoolsRegistryPane.herdr";
+import TreeBody from "@/vite-plus/inject/devtools/DevtoolsTreeBody.herdr";
+import {
+  palette,
+  TREE_ROWS_PER_PAGE,
+  escapeHtml,
+} from "@/vite-plus/inject/devtools/devtools-widgets";
+
+export { escapeHtml, TREE_ROWS_PER_PAGE };
+
+const props = defineProps<DevtoolsViewProps>();
+
+function sidePane(
+  model: DevtoolsViewModel,
+  colors: Palette,
+  editInput: NativeElement,
+  onApplyEdit: DevtoolsViewProps["onApplyEdit"],
+): NativeElement {
+  if (model.mode === "events") return ProfilerPane({ model, colors });
+  if (model.mode === "registry") return RegistryPane({ model, colors });
+  if (model.mode === "state") return StatePane({ model, colors, editInput, onApplyEdit });
+  return ConsolePane({ model, colors });
+}
+
+function devtoolsRoot({
+  model,
+  pagination,
+  searchInput,
+  editInput,
+  onApplyEdit,
+  onClearEdits,
+  onModeChange,
+  onSelect,
+  onToggleExpanded,
+  onPickToggle,
+  onConfirmPick,
+  onCopySource,
+  onOpenInEditor,
+  onClose,
+}: DevtoolsViewProps): NativeElement {
+  const colors = palette();
+  const tree = model.mode === "components" || model.mode === "builders";
+  const root = v_flex()
+    .id(DEVTOOLS__ROOT_ID)
+    .accessibility_label("Orca DevTools inspector")
+    .size_full()
+    .bg(colors.background)
+    .text_color(colors.foreground)
+    .child(TabBar({ model, colors, onModeChange, onRequestClose: onClose }));
+  if (!tree)
+    return root
+      .child(sidePane(model, colors, editInput, onApplyEdit))
+      .child(StatusBar({ model, colors }));
+  return root
+    .child(TreeToolbar({ model, colors, searchInput, onPickToggle }))
+    .child(
+      TreeBody({
+        model,
+        pagination,
+        colors,
+        editInput,
+        onApplyEdit,
+        onClearEdits,
+        onSelect,
+        onToggleExpanded,
+        onCopySource,
+        onOpenInEditor,
+      }),
+    )
+    .child(PickCandidates({ model, colors, onConfirmPick }))
+    .child(StatusBar({ model, colors }));
+}
+</script>
+<template>
+{{ devtoolsRoot(props) }}
+</template>

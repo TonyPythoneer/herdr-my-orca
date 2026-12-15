@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { SpaceMeasurement } from "@/app/stores/workspace/workspace-space";
+import type { WorkspaceCleanupController } from "@/app/components/footer/resource-manager/workspace-cleanup-dialog";
+import * as ids from "@/settings/definitions/ui-ids/workspace-space-ids";
+import { PRODUCT_ASSET__TRASH_SVG } from "@/settings/definitions/product-assets";
+import WorkspaceCleanupIconButton from "@/app/components/footer/resource-manager/WorkspaceCleanupIconButton.herdr";
+
+const props = defineProps<{ dialog: WorkspaceCleanupController; row: SpaceMeasurement; id: string }>();
+const disabled = props.dialog.removalInProgress() || props.dialog.scanning();
+</script>
+<template>
+<WorkspaceCleanupIconButton
+  :id="ids.WORKSPACE_SPACE__DELETE_BUTTON_ID_PREFIX + props.id"
+  :label="`Delete ${props.row.name}`"
+  :asset="PRODUCT_ASSET__TRASH_SVG"
+  :disabled="disabled"
+  :onActivate="() => { props.dialog.selectOnly(props.id); props.dialog.askRemoval([props.row]); }"
+/>
+</template>

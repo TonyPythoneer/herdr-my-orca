@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import type { Context, MouseButtonEvent, MouseMoveEvent } from "gpui-kit";
+import type { TabInfo } from "herdr";
+import { props as hostProps } from "herdr";
+import { HEADER__UNIFIED_GAP_ID } from "@/settings/definitions/ui-ids/header-ids";
+import { sidebarGapWidth } from "@/app/components/header/header-controls";
+import type { Frame, Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; frame: Frame }>();
+const { view, frame } = props;
+const { geometry, shown } = frame;
+const pinned = Boolean(hostProps()?.pinSidebarTerminal);
+const native = hostProps()?.motion === "native";
+const gapHeightPx = 1;
+const leftCurve =
+  geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
+const rightCurve =
+  Boolean(geometry.activeTab) &&
+  geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1;
+const activeTab = geometry.activeTab as TabInfo;
+const firstTab = shown[0] as TabInfo;
+function measureHeader(size: { width: number }): void {
+  view.nativeHeaderWidth = size.width;
+}
+function moveHeader(e: MouseMoveEvent, cx: Context): void {
+  if (view.pressedTabIndex !== null && view.tabBarBounds) view.triggerSplit(view.tabBarBounds, e.position, cx);
+}
+function releaseHeader(_e: MouseButtonEvent, cx: Context): void {
+  view.releaseTabBar(cx);
+}
+</script>
+<template>
+<h_flex
+  size_full
+  min_w={0}
+  relative
+  :pl="frame.leftPad"
+  gap={0}
+  items_center
+  :bg="frame.bar"
+  @size_change="pinned ? measureHeader : undefined"
+  @mouse_move="moveHeader"
+  @mouse_up="['left', releaseHeader]"
+>
+  <LeftSidebarDriver h-if="native" :view="view" />
+  <RightSidebarDriver :view="view" :frame="frame" />
+  <SidebarToggle :view="view" :frame="frame" />
+  <div
+    h-if="!frame.sidebar?.hidden"
+    :id="HEADER__UNIFIED_GAP_ID"
+    :w="sidebarGapWidth(frame.sidebar, frame.w)"
+    :h="gapHeightPx"
+    flex_none
+  />
+  <TabScrollButton h-if="geometry.arrows.hasOverflow" :view="view" direction="start" :disabled="geometry.arrows.leftDisabled" />
+  <HeaderBottomCurve h-if="leftCurve" side="left" :tab="activeTab" />
+  <TabBarViewport :view="view" :frame="frame" />
+  <HeaderBottomCurve h-if="rightCurve" side="right" :tab="activeTab" />
+  <TabScrollButton h-if="geometry.arrows.hasOverflow" :view="view" direction="end" :disabled="geometry.arrows.rightDisabled" />
+  <DropIndicator h-if="frame.paneDrag?.inTabBar" />
+  <NewTabButton :view="view" />
+  <div flex_1 />
+  <TitlebarCollapseButton h-if="shown.length === 1 && firstTab.zoomed" :tab="firstTab" />
+  <RightSidebarToggle :view="view" />
+  <WindowControls h-if="frame.w.platform !== 'macos'" :w="frame.w" />
+</h_flex>
+</template>

@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { FREEBUFF__APP_ID } from "@/settings/definitions/freebuff";
+import { hasHarnessSpec } from "@/app/pages/agent-settings/harness-keys";
+import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
+import AgentAvailability from "@/app/pages/agent-settings/AgentAvailability.herdr";
+import AgentDetailHeader from "@/app/pages/agent-settings/AgentDetailHeader.herdr";
+import ReadonlyCommand from "@/app/pages/agent-settings/ReadonlyCommand.herdr";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; cx: Context }>();
+const configError = Boolean(props.row.entryError || props.owner.programsError);
+const hasHarness = hasHarnessSpec(props.row.key);
+const showUninstall = !configError && props.row.key !== FREEBUFF__APP_ID;
+const showReadonly = !configError && !hasHarness;
+</script>
+<template>
+<AgentDetailHeader h-if="!props.row.installed" :row="props.row">
+  <v_flex :gap="8" :p="16" :rounded="8" border_1 :border_color="$theme.border" :bg="$theme.surface">
+    <div :text_size="13" :text_color="$theme.foreground">
+      {{ props.row.installed === undefined ? "Refresh to verify this CLI." : "Install this CLI to configure its harness." }}
+    </div>
+    <div h-if="props.row.installed === false" :text_size="11" :text_color="$theme.muted">
+      After installation, Refresh to recheck the executable.
+    </div>
+  </v_flex>
+</AgentDetailHeader>
+<AgentDetailHeader h-else :row="props.row">
+  <AgentAvailability :owner="props.owner" :row="props.row" />
+  {{ configError ? SettingsEmpty({ text: "Fix programs.json before previewing the command." }) : null }}
+  {{ showUninstall ? props.owner.uninstallSection(props.row) : null }}
+  {{ !configError && hasHarness ? props.owner.harnessView(props.row, props.cx) : null }}
+  <div h-if="showReadonly" :text_size="12" :text_color="$theme.muted">
+    This agent has no dedicated harness options. Its configured command is used unchanged.
+  </div>
+  <ReadonlyCommand h-if="showReadonly" :owner="props.owner" :argv="props.row.run" />
+</AgentDetailHeader>
+</template>

@@ -1,0 +1,337 @@
+<script setup lang="ts">
+import type { AsyncContext, Context, FocusHandle, MouseButtonEvent } from "gpui-kit";
+import { checking, closeOverlay, props as hostProps, settings, window as appWindow } from "herdr";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { MOD__STATUS_PORTS_ID } from "@/settings/definitions/mod-ids";
+import { LAYOUT__BOTTOM_PORTS_ID } from "@/settings/definitions/layout-ids";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import {
+  cachePorts,
+  cachedPorts,
+  portsSignature,
+  savePortsOverlay,
+  savedPortsOverlay,
+  scanPorts,
+  sections,
+  stopPortProcess,
+  copyPortAddress,
+  messageOf,
+  openPortInBrowser,
+  type Port,
+  type PortSections,
+} from "@/app/services/workspace/ports";
+import { startPortRefresh } from "@/app/components/footer/ports/port-refresh";
+import { footerPanelIsOpen, trackFooterPanel } from "@/app/components/footer/status-bar/footer-panel-state";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { segmentVisibilityState } from "@/app/stores/usage/bottom-status-bar-state";
+import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { fillPortsCopy, PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
+import {
+  BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_WIDTH_PX,
+} from "@/settings/ui-settings/bottom-ports-layout";
+import {
+  buttonTooltip,
+  type PortsPanelModel,
+  type PortsRow,
+  type PortsTriggerModel,
+} from "@/app/components/footer/ports/ports-model";
+
+let stopRefresh: (() => void) | undefined;
+let pointer: Pick<MouseButtonEvent, "bounds" | "position"> | undefined;
+let releasePanelState: (() => void) | undefined;
+let focusHandle: FocusHandle | undefined;
+let rowFocusHandles = new Map<string, FocusHandle>();
+let hoveredPortId: string | null = null;
+let scanError: string | null = null;
+let scanning = false;
+let externalOpen = false;
+let externalOpenSeeded = false;
+let scanned: Port[] | null = undefined as unknown as Port[] | null;
+let lastSignature: string | undefined;
+let arrow = new HoverTooltipArrow();
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_PORTS_ID);
+export const buttonFocusRef: { current: FocusHandle | null } = { current: null };
+let portsGetter = (() => {
+  Object.defineProperty(this, "ports", {
+    get: () => this.scanned ?? [],
+    configurable: true,
+  });
+  return null;
+})();
+
+function initImpl(cx: AsyncContext): void {
+  this.hoveredPortId = null;
+  this.scanError = null;
+  this.scanning = false;
+  const input = panelProps();
+  this.externalOpen = input?.externalOpen === true;
+  this.externalOpenSeeded = input?.externalOpen === true;
+  if (input?.panel === true && typeof input.overlay === "string")
+    this.releasePanelState = trackFooterPanel(MOD__STATUS_PORTS_ID, input.overlay);
+  if (typeof cx.focus_handle === "function") {
+    if (this.isPanel()) this.focusHandle = cx.focus_handle();
+    else buttonFocusRef.current = cx.focus_handle();
+  }
+
+  this.scanned = cachedPorts(Date.now());
+  this.syncRowFocusHandles(cx);
+  if (checking()) return;
+  this.refresh(cx);
+
+  if (this.isPanel()) return;
+  this.stopRefresh = startPortRefresh(cx, {
+    refresh: (refreshCx) => this.refresh(refreshCx),
+    openPanel: () => this.openPanel(),
+  });
+}
+
+function isPanel(): boolean {
+  return panelProps()?.panel === true;
+}
+
+function syncRowFocusHandles(cx: AsyncContext): void {
+  if (!this.focusHandle || typeof cx.focus_handle !== "function") return;
+  const ids = new Set<string>();
+  if (Array.isArray(this.scanned)) {
+    for (const port of this.scanned) {
+      if (typeof port?.id === "string") ids.add(port.id);
+    }
+  }
+  for (const [id, handle] of this.rowFocusHandles) {
+    if (ids.has(id)) continue;
+    handle.release();
+    this.rowFocusHandles.delete(id);
+  }
+  for (const id of ids) {
+    if (!this.rowFocusHandles.has(id)) this.rowFocusHandles.set(id, cx.focus_handle());
+  }
+}
+
+async function refresh(cx: AsyncContext): Promise<void> {
+  if (this.scanning) return;
+  this.scanning = true;
+  this.scanError = null;
+  cx.notify();
+  try {
+    this.scanned = await scanPorts();
+    this.syncRowFocusHandles(cx);
+    const signature = portsSignature(this.scanned);
+    if (signature !== this.lastSignature) {
+      this.lastSignature = signature;
+      cachePorts(this.scanned, Date.now());
+    }
+  } catch (error: unknown) {
+    this.scanError = String(messageOf(error) ?? error ?? "port scan failed");
+  } finally {
+    this.scanning = false;
+    cx.notify();
+  }
+}
+
+function mode(): "panel" | "trigger" {
+  if (!this.externalOpenSeeded && panelProps()?.externalOpen === true) {
+    this.externalOpen = true;
+    this.externalOpenSeeded = true;
+  }
+  return this.isPanel() ? "panel" : "trigger";
+}
+
+function segmentVisible(): boolean {
+  return segmentVisibilityState.get().ports !== false;
+}
+
+function triggerModel(): PortsTriggerModel {
+  const view = sections(this.scanned ?? []);
+  return {
+    scanning: this.scanning,
+    workspaceCount: view.workspaceCount,
+    label: buttonTooltip(view),
+    expanded: footerPanelIsOpen(MOD__STATUS_PORTS_ID),
+    monoFont: this.mono(),
+    arrow: this.arrow,
+    trackFocus: buttonFocusRef.current ?? undefined,
+    onPointer: (event) => {
+      this.pointer = { position: event.position, bounds: event.bounds };
+    },
+    onOpen: () => {
+      const pointer = this.pointer;
+      this.pointer = undefined;
+      this.openPanel(pointer);
+    },
+  };
+}
+
+function panelRows(view: PortSections, errorEmpty: boolean): PortsRow[] {
+  const rows: PortsRow[] = [];
+  if (errorEmpty) {
+    rows.push({
+      kind: "error",
+      text: fillPortsCopy(COPY.scanUnavailable, { value0: "Local", value1: this.scanError ?? "" }),
+    });
+  } else if (view.groups.length === 0) {
+    rows.push({
+      kind: "empty",
+      text: this.scanning || this.scanned === null ? COPY.scanning : COPY.noWorkspacePorts,
+    });
+  }
+  view.groups.forEach((group, index) => {
+    rows.push({ kind: "header", group, first: index === 0 });
+    for (const port of group.ports) rows.push({ kind: "port", port, external: false });
+  });
+  rows.push({ kind: "trigger" });
+  if (this.externalOpen) {
+    if (view.external.length === 0) rows.push({ kind: "external-empty", text: COPY.noExternalPorts });
+    for (const port of view.external) rows.push({ kind: "port", port, external: true });
+  }
+  return rows;
+}
+
+function panelModel(): PortsPanelModel {
+  const view = sections(this.scanned ?? []);
+  const errorEmpty = Boolean(this.scanError) && (this.scanned ?? []).length === 0;
+  const emptyHeight = errorEmpty || view.groups.length === 0
+    ? BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX +
+      (errorEmpty
+        ? BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX
+        : BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX) *
+        2
+    : 0;
+  const workspacePorts = view.groups.reduce((count, group) => count + group.ports.length, 0);
+  const externalHeight = this.externalOpen
+    ? view.external.length > 0
+      ? view.external.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX
+      : BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX +
+        BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX * 2
+    : 0;
+  const bodyHeight = Math.min(
+    BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+    emptyHeight +
+      view.groups.length * BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+      workspacePorts * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+      externalHeight,
+  );
+  return {
+    overlay: String(panelProps()?.overlay ?? ""),
+    panelWidth: panelProps()?.panelWidth,
+    focusHandle: this.focusHandle,
+    monoFont: this.mono(),
+    workspaceCount: view.workspaceCount,
+    externalCount: view.externalCount,
+    externalOpen: this.externalOpen,
+    bodyHeight,
+    rows: this.panelRows(view, errorEmpty),
+    hoveredPortId: this.hoveredPortId,
+    focusFor: (portId) => this.rowFocusHandles.get(portId),
+    setHovered: (port, hovered, cx) => this.setHovered(port, hovered, cx),
+    openPort: (port, cx) => this.openPort(port, cx),
+    copyPort: (port, cx) => copyPortAddress(port, cx),
+    stopPort: (port, cx) => this.stop(port, cx),
+    goToSpace: (spaceId) => this.goToSpace(spaceId),
+    toggleExternal: (cx) => this.toggleExternal(cx),
+    closePanel: () => this.closePanel(),
+  };
+}
+
+function setHovered(port: Port, isHovered: boolean, cx: Context): void {
+  let next = this.hoveredPortId;
+  if (isHovered) next = port.id;
+  else if (this.hoveredPortId === port.id) next = null;
+  if (next !== this.hoveredPortId) {
+    this.hoveredPortId = next;
+    cx.notify();
+  }
+}
+
+function openPort(port: Port, cx: Context): void {
+  openPortInBrowser(
+    port,
+    typeof cx?.open_url === "function"
+      ? undefined
+      : (appWindow() as { platform: string }).platform,
+    cx,
+  );
+}
+
+function openPanel(trigger?: Pick<MouseButtonEvent, "bounds" | "position">): void {
+  const open = savedPortsOverlay();
+  if (open) closeOverlay(open);
+  savePortsOverlay(
+    openFooterPanel({
+      mod: MOD__STATUS_PORTS_ID,
+      key: "ports-panel",
+      width: BOTTOM_PORTS__PANEL_WIDTH_PX,
+      trigger: trigger?.bounds,
+      props: { panel: true, externalOpen: true },
+    }),
+  );
+}
+
+function toggleExternal(cx?: Context): void {
+  this.externalOpen = !this.externalOpen;
+  this.externalOpenSeeded = true;
+  cx?.notify();
+}
+
+function closePanel(): void {
+  closeOverlay(panelProps()?.overlay as string);
+  buttonFocusRef.current?.focus();
+}
+
+function goToSpace(spaceId: string): void {
+  run(HERDR__COMMAND_ID.spaceSelect, { id: spaceId });
+  this.closePanel();
+}
+
+function stop(port: Port, cx: Context): void {
+  cx.spawn(async (taskCx) => {
+    if (await stopPortProcess(port)) await this.refresh(taskCx);
+  });
+}
+
+function mono(): string {
+  return (settings()?.font_family ?? "JetBrains Mono") as string;
+}
+
+function closeImpl(): void {
+  this.releasePanelState?.();
+  this.stopRefresh?.();
+  this.stopRefresh = undefined;
+}
+
+const input = panelProps();
+if (input?.panel === true && typeof input.overlay === "string") {
+  this.releasePanelState = trackFooterPanel(MOD__STATUS_PORTS_ID, input.overlay);
+}
+onInit((cx) => {
+  this.initImpl(cx);
+});
+onClose(() => {
+  this.closeImpl();
+});
+
+export type PanelProps = {
+  panel?: boolean;
+  externalOpen?: boolean;
+  overlay?: string;
+  panelWidth?: number;
+};
+
+export function panelProps(): PanelProps | null | undefined {
+  return hostProps() as PanelProps | null | undefined;
+}
+</script>
+<template>
+<PortsPanel h-if="this.mode() === 'panel'" :model="this.panelModel()" />
+<FooterSegment h-else :fit="this.fit">
+  <PortsTrigger h-if="this.segmentVisible()" :model="this.triggerModel()" />
+</FooterSegment>
+</template>

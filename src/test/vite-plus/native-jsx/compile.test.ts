@@ -1,19 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
-import { methodArity } from "@/vite-plus/compiler/native-jsx/generate-types";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
-import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
-import { appendChild, applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime";
-import {
-  clearDevtoolsOverrides,
-  overrideJsxProps,
-  setDevtoolsOverride,
-} from "@/vite-plus/inject/entries/debug";
-import { callsOf, div } from "@/test/stubs/gpui-kit";
-
-const HOST = readFileSync("src/types/herdr/host.d.ts", "utf8");
-const ARITY = methodArity(HOST);
-const ID = "src/ui/example.tsx";
+import { compile, ID, normalize } from "@/test/support/native-jsx-compile";
 
 type CompileRow = {
   name: string;
@@ -21,11 +7,6 @@ type CompileRow = {
   output: string;
   rules: string[];
 };
-
-const normalize = (code: string): string => code.replace(/\s+/g, " ").trim();
-
-const compile = (source: string, profile: "production" | "profiling" | "debug" = "production") =>
-  compileNativeJsx(source, ID, { profile, layout: false, arity: ARITY });
 
 const ROWS: CompileRow[] = [
   {
@@ -56,21 +37,33 @@ const ROWS: CompileRow[] = [
     name: "evaluates a computed prop once and keeps its precedence",
     source: "const el = <div opacity={a ? undefined : x} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.opacity(value)))(div(), a ? undefined : x);',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "opacity", a ? undefined : x);',
     rules: [],
   },
   {
     name: "evaluates a called prop value once",
     source: "const el = <div px={f()} />;",
     output:
-      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.px(value)))(div(), f());',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "px", f());',
     rules: [],
   },
   {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().when(v !== undefined, (el) => el.px(v));',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div(), "px", v);',
+    rules: [],
+  },
+  {
+    name: "keeps a literal prop on the builder",
+    source: "const el = <div px={4} />;",
+    output: 'import { div } from "gpui-kit"; const el = div().px(4);',
+    rules: [],
+  },
+  {
+    name: "passes a cast value straight to the builder",
+    source: "const el = <div px={v as number} />;",
+    output: 'import { div } from "gpui-kit"; const el = div().px(v as number);',
     rules: [],
   },
   {
@@ -168,21 +161,21 @@ const ROWS: CompileRow[] = [
     name: "renders a conditional child through the helper",
     source: "const el = <div>{cond && <div />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && div());',
     rules: [],
   },
   {
     name: "leaves a conditional unregistered tag untouched",
     source: "const el = <div>{cond && <a />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond && <a />);',
     rules: ["unregistered"],
   },
   {
     name: "renders a ternary child through the helper",
     source: "const el = <div>{cond ? <div /> : <h_flex />}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
+      'import { appendChild } from "@/app/runtime/elements"; import { h_flex } from "gpui-base"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? div() : h_flex());',
     rules: [],
   },
   {
@@ -202,14 +195,14 @@ const ROWS: CompileRow[] = [
     name: "renders an unknown child through the helper",
     source: "const el = <div>{x}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), x);',
     rules: [],
   },
   {
     name: "nests two unknown children",
     source: "const el = <div>{x}{y}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(appendChild(div(), x), y);',
     rules: [],
   },
   {
@@ -259,7 +252,7 @@ const ROWS: CompileRow[] = [
     name: "renders a dynamic fragment child through the helper",
     source: "const el = <div><>{x}</></div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), [x]);',
     rules: [],
   },
   {
@@ -317,7 +310,7 @@ const ROWS: CompileRow[] = [
     name: "keeps prop order around dynamic props",
     source: "const el = <div gap={8} px={v} mt={2} />;",
     output:
-      'import { div } from "gpui-kit"; const el = div().gap(8).when(v !== undefined, (el) => el.px(v)).mt(2);',
+      'import { withProp } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = withProp(div().gap(8), "px", v).mt(2);',
     rules: [],
   },
   {
@@ -360,7 +353,7 @@ const ROWS: CompileRow[] = [
     name: "appends a spread child",
     source: "const el = <div>{...items}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), items);',
     rules: [],
   },
   {
@@ -385,7 +378,7 @@ const ROWS: CompileRow[] = [
     name: "appends a conditional element and an empty fragment child",
     source: "const el = <div>{cond ? <span /> : <></>}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const el = appendChild(div(), cond ? <span /> : []);',
     rules: ["unregistered"],
   },
   {
@@ -393,7 +386,7 @@ const ROWS: CompileRow[] = [
     source:
       "const { a, b: c = 1, ...rest } = x;\nconst [d, ...tail] = y;\nconst el = <div>{a}{c}{rest}{d}{tail}</div>;",
     output:
-      'import { appendChild } from "@/vite-plus/compiler/native-jsx/runtime"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
+      'import { appendChild } from "@/app/runtime/elements"; import { div } from "gpui-kit"; const { a, b: c = 1, ...rest } = x; const [d, ...tail] = y; const el = appendChild(appendChild(appendChild(appendChild(appendChild(div(), a), c), rest), d), tail);',
     rules: [],
   },
 ];
@@ -415,6 +408,11 @@ describe("native-jsx compile rules", () => {
     const result = compile("const el = <div>{cond && <div />}</div>;");
     expect(result.code).toContain("appendChild(div(), cond && div())");
     expect(result.code).not.toContain(".child(");
+  });
+
+  test("a component child tolerates a null render through appendChild", () => {
+    const result = compile("const el = <div><Note /></div>;");
+    expect(result.code).toContain("appendChild(div(), Note({}))");
   });
 
   test("an element expression child is attached as a rendered element", () => {
@@ -489,117 +487,6 @@ describe("native-jsx source ids", () => {
     ]);
   });
 });
-
-describe("native-jsx source maps", () => {
-  test("maps a generated position back to the original tag", () => {
-    const result = compile("const el = <div />;");
-    const start = result.code.indexOf("div()");
-    const line = result.code.slice(0, start).split("\n").length - 1;
-    const column = start - (result.code.lastIndexOf("\n", start - 1) + 1);
-    const position = originalPositionFor(result.map.mappings, line, column);
-    expect(position).toEqual({ line: 1, column: 12 });
-  });
-
-  test("maps a generated position on a later line", () => {
-    const result = compile("const el = <div>\n  text\n</div>;");
-    const start = result.code.indexOf(".child(");
-    const line = result.code.slice(0, start).split("\n").length - 1;
-    const column = start - (result.code.lastIndexOf("\n", start - 1) + 1);
-    const position = originalPositionFor(result.map.mappings, line, column);
-    expect(position).toEqual({ line: 1, column: 12 });
-  });
-});
-
-const elementFn = Object.assign(() => undefined, { kind: "element" });
-
-describe("native-jsx runtime helper", () => {
-  test.each([
-    { name: "null", value: null, calls: [] },
-    { name: "undefined", value: undefined, calls: [] },
-    { name: "false", value: false, calls: [] },
-    { name: "true", value: true, calls: [] },
-    { name: "zero", value: 0, calls: [["child", [0]]] },
-    { name: "string", value: "text", calls: [["child", ["text"]]] },
-    { name: "function-shaped element", value: elementFn, calls: [["child", [elementFn]]] },
-  ])("appends $name", ({ value, calls }) => {
-    expect(callsOf(appendChild(div(), value))).toEqual(calls);
-  });
-
-  test("appends an element", () => {
-    const child = div();
-    const [[name, [recorded]]] = callsOf(appendChild(div(), child));
-    expect(name).toBe("child");
-    expect(recorded).toBe(child);
-  });
-
-  test("flattens arrays and skips empty entries", () => {
-    const first = div();
-    const second = div();
-    const el = appendChild(div(), [first, null, false, ["text", 0], second]);
-    expect(callsOf(el).map(([name]) => name)).toEqual(["children"]);
-    const [[, [children]]] = callsOf(el) as [[string, [unknown[]]]];
-    expect(children).toHaveLength(4);
-    expect(children[0]).toBe(first);
-    expect(children.slice(1, 3)).toEqual(["text", 0]);
-    expect(children[3]).toBe(second);
-  });
-});
-
-describe("native-jsx plugin", () => {
-  const context = {
-    error(message: string): never {
-      throw new Error(message);
-    },
-  };
-
-  type PluginHandler = (this: unknown, code: string, id: string) => unknown;
-
-  const handler = () => {
-    const plugin = nativeJsxPlugin({ root: process.cwd(), profile: "production" });
-    const hook = plugin.transform as unknown as { handler: PluginHandler };
-    return ((code: string, id: string) => hook.handler.call(context, code, id)) as PluginHandler;
-  };
-
-  test.for([
-    [
-      "src/app.tsx",
-      'const el = <column gap={4}><block id="a" /></column>;',
-      'jsx("column", { type: "column", gap: 4, children: jsx("block", { type: "block", id: "a" }) })',
-    ],
-    [
-      "src/config/layouts/main.tsx",
-      'const el = <row gap={4} a="b" />;',
-      'jsx("row", { type: "row", gap: 4, a: "b" })',
-    ],
-  ])("routes layout JSX through the layout runtime", ([path, code, expected]) => {
-    const result = handler().call(context, code, `${process.cwd()}/${path}`) as { code: string };
-    expect(normalize(result.code)).toContain(normalize(expected));
-    expect(result.code).toContain('from "@/config/layouts/jsx-runtime"');
-  });
-
-  test("returns null when nothing changed", () => {
-    const code = "const value = 1;";
-    expect(handler().call(context, code, `${process.cwd()}/src/ui/plain.tsx`)).toBeNull();
-  });
-
-  test("transforms a native source", () => {
-    const code = "const el = <div />;";
-    const result = handler().call(context, code, `${process.cwd()}/src/ui/view.tsx`) as {
-      code: string;
-      map: { sources: string[] };
-    };
-    expect(normalize(result.code)).toBe('import { div } from "gpui-kit"; const el = div();');
-    expect(result.map.sources).toEqual(["src/ui/view.tsx"]);
-  });
-
-  test("fails on spread props", () => {
-    const code = "const el = <div {...p} />;";
-    expect(() => handler().call(context, code, `${process.cwd()}/src/ui/view.tsx`)).toThrow(
-      "spread props are not supported on <div>; pass named props instead",
-    );
-  });
-});
-
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 function decodeSegment(segment: string): number[] {
@@ -647,233 +534,23 @@ function originalPositionFor(
   }
   return found;
 }
-describe("native-jsx profile instrumentation", () => {
-  test.for([
-    {
-      name: "observes a fluent factory with its original source and style",
-      profile: "debug",
-      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
-      statement:
-        'const el = __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C12", ".gap(2)").gap(2);',
-      observations: 1,
-    },
-    {
-      name: "observes the child attached to a constructor-built node",
-      profile: "debug",
-      source: 'import { Button } from "gpui-base";\nconst el = Button.new(id).child(x);',
-      statement:
-        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "Button", "src/ui/example.tsx#L2:C12"), "child").child(x);',
-      observations: 1,
-    },
-    {
-      name: "observes each JSX and source builder once in a mixed expression",
-      profile: "debug",
-      source: 'import { h_flex } from "gpui-base";\nconst el = <h_flex>{h_flex().gap(2)}</h_flex>;',
-      statement:
-        'const el = observeComponentRender("src/ui/example.tsx#L2:C12", () => observeAppendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/ui/example.tsx#L2:C12", {})), "h_flex", "src/ui/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C21", ".gap(2)").gap(2)));',
-      observations: 2,
-    },
-    {
-      name: "leaves fluent builders unchanged in production",
-      profile: "production",
-      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
-      statement: "const el = h_flex().gap(2);",
-      observations: 0,
-    },
-    {
-      name: "leaves fluent builders unchanged in profiling",
-      profile: "profiling",
-      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
-      statement: "const el = h_flex().gap(2);",
-      observations: 0,
-    },
-  ] as const)("$name", ({ source, profile, statement, observations }) => {
-    const { code } = compile(source, profile);
-    expect(code.split("\n").at(-1)).toBe(statement);
-    expect([
-      ...code.matchAll(/(?:observeNativeBuilder|__orcaObserveNativeBuilder)\(/g),
-    ]).toHaveLength(observations);
-    if (profile !== "debug") expect(code).toBe(source);
+
+describe("native-jsx source maps", () => {
+  test("maps a generated position back to the original tag", () => {
+    const result = compile("const el = <div />;");
+    const start = result.code.indexOf("div()");
+    const line = result.code.slice(0, start).split("\n").length - 1;
+    const column = start - (result.code.lastIndexOf("\n", start - 1) + 1);
+    const position = originalPositionFor(result.map.mappings, line, column);
+    expect(position).toEqual({ line: 1, column: 12 });
   });
 
-  const ROWS = [
-    {
-      name: "production emits a bare builder chain",
-      profile: "production" as const,
-      assertions: (code: string) => {
-        expect(code).not.toContain("observe");
-        expect(code).not.toContain("applyNativeProps");
-      },
-    },
-    {
-      name: "profiling measures each element render",
-      profile: "profiling" as const,
-      assertions: (code: string) => {
-        expect(code).toContain(
-          'observeComponentRender("src/ui/example.tsx#L1:C12", () => div().px(2))',
-        );
-        expect(code).toContain(
-          'import { observeComponentRender } from "@/vite-plus/inject/observability/recorder"',
-        );
-        expect(code).not.toContain("observeNativeBuilder");
-        expect(code).not.toContain("applyNativeProps");
-      },
-    },
-    {
-      name: "debug applies props at runtime and observes the builder",
-      profile: "debug" as const,
-      assertions: (code: string) => {
-        expect(code).toContain(
-          'applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 }))',
-        );
-        expect(code).toContain(
-          'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2")',
-        );
-        expect(code).toContain(
-          'import { observeNativeBuilder, overrideJsxProps } from "@/vite-plus/inject/entries/debug"',
-        );
-        expect(code).toContain(
-          'import { applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime"',
-        );
-        expect(code).toContain(
-          'import { observeComponentRender } from "@/vite-plus/inject/observability/recorder"',
-        );
-      },
-    },
-  ];
-
-  test.each(ROWS)("$name", ({ profile, assertions }) => {
-    assertions(compile("const el = <div px={2} />;", profile).code);
-  });
-
-  test.for([
-    { name: "a constant", id: "id={ROW_ID}", tail: '"id=ROW_ID", ROW_ID));' },
-    { name: "a member read", id: "id={ids.row}", tail: '"id=ids.row", ids.row));' },
-    { name: "a string literal", id: 'id="row"', tail: '"id=\\"row\\"", "row"));' },
-    { name: "a call", id: "id={nextId()}", tail: '"id=nextId()"));' },
-    { name: "a computed member", id: "id={ids[next()]}", tail: '"id=ids[next()]"));' },
-    { name: "a template literal", id: "id={`row-${n}`}", tail: '"id=`row-${n}`"));' },
-    { name: "no id", id: "", tail: '""));' },
-  ] as const)("debug passes the semantic id of $name to the observer", ({ id, tail }) => {
-    const code = compile(`const el = <div ${id} />;`, "debug").code;
-    expect(code.endsWith(`"div", "src/ui/example.tsx#L1:C12", ${tail}`)).toBe(true);
-  });
-
-  test("debug observes function components by name", () => {
-    const code = compile("const el = <IconButton id={x} />;", "debug").code;
-    expect(code).toContain(
-      'observeComponent("IconButton", "src/ui/example.tsx#L1:C12", IconButton)({ id: x })',
-    );
-  });
-
-  test("applies devtools overrides before styling a debug builder", () => {
-    const chain: string[] = [];
-    const builder = {
-      px(value: number) {
-        chain.push(`px=${value}`);
-        return this;
-      },
-      flex_1() {
-        chain.push("flex_1");
-        return this;
-      },
-    };
-    const applied = applyNativeProps(builder, { px: 8, flex_1: true, gap: undefined, missing: 1 });
-    expect(applied).toBe(builder);
-    expect(chain).toEqual(["px=8", "flex_1"]);
-  });
-
-  test("applies a configured JSX override to the compiled builder props", () => {
-    const sourceId = "src/ui/example.tsx#L1:C12";
-    const calls: unknown[][] = [];
-    const builder = {
-      px(value: number) {
-        calls.push(["px", value]);
-        return this;
-      },
-    };
-    setDevtoolsOverride({ kind: "jsx", sourceId }, "px", 8);
-    try {
-      const props = overrideJsxProps(sourceId, { px: 2 });
-      applyNativeProps(builder, props);
-    } finally {
-      clearDevtoolsOverrides();
-    }
-    expect(calls).toEqual([["px", 8]]);
-  });
-
-  test("skips a flag method that is already false", () => {
-    const chain: string[] = [];
-    const builder = {
-      px(value: number) {
-        chain.push(`px=${value}`);
-        return this;
-      },
-      flex_1() {
-        chain.push("flex_1");
-        return this;
-      },
-    };
-    applyNativeProps(builder, { flex_1: false });
-    expect(chain).toEqual([]);
-  });
-
-  test("uses generated method arity when builder functions use rest parameters", () => {
-    const calls: unknown[][] = [];
-    const builder = {
-      px(...args: unknown[]) {
-        calls.push(["px", ...args]);
-        return this;
-      },
-      flex_1(...args: unknown[]) {
-        calls.push(["flex_1", ...args]);
-        return this;
-      },
-    };
-    applyNativeProps(builder, { px: false, flex_1: false });
-    expect(calls).toEqual([["px", false]]);
-  });
-
-  test.for([
-    {
-      name: "an element child",
-      source: "const el = <div px={2}><v_flex /></div>;",
-      contains:
-        'observeNativeBuilderMethod(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", { px: 2 })), "div", "src/ui/example.tsx#L1:C12", "px=2"), "child").child(observeComponentRender("src/ui/example.tsx#L1:C24", () => observeNativeBuilder(applyNativeProps(v_flex(), overrideJsxProps("src/ui/example.tsx#L1:C24", {})), "v_flex", "src/ui/example.tsx#L1:C24", "")))',
-    },
-    {
-      name: "an array literal child",
-      source: "const el = <div>{[a, b]}</div>;",
-      contains: '"div", "src/ui/example.tsx#L1:C12", ""), "children").children([a, b])',
-    },
-    {
-      name: "an array producing child",
-      source: "const el = <div>{rows.map((row) => row)}</div>;",
-      contains:
-        '"div", "src/ui/example.tsx#L1:C12", ""), "children").children(rows.map((row) => row))',
-    },
-    {
-      name: "a dynamic child",
-      source: "const el = <div>{label}</div>;",
-      contains:
-        'observeAppendChild(observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/ui/example.tsx#L1:C12", {})), "div", "src/ui/example.tsx#L1:C12", ""), label)',
-    },
-    {
-      name: "a text child stays a direct child",
-      source: "const el = <div>Label</div>;",
-      contains: '"div", "src/ui/example.tsx#L1:C12", "").child("Label")',
-    },
-  ])("debug builders attach $name through the DevTools observer", ({ source, contains }) => {
-    expect(compile(source, "debug").code).toContain(contains);
-  });
-
-  test.for([
-    { source: "const el = <div px={2}><v_flex /></div>;", contains: ".child(v_flex())" },
-    { source: "const el = <div>{label}</div>;", contains: "appendChild(div(), label)" },
-  ])("production builders attach children directly: $source", ({ source, contains }) => {
-    const code = compile(source, "production").code;
-    expect(code).toContain(contains);
-    expect(code).not.toContain("observeNativeBuilderMethod");
-    expect(code).not.toContain("observeAppendChild");
+  test("maps a generated position on a later line", () => {
+    const result = compile("const el = <div>\n  text\n</div>;");
+    const start = result.code.indexOf(".child(");
+    const line = result.code.slice(0, start).split("\n").length - 1;
+    const column = start - (result.code.lastIndexOf("\n", start - 1) + 1);
+    const position = originalPositionFor(result.map.mappings, line, column);
+    expect(position).toEqual({ line: 1, column: 12 });
   });
 });

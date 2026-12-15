@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import { props as hostProps, updates } from "herdr";
+import { nextCommand, run } from "@/app/apis/native/herdr/core-routing";
+import { createAsyncState } from "@/app/apis/native/herdr/async-state";
+import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/settings/definitions/mod-ids";
+import { LAYOUT__BOTTOM_ATTENTION_ID } from "@/settings/definitions/layout-ids";
+import { cliUpdatesState, failedCliUpdatesState } from "@/app/stores/usage/bottom-status-bar-state";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import { trackFooterPanel } from "@/app/components/footer/status-bar/footer-panel-state";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
+import { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import type { AttentionModel } from "@/app/components/footer/attention/attention-model";
+
+let popover: CliUpdatesPopover | null = null;
+let failure: { agent: string; error: string; overlay: string } | null = null;
+let pointer: Pick<MouseButtonEvent, "bounds" | "position"> | undefined;
+let releasePanelState: (() => void) | undefined;
+let arrow = new HoverTooltipArrow();
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_ATTENTION_ID);
+let closed = false;
+function openAttentionList() {
+  openFooterPanel({
+    mod: MOD__BOTTOM_ATTENTION_ID,
+    key: "attention-list",
+    width: AttentionUI.CLI_UPDATES_POPOVER__WIDTH_PX,
+    trigger: this.pointer?.bounds,
+    props: { route: "attention-list" },
+  });
+  run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`);
+}
+
+let model = (): AttentionModel => {
+  if (this.failure) return { kind: "failure", ...this.failure };
+  if (this.popover) return { kind: "popover", popover: this.popover };
+  const offers = cliUpdatesState.get();
+  const appReady = updates().app.ready;
+  const count = offers.length + Number(Boolean(appReady));
+  if (!count) return { kind: "hidden" };
+  return {
+    kind: "pill",
+    count,
+    failures: failedCliUpdatesState.get().length,
+    onOpen: () => this.openAttentionList(),
+    onPointer: (event) => {
+      this.pointer = { bounds: event.bounds, position: event.position };
+    },
+  };
+};
+
+const input: unknown = hostProps();
+if (
+  !input ||
+  typeof input !== "object" ||
+  !("overlay" in input) ||
+  typeof input.overlay !== "string" ||
+  !("route" in input)
+) {
+  failedCliUpdatesState.set([]);
+  const loopState = createAsyncState({
+    run: async () => {
+      while (!this.closed) {
+        if ((await nextCommand()) === "open" && !this.closed) {
+          openFooterPanel({
+            mod: MOD__BOTTOM_ATTENTION_ID,
+            key: "attention-list",
+            width: AttentionUI.CLI_UPDATES_POPOVER__WIDTH_PX,
+            trigger: this.pointer?.bounds,
+            props: { route: "attention-list" },
+          });
+          run(`${MOD__BOTTOM_STATUS_BAR_ID}.check-cli-updates`);
+        }
+      }
+    },
+    owner: this,
+  });
+  onInit((cx) => {
+    loopState.execute(cx);
+  });
+  onClose(() => {
+    this.closed = true;
+    loopState.dispose();
+  });
+} else if (input.route === "attention-list") {
+  this.popover = new CliUpdatesPopover(input.overlay);
+  this.releasePanelState = trackFooterPanel(MOD__BOTTOM_ATTENTION_ID, input.overlay);
+  onClose(() => {
+    this.closed = true;
+    this.releasePanelState?.();
+    this.popover?.close();
+  });
+} else if (input.route === "cli-update-failure") {
+  this.failure = {
+    agent: "agent" in input && typeof input.agent === "string" ? input.agent : "CLI",
+    error: "error" in input && typeof input.error === "string" ? input.error : "Update failed.",
+    overlay: input.overlay,
+  };
+}
+</script>
+<template>
+<AttentionSurface :model="this.model()" :fit="this.fit" :arrow="this.arrow" />
+</template>

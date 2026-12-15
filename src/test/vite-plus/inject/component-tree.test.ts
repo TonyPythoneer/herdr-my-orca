@@ -8,10 +8,10 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { expect, test, vi } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
-import { applyNativeProps } from "@/vite-plus/compiler/native-jsx/runtime";
-import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
-import type { CoreRole } from "@/config/definitions/core-mod-roles";
+import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { applyNativeProps } from "@/app/runtime/elements";
+import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import {
   getObservationRecording,
   observeComponentRender,
@@ -20,7 +20,7 @@ import {
 import {
   HEADER__TAB_ACTIVE_ID_PREFIX,
   HEADER__TAB_BAR_LIST_ID,
-} from "@/config/definitions/ui-ids/header-ids";
+} from "@/settings/definitions/ui-ids/header-ids";
 import DebugOrca, {
   debugComponentTree,
   devtoolsActions,
@@ -34,11 +34,11 @@ import DebugOrca, {
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import { createDevtoolsModel } from "@/vite-plus/inject/devtools/devtools-model";
 import NativeDevtools from "@/vite-plus/inject/devtools/native-devtools";
-import type { CoreRoleView } from "@/ui/runtime/native-orca";
+import type { CoreRoleView } from "@/app/runtime/native-orca";
 
 vi.hoisted(() => {
   vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", {
-    sourceFiles: ["src/ui/example.tsx"],
+    sourceFiles: ["src/app/example.tsx"],
     staticIds: ["header--tab-bar-list"],
     idPrefixes: ["header--tab-active-"],
   });
@@ -46,8 +46,8 @@ vi.hoisted(() => {
 
 const roleId = MOD__HEADER_ID;
 debugComponentTree.setRecording(true);
-const sourceId = "src/ui/example.tsx#L1:C1";
-const childSourceId = "src/ui/example.tsx#L2:C1";
+const sourceId = "src/app/example.tsx#L1:C1";
+const childSourceId = "src/app/example.tsx#L2:C1";
 
 type JsxSource = { fileName: string; lineNumber: number; columnNumber: number };
 
@@ -113,7 +113,7 @@ test("retains only linked builder metadata from native child and children calls"
 
 test("counts captured and dropped nodes when the collector limit is reached", ({ expect }) => {
   const collector = createComponentTreeCollector({
-    sourceFiles: ["src/ui/example.tsx"],
+    sourceFiles: ["src/app/example.tsx"],
     limits: { maxNodes: 4 },
   });
   collector.captureView({ roleId, runtimeInstanceId: 91 }, () => {
@@ -244,7 +244,7 @@ test("a binding left by a failed element is not used by an unrelated builder", (
   };
   try {
     debugComponentTree.captureView(view, () => {
-      overrideJsxProps("src/ui/failed.tsx#L1:C1", { on_mouse_move: () => undefined });
+      overrideJsxProps("src/app/failed.tsx#L1:C1", { on_mouse_move: () => undefined });
       return observeNativeBuilder(unrelated, "div", sourceId);
     });
     expect(registered).toEqual(["on_mouse_move"]);
@@ -396,7 +396,7 @@ test.for([
 
 test("distinct JSX component instances can share a callsite and keep proven links", () => {
   const view = { roleId, runtimeInstanceId: 4 };
-  const source = { fileName: "src/ui/example.tsx", lineNumber: 10, columnNumber: 4 };
+  const source = { fileName: "src/app/example.tsx", lineNumber: 10, columnNumber: 4 };
   const root = {
     children(_children: unknown) {
       return this;
@@ -422,8 +422,8 @@ test("distinct JSX component instances can share a callsite and keep proven link
         { kind: "unobserved", nodeId: 3, coverage: "unobserved" },
       ],
       jsxCallsites: [
-        { instanceId: 1, nodeId: 2, kind: "component", sourceId: "src/ui/example.tsx#L10:C4" },
-        { instanceId: 2, nodeId: 3, kind: "component", sourceId: "src/ui/example.tsx#L10:C4" },
+        { instanceId: 1, nodeId: 2, kind: "component", sourceId: "src/app/example.tsx#L10:C4" },
+        { instanceId: 2, nodeId: 3, kind: "component", sourceId: "src/app/example.tsx#L10:C4" },
       ],
     });
   } finally {
@@ -688,7 +688,7 @@ test.for([
 test("native JSX tags and function components associate with the original observed builder", () => {
   const view = { roleId, runtimeInstanceId: 5 };
   const location = (lineNumber: number) => ({
-    fileName: "src/ui/example.tsx",
+    fileName: "src/app/example.tsx",
     lineNumber,
     columnNumber: 1,
   });
@@ -704,9 +704,9 @@ test("native JSX tags and function components associate with the original observ
     expect(debugComponentTree.snapshot().views[0]).toMatchObject({
       nodes: [{ nodeId: 1, kind: "div", sourceId }],
       jsxCallsites: [
-        { instanceId: 1, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L10:C1" },
-        { instanceId: 2, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L10:C1" },
-        { instanceId: 3, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L11:C1" },
+        { instanceId: 1, nodeId: 1, kind: "component", sourceId: "src/app/example.tsx#L10:C1" },
+        { instanceId: 2, nodeId: 1, kind: "component", sourceId: "src/app/example.tsx#L10:C1" },
+        { instanceId: 3, nodeId: 1, kind: "component", sourceId: "src/app/example.tsx#L11:C1" },
       ],
     });
     debugComponentTree.captureView(view, () =>
@@ -715,7 +715,7 @@ test("native JSX tags and function components associate with the original observ
     expect(debugComponentTree.snapshot().views[0]).toMatchObject({
       nodes: [{ nodeId: 1, kind: "unobserved", coverage: "unobserved" }],
       jsxCallsites: [
-        { instanceId: 1, nodeId: 1, kind: "span", sourceId: "src/ui/example.tsx#L12:C1" },
+        { instanceId: 1, nodeId: 1, kind: "span", sourceId: "src/app/example.tsx#L12:C1" },
       ],
     });
   } finally {
@@ -740,7 +740,7 @@ function fakeBuilder(): object {
 }
 
 function instrumentedRender(source: string): (...args: unknown[]) => unknown {
-  const { code: output } = compileNativeJsx(source, "src/ui/example.tsx", {
+  const { code: output } = compileNativeJsx(source, "src/app/example.tsx", {
     profile: "debug",
     layout: false,
     arity: new Map(),

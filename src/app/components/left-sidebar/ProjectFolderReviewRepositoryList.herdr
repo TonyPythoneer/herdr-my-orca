@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { ProjectFolderReview } from "@/app/stores/workspace/options";
+import type { ProjectReviewTheme } from "@/app/components/left-sidebar/project-folder-review-view";
+
+const props = defineProps<{
+  review: ProjectFolderReview;
+  selectedPaths: ReadonlySet<string>;
+  theme: ProjectReviewTheme;
+  onToggleRepository: (path: string, cx: Context) => void;
+}>();
+</script>
+<template>
+<v_flex gap={4} flex_1 min_h={0} overflow_y_scroll>
+  <ProjectFolderReviewRepositoryRow
+    h-for="repository in props.review.repositories"
+    :repository="repository"
+    :selected="props.selectedPaths.has(repository.path)"
+    :theme="props.theme"
+    :onToggleRepository="props.onToggleRepository"
+  />
+  <div h-if="props.review.repositories.length === 0" p={8} text_size={12} :text_color="props.theme.muted" role="paragraph">No Git repositories found. Open this folder as a folder project?</div>
+</v_flex>
+</template>

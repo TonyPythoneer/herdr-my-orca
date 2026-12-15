@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { FILES__BACK_BUTTON_ID } from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{
+  file: string;
+  status: string | null;
+  statusFailed: boolean;
+  onBack: (cx: Context) => void;
+  heightPx?: number;
+  backWidthPx?: number;
+}>();
+const heightPx = props.heightPx ?? 30;
+const backWidthPx = props.backWidthPx ?? 20;
+</script>
+<template>
+<h_flex :h="heightPx" flex_none :px="10" :gap="6" items_center :border_b="1" :border_color="$theme.border">
+  <div
+    :id="FILES__BACK_BUTTON_ID"
+    :w="backWidthPx"
+    cursor_pointer
+    :text_color="$theme.muted"
+    @click="(_e, cx) => props.onBack(cx)"
+  >
+    ←
+  </div>
+  <div flex_1 :min_w="0" truncate :text_size="12" :text_color="$theme.dim">{{ props.file }}</div>
+  <div h-if="props.status !== null" flex_none :text_size="10" :text_color="props.statusFailed ? $theme.ansi1 : $theme.muted">
+    {{ props.status }}
+  </div>
+</h_flex>
+</template>

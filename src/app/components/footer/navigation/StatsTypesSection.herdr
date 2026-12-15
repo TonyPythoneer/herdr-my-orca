@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { PathBuilder, type Window as GpuiWindow } from "gpui-kit";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { formatCompactTokens, type UsageSummary } from "@/app/models/usage-stats";
+import { pct } from "@/app/components/footer/navigation/usage-stats-chart";
+import {
+  USAGE_STATS__CONTENT_MAX_WIDTH_PX,
+  USAGE_STATS__TYPE_ALPHAS,
+  USAGE_STATS__TYPE_BAR_HEIGHT_PX,
+  USAGE_STATS__TYPE_LEGEND_GAP_PX,
+  USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ summary: UsageSummary; barHeightPx?: number; legendSwatchPx?: number; barWidthPx?: number; padPx?: number }>();
+const barHeightPx = props.barHeightPx ?? USAGE_STATS__TYPE_BAR_HEIGHT_PX;
+const legendSwatchPx = props.legendSwatchPx ?? USAGE_STATS__TYPE_LEGEND_SWATCH_PX;
+const padPx = props.padPx ?? 0;
+const barWidthPx = props.barWidthPx ? Math.max(0, props.barWidthPx - padPx * 2) : 0;
+const fallbackWidthPx = Math.min(barWidthPx || USAGE_STATS__CONTENT_MAX_WIDTH_PX, USAGE_STATS__CONTENT_MAX_WIDTH_PX);
+const { input, cacheRead, cacheWrite, output } = props.summary.totals;
+const parts = (
+  [
+    ["Input", input],
+    ["Cache read", cacheRead],
+    ["Cache write", cacheWrite],
+    ["Output", output],
+  ] as const
+).map(([label, value], i) => ({
+  label,
+  value,
+  color: fadeColor($theme.foreground, USAGE_STATS__TYPE_ALPHAS[i] ?? 1),
+}));
+const shown = parts.filter((part) => part.value > 0);
+const total = shown.reduce((sum, part) => sum + part.value, 0);
+const hostWindow = globalThis.window as unknown as GpuiWindow;
+const radiusPx = barHeightPx / 2;
+
+function barPaths(widthPx: number) {
+  if (!(widthPx > 0) || total <= 0) return [] as ReturnType<GpuiWindow["paint_path"]>[];
+  const inset = pct((radiusPx / widthPx) * 100);
+  const leftTop = inset;
+  const rightTop = pct(100 - (radiusPx / widthPx) * 100);
+  return shown.flatMap((part, i) => {
+    const start = shown.slice(0, i).reduce((sum, item) => sum + item.value, 0) / total * 100;
+    const end = start + part.value / total * 100;
+    const first = i === 0;
+    const last = i === shown.length - 1;
+    let path;
+    if (first && last)
+      path = PathBuilder.fill()
+        .move_to(leftTop, "100%")
+        .arc_to(inset, "50%", 0, false, true, leftTop, "0%")
+        .line_to(rightTop, "0%")
+        .arc_to(inset, "50%", 0, false, true, rightTop, "100%")
+        .close()
+        .build();
+    else if (first)
+      path = PathBuilder.fill()
+        .move_to(leftTop, "100%")
+        .arc_to(inset, "50%", 0, false, true, leftTop, "0%")
+        .line_to(pct(end), "0%")
+        .line_to(pct(end), "100%")
+        .close()
+        .build();
+    else if (last)
+      path = PathBuilder.fill()
+        .move_to(pct(start), "0%")
+        .line_to(rightTop, "0%")
+        .arc_to(inset, "50%", 0, false, true, rightTop, "100%")
+        .line_to(pct(start), "100%")
+        .close()
+        .build();
+    else
+      path = PathBuilder.fill()
+        .move_to(pct(start), "0%")
+        .line_to(pct(end), "0%")
+        .line_to(pct(end), "100%")
+        .line_to(pct(start), "100%")
+        .close()
+        .build();
+    return [hostWindow.paint_path(path, part.color).absolute().inset_0()];
+  });
+}
+</script>
+<template>
+<v_flex w_full :gap="16">
+  <StatsSectionTitle text="Tokens by type" />
+  <v_flex w_full :gap="14">
+    <div w_full relative :h="barHeightPx">
+      {{ barPaths(fallbackWidthPx) }}
+    </div>
+    <h_flex w_full justify_between :gap="USAGE_STATS__TYPE_LEGEND_GAP_PX" flex_wrap>
+      <h_flex h-for="part in parts" :gap="8" items_center>
+        <div :size="legendSwatchPx" :rounded="2" :bg="part.color" />
+        <div :text_color="$theme.muted">{{ part.label }}</div>
+        <div>{{ formatCompactTokens(part.value) }}</div>
+      </h_flex>
+    </h_flex>
+  </v_flex>
+</v_flex>
+</template>

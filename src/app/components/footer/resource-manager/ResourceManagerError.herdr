@@ -1,0 +1,6 @@
+<script setup lang="ts">
+const props = defineProps<{ error: string | null }>();
+</script>
+<template>
+<div role="alert" :px="8" :py="4" :text_color="$theme.blocked">{{ props.error ?? "" }}</div>
+</template>

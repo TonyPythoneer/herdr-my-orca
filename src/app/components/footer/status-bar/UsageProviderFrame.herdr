@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { readTheme } from "@/app/runtime/theme-color";
+
+const props = defineProps<{ model: UsageRowModel; sizePx?: number }>();
+const sizePx = props.sizePx ?? RosterUI.USAGE_ROSTER__PROVIDER_ICON_FRAME_PX;
+const raw = readTheme();
+</script>
+<template>
+<div
+  :size="sizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="RosterUI.USAGE_ROSTER__PROVIDER_FRAME_RADIUS_PX"
+  :bg="raw.raised"
+  border_1
+  :border_color="raw.border"
+>
+  <ProviderLogoIcon :provider="props.model.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+</div>
+
+</template>

@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_SAVE_BUTTON_ID } from "@/settings/definitions/ui-ids/files-ids";
+import {
+  FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY,
+  FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/file-explorer-layout";
+
+const props = defineProps<{
+  busy: boolean | undefined;
+  onCancel: (cx: Context) => void;
+  onSave: (cx: Context) => void;
+  buttonHeightPx?: number;
+}>();
+const buttonHeightPx = props.buttonHeightPx ?? FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX;
+</script>
+<template>
+<h_flex :gap="FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX" justify_end>
+  <h_flex
+    :id="FILES__PROMPT_CANCEL_BUTTON_ID"
+    :h="buttonHeightPx"
+    :px="FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX"
+    items_center
+    :rounded="FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX"
+    border_1
+    :border_color="$theme.input"
+    :text_size="FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX"
+    cursor_pointer
+    :hover="(s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY)"
+    @click="(_e, cx) => props.onCancel(cx)"
+  >
+    Cancel
+  </h_flex>
+  <h_flex
+    :id="FILES__PROMPT_SAVE_BUTTON_ID"
+    :h="buttonHeightPx"
+    :px="FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX"
+    items_center
+    :rounded="FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX"
+    :bg="$theme.solid"
+    :text_color="$theme.solid_foreground"
+    :text_size="FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX"
+    font_medium
+    cursor_pointer
+    :hover="(s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY)"
+    @click="(_e, cx) => props.onSave(cx)"
+  >
+    {{ props.busy ? "Saving…" : "Save" }}
+  </h_flex>
+</h_flex>
+</template>

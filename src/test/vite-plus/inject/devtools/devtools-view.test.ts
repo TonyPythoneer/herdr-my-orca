@@ -5,11 +5,11 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { nodeOf } from "@/test/support/agent-config-test-host";
-import { devtoolsView } from "@/vite-plus/inject/devtools/devtools-view";
+import DevtoolsView from "@/vite-plus/inject/devtools/DevtoolsView.herdr";
 
 test("renders accessible native DevTools controls and routes inspector actions", () => {
   const runtime = setAgentConfigRuntime({ key: "devtools-test", argv: [] });
-  const sourceId = "src/ui/header.tsx#L7:C2";
+  const sourceId = "src/app/header.tsx#L7:C2";
   const selection = { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 };
   const linkedRow = {
     id: "devtools--component-row-11-3-1",
@@ -73,7 +73,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
     onClose: () => actions.push(["close"]),
   };
   const props = renderProps as never;
-  const view = devtoolsView(props);
+  const view = DevtoolsView(props);
   try {
     const tree = JSON.stringify(nodeOf(view));
     expect(tree).toContain("Component #1");
@@ -93,7 +93,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       description: "layout terminal-page",
       selection: layoutSelection,
     };
-    const layoutView = devtoolsView({
+    const layoutView = DevtoolsView({
       ...props,
       model: { ...model, rows: [], selectedRow: layoutRow, details: undefined },
     } as never);
@@ -105,7 +105,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       expect(tree).toContain(`"n":"Button","a":[],"c":[["id",["${id}"]]`);
     }
     const profiler = JSON.stringify(
-      nodeOf(devtoolsView({ ...props, model: { ...model, mode: "events" } } as never)),
+      nodeOf(DevtoolsView({ ...props, model: { ...model, mode: "events" } } as never)),
     );
     expect(profiler).toContain("component.render");
     expect(profiler).toContain("4 ms");
@@ -145,12 +145,12 @@ test("renders accessible native DevTools controls and routes inspector actions",
       label: `Component ${index + 20}`,
       selection: { ...selection, instanceId: index + 20 },
     }));
-    devtoolsView({ ...props, model: { ...model, rows } } as never);
+    DevtoolsView({ ...props, model: { ...model, rows } } as never);
     const nextPage = byId("devtools--tree-next");
     expect(nextPage).toBeDefined();
     nextPage?.({}, {});
     expect(actions.at(-1)).toEqual(["page", 1]);
-    devtoolsView({
+    DevtoolsView({
       ...props,
       model: { ...model, rows },
       pagination: { ...renderProps.pagination, page: 3 },

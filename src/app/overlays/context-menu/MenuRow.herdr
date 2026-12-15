@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { CONTEXT_MENU__ICON_SIZE_PX } from "@/settings/ui-settings/context-menu";
+import * as UI from "@/settings/ui-settings/context-menu";
+import type { MenuRowItem } from "@/app/overlays/context-menu/context-menu-view";
+
+const props = defineProps<{ item: MenuRowItem; separatorHeightPx?: number; iconSizePx?: number }>();
+const separatorHeightPx = props.separatorHeightPx ?? 1;
+const iconSizePx = props.iconSizePx ?? CONTEXT_MENU__ICON_SIZE_PX;
+</script>
+<template>
+<v_flex>
+  <div
+    h-if="props.item.separator"
+    :mx="UI.CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX"
+    :my="UI.CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX"
+    :h="separatorHeightPx"
+    :bg="$theme.border"
+  />
+  <h_flex
+    :id="props.item.elementId"
+    :h="props.item.height"
+    :px="UI.CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX"
+    :pl="props.item.indented ? UI.CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX : undefined"
+    :gap="UI.CONTEXT_MENU__ROW_GAP_PX"
+    :rounded="UI.CONTEXT_MENU__ROW_RADIUS_PX"
+    items_center
+    justify_between
+    line_height="16px"
+    whitespace_nowrap
+    :text_color="props.item.textColor"
+    :bg="props.item.bg"
+    @hover="(hovered, cx) => props.item.onHover(hovered, cx)"
+    @mouse_move="(event) => props.item.onMouseMove(event)"
+    @click="(_event, cx) => props.item.onClick(cx)"
+  >
+    <svg
+      h-if="props.item.showIcon"
+      :path="props.item.iconPath"
+      :size="iconSizePx"
+      flex_none
+      :text_color="props.item.iconColor"
+    />
+    <MenuRowLabel
+      :id="props.item.labelId"
+      :label="props.item.label"
+      :widths="props.item.widths"
+      :onMeasure="props.item.onMeasure"
+    />
+    <MenuTrailing :hasSubmenu="props.item.hasSubmenu" :shortcut="props.item.shortcut" :muted="props.item.muted" />
+  </h_flex>
+</v_flex>
+</template>

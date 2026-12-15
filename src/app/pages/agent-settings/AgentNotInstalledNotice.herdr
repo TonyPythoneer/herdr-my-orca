@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ row: AgentSettingRow }>();
+</script>
+<template>
+<h_flex :gap="6" items_center flex_wrap>
+  <SettingsNote :color="$theme.dim" text="This CLI is not installed." />
+  <AgentGuideLink
+    h-if="props.row.homepage"
+    :id="`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${props.row.key}`"
+    text="Install guide ↗"
+    :row="props.row"
+  />
+</h_flex>
+</template>

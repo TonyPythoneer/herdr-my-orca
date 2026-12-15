@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { FILES__TREE_PANEL_ID } from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{ search: boolean; limited: boolean; children?: NativeElement }>();
+</script>
+<template>
+<v_flex
+  :id="FILES__TREE_PANEL_ID"
+  flex_1
+  :min_h="0"
+  relative
+  :pt="8"
+  :pb="4"
+  :overflow_y_scrollbar="props.search"
+  :mode="props.search ? 'always' : undefined"
+>
+  <slot />
+  <div h-if="props.limited" :p="8" :text_size="11" :text_color="$theme.dim">
+    File list limited to 500 entries per folder and 5,000 total
+  </div>
+</v_flex>
+</template>

@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { FILES__EXPLORER_ID } from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{ operationError?: string | null; children?: NativeElement }>();
+</script>
+<template>
+<v_flex
+  :id="FILES__EXPLORER_ID"
+  size_full
+  :min_h="0"
+  overflow_hidden
+  :text_color="$theme.foreground"
+  :text_size="13"
+>
+  <div h-if="props.operationError" :px="12" :py="6" :text_size="11" :text_color="$theme.ansi1">
+    {{ props.operationError }}
+  </div>
+  <slot />
+</v_flex>
+</template>

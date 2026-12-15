@@ -1,0 +1,1042 @@
+<script setup lang="ts">
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__HEADER_TAB_BAR_ID,
+  LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID,
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
+  LAYOUT__RIGHT_SIDEBAR_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+  LAYOUT__USAGE_STATS_PAGE_ID,
+  LAYOUT__WELCOME_PAGE_ID,
+} from "@/settings/definitions/layout-ids";
+import type {
+  AsyncContext,
+  Color,
+  Context,
+  FocusHandle,
+  MouseMoveEvent,
+  Task,
+} from "gpui-kit";
+import {
+  closeOverlay,
+  panes,
+  props as hostProps,
+  spaces,
+  terminals,
+  window as herdrWindow,
+  writeTextFile,
+  type PaneInfo,
+  type SpaceInfo,
+  type TabInfo,
+} from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { selectTabPanes } from "@/app/services/tabs/tab-panes";
+import { edgeZone, type Box, type Zone } from "@/app/components/header/drop-zone";
+import {
+  planRightSidebarRestore,
+  storedRightSidebarTools,
+} from "@/app/components/right-sidebar/right-sidebar-restore";
+import { viewForLayoutChild } from "@/app/components/right-sidebar/right-sidebar-tool-views";
+import {
+  paneForLabel,
+  tabLabel,
+  unofficialAppOf,
+  type TabLabelSource,
+} from "@/app/services/tabs/tab-label";
+import { insertionSide, reorderedTabPosition } from "@/app/components/header/tab-reorder";
+import { listenForHeaderCommands } from "@/app/components/header/header-commands";
+import {
+  SidebarVisibilityController,
+  type SidebarVisibilityEnv,
+} from "@/app/services/workspace/sidebar-visibility-controller";
+import {
+  isCollapsed,
+  settingsHoldPx,
+  settingsButtonLeft,
+  settingsReturnPage,
+  settingsSidebarPlan,
+  type SidebarPlan,
+} from "@/app/pages/agent-settings/agent-settings-route";
+import {
+  find,
+  layoutTree,
+  scaledWidth,
+  toggleLeft,
+  visibleSize,
+  zoomOf,
+} from "@/app/components/header/header-layout";
+import { seedWindowState } from "@/app/stores/workspace/window-state";
+import { migrateLayoutClickState } from "@/app/services/workspace/layout-click-state-migration";
+import { requestTabClose } from "@/app/services/tabs/close-request";
+import { unofficialByTerminal, type UnofficialApp } from "@/settings/definitions/unofficial-apps";
+import {
+  clampTabBarScroll,
+  revealTabBarSlot,
+  tabBarActiveSlot,
+  tabBarArrowState,
+  tabBarContentWidth,
+  tabBarOffset,
+  tabBarScrollTarget,
+} from "@/app/components/header/tab-bar-scroll";
+import {
+  dragRecord,
+  dropHalf,
+  globalWindow,
+  moveTabToSplit,
+  rightSidebarRect,
+  handOffToDropOverlay,
+  setDragRecord,
+  unsplitPaneToTab,
+  type DropRecord,
+} from "@/app/components/header/tab-drop";
+import type { Frame, TabBarFrame, TabGeometry } from "@/app/components/header/types";
+import type { Tabs as TabsState } from "@/app/components/header/types";
+import type { Flag, HeaderProps, LayoutNode, Point, WindowState } from "@/app/models/layout";
+import {
+  TAB_BAR__SLIDE_MS,
+  TAB_BAR__HEIGHT_PX,
+  TAB_BAR__SIDEBAR_MIN_OPEN_PX,
+  TAB_BAR__TAB_DEFAULT_WIDTH_PX,
+  TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
+  TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX,
+  TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
+  TAB_BAR__TAB_DRAG_DISTANCE_PX,
+  TAB_BAR__RIGHT_SIDEBAR_RESTORE_TIMEOUT_MS,
+  TAB_BAR__OVERLAY_CHECK_DELAY_MS,
+  TAB_BAR__SLIDE_GRACE_MS,
+  TAB_BAR__DRAG_POLL_MS,
+  TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX,
+} from "@/settings/ui-settings/header/tab-bar";
+import { settingsFrom, settingsStabilized, sidebarPlan } from "@/app/services/workspace/sidebar-plan";
+import {
+  dropRecordState,
+  headerActionState,
+  leftSidebarCollapsedState,
+  leftSidebarOpenPxState,
+  paneDragState,
+  panelOpenPxState,
+  rightSidebarOpenPxState,
+  settingsAnchorState,
+  settingsPriorState,
+  workspacePanelsState,
+} from "@/app/stores/workspace/header-state";
+
+type SidebarVisibilityControllers = {
+  sidebar: SidebarVisibilityController;
+  rightSidebar: SidebarVisibilityController;
+};
+type SplitBox = { width: number; height: number; y: number } | null | undefined;
+type WheelTabBarEvent = { delta?: { x?: number; y?: number } };
+type SettingsSidebarMove = {
+  sidebar: LayoutNode | null | undefined;
+  prior: Flag | null | undefined;
+  wide: number;
+};
+type SettingsNativeMove = {
+  sidebar: LayoutNode | null | undefined;
+  restore: number;
+  target: number;
+  from: number;
+};
+type WindowChromeFrame = {
+  space: SpaceInfo | undefined;
+  sidebar: LayoutNode | null | undefined;
+  rightSidebar: LayoutNode | null | undefined;
+  body: LayoutNode | null | undefined;
+  zoomK: number;
+};
+type PendingRightSidebar = { want: string | null; until: number } | null;
+type SettingsPageRequest = { page: string; sent: boolean } | null;
+
+let closed = false;
+let timers: Task[] = [];
+let stopHeaderCommands: (() => void) | undefined;
+let nativePinned = false;
+let nativeHeaderWidth = 0;
+let visibilityControllers: SidebarVisibilityControllers = this.buildVisibilityControllers();
+let pressedTabIndex: number | null | undefined;
+let dropTargetTabId: string | null | undefined;
+let dropTargetSide: "left" | "right" | null | undefined;
+let hoveredTabId: string | null | undefined;
+let scrollX: number;
+let viewportWidth: number;
+let contentWidth: number;
+let tabWidths: Map<string, number>;
+let activeTabId: string | null | undefined;
+let revealPending: boolean;
+let animatedUntil: number;
+let rightSidebarTools: Record<string, string | null>;
+let pending: PendingRightSidebar;
+let space: string | undefined;
+let welcomePage: string | null | undefined;
+let navAsked: boolean | undefined;
+let lastAppPage: string | undefined;
+let settingsPageRequest: SettingsPageRequest;
+let nativeRecovering: boolean | undefined;
+let windowState: WindowState | null | undefined;
+let wantToggle: number | undefined;
+let wantRightSidebarToggle: number | undefined;
+let dontAskAgain: boolean | undefined;
+let handle: FocusHandle;
+let isDialog: boolean | undefined;
+let isDropOverlay: boolean | undefined;
+let zone: Zone | null | undefined;
+let drag: DropRecord | undefined;
+let plusBounds: Box | undefined;
+let tabBarBounds: Box | undefined;
+let pressAt: Point | undefined;
+let draggedTabId: string | undefined;
+let dragTerminal: string | null | undefined;
+let dragPane: string | null | undefined;
+
+function buildVisibilityControllers(): SidebarVisibilityControllers {
+  return {
+    sidebar: new SidebarVisibilityController({
+      id: "left-sidebar",
+      defaultOpen: TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
+      measure: "measureSidebar",
+      pin: () =>
+        hostProps()?.pinSidebarTerminal && !this.nativePinned && this.nativeHeaderWidth > 0
+          ? this.nativeHeaderWidth / zoomOf()
+          : null,
+      after: (target) => leftSidebarCollapsedState.set(target === 0),
+    }),
+    rightSidebar: new SidebarVisibilityController({
+      id: LAYOUT__RIGHT_SIDEBAR_ID,
+      defaultOpen: TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX,
+      measure: "measurePanel",
+      pin: (open) => {
+        if (!(this.nativeHeaderWidth > 0)) return null;
+        const root = layoutTree();
+        const sidebarWidth = visibleSize(find(root, "left-sidebar"), 0);
+        const rightSidebarWidthPx = visibleSize(find(root, LAYOUT__RIGHT_SIDEBAR_ID), 0);
+        return Math.max(
+          1,
+          this.nativeHeaderWidth / zoomOf() + rightSidebarWidthPx - open - sidebarWidth,
+        );
+      },
+    }),
+  };
+}
+
+function initSidebarVisibilityControllers(): void {
+  this.nativePinned = false;
+  this.nativeHeaderWidth = 0;
+  this.visibilityControllers = this.buildVisibilityControllers();
+}
+
+function takeToggle(view: TabsState, field: "wantToggle" | "wantRightSidebarToggle"): boolean {
+  const count = view[field];
+  if (!count) return false;
+  view[field] = 0;
+  return count % 2 === 1;
+}
+
+function lightsOverlap(w: WindowState, lights: number[] | undefined): boolean {
+  return (
+    w.platform === "macos" && w.titlebar === "none" && !w.fullscreen && Boolean(lights?.length)
+  );
+}
+
+function trafficLightPadding(root: LayoutNode | null | undefined, w: WindowState): number {
+  const lights = root?.traffic_lights;
+  return this.lightsOverlap(w, lights) && lights
+    ? Math.max(0, (lights[0] + TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX) / zoomOf())
+    : 0;
+}
+
+function initImpl(cx: AsyncContext): void {
+  this.closed = false;
+  this.timers = [];
+  const p = hostProps() as HeaderProps | null;
+  if (p?.confirmClose) {
+    this.isDialog = true;
+    this.dontAskAgain = false;
+    this.handle = cx.focus_handle();
+    this.handle.focus();
+    return;
+  }
+  if (p?.drop) {
+    this.initDropOverlay(cx);
+    return;
+  }
+  this.pressedTabIndex = null;
+  this.dropTargetTabId = null;
+  this.dropTargetSide = null;
+  this.hoveredTabId = null;
+  this.scrollX = 0;
+  this.viewportWidth = 0;
+  this.contentWidth = 0;
+  this.tabWidths = new Map();
+  this.activeTabId = undefined;
+  this.revealPending = false;
+  this.animatedUntil = 0;
+  this.rightSidebarTools = storedRightSidebarTools();
+  void migrateLayoutClickState();
+  this.seedWindow(cx);
+  this.listenForCommands(cx);
+}
+
+function initDropOverlay(cx: AsyncContext): void {
+  this.isDropOverlay = true;
+  this.zone = null;
+  this.handle = cx.focus_handle();
+  this.handle.focus();
+  this.timers.push(
+    cx.timer.after(TAB_BAR__OVERLAY_CHECK_DELAY_MS, (overlayCx) => {
+      if (!this.closed) overlayCx.notify();
+    }),
+  );
+  this.timers.push(
+    cx.timer.every(TAB_BAR__DRAG_POLL_MS, (tickCx) => {
+      if (this.closed) return;
+      const liveDrag = dragRecord();
+      if (!liveDrag) {
+        if (this.zone !== null) {
+          this.zone = null;
+          tickCx.notify();
+        }
+        return;
+      }
+      if (liveDrag.zone === this.zone) return;
+      this.zone = liveDrag.zone;
+      tickCx.notify();
+    }),
+  );
+}
+
+function seedWindow(cx: AsyncContext): void {
+  this.windowState = herdrWindow();
+  this.timers.push(
+    seedWindowState(cx, this.windowState, (state, seedCx) => {
+      this.windowState = state;
+      seedCx.notify();
+    }),
+  );
+}
+
+function listenForCommands(cx: AsyncContext): void {
+  this.stopHeaderCommands = listenForHeaderCommands(cx, {
+    toggleAgentSettings: (taskCx) => {
+      if (find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
+        this.returnToApp(taskCx);
+      else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
+    },
+    requestSidebarToggle: () => {
+      this.wantToggle = (this.wantToggle ?? 0) + 1;
+    },
+    requestRightSidebarToggle: () => {
+      this.wantRightSidebarToggle = (this.wantRightSidebarToggle ?? 0) + 1;
+    },
+  });
+}
+
+function closeImpl(): void {
+  this.closed = true;
+  this.stopHeaderCommands?.();
+  this.stopHeaderCommands = undefined;
+  for (const timer of this.timers) timer.cancel();
+  this.timers = [];
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function triggerSplit(
+  box: SplitBox,
+  at: Point,
+  cx: AsyncContext,
+): boolean {
+  if (this.pressedTabIndex === null || dragRecord() || !this.pressAt) return false;
+  const activeSpace = (spaces() ?? []).find((s) => s.active);
+  const shown = activeSpace?.tabs ?? [];
+  if (shown.length <= 1) return false;
+  const rect = box?.width ? rightSidebarRect(box.y, box.height) : null;
+  if (!rect || at.y - this.pressAt.y < TAB_BAR__TAB_DRAG_DISTANCE_PX) return false;
+  this.pressedTabIndex = null;
+  this.dropTargetTabId = null;
+  this.dropTargetSide = null;
+  handOffToDropOverlay(
+    {
+      rect,
+      tab: this.draggedTabId,
+      terminal: this.dragTerminal,
+      pane: this.dragPane,
+    },
+    cx,
+  );
+  cx.notify();
+  return true;
+}
+
+function newTabMenuAt(): "pointer" | { x: number; y: number } {
+  const b = this.plusBounds;
+  const vp = globalWindow()?.viewport_size();
+  if (!b || !vp) return "pointer";
+  const x = b.x + b.width / 2 - 24;
+  return { x: Math.max(8, Math.min(x, vp.width - 288 - 8)), y: b.y + b.height + 4 };
+}
+
+function syncWelcomePage(_cx: AsyncContext): void {
+  if (isSettingsPage(find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active)) return;
+  const active = (spaces() ?? []).find((s) => s.active);
+  const want =
+    (active?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINAL_PAGE_ID : LAYOUT__WELCOME_PAGE_ID;
+  if (this.welcomePage === undefined) {
+    const stack = find(layoutTree(), LAYOUT__MAIN_CONTENT_ID);
+    this.welcomePage = stack && "active" in stack ? stack.active : null;
+  }
+  if (this.welcomePage === want) return;
+  this.welcomePage = want;
+  run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__MAIN_CONTENT_ID, child: want });
+}
+
+function syncRightSidebar(
+  spaceInfo: Pick<SpaceInfo, "id"> | null | undefined,
+  rightSidebar: LayoutNode | null | undefined,
+  contentNode: LayoutNode | null | undefined,
+  enabled: readonly (string | null)[],
+): void {
+  if (!spaceInfo || !rightSidebar) return;
+  const now = rightSidebar.hidden ? null : viewForLayoutChild(contentNode?.active);
+  if (spaceInfo.id !== this.space) this.restoreRightSidebar(spaceInfo, rightSidebar, now, enabled);
+  if (this.pending) {
+    if (this.pending.want !== now && Date.now() < this.pending.until) return;
+    this.pending = null;
+  }
+  if (this.rightSidebarTools[spaceInfo.id] === now) return;
+  this.rightSidebarTools[spaceInfo.id] = now;
+  localStorage.setItem("panels", JSON.stringify(this.rightSidebarTools));
+}
+
+function restoreRightSidebar(
+  spaceInfo: Pick<SpaceInfo, "id">,
+  rightSidebar: LayoutNode,
+  now: string | null,
+  enabled: readonly (string | null)[],
+): void {
+  this.space = spaceInfo.id;
+  this.pending = null;
+  const plan = planRightSidebarRestore({
+    stored: this.rightSidebarTools[spaceInfo.id],
+    known: spaceInfo.id in this.rightSidebarTools,
+    enabled,
+    current: now,
+    hidden: Boolean(rightSidebar.hidden),
+    bodyId: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
+    rightSidebarId: LAYOUT__RIGHT_SIDEBAR_ID,
+  });
+  if (plan.pendingWant !== undefined)
+    this.pending = {
+      want: plan.pendingWant,
+      until: Date.now() + TAB_BAR__RIGHT_SIDEBAR_RESTORE_TIMEOUT_MS,
+    };
+  for (const [name, args] of plan.commands) run(name, args);
+}
+
+function measureTabWidth(id: string, width: number, cx: Context): void {
+  const known = this.tabWidths.get(id);
+  if (known !== undefined && Math.abs(known - width) < 0.5) return;
+  this.tabWidths.set(id, width);
+  cx.notify();
+}
+
+function stopSlide(): void {
+  this.animatedUntil = 0;
+}
+
+function setTabBarScroll(x: number, cx: Context): void {
+  const next = clampTabBarScroll(x, this.viewportWidth, this.contentWidth);
+  if (next === this.scrollX) return;
+  this.scrollX = next;
+  cx.notify();
+}
+
+function toggleSidebar(cx: AsyncContext): void {
+  if (hostProps()?.motion === "native") return this.toggleSidebarNative(cx);
+  this.visibilityControllers.sidebar.moveStepped(
+    cx,
+    this.sidebarVisibilityEnv(),
+    sidebarPlan(this.visibilityControllers.sidebar, find(layoutTree(), "left-sidebar")),
+  );
+}
+
+function sidebarVisibilityEnv(): SidebarVisibilityEnv {
+  return {
+    run,
+    find,
+    layout: layoutTree,
+    props: hostProps,
+    zoom: () => zoomOf(),
+    write: (path, text) => writeTextFile(path, text, null),
+    pin: (px) => {
+      this.nativePinned = true;
+      run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__MAIN_CONTENT_ID, px });
+    },
+    release: () => this.releaseNativePin(),
+  };
+}
+
+function toggleSidebarNative(cx: AsyncContext): void {
+  this.visibilityControllers.sidebar.toggle(cx, this.sidebarVisibilityEnv());
+}
+
+function toggleRightSidebar(cx: AsyncContext): void {
+  this.toggleRightSidebarNative(cx);
+}
+
+function toggleRightSidebarNative(cx: AsyncContext): void {
+  this.visibilityControllers.rightSidebar.toggle(cx, this.sidebarVisibilityEnv());
+}
+
+function releaseNativePin(): void {
+  if (
+    this.nativePinned &&
+    !this.visibilityControllers.sidebar.busy &&
+    !this.visibilityControllers.rightSidebar.busy
+  ) {
+    run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__MAIN_CONTENT_ID, weight: 1 });
+    this.nativePinned = false;
+  }
+}
+
+function scrollTabBar(direction: "start" | "end", cx: Context): void {
+  const to = tabBarScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
+  if (to === this.scrollX) return;
+  this.animatedUntil = Date.now() + TAB_BAR__SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
+  this.setTabBarScroll(to, cx);
+}
+
+function sliding(): boolean {
+  return Boolean(this.animatedUntil) && Date.now() < this.animatedUntil;
+}
+
+function wheelTabBar(e: WheelTabBarEvent, cx: Context): void {
+  const dx =
+    Math.abs(e.delta?.x ?? 0) >= Math.abs(e.delta?.y ?? 0)
+      ? (e.delta?.x ?? 0)
+      : (e.delta?.y ?? 0);
+  if (!dx) return;
+  this.stopSlide();
+  this.setTabBarScroll(this.scrollX + dx, cx);
+}
+
+function measuredWidths(ids: string[]): number[] {
+  for (const id of [...this.tabWidths.keys()]) {
+    if (!ids.includes(id)) this.tabWidths.delete(id);
+  }
+  return ids.map((id) => this.tabWidths.get(id) ?? 0);
+}
+
+function tabBarGeometry(shown: TabInfo[]): TabGeometry {
+  const ids = shown.map((tab) => tab.id);
+  const widths = this.measuredWidths(ids);
+  const measuredContentWidth = tabBarContentWidth(widths);
+  this.contentWidth = measuredContentWidth;
+  const activeIndex = shown.findIndex((c) => c.active);
+  const activeId = activeIndex >= 0 ? ids[activeIndex] : null;
+  if (activeId !== this.activeTabId) {
+    this.activeTabId = activeId;
+    this.revealPending = activeId !== null;
+  }
+  const measured = this.viewportWidth > 0 && widths.every((w) => w > 0);
+  if (this.revealPending && activeIndex >= 0 && measured) {
+    this.scrollX = revealTabBarSlot(
+      this.scrollX,
+      this.viewportWidth,
+      measuredContentWidth,
+      tabBarOffset(widths, activeIndex),
+      widths[activeIndex],
+    );
+    this.revealPending = false;
+  }
+  this.scrollX = clampTabBarScroll(this.scrollX, this.viewportWidth, measuredContentWidth);
+  const activeWidth = activeIndex >= 0 ? widths[activeIndex] : 0;
+  const slot = tabBarActiveSlot({
+    scrollLeft: this.scrollX,
+    viewportWidth: this.viewportWidth,
+    contentWidth: measuredContentWidth,
+    activeOffset: activeIndex >= 0 ? tabBarOffset(widths, activeIndex) : 0,
+    activeWidth,
+  });
+  return {
+    arrows: tabBarArrowState(this.scrollX, this.viewportWidth, measuredContentWidth),
+    slot,
+    activeTab: activeIndex >= 0 ? shown[activeIndex] : null,
+    activeIndex,
+    activeWidth,
+    stickyActiveTab: slot.stickyActiveTab && activeWidth > 0,
+  };
+}
+
+function unofficialApp(
+  pane: PaneInfo | null | undefined,
+  byTerminal?: Map<unknown, UnofficialApp>,
+): UnofficialApp | null {
+  return unofficialAppOf(pane, byTerminal);
+}
+
+function getTabLabel(
+  c: TabLabelSource,
+  pane: PaneInfo | null | undefined = undefined,
+  unofficial: UnofficialApp | null | undefined = undefined,
+): string {
+  const resolvedPane = pane === undefined ? paneForLabel(c.id) : pane;
+  const resolvedUnofficial =
+    unofficial === undefined ? this.unofficialApp(resolvedPane) : unofficial;
+  return tabLabel(c, resolvedPane, resolvedUnofficial);
+}
+
+function requestCloseTab(c: TabInfo): void {
+  requestTabClose(c, this.getTabLabel(c));
+}
+
+function moveDrop(tabBarBox: Box, tabBarHeight: number, at: Point, moveCx: Context): void {
+  const next = edgeZone(
+    tabBarBox,
+    at,
+    tabBarHeight || find(layoutTree(), LAYOUT__HEADER_TAB_BAR_ID)?.size?.px || TAB_BAR__HEIGHT_PX,
+  );
+  if (next === this.zone) return;
+  this.zone = next;
+  moveCx.notify();
+}
+
+function escapeDrop(key: string, keyCx: Context): void {
+  if (key !== KEYBOARD__ESCAPE_KEY) return;
+  setDragRecord(null);
+  closeOverlay(hostProps()?.overlay as string);
+  keyCx.notify();
+}
+
+function drop(): void {
+  const dropZone = this.zone;
+  const liveDrag = dragRecord();
+  if (liveDrag && dropZone) {
+    liveDrag.released = dropZone;
+    dropRecordState.set({ ...liveDrag });
+  } else {
+    setDragRecord(null);
+    closeOverlay(hostProps()?.overlay);
+  }
+}
+
+function moveOverTab(tab: TabInfo, i: number, e: MouseMoveEvent, cx: Context): void {
+  if (this.triggerSplit(e.bounds ?? this.tabBarBounds, e.position, cx)) return;
+  if (this.pressedTabIndex === null) return;
+  const side = insertionSide(e, TAB_BAR__TAB_DEFAULT_WIDTH_PX);
+  if (this.dropTargetTabId === tab.id && this.dropTargetSide === side) return;
+  this.dropTargetTabId = tab.id;
+  this.dropTargetSide = side;
+  cx.notify();
+}
+
+function releaseTab(tab: TabInfo, i: number, shown: TabInfo[], cx: Context): void {
+  const from = this.pressedTabIndex as number | null;
+  const savedDropSide = this.dropTargetSide;
+  this.pressedTabIndex = null;
+  this.dropTargetTabId = null;
+  this.dropTargetSide = null;
+  if (from === null) return;
+  const position = reorderedTabPosition(from, i, savedDropSide);
+  if (position !== null) {
+    run("tab.move", { id: shown[from].id, index: position });
+    cx.notify();
+    return;
+  }
+  run("tab.select", { id: tab.id });
+  run(HERDR__COMMAND_ID.layoutSelect, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: LAYOUT__TERMINAL_PAGE_ID,
+  });
+  cx.notify();
+}
+
+function applyTabAction(cx: AsyncContext): void {
+  const action = headerActionState.get();
+  if (action) {
+    headerActionState.set(null);
+    if (action.kind === "move-tab-split" && action.tab && action.direction) {
+      moveTabToSplit(action.tab, action.direction, cx, undefined);
+    } else if (action.kind === "unsplit-to-tab" && (action.terminal || action.pane)) {
+      unsplitPaneToTab(action.terminal, cx, action.pane);
+    }
+  }
+}
+
+function recoverMainWidth(root: LayoutNode | null | undefined, cx: AsyncContext): void {
+  if (
+    !this.visibilityControllers.sidebar.busy &&
+    !this.visibilityControllers.rightSidebar.busy &&
+    !this.nativeRecovering &&
+    find(root, LAYOUT__MAIN_CONTENT_ID)?.size?.px != null
+  ) {
+    this.nativeRecovering = true;
+    cx.spawn(async (taskCx) => {
+      await taskCx.sleep(1);
+      if (
+        !this.visibilityControllers.sidebar.busy &&
+        !this.visibilityControllers.rightSidebar.busy &&
+        find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.size?.px != null
+      )
+        run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__MAIN_CONTENT_ID, weight: 1 });
+      this.nativeRecovering = false;
+    });
+  }
+}
+
+function syncSidebarToggle(cx: AsyncContext, sidebar: LayoutNode | null | undefined): void {
+  if (settingsPriorState.get()) return;
+  if (this.takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
+  const px = sidebar?.size?.px;
+  const controller = this.visibilityControllers.sidebar;
+  if (
+    !controller.busy &&
+    !sidebar?.hidden &&
+    px !== undefined &&
+    px >= TAB_BAR__SIDEBAR_MIN_OPEN_PX &&
+    controller.openPx !== px
+  ) {
+    controller.openPx = px;
+    leftSidebarOpenPxState.set(controller.openPx);
+  }
+}
+
+function syncRightSidebarToggle(
+  cx: AsyncContext,
+  rightSidebar: LayoutNode | null | undefined,
+  zoom: number,
+): void {
+  if (this.takeToggle(this, "wantRightSidebarToggle")) this.toggleRightSidebar(cx);
+  if (this.visibilityControllers.rightSidebar.busy) return;
+  if (rightSidebarOpenPxState.get() === 0 && panelOpenPxState.get() !== 0)
+    rightSidebarOpenPxState.set(panelOpenPxState.get());
+  this.rememberRightSidebarWidth(rightSidebar);
+  this.visibilityControllers.rightSidebar.clockPx =
+    (rightSidebar?.hidden
+      ? 1
+      : (rightSidebar?.size?.px ?? TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX)) / zoom;
+}
+
+function rememberRightSidebarWidth(rightSidebar: LayoutNode | null | undefined): void {
+  const px = rightSidebar?.size?.px;
+  if (rightSidebar?.hidden || px === undefined || px < TAB_BAR__SIDEBAR_MIN_OPEN_PX) return;
+  this.visibilityControllers.rightSidebar.openPx = px;
+  rightSidebarOpenPxState.set(this.visibilityControllers.rightSidebar.openPx);
+}
+
+function releaseTabBar(cx: AsyncContext): void {
+  const paneDrag = paneDragState.get();
+  if (paneDrag?.active) {
+    paneDragState.set(null);
+    unsplitPaneToTab(paneDrag.terminal, cx, paneDrag.pane);
+    cx.notify();
+    return;
+  }
+  const live = dragRecord();
+  if (live?.overlay) closeOverlay(live.overlay);
+  setDragRecord(null);
+  this.pressedTabIndex = null;
+  this.dropTargetTabId = null;
+  this.dropTargetSide = null;
+  cx.notify();
+}
+
+function stabilizePageRequest(currentPage: string | null | undefined): string | null | undefined {
+  if (this.settingsPageRequest?.page === currentPage) this.settingsPageRequest = null;
+  return this.settingsPageRequest?.page ?? currentPage;
+}
+
+function syncTabsHeight(): void {
+  const tabs = find(layoutTree(), LAYOUT__HEADER_TAB_BAR_ID);
+  if (tabs && tabs.size?.px !== TAB_BAR__HEIGHT_PX)
+    run(HERDR__COMMAND_ID.layoutResize, {
+      id: LAYOUT__HEADER_TAB_BAR_ID,
+      px: TAB_BAR__HEIGHT_PX,
+    });
+}
+
+function isSettingsPage(page: string | null | undefined): boolean {
+  return page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__USAGE_STATS_PAGE_ID;
+}
+
+function frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
+  if (isSettingsPage(currentPage)) {
+    this.wantToggle = 0;
+    this.wantRightSidebarToggle = 0;
+    return undefined;
+  }
+  if (currentPage) this.lastAppPage = currentPage;
+  this.applyTabAction(cx);
+  return this.tabBarFrame(cx);
+}
+
+function requestSettingsPage(page: string, cx: Context): void {
+  this.settingsPageRequest = { page, sent: false };
+  cx.notify();
+}
+
+function closeRightSidebarForSettings(cx: AsyncContext): void {
+  const rightSidebar = find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID);
+  if (!rightSidebar || rightSidebar.hidden || this.visibilityControllers.rightSidebar.busy)
+    return;
+  this.toggleRightSidebarNative(cx);
+}
+
+function selectRequestedSettingsPage(): void {
+  const request = this.settingsPageRequest;
+  if (!request || request.sent) return;
+  request.sent = true;
+  run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__MAIN_CONTENT_ID, child: request.page });
+}
+
+function finishSettings(open: boolean): void {
+  if (open) this.showSettingsNav(false);
+  else settingsPriorState.set(null);
+  this.selectRequestedSettingsPage();
+  if (settingsAnchorState.get()) settingsAnchorState.set(null);
+}
+
+function syncSettingsSidebar(cx: AsyncContext, open: boolean): void {
+  const sidebar = find(layoutTree(), "left-sidebar");
+  const prior = settingsPriorState.get();
+  const controller = this.visibilityControllers.sidebar;
+  const wide = leftSidebarOpenPxState.get() || controller.openPx || controller.defaultOpen;
+  const plan = settingsSidebarPlan({
+    open,
+    prior,
+    sidebar,
+    busy: controller.busy,
+    zoom: zoomOf(),
+    wide,
+  });
+  if (!plan) {
+    if (!controller.busy) this.idleSettingsSidebar(open, prior, sidebar);
+    return;
+  }
+  if (open && plan.flag !== prior) settingsPriorState.set(plan.flag);
+  const collapsed = isCollapsed(sidebar);
+  if (!open || collapsed) this.showSettingsNav(!open);
+  if (plan.resize == null) {
+    this.finishSettings(open);
+    return;
+  }
+  this.moveSettingsSidebar(cx, open, plan, plan.resize, { sidebar, prior, wide });
+}
+
+function idleSettingsSidebar(
+  open: boolean,
+  prior: Flag | null | undefined,
+  sidebar: LayoutNode | null | undefined,
+): void {
+  if (open && prior && !sidebar?.hidden) this.showSettingsNav(false);
+  this.selectRequestedSettingsPage();
+  if (settingsAnchorState.get()) settingsAnchorState.set(null);
+}
+
+function moveSettingsSidebar(
+  cx: AsyncContext,
+  open: boolean,
+  plan: SidebarPlan,
+  resize: number,
+  move: SettingsSidebarMove,
+): void {
+  const sidebar = move.sidebar;
+  const prior = move.prior;
+  const wide = move.wide;
+  const restore = (open ? plan.flag?.px : prior?.px) ?? wide;
+  this.visibilityControllers.sidebar.openPx = restore;
+  if (leftSidebarOpenPxState.get() !== restore) leftSidebarOpenPxState.set(restore);
+  const from = settingsFrom(sidebar, restore);
+  if (settingsStabilized(resize, sidebar, from)) return this.finishSettings(open);
+  const target = resize / restore;
+  if (hostProps()?.motion === "native") {
+    this.moveSettingsNative(cx, open, resize, { sidebar, restore, target, from });
+    return;
+  }
+  this.visibilityControllers.sidebar.moveStepped(
+    cx,
+    this.sidebarVisibilityEnv(),
+    { open: restore, target, from: from / restore },
+    () => {
+      leftSidebarCollapsedState.set(target === 0);
+      this.finishSettings(open);
+    },
+  );
+}
+
+function moveSettingsNative(
+  cx: AsyncContext,
+  open: boolean,
+  resize: number,
+  move: SettingsNativeMove,
+): void {
+  const sidebar = move.sidebar;
+  const restore = move.restore;
+  const target = move.target;
+  const from = move.from;
+  const controller = this.visibilityControllers.sidebar;
+  const zoom = zoomOf();
+  const full = this.nativeHeaderWidth / zoom;
+  const current = visibleSize(sidebar, 0);
+  const left = open ? resize : current;
+  const width = settingsHoldPx({ full, sidebar: left });
+  if (width != null) settingsAnchorState.set({ left, width });
+  const hold =
+    hostProps()?.pinSidebarTerminal && !this.nativePinned
+      ? settingsHoldPx({ full, sidebar: open ? left : Math.min(current, resize) })
+      : null;
+  controller.clockPx = from / zoom;
+  controller.move(cx, this.sidebarVisibilityEnv(), {
+    node: sidebar,
+    open: restore,
+    target,
+    pin: hold,
+    before:
+      open && this.settingsPageRequest ? () => this.selectRequestedSettingsPage() : undefined,
+    after: () => this.finishSettings(open),
+  });
+}
+
+function showSettingsNav(show: boolean): void {
+  const nav = find(layoutTree(), LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID);
+  if (!nav || Boolean(nav.hidden) !== show || this.navAsked === show) return;
+  this.navAsked = show;
+  run(show ? HERDR__COMMAND_ID.layoutShow : HERDR__COMMAND_ID.layoutHide, { id: nav.id });
+}
+
+function settingsButtonPosition(): number | null {
+  const root = layoutTree();
+  const rightSidebar = find(root, LAYOUT__RIGHT_SIDEBAR_ID);
+  const zoom = zoomOf();
+  const vp = globalWindow()?.viewport_size();
+  const left = 0;
+  const right = rightSidebar
+    ? this.rightSidebarWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom)
+    : 0;
+  return settingsButtonLeft(vp?.width, left, right, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX);
+}
+
+function rightSidebarWidth(rightSidebar: LayoutNode, defaultPx: number, zoom: number): number {
+  if (rightSidebar.hidden) return 0;
+  return (rightSidebar.size?.px ?? defaultPx) / zoom;
+}
+
+function returnToApp(cx: Context): void {
+  const active = (spaces() ?? []).find((s) => s.active);
+  const target = settingsReturnPage(
+    this.lastAppPage,
+    find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.children,
+    active,
+  );
+  this.welcomePage = active?.tabs?.length ? LAYOUT__TERMINAL_PAGE_ID : LAYOUT__WELCOME_PAGE_ID;
+  this.requestSettingsPage(target, cx);
+}
+
+function currentWindow(): WindowState {
+  const live = herdrWindow();
+  if (live) this.windowState = live;
+  return live ?? this.windowState ?? {};
+}
+
+function tabBarFrame(cx: AsyncContext): Frame {
+  const bar = $theme.surface;
+  const activeSpace = (spaces() ?? []).find((candidate) => candidate.active);
+  const shown = activeSpace?.tabs ?? [];
+  const tabPanes = selectTabPanes(panes() ?? []);
+  const unofficialPanes = unofficialByTerminal(terminals() ?? []);
+  const geometry = this.tabBarGeometry(shown);
+  const root = layoutTree();
+  const sidebar = find(root, "left-sidebar");
+  this.recoverMainWidth(root, cx);
+  const w = this.currentWindow();
+  const leftPad = this.trafficLightPadding(root, w);
+  const zoomK = zoomOf();
+  const toggleRightX = toggleLeft(w) + 36;
+  const sbPx = scaledWidth(sidebar, 0, zoomK);
+  const gapToCard = Math.max(sbPx, toggleRightX) - sbPx;
+  const flushable = (c: TabInfo, i: number) =>
+    c.active && i === 0 && !geometry.arrows.hasOverflow && this.scrollX <= 0;
+  const rightSidebar = find(root, LAYOUT__RIGHT_SIDEBAR_ID);
+  this.syncWindowChrome(cx, {
+    space: activeSpace,
+    sidebar,
+    rightSidebar,
+    body: find(root, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID),
+    zoomK,
+  });
+  return {
+    bar,
+    leftPad,
+    sidebar,
+    rightSidebar,
+    zoomK,
+    w,
+    paneDrag: paneDragState.get() ?? undefined,
+    shown,
+    space: activeSpace as SpaceInfo,
+    geometry,
+    tabPanes,
+    unofficialPanes,
+    gapToCard,
+    flushable,
+  };
+}
+
+function syncWindowChrome(cx: AsyncContext, frame: WindowChromeFrame): void {
+  this.syncSidebarToggle(cx, frame.sidebar);
+  this.syncRightSidebarToggle(cx, frame.rightSidebar, frame.zoomK);
+  const enabled = [...workspacePanelsState.get()];
+  this.syncRightSidebar(frame.space, frame.rightSidebar, frame.body, enabled);
+  this.syncWelcomePage(cx);
+  if (!this.visibilityControllers.sidebar.busy)
+    this.visibilityControllers.sidebar.clockPx =
+      (frame.sidebar?.hidden
+        ? 1
+        : (frame.sidebar?.size?.px ?? TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX)) / frame.zoomK;
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+function overlayKind(): "confirm" | "drop" | null {
+  const p = hostProps();
+  if (this.isDialog || p?.confirmClose) return "confirm";
+  if (this.isDropOverlay || p?.drop) return "drop";
+  return null;
+}
+
+function headerFrame(cx: AsyncContext): Frame | undefined {
+  const currentPage = find(layoutTree(), LAYOUT__MAIN_CONTENT_ID)?.active;
+  const requestedPage = this.stabilizePageRequest(currentPage);
+  this.syncTabsHeight();
+  this.syncSettingsSidebar(cx, isSettingsPage(requestedPage));
+  if (isSettingsPage(requestedPage)) this.closeRightSidebarForSettings(cx);
+  return this.frameForPage(cx, currentPage);
+}
+
+function dropModel() {
+  const liveDrag = dragRecord() ?? this.drag;
+  if (liveDrag && this.zone !== liveDrag.zone) this.zone = liveDrag.zone;
+  const box = liveDrag?.tabBar;
+  if (!box || !liveDrag?.tab) return null;
+  const bodyWidth = box.width;
+  const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
+  return {
+    id: `${HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX}${liveDrag.tab}`,
+    bodyWidth,
+    bodyHeight,
+    tabBarBox: { left: box.x, top: box.y, width: box.width, height: box.height },
+    tabBarHeight: box.tabBarHeight,
+    half: dropHalf(this.zone, bodyWidth, bodyHeight),
+  };
+}
+</script>
+<template>
+<TabsBody :view="this" :cx="cx" />
+</template>

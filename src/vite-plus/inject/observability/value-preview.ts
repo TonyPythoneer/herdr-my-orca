@@ -52,3 +52,57 @@ export function previewText(values: readonly unknown[], limit = 300): string {
     limit,
   );
 }
+
+const DEEP_ITEMS = 50;
+const DEEP_DEPTH = 2;
+
+export function previewDeep(
+  value: unknown,
+  textLimit = 60,
+  depth = 0,
+  seen: ReadonlySet<object> = new Set(),
+): string {
+  if (typeof value === "function") return "fn";
+  if (typeof value !== "object" || value === null) return previewValue(value, textLimit);
+  if (seen.has(value)) return "[Circular]";
+  const path = new Set(seen).add(value);
+  try {
+    if (Array.isArray(value)) return previewDeepArray(value, textLimit, depth, path);
+    const keys = Object.keys(value);
+    if (depth >= DEEP_DEPTH) return `{${keys.slice(0, MAX_OBJECT_KEYS).join(", ")}}`;
+    const shown = keys
+      .slice(0, MAX_OBJECT_KEYS)
+      .map((key) => `${key}: ${previewDeep(Reflect.get(value, key), textLimit, depth + 1, path)}`);
+    return `{${shown.join(", ")}${keys.length > MAX_OBJECT_KEYS ? ", …" : ""}}`;
+  } catch {
+    return "{…}";
+  }
+}
+
+function previewDeepArray(
+  value: readonly unknown[],
+  textLimit: number,
+  depth: number,
+  path: ReadonlySet<object>,
+): string {
+  if (depth >= DEEP_DEPTH) return `Array(${value.length})`;
+  const shown = value
+    .slice(0, DEEP_ITEMS)
+    .map((item) => previewDeep(item, textLimit, depth + 1, path));
+  const note = value.length > DEEP_ITEMS ? `, … (${DEEP_ITEMS} of ${value.length})` : "";
+  return `[${shown.join(", ")}${note}]`;
+}
+
+export function previewDeepFields(value: unknown, skip: ReadonlySet<string>): ValuePreview {
+  const fields: Record<string, string> = {};
+  if (typeof value !== "object" || value === null) return Object.freeze(fields);
+  try {
+    for (const key of Object.keys(value).slice(0, MAX_FIELDS)) {
+      if (skip.has(key)) continue;
+      fields[key] = previewDeep(Reflect.get(value, key), 60, 1, new Set([value]));
+    }
+  } catch {
+    return Object.freeze(fields);
+  }
+  return Object.freeze(fields);
+}

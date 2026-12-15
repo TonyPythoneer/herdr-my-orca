@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingsViewOwner, ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{
+  owner: AgentSettingsViewOwner;
+  card: ProviderCard;
+  preset: { name: string; link: string };
+}>();
+const label = `${props.preset.name} · ${props.preset.link.replace("https://", "")}`;
+
+function applyPreset(cx: Context) {
+  if (props.card.name?.value().trim() === "") props.card.name?.set(props.preset.name);
+  if (props.card.link?.value().trim() === "") props.card.link?.set(props.preset.link);
+  props.owner.linkChanged(props.card, cx);
+}
+</script>
+<template>
+<h_flex :gap="8" items_center>
+  <div :text_size="11" :text_color="$theme.dim">Looks like</div>
+  <div
+    :id="`${AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX}${props.card.id ?? 'new'}`"
+    :px="8"
+    :py="2"
+    :rounded="99"
+    border_1
+    :border_color="$theme.accent"
+    :text_size="11"
+    :text_color="$theme.accent"
+    cursor_pointer
+    :hover="(style) => style.bg($theme.hover)"
+    @click="(_event, cx) => applyPreset(cx)"
+  >
+    {{ label }}
+  </div>
+</h_flex>
+</template>

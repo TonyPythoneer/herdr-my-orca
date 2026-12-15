@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { closeOverlay } from "herdr";
+import type { CliUpdate } from "@/app/services/system/cli-updates";
+import type { CliUpdatesPopover } from "@/app/components/footer/attention/attention-popover";
+import { ATTENTION_COPY } from "@/app/components/footer/attention/attention-copy";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import { ATTENTION__LIST_ID } from "@/settings/definitions/ui-ids/attention-ids";
+
+const props = defineProps<{
+  popover: CliUpdatesPopover;
+  offers: readonly CliUpdate[];
+  appReady: string;
+  startable: readonly CliUpdate[];
+  height: number;
+}>();
+const empty = props.offers.length === 0 && !props.appReady;
+const surface =
+  $theme.popover === "#171717" ? AttentionUI.CLI_UPDATES_POPOVER__DARK_BACKGROUND_COLOR : $theme.popover;
+</script>
+<template>
+<v_flex
+  :id="ATTENTION__LIST_ID"
+  :h="props.height"
+  w_full
+  overflow_y_scrollbar
+  :p="AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX"
+  :bg="surface"
+  border_1
+  :border_color="$theme.border"
+  rounded_md
+  :text_color="$theme.foreground"
+  font_normal
+  :text_size="RosterUI.USAGE_ROSTER__TITLE_SIZE_PX"
+  role="list"
+  :accessibility_label="ATTENTION_COPY.popoverLabel"
+  @key_down="(event) => { if (event.key === 'escape') closeOverlay(props.popover.overlay); }"
+>
+  <AttentionSectionHeading h-if="empty" :label="ATTENTION_COPY.updating" />
+  <AttentionAppUpdate h-if="Boolean(props.appReady)" :popover="props.popover" :version="props.appReady" />
+  <AttentionOfferSection
+    h-if="props.offers.length > 0"
+    :popover="props.popover"
+    :offers="props.offers"
+    :hasAppDivider="Boolean(props.appReady)"
+    :startable="props.startable"
+  />
+</v_flex>
+</template>

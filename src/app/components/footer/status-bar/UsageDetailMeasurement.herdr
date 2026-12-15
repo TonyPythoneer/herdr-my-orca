@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import type { UsagePopover } from "@/app/components/footer/status-bar/usage-popover";
+import type { UsageReading } from "@/app/stores/usage/usage";
+import { USAGE_ROSTER__DETAIL_MEASUREMENT_ID_PREFIX, USAGE_ROSTER__DETAIL_MEASUREMENT_PANEL_ID_PREFIX } from "@/settings/definitions/ui-ids/usage-roster-ids";
+
+const props = defineProps<{ popover: UsagePopover; reading: UsageReading; width: number }>();
+</script>
+<template>
+<v_flex
+  :id="`${USAGE_ROSTER__DETAIL_MEASUREMENT_ID_PREFIX}${props.reading.provider}`"
+  absolute
+  top={0}
+  left={0}
+  :w="props.width"
+  @size_change="({ height }) => props.popover.recordDetailSize(props.reading.provider, props.width, height)"
+>
+  <ProviderUsagePanel
+    :provider="props.reading.provider"
+    :reading="props.reading"
+    :panelId="`${USAGE_ROSTER__DETAIL_MEASUREMENT_PANEL_ID_PREFIX}${props.reading.provider}`"
+    measured
+  />
+</v_flex>
+</template>

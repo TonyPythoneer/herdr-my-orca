@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { DiffHeaderModel } from "@/app/components/terminal-panel/diff-view-model";
+
+const props = defineProps<{
+  header: DiffHeaderModel;
+  onClose: () => void;
+  heightPx?: number;
+  nameMaxWidthPx?: number;
+}>();
+const heightPx = props.heightPx ?? 36;
+const nameMaxWidthPx = props.nameMaxWidthPx ?? 320;
+</script>
+<template>
+<h_flex :h="heightPx" flex_none :px="12" :gap="8" items_center :border_b="1" :border_color="$theme.border">
+  <h_flex flex_1 :min_w="0" items_center>
+    <div flex_none :max_w="nameMaxWidthPx" truncate font_semibold>{{ props.header.name }}</div>
+    <div :ml="6" flex_1 :min_w="0" truncate :text_size="11" :text_color="$theme.muted">{{ props.header.directory }}</div>
+  </h_flex>
+  <div h-if="props.header.added > 0" :text_size="11" :text_color="$theme.ansi2">{{ `+${props.header.added}` }}</div>
+  <div h-if="props.header.removed > 0" :text_size="11" :text_color="$theme.ansi1">{{ `−${props.header.removed}` }}</div>
+  <div :px="6" :py="1" :rounded="4" border_1 :border_color="$theme.border" :text_size="10" :text_color="$theme.muted">
+    {{ props.header.label }}
+  </div>
+  <DiffCloseButton :onClose="props.onClose" />
+</h_flex>
+</template>

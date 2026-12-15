@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { ScrollHandle } from "gpui-base";
+import { AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  agentListRows,
+  agentListViewport,
+  type AgentListRow,
+} from "@/app/components/left-sidebar/agent-list";
+import { applyAgentListOrder, readAgentListOrder } from "@/app/stores/agent/sidebar-order";
+import type { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
+import AgentGroupCollapsible from "@/app/components/left-sidebar/AgentGroupCollapsible.herdr";
+import AgentGroupCollapsibleTrigger from "@/app/components/left-sidebar/AgentGroupCollapsibleTrigger.herdr";
+import CategoryMedalBadge from "@/app/components/left-sidebar/CategoryMedalBadge.herdr";
+import AgentGroupPanel from "@/app/components/left-sidebar/AgentGroupPanel.herdr";
+import AgentListItem from "@/app/components/left-sidebar/AgentListItem.herdr";
+import DraggableAgentGroupRows from "@/app/components/left-sidebar/DraggableAgentGroupRows.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  category: "official" | "unofficial";
+  rows: AgentListRow[];
+  scroll: ScrollHandle;
+}>();
+const title = props.category === "official" ? "Official" : "Unofficial";
+const key = props.category === "official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
+const open = props.owner[key] !== false;
+const action = `${open ? "Collapse" : "Expand"} ${title}`;
+const medal = props.category === "official" ? "🏅" : "🥉";
+const isUnofficial = props.category === "unofficial";
+const rowsInGroup = agentListRows(props.rows);
+const displayed = isUnofficial
+  ? applyAgentListOrder(rowsInGroup, readAgentListOrder().unofficial, (row) => row.key)
+  : rowsInGroup;
+if (isUnofficial)
+  props.owner.agentListDisplayed = {
+    ...props.owner.agentListDisplayed,
+    unofficial: displayed.map((row) => row.key),
+  };
+const { height, scroll: overflow } = agentListViewport(displayed.length);
+const toggle = (cx: Context) => {
+  props.owner[key] = !open;
+  cx.notify();
+};
+const rows = displayed.map((row) => ({
+  key: row.key,
+  element: AgentListItem({ owner: props.owner, row, logoButtonFill: $theme.surface }),
+}));
+const rowElements = isUnofficial
+  ? [DraggableAgentGroupRows({ owner: props.owner, group: "unofficial", rows })]
+  : rows.map((entry) => entry.element);
+</script>
+<template>
+  <AgentGroupCollapsible :open="open" :height="height">
+    <template #folder>
+      <AgentGroupCollapsibleTrigger
+        :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}${props.category}`"
+        :action="action"
+        :toggle="toggle"
+      >
+        <CategoryMedalBadge :medal="medal" />
+      </AgentGroupCollapsibleTrigger>
+    </template>
+    <AgentGroupPanel
+      :owner="props.owner"
+      :category="props.category"
+      :scroll="props.scroll"
+      :overflow="overflow"
+      :rowElements="rowElements"
+      :draggable="isUnofficial"
+    />
+  </AgentGroupCollapsible>
+</template>

@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+
+const props = defineProps<{ leftPx?: number; children?: NativeElement }>();
+const leftPx = props.leftPx ?? -10_000;
+</script>
+<template>
+<h_flex absolute :top="0" :left="leftPx" :opacity="0" flex_none>
+  <slot />
+</h_flex>
+</template>

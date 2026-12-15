@@ -1,4 +1,5 @@
-import { isCoreRole, type CoreRole } from "@/config/definitions/core-mod-roles";
+import { isCoreRole, type CoreRole } from "@/settings/definitions/core-mod-roles";
+import type { ComponentInspection } from "@/vite-plus/inject/observability/component-inspection";
 import {
   changedFields,
   previewFields,
@@ -68,6 +69,7 @@ export type ComponentTreeJsxCallsite = Readonly<{
   name?: string;
   props?: ValuePreview;
   changedProps?: readonly string[];
+  inspection?: ComponentInspection;
 }>;
 
 export type ComponentTreeNodeReference = Readonly<{
@@ -113,6 +115,8 @@ type Capacity = { maxViews: number; maxNodes: number; maxDepth: number };
 
 type CollectorOptions = {
   sourceFiles: readonly string[];
+  root?: string;
+  editor?: string;
   staticIds?: readonly string[];
   idPrefixes?: readonly string[];
   limits?: Partial<Capacity>;
@@ -181,7 +185,8 @@ const budgetCheckInterval = 128;
 const maxPrefixMatches = 4096;
 const jsxPropsSkip: ReadonlySet<string> = new Set(["children"]);
 const noFieldsSkip: ReadonlySet<string> = new Set();
-const sourcePattern = /^(src\/(?:[\w-]+\/)*[\w-][\w.-]*\.[cm]?tsx?)#L[1-9]\d{0,7}:C[1-9]\d{0,7}$/;
+const sourcePattern =
+  /^(src\/(?:[\w-]+\/)*[\w-][\w.-]*\.(?:[cm]?tsx?|herdr))#L[1-9]\d{0,7}:C[1-9]\d{0,7}$/;
 const unobservedRoot: UnobservedNode = Object.freeze({
   nodeId: 0,
   kind: "unobserved",
@@ -618,7 +623,12 @@ class ComponentTreeCollector {
     );
   }
 
-  markComponent(builder: unknown, name: unknown, sourceId: unknown): void {
+  markComponent(
+    builder: unknown,
+    name: unknown,
+    sourceId: unknown,
+    inspection?: ComponentInspection,
+  ): void {
     const capture = this.activeScope?.capture;
     if (!capture || capture.cancelled || !isBuilder(builder) || typeof name !== "string") return;
     const node = capture.builders.get(builder);
@@ -636,6 +646,7 @@ class ComponentTreeCollector {
         kind: "component",
         sourceId,
         name: name.slice(0, maxComponentNameLength),
+        ...(inspection ? { inspection } : {}),
       }),
     );
   }

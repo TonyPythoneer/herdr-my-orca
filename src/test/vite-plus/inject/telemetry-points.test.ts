@@ -13,51 +13,51 @@ import { TELEMETRY_POINTS } from "@/vite-plus/config/telemetry-points";
 
 const FIXTURES = [
   {
-    module: "src/stores/workspace/options.ts",
+    module: "src/app/stores/workspace/options.ts",
     point: {
-      module: "src/stores/workspace/options.ts",
+      module: "src/app/stores/workspace/options.ts",
       export: "writeOptions",
       kind: "store.action",
     },
     source: "export function writeOptions(patch) { return patch; }",
     marker: "observeStoreAction",
-    target: "src/stores/workspace/options.ts#writeOptions",
+    target: "src/app/stores/workspace/options.ts#writeOptions",
   },
   {
-    module: "src/storage/disk/agent-settings.ts",
+    module: "src/app/storage/disk/agent-settings.ts",
     point: {
-      module: "src/storage/disk/agent-settings.ts",
+      module: "src/app/storage/disk/agent-settings.ts",
       export: "readSettingsText",
       kind: "storage.read",
     },
     source:
       "export const readSettingsText = (path) => { return Promise.resolve(path); }; export const writeSettingsText = (path, text) => { return Promise.resolve(text); };",
     marker: '"storage.read"',
-    target: "src/storage/disk/agent-settings.ts#readSettingsText",
+    target: "src/app/storage/disk/agent-settings.ts#readSettingsText",
   },
   {
-    module: "src/storage/disk/agent-settings.ts",
+    module: "src/app/storage/disk/agent-settings.ts",
     point: {
-      module: "src/storage/disk/agent-settings.ts",
+      module: "src/app/storage/disk/agent-settings.ts",
       export: "writeSettingsText",
       kind: "storage.write",
     },
     source:
       "export const readSettingsText = (path) => { return Promise.resolve(path); }; export const writeSettingsText = (path, text) => { return Promise.resolve(text); };",
     marker: '"storage.write"',
-    target: "src/storage/disk/agent-settings.ts#writeSettingsText",
+    target: "src/app/storage/disk/agent-settings.ts#writeSettingsText",
   },
   {
-    module: "src/ui/pages/agent-settings/native-agent-settings.ts",
+    module: "src/app/pages/agent-settings/AgentSettings.herdr",
     point: {
-      module: "src/ui/pages/agent-settings/native-agent-settings.ts",
-      method: "AgentManager#toggleEnabled",
+      module: "src/app/pages/agent-settings/AgentSettings.herdr",
+      method: "AgentSettings#toggleEnabled",
       kind: "user.action",
     },
     source:
-      "export default class AgentManager { toggleEnabled(cx) { cx.spawn(async (taskCx) => { await taskCx.readSettingsText(); await taskCx.writeSettingsText(); }); } }",
+      "export default class AgentSettings { toggleEnabled(cx) { cx.spawn(async (taskCx) => { await taskCx.readSettingsText(); await taskCx.writeSettingsText(); }); } }",
     marker: "observeUserAction",
-    target: "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+    target: "src/app/pages/agent-settings/AgentSettings.herdr#toggleEnabled",
   },
 ] as const;
 
@@ -111,7 +111,7 @@ test("injects await tracing only into debug user actions", () => {
 
 test("the generated action carries one trace through awaited storage operations", async () => {
   const source = [
-    "export default class AgentManager {",
+    "export default class AgentSettings {",
     "  toggleEnabled(cx) {",
     "    cx.spawn(async (taskCx) => {",
     "      const latest = await taskCx.readSettingsText();",
@@ -120,7 +120,7 @@ test("the generated action carries one trace through awaited storage operations"
     "  }",
     "}",
   ].join("\n");
-  const output = transform("debug", "src/ui/pages/agent-settings/native-agent-settings.ts", source);
+  const output = transform("debug", "src/app/pages/agent-settings/AgentSettings.herdr", source);
   const recorder = await import("@/vite-plus/inject/observability/recorder");
   const helpers = new Map<string, unknown>([
     ["observeUserAction", observeUserAction],
@@ -148,7 +148,7 @@ test("the generated action carries one trace through awaited storage operations"
   const executable = output
     .replace(/^import[^\n]+\n/gm, "")
     .replace("export default class", "class");
-  const AgentManager = new Function(...parameters, `${executable}\nreturn AgentManager;`)(
+  const AgentSettings = new Function(...parameters, `${executable}\nreturn AgentSettings;`)(
     ...argumentsForImports,
   ) as new () => { toggleEnabled(cx: unknown): void };
   const eventsBefore = getObservationRecording().events.length;
@@ -172,7 +172,7 @@ test("the generated action carries one trace through awaited storage operations"
       return task;
     },
   };
-  const instance = new AgentManager();
+  const instance = new AgentSettings();
   const traceBefore = currentTrace();
   instance.toggleEnabled(cx);
   await task;

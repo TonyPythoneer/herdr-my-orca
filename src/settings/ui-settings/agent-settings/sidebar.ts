@@ -1,0 +1,17 @@
+export const SIDEBAR__WIDTH_PX = 76;
+export const ROW__HEIGHT_PX = 60;
+export const AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX = 46;
+export const AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX = 13;
+export const SELECTION_INDICATOR__WIDTH_PX = 5;
+export const SELECTION_INDICATOR__IDLE_HEIGHT_PX = 10;
+export const SELECTION_INDICATOR__SELECTED_HEIGHT_PX = 40;
+export const SELECTION_INDICATOR__HOVER_HEIGHT_PX = 20;
+export const GROUP__LEFT_OFFSET_PX = 9;
+export const GROUP__WIDTH_PX = 58;
+export const GROUP__RADIUS_PX = 16;
+export const GROUP__GAP_PX = 8;
+export const ENABLE_SWITCH__TOP_OFFSET_PX = 38;
+export const GLOBAL_LOGO__ICON_SIZE_PX = 25;
+export const ALL_RAIL_LABEL__TEXT_SIZE_PX = 14;
+export const AGENT_LOGO__SIZE_PX = 28;
+export const AGENT_LOGO__MISSING_OPACITY = 0.45;

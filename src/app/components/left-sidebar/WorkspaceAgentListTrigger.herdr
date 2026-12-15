@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { AgentInfo } from "herdr";
+import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { otherTabs, type PlanRow } from "@/app/services/worktrees/worktree-plan";
+import type { SidebarCardOwner } from "@/app/components/left-sidebar/sidebar-projects-types";
+import {
+  chevronAssetPath,
+  sharedAsset,
+  summaryGroups,
+  type OtherTab,
+} from "@/app/components/left-sidebar/workspace-card";
+import AgentSummaryRow from "@/app/components/left-sidebar/AgentSummaryRow.herdr";
+
+const props = defineProps<{ owner: SidebarCardOwner; row: PlanRow; mine: AgentInfo[] }>();
+const rowHeightPx = 24;
+const chevronSizePx = 12;
+const expanded = props.owner.expandedAgents.has(props.row.w.id);
+const others: OtherTab[] = otherTabs({ w: props.row.w, also: props.row.also }, props.mine);
+const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
+const listLabel = `${props.mine.length} agent${props.mine.length === 1 ? "" : "s"}`;
+const { visible, hiddenCount } = summaryGroups(props.mine);
+const chevron = sharedAsset(chevronAssetPath(expanded));
+const onClick = (_e: unknown, cx: Context) => {
+  cx.stop_propagation();
+  props.owner.toggleAgents(props.row.w.id, cx);
+};
+const stopPropagation = (_e: unknown, cx: Context) => cx.stop_propagation();
+</script>
+<template>
+  <h_flex
+    :id="`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${props.row.w.id}`"
+    :h="rowHeightPx"
+    w_full
+    :min_w="0"
+    :px="4"
+    :gap="4"
+    items_center
+    :rounded="2"
+    :text_size="11"
+    line_height="11px"
+    :text_color="$theme.muted"
+    cursor_pointer
+    role="button"
+    :accessibility_label="expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`"
+    :border_1="!expanded"
+    :border_color="expanded ? undefined : '#ffffff0d'"
+    :bg="expanded ? undefined : '#35353559'"
+    :hover="(s) => s.bg('#f0f0f009')"
+    @click="onClick"
+    @mouse_down="['left', stopPropagation]"
+    @mouse_up="['left', stopPropagation]"
+  >
+    <div h-if="expanded" :min_w="0" flex_1 truncate :px="4" font_medium>{{ listLabel }}</div>
+    <AgentSummaryRow
+      h-if="!expanded"
+      :visible="visible"
+      :hiddenCount="hiddenCount"
+      :mine="props.mine"
+    />
+    <div h-if="others.length > 0" flex_none :text_size="10" :text_color="$theme.dim">
+      {{ otherLabel }}
+    </div>
+    <svg :path="chevron" :size="chevronSizePx" flex_none />
+  </h_flex>
+</template>

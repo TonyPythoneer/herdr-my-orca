@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import type { ClickEvent, Context } from "gpui-kit";
+import {
+  FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY,
+  FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX,
+  FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+
+const props = defineProps<{
+  id: string;
+  icon: string;
+  label: string;
+  a11y: string;
+  chord: string;
+  onActivate: (event: ClickEvent, cx: Context) => void;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :h="rowHeightPx"
+  w_full
+  :px="FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX"
+  :gap="FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX"
+  :rounded="FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX"
+  items_center
+  cursor_pointer
+  :hover="(s) => s.bg($theme.hover)"
+  role="button"
+  :accessibility_label="props.a11y"
+  @click="props.onActivate"
+>
+  <div flex_none :opacity="FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY" :text_color="$theme.foreground">
+    <svg :path="props.icon" :size="iconSizePx" />
+  </div>
+  <div
+    flex_1
+    :min_w="0"
+    truncate
+    :text_size="FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX"
+    :line_height="`${FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX}px`"
+    :text_color="$theme.foreground"
+  >
+    {{ props.label }}
+  </div>
+  <div
+    h-if="props.chord"
+    flex_none
+    :text_size="FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX"
+    :line_height="`${FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX}px`"
+    :opacity="FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY"
+    :text_color="$theme.foreground"
+  >
+    {{ props.chord }}
+  </div>
+</h_flex>
+</template>

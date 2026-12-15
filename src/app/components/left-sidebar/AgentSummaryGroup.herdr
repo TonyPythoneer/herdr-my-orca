@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import type { AgentInfo } from "herdr";
+import { WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT } from "@/settings/ui-settings/left-sidebar-workspace-card";
+import SidebarAgentStateIcon from "@/app/components/left-sidebar/SidebarAgentStateIcon.herdr";
+import {
+  agentIconSource,
+  type SummaryGroup,
+} from "@/app/components/left-sidebar/workspace-card";
+import AgentIcon from "@/app/components/left-sidebar/AgentIcon.herdr";
+
+const props = defineProps<{ group: SummaryGroup; mine: AgentInfo[] }>();
+const iconBadgeSizePx = 16;
+const icons: AgentInfo[] = [];
+for (const agent of props.mine) {
+  if (agent.status !== props.group.state) continue;
+  if (agentIconSource(agent)) icons.push(agent);
+  if (icons.length === WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT) break;
+}
+const hidden = props.group.count - icons.length;
+</script>
+<template>
+  <h_flex flex_none items_center :gap="2" :rounded="2" :px="4" :py="2" bg="#2a2a2ab3">
+    {{ SidebarAgentStateIcon({ status: props.group.state }) }}
+    <h_flex flex_none items_center :pl="2">
+      <div
+        h-for="(agent, i) in icons"
+        :size="iconBadgeSizePx"
+        flex_none
+        flex
+        items_center
+        justify_center
+        rounded_full
+        border_1
+        border_color="#ffffff0d"
+        :bg="$theme.chrome"
+        :ml="i > 0 ? -2 : undefined"
+      >
+        <AgentIcon :agent="agent" />
+      </div>
+    </h_flex>
+    <div h-if="hidden > 0" flex_none :text_size="10" :text_color="$theme.dim">
+      {{ `+${hidden}` }}
+    </div>
+  </h_flex>
+</template>

@@ -1,0 +1,24 @@
+<script setup lang="ts">
+const props = defineProps<{ count: number; heightPx?: number }>();
+const count = props.count;
+const heightPx = props.heightPx ?? 16;
+</script>
+<template>
+<div
+  flex_none
+  :h="heightPx"
+  px={6}
+  flex
+  items_center
+  justify_center
+  rounded_full
+  border_1
+  border_color={$theme.border}
+  bg={$theme.hover}
+  text_size={9}
+  line_height="9px"
+  text_color={$theme.muted}
+>
+  {{ String(count) }}
+</div>
+</template>

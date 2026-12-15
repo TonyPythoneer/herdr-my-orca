@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import { FILES__TREE_LIST_ID } from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{
+  count: number;
+  getKey: (index: number) => string;
+  render: (range: { start: number; end: number }) => NativeElement[];
+  scroll: unknown;
+  onItemClick: (key: string, cx: Context) => void;
+  onItemSecondaryClick: (key: string, event: unknown, cx: Context) => void;
+  itemSizePx?: number;
+}>();
+const itemSizePx = props.itemSizePx ?? 24;
+</script>
+<template>
+<v_virtual_list
+  :id="FILES__TREE_LIST_ID"
+  :item_count="props.count"
+  :item_sizes="itemSizePx"
+  :get_key="props.getKey"
+  :render="props.render"
+  :track_scroll="props.scroll"
+  :on_item_click="props.onItemClick"
+  :on_item_secondary_click="props.onItemSecondaryClick"
+  size_full
+/>
+</template>

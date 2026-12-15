@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import {
+  AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID,
+  AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner }>();
+const owner = props.owner;
+</script>
+<template>
+<SettingsGatewayField
+  h-if="!owner.litellmHasApiKey || owner.litellmReplaceKey"
+  :id="AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID"
+  label="API KEY"
+  :state="owner.litellmApiKey"
+/>
+<h_flex h-else w_full items_center :gap="8">
+  <div flex_1 :text_size="11" :text_color="$theme.muted">API key saved securely</div>
+  {{ owner.button(AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID, "Replace", (_event, cx) => { owner.litellmReplaceKey = true; cx.notify(); }, { height: 24, px: 8, color: $theme.muted }) }}
+</h_flex>
+</template>

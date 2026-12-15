@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET_PREFIX__FILES } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/right-sidebar/file-explorer/native-file-explorer-popups";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  icon: string;
+  heightPx: number;
+  iconSizePx?: number;
+  onActivate: () => void;
+}>();
+const iconSizePx = props.iconSizePx ?? 14;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :h="props.heightPx"
+  flex_none
+  :px="8"
+  :gap="8"
+  items_center
+  :rounded="6"
+  cursor_pointer
+  :hover="(style) => style.bg($theme.hover)"
+  @click="() => props.onActivate()"
+>
+  <svg
+    :path="sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${props.icon}.svg`)"
+    :size="iconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <div flex_1 :text_color="$theme.foreground">{{ props.label }}</div>
+</h_flex>
+</template>

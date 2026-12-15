@@ -1,4 +1,4 @@
-import type { LayoutProps } from "@/config/layouts/jsx-runtime";
+import type { LayoutProps } from "@/settings/layouts/jsx-runtime";
 
 type LayoutElementProps = Omit<LayoutProps, "children" | "floating"> & {
   children?: unknown;

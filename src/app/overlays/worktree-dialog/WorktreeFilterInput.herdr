@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import * as UI from "@/settings/ui-settings/worktree-dialog";
+
+const props = defineProps<{ model: unknown; focused: boolean }>();
+</script>
+<template>
+<OInput
+  :model="props.model"
+  :boxHeightPx="UI.WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX"
+  boxItemsCenter
+  :boxPaddingXPx="UI.WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX"
+  :boxRadiusPx="UI.WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX"
+  :boxBorderColor="props.focused ? $theme.accent : $theme.input"
+  :boxBackground="$theme.background"
+  :boxTextColor="$theme.foreground"
+/>
+</template>

@@ -1,0 +1,1808 @@
+<script setup lang="ts">
+import { coreModRef } from "@/settings/definitions/core-mod-roles";
+import {
+  PRODUCT_ASSET_PREFIX__FILES,
+  PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
+  PRODUCT_ASSET__LIST_COLLAPSE_SVG,
+  PRODUCT_ASSET__REFRESH_CW_SVG,
+} from "@/settings/definitions/product-assets";
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+import { listDirectories, type FileEntry } from "@/app/apis/system/files/directory-listing";
+import { openInApps, type FileOpenApp } from "@/app/apis/system/files/open-in-apps";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { MOD__CONFIRM_ID, MOD__FILES_ID } from "@/settings/definitions/mod-ids";
+import {
+  FILES__SEARCH_DEBOUNCE_MS,
+  FILES__AUTOSAVE_DELAY_MS,
+  FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+  FILES__LIST_ENTRIES_TOTAL_COUNT,
+  FILES__MAX_LISTED_PATH_COUNT,
+  FILES__MAX_NAME_QUERY_CHARACTER_COUNT,
+  FILES__MAX_PREVIEW_CHARACTER_COUNT,
+  FILES__MAX_TREE_DEPTH_COUNT,
+  FILES__REFRESH_INTERVAL_MS,
+} from "@/settings/system-settings/files-policy";
+import type {
+  AsyncContext,
+  Context as UiContext,
+  FocusHandle,
+  KeyEvent,
+  NativeElement,
+  Task,
+  Color,
+} from "gpui-kit";
+import { Scrollbar, VirtualListScrollHandle, EditorState } from "gpui-base";
+import { defineModel, type Model } from "@/app/runtime/model";
+import {
+  spaces,
+  exec,
+  readTextFile,
+  writeTextFile,
+  watchFolder,
+  settings,
+  props as hostProps,
+  closeOverlay,
+} from "herdr";
+import {
+  fileDeleteTargetState,
+  fileFiltersState,
+  fileOpenInState,
+  fileViewFileState,
+  type FileFilter,
+} from "@/app/stores/files/file-explorer-state";
+import { run, openOverlay, nextCommand } from "@/app/apis/native/herdr/core-routing";
+import { copyText, reveal } from "@/app/apis/system/clipboard";
+import { deleteTarget } from "@/app/apis/system/files/delete-target";
+import { mutateFile } from "@/app/apis/system/files/file-mutation";
+import { queueSave } from "@/app/stores/files/save-queue";
+import { canEditPath, writeEditorFile } from "@/app/apis/system/files/editor-path";
+import { type ShellExec, type WorkspaceTarget } from "@/app/apis/system/files/workspace-path";
+import { resolveTreeKey } from "@/app/components/right-sidebar/file-explorer/tree-nav";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { fileIcon } from "@/app/components/right-sidebar/file-explorer/file-icons";
+import {
+  copyFileToClipboard,
+  listWorkspacePaths,
+  readGitDecorations,
+} from "@/app/apis/system/files/workspace-files";
+import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
+import ContentSearchFiltersRow from "@/app/components/right-sidebar/file-explorer/ContentSearchFiltersRow.herdr";
+import ContentSearchInputRow from "@/app/components/right-sidebar/file-explorer/ContentSearchInputRow.herdr";
+import ContentSearchResults from "@/app/components/right-sidebar/file-explorer/ContentSearchResults.herdr";
+import ContentSearchStatus from "@/app/components/right-sidebar/file-explorer/ContentSearchStatus.herdr";
+import ContentSearchSummary from "@/app/components/right-sidebar/file-explorer/ContentSearchSummary.herdr";
+import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
+import {
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+  FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+  FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/file-explorer-layout";
+import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
+import {
+  FILES__COLLAPSE_ALL_BUTTON_ID,
+  FILES__CONTENT_SEARCH_BUTTON_ID,
+  FILES__MORE_ACTION_ID_PREFIX,
+  FILES__MORE_BUTTON_ID,
+  FILES__NAME_SEARCH_BUTTON_ID,
+  FILES__REFRESH_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/files-ids";
+import {
+  byPlatform,
+  filePopupProps,
+  isFileRequestTarget,
+  isRecord,
+  plat,
+  sharedAsset,
+  type FileContextMenuItem,
+} from "@/app/components/right-sidebar/file-explorer/native-file-explorer-popups";
+import FilesStatusMessage from "@/app/components/right-sidebar/file-explorer/FilesStatusMessage.herdr";
+import FilesSpinner from "@/app/components/right-sidebar/file-explorer/FilesSpinner.herdr";
+import FilesCentered from "@/app/components/right-sidebar/file-explorer/FilesCentered.herdr";
+import FilesTreeFocus from "@/app/components/right-sidebar/file-explorer/FilesTreeFocus.herdr";
+import FilesTreeList from "@/app/components/right-sidebar/file-explorer/FilesTreeList.herdr";
+import FilesTreeRow from "@/app/components/right-sidebar/file-explorer/FilesTreeRow.herdr";
+import FilesPromptFrame from "@/app/components/right-sidebar/file-explorer/FilesPromptFrame.herdr";
+import FilesPromptActions from "@/app/components/right-sidebar/file-explorer/FilesPromptActions.herdr";
+import FilesToolbarButton from "@/app/components/right-sidebar/file-explorer/FilesToolbarButton.herdr";
+import FilesToolbarIcon from "@/app/components/right-sidebar/file-explorer/FilesToolbarIcon.herdr";
+import FilesToolbar from "@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr";
+import FilesMoreToggle from "@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr";
+import FilesMoreDivider from "@/app/components/right-sidebar/file-explorer/FilesMoreDivider.herdr";
+import FilesMoreMenu from "@/app/components/right-sidebar/file-explorer/FilesMoreMenu.herdr";
+import FilesQueryPanel from "@/app/components/right-sidebar/file-explorer/FilesQueryPanel.herdr";
+import FilesQueryRow from "@/app/components/right-sidebar/file-explorer/FilesQueryRow.herdr";
+import FilesExplorer from "@/app/components/right-sidebar/file-explorer/FilesExplorer.herdr";
+import FilesFileHeader from "@/app/components/right-sidebar/file-explorer/FilesFileHeader.herdr";
+import FilesEditorViewport from "@/app/components/right-sidebar/file-explorer/FilesEditorViewport.herdr";
+import FilesFileMessage from "@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr";
+import FilesTreePane from "@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr";
+import OInput from "@/app/components/OInput.herdr";
+import FileActionRow from "@/app/components/right-sidebar/file-explorer/FileActionRow.herdr";
+import FileContextMenu from "@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr";
+import FileContextMenuRow from "@/app/components/right-sidebar/file-explorer/FileContextMenuRow.herdr";
+import FileOpenInMenu from "@/app/components/right-sidebar/file-explorer/FileOpenInMenu.herdr";
+
+type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
+type FileContext = { cwd: string | null; on: string | null; key: string };
+type FileRow = FileEntry & { path: string; entry: FileEntry; depth: number; open: boolean };
+type FileDraft = { text: string; disk: string | undefined; error: string };
+type FileDocument = {
+  full: string;
+  root: string;
+  disk: string | undefined;
+  status: string;
+  ver: number;
+  error?: string;
+  failure?: unknown;
+};
+type FilePrompt = Omit<FileLocation, "cwd" | "space"> & {
+  cwd: string;
+  space: string;
+  mode: string;
+  title: string;
+  full: string;
+  overlay?: string;
+  value: string;
+  busy?: boolean;
+  error?: string;
+};
+type FileNameCache = { key: string; paths: string[] };
+export type FileTheme = Record<string, Color>;
+
+type FileView = "files" | "search";
+type FilePreviewRequest = {
+  path: string;
+  context: FileContext;
+  root: string | null;
+  full: string;
+  on: string | null;
+  draft: FileDraft | null;
+  text: string | null;
+  content: string;
+  pathSafe: boolean;
+};
+type FilePreviewResult = { text: string | null; draft: FileDraft | null };
+type FileRowEdge = { left: number; right: number; y: number };
+type ViewportSize = { width: number; height: number };
+export type FileRequestTarget = {
+  location: FileLocation & { cwd: string; space: string };
+  path: string;
+  dir: boolean;
+};
+type FileContextMenuAction = { target: FileRequestTarget; full: string; close: () => void };
+type FileTreeFilterSource = "name" | undefined;
+type FileToolbarButton = {
+  id: string;
+  label: string;
+  icon: NativeElement;
+  action: (event: import("gpui-kit").ClickEvent, cx: UiContext) => void;
+  enabled: boolean;
+};
+type MoreActions = {
+  root: string | null;
+  git: boolean;
+  currentFilters: ReturnType<typeof filters>;
+  fileManager: string;
+  close: () => void;
+};
+type SwitchWorkspaceTarget = Pick<FileLocation, "cwd" | "on"> & { key: string };
+type PreviewLocation = { context: FileContext; root: string | null; on: string | null };
+type PreviewReadLocation = { context: FileContext; on: string | null };
+type AskNameOptions = {
+  overlay?: string;
+  location: FileRequestTarget["location"];
+  value?: string;
+};
+type QueryRowOptions = {
+  state: Model;
+  id: string;
+  active: boolean;
+  busy: boolean;
+};
+type FileDraftSnapshot = { draft: FileDraft; path: string; context: FileContext } | null;
+
+export const fileShellExec: ShellExec = (command, args, options) => {
+  const on = options?.on;
+  return exec(command, [...args], { on: typeof on === "string" || on === null ? on : undefined });
+};
+
+export let mainFilesView: Files | null = null;
+export const LANG: Record<string, string> = {
+  ts: "js",
+  tsx: "js",
+  mts: "js",
+  cts: "js",
+  jsx: "js",
+  mjs: "js",
+  toml: "yaml",
+  jsonc: "json",
+  svelte: "html",
+  vue: "html",
+};
+
+export const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "New Folder"] };
+
+export const isCopyPathKey = (e: KeyEvent, mods: KeyEvent["modifiers"]): boolean =>
+  mods.platform && mods.alt && e.key === "c";
+export const isDeleteKey = (e: KeyEvent, mods: KeyEvent["modifiers"]): boolean =>
+  mods.platform && e.key === "backspace" && !mods.control && !mods.alt && !mods.shift;
+
+let saved: Map<string, { folders: Set<string>; file: string | null }>;
+let drafts: Map<string, FileDraft>;
+let doc: FileDocument | null;
+let entries: Map<string, FileEntry[]>;
+let entryCount = 0;
+let folders: Set<string>;
+let pending: Set<string>;
+let statusCodes: Record<string, string>;
+let folderStatusCodes: Record<string, string>;
+let folderErrors: Record<string, string>;
+let ignored: Set<string>;
+let git: boolean;
+let inputHandle: FocusHandle;
+let treeFocus: FocusHandle;
+let treeScroll: VirtualListScrollHandle;
+let selected: string | null;
+let visible: FileRow[];
+let contentSearch: ContentSearch;
+let view: FileView;
+let propFile: string | null;
+let names: FileNameCache | null;
+let nfMap: Map<string, FileEntry[]> | null;
+let nfCollapsed: Set<string>;
+let nfLoading: boolean;
+let name: Model;
+let nameFocused = false;
+let input: Model;
+let nfTimer: Task | null;
+let refreshTimer: Task | null;
+let context: FileContext | null;
+let root: string | null;
+let on: string | null;
+let error: string | null;
+let limited: boolean;
+let loading: boolean;
+let watched: string | null;
+let closed: boolean;
+let folderWatch: ReturnType<typeof watchFolder> | null;
+let watchGeneration: number;
+let file: string | null;
+let fileError: string | null;
+let code: ReturnType<typeof EditorState.new> | null;
+let openApps: FileOpenApp[];
+let operationError: string | null;
+let prompt: FilePrompt | null;
+let rowEdge: FileRowEdge | null;
+let viewDraft: FileDraftSnapshot;
+let reloadDraft: FileDraftSnapshot;
+let body = (cx: UiContext) => this.renderMain(cx);
+
+function globalViewport(): ViewportSize | null {
+  const host: unknown = globalThis.window;
+  if (!isRecord(host) || typeof host.viewport_size !== "function") return null;
+  const size: unknown = host.viewport_size.call(host);
+  return isRecord(size) && typeof size.width === "number" && typeof size.height === "number"
+    ? { width: size.width, height: size.height }
+    : null;
+}
+
+function compareNames(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
+function compareEntries(a: FileEntry, b: FileEntry): number {
+  return (
+    Number(b.dir) - Number(a.dir) ||
+    this.compareNames(a.name.toLowerCase(), b.name.toLowerCase()) ||
+    this.compareNames(a.name, b.name)
+  );
+}
+
+function location(): FileLocation {
+  const space = (spaces() ?? []).find((s) => s.active);
+  return { cwd: space?.folder ?? null, on: space?.machine ?? null, space: space?.id };
+}
+
+function workspaceKey(): string {
+  return JSON.stringify(this.location());
+}
+
+function sameFileLocation(target: FileRequestTarget["location"]): boolean {
+  return JSON.stringify(target) === this.workspaceKey();
+}
+
+function rowBackground(selectedFile: boolean, selectedRow: boolean): Color | undefined {
+  if (selectedFile) return fadeColor($theme.accent, 0.7);
+  if (selectedRow) return fadeColor($theme.accent, 0.55);
+  return undefined;
+}
+
+function gitStatusColor(statusCode: string): Color {
+  switch (statusCode) {
+    case "A":
+      return "#81b88b";
+    case "D":
+      return "#c74e39";
+    case "M":
+      return "#e2c08d";
+    case "R":
+    case "U":
+    case "C":
+      return "#73c991";
+    case "!":
+      return "#808080";
+    default:
+      return $theme.dim;
+  }
+}
+
+function filters(root: string | null): FileFilter {
+  const all = fileFiltersState.get();
+  const filter = all[String(root)];
+  return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
+}
+function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
+  const key = String(root);
+  fileFiltersState.update((all) => ({
+    ...all,
+    [key]: { ...(all[key] ?? {}), [name]: value },
+  }));
+}
+
+function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
+  const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return openOverlay({
+    ...coreModRef(MOD__CONFIRM_ID, {
+      title: "Delete?",
+      detail: `${full}\nHost: ${loc.on ?? "local"}`,
+      confirmShared: {
+        stateKey: fileDeleteTargetState(token).key,
+        value: { ...loc, path: full },
+      },
+      command: { name: `${MOD__FILES_ID}.remove-${token}` },
+    }),
+    kind: "dialog",
+    width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+    height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
+  });
+}
+
+function previewPath(path: string, root: string | null): string | null {
+  if (path.startsWith("/")) return path;
+  return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
+}
+
+function initImpl(cx: AsyncContext): void {
+  if (!hostProps()?.tab) mainFilesView = this;
+  this.saved = new Map();
+  this.drafts = new Map();
+  this.doc = null;
+  this.entries = new Map();
+  this.entryCount = 0;
+  this.folders = new Set();
+  this.pending = new Set();
+  this.statusCodes = {};
+  this.ignored = new Set();
+  this.git = false;
+  this.folderStatusCodes = {};
+  this.folderErrors = {};
+  this.inputHandle = cx.focus_handle();
+
+  this.treeFocus = cx.focus_handle();
+  this.treeScroll = VirtualListScrollHandle.new();
+  this.selected = null;
+  this.visible = [];
+  this.view = "files";
+
+  this.propFile = hostProps()?.file ?? null;
+
+  this.names = null;
+  this.nfMap = null;
+  this.nfCollapsed = new Set();
+  this.nfLoading = false;
+  this.closed = false;
+  this.folderWatch = null;
+  this.watchGeneration = 0;
+  this.refreshTimer = null;
+  this.initSearchInputs();
+  this.initPromptInput();
+  this.refresh(cx);
+  this.refreshTimer = cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) =>
+    this.refresh(timerCx),
+  );
+  this.listenForCommands(cx);
+}
+
+function initSearchInputs(): void {
+  this.name = defineModel({
+    placeholder: "Find files",
+    onUpdateValue: (value, eventCx) => {
+      if (value.trim()) {
+        this.nfMap = null;
+        this.nfLoading = true;
+      }
+      this.scheduleName(eventCx);
+    },
+    onFocus: () => {
+      this.nameFocused = true;
+    },
+    onBlur: () => {
+      this.nameFocused = false;
+    },
+  });
+  this.contentSearch = new ContentSearch();
+  this.contentSearch.init((eventCx) => this.rerun(eventCx));
+}
+
+function initPromptInput(): void {
+  this.input = defineModel({
+    placeholder: "Name",
+    onSubmit: (value, eventCx) => {
+      void this.apply(value, eventCx);
+    },
+  });
+}
+
+function listenForCommands(cx: AsyncContext): void {
+  cx.spawn(async (taskCx) => {
+    while (!this.closed) {
+      const c = await nextCommand();
+      if (this.closed) return;
+      if (c) {
+        try {
+          await this.command(c, taskCx);
+        } catch {}
+      }
+      taskCx.notify();
+    }
+  });
+}
+
+function watch(root: string, cx: AsyncContext): void {
+  if (this.on || this.watched === root) return;
+  this.stopWatching();
+  this.watched = root;
+  const generation = ++this.watchGeneration;
+  const activeContext = this.context;
+  cx.spawn(async (taskCx) => {
+    try {
+      while (this.watchGeneration === generation && this.context === activeContext) {
+        const watch = watchFolder(root);
+        this.folderWatch = watch;
+        await watch;
+        if (this.watchGeneration === generation && this.current(activeContext)) this.refresh(taskCx);
+      }
+    } catch {
+      if (this.watchGeneration === generation) this.watched = null;
+    } finally {
+      if (this.watchGeneration === generation) this.folderWatch = null;
+    }
+  });
+}
+
+function stopWatching(): void {
+  this.watchGeneration++;
+  this.watched = null;
+  this.folderWatch?.cancel();
+  this.folderWatch = null;
+}
+
+function current(folderContext: FileContext | null): boolean {
+  return (
+    !this.closed && folderContext !== null && this.context === folderContext && workspaceKey() === folderContext.key
+  );
+}
+
+async function loadFolders(paths: string[], folderContext: FileContext): Promise<void> {
+  const { on: hostOn, cwd: root } = folderContext;
+  if (!root) return;
+  const fullPaths = paths.map((path) => (path ? `${root}/${path}` : root));
+  let index = 0;
+  for await (const entries of listDirectories(fullPaths, hostOn)) {
+    const path = paths[index++];
+    if (!this.current(folderContext)) return;
+    if (path && !this.folders.has(path)) continue;
+    if (entries instanceof Error) throw entries;
+    this.updateFolderEntries(path, entries);
+  }
+}
+
+function updateFolderEntries(path: string, entries: FileEntry[]): void {
+  const used = this.entryCount - (this.entries.get(path)?.length ?? 0);
+  const capacity = Math.min(
+    FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+    FILES__LIST_ENTRIES_TOTAL_COUNT - used,
+  );
+  const visible = entries.slice(0, Math.max(0, capacity)).sort((a, b) => this.compareEntries(a, b));
+  this.entries.set(path, visible);
+  this.entryCount = used + visible.length;
+  if (visible.length < entries.length) this.limited = true;
+}
+
+function removeFolderEntries(path: string): void {
+  this.entryCount -= this.entries.get(path)?.length ?? 0;
+  this.entries.delete(path);
+}
+
+function switchWorkspace(
+  { cwd, on: hostOn, key: next }: SwitchWorkspaceTarget,
+  cx: UiContext,
+): void {
+  if (this.context) this.saved.set(this.context.key, { folders: this.folders, file: this.file });
+  const saved = this.saved.get(next);
+  this.context = { key: next, cwd, on: hostOn };
+  this.root = cwd;
+  this.on = hostOn;
+  this.entries = new Map();
+  this.entryCount = 0;
+  this.folders = new Set(saved?.folders);
+  this.pending = new Set();
+  this.statusCodes = {};
+  this.folderStatusCodes = {};
+  this.folderErrors = {};
+  this.ignored = new Set();
+  this.git = false;
+  this.names = null;
+  this.nfMap = null;
+  this.nfCollapsed = new Set();
+  this.nfLoading = false;
+
+  this.contentSearch?.resetForWorkspace();
+  this.selected = null;
+  this.visible = [];
+  this.show(null);
+  this.stopWatching();
+  this.error = null;
+  this.limited = false;
+  this.loading = false;
+  if (saved?.file) this.show(saved.file, cx);
+  if (this.propFile) {
+    this.show(this.propFile, cx);
+    this.propFile = null;
+  }
+}
+
+function refresh(cx: UiContext): void {
+  if (this.closed) return;
+  const { cwd, on: hostOn } = location(),
+    next = workspaceKey();
+  if (next !== this.context?.key) this.switchWorkspace({ cwd, on: hostOn, key: next }, cx);
+  if (!cwd || this.loading) return;
+  const activeContext = this.context;
+  if (!activeContext) return;
+  this.loading = true;
+  this.limited = false;
+  this.names = null;
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      await this.loadFolders(["", ...this.folders], activeContext);
+      if (!this.current(activeContext)) return;
+      this.error = null;
+      taskCx.notify();
+      const { decorations, git } = await readGitDecorations(
+        cwd,
+        hostOn,
+        this.root ?? "",
+        FILES__LIST_ENTRIES_TOTAL_COUNT,
+      );
+      if (!this.current(activeContext)) return;
+      Object.assign(this, decorations);
+      this.git = git;
+      this.watch(cwd, taskCx);
+    } catch (e) {
+      if (this.current(activeContext)) this.error = String(e);
+    } finally {
+      if (this.context === activeContext) this.loading = false;
+      if (this.view === "files" && this.name.value().trim()) this.scheduleName(taskCx);
+      taskCx.notify();
+    }
+  });
+}
+
+function toggle(path: string, cx: UiContext): void {
+  if (this.folders.has(path)) {
+    for (const folder of [...this.folders])
+      if (folder === path || folder.startsWith(path + "/")) {
+        this.folders.delete(folder);
+        this.removeFolderEntries(folder);
+        delete this.folderErrors[folder];
+      }
+  } else {
+    this.folders.add(path);
+    if (!this.entries.has(path) && !this.pending.has(path)) {
+      const activeContext = this.context;
+      if (!activeContext) return;
+      this.pending.add(path);
+      cx.spawn(async (taskCx) => {
+        try {
+          await this.loadFolders([path], activeContext);
+          delete this.folderErrors[path];
+        } catch (e) {
+          if (this.current(activeContext)) this.folderErrors[path] = String(e);
+        } finally {
+          if (this.context === activeContext) this.pending.delete(path);
+          taskCx.notify();
+        }
+      });
+    }
+  }
+  cx.notify();
+}
+
+function collapseAll(cx: UiContext): void {
+  if (this.view !== "files" || this.name.value().trim() || !this.folders.size) return;
+  for (const folder of this.folders) this.removeFolderEntries(folder);
+  this.folders.clear();
+  cx.notify();
+}
+
+function isGitIgnored(path: string): boolean {
+  if (!this.git || !this.ignored.size) return false;
+  for (let p = path; ;) {
+    if (this.ignored.has(p)) return true;
+    const i = p.lastIndexOf("/");
+    if (i < 0) return false;
+    p = p.slice(0, i);
+  }
+}
+
+function scheduleName(cx: UiContext): void {
+  this.nfTimer?.cancel();
+  const query = this.name.value().trim();
+  if (!query) {
+    this.nfMap = null;
+    this.nfCollapsed = new Set();
+    this.nfLoading = false;
+    cx.notify();
+    return;
+  }
+  this.nfTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
+    timerCx.spawn((taskCx) => this.nameMatches(taskCx));
+  });
+}
+
+async function fileList(): Promise<string[]> {
+  const key = `${this.root ?? ""}\n${this.git}`;
+  if (this.names?.key === key) return this.names.paths;
+  const fileRoot = this.root;
+  if (!fileRoot) return [];
+  let paths = await listWorkspacePaths(fileRoot, this.on, this.git);
+
+  paths = paths
+    .filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/"))
+    .slice(0, FILES__MAX_LISTED_PATH_COUNT);
+  this.names = { key, paths };
+  return paths;
+}
+
+async function nameMatches(cx: UiContext): Promise<void> {
+  const query = this.name.value().trim(),
+    activeContext = this.context;
+  if (!query) {
+    this.nfMap = null;
+    this.nfCollapsed = new Set();
+    this.nfLoading = false;
+    cx.notify();
+    return;
+  }
+  const f = this.filters(this.root);
+  this.nfLoading = true;
+  cx.notify();
+  if (query.length > FILES__MAX_NAME_QUERY_CHARACTER_COUNT) {
+    this.nfMap = new Map();
+    this.nfLoading = false;
+    cx.notify();
+    return;
+  }
+
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean),
+    paths = await this.fileList();
+  if (!this.current(activeContext) || this.name.value().trim() !== query) return;
+  this.nfMap = this.nameProjection(paths, f, tokens);
+  this.nfLoading = false;
+  cx.notify();
+}
+
+function matchesName(rel: string, f: FileFilter, tokens: string[]): boolean {
+  if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
+  if (!f.ignored && this.isGitIgnored(rel)) return false;
+  if (this.statusCodes[rel] === "D") return false;
+  const hay = rel.toLowerCase();
+  return tokens.every((token) => hay.includes(token));
+}
+
+function nameProjection(paths: string[], f: FileFilter, tokens: string[]): Map<string, FileEntry[]> {
+  const map = new Map<string, FileEntry[]>(),
+    seen = new Set<string>(),
+    add = (prefix: string, name: string, dir: boolean) => {
+      const id = `${prefix}\0${name}`;
+      if (seen.has(id)) return;
+      seen.add(id);
+      const list = map.get(prefix) ?? [];
+      list.push({ name, dir });
+      map.set(prefix, list);
+    };
+  let count = 0;
+  for (const rel of paths) {
+    if (count >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
+    if (!this.matchesName(rel, f, tokens)) continue;
+    count++;
+    const parts = rel.split("/");
+    let prefix = "";
+    for (let i = 0; i < parts.length - 1; i++) {
+      add(prefix, parts[i], true);
+      prefix = prefix ? `${prefix}/${parts[i]}` : parts[i];
+    }
+    add(prefix, parts[parts.length - 1], false);
+  }
+
+  for (const list of map.values()) list.sort((a, b) => this.compareEntries(a, b));
+  return map;
+}
+
+function nameToggle(path: string, cx: UiContext): void {
+  if (this.nfCollapsed.has(path)) this.nfCollapsed.delete(path);
+  else this.nfCollapsed.add(path);
+  cx.notify();
+}
+
+function repo(): string {
+  return this.root
+    ? (this.root
+        .replace(/[\\/]+$/, "")
+        .split(/[\\/]/)
+        .pop() ?? "")
+    : "";
+}
+
+function edited(doc: FileDocument, cx: UiContext): void {
+  if (this.doc !== doc) return;
+  doc.failure = null;
+  const v = ++doc.ver;
+  doc.status = "editing";
+  cx.timer.after(FILES__AUTOSAVE_DELAY_MS, (timerCx) => {
+    if (this.doc === doc && doc.ver === v) this.save(doc, timerCx);
+  });
+  cx.notify();
+}
+
+function save(doc: FileDocument, cx: UiContext): void {
+  const code = this.code;
+  if (!code) return;
+  const text = code.value(),
+    v = doc.ver;
+  cx.spawn(async (taskCx) => {
+    try {
+      await queueSave(doc, text, (_path, nextText, expectedText) =>
+        writeEditorFile(
+          doc,
+          nextText,
+          expectedText,
+          fileShellExec,
+          (writePath, writeValue, previous) =>
+            writeTextFile(writePath, writeValue, previous ?? null),
+        ),
+      );
+      if (doc.ver === v) doc.status = "saved";
+    } catch (e) {
+      doc.status = "failed";
+      doc.error = String(e);
+    }
+    taskCx.notify();
+  });
+}
+
+function flush(): Promise<void> | void {
+  const doc = this.doc;
+  if (!doc || !this.code) return;
+  const text = this.code.value();
+  const draft = { text, disk: doc.disk, error: doc.error ?? "Save pending" };
+  this.drafts.set(doc.full, draft);
+  return queueSave(doc, text, (_path, nextText, expectedText) =>
+    writeEditorFile(
+      doc,
+      nextText,
+      expectedText,
+      fileShellExec,
+      (writePath, writeValue, previous) => writeTextFile(writePath, writeValue, previous ?? null),
+    ),
+  )
+    .then(() => {
+      if (this.drafts.get(doc.full) === draft) {
+        this.drafts.delete(doc.full);
+        if (this.viewDraft?.draft === draft) {
+          this.reloadDraft = this.viewDraft;
+          run(`${MOD__FILES_ID}.refresh`);
+        }
+      }
+    })
+    .catch((e) => {
+      draft.error = String(e);
+      this.operationError = "An unsaved draft is retained in memory. Reopen its file to copy it.";
+      run(`${MOD__FILES_ID}.refresh`);
+      throw e;
+    });
+}
+
+async function closeImpl(): Promise<void> {
+  this.closed = true;
+  this.stopWatching();
+  this.refreshTimer?.cancel();
+  this.refreshTimer = null;
+  this.contentSearch?.close();
+  this.nfTimer?.cancel();
+  this.nfTimer = null;
+  await this.flush();
+}
+
+async function close(): Promise<void> {
+  await this.closeImpl();
+}
+
+function show(path: string | null, cx?: UiContext): void {
+  this.flush()?.catch(() => {});
+  this.code?.release();
+  this.code = null;
+  this.doc = null;
+  this.file = path;
+  this.fileError = null;
+  this.viewDraft = null;
+  if (!path || !cx) return;
+  const activeContext = this.context,
+    activeRoot = this.root,
+    hostOn = this.on;
+  if (!activeContext) return;
+  cx.spawn(async (taskCx) => {
+    try {
+      await this.loadPreview(path, { context: activeContext, root: activeRoot, on: hostOn });
+    } catch {
+      if (this.previewCurrent(path, activeContext))
+        this.fileError = "Cannot preview this file (binary, too large, or unreadable)";
+    } finally {
+      taskCx.notify();
+    }
+  });
+}
+
+async function loadPreview(
+  path: string,
+  { context, root, on: hostOn }: PreviewLocation,
+): Promise<void> {
+  const full = this.previewPath(path, root);
+  if (!full) {
+    this.fileError = "Select a workspace to open this file";
+    return;
+  }
+  const read = await this.readPreview(path, full, { context, on: hostOn });
+  if (!read) return;
+  const { text, draft } = read;
+  if (text === null && !draft) {
+    this.fileError = "This file is no longer available";
+    return;
+  }
+  const content = draft ? draft.text : text;
+  if (content === null) return;
+  if (content.includes("\0")) {
+    this.fileError = "Binary file · no text preview";
+    return;
+  }
+  const make = this.previewEditor(path, content, draft);
+  const pathSafe = this.canCheckPath(hostOn, draft, content)
+    ? await canEditPath(root, full, fileShellExec)
+    : false;
+  if (!this.previewCurrent(path, context)) return;
+  this.installPreview({ path, context, root, full, on: hostOn, draft, text, content, pathSafe }, make);
+}
+
+async function readPreview(
+  path: string,
+  full: string,
+  { context, on: hostOn }: PreviewReadLocation,
+): Promise<FilePreviewResult | null> {
+  let draft: FileDraft | null = !hostOn ? (this.drafts.get(full) ?? null) : null;
+  let text = await readTextFile(full, { on: hostOn }).catch((error) => {
+    if (draft) return null;
+    throw error;
+  });
+  if (!this.previewCurrent(path, context)) return null;
+  if (draft && this.drafts.get(full) !== draft) {
+    draft = this.drafts.get(full) ?? null;
+    if (!draft) {
+      text = await readTextFile(full, { on: hostOn });
+      if (!this.previewCurrent(path, context)) return null;
+    }
+  }
+  return { text, draft };
+}
+
+function previewCurrent(path: string, folderContext: FileContext): boolean {
+  return !this.closed && this.file === path && this.current(folderContext);
+}
+
+function canCheckPath(hostOn: string | null, draft: FileDraft | null, content: string): boolean {
+  return !hostOn && !draft && content.length <= FILES__MAX_PREVIEW_CHARACTER_COUNT;
+}
+
+function previewEditor(
+  path: string,
+  content: string,
+  draft: FileDraft | null,
+): (readonly: boolean) => ReturnType<typeof EditorState.new> {
+  const ext = path.includes(".") ? (path.split(".").pop() ?? "txt") : "txt";
+  return (readonly) =>
+    EditorState.new({
+      language: LANG[ext] ?? ext,
+      readonly,
+      value:
+        !draft && content.length > FILES__MAX_PREVIEW_CHARACTER_COUNT
+          ? content.slice(0, FILES__MAX_PREVIEW_CHARACTER_COUNT) + "\n… (file truncated)"
+          : content,
+      font_family: String(settings().font_family ?? ""),
+      font_size: FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
+      syntax: {
+        keyword: $theme.ansi5,
+        string: $theme.ansi2,
+        comment: $theme.dim,
+        function: $theme.ansi4,
+        type: $theme.ansi3,
+        number: $theme.ansi1,
+        constant: $theme.ansi6,
+      },
+    });
+}
+
+function installPreview(
+  { path, context, root, full, on: hostOn, draft, text, content, pathSafe }: FilePreviewRequest,
+  make: (readonly: boolean) => ReturnType<typeof EditorState.new>,
+): void {
+  let editable = pathSafe;
+  this.code = make(!editable);
+  if (editable && this.code.value() !== text) {
+    this.code.release();
+    this.code = make(true);
+    editable = false;
+  }
+  if (draft) {
+    this.viewDraft = { draft, path, context };
+    this.fileError = `Unsaved draft (read-only): ${draft.error}. Copy its contents before closing.`;
+  } else if (this.canCheckPath(hostOn, draft, content) && !pathSafe)
+    this.fileError =
+      "Read-only: file path is outside the workspace, unsafe, or cannot be verified.";
+  else if (pathSafe && !editable)
+    this.fileError = "Read-only: this text cannot be saved without changing it.";
+  if (editable && root && text !== null) {
+    const doc = (this.doc = { full, root, disk: text, status: "", ver: 0 });
+    this.code.on("change", (_e, eventCx) => this.edited(doc, eventCx));
+  }
+}
+
+function menu(path: string, entry: FileEntry): void {
+  if (!this.context || !this.current(this.context)) return;
+  openOverlay({
+    mod: MOD__FILES_ID,
+    kind: "popup",
+    width: FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
+    props: { tab: "file", target: { path, dir: entry.dir, location: this.location() } },
+  });
+}
+
+function act(name: string, cx: UiContext): unknown {
+  const value: unknown = hostProps()?.target;
+  if (!isFileRequestTarget(value)) return;
+  const target = value;
+  const { path, dir } = target;
+  const overlay = hostProps()?.overlay;
+  const closeMenu = (): null => {
+    if (typeof overlay === "string") return closeOverlay(overlay);
+    return null;
+  };
+  if (!sameFileLocation(target.location)) {
+    if (mainFilesView) {
+      mainFilesView.operationError = "Workspace or host changed; action was cancelled.";
+      cx.notify();
+    }
+    return closeMenu();
+  }
+  const full = `${target.location.cwd.replace(/\/+$/, "")}/${path}`;
+  if ((name === "new-file" || name === "new-folder") && Object.hasOwn(NEW_ITEM, name)) {
+    const [mode, title] = NEW_ITEM[name],
+      parent = dir ? full : full.replace(/\/[^/]*$/, "") || "/";
+    return this.askName(mode, title, parent, { overlay, location: target.location }, cx);
+  }
+  if (name === "rename")
+    return this.askName(
+      "mv",
+      "Rename",
+      full,
+      { overlay, location: target.location, value: path.replace(/^.*\//, "") },
+      cx,
+    );
+  return this.fileAction(name, { target, full, close: closeMenu }, cx);
+}
+
+function askName(
+  mode: string,
+  title: string,
+  full: string,
+  {
+    overlay,
+    location: where,
+    value,
+  }: AskNameOptions,
+  cx: UiContext,
+): void {
+  this.prompt = { mode, title, full, overlay, value: value ?? "", ...where };
+  this.input.set(value || "");
+  if (value) this.input.state.set_selected_range({ start: 0, end: value.length });
+  this.input.focus();
+  cx.notify();
+}
+
+function fileAction(name: string, { target, full, close: closeMenu }: FileContextMenuAction, cx: UiContext): unknown {
+  const { path, dir } = target;
+  switch (name) {
+    case "copy-file":
+      if (plat() === "macos") void copyFileToClipboard(full);
+      else void copyText(full, cx);
+      return closeMenu();
+    case "copy-path":
+      void copyText(full, cx);
+      return closeMenu();
+    case "copy-rel":
+      void copyText(path, cx);
+      return closeMenu();
+
+    case "duplicate":
+      closeMenu();
+      return this.duplicateFile(target, full, cx);
+
+    case "terminal":
+      run(HERDR__COMMAND_ID.terminalOpen, { folder: dir ? full : this.root });
+      return closeMenu();
+
+    case "view-file": {
+      fileViewFileState.set(path);
+      run(`${MOD__FILES_ID}.view`);
+      if (mainFilesView) mainFilesView.show(path, cx);
+      return closeMenu();
+    }
+
+    case "reveal":
+      void reveal(full, Boolean(dir));
+      return closeMenu();
+    case "delete":
+      closeMenu();
+      return this.confirmDelete(target.location, full);
+  }
+}
+
+function duplicateFile(target: FileRequestTarget, full: string, cx: UiContext): void {
+  const { path } = target;
+  const source = { ...target.location, full, mode: "duplicate" };
+  cx.spawn(async (taskCx) => {
+    try {
+      await mutateFile(source, this.location(), path.slice(path.lastIndexOf("/") + 1), fileShellExec);
+      if (mainFilesView && workspaceKey() === JSON.stringify(target.location)) {
+        mainFilesView.operationError = null;
+        mainFilesView.refresh(taskCx);
+      }
+      run(`${MOD__FILES_ID}.refresh`);
+    } catch (e) {
+      if (mainFilesView && workspaceKey() === JSON.stringify(target.location))
+        mainFilesView.operationError = `Duplicate failed: ${e instanceof Error ? e.message : String(e)}`;
+      run(`${MOD__FILES_ID}.refresh`);
+      taskCx.notify();
+    }
+  });
+}
+
+function apply(name: string, cx: UiContext): void {
+  const p = this.prompt;
+  if (!p || p.busy) return;
+  p.busy = true;
+  p.error = undefined;
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      await mutateFile(p, this.location(), name, fileShellExec);
+      if (this.prompt === p) {
+        this.prompt = null;
+        if (p.overlay) closeOverlay(p.overlay);
+      }
+      if (mainFilesView) mainFilesView.refresh(taskCx);
+      run(`${MOD__FILES_ID}.refresh`);
+    } catch (e) {
+      if (this.prompt === p) p.error = e instanceof Error ? e.message : String(e);
+    } finally {
+      p.busy = false;
+      taskCx.notify();
+    }
+  });
+}
+
+async function remove(token: string, cx: AsyncContext): Promise<void> {
+  const targetState = fileDeleteTargetState(token);
+  const target = targetState.get() ?? undefined;
+  if (!target) return;
+  targetState.set(null);
+  try {
+    await deleteTarget(target, this.location(), fileShellExec);
+    this.operationError = null;
+  } catch (e) {
+    this.operationError = `Delete failed: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  this.refresh(cx);
+  cx.notify();
+}
+
+function command(c: string, cx: AsyncContext): unknown {
+  if (c.startsWith("remove-")) return this.remove(c.slice(7), cx);
+
+  if (c === "search") {
+    this.view = "search";
+    this.contentSearch.query.focus();
+    if (this.contentSearch.query.value().trim()) this.rerun(cx);
+    cx.notify();
+    return;
+  }
+  if (c === "refresh") {
+    if (
+      this.reloadDraft &&
+      this.reloadDraft === this.viewDraft &&
+      this.current(this.reloadDraft.context)
+    ) {
+      const path = this.reloadDraft.path;
+      this.reloadDraft = null;
+      this.show(path, cx);
+    }
+    return this.refresh(cx);
+  }
+
+  if (c === "filters") return this.scheduleName(cx);
+  if (c === "view") {
+    const file = fileViewFileState.get();
+    fileViewFileState.set(null);
+    if (typeof file === "string") this.show(file, cx);
+  }
+}
+
+function rerun(cx: UiContext): void {
+  const activeContext = this.context;
+  this.contentSearch.rerun(cx, {
+    root: this.root,
+    on: this.on,
+    isCurrent: () => this.current(activeContext),
+  });
+}
+
+function flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
+  if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT || depth > FILES__MAX_TREE_DEPTH_COUNT)
+    return out;
+  const named = source === "name",
+    f = this.filters(this.root);
+  for (const entry of this.listed(prefix, named)) {
+    if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+
+    if (!named && this.hiddenByFilter(entry, path, f)) continue;
+
+    const open = named ? !this.nfCollapsed.has(path) : this.folders.has(path);
+    out.push({ path, name: entry.name, entry, dir: entry.dir, link: entry.link, depth, open });
+    if (entry.dir && open) this.flat(path, depth + 1, out, source);
+  }
+  return out;
+}
+
+function listed(prefix: string, named: boolean): FileEntry[] {
+  return (named ? this.nfMap?.get(prefix) : this.entries.get(prefix)) ?? [];
+}
+
+function hiddenByFilter(entry: FileEntry, path: string, f: FileFilter): boolean {
+  if (!f.dotfiles && entry.name.length > 1 && entry.name !== ".." && entry.name.startsWith("."))
+    return true;
+
+  return !f.ignored && this.isGitIgnored(path);
+}
+
+function treeKey(e: KeyEvent, cx: UiContext): void {
+  if (!this.treeOwnsKeyboard()) return;
+  const mods = e.modifiers ?? {};
+  const index = this.visible.findIndex((r) => r.path === this.selected);
+  const row = index === -1 ? null : this.visible[index];
+  if (mods.platform || mods.control || mods.alt) return this.treeShortcut(e, mods, row, cx);
+  const resolved = resolveTreeKey(e.key, index === -1 ? null : index, this.visible);
+  if (this.navigateTree(resolved, row, cx)) return;
+  if (row) this.rowKey(e.key, row, cx);
+}
+
+function treeOwnsKeyboard(): boolean {
+  return this.view === "files" && !this.file && !this.prompt && this.treeFocus.is_focused();
+}
+
+function rowKey(key: string, row: FileRow, cx: UiContext): void {
+  if (key === "space") {
+    if (row.dir) this.toggleFolder(row.path, cx);
+    else this.show(row.path, cx);
+    cx.stop_propagation();
+    cx.notify();
+    return;
+  }
+  if (key === KEYBOARD__ENTER_KEY) {
+    this.startRename(row, cx);
+    cx.stop_propagation();
+    return;
+  }
+  if (key === "delete") {
+    this.requestDelete(row.path, row.dir, cx);
+    cx.stop_propagation();
+  }
+}
+
+function toggleFolder(path: string, cx: UiContext): void {
+  if (this.name.value().trim()) this.nameToggle(path, cx);
+  else this.toggle(path, cx);
+}
+
+function treeShortcut(e: KeyEvent, mods: KeyEvent["modifiers"], row: FileRow | null, cx: UiContext): void {
+  if (isCopyPathKey(e, mods)) {
+    if (row)
+      void copyText(
+        mods.shift ? row.path : `${(this.root ?? "").replace(/\/+$/, "")}/${row.path}`,
+        cx,
+      );
+    cx.stop_propagation();
+    return;
+  }
+  if (isDeleteKey(e, mods)) {
+    if (row) this.requestDelete(row.path, row.dir, cx);
+    cx.stop_propagation();
+    return;
+  }
+}
+
+function navigateTree(
+  resolved: ReturnType<typeof resolveTreeKey>,
+  row: FileRow | null,
+  cx: UiContext,
+): boolean {
+  if (resolved.type === "move") {
+    this.selected = this.visible[resolved.index]?.path ?? null;
+    this.treeScroll.scroll_to_item(resolved.index);
+    cx.stop_propagation();
+    cx.notify();
+    return true;
+  }
+  if ((resolved.type === "expand" || resolved.type === "collapse") && row) {
+    if (resolved.type === "expand" ? !row.open : row.open) this.toggleFolder(resolved.path, cx);
+    cx.stop_propagation();
+    cx.notify();
+    return true;
+  }
+  return false;
+}
+
+function startRename(row: FileRow, cx: UiContext): void {
+  const loc = location();
+  if (!this.root || !loc.cwd || !loc.space || JSON.stringify(loc) !== this.context?.key) {
+    this.operationError = "Workspace or host changed; action was cancelled.";
+    cx.notify();
+    return;
+  }
+  const full = `${loc.cwd.replace(/\/+$/, "")}/${row.path}`;
+  this.prompt = {
+    mode: "mv",
+    title: "Rename",
+    full,
+    value: row.name,
+    cwd: loc.cwd,
+    on: loc.on,
+    space: loc.space,
+  };
+  this.input.set(row.name);
+  this.input.state.set_selected_range({ start: 0, end: row.name.length });
+  this.input.focus();
+  cx.notify();
+}
+
+function requestDelete(path: string, dir: boolean, cx: UiContext): void {
+  const loc = location();
+  if (!this.root || !loc.cwd || !loc.space || JSON.stringify(loc) !== this.context?.key) {
+    this.operationError = "Workspace or host changed; action was cancelled.";
+    cx.notify();
+    return;
+  }
+  const full = `${loc.cwd.replace(/\/+$/, "")}/${path}`;
+  this.confirmDelete({ cwd: loc.cwd, on: loc.on, space: loc.space }, full);
+}
+
+function treeList(): NativeElement {
+  const list = this.flat("", 0, [], this.name.value().trim() ? "name" : undefined);
+  const named = Boolean(this.name.value().trim());
+  const findRow = (key: string): FileRow | undefined => list.find((r) => r.path === key);
+  this.visible = list;
+  return FilesTreeFocus({
+    handle: this.treeFocus,
+    onKeyDown: (e, cx) => this.treeKey(e, cx),
+    children: FilesTreeList({
+      count: list.length,
+      getKey: (i) => list[i]?.path ?? String(i),
+      render: (range) => list.slice(range.start, range.end).map((r) => this.row(r)),
+      scroll: this.treeScroll,
+      onItemClick: (key, cx) => {
+        const r = findRow(key);
+        if (!r) return;
+        this.selected = r.path;
+        this.treeFocus.focus();
+        if (r.dir) named ? this.nameToggle(r.path, cx) : this.toggle(r.path, cx);
+        else this.show(r.path, cx);
+        cx.notify();
+      },
+      onItemSecondaryClick: (key, _event, cx) => {
+        const r = findRow(key);
+        if (!r) return;
+        cx.stop_propagation();
+        this.menu(r.path, r.entry);
+      },
+    }),
+  });
+}
+
+function rowIcon(
+  { path, name, dir, link, open }: FileRow,
+  failed: string | null | undefined,
+): { path: string; color: Color; spin?: number } {
+  const treeIcon = (file: string, color: Color, spin?: number) => ({
+    path: sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`),
+    color,
+    spin,
+  });
+  if (!dir) return link ? treeIcon("link", $theme.muted) : treeIcon(fileIcon(name), $theme.muted);
+  if (this.pending.has(path)) return treeIcon("loader-circle", $theme.muted, SPINNER__PERIOD_MS);
+  if (failed) return treeIcon("circle-alert", $theme.blocked);
+  return treeIcon(open ? "folder-open" : "folder", $theme.muted);
+}
+
+function row(r: FileRow): NativeElement {
+  const { path, name, dir, depth, open } = r;
+
+  const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
+  const failed = dir ? this.folderErrors[path] : null;
+  const icon = this.rowIcon(r, failed);
+  const selectedFile = this.file === path;
+  const selectedRow = this.selected === path && !selectedFile;
+  return FilesTreeRow({
+    path,
+    name,
+    depth,
+    dir,
+    chevronPath: sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${open ? "down" : "right"}.svg`),
+    iconPath: icon.path,
+    iconColor: icon.color,
+    iconSpin: icon.spin,
+    selectedFile,
+    background: rowBackground(selectedFile, selectedRow),
+    statusCode,
+    statusColor: statusCode ? this.gitStatusColor(statusCode) : undefined,
+    failed,
+  });
+}
+
+function promptView(): NativeElement {
+  const prompt = this.prompt;
+  if (!prompt) return FilesCentered({});
+  const closePrompt = (cx: UiContext) => {
+    if (!prompt.busy) {
+      this.prompt = null;
+      cx.notify();
+    }
+  };
+  return FilesPromptFrame({
+    title: prompt.title,
+    full: prompt.full,
+    error: prompt.error,
+    handle: this.inputHandle,
+    onClose: closePrompt,
+  })
+    .child(this.promptInput())
+    .child(this.promptActions(prompt, closePrompt));
+}
+
+function promptInput(): NativeElement {
+  return OInput({
+    model: this.input,
+    boxHeightPx: FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
+    boxPaddingXPx: FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
+    boxRadiusPx: FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX,
+    boxBorderColor: $theme.input,
+    boxBackground: $theme.surface,
+    boxTextSizePx: FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX,
+    boxTextColor: $theme.foreground,
+    onKeyDown: (e, cx) => {
+      if (e.key === "enter") {
+        void this.apply(this.input.value(), cx);
+        cx.stop_propagation();
+      }
+    },
+  });
+}
+
+function promptActions(prompt: FilePrompt, closePrompt: (cx: UiContext) => void): NativeElement {
+  return FilesPromptActions({
+    busy: prompt.busy,
+    onCancel: closePrompt,
+    onSave: (cx) => {
+      void this.apply(this.input.value(), cx);
+      cx.notify();
+    },
+  });
+}
+
+function menuItem(item: FileContextMenuItem): NativeElement {
+  return FileContextMenuRow({ owner: this, item });
+}
+
+function menuView(): NativeElement {
+  return FileContextMenu({ owner: this });
+}
+
+function openIn(): void {
+  const { target, overlay } = hostProps() ?? {};
+  this.closeOpenIn();
+  const r = this.rowEdge,
+    vp = globalViewport();
+  const width = FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+    gap = FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+    margin = FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX;
+  let at: "pointer" | { x: number; y: number } = "pointer";
+  if (r) {
+    const left = r.left - 4 - gap - width,
+      right = r.right + gap;
+    at = { x: left >= margin ? left : right, y: r.y };
+    if (vp && at.x + width > vp.width - margin)
+      at.x = Math.max(margin, vp.width - width - margin);
+  }
+  fileOpenInState.set(
+    openOverlay({
+      mod: MOD__FILES_ID,
+      kind: "popup",
+      width,
+      at,
+      props: { tab: "open-in", target, root: this.root, menu: overlay },
+    }),
+  );
+}
+
+function closeOpenIn(): void {
+  const open = fileOpenInState.get();
+  if (typeof open !== "string") return;
+  closeOverlay(open);
+  fileOpenInState.set(null);
+}
+
+function closeOpenInPopup(menu: string | undefined): void {
+  const overlay: unknown = hostProps()?.overlay;
+  if (typeof overlay === "string") closeOverlay(overlay);
+  if (menu) closeOverlay(menu);
+  fileOpenInState.set(null);
+}
+
+function openInView(cx: UiContext): NativeElement {
+  const { target, root: propRoot, menu } = filePopupProps(hostProps());
+  const root = propRoot ?? this.root;
+  const full = root ? `${root}/${target?.path ?? ""}` : (target?.path ?? "");
+  if (!this.openApps) {
+    this.openApps = [];
+    cx.spawn(async (taskCx) => {
+      this.openApps = await openInApps(full);
+      taskCx.notify();
+    });
+  }
+  return FileOpenInMenu({ owner: this, apps: this.openApps, full, menu });
+}
+
+function toolbarButton({ id, label, icon, action, enabled }: FileToolbarButton): NativeElement {
+  return FilesToolbarButton({ id, label, enabled, action, children: icon });
+}
+
+function toolbarActions(files: boolean, collapse: boolean): NativeElement[] {
+  const button = (
+    id: string,
+    label: string,
+    icon: NativeElement,
+    action: (event: import("gpui-kit").ClickEvent, cx: UiContext) => void,
+    enabled: boolean,
+  ) => this.toolbarButton({ id, label, icon, action, enabled });
+  return [
+    button(
+      FILES__COLLAPSE_ALL_BUTTON_ID,
+      "Collapse All",
+      FilesToolbarIcon({ path: PRODUCT_ASSET__LIST_COLLAPSE_SVG }),
+      (_e, cx) => this.collapseAll(cx),
+      collapse,
+    ),
+    button(
+      FILES__REFRESH_BUTTON_ID,
+      "Refresh Explorer",
+      FilesToolbarIcon({
+        path: PRODUCT_ASSET__REFRESH_CW_SVG,
+        spin: this.loading ? SPINNER__PERIOD_MS : undefined,
+      }),
+      (_e, cx) => this.refresh(cx),
+      files && !this.loading,
+    ),
+    button(
+      FILES__MORE_BUTTON_ID,
+      "More Explorer Actions",
+      FilesToolbarIcon({ path: PRODUCT_ASSET__ELLIPSIS_FILES_SVG }),
+      () =>
+        openOverlay({
+          mod: MOD__FILES_ID,
+          kind: "popup",
+          width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+          height: this.git
+            ? FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX
+            : FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
+          props: { tab: "more", root: this.root, git: this.git },
+        }),
+      true,
+    ),
+  ];
+}
+
+function toolbar(): NativeElement {
+  const repoName = this.repo(),
+    files = this.view === "files";
+  const collapse = files && !this.name.value().trim() && this.folders.size > 0;
+  return FilesToolbar({ repoName, children: this.toolbarActions(files, collapse) });
+}
+
+function moreFilterToggle(
+  identity: string,
+  label: string,
+  on: boolean,
+  action: () => void,
+): NativeElement {
+  return FilesMoreToggle({ identity, label, on, onToggle: action });
+}
+
+function moreActions({ root, git, currentFilters, fileManager, close: closeMenu }: MoreActions): NativeElement[] {
+  return [
+    this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
+      setFilter(root, "dotfiles", !currentFilters.dotfiles);
+      run(`${MOD__FILES_ID}.filters`);
+    }),
+    ...(git
+      ? [
+          this.moreFilterToggle(
+            "show-git-ignored",
+            "Show Git Ignored Files",
+            currentFilters.ignored,
+            () => {
+              setFilter(root, "ignored", !currentFilters.ignored);
+              run(`${MOD__FILES_ID}.filters`);
+            },
+          ),
+        ]
+      : []),
+    FilesMoreDivider({}),
+    FileActionRow({
+      id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
+      label: "Open in Terminal",
+      icon: "terminal",
+      heightPx: 30,
+      onActivate: () => {
+        if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
+        closeMenu();
+      },
+    }),
+    FileActionRow({
+      id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
+      label: `Open in ${fileManager}`,
+      icon: "folder-open",
+      heightPx: 30,
+      onActivate: () => {
+        if (root) void reveal(root);
+        closeMenu();
+      },
+    }),
+  ];
+}
+
+function moreView(): NativeElement {
+  const data: unknown = hostProps() ?? {};
+  const menuRoot = isRecord(data) && typeof data.root === "string" ? data.root : null;
+  const menuGit = isRecord(data) && data.git === true;
+  const currentFilters = this.filters(menuRoot);
+  const closeMenu = () => {
+    const overlay: unknown = hostProps()?.overlay;
+    if (typeof overlay === "string") closeOverlay(overlay);
+  };
+  const fm = byPlatform({ windows: "File Explorer", macos: "Finder" }, "File Manager");
+  return FilesMoreMenu({
+    children: this.moreActions({
+      root: menuRoot,
+      git: menuGit,
+      currentFilters,
+      fileManager: fm,
+      close: closeMenu,
+    }),
+  });
+}
+
+function queryInputRow(): NativeElement {
+  const search = this.view === "search";
+  return FilesQueryPanel({
+    view: this.view,
+    onSelectView: (view, cx) => {
+      this.view = view;
+      cx.notify();
+    },
+    children: [
+      this.queryRow({
+        state: this.name,
+        id: "names",
+        active: !search,
+        busy: !search && this.nfLoading,
+      }),
+      ContentSearchInputRow({
+        search: this.contentSearch,
+        assetPath: (icon: string) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
+        active: search,
+        clearButtonIdentity: "contents",
+      }),
+      ContentSearchFiltersRow({ search: this.contentSearch, active: search }),
+    ],
+  });
+}
+
+function queryRow({ state, id, active, busy }: QueryRowOptions): NativeElement {
+  return FilesQueryRow({
+    model: state,
+    identity: id,
+    focused: this.nameFocused,
+    hidden: !active,
+    busy,
+    onClear: (cx) => {
+      state.set("");
+      this.nfMap = null;
+      this.nfCollapsed = new Set();
+      this.nfLoading = false;
+      cx.notify();
+    },
+  });
+}
+
+function renderMain(cx: UiContext): NativeElement {
+  return RightSidebarFrame({ children: this.renderBody(cx) });
+}
+
+function renderBody(cx: UiContext): NativeElement {
+  if (workspaceKey() !== this.context?.key) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
+  return this.popupView(cx) ?? this.explorerView();
+}
+
+function explorerView(): NativeElement {
+  return FilesExplorer({
+    operationError: this.operationError,
+    children: [
+      this.file ? this.fileHeader() : null,
+      !this.file ? this.toolbar() : null,
+      !this.file ? this.queryInputRow() : null,
+      !this.file ? this.contentSummary() : null,
+      !this.file ? this.treePane() : null,
+      this.file ? this.fileBody() : null,
+    ],
+  });
+}
+
+function contentSummary(): NativeElement | null {
+  const hits = this.contentSearch.hits;
+  if (this.view !== "search" || !hits) return null;
+  return hits.files.length > 0 || hits.truncated ? ContentSearchSummary({ hits }) : null;
+}
+
+function popupView(cx: UiContext): NativeElement | null {
+  if (this.prompt) return this.promptView();
+  const tab = hostProps()?.tab;
+  if (tab === "file") return this.menuView();
+  if (tab === "open-in") return this.openInView(cx);
+  if (tab === "more") return this.moreView();
+  return null;
+}
+
+function fileHeader(): NativeElement {
+  return FilesFileHeader({
+    file: this.file ?? "",
+    status: this.code ? this.saveStatusText() : null,
+    statusFailed: this.doc?.status === "failed",
+    onBack: (cx) => {
+      this.show(null, cx);
+      cx.notify();
+    },
+  });
+}
+
+function saveStatusText(): string {
+  if (!this.doc) return this.fileError || "Read-only";
+  if (this.doc.status === "failed") return `Not saved: ${(this.doc.error ?? "").slice(0, 60)}`;
+  return { editing: "Editing…", saved: "Saved" }[this.doc.status] ?? "";
+}
+
+function fileBody(): NativeElement {
+  if (this.code) return FilesEditorViewport({ state: this.code });
+  return FilesFileMessage({ text: this.fileError || "Loading file…" });
+}
+
+function treePane(): NativeElement {
+  const search = this.view === "search";
+  const status = this.treeStatus();
+  return FilesTreePane({
+    search,
+    limited: this.limited,
+    children: [
+      search
+        ? ContentSearchResults({
+            hits: this.contentSearch.hits,
+            collapsed: this.contentSearch.collapsed,
+            fileIcon,
+            assetPath: (icon: string) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
+            onCollapseChange: (path: string, collapsed: boolean, eventCx: UiContext) => {
+              if (collapsed) this.contentSearch.collapsed.add(path);
+              else this.contentSearch.collapsed.delete(path);
+              eventCx.notify();
+            },
+            onOpenMatch: (path: string, eventCx: UiContext) => this.show(path, eventCx),
+          })
+        : null,
+      search ? null : this.treeList(),
+      search ? null : Scrollbar.vertical("files-rows").viewport_from_layout().absolute().inset_0(),
+      status,
+    ],
+  });
+}
+
+function treeStatus(): NativeElement | null {
+  if (this.view === "search") return ContentSearchStatus({ search: this.contentSearch });
+  if (this.view !== "files") return null;
+  return this.name.value().trim() ? this.filterStatus() : this.folderStatus();
+}
+
+function filterStatus(): NativeElement | null {
+  if (!this.nfMap && this.nfLoading) return FilesCentered({ children: FilesSpinner({}) });
+  if (this.nfMap?.size === 0) return FilesStatusMessage({ text: "No files match this filter" });
+  return null;
+}
+
+function folderStatus(): NativeElement | null {
+  if (!this.error && this.entries.get("")?.length) return null;
+  return this.emptyTreeState();
+}
+
+function emptyTreeState(): NativeElement {
+  if (this.error) return FilesStatusMessage({ text: `Could not load files for this workspace: ${this.error}` });
+  if (this.loading) return FilesCentered({ children: FilesSpinner({}) });
+  return FilesStatusMessage({
+    text: this.root ? "No files in this workspace" : "Select a workspace to browse files",
+  });
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+{{ this.body(cx) }}
+</template>

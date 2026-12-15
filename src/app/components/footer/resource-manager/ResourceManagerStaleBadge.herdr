@@ -1,0 +1,13 @@
+<script setup lang="ts">
+const props = defineProps<{ dotSizePx?: number }>();
+import { RESOURCE_MANAGER__CAPTION_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
+
+const dotSizePx = props.dotSizePx ?? 6;
+</script>
+<template>
+<h_flex flex_none items_center :gap="6" :text_size="RESOURCE_MANAGER__CAPTION_SIZE_PX" :text_color="$theme.muted">
+  <div :size="dotSizePx" rounded_full :bg="$theme.blocked" flex_none />
+  {{ COPY.stale }}
+</h_flex>
+</template>

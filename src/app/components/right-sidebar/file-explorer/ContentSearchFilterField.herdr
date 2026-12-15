@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { Model } from "@/app/runtime/model";
+
+const props = defineProps<{ id: string; label: string; state: Model; inputHeightPx?: number }>();
+const inputHeightPx = props.inputHeightPx ?? 26;
+</script>
+<template>
+<v_flex :id="props.id" :gap="2" :accessibility_label="props.label" :tooltip="props.label">
+  <div :text_size="10" :text_color="$theme.muted">{{ props.label }}</div>
+  <OInput
+    :model="props.state"
+    :boxHeightPx="inputHeightPx"
+    :boxPaddingXPx="6"
+    :boxRadiusPx="6"
+    :boxBorderColor="$theme.input"
+    :boxBackground="$theme.surface"
+    :boxTextSizePx="12"
+    :boxTextColor="$theme.foreground"
+    :accessibilityLabel="props.label"
+  />
+</v_flex>
+</template>

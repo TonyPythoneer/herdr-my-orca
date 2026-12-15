@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { FILES__TOOLBAR_ID } from "@/settings/definitions/ui-ids/files-ids";
+
+const props = defineProps<{ repoName: string; heightPx?: number; children?: NativeElement }>();
+const heightPx = props.heightPx ?? 32;
+</script>
+<template>
+<h_flex
+  :id="FILES__TOOLBAR_ID"
+  :h="heightPx"
+  flex_none
+  :px="8"
+  :gap="8"
+  items_center
+  :border_b="1"
+  :border_color="$theme.border"
+>
+  <div
+    flex_1
+    :min_w="0"
+    truncate
+    :text_size="12"
+    font_medium
+    :text_color="$theme.foreground"
+    :tooltip="props.repoName || undefined"
+  >
+    {{ props.repoName }}
+  </div>
+  <slot />
+</h_flex>
+</template>

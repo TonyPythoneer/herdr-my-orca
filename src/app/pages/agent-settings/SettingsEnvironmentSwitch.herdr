@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
+import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; on: boolean }>();
+const owner = props.owner;
+const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
+const tooltip = owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands";
+</script>
+<template>
+<OSwitch
+  :id="AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID"
+  label="Add HERDR_ENV=1 to new agent commands"
+  :checked="props.on"
+  :disabled="disabled"
+  :tooltip="tooltip"
+  :onUpdateChecked="() => undefined"
+  :onClick="(_event, cx) => owner.setHerdrEnv(!props.on, cx)"
+/>
+</template>

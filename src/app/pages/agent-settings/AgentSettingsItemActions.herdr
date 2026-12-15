@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; open: boolean }>();
+const owner = props.owner;
+const row = props.row;
+</script>
+<template>
+<h_flex ml_auto flex_none items_center :gap="10">
+  {{ owner.toggle(row) }}
+  <AgentInstallLink h-if="!row.installed && row.homepage" :row="row" />
+  <SettingsNote h-if="!row.installed && !row.homepage" :color="$theme.dim" text="No install guide" />
+  <AgentCommandEditorTrigger h-if="row.installed" :owner="owner" :row="row" :open="props.open" />
+</h_flex>
+</template>

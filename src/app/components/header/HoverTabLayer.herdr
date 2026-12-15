@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { TabInfo } from "herdr";
+import {
+  HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX,
+  HEADER__TAB_HOVER_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/header-ids";
+import {
+  TAB_BAR__HOVER_FADE_MS,
+  TAB_BAR__HOVER_LAYER_OFFSET_PX,
+} from "@/settings/ui-settings/header/tab-bar";
+import { TAB_ITEM_HOVER_LAYER_RADIUS_PX } from "@/app/components/header/tab-item.styles";
+import { tint } from "@/app/components/header/tab-item";
+import type { Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{
+  view: Tabs;
+  tab: TabInfo;
+  sticky: boolean;
+  hoverLayerOffsetPx?: number;
+}>();
+const hoverLayerOffsetPx = props.hoverLayerOffsetPx ?? TAB_BAR__HOVER_LAYER_OFFSET_PX;
+const fade = { duration: TAB_BAR__HOVER_FADE_MS, easing: "ease-out" as const };
+const id = `${props.sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${props.tab.id}`;
+</script>
+<template>
+<div
+  :id="id"
+  absolute
+  :top="hoverLayerOffsetPx"
+  :bottom="hoverLayerOffsetPx"
+  left={0}
+  right={0}
+  :opacity="!props.tab.active && props.view.hoveredTabId === props.tab.id ? 1 : 0"
+  :transition="['opacity', fade]"
+  :rounded="TAB_ITEM_HOVER_LAYER_RADIUS_PX"
+  :bg="tint($theme.foreground, 0.08)"
+/>
+</template>

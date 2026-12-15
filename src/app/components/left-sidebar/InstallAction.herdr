@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
+import {
+  LOGO_BUTTON_RIGHT,
+  controlHover,
+  type AgentListOwner,
+} from "@/app/components/left-sidebar/agent-list-view";
+import InstallHit from "@/app/components/left-sidebar/InstallHit.herdr";
+
+const props = defineProps<{ owner: AgentListOwner; row: AgentListRow }>();
+const topPx = 33;
+const widthPx = 30;
+const heightPx = 27;
+const installId = `${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${props.row.key}`;
+const installLabel = "Install " + props.row.name;
+</script>
+<template>
+  <div
+    absolute
+    :left="LOGO_BUTTON_RIGHT - 26"
+    :top="topPx"
+    :w="widthPx"
+    :h="heightPx"
+    flex
+    items_center
+    justify_center
+    @hover="(hovered, cx) => controlHover(props.owner, props.row.key, hovered, cx)"
+  >
+    <Link h-if="props.row.homepage" :id="installId" :href="props.row.homepage" :tooltip="installLabel">
+      <InstallHit />
+    </Link>
+    <div
+      h-else
+      :id="installId"
+      role="button"
+      :accessibility_label="installLabel"
+      :tooltip="installLabel"
+      cursor_pointer
+      @click="(_e, cx) => { cx.stop_propagation(); props.owner.selectAgentList(props.row.key, cx); }"
+    >
+      <InstallHit />
+    </div>
+  </div>
+</template>

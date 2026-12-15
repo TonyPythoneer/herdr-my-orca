@@ -17,10 +17,13 @@ type TestGlobal = typeof globalThis & {
   __herdrFocused?: () => { space: string; cwd: string | null } | null;
   __herdrSettings?: () => Record<string, unknown>;
   __herdrPanes?: () => Array<{ tab?: string | null; cwd?: string | null }>;
+  __herdrTerminals?: () => unknown[];
   __herdrOpenOverlay?: (spec: unknown) => string;
   __herdrCloseOverlay?: (id?: string) => void;
   __herdrNotify?: (message: unknown) => void;
   __herdrRun?: (...args: unknown[]) => void;
+  __herdrAgents?: () => unknown[];
+  __herdrKeys?: () => unknown[];
   __herdrWindow?: () => { platform: "linux" | "macos" | "windows" } | null;
   __herdrNextCommand?: () => Promise<string>;
   __herdrWatchFolder?: (path: string) => Promise<string[]>;
@@ -145,6 +148,10 @@ export function panes(): Array<{ tab?: string | null; cwd?: string | null }> {
   return (globalThis as TestGlobal).__herdrPanes?.() ?? [];
 }
 
+export function terminals(): unknown[] {
+  return (globalThis as TestGlobal).__herdrTerminals?.() ?? [];
+}
+
 export function window(): { platform: "linux" | "macos" | "windows" } | null {
   return (globalThis as TestGlobal).__herdrWindow?.() ?? { platform: "linux" };
 }
@@ -153,6 +160,14 @@ export function watchFolder(path: string): Promise<string[]> & { cancel(): void 
   const changes =
     (globalThis as TestGlobal).__herdrWatchFolder?.(path) ?? new Promise<string[]>(() => {});
   return Object.assign(changes, { cancel: () => undefined });
+}
+
+export function agents(): unknown[] {
+  return (globalThis as TestGlobal).__herdrAgents?.() ?? [];
+}
+
+export function keys(): unknown[] {
+  return (globalThis as TestGlobal).__herdrKeys?.() ?? [];
 }
 
 export function nextCommand(): Promise<string> {

@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { Status } from "herdr";
+import {
+  PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__BELL_FILLED_SVG,
+} from "@/settings/definitions/product-assets";
+import { WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
+import StatusDot from "@/app/components/left-sidebar/StatusDot.herdr";
+
+const props = defineProps<{ unread: boolean; hot: boolean; dot: Status | null; fallbackIcon: string }>();
+const unreadIconSizePx = 13;
+const hotIconSizePx = 12;
+const identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX;
+</script>
+<template>
+  <svg
+    h-if="props.unread"
+    :path="PRODUCT_ASSET__BELL_FILLED_SVG"
+    :size="unreadIconSizePx"
+    flex_none
+    text_color="#f59e0b"
+  />
+  <svg
+    h-else-if="props.hot"
+    :path="PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG"
+    :size="hotIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+  />
+  <svg
+    h-else-if="!props.dot"
+    :path="props.fallbackIcon"
+    :size="identityIconSizePx"
+    :text_color="$theme.muted"
+  />
+  <StatusDot h-else :dot="props.dot" :iconSizePx="identityIconSizePx" />
+</template>

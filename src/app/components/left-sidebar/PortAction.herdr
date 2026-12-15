@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import { type Context } from "gpui-kit";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  icon: string;
+  onActivate: (cx: Context) => void;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const buttonSizePx = props.buttonSizePx ?? 18;
+const iconSizePx = props.iconSizePx ?? 12;
+</script>
+<template>
+  <Button
+    :id="props.id"
+    :size="buttonSizePx"
+    flex_none
+    flex
+    items_center
+    justify_center
+    :rounded="4"
+    role="button"
+    :accessibility_label="props.label"
+    :tooltip="props.label"
+    :text_color="$theme.muted"
+    :hover="(style) => style.bg($theme.hover).text_color($theme.foreground)"
+    @click="(_e, cx) => { cx.stop_propagation(); props.onActivate(cx); }"
+  >
+    <svg :path="props.icon" :size="iconSizePx" />
+  </Button>
+</template>

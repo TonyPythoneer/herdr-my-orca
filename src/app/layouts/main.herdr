@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { APP_PREFIX } from "@/settings/definitions/app";
+import * as MOD_IDS from "@/settings/definitions/mod-ids";
+</script>
+<template>
+<app-layout name="main">
+<column
+  id="root"
+  :cloned_from="{ name: 'main', version: '0.1.10' }"
+  titlebar="none"
+  :traffic_lights="[12, 8]"
+  background="canvas"
+  :terminal_padding="[14, 12]"
+  :preview="`layouts/${APP_PREFIX}.svg`"
+  :theme="`${APP_PREFIX}-dark`"
+  :terminal_menu="MOD_IDS.MOD__CORE_ID"
+>
+  <block id="header-tab-bar" :size="{ px: 32 }" window_drag>
+    <slot name="header" />
+  </block>
+  <row id="body">
+    <block id="floating-workspace" floating edge="bottom" align="end">
+      <slot name="floating-workspace" />
+    </block>
+    <slot name="left-sidebar" />
+    <slot name="main" />
+    <slot name="right-sidebar" />
+  </row>
+  <slot name="footer" />
+</column>
+</app-layout>
+</template>

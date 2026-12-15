@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import type { Context, MouseMoveEvent, Window as GpuiWindow } from "gpui-kit";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { pct, seriesPaths, type ChartInput } from "@/app/components/footer/navigation/usage-stats-chart";
+import { USAGE_STATS__CHART_ID } from "@/settings/definitions/ui-ids/usage-stats-ids";
+import { USAGE_STATS__CHART_PLOT_HEIGHT_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ input: ChartInput; max: number; plotHeightPx?: number; hoverLineWidthPx?: number }>();
+const plotHeightPx = props.plotHeightPx ?? USAGE_STATS__CHART_PLOT_HEIGHT_PX;
+const hoverLineWidthPx = props.hoverLineWidthPx ?? 1;
+const { buckets, series, hover, kind, tooltipRows } = props.input;
+const hostWindow = globalThis.window as unknown as GpuiWindow;
+const last = buckets.length - 1;
+const isBar = kind === "bar";
+const hovered = hover.index !== null ? buckets[hover.index] : undefined;
+const count = buckets.length;
+const x = isBar
+  ? count > 0
+    ? (((hover.index ?? 0) + 0.5) / count) * 100
+    : 0
+  : last > 0
+    ? ((hover.index ?? 0) / last) * 100
+    : 0;
+const paths = isBar
+  ? []
+  : [...series]
+      .sort((a, b) => Math.max(...b.values) - Math.max(...a.values))
+      .flatMap((entry) => seriesPaths(entry, props.max, hostWindow));
+const dots =
+  hovered && !isBar
+    ? series.map((entry) => {
+        const value = hovered.byAgent[entry.agent] ?? 0;
+        return {
+          agent: entry.agent,
+          color: entry.color,
+          y: pct(props.max > 0 ? 100 - (value / props.max) * 100 : 100),
+        };
+      })
+    : [];
+
+function moveHover(event: MouseMoveEvent, cx: Context): void {
+  const width = event.bounds.width;
+  if (!(width > 0) || last < 0) return;
+  const next = Math.max(0, Math.min(last, Math.round((event.local_position.x / width) * last)));
+  if (next !== hover.index) hover.set(next, cx);
+}
+
+function leaveHover(inside: boolean, cx: Context): void {
+  if (!inside && hover.index !== null) hover.set(null, cx);
+}
+</script>
+<template>
+<div
+  :id="USAGE_STATS__CHART_ID"
+  relative
+  flex_1
+  :h="plotHeightPx"
+  @mouse_move="moveHover"
+  @hover="leaveHover"
+>
+  <StatsBarColumns h-if="isBar" :buckets="buckets" :series="series" :max="props.max" />
+  {{ paths }}
+  <div
+    h-if="hovered && isBar"
+    absolute
+    :top="0"
+    :bottom="0"
+    :left="pct(((hover.index ?? 0) / count) * 100)"
+    :w="pct(100 / count)"
+    :bg="fadeColor($theme.foreground, 0.08)"
+  />
+  <div
+    h-else-if="hovered"
+    absolute
+    :top="0"
+    :bottom="0"
+    :left="pct(x)"
+    :w="hoverLineWidthPx"
+    :bg="$theme.dim"
+  />
+  <StatsHoverDot h-for="dot in dots" :color="dot.color" :x="pct(x)" :y="dot.y" />
+  <div
+    h-if="hovered"
+    absolute
+    :top="0"
+    :left="x <= 50 ? pct(x) : undefined"
+    :right="x > 50 ? pct(100 - x) : undefined"
+    :mx="10"
+  >
+    <StatsTooltip :title="hovered.label" :rows="tooltipRows(hovered)" :hideTotal="series.length === 1" />
+  </div>
+</div>
+</template>

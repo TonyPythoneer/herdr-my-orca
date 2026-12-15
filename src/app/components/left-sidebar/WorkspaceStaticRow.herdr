@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import {
+  WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX,
+  WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX,
+  WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX,
+} from "@/settings/ui-settings/workspace-settings-layout";
+import { SETTINGS_ROW_KIND, type Row } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{ row: Row; separatorHeightPx?: number }>();
+const separatorHeightPx = props.separatorHeightPx ?? WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX;
+const text = props.row.text as string;
+</script>
+<template>
+<div
+  h-if="props.row.kind === SETTINGS_ROW_KIND.separator"
+  :mx="WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX"
+  :my="WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX"
+  :h="separatorHeightPx"
+  :bg="$theme.border"
+/>
+<div
+  h-else-if="props.row.kind === SETTINGS_ROW_KIND.label"
+  :px="WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX"
+  :pt="WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX"
+  :text_size="WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX"
+  :text_color="$theme.foreground"
+>
+  {{ text }}
+</div>
+<div
+  h-else-if="props.row.kind === SETTINGS_ROW_KIND.heading"
+  :px="WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX"
+  :pt="WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX"
+  :pb="WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX"
+  :text_size="WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX"
+  font_semibold
+  :text_color="$theme.muted"
+>
+  {{ text }}
+</div>
+</template>

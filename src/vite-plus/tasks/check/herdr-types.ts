@@ -1,16 +1,19 @@
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { generateNativeJsxTypes, methodArity } from "../../compiler/native-jsx/generate-types";
+import {
+  generateNativeJsxTypes,
+  methodArity,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
 import { NATIVE_TAGS } from "../../config/native-tags";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const OUTPUT = join(ROOT, "src/types/herdr/host.d.ts");
 const NATIVE_JSX_OUTPUT = join(ROOT, "src/types/herdr/native-jsx.d.ts");
-const METHOD_ARITY_OUTPUT = join(ROOT, "src/vite-plus/compiler/native-jsx/method-arity.json");
+const METHOD_ARITY_OUTPUT = join(ROOT, "src/app/runtime/method-arity.json");
 const RELEASE = JSON.parse(readFileSync(join(ROOT, "src/types/herdr/release.json"), "utf8")) as {
   version: string;
 };
@@ -73,15 +76,14 @@ export function buildHostTypes(source: string): string {
     SHELL_MODULE_ANCHOR,
     `${SHELL_MODULE_ANCHOR}\n  import type { Point as GpuiPoint } from "gpui-kit";`,
   );
-  const ast = parse(withTypeImport, {
-    sourceType: "module",
-    plugins: [["typescript", { dts: true }]],
-  });
+  const parsed = parseOxc(withTypeImport, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const ast = { program: parsed.program, comments: parsed.comments };
   const modules = new Map<string, { start: number; end: number }>();
   for (const node of ast.program.body) {
     if (
       node.type !== "TSModuleDeclaration" ||
-      node.id.type !== "StringLiteral" ||
+      node.id.type !== "Literal" ||
       node.start == null ||
       node.end == null
     )

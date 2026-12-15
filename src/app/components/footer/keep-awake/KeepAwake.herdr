@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import { Button as ButtonBuilder } from "gpui-base";
+import { props as hostProps } from "herdr";
+import { nextCommand } from "@/app/apis/native/herdr/core-routing";
+import { createAsyncState } from "@/app/apis/native/herdr/async-state";
+import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/layout-ids";
+import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/settings/definitions/mod-ids";
+import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "@/settings/definitions/product-assets";
+import {
+  BOTTOM_KEEP_AWAKE__SEGMENT_ID,
+  BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
+} from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
+import * as UI from "@/settings/ui-settings/bottom-keep-awake-layout";
+import { KEEP_AWAKE__POLL_INTERVAL_MS } from "@/settings/system-settings/keep-awake-policy";
+import { showFooterSegment } from "@/app/components/footer/status-bar/footer-segment-slots";
+import {
+  footerPanelIsOpen,
+  trackFooterPanel,
+} from "@/app/components/footer/status-bar/footer-panel-state";
+import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { FooterSegmentFit, footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import {
+  keepAwakeModeRequestState,
+  keepAwakeStatusState,
+} from "@/app/stores/workspace/keep-awake-state";
+import { keepAwake } from "@/app/services/workspace/keep-awake";
+import {
+  KEEP_AWAKE_COPY as COPY,
+  modeLabel,
+  tooltipLabel,
+} from "@/app/components/footer/keep-awake/keep-awake-copy";
+import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
+
+let menu: string | undefined;
+let pointer: { bounds: { x: number; width: number }; position: { x: number; y: number } } | undefined;
+let timer: { cancel(): void } | undefined;
+let updating = true;
+let closed = false;
+let releasePanelState: (() => void) | undefined;
+let arrow = new HoverTooltipArrow();
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_KEEP_AWAKE_ID);
+
+function pointerDown(event: MouseButtonEvent) {
+  this.pointer = { bounds: event.bounds, position: event.position };
+}
+
+function openTrigger() {
+  const pointer = this.pointer;
+  this.pointer = undefined;
+  openFooterPanel({ mod: MOD__BOTTOM_KEEP_AWAKE_ID, key: "keep-awake-menu", width: UI.KEEP_AWAKE__MENU_WIDTH_PX, trigger: pointer?.bounds, props: { route: "keep-awake-menu" } });
+}
+
+function isMenuInput(input: unknown): input is { overlay: string } {
+  return (
+    !!input &&
+    typeof input === "object" &&
+    "route" in input &&
+    input.route === "keep-awake-menu" &&
+    "overlay" in input &&
+    typeof input.overlay === "string"
+  );
+}
+
+const input: unknown = hostProps();
+if (isMenuInput(input)) {
+  this.menu = input.overlay;
+  this.releasePanelState = trackFooterPanel(MOD__BOTTOM_KEEP_AWAKE_ID, input.overlay);
+  onClose(() => {
+    this.closed = true;
+    this.releasePanelState?.();
+  });
+} else {
+  showFooterSegment(LAYOUT__BOTTOM_KEEP_AWAKE_ID);
+  const loadState = createAsyncState({
+    run: async () => {
+      try {
+        await keepAwake.load();
+      } finally {
+        this.updating = false;
+      }
+    },
+    owner: this,
+  });
+  const loopState = createAsyncState({
+    run: async () => {
+      while (!this.closed) {
+        if ((await nextCommand()) === "open" && !this.closed) {
+          openFooterPanel({
+            mod: MOD__BOTTOM_KEEP_AWAKE_ID,
+            key: "keep-awake-menu",
+            width: UI.KEEP_AWAKE__MENU_WIDTH_PX,
+            trigger: this.pointer?.bounds,
+            props: { route: "keep-awake-menu" },
+          });
+        }
+      }
+    },
+    owner: this,
+  });
+  onInit((cx) => {
+    this.timer = cx.timer.every(KEEP_AWAKE__POLL_INTERVAL_MS, async () => {
+      if (this.updating) return;
+      const mode = keepAwakeModeRequestState.get();
+      if (mode === "on" || mode === "agent" || mode === "off") {
+        this.updating = true;
+        keepAwakeModeRequestState.set(null);
+        try {
+          await keepAwake.setMode(mode);
+        } finally {
+          this.updating = false;
+        }
+      } else {
+        await keepAwake.tick();
+      }
+    });
+    loadState.execute(cx);
+    loopState.execute(cx);
+  });
+  onClose(async () => {
+    this.closed = true;
+    this.releasePanelState?.();
+    this.timer?.cancel();
+    if (!this.menu) await keepAwake.stop();
+    loadState.dispose();
+    loopState.dispose();
+  });
+}
+</script>
+<template>
+<KeepAwakeMenu h-if="this.menu" :overlay="this.menu" :status="keepAwakeStatusState.get()" />
+<FooterSegment h-else :fit="this.fit">
+  <KeepAwakeTrigger
+    :status="keepAwakeStatusState.get()"
+    :arrow="this.arrow"
+    :onPointer="(event) => this.pointerDown(event)"
+    :onOpen="() => this.openTrigger()"
+  />
+</FooterSegment>
+</template>
+

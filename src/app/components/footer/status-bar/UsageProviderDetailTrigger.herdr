@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { UsagePopover, UsageRowModel } from "@/app/components/footer/status-bar/usage-popover";
+import { USAGE_ROSTER__PROVIDER_DETAIL_TRIGGER_ID_PREFIX } from "@/settings/definitions/ui-ids/usage-roster-ids";
+import { USAGE_ROSTER_COPY as copy } from "@/app/components/footer/status-bar/usage-roster-copy";
+
+const props = defineProps<{ popover: UsagePopover; model: UsageRowModel }>();
+</script>
+<template>
+<div
+  :id="USAGE_ROSTER__PROVIDER_DETAIL_TRIGGER_ID_PREFIX + props.model.reading.provider"
+  :accessibility_label="props.model.name + ' ' + copy.detail"
+  flex_none
+  @mouse_move="({ bounds }, cx) => props.popover.showProvider(props.model.reading.provider, cx, bounds)"
+  @hover="(hovered) => props.popover.leaveProviderTrigger(props.model.reading.provider, hovered)"
+>
+  <UsageDetailChevron />
+</div>
+</template>

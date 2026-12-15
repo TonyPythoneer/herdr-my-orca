@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import {
+  RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
+  RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/resource-manager-ids";
+import { destructiveColor } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
+
+const props = defineProps<{
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  destructive?: boolean;
+  widthPx?: number;
+}>();
+const widthPx = props.widthPx ?? 420;
+const confirmBackground = props.destructive ? destructiveColor() : $theme.accent;
+</script>
+<template>
+<v_flex
+  role="alert_dialog"
+  :p="16"
+  :gap="12"
+  :w="widthPx"
+  :bg="$theme.popover"
+  border_1
+  :border_color="$theme.border"
+  rounded_md
+>
+  <div font_semibold>{{ props.title }}</div>
+  <div :text_color="$theme.muted">{{ props.body }}</div>
+  <h_flex justify_end :gap="8">
+    <OButton
+      shape="dialog"
+      :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID"
+      label="Cancel"
+      :onClick="props.onCancel"
+    />
+    <OButton
+      shape="dialog"
+      :id="RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID"
+      :label="props.confirmLabel"
+      :boxBackground="confirmBackground"
+      :onClick="props.onConfirm"
+    />
+  </h_flex>
+</v_flex>
+</template>

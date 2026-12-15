@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  label: string;
+  compact: boolean;
+  dividerWidthPx?: number;
+  dividerHeightPx?: number;
+}>();
+const dividerWidthPx = props.dividerWidthPx ?? 1;
+const dividerHeightPx = props.dividerHeightPx ?? 12;
+</script>
+<template>
+<h_flex
+  items_center
+  :text_size="BottomStatusBarUI.USAGE_ROW__UNIT_SIZE_PX"
+  :text_color="$theme.muted"
+  :gap="props.compact ? 14 : undefined"
+>
+  {{ props.label }}
+  <div h-if="props.compact" :w="dividerWidthPx" :h="dividerHeightPx" :bg="$theme.muted" :opacity="0.6" />
+</h_flex>
+</template>

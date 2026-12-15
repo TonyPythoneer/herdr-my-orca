@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import type { Context, FocusHandle, KeyEvent } from "gpui-kit";
+import { props as hostProps, closeOverlay } from "herdr";
+import { sharedStateByKey } from "@/app/stores/shared-state";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { CONFIRM_DIALOG__DESCRIPTION_ID } from "@/settings/definitions/ui-ids/confirm-dialog-ids";
+import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
+import { DEFAULT_TITLE, ROOT_ID, type ConfirmProps } from "@/app/overlays/dialogs/confirm-dialog";
+
+let handle: FocusHandle | undefined;
+
+export const readConfirm = (): ConfirmProps => hostProps() as ConfirmProps;
+export const readDialog = (): Partial<ConfirmProps> =>
+  (hostProps() ?? {}) as Partial<ConfirmProps>;
+export const dismiss = (): void => {
+  closeOverlay(readConfirm().overlay);
+};
+
+function yes(): void {
+  const p = readConfirm();
+  if (p.confirmShared) sharedStateByKey(p.confirmShared.stateKey)?.set(p.confirmShared.value);
+  closeOverlay(p.overlay);
+  run(p.command.name, p.command.args ?? {});
+}
+
+onInit((cx) => {
+  this.handle = cx.focus_handle();
+  this.handle?.focus();
+});
+</script>
+<template>
+<v_flex
+  :id="ROOT_ID"
+  :track_focus="this.handle"
+  @key_down="(e, cx) => { if (e.key === KEYBOARD__ENTER_KEY) this.yes(); else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss(); else return; cx.stop_propagation(); }"
+  size_full
+  min_h={0}
+  :p="UI.CONFIRM_DIALOG__ROOT_PADDING_PX"
+  :gap="UI.CONFIRM_DIALOG__ROOT_GAP_PX"
+  :rounded="UI.CONFIRM_DIALOG__RADIUS_PX"
+  :bg="$theme.popover"
+  :text_size="UI.CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX"
+>
+  <ConfirmHeader :title="readDialog().title ?? DEFAULT_TITLE" />
+  <ConfirmDescription :detail="readDialog().detail ?? ''" />
+  <ConfirmActions :onCancel="dismiss" :onConfirm="() => this.yes()" />
+</v_flex>
+</template>

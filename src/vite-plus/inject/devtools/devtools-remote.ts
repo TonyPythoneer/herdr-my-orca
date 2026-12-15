@@ -1,6 +1,7 @@
 import { run } from "herdr";
 import type { ComponentTreeSnapshot } from "@/vite-plus/inject/observability/component-tree";
 import type { ConsoleEntry } from "@/vite-plus/inject/observability/console-capture";
+import type { StateInspection } from "@/vite-plus/inject/observability/shared-state-inspection";
 import {
   getObservationRecording,
   type ObservationRecordingSnapshot,
@@ -59,6 +60,7 @@ type BridgeExtras = Readonly<{
   console: readonly ConsoleEntry[];
   recording: ObservationRecordingSnapshot;
   layout: unknown;
+  state: StateInspection;
 }>;
 
 export type RemoteDevtools = Readonly<{
@@ -111,6 +113,8 @@ function remoteActions(
   return {
     setOverride: (target, key, value) => void send("setOverride", [target, key, value]),
     clearOverrides: () => void send("clearOverrides", []),
+    openInEditor: (sourceId) => void send("openInEditor", [sourceId]),
+    setSharedState: (key, json) => void send("setSharedState", [key, json]),
     highlight: (reference) => void send("highlight", [reference]),
     clearHighlights: () => void send("clearHighlights", []),
     refreshTargets: () => {
@@ -163,6 +167,7 @@ function remoteSource(
     consoleEntries(): readonly ConsoleEntry[];
     recording(): ObservationRecordingSnapshot | undefined;
     layout(): unknown;
+    sharedState(): StateInspection;
   }>,
 ): DevtoolsSource {
   return {
@@ -172,6 +177,7 @@ function remoteSource(
     subscribeRecording: subscribe,
     layout: read.layout,
     layoutOutlines: false,
+    sharedState: read.sharedState,
     close: () => void send("closed", []).then(() => run("app.quit")),
   };
 }
@@ -186,6 +192,7 @@ function startRemoteDevtools(home: string): RemoteDevtools {
   let consoleEntries: readonly ConsoleEntry[] = [];
   let recording: ObservationRecordingSnapshot | undefined;
   let layoutValue: unknown;
+  let sharedStates: StateInspection = [];
   let lastStamp = "";
 
   async function readSnapshot(): Promise<void> {
@@ -206,6 +213,7 @@ function startRemoteDevtools(home: string): RemoteDevtools {
       consoleEntries = extras.console ?? consoleEntries;
       recording = extras.recording ?? recording;
       layoutValue = extras.layout ?? layoutValue;
+      sharedStates = extras.state ?? sharedStates;
     }
     notify();
   }
@@ -229,6 +237,7 @@ function startRemoteDevtools(home: string): RemoteDevtools {
     consoleEntries: () => consoleEntries,
     recording: () => recording,
     layout: () => layoutValue,
+    sharedState: () => sharedStates,
   });
 
   startBridgeLoops(bridge, readSnapshot);

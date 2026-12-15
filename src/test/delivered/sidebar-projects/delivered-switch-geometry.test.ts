@@ -1,16 +1,16 @@
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   TOGGLE_SWITCH__HEIGHT_PX,
   TOGGLE_SWITCH__WIDTH_PX,
-} from "@/config/ui-settings/primitives/toggle-switch-geometry";
+} from "@/settings/ui-settings/primitives/toggle-switch-geometry";
 import {
   AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX,
   ENABLE_SWITCH__TOP_OFFSET_PX,
   SIDEBAR__WIDTH_PX,
-} from "@/config/ui-settings/agent-settings/sidebar";
+} from "@/settings/ui-settings/agent-settings/sidebar";
 
 const mod = new URL(`../../../../dist/mods/${APP_PREFIX}/`, import.meta.url);
 const delivered = readFileSync(new URL("main.js", mod), "utf8");
@@ -18,7 +18,7 @@ const delivered = readFileSync(new URL("main.js", mod), "utf8");
 it("the delivered enable switch clickable area is exactly the visible 27 x 17 track", () => {
   assert.equal(TOGGLE_SWITCH__WIDTH_PX, 27);
   assert.equal(TOGGLE_SWITCH__HEIGHT_PX, 17);
-  assert.match(delivered, /widthPx:\w+=27,heightPx:\w+=17/);
+  assert.match(delivered, /\w+\?\?27,\w+=\w+\?\?17/);
   const expectedLeft =
     (SIDEBAR__WIDTH_PX + AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2 - TOGGLE_SWITCH__WIDTH_PX;
   const minifiedPosition = `.absolute().left(${expectedLeft}).top(${ENABLE_SWITCH__TOP_OFFSET_PX})`;

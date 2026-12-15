@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type { ConfirmClose } from "@/app/models/layout";
+import type { DialogCopy } from "@/app/components/header/close-dialog";
+
+const props = defineProps<{ copy: DialogCopy; cfg: ConfirmClose }>();
+const detail = props.cfg.detail as string;
+</script>
+<template>
+<v_flex gap={4}>
+  <div text_size={14} font_semibold text_color={$theme.foreground}>{{ props.copy.title }}</div>
+  <div text_size={12} text_color={$theme.muted}>{{ props.copy.desc }}</div>
+  <div h-if="props.cfg.detail" text_size={12} text_color={$theme.muted}>{{ detail }}</div>
+</v_flex>
+</template>

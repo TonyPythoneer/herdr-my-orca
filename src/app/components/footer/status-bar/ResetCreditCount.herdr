@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { resetCountLabel } from "@/app/components/footer/status-bar/provider-usage-detail";
+
+const props = defineProps<{ count: number; muted: Color }>();
+</script>
+<template>
+<div text_size={11} :text_color="props.muted">{{ resetCountLabel(props.count) }}</div>
+</template>

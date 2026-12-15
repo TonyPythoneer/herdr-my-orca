@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import type { UsageSummary } from "@/app/models/usage-stats";
+import { USAGE_STATS__TOTALS_GAP_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ summary: UsageSummary; gapPx?: number }>();
+const gapPx = props.gapPx ?? USAGE_STATS__TOTALS_GAP_PX;
+</script>
+<template>
+<v_flex w_full :gap="16">
+  <StatsSectionTitle text="Totals" />
+  <h_flex w_full :gap="gapPx">
+    <StatsTotalCell label="Processed tokens" :value="props.summary.total" />
+    <StatsTotalCell label="Cached input" :value="props.summary.totals.cacheRead" />
+    <StatsTotalCell label="Uncached input" :value="props.summary.totals.input" />
+    <StatsTotalCell label="Output" :value="props.summary.totals.output" />
+  </h_flex>
+</v_flex>
+</template>

@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { TabInfo } from "herdr";
+import { HEADER__TAB_BAR_VIEWPORT_ID } from "@/settings/definitions/ui-ids/header-ids";
+import type { TabBarFrame, Tabs } from "@/app/components/header/types";
+
+const props = defineProps<{ view: Tabs; frame: TabBarFrame }>();
+const stickyTab = props.frame.geometry.activeTab as TabInfo;
+function resizeViewport(size: { width: number }, cx: Context): void {
+  if (Math.abs(size.width - props.view.viewportWidth) < 0.5) return;
+  props.view.viewportWidth = size.width;
+  cx.notify();
+}
+</script>
+<template>
+<div
+  :id="HEADER__TAB_BAR_VIEWPORT_ID"
+  relative
+  flex_shrink={1}
+  min_w={0}
+  h_full
+  overflow_hidden
+  @size_change="resizeViewport"
+  @scroll_wheel="(e, cx) => props.view.wheelTabBar(e, cx)"
+>
+  <TabBarList :view="props.view" :frame="props.frame" />
+  <TabItem
+    h-if="props.frame.geometry.stickyActiveTab"
+    :view="props.view"
+    :frame="props.frame"
+    :tab="stickyTab"
+    :index="props.frame.geometry.activeIndex"
+    :mode="{ overlay: { ...props.frame.geometry.slot, width: props.frame.geometry.activeWidth }, sliding: props.view.sliding() }"
+  />
+</div>
+</template>

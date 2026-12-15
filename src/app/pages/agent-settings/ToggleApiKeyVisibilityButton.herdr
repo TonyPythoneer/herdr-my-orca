@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__EYE_OFF_SVG,
+} from "@/settings/definitions/product-assets";
+import { AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { ProviderCard } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ card: ProviderCard; buttonSizePx?: number; iconSizePx?: number }>();
+const buttonSizePx = props.buttonSizePx ?? 22;
+const iconSizePx = props.iconSizePx ?? 14;
+const label = props.card.reveal ? "Hide key" : "Show key";
+
+function toggleReveal(cx: Context) {
+  props.card.reveal = !props.card.reveal;
+  props.card.key?.state.set_masked(!props.card.reveal);
+  cx.notify();
+}
+</script>
+<template>
+<Button
+  :id="`${AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX}${props.card.id ?? 'new'}`"
+  :disabled="false"
+  :size="buttonSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :rounded="5"
+  cursor_pointer
+  :hover="(s) => s.bg($theme.hover)"
+  role="button"
+  :accessibility_label="label"
+  :tooltip="label"
+  @click="(_e, cx) => toggleReveal(cx)"
+>
+  <svg
+    :path="props.card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG"
+    :size="iconSizePx"
+    :text_color="$theme.muted"
+  />
+</Button>
+</template>

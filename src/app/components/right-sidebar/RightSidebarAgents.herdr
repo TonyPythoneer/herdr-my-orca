@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import { defineModel, type Model } from "@/app/runtime/model";
+import type { AgentInfo } from "herdr";
+import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";
+import AgentSessionsControls from "@/app/components/right-sidebar/AgentSessionsControls.herdr";
+import AgentSessionsCountBar from "@/app/components/right-sidebar/AgentSessionsCountBar.herdr";
+import AgentSessionsEmptyState from "@/app/components/right-sidebar/AgentSessionsEmptyState.herdr";
+import AgentSessionsErrorLine from "@/app/components/right-sidebar/AgentSessionsErrorLine.herdr";
+import AgentSessionsGroupHeader from "@/app/components/right-sidebar/AgentSessionsGroupHeader.herdr";
+import AgentSessionsHistoryRow from "@/app/components/right-sidebar/AgentSessionsHistoryRow.herdr";
+import AgentSessionsList from "@/app/components/right-sidebar/AgentSessionsList.herdr";
+import AgentSessionsLoadingLine from "@/app/components/right-sidebar/AgentSessionsLoadingLine.herdr";
+import AgentSessionsNoLiveAgents from "@/app/components/right-sidebar/AgentSessionsNoLiveAgents.herdr";
+import AgentSessionsRoot from "@/app/components/right-sidebar/AgentSessionsRoot.herdr";
+import AgentSessionsRow from "@/app/components/right-sidebar/AgentSessionsRow.herdr";
+import AgentSessionsScopeToggle from "@/app/components/right-sidebar/AgentSessionsScopeToggle.herdr";
+import AgentSessionsSearchBar from "@/app/components/right-sidebar/AgentSessionsSearchBar.herdr";
+import { title } from "@/app/components/right-sidebar/agent-sessions-view";
+import { resumeOmpSession, type Session } from "@/app/apis/agents/omp-session-history";
+import { discoverLiveAgents, discoverSpaces, focusLiveAgent, liveAgents } from "@/app/services/agent/live-agent-discovery";
+import {
+  SCOPE,
+  effectiveScopeOf,
+  resolveProjectScope,
+  scopedHistory,
+  searchedHistory,
+} from "@/app/services/agent/session-scope";
+import { AgentSessionCoordination } from "@/app/components/right-sidebar/agent-session-coordination";
+
+let coordination = new AgentSessionCoordination();
+let scope: string = SCOPE.workspace;
+let search: Model;
+let body = () => this.renderMain();
+
+function initImpl(cx: Context): void {
+  this.scope = SCOPE.workspace;
+  this.search = defineModel({ placeholder: "Search sessions" });
+  this.coordination.start(cx);
+}
+
+function resume(session: Session): void {
+  resumeOmpSession(session);
+}
+
+function row(a: AgentInfo): NativeElement {
+  return AgentSessionsRow({
+    agent: a,
+    title: title(a),
+    onFocus: () => focusLiveAgent(a.address),
+  });
+}
+
+function historyRow(s: Session): NativeElement {
+  return AgentSessionsHistoryRow({ session: s, onResume: () => this.resume(s) });
+}
+
+function selectScope(key: string, available: boolean, cx: Context): void {
+  if (!available || this.scope === key) return;
+  this.scope = key;
+  cx.notify();
+}
+
+function clearSearch(cx: Context): void {
+  this.search.set("");
+  cx.notify();
+}
+
+function closeImpl(): void {
+  this.coordination.close();
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+function renderMain(): NativeElement {
+  return RightSidebarFrame({ children: this.renderBody() });
+}
+
+function renderBody(): NativeElement {
+  const sp = discoverSpaces();
+  const activeSpace = sp.find((s) => s.active);
+  const workspaceAvailable = Boolean(activeSpace);
+  const { projectFolder, projectPaths, isSameProject } = resolveProjectScope(activeSpace, sp);
+  const projectAvailable = Boolean(projectFolder);
+  const effectiveScope = effectiveScopeOf(this.scope, workspaceAvailable, projectAvailable);
+  const filtered = liveAgents(
+    discoverLiveAgents(),
+    effectiveScope,
+    activeSpace,
+    sp,
+    isSameProject,
+  );
+  const history = searchedHistory(
+    scopedHistory(
+      this.coordination.history,
+      effectiveScope,
+      activeSpace,
+      projectAvailable ? projectPaths : null,
+    ),
+    this.search.value().trim().toLowerCase(),
+  );
+
+  return AgentSessionsRoot({
+    children: [
+      AgentSessionsControls({
+        children: [
+          AgentSessionsScopeToggle({
+            scope: effectiveScope,
+            workspaceAvailable,
+            projectAvailable,
+            onSelect: (key, available, cx) => this.selectScope(key, available, cx),
+          }),
+          AgentSessionsSearchBar({
+            model: this.search,
+            query: this.search.value(),
+            onClear: (cx) => this.clearSearch(cx),
+          }),
+        ],
+      }),
+      AgentSessionsCountBar({ shown: history.length, loaded: this.coordination.history.length }),
+      this.sessionList(filtered, history),
+    ],
+  });
+}
+
+function sessionList(filtered: AgentInfo[], history: Session[]): NativeElement {
+  const { historyError, historyLoading } = this.coordination;
+  return AgentSessionsList({
+    children: [
+      AgentSessionsGroupHeader({ label: "Live agents", count: filtered.length }),
+      ...filtered.map((a) => this.row(a)),
+      !filtered.length ? AgentSessionsNoLiveAgents({}) : null,
+      AgentSessionsGroupHeader({ label: "Past sessions", count: history.length }),
+      historyError ? AgentSessionsErrorLine({ message: historyError ?? "" }) : null,
+      historyLoading && !this.coordination.history.length ? AgentSessionsLoadingLine({}) : null,
+      ...history.map((s) => this.historyRow(s)),
+      !historyLoading && !history.length
+        ? AgentSessionsEmptyState({
+            message: this.coordination.history.length
+              ? "No sessions match the current filters"
+              : "No agent sessions found",
+          })
+        : null,
+    ],
+  });
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+{{ this.body() }}
+</template>

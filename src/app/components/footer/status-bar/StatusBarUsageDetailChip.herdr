@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { getTightestUsageBucket, type UsageReading } from "@/app/stores/usage/usage";
+import { formatUsageDetailParts } from "@/app/services/usage/usage-sources";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  reading: UsageReading;
+  remaining: boolean;
+  compactForm: boolean;
+  compactDensity: boolean;
+  tightestOnly?: boolean;
+}>();
+const first = getTightestUsageBucket(props.reading.buckets);
+const allParts = formatUsageDetailParts(props.reading, props.remaining);
+const parts = props.tightestOnly ? allParts.slice(0, 1) : allParts;
+const items = parts.flatMap((part, i) =>
+  i ? [{ part, separator: true }, { part, separator: false }] : [{ part, separator: false }],
+);
+const usedPercent = first ? (props.remaining ? 100 - first.usedPercent : first.usedPercent) : 0;
+</script>
+<template>
+<h_flex :gap="BottomStatusBarUI.USAGE_DETAIL_CHIP__GAP_PX" items_center>
+  <ProviderLogoIcon :provider="props.reading.provider" :sizePx="BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX" />
+  <UsageBar h-if="first && !props.compactForm" :usedPercent="usedPercent" />
+  <h_flex :gap="BottomStatusBarUI.USAGE_DETAIL_CHIP__PART_GAP_PX" items_center :text_color="$theme.foreground">
+    <StatusBarDetailPart
+      h-for="item in items"
+      :part="item.part"
+      :compactDensity="props.compactDensity"
+      :separator="item.separator"
+    />
+  </h_flex>
+</h_flex>
+</template>

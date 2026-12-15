@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { formatArgv } from "@/app/stores/agent/state";
+
+const props = defineProps<{ originalArgs: string[]; mono: string }>();
+const argsText = formatArgv(props.originalArgs) || "No arguments";
+</script>
+<template>
+<v_flex w_full :gap="6" :p="8" :rounded="6" border_1 :border_color="$theme.border" :bg="$theme.background">
+  <div :font_family="props.mono" :text_size="11" :text_color="$theme.muted">{{ argsText }}</div>
+  <SettingsNote
+    :color="$theme.dim"
+    text="These arguments contain an empty or multi-line value, which this line editor cannot change without losing data. Only the executable is editable here; edit programs.json to change the arguments."
+  />
+</v_flex>
+</template>

@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG } from "@/settings/definitions/product-assets";
+import type { Port } from "@/app/services/workspace/ports";
+import SectionHeading from "@/app/components/left-sidebar/SectionHeading.herdr";
+import PortRow from "@/app/components/left-sidebar/PortRow.herdr";
+
+const props = defineProps<{ workspaceId: string; ports: Port[] }>();
+</script>
+<template>
+  <v_flex :gap="8">
+    <SectionHeading
+      :label="`LIVE PORTS (${props.ports.length})`"
+      :icon="PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG"
+    />
+    <PortRow
+      h-for="port in props.ports"
+      :workspaceId="props.workspaceId"
+      :port="port"
+    />
+  </v_flex>
+</template>

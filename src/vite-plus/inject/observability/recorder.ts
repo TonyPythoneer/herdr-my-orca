@@ -1,5 +1,5 @@
 import { appHome, writeTextFile } from "herdr";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import {
   RECORDING_SCHEMA_VERSION,
   createObservationTraceId,
@@ -111,7 +111,7 @@ function snapshot(): ObservationRecording {
   };
 }
 
-function exportRecording(): Promise<void> {
+export function exportRecording(): Promise<void> {
   exportQueue = exportQueue
     .then(async () => {
       if (!size) return;
@@ -128,10 +128,6 @@ function exportRecording(): Promise<void> {
     })
     .catch(() => console.error("Orca DevTools could not save the local recording"));
   return exportQueue;
-}
-
-export function flushRecording(): Promise<void> {
-  return exportRecording();
 }
 
 export function getObservationRecording(): ObservationRecordingSnapshot {

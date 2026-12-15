@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import type { AsyncContext, NativeElement } from "gpui-kit";
+import { checking } from "herdr";
+import { LAYOUT__BOTTOM_NAVIGATION_ID } from "@/settings/definitions/layout-ids";
+import {
+  BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+  BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+  BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/bottom-navigation-ids";
+import { BOTTOM_NAVIGATION__TEXT_PX } from "@/settings/ui-settings/bottom-navigation-layout";
+import { FOOTER_SEGMENTS__ITEM_GAP_PX } from "@/settings/ui-settings/bottom-footer-segments-layout";
+import { usageStatsOverlayState } from "@/app/stores/usage/usage-stats-state";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { refreshUsage } from "@/app/components/footer/navigation/usage-stats-refresh";
+import { startTaskRunner } from "@/app/components/footer/navigation/scheduler";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { type Color } from "gpui-kit";
+import { layout, spaces } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-route";
+import { hoverTooltip } from "@/app/components/hover-tooltip";
+import { BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID, BOTTOM_NAVIGATION__HELP_TOOLTIP_ID, BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID, BOTTOM_NAVIGATION__STATS_TOOLTIP_ID, BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__USAGE_STATS_PAGE_ID } from "@/settings/definitions/layout-ids";
+import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
+import { MOD__AGENT_SETTINGS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
+import { LayoutNode } from "@/app/models/layout";
+
+
+let stopTaskRunner: (() => void) | undefined;
+let fit = new FooterSegmentFit(LAYOUT__BOTTOM_NAVIGATION_ID);
+let arrows = new Map(NAV_BUTTONS.map(({ id }) => [id, new HoverTooltipArrow()]));
+
+function initImpl(cx: AsyncContext): void {
+  usageStatsOverlayState.set(null);
+  if (!checking()) void refreshUsage().catch(() => null);
+  this.stopTaskRunner = startTaskRunner(cx);
+}
+
+function closeImpl(): void {
+  this.stopTaskRunner?.();
+  this.stopTaskRunner = undefined;
+}
+
+function arrowFor(id: string): HoverTooltipArrow {
+  return this.arrows.get(id) ?? new HoverTooltipArrow();
+}
+
+function page(): string | null {
+  return activePage();
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+onClose(() => {
+  this.closeImpl();
+});
+
+export const COMMAND = {
+  selectLayout: HERDR__COMMAND_ID.layoutSelect,
+  agentSettings: `${MOD__HEADER_ID}.agent-settings`,
+  settings: "app.settings",
+  palette: "app.palette",
+} as const;
+
+export function find(node: LayoutNode | null | undefined, id: string): LayoutNode | null {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function activePage(): string | null {
+  const page = find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.active;
+  return typeof page === "string" ? page : null;
+}
+
+export function appPage(): string {
+  const activeSpace = (spaces() ?? []).find((space) => space.active);
+  return settingsReturnPage(
+    null,
+    find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.children,
+    activeSpace,
+  );
+}
+
+export function toggleAgentsPage(): void {
+  const page = activePage();
+  if (page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID)
+    run(COMMAND.selectLayout, { stack: LAYOUT__MAIN_CONTENT_ID, child: appPage() });
+  else run(COMMAND.agentSettings);
+}
+
+export function prefetchAgentSettings(): void {
+  void import("@/app/runtime/native-orca")
+    .then((nativeOrca) => nativeOrca.prefetchRole(MOD__AGENT_SETTINGS_ID))
+    .catch(() => undefined);
+}
+
+export function toggleTasksPage(): void {
+  run(COMMAND.selectLayout, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: activePage() === LAYOUT__TASKS_PAGE_ID ? appPage() : LAYOUT__TASKS_PAGE_ID,
+  });
+}
+
+export function toggleStatsPage(): void {
+  const child =
+    activePage() === LAYOUT__USAGE_STATS_PAGE_ID
+      ? appPage()
+      : LAYOUT__USAGE_STATS_PAGE_ID;
+  run(COMMAND.selectLayout, { stack: LAYOUT__MAIN_CONTENT_ID, child });
+}
+
+export const NAV_BUTTONS: readonly NavButton[] = [
+  {
+    id: BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
+    icon: "bot",
+    label: "Agents",
+    onActivate: toggleAgentsPage,
+    onHoverIntent: prefetchAgentSettings,
+    active: (page) =>
+      page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
+    icon: "chart-column",
+    label: "Stats",
+    onActivate: toggleStatsPage,
+    active: () => activePage() === LAYOUT__USAGE_STATS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
+    icon: "clock",
+    label: "Tasks",
+    onActivate: toggleTasksPage,
+    active: (page) => page === LAYOUT__TASKS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID,
+    icon: "settings",
+    label: "Settings",
+    onActivate: () => run(COMMAND.settings),
+  },
+  {
+    id: BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__HELP_TOOLTIP_ID,
+    icon: "circle-help",
+    label: "Help",
+    onActivate: () => run(COMMAND.palette),
+  },
+];
+
+</script>
+<template>
+<FooterSegment :fit="this.fit">
+  <h_flex items_center :text_size="BOTTOM_NAVIGATION__TEXT_PX">
+    <h_flex flex_1 items_center justify_end :gap="FOOTER_SEGMENTS__ITEM_GAP_PX">
+      <NavigationButton :button="NAV_BUTTONS[0]" :arrow="this.arrowFor(NAV_BUTTONS[0].id)" :page="this.page()" />
+      <NavigationButton :button="NAV_BUTTONS[1]" :arrow="this.arrowFor(NAV_BUTTONS[1].id)" :page="this.page()" />
+      <NavigationButton :button="NAV_BUTTONS[2]" :arrow="this.arrowFor(NAV_BUTTONS[2].id)" :page="this.page()" />
+      <NavigationButton :button="NAV_BUTTONS[3]" :arrow="this.arrowFor(NAV_BUTTONS[3].id)" :page="this.page()" />
+      <NavigationButton :button="NAV_BUTTONS[4]" :arrow="this.arrowFor(NAV_BUTTONS[4].id)" :page="this.page()" />
+      <NavigationDivider />
+    </h_flex>
+  </h_flex>
+</FooterSegment>
+</template>

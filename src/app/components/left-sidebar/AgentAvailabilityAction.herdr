@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { AgentListRow, AgentListControl } from "@/app/components/left-sidebar/agent-list";
+import type { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
+import GlobalAction from "@/app/components/left-sidebar/GlobalAction.herdr";
+import AgentAvailabilitySwitch from "@/app/components/left-sidebar/AgentAvailabilitySwitch.herdr";
+import InstallAction from "@/app/components/left-sidebar/InstallAction.herdr";
+
+const props = defineProps<{
+  owner: AgentListOwner;
+  row: AgentListRow;
+  control: AgentListControl | null;
+  label: string;
+}>();
+</script>
+<template>
+  <GlobalAction h-if="props.row.key === 'global'" :owner="props.owner" :label="props.label" />
+  <AgentAvailabilitySwitch
+    h-else-if="props.control?.kind === 'switch'"
+    :owner="props.owner"
+    :row="props.row"
+    :checked="props.control.checked"
+  />
+  <InstallAction
+    h-else-if="props.control?.kind === 'install'"
+    :owner="props.owner"
+    :row="props.row"
+  />
+  <div h-else :size="0" />
+</template>

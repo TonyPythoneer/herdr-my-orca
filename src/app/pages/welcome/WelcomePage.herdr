@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
+import { keys } from "herdr";
+import { readUserProjects } from "@/app/stores/workspace/project-catalog";
+import { ACTION, CREATE_WORKSPACE, KEY_SEPARATOR, type WelcomePageModel } from "@/app/pages/welcome/welcome-page-model";
+
+export function keysFor(action: string): string[] {
+  const found = (keys() ?? []).find((b) => shortcutMatchesAction(b.action, action));
+  return found
+    ? String(found.keys)
+        .replace(/\s*\+\s*/g, KEY_SEPARATOR)
+        .split(KEY_SEPARATOR)
+    : [];
+}
+
+export function welcomePageModel(): WelcomePageModel {
+  return {
+    hasProjects: readUserProjects().length > 0,
+    shortcuts: [
+      { label: CREATE_WORKSPACE, keys: keysFor(ACTION.newSpace) },
+      { label: "Move up workspace", keys: keysFor(ACTION.previousSpace) },
+      { label: "Move down workspace", keys: keysFor(ACTION.nextSpace) },
+    ],
+  };
+}
+</script>
+<template>
+<WelcomePageView :model="welcomePageModel()" />
+</template>

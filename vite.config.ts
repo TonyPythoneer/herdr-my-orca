@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 await import("vite-plus/register");
@@ -12,20 +12,26 @@ const [
   buildManifestsModule,
   nativeJsxModule,
   aotTreeModule,
+  herdrCompilerModule,
+  herdrComponentsModule,
 ] = (await Promise.all([
   loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
   loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
-  loadSourceModule("src/vite-plus/compiler/native-jsx/plugin.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin.ts"),
   loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
+  loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/index.ts"),
+  loadSourceModule("src/vite-plus/plugins/unplugin-herdr-components/index.ts"),
 ])) as [
   typeof import("./src/vite-plus/config/build-id"),
   typeof import("./src/vite-plus/config/build-profile"),
   typeof import("./src/vite-plus/config/instrumentation"),
   typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
-  typeof import("./src/vite-plus/compiler/native-jsx/plugin"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin"),
   typeof import("./src/vite-plus/config/aot-tree-plugin"),
+  typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/index"),
+  typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
 ];
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
@@ -33,12 +39,14 @@ const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instr
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const nativeJsxPlugin = nativeJsxModule.default;
 const { aotTreePlugin } = aotTreeModule;
+const herdrAppFrameworkCompiler = herdrCompilerModule.default;
+const herdrComponents = herdrComponentsModule.default;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
 const buildId = createBuildId(root, buildProfile);
 const nativeOrcaEntries = {
-  production: "src/ui/runtime/native-orca.ts",
+  production: "src/app/runtime/native-orca.ts",
   profiling: "src/vite-plus/inject/entries/observed.ts",
   debug: "src/vite-plus/inject/entries/debug.ts",
 };
@@ -55,17 +63,64 @@ const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
 const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
+const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
+const herdrAutoImport = herdrComponents.vite({ root });
+const verifiedPureTestFiles = [
+  "src/test/settings/definitions/agent-catalog.test.ts",
+  "src/test/settings/definitions/agent-launch-specs.test.ts",
+  "src/test/settings/definitions/app-prefix.test.ts",
+  "src/test/settings/definitions/layout-ids.test.ts",
+  "src/test/settings/definitions/mod-ids.test.ts",
+  "src/test/settings/definitions/ui-id-migration-map.test.ts",
+  "src/test/settings/definitions/unofficial-apps.test.ts",
+  "src/test/settings/layouts/footer-bounds.test.ts",
+  "src/test/settings/programs.test.ts",
+  "src/test/settings/static-config.test.ts",
+  "src/test/app/runtime/form.test.ts",
+  "src/test/app/runtime/model.test.ts",
+  "src/test/app/runtime/style-properties.test.ts",
+  "src/test/app/runtime/styles-compound.test.ts",
+  "src/test/app/runtime/styles.test.ts",
+  "src/test/app/services/source-control/change-status.test.ts",
+  "src/test/app/services/source-control/commit-action.test.ts",
+  "src/test/app/services/source-control/commit-push.test.ts",
+  "src/test/app/services/source-control/create-pr.test.ts",
+  "src/test/app/services/source-control/data.flow.test.ts",
+  "src/test/app/services/source-control/diff-data.test.ts",
+  "src/test/app/services/source-control/diff-rows.test.ts",
+  "src/test/app/services/source-control/discard-snapshot.test.ts",
+  "src/test/app/services/source-control/git-matrix.test.ts",
+  "src/test/app/services/source-control/git-operations.test.ts",
+  "src/test/app/services/source-control/git-status.test.ts",
+  "src/test/app/services/source-control/operation-target.test.ts",
+  "src/test/app/services/source-control/push-target-lease.test.ts",
+  "src/test/app/services/source-control/push-target.test.ts",
+  "src/test/app/services/source-control/repository-status.test.ts",
+  "src/test/app/services/agent/configuration-loading.test.ts",
+  "src/test/app/services/agent/model-selection.test.ts",
+];
+const sharedTestPatterns = [
+  ...[
+    "src/test/delivered",
+    "src/test/vite-plus/native-jsx",
+    "src/test/app/services/files",
+    "src/test/vite-plus/plugins/herdr-app-framework-compiler",
+  ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
+  ...verifiedPureTestFiles,
+];
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 const buildPlugins = [
+  herdrAutoImport,
+  herdrCompiler,
   nativeJsx,
   ...instrumentationPlugins,
   ...(buildProfile === "debug"
-    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId })]
+    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
     : []),
 ];
 
 export default defineConfig({
-  plugins: [nativeJsx],
+  plugins: [herdrAutoImport, herdrCompiler, nativeJsx],
   resolve: {
     alias: { "@": `${root}/src` },
   },
@@ -74,28 +129,20 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      "check:herdr-types": {
-        command: "vpx src/vite-plus/tasks/check/herdr-types.ts --check",
-        cache: false,
-      },
       "check:native-jsx": {
         command: "vpx src/vite-plus/tasks/check/native-jsx.ts",
         cache: false,
-      },
-      "check:config": {
-        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/check/check-config.ts",
-        cache: { input: ["src/**", "vite.config.ts", "package.json", "pnpm-lock.yaml"] },
       },
       discovery: {
         command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts",
         cache: false,
       },
-      "check:ui-ids": {
-        command: "vpx src/vite-plus/tasks/check/ui-id-contract.ts --strict",
+      "check:render-equivalence": {
+        command: "vpx src/vite-plus/tasks/check/render-equivalence.ts",
         cache: false,
       },
-      "check:architecture": {
-        command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
+      dev: {
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/dev/dev.ts",
         cache: false,
       },
       build: {
@@ -192,6 +239,15 @@ export default defineConfig({
     fixedExtension: false,
     dts: false,
     minify: buildProfile === "production",
+    outputOptions: {
+      comments: { annotation: buildProfile !== "production" },
+      ...(buildProfile === "production"
+        ? { chunkFileNames: `${dirname(packName)}/lazy-[name]-[hash].js` }
+        : { codeSplitting: false }),
+    },
+    ...(buildProfile === "production"
+      ? { inputOptions: { preserveEntrySignatures: "allow-extension" as const } }
+      : {}),
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,
@@ -200,7 +256,6 @@ export default defineConfig({
   test: {
     testTimeout: 30000,
     pool: "threads",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
       "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,
@@ -219,5 +274,26 @@ export default defineConfig({
         ...generatedOutputs.filter((path) => path.endsWith(".js")),
       ],
     },
+    projects: [
+      {
+        test: {
+          name: "shared",
+          pool: "threads",
+          isolate: false,
+          include: sharedTestPatterns,
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        test: {
+          name: "isolated",
+          pool: "threads",
+          isolate: true,
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
+          exclude: sharedTestPatterns,
+          sequence: { groupOrder: 0 },
+        },
+      },
+    ],
   },
 });

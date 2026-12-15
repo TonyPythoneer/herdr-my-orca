@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ host: ChangesHost; messageMinHeightPx?: number }>();
+const { host } = props;
+const messageMinHeightPx = props.messageMinHeightPx ?? SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX;
+</script>
+<template>
+<div
+  id={SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID}
+  :min_h="messageMinHeightPx"
+  :rounded="SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX"
+  border_1
+  :border_color="host.isCommitMessageFocused ? $theme.accent : $theme.input"
+  bg={$theme.canvas}
+  :px="SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX"
+  :py="SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX"
+  cursor_text
+  @mouse_down="['left', (_e, eventCx) => eventCx.stop_propagation()]"
+>
+  <OTextarea
+    :model="host.input"
+    boxWidthFull
+    :boxTextSizePx="SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX"
+    :boxTextColor="$theme.foreground"
+  />
+</div>
+</template>

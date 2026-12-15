@@ -1,9 +1,11 @@
-import { parse } from "@babel/parser";
+import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
+import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -74,6 +76,12 @@ export type ArchitectureReport = {
   runtimeEdgeCount: number;
 };
 
+export type CachedHerdrScript =
+  | { source: string; script: string | undefined }
+  | { source: string; error: HerdrCompileError };
+
+export type ContractParseCache = Map<string, CachedHerdrScript>;
+
 const isNode = (value: unknown): value is AstNode =>
   typeof value === "object" &&
   value !== null &&
@@ -82,10 +90,22 @@ const isNode = (value: unknown): value is AstNode =>
 const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
 
+const appUiFolders = new Set(["components", "pages", "overlays", "assets"]);
+const appLayerFolders = new Set(["apis", "models", "services", "storage", "stores"]);
+
+const appLayerOf = (next: string | undefined): string | undefined => {
+  if (next === "layouts") return "app";
+  if (next === "main.herdr" || (next && appUiFolders.has(next))) return "ui";
+  if (next && appLayerFolders.has(next)) return next;
+  return undefined;
+};
+
 const layerOf = (path: string): string | undefined => {
-  const [top, layer] = path.split("/");
+  const [top, layer, next] = path.split("/");
   if (top !== "src") return undefined;
   if (layer === "app.tsx") return "app";
+  if (layer === "settings") return "config";
+  if (layer === "app") return appLayerOf(next);
   return sourceLayers.includes(layer ?? "") ? layer : undefined;
 };
 
@@ -140,10 +160,8 @@ function moduleOf(node: AstNode): Module | undefined {
       return sourced(node.source, isTypeOnly(node.exportKind, node.specifiers, "exportKind"));
     case "ExportAllDeclaration":
       return sourced(node.source, node.exportKind === "type");
-    case "CallExpression":
-      return isNode(node.callee) && node.callee.type === "Import" && Array.isArray(node.arguments)
-        ? sourced(node.arguments[0], false)
-        : undefined;
+    case "ImportExpression":
+      return sourced(node.source, false);
     case "TSImportType":
       return sourced(node.argument, true);
     default:
@@ -163,12 +181,10 @@ function collectModules(node: unknown, found: Module[]): void {
 }
 
 function modulesOf(text: string, typescript: boolean): Module[] {
-  const ast = parse(text, {
-    sourceType: "module",
-    plugins: typescript ? ["typescript", "jsx"] : [],
-  });
+  const parsed = parseOxc(text, "ts");
+  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
   const found: Module[] = [];
-  collectModules(ast.program, found);
+  collectModules(parsed.program, found);
   return found;
 }
 
@@ -242,16 +258,32 @@ function checkExternalImport(
     errors.push(`non-ui-layer-renders: ${path}: value import of ${specifier}`);
 }
 
+const SHARED_CONTROL_FILES = new Set([
+  "src/app/components/button.tsx",
+  "src/app/components/OSwitch.herdr",
+  "src/app/components/dropdown-menu.tsx",
+  "src/app/components/select-menu.tsx",
+]);
+
 function isUiPrimitiveProductImport(path: string, target: string, targetLayer: string): boolean {
-  if (!path.startsWith("src/ui/primitives/")) return false;
-  if (target.startsWith("src/ui/"))
-    return !target.startsWith("src/ui/primitives/") && !target.startsWith("src/ui/runtime/");
+  if (!SHARED_CONTROL_FILES.has(path)) return false;
+  if (target.startsWith("src/app/"))
+    return !target.startsWith("src/app/components/") && !target.startsWith("src/app/runtime/");
   return ["stores", "storage", "services", "apis"].includes(targetLayer);
 }
 
 function checkProductImport(path: string, layer: string, target: string, errors: string[]): void {
   if (runtimeLayers.includes(layer) && target.startsWith("src/vite-plus/inject/"))
     errors.push(`product-imports-inject: ${path}: imports ${target}`);
+}
+
+const STYLES_RUNTIME = ["src/app/runtime/styles.ts", "src/app/runtime/style-properties.ts"];
+
+function checkStylesPurity(path: string, target: string, errors: string[]): void {
+  if (!path.endsWith(".styles.ts")) return;
+  if (target.startsWith("src/settings/ui-settings/")) return;
+  if (STYLES_RUNTIME.includes(target)) return;
+  errors.push(`styles-purity: ${path}: imports ${target}`);
 }
 
 function checkResolvedImport(
@@ -263,6 +295,7 @@ function checkResolvedImport(
 ): number {
   const targetLayer = layerOf(target);
   if (!layer || !targetLayer) return 0;
+  checkStylesPurity(path, target, errors);
   checkProductImport(path, layer, target, errors);
   if (isUiPrimitiveProductImport(path, target, targetLayer))
     errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);
@@ -270,7 +303,7 @@ function checkResolvedImport(
     if (
       from.includes(layer) &&
       to.includes(targetLayer) &&
-      !(path === "src/config/layouts/main.ts" && target === "src/app.tsx")
+      !(path === "src/settings/layouts/main.ts" && target === "src/app/layouts/main.herdr")
     )
       errors.push(`${rule}: ${path}: imports ${target}`);
   if (!runtimeLayers.includes(layer) || !runtimeLayers.includes(targetLayer)) return 0;
@@ -278,21 +311,79 @@ function checkResolvedImport(
   return 1;
 }
 
-function checkSourceFile(
+function checkBareVitestImport(path: string, modules: Module[], errors: string[]): void {
+  for (const { specifier } of modules)
+    if (/^vitest(?:\/.*)?$/.test(specifier))
+      errors.push(`bare-vitest-import: ${path}: imports ${specifier}`);
+}
+
+function herdrScriptOf(
   path: string,
   text: string,
-  files: Map<string, string>,
   errors: string[],
-  dependencies: ArchitectureDependencies,
-): number {
-  if (isTestFile(path)) return 0;
-  let modules: Module[];
+  cache?: ContractParseCache,
+): string | undefined {
+  const cached = cache?.get(path);
+  if (cached && cached.source === text) {
+    if ("error" in cached) {
+      errors.push(`unparseable: ${cached.error.message}`);
+      return undefined;
+    }
+    return cached.script;
+  }
   try {
-    modules = modulesOf(text, true);
+    const script = parseHerdr(text, path).script?.content;
+    cache?.set(path, { source: text, script });
+    return script;
+  } catch (error) {
+    if (error instanceof HerdrCompileError) {
+      cache?.set(path, { source: text, error });
+      errors.push(`unparseable: ${error.message}`);
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+function modulesOrError(path: string, script: string, errors: string[]): Module[] | undefined {
+  try {
+    return modulesOf(script, true);
   } catch (error) {
     errors.push(`unparseable: ${path}: ${errorText(error)}`);
-    return 0;
+    return undefined;
   }
+}
+
+function scriptOf(
+  path: string,
+  text: string,
+  errors: string[],
+  cache?: ContractParseCache,
+): string | undefined {
+  return path.endsWith(".herdr") ? herdrScriptOf(path, text, errors, cache) : text;
+}
+
+function checkSourceFile({
+  path,
+  text,
+  files,
+  errors,
+  dependencies,
+  cache,
+}: {
+  path: string;
+  text: string;
+  files: Map<string, string>;
+  errors: string[];
+  dependencies: ArchitectureDependencies;
+  cache?: ContractParseCache;
+}): number {
+  const script = scriptOf(path, text, errors, cache);
+  if (script === undefined) return 0;
+  const modules = modulesOrError(path, script, errors);
+  if (modules === undefined) return 0;
+  checkBareVitestImport(path, modules, errors);
+  if (isTestFile(path)) return 0;
   checkUiTsElements(path, modules, errors);
   const layer = layerOf(path);
   let runtimeEdges = 0;
@@ -374,7 +465,8 @@ function checkPythonRuntimeDependency(path: string, text: string, errors: string
 }
 
 function checkUiTsElements(path: string, modules: readonly Module[], errors: string[]): void {
-  if (!path.startsWith("src/ui/") || !path.endsWith(".ts")) return;
+  if (!path.startsWith("src/app/") || !path.endsWith(".ts")) return;
+  if (path.startsWith("src/app/components/")) return;
   for (const { specifier, importedValues } of modules)
     if (
       uiLibraries.includes(specifier) &&
@@ -386,10 +478,17 @@ function checkUiTsElements(path: string, modules: readonly Module[], errors: str
 }
 
 function isTestFile(path: string): boolean {
-  return path.startsWith("src/test/") || /\.test\.(?:ts|tsx|js|mjs)$/.test(path);
+  return (
+    path.startsWith("src/test/") ||
+    path.startsWith(".github/scripts/") ||
+    /\.test\.(?:ts|tsx|js|mjs)$/.test(path)
+  );
 }
 
-export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
+export function checkArchitecture(
+  files: Map<string, string>,
+  cache?: ContractParseCache,
+): ArchitectureReport {
   const errors: string[] = [];
   const dependencies: ArchitectureDependencies = {
     runtimeGraph: new Map(),
@@ -411,8 +510,18 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
     if (path.startsWith("src/") && path.endsWith(".py"))
       errors.push(`python-source-forbidden: ${path}`);
     checkPythonRuntimeDependency(path, text, errors);
-    if (path.startsWith("src/") && /\.tsx?$/.test(path))
-      runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
+    if (
+      (path.startsWith("src/") || path.startsWith(".github/scripts/")) &&
+      /\.(?:tsx?|herdr)$/.test(path)
+    )
+      runtimeEdgeCount += checkSourceFile({
+        path,
+        text,
+        files,
+        errors,
+        dependencies,
+        cache,
+      });
   }
   checkIndirectNonUiImports(files, dependencies, errors);
   for (const cycle of stronglyConnectedCycles(dependencies.runtimeGraph))
@@ -423,7 +532,7 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
 function loadFiles(): Map<string, string> {
   const sourceFiles = execFileSync(
     "git",
-    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src", ".github/scripts"],
     {
       cwd: root,
       encoding: "utf8",
@@ -433,13 +542,29 @@ function loadFiles(): Map<string, string> {
     .filter(
       (path) =>
         existsSync(resolve(root, path)) &&
-        [".ts", ".tsx", ".js", ".json", ".py", ".sh"].some((extension) => path.endsWith(extension)),
+        [".ts", ".tsx", ".js", ".json", ".py", ".sh", ".herdr"].some((extension) =>
+          path.endsWith(extension),
+        ),
     );
   return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
-export function main(): number {
-  const report = checkArchitecture(loadFiles());
+export function loadContractFiles(): Map<string, string> {
+  const sourceFiles = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src", ".github/scripts"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  )
+    .split("\0")
+    .filter((path) => path !== "" && existsSync(resolve(root, path)));
+  return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
+}
+
+export function main(files?: Map<string, string>, cache?: ContractParseCache): number {
+  const report = checkArchitecture(files ?? loadFiles(), cache);
   for (const error of report.errors) console.error(`error: ${error}`);
   console.log(
     `architecture: ${report.fileCount} files, ${report.runtimeEdgeCount} runtime edges, ` +

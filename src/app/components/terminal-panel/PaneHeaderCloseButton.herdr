@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { ICON, PALETTE } from "@/app/components/terminal-panel/pane-header-theme";
+import {
+  PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX,
+  PANE_HEADER__CLOSE_BUTTON_RADIUS_PX,
+  PANE_HEADER__CLOSE_BUTTON_SIZE_PX,
+} from "@/settings/ui-settings/pane-header";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  onClose: (cx: Context) => void;
+  sizePx?: number;
+  radiusPx?: number;
+  iconSizePx?: number;
+}>();
+const sizePx = props.sizePx ?? PANE_HEADER__CLOSE_BUTTON_SIZE_PX;
+const radiusPx = props.radiusPx ?? PANE_HEADER__CLOSE_BUTTON_RADIUS_PX;
+const iconSizePx = props.iconSizePx ?? PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX;
+</script>
+<template>
+<OButton
+  shape="icon"
+  :id="props.id"
+  :label="props.label"
+  :boxSizePx="sizePx"
+  :boxRadiusPx="radiusPx"
+  :tooltip="props.label"
+  :boxColor="PALETTE.faint"
+  :boxHoverBackground="PALETTE.ghost"
+  :boxHoverColor="PALETTE.danger"
+  :onClick="(_e, cx) => { cx.stop_propagation(); props.onClose(cx); }"
+>
+  <template #icon>
+    <svg :path="ICON.close" :size="iconSizePx" />
+  </template>
+</OButton>
+</template>

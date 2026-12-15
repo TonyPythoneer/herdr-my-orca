@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  onActivate: (cx: Context) => void;
+  heightPx?: number;
+}>();
+const id = props.id;
+const label = props.label;
+const onActivate = props.onActivate;
+const heightPx = props.heightPx ?? 24;
+</script>
+<template>
+<Button
+  :id="id"
+  :h="heightPx"
+  px={8}
+  rounded={5}
+  border_1
+  border_color={$theme.border}
+  text_size={11}
+  role="button"
+  :accessibility_label="label"
+  :hover="(style) => style.bg($theme.hover)"
+  @click="(_e, cx) => onActivate(cx)"
+>
+  {{ label }}
+</Button>
+</template>

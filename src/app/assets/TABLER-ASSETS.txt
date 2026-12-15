@@ -1,0 +1,44 @@
+Tabler Icons asset sources
+
+Source: https://github.com/tabler/tabler-icons
+Version: 3.56.0
+License: MIT
+
+The following files are retained from the original src/assets directory
+and are not provided by Tabler Icons:
+
+- agent-session-history.svg
+- agent-working-spinner.svg
+- aider.svg
+- antigravity.svg
+- bell-filled.svg
+- changes.svg
+- claude.svg
+- close--header.svg
+- codex--header.svg
+- codex--status-bar.svg
+- command-code.svg
+- copilot.svg
+- cursor.svg
+- droid.svg
+- dsh.svg
+- freebuff--header.svg
+- freebuff--tab-dropdown.svg
+- gemini.svg
+- grok.svg
+- hermes.svg
+- kilo.svg
+- litellm_favicon_light_32.svg
+- omp.svg
+- opencode.svg
+- qoder.svg
+- split-down.svg
+- split-right.svg
+- spinner.svg
+- tip-arrow--tab-dropdown.svg
+- win-close.svg
+- win-max.svg
+- win-min.svg
+- win-restore.svg
+
+All other icons are provided by @tabler/icons 3.56.0 from the outline directory.

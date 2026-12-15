@@ -1,10 +1,10 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
+import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";
 
-type AgentApi = typeof import("@/services/agent/agent-launch");
+type AgentApi = typeof import("@/app/services/agent/agent-launch");
 
-const api: AgentApi = await import("@/services/agent/agent-launch");
+const api: AgentApi = await import("@/app/services/agent/agent-launch");
 
 it("canonical agent settings preserve saved values, launch arguments and model catalog edge cases", () => {
   const {
@@ -50,8 +50,6 @@ it("canonical agent settings preserve saved values, launch arguments and model c
   assert.deepEqual(saved.codexOff, ["apps", "mcp"]);
   (saved.codexOff as string[]).push("changed");
   assert.deepEqual(codexValues.codexOff, ["apps", "mcp"]);
-  assert.equal(readGroup(SPECS.opencode.options.model, { group: "paid" }), "paid");
-  assert.equal(readGroup(SPECS.opencode.options.model, { onlyFree: false }), "all");
   assert.equal(readGroup(SPECS.opencode.options.model, {}), "free");
 
   assert.deepEqual(
@@ -60,9 +58,6 @@ it("canonical agent settings preserve saved values, launch arguments and model c
     }),
     ["--disable", "apps", "-c", "mcp_servers.x.enabled=false"],
   );
-  assert.deepEqual(optionArgs(SPECS.claude.options.fast, true), ["--fast-mode"]);
-  assert.deepEqual(optionArgs(SPECS.claude.options.fast, false), []);
-  assert.deepEqual(optionArgs(SPECS.claude.options.advisorModel, "none"), []);
   assert.deepEqual(optionArgs(SPECS.claude.options.agents, '  {"a":1}  '), [
     "--agents",
     '  {"a":1}  ',

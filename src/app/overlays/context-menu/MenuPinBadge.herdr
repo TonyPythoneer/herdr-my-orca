@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__PIN_SVG } from "@/settings/definitions/product-assets";
+import * as UI from "@/settings/ui-settings/context-menu";
+
+const props = defineProps<{ iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? UI.CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  flex_none
+  items_center
+  justify_center
+  :p="UI.CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX"
+  :rounded="UI.CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX"
+  border_1
+  :border_color="$theme.border"
+>
+  <svg :path="PRODUCT_ASSET__PIN_SVG" :size="iconSizePx" :text_color="$theme.muted" />
+</h_flex>
+</template>

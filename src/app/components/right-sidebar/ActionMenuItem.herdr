@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import type { ActionMenuItemSpec } from "@/app/components/right-sidebar/commit-form-view";
+import {
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX,
+  SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ host: ChangesHost; spec: ActionMenuItemSpec; itemHeightPx?: number; iconSizePx?: number }>();
+const { host, spec } = props;
+const itemHeightPx = props.itemHeightPx ?? SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__COMMIT_ICON_SIZE_PX;
+const icon = spec.icon ?? "";
+</script>
+<template>
+<div
+  :id="`${SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX}${spec.id}`"
+  :h="itemHeightPx"
+  :px="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX"
+  flex
+  items_center
+  :gap="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX"
+  :rounded="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX"
+  :text_size="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX"
+  :text_color="spec.enabled ? $theme.foreground : $theme.dim"
+  :cursor_pointer="spec.enabled"
+  :hover="spec.enabled ? (s) => s.bg($theme.hover) : undefined"
+  @click="(_e, eventCx) => { if (!spec.enabled) return; host.isCommitMenuOpen = false; spec.onActivate(eventCx); }"
+>
+  <svg h-if="Boolean(icon)" :path="icon" :size="iconSizePx" :text_color="spec.enabled ? $theme.muted : $theme.dim" />
+  {{ spec.label }}
+</div>
+</template>

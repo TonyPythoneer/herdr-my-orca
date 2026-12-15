@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { UserProject } from "@/app/stores/workspace/project-catalog";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import {
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "@/settings/definitions/layout-ids";
+import { PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import SidebarSavedProjectRemoveControl from "@/app/components/left-sidebar/SidebarSavedProjectRemoveControl.herdr";
+
+const props = defineProps<{
+  owner: Spaces;
+  project: UserProject;
+  rowHeightPx?: number;
+  iconSizePx?: number;
+}>();
+const owner = props.owner;
+const folder = props.project.folder;
+const machine = props.project.machine;
+const rowHeightPx = props.rowHeightPx ?? 24;
+const iconSizePx = props.iconSizePx ?? 14;
+const basename = folder.split(/[\\/]/).filter(Boolean).at(-1) || folder;
+const label = machine ? `${basename} (${machine})` : basename;
+const id = machine ? encodeURIComponent(JSON.stringify([machine, folder])) : folder;
+const missing = machine === null && owner.missingFolders.has(folder);
+const rowId = `${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${id}`;
+const removeControl = SidebarSavedProjectRemoveControl({ owner, folder, machine, label, id });
+
+function openProject(clickCx: Context): void {
+  clickCx.spawn(async () => {
+    run(HERDR__COMMAND_ID.spaceNew, machine ? { folder, machine } : { folder });
+    run(HERDR__COMMAND_ID.layoutSelect, {
+      stack: LAYOUT__MAIN_CONTENT_ID,
+      child: LAYOUT__TERMINAL_PAGE_ID,
+    });
+  });
+}
+</script>
+<template>
+<div
+  :id="rowId"
+  :h="rowHeightPx"
+  w_full
+  flex
+  items_center
+  gap={6}
+  px={8}
+  rounded={4}
+  :text_color="missing ? $theme.dim : $theme.muted"
+  :hover="(s) => s.bg($theme.hover).text_color(missing ? $theme.dim : $theme.foreground)"
+  cursor_pointer
+  role="button"
+  :accessibility_label="missing ? `Saved project ${label} (folder missing)` : `Open saved project ${label}`"
+  @click="(_e, clickCx) => openProject(clickCx)"
+>
+  <svg :path="PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG" :size="iconSizePx" flex_none />
+  <div flex_1 truncate text_size={13}>{{ label }}</div>
+  <div h-if="missing" flex_none text_size={11} text_color={$theme.dim}>missing</div>
+  {{ removeControl }}
+</div>
+</template>

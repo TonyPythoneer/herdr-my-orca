@@ -1,9 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
-import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
+import nativeJsxPlugin from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/plugin";
 
 type Hooks = {
   buildStart: (this: unknown) => void;
@@ -48,7 +48,7 @@ function harness(profile: BuildProfile) {
     root,
     buildStart: () => plugin.buildStart.call(context),
     buildEnd: () => plugin.buildEnd.call(context),
-    transform: (code: string, file = "src/ui/view.tsx") =>
+    transform: (code: string, file = "src/app/view.tsx") =>
       plugin.transform.handler.call(context, code, join(root, file)),
   };
 }
@@ -88,7 +88,7 @@ describe("native-jsx diagnostics channel", () => {
     harnessed.buildEnd();
     const diagnostics = read(harnessed.root, "production");
     expect(diagnostics.map((diagnostic) => diagnostic.rule).sort()).toEqual([...rules].sort());
-    for (const diagnostic of diagnostics) expect(diagnostic.file).toBe("src/ui/view.tsx");
+    for (const diagnostic of diagnostics) expect(diagnostic.file).toBe("src/app/view.tsx");
   });
 
   test("reports layout values only for files under src/ui", () => {
@@ -138,6 +138,36 @@ describe("native-jsx diagnostics channel", () => {
     expect(read(harnessed.root, "production")).toEqual([]);
   });
 
+  test("fails the build on $theme in a .ts file without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() => harnessed.transform("const c = () => $theme.raised;", "src/app/view.ts")).toThrow(
+      "$theme is only available in .tsx files",
+    );
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("records a theme token diagnostic in .tsx and fails the build", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() => harnessed.transform("function f() { return <div bg={$theme.raisd} />; }")).toThrow(
+      'unknown theme token "raisd"',
+    );
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("fails the build on a non-static style without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() =>
+      harnessed.transform("const view = () => <div style={styles.slots.base} />;"),
+    ).toThrow("use dynamic(...) for runtime styles");
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
   test("fails the build on a spread prop without recording it", () => {
     const harnessed = harness("production");
     harnessed.buildStart();
@@ -151,9 +181,9 @@ describe("native-jsx diagnostics channel", () => {
 
 describe("observation scope", () => {
   test.for([
-    ["src/ui/view.tsx", true],
+    ["src/app/view.tsx", true],
     ["src/vite-plus/inject/devtools/view.tsx", true],
-    ["src/ui/runtime/view.tsx", false],
+    ["src/app/runtime/view.tsx", false],
   ] as const)("debug observation of %s is %s", ([file, observed]) => {
     const source =
       'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);\n' + SOURCES.clean;

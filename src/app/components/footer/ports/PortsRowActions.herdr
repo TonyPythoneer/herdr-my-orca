@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import { fadeColor } from "@/app/runtime/theme-color";
+import { PORTS_COPY as COPY, fillPortsCopy } from "@/app/components/footer/ports/ports-copy";
+import type { PortsPanelModel } from "@/app/components/footer/ports/ports-model";
+import { addressForPort, canStopPort, type Port } from "@/app/services/workspace/ports";
+import {
+  BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/bottom-ports-ids";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ model: PortsPanelModel; port: Port }>();
+</script>
+<template>
+<h_flex
+  absolute
+  right={0}
+  top={0}
+  bottom={0}
+  items_center
+  :gap="UI.BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX"
+  :px="UI.BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX"
+  :rounded="UI.BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX"
+  border_1
+  :border_color="fadeColor($theme.border, 0.4)"
+  :bg="$theme.popover"
+>
+  <PortsIconButton
+    :id="`${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${props.port.id}`"
+    icon="external-link"
+    :label="COPY.openInBrowser"
+    :onActivate="(_event, cx) => props.model.openPort(props.port, cx)"
+  />
+  <PortsIconButton
+    :id="`${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${props.port.id}`"
+    icon="copy"
+    :label="fillPortsCopy(COPY.copy, { value0: addressForPort(props.port) })"
+    :onActivate="(_event, cx) => props.model.copyPort(props.port, cx)"
+  />
+  <PortsIconButton
+    h-if="canStopPort(props.port)"
+    :id="`${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${props.port.id}`"
+    icon="trash-2"
+    :label="COPY.stopProcess"
+    :onActivate="(_event, cx) => props.model.stopPort(props.port, cx)"
+  />
+</h_flex>
+</template>

@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { ICON } from "@/app/components/right-sidebar/agent-sessions-view";
+import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
+
+const props = defineProps<{ iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX;
+</script>
+<template>
+<h_flex
+  :px="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX"
+  :py="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX"
+  :gap="layout.RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX"
+  items_center
+  :text_size="layout.RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  <svg
+    :path="ICON.spinner"
+    :size="iconSizePx"
+    flex_none
+    :text_color="$theme.working"
+    :spin="layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS"
+  />
+  Scanning sessions
+</h_flex>
+</template>

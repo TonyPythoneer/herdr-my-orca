@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import type { Spaces } from "@/app/components/left-sidebar/sidebar-projects-types";
+import type { UserProject } from "@/app/stores/workspace/project-catalog";
+import { PRODUCT_ASSET__TRASH_SVG } from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "@/settings/ui-settings/sidebar-projects-layout";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { removeUserProject } from "@/app/stores/workspace/project-catalog";
+
+const props = defineProps<{
+  owner: Spaces;
+  folder: string;
+  machine: UserProject["machine"];
+  label: string;
+  id: string;
+  buttonSizePx?: number;
+  iconSizePx?: number;
+}>();
+const owner = props.owner;
+const folder = props.folder;
+const machine = props.machine;
+const label = props.label;
+const removeId = `${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${props.id}`;
+const buttonSizePx = props.buttonSizePx ?? 20;
+const iconSizePx = props.iconSizePx ?? 10;
+</script>
+<template>
+<div
+  :id="removeId"
+  :size="buttonSizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  rounded={4}
+  text_color={$theme.dim}
+  :hover="(style) => style.bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color($theme.foreground)"
+  cursor_pointer
+  role="button"
+  :accessibility_label="`Remove saved project ${label}`"
+  @click="(_event, clickCx) => { clickCx.stop_propagation(); removeUserProject(folder, machine); owner.notify(clickCx); }"
+>
+  <svg :path="PRODUCT_ASSET__TRASH_SVG" :size="iconSizePx" />
+</div>
+</template>

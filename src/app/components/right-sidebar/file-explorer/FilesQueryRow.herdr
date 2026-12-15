@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { Model } from "@/app/runtime/model";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { KEYBOARD__ENTER_KEY } from "@/settings/system-settings/keyboard";
+import {
+  PRODUCT_ASSET__LIST_FILTER_SVG,
+  PRODUCT_ASSET__LOADER_CIRCLE_SVG,
+  PRODUCT_ASSET__X_FILES_SVG,
+} from "@/settings/definitions/product-assets";
+import { FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/files-ids";
+import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
+
+const props = defineProps<{
+  model: Model;
+  identity: string;
+  focused: boolean;
+  hidden: boolean;
+  busy: boolean;
+  onClear: (cx: Context) => void;
+  heightPx?: number;
+  iconSizePx?: number;
+  busyIconSizePx?: number;
+  clearIconSizePx?: number;
+}>();
+const heightPx = props.heightPx ?? 32;
+const iconSizePx = props.iconSizePx ?? 14;
+const busyIconSizePx = props.busyIconSizePx ?? 12;
+const clearIconSizePx = props.clearIconSizePx ?? 12;
+const hasQuery = props.model.value().trim() !== "";
+</script>
+<template>
+<h_flex
+  w_full
+  :h="heightPx"
+  :min_h="0"
+  :px="8"
+  :gap="4"
+  items_center
+  :rounded="8"
+  overflow_hidden
+  border_1
+  :border_color="props.focused ? $theme.ring : $theme.border"
+  :bg="fadeColor($theme.input, 0.5)"
+  :hidden="props.hidden"
+>
+  <svg :path="PRODUCT_ASSET__LIST_FILTER_SVG" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  <OInput
+    :model="props.model"
+    :boxFlex1="true"
+    :boxMinWidthPx="0"
+    :boxTextSizePx="12"
+    :boxTextColor="$theme.foreground"
+    boxBackground="#00000000"
+    accessibilityLabel="Search file names"
+  />
+  <svg
+    h-if="props.busy"
+    :path="PRODUCT_ASSET__LOADER_CIRCLE_SVG"
+    :size="busyIconSizePx"
+    flex_none
+    :text_color="$theme.muted"
+    :spin="SPINNER__PERIOD_MS"
+  />
+  <div
+    h-if="hasQuery"
+    :id="`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${props.identity}`"
+    :p="2"
+    flex_none
+    :rounded="6"
+    cursor_pointer
+    :tab_index="0"
+    role="button"
+    accessibility_label="Clear file name search"
+    :text_color="$theme.muted"
+    :hover="(s) => s.text_color($theme.foreground)"
+    @click="(_e, cx) => props.onClear(cx)"
+    @key_down="(event, cx) => { if (event.key !== KEYBOARD__ENTER_KEY && event.key !== 'space') return; cx.stop_propagation(); props.onClear(cx); }"
+  >
+    <svg :path="PRODUCT_ASSET__X_FILES_SVG" :size="clearIconSizePx" />
+  </div>
+</h_flex>
+</template>

@@ -1,15 +1,15 @@
 import { expect, test, vi } from "vite-plus/test";
 import { callsOf, element, type AsyncContext, type FocusHandle } from "gpui-kit";
-import { MAIN_LAYOUT } from "@/app";
-import type { LayoutConfigNode } from "@/config/layouts/layout-schema";
-import { BOTTOM_NAVIGATION__STATS_TOOLTIP_ID } from "@/config/definitions/ui-ids/bottom-navigation-ids";
+import { MAIN_LAYOUT } from "@/settings/layouts/main";
+import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
+import { BOTTOM_NAVIGATION__STATS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
 import {
   MOD__BOTTOM_NAVIGATION_ID,
   MOD__BOTTOM_STATUS_BAR_ID,
   MOD__DEVTOOLS_ID,
   MOD__HEADER_ID,
   MOD__PANE_HEADER_ID,
-} from "@/config/definitions/mod-ids";
+} from "@/settings/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import {
   getObservationRecording,
@@ -17,11 +17,11 @@ import {
   observeLifecycle,
   observeStoreAction,
 } from "@/vite-plus/inject/observability/recorder";
-import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view";
+import type { DevtoolsViewModel } from "@/vite-plus/inject/devtools/devtools-view.types";
 import NativeDevtools, { createDevtoolsModel } from "@/vite-plus/inject/devtools/native-devtools";
 import { aotFixture } from "@/test/support/aot-tree-fixture";
 
-const source = "src/ui/Component.tsx#L10:C3";
+const source = "src/app/Component.tsx#L10:C3";
 const snapshot = {
   revision: 5,
   droppedViews: 1,
@@ -40,7 +40,7 @@ const snapshot = {
         {
           nodeId: 1,
           kind: "v_flex",
-          sourceId: "src/ui/tree.ts#L1:C1",
+          sourceId: "src/app/tree.ts#L1:C1",
           semanticId: "header--tabs",
           childIds: [2, 3],
           coverage: "opaque",
@@ -162,6 +162,7 @@ test("the Components tab starts from the real layout rows", () => {
     ["AgentSettingsPage", 3],
     ["ModelProvidersPage", 3],
     ["TasksPage", 3],
+    ["UsageStatsPage", 3],
     ["RightSidebar", 2],
     ["FloatingWorkspace", 2],
     ["Footer", 1],
@@ -364,7 +365,7 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
 });
 
 function pickFixture(runtimeInstanceId: number, query = "") {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   const builder = {
     child() {
       return this;
@@ -441,7 +442,7 @@ test.for([
   { name: "the gap between navigation buttons", nodeId: 2, selection: { kind: "jsx", nodeId: 2 } },
 ])("Pick selects $name in the components tree", ({ nodeId, selection }) => {
   const collector = createComponentTreeCollector({
-    sourceFiles: ["src/ui/Component.tsx"],
+    sourceFiles: ["src/app/Component.tsx"],
     staticIds: [BOTTOM_NAVIGATION__STATS_TOOLTIP_ID],
   });
   const builder = () => ({
@@ -508,7 +509,7 @@ test("cross-view navigation clears a search only when it hides the explicit targ
         ...snapshot.views[0],
         nodes: [
           snapshot.views[0]!.nodes[0]!,
-          { ...snapshot.views[0]!.nodes[1]!, sourceId: "src/ui/tree.ts#L1:C1" },
+          { ...snapshot.views[0]!.nodes[1]!, sourceId: "src/app/tree.ts#L1:C1" },
           snapshot.views[0]!.nodes[2]!,
         ],
       },
@@ -569,7 +570,7 @@ test.each([
 ])(
   "selecting $layoutId clears the previous outline without highlighting descendant views",
   ({ layoutId, viewIds }) => {
-    const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+    const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
     for (const [index, roleId] of [MOD__BOTTOM_STATUS_BAR_ID, MOD__PANE_HEADER_ID].entries()) {
       collector.captureView({ roleId, runtimeInstanceId: index + 1 }, () =>
         collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
@@ -619,7 +620,7 @@ test.each([
   { active: "sidebar", sidebarPx: 0, hidden: false, state: "collapsed" },
   { active: "sidebar", sidebarPx: 240, hidden: true, state: "hidden" },
 ])("a layout change marks the slot state instead of dropping the row: $state", (changed) => {
-  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
   collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 11 }, () =>
     collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
   );
@@ -686,12 +687,12 @@ test("a stale selection is cleared after a render replacement", async () => {
 test.each([
   { sourceId: source, semanticId: "same-control", keepsSelection: true },
   { sourceId: source, semanticId: "different-control", keepsSelection: false },
-  { sourceId: "src/ui/Component.tsx#L20:C3", semanticId: "same-control", keepsSelection: false },
+  { sourceId: "src/app/Component.tsx#L20:C3", semanticId: "same-control", keepsSelection: false },
 ])(
   "matches a selected control after a rerender with $sourceId and $semanticId",
   ({ sourceId, semanticId, keepsSelection }) => {
     const collector = createComponentTreeCollector({
-      sourceFiles: ["src/ui/Component.tsx"],
+      sourceFiles: ["src/app/Component.tsx"],
       staticIds: ["same-control", "different-control"],
     });
     const identity = { roleId: MOD__HEADER_ID, runtimeInstanceId: 11 };
@@ -738,7 +739,7 @@ function immediateTimer(notify: () => unknown) {
 test.each(["hidden by search", "builder mode closed"])(
   "clears the app outline when a selection is %s",
   (reason) => {
-    const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+    const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
     collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 111 }, () =>
       collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
     );

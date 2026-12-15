@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { StatsModelRowData } from "@/app/components/footer/navigation/stats-page-model";
+
+const props = defineProps<{ rows: readonly StatsModelRowData[] | null }>();
+</script>
+<template>
+<v_flex :gap="12">
+  <StatsSectionTitle text="Model ranking" />
+  <StatsModelTable h-if="props.rows" :rows="props.rows" />
+</v_flex>
+</template>

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "@/settings/definitions/ui-ids/right-sidebar-placeholders-ids";
+import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "@/settings/ui-settings/right-sidebar-placeholders-layout";
+import { DEFAULT_TAB, gapFor, iconAsset } from "@/app/components/right-sidebar/right-sidebar-placeholder-gaps";
+
+const props = defineProps<{ tab: unknown; iconSizePx?: number; bodyMaxWidthPx?: number }>();
+const iconSizePx = props.iconSizePx ?? 32;
+const bodyMaxWidthPx = props.bodyMaxWidthPx ?? 260;
+const gap = gapFor(props.tab);
+</script>
+<template>
+<v_flex
+  :id="`${RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX}${props.tab ?? DEFAULT_TAB}`"
+  size_full
+  items_center
+  justify_center
+  px={16}
+  :text_color="$theme.muted"
+>
+  <div mb={12} opacity={0.5}>
+    <svg :path="iconAsset(gap.icon)" :size="iconSizePx" />
+  </div>
+  <div
+    :text_size="RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX"
+    font_medium
+    :text_color="$theme.foreground"
+  >
+    {{ gap.title }}
+  </div>
+  <div mt={4} :max_w="bodyMaxWidthPx" :text_size="RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX" text_center>
+    {{ gap.body }}
+  </div>
+</v_flex>
+</template>

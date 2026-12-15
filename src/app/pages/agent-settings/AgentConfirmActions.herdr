@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
+
+const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow }>();
+</script>
+<template>
+<h_flex :gap="8">
+  {{ props.owner.button(`${AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX}${props.row.key}`, "Cancel", (_event, cx) => props.owner.cancelUninstall(cx), { height: 24, px: 8, color: $theme.muted }) }}
+  {{ props.owner.button(`${AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX}${props.row.key}`, "Confirm uninstall", (_event, cx) => props.owner.confirmUninstall(props.row, cx), { height: 24, px: 8, color: $theme.blocked }) }}
+</h_flex>
+</template>

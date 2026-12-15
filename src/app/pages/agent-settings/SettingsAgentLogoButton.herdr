@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { logoIcon } from "@/app/components/logo-icon";
+import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+import { AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+
+const props = defineProps<{ row: AgentSettingRow; quiet: boolean; sizePx?: number }>();
+const sizePx = props.sizePx ?? AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX;
+const logoRow = props.row as { icon?: string; tint?: boolean; name?: string };
+</script>
+<template>
+<h_flex
+  :w="sizePx"
+  :h="sizePx"
+  flex_none
+  items_center
+  justify_center
+  :rounded="8"
+  border_1
+  :border_color="$theme.border"
+  :bg="$theme.surface"
+  :opacity="props.quiet ? 0.5 : undefined"
+>
+  {{ logoIcon(logoRow, 18) }}
+</h_flex>
+</template>

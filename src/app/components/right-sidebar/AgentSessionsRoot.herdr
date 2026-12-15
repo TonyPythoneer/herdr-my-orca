@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { AGENT_SESSIONS__ROOT_ID } from "@/settings/definitions/ui-ids/agent-sessions-ids";
+
+const props = defineProps<{ children?: NativeElement }>();
+</script>
+<template>
+<v_flex :id="AGENT_SESSIONS__ROOT_ID" size_full :min_h="0" overflow_hidden :text_color="$theme.foreground">
+  <slot />
+</v_flex>
+</template>

@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { Status } from "herdr";
+import SidebarStatusIcon from "@/app/components/left-sidebar/SidebarStatusIcon.herdr";
+
+const props = defineProps<{ dot: Status | null; iconSizePx: number }>();
+</script>
+<template>
+  {{ SidebarStatusIcon({ status: props.dot, sizePx: props.iconSizePx }) }}
+</template>

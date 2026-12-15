@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG,
+  PRODUCT_ASSET__TERMINAL_SVG,
+} from "@/settings/definitions/product-assets";
+import { RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX } from "@/settings/ui-settings/bottom-resource-manager-layout";
+
+const props = defineProps<{ count: number | null; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX;
+const label = props.count === null ? "–" : String(props.count);
+</script>
+<template>
+<h_flex items_center :gap="6">
+  <svg :path="PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG" :size="iconSizePx" flex_none />
+  <svg :path="PRODUCT_ASSET__TERMINAL_SVG" :size="iconSizePx" flex_none />
+  <div :text_size="11">{{ label }}</div>
+</h_flex>
+</template>

@@ -4,7 +4,7 @@ import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
-const definitionsDir = "src/config/definitions/ui-ids/";
+const definitionsDir = "src/settings/definitions/ui-ids/";
 const definitionPattern = /export const ([^\s=]+)\s*=\s*([^;]+);/g;
 const constantName = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?$/;
 const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -12,9 +12,12 @@ const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
 const genericSemanticNames =
   /--(?:items|element|elements|entry|entries|node|nodes|value|values|cell|cells|id|ids)-?$/;
 const idArgument =
-  /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField|\bSelection(?:ListItem|ScrollArea)|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
+  /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\b(?:OButton|ODropdownMenu|OSelectMenu|renderMenuItem|OSelectMenuTrigger|OSelectMenuList|selectionScrollArea)(?:\.new)?|\bowner\.button|\bgatewayField|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
-const scannedDirs = ["src/ui/"];
+const scannedDirs = ["src/app/"];
+import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
+import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
+import type { ContractParseCache } from "@/vite-plus/tasks/check/architecture-contract";
 
 export type ContractReport = {
   errors: string[];
@@ -120,7 +123,7 @@ const genericScopeHelper = /\b(scopedId|createId|buildScopedId)\b/g;
 const indexInterpolation =
   /\$\{[^}]*\b(?:i|j|k|n|idx|index|[A-Za-z_$][\w$]*Index|position|pos)\b[^}]*\}|\$\{[^}]*\.\s*(?:findIndex|indexOf)\s*\(/;
 const leadingInterpolation =
-  /(?:\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField)\(\s*`\$\{\s*([^}]*)\}/g;
+  /(?:\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bOButton(?:\.new)?|\bowner\.button|\bgatewayField)\(\s*`\$\{\s*([^}]*)\}/g;
 const canonicalPrefixName = /^[A-Z][A-Z0-9_]*_PREFIX$/;
 const surfaceInjectedPrefixName = /^[a-z][A-Za-z0-9]*IdPrefix$/;
 
@@ -180,7 +183,33 @@ function checkInjectedPrefixes(
       );
 }
 
-export function checkContract(files: Map<string, string>): ContractReport {
+function herdrScannedText(path: string, text: string, cache?: ContractParseCache): string {
+  const cached = cache?.get(path);
+  if (cached && cached.source === text) {
+    if ("error" in cached) throw cached.error;
+    return cached.script ?? "";
+  }
+  try {
+    const script = parseHerdr(text, path).script?.content;
+    cache?.set(path, { source: text, script });
+    return script ?? "";
+  } catch (error) {
+    if (error instanceof HerdrCompileError) cache?.set(path, { source: text, error });
+    throw error;
+  }
+}
+
+function scannedTextOf(path: string, text: string, cache?: ContractParseCache): string | undefined {
+  const isHerdr = path.startsWith("src/app/") && path.endsWith(".herdr");
+  if (isHerdr) return herdrScannedText(path, text, cache);
+  if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) return undefined;
+  return text;
+}
+
+export function checkContract(
+  files: Map<string, string>,
+  cache?: ContractParseCache,
+): ContractReport {
   const report: ContractReport = {
     errors: [],
     legacyValues: [],
@@ -199,17 +228,18 @@ export function checkContract(files: Map<string, string>): ContractReport {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);
     }
-    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) continue;
-    checkImports(path, text, files, report);
-    collectHardcodedSites(path, text, report);
-    collectDynamicIdentityViolations(path, text, report);
-    for (const [, name, expression] of text.matchAll(injectedBindingPattern))
+    const scanned = scannedTextOf(path, text, cache);
+    if (scanned === undefined) continue;
+    checkImports(path, scanned, files, report);
+    collectHardcodedSites(path, scanned, report);
+    collectDynamicIdentityViolations(path, scanned, report);
+    for (const [, name, expression] of scanned.matchAll(injectedBindingPattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name, expression] of text.matchAll(injectedJsxBindingPattern))
+    for (const [, name, expression] of scanned.matchAll(injectedJsxBindingPattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name, expression] of text.matchAll(injectedVariablePattern))
+    for (const [, name, expression] of scanned.matchAll(injectedVariablePattern))
       injectedBindings.push([path, name, expression]);
-    for (const [, name] of text.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
+    for (const [, name] of scanned.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
   }
   checkInjectedPrefixes(injectedBindings, injectedUses, report);
   return report;
@@ -226,9 +256,13 @@ function loadFiles(): Map<string, string> {
   return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
-export function main(argv: string[]): number {
+export function main(
+  argv: string[],
+  files?: Map<string, string>,
+  cache?: ContractParseCache,
+): number {
   const strict = argv.includes("--strict");
-  const report = checkContract(loadFiles());
+  const report = checkContract(files ?? loadFiles(), cache);
   for (const error of report.errors) console.error(`error: ${error}`);
   console.log(
     `ui-ids: ${report.definitionCount} definitions, ${report.errors.length} errors, ` +

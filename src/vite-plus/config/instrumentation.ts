@@ -206,7 +206,7 @@ function productionImportSource(node: AstRecord): string | null {
   return typeof node.source.value === "string" ? node.source.value : null;
 }
 
-function sourcePath(id: string): string {
+export function sourcePath(id: string): string {
   const query = id.search(/[?#]/);
   return query === -1 ? id : id.slice(0, query);
 }
@@ -343,10 +343,73 @@ function classMethodBody(
   return undefined;
 }
 
+function objectMethodBody(object: AstRecord, methodName: string): AstRecord | undefined {
+  if (object.type !== "ObjectExpression" || !Array.isArray(object.properties)) return undefined;
+  for (const property of object.properties) {
+    if (!isAstRecord(property) || property.type !== "Property") continue;
+    if (identifierName(property.key) !== methodName || !isAstRecord(property.value)) continue;
+    const body = bodyOf(property.value.body);
+    if (body) return body;
+  }
+  return undefined;
+}
+
+function viewObjectMethodBody(
+  declaration: AstRecord,
+  viewName: string,
+  methodName: string,
+): AstRecord | undefined {
+  if (declaration.type !== "VariableDeclaration" || !Array.isArray(declaration.declarations))
+    return undefined;
+  for (const item of declaration.declarations) {
+    if (!isAstRecord(item) || identifierName(item.id) !== viewName || !isAstRecord(item.init))
+      continue;
+    const direct = objectMethodBody(item.init, methodName);
+    if (direct) return direct;
+    if (
+      (item.init.type !== "FunctionExpression" && item.init.type !== "ArrowFunctionExpression") ||
+      !isAstRecord(item.init.body)
+    )
+      continue;
+    let found: AstRecord | undefined;
+    visitAst(
+      item.init.body,
+      (node) => {
+        if (found || node.type !== "VariableDeclarator" || identifierName(node.id) !== "__view")
+          return;
+        if (isAstRecord(node.init)) found = objectMethodBody(node.init, methodName);
+      },
+      new WeakSet(),
+    );
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function viewMethodBody(
+  program: AstRecord,
+  className: string,
+  methodName: string,
+): AstRecord | undefined {
+  for (const statement of Array.isArray(program.body) ? program.body : []) {
+    if (!isAstRecord(statement)) continue;
+    const declaration =
+      statement.type === "ExportNamedDeclaration" && isAstRecord(statement.declaration)
+        ? statement.declaration
+        : statement;
+    const body = viewObjectMethodBody(declaration, className, methodName);
+    if (body) return body;
+  }
+  return undefined;
+}
+
 function telemetryBody(program: AstRecord, point: TelemetryPoint): AstRecord | undefined {
   if (point.kind === "user.action") {
     const [className, methodName] = point.method.split("#");
-    return classMethodBody(program, className ?? "", methodName ?? "");
+    return (
+      classMethodBody(program, className ?? "", methodName ?? "") ??
+      viewMethodBody(program, className ?? "", methodName ?? "")
+    );
   }
   return exportedFunctionBody(program, point.export);
 }
@@ -692,7 +755,7 @@ export function createDevtoolsInstrumentationPlugin(
   return {
     name: "orca:devtools-instrumentation",
     transform: {
-      filter: { id: /\.[cm]?[jt]sx?(?:[?#].*)?$/, moduleType: ["ts", "tsx"] },
+      filter: { id: /\.(?:[cm]?[jt]s|[tj]sx|herdr)(?:[?#].*)?$/, moduleType: ["ts", "tsx", "js"] },
       handler(this: TransformContext, code: string, id: string, meta: TransformMeta) {
         const path = relativeSourcePath(root, id);
         if (!path) return null;
@@ -747,8 +810,8 @@ type LogpointSite = Readonly<{ offset: number; id: string; expression: string }>
 type DebugUiOptions = Readonly<{ logpoints: readonly Logpoint[]; components: boolean }>;
 type ComponentSite = Readonly<{ start: number; end: number; name: string; sourceId: string }>;
 
-export const COMPONENT_MARKED_PREFIXES = ["src/ui/", "src/vite-plus/inject/devtools/"];
-export const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/"];
+export const COMPONENT_MARKED_PREFIXES = ["src/app/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_EXCLUDED_PREFIXES = ["src/app/runtime/"];
 const NESTED_FUNCTIONS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -1306,23 +1369,27 @@ function exportedIdLiterals(path: string): [string, string][] {
 }
 
 export function componentTreeBuildOptions(root: string): {
+  root: string;
+  editor: string;
   sourceFiles: string[];
   staticIds: string[];
   idPrefixes: string[];
 } {
-  const sourceFiles = ["src/ui", "src/vite-plus/inject/devtools"]
+  const sourceFiles = ["src/app", "src/vite-plus/inject/devtools"]
     .flatMap((directory) =>
       readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && /\.[cm]?tsx?$/.test(entry.name))
+        .filter((entry) => entry.isFile() && /(?:\.[cm]?tsx?|\.herdr)$/.test(entry.name))
         .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/")),
     )
     .sort();
-  const directory = join(root, "src/config/definitions/ui-ids");
+  const directory = join(root, "src/settings/definitions/ui-ids");
   const ids = readdirSync(directory)
     .filter((name) => name.endsWith(".ts"))
     .sort()
     .flatMap((file) => exportedIdLiterals(join(directory, file)));
   return {
+    root,
+    editor: process.env.ORCA_DEVTOOLS_EDITOR ?? "code",
     sourceFiles,
     staticIds: ids.filter(([name]) => name.endsWith("_ID")).map(([, value]) => value),
     idPrefixes: ids.filter(([name]) => name.endsWith("_ID_PREFIX")).map(([, value]) => value),

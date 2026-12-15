@@ -12,23 +12,23 @@ export type TelemetryPoint =
 
 export const TELEMETRY_POINTS = [
   {
-    module: "src/stores/workspace/options.ts",
+    module: "src/app/stores/workspace/options.ts",
     export: "writeOptions",
     kind: "store.action",
   },
   {
-    module: "src/storage/disk/agent-settings.ts",
+    module: "src/app/storage/disk/agent-settings.ts",
     export: "readSettingsText",
     kind: "storage.read",
   },
   {
-    module: "src/storage/disk/agent-settings.ts",
+    module: "src/app/storage/disk/agent-settings.ts",
     export: "writeSettingsText",
     kind: "storage.write",
   },
   {
-    module: "src/ui/pages/agent-settings/native-agent-settings.ts",
-    method: "AgentManager#toggleEnabled",
+    module: "src/app/pages/agent-settings/AgentSettings.herdr",
+    method: "AgentSettings#toggleEnabled",
     kind: "user.action",
   },
 ] as const satisfies readonly TelemetryPoint[];

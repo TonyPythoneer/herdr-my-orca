@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/settings/definitions/product-assets";
+import { WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";
+import { WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX } from "@/settings/ui-settings/workspace-settings-layout";
+import { readProjectChoices } from "@/app/stores/workspace/options";
+import { SETTINGS_ROW_KIND, type WorkspaceSettingsNav as Nav } from "@/app/components/left-sidebar/workspace-settings-model";
+
+const props = defineProps<{
+  nav: Nav;
+  selected: ReturnType<typeof readProjectChoices>;
+  removeIconSizePx?: number;
+  selectionMaxHeightPx?: number;
+}>();
+const removeIconSizePx = props.removeIconSizePx ?? 10;
+const selectionMaxHeightPx = props.selectionMaxHeightPx ?? WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  flex_wrap
+  gap={4}
+  p={4}
+  rounded={7}
+  border_1
+  :border_color="$theme.border"
+  :max_h="selectionMaxHeightPx"
+  overflow_y_scroll
+>
+  <OButton
+    h-for="({ id, label }) in props.selected"
+    shape="icon"
+    :id="`${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`"
+    :label="`Remove ${label} filter`"
+    boxWidthPx="auto"
+    :boxHeightPx="20"
+    :boxPaddingXPx="6"
+    :boxBorderColor="$theme.border"
+    :boxFontSizePx="11"
+    :onClick="(_e, cx) => props.nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx)"
+  >
+    <template #icon>
+      <h_flex items_center gap={4}>
+        <div truncate>{{ label }}</div>
+        <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="removeIconSizePx" flex_none />
+      </h_flex>
+    </template>
+  </OButton>
+</h_flex>
+</template>

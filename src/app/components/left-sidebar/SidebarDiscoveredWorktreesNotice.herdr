@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
+} from "@/settings/definitions/product-assets";
+import { SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
+import {
+  WORKSPACE_CARD__DISCOVERED_NOTICE_HEIGHT_PX,
+  WORKSPACE_CARD__DISCOVERED_NOTICE_OFFSET_PX,
+} from "@/settings/ui-settings/left-sidebar-workspace-card";
+import type { Notice } from "@/app/components/left-sidebar/discovered-worktrees-notice";
+import SidebarDiscoveredDismissButton from "@/app/components/left-sidebar/SidebarDiscoveredDismissButton.herdr";
+import SidebarDiscoveredWorktreesPreview from "@/app/components/left-sidebar/SidebarDiscoveredWorktreesPreview.herdr";
+
+const props = defineProps<{
+  notice: Notice;
+  iconSizePx?: number;
+  dismissButtonSizePx?: number;
+  rowHeightPx?: number;
+  offsetPx?: number;
+}>();
+const notice = props.notice;
+const iconSizePx = props.iconSizePx ?? 12;
+const dismissButtonSizePx = props.dismissButtonSizePx ?? 24;
+const rowHeightPx = props.rowHeightPx ?? WORKSPACE_CARD__DISCOVERED_NOTICE_HEIGHT_PX;
+const offsetPx = props.offsetPx ?? WORKSPACE_CARD__DISCOVERED_NOTICE_OFFSET_PX;
+const rows = notice.rows;
+const expanded = notice.expanded;
+const key = encodeURIComponent(notice.repo);
+const label = `Hiding ${rows.length} discovered worktree${rows.length === 1 ? "" : "s"}`;
+const toggleLabel = `${expanded ? "Collapse" : "Expand"}: ${label}`;
+const id = `${SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX}${key}`;
+const chevron = expanded ? PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG;
+</script>
+<template>
+<v_flex :ml="offsetPx" pr={12} text_color={$theme.muted}>
+  <h_flex :h="rowHeightPx" items_center gap={4}>
+    <Button
+      :id="id"
+      flex_1
+      min_w={0}
+      flex
+      items_center
+      gap={8}
+      px={8}
+      h_full
+      rounded={6}
+      role="button"
+      :accessibility_label="toggleLabel"
+      :hover="(style) => style.bg($theme.hover)"
+      @click="(_e, cx) => notice.toggle(cx)"
+    >
+      <svg :path="chevron" :size="iconSizePx" flex_none />
+      <div truncate text_size={11}>{{ label }}</div>
+    </Button>
+    <SidebarDiscoveredDismissButton :notice="notice" :noticeKey="key" :buttonSizePx="dismissButtonSizePx" :iconSizePx="iconSizePx" />
+  </h_flex>
+  <SidebarDiscoveredWorktreesPreview h-if="expanded" :notice="notice" :noticeKey="key" />
+</v_flex>
+</template>

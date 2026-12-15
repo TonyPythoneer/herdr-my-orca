@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { StatsPageModel } from "@/app/components/footer/navigation/stats-page-model";
+import { USAGE_STATS__RANGE_TABS_ID } from "@/settings/definitions/ui-ids/usage-stats-ids";
+import {
+  USAGE_STATS__CONTENT_MAX_WIDTH_PX,
+  USAGE_STATS__PAGE_TITLE_PX,
+  USAGE_STATS__SECTION_GAP_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ model: StatsPageModel; contentMaxWidthPx?: number; topPaddingPx?: number }>();
+const contentMaxWidthPx = props.contentMaxWidthPx ?? USAGE_STATS__CONTENT_MAX_WIDTH_PX;
+const topPaddingPx = props.topPaddingPx ?? 20;
+</script>
+<template>
+<v_flex
+  w_full
+  :max_w="contentMaxWidthPx"
+  mx_auto
+  :px="props.model.viewport.pad"
+  :pt="topPaddingPx"
+  :pb="USAGE_STATS__SECTION_GAP_PX"
+  :gap="USAGE_STATS__SECTION_GAP_PX"
+>
+  <v_flex :gap="6">
+    <h_flex items_center :gap="12">
+      <div :text_size="USAGE_STATS__PAGE_TITLE_PX" font_semibold>{{ props.model.title }}</div>
+      <div flex_1 />
+      <StatsSegmentGroup :items="props.model.rangeSegments" :id="USAGE_STATS__RANGE_TABS_ID" />
+      <StatsRefreshButton :scanning="props.model.scanning" :onRefresh="props.model.onRefresh" />
+    </h_flex>
+    <div :text_color="$theme.muted">{{ props.model.status }}</div>
+  </v_flex>
+  <StatsOverview h-if="props.model.hasAgents" :model="props.model" />
+  <StatsTotalsSection h-if="props.model.hasAgents" :summary="props.model.summary" />
+  <StatsTypesSection h-if="props.model.hasAgents" :summary="props.model.summary" :barWidthPx="props.model.viewport.pageWidth" :padPx="props.model.viewport.pad" />
+  <StatsModelRankingSection h-if="props.model.hasAgents" :rows="props.model.modelRows" />
+</v_flex>
+</template>

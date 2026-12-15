@@ -1,0 +1,253 @@
+<script setup lang="ts">
+import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import {
+  MOD__FLOATING_WORKSPACE_ID,
+  MOD__NEW_TAB_MENU_ID,
+  MOD__HEADER_ID,
+} from "@/settings/definitions/mod-ids";
+import { type ClickEvent, type Context, type NativeElement, type Task } from "gpui-kit";
+import { agents, keys, spaces, type AgentInfo } from "herdr";
+import { run, nextCommand, openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { layoutTree, find } from "@/app/components/header/header-layout";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/settings/definitions/layout-ids";
+import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { agentRowLabel, agentTitle } from "@/app/components/floating/floating-workspace-assets";
+import FloatingAgentList from "@/app/components/floating/FloatingAgentList.herdr";
+import FloatingAgentListHeader from "@/app/components/floating/FloatingAgentListHeader.herdr";
+import FloatingAgentRow from "@/app/components/floating/FloatingAgentRow.herdr";
+import BlankDiv from "@/app/components/BlankDiv.herdr";
+import FloatingEmptyState from "@/app/components/floating/FloatingEmptyState.herdr";
+import FloatingHeader from "@/app/components/floating/FloatingHeader.herdr";
+import FloatingPanel from "@/app/components/floating/FloatingPanel.herdr";
+import FloatingPanelBody from "@/app/components/floating/FloatingPanelBody.herdr";
+import FloatingWorkspaceToggle from "@/app/components/footer/floating-workspace/FloatingWorkspaceToggle.herdr";
+import {
+  openFloatingWorkspaceMenu,
+} from "@/app/components/footer/floating-workspace/floating-workspace-menu";
+import { projectRuntimeSnapshot, readUserProjects } from "@/app/stores/workspace/project-catalog";
+import {
+  FLOATING_WORKSPACE__DEFAULT_WIDTH_PX,
+  FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX,
+  FLOATING_WORKSPACE__MIN_WIDTH_PX,
+  FLOATING_WORKSPACE__MIN_HEIGHT_PX,
+  FLOATING_WORKSPACE__WIDTH_MARGIN_PX,
+  FLOATING_WORKSPACE__HEIGHT_MARGIN_PX,
+  FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX,
+} from "@/settings/ui-settings/floating-workspace-layout";
+import {
+  FLOATING_WORKSPACE__POLL_INTERVAL_MS,
+} from "@/settings/system-settings/floating-workspace";
+import {
+  floatingWorkspaceAttentionState,
+  floatingWorkspaceHiddenState,
+  floatingWorkspaceLayoutState,
+  floatingWorkspaceLocationChangedState,
+  floatingWorkspaceOpenState,
+} from "@/app/stores/workspace/floating-workspace-state";
+
+export const MOD = MOD__FLOATING_WORKSPACE_ID;
+export const COMMAND_TOGGLE = "toggle";
+export const ACTION_TOGGLE = `${MOD}.toggle`;
+export const CHORD_ACTION_NEW_TAB = `${MOD__HEADER_ID}.new-tab`;
+export const NEW_TAB_MENU_MOD = MOD__NEW_TAB_MENU_ID;
+type ClickHandler = (event: ClickEvent, cx: Context) => void;
+type Hide = (cx: Context) => void;
+type ViewportSize = { width: number; height: number };
+type Chords = { newTab: string; toggle: string };
+type Published = { open: boolean | null; attention: boolean | null };
+let tooltipArrow = new HoverTooltipArrow();
+let timers: Task[] = [];
+let closed = false;
+let open = false;
+let published: Published = { open: null, attention: null };
+let seen = "";
+
+function trackedAgents(): AgentInfo[] {
+  return projectRuntimeSnapshot(readUserProjects(), spaces(), [], agents()).agents;
+}
+
+function viewport(): ViewportSize {
+  const host = globalThis.window as
+    | { viewport_size?(): { width: number; height: number } }
+    | undefined;
+  return host?.viewport_size?.() ?? { width: 1280, height: 800 };
+}
+
+function panelSize({ width, height }: ViewportSize): ViewportSize {
+  const saved = floatingWorkspaceLayoutState.get();
+  const preferredWidth =
+    typeof saved === "object" &&
+    saved !== null &&
+    "width" in saved &&
+    typeof saved.width === "number" &&
+    Number.isFinite(saved.width)
+      ? saved.width
+      : FLOATING_WORKSPACE__DEFAULT_WIDTH_PX;
+  const preferredHeight =
+    typeof saved === "object" &&
+    saved !== null &&
+    "height" in saved &&
+    typeof saved.height === "number" &&
+    Number.isFinite(saved.height)
+      ? saved.height
+      : FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX;
+  return {
+    width: Math.min(
+      preferredWidth,
+      Math.max(FLOATING_WORKSPACE__MIN_WIDTH_PX, width - FLOATING_WORKSPACE__WIDTH_MARGIN_PX),
+    ),
+    height: Math.min(
+      preferredHeight,
+      Math.max(FLOATING_WORKSPACE__MIN_HEIGHT_PX, height - FLOATING_WORKSPACE__HEIGHT_MARGIN_PX),
+    ),
+  };
+}
+
+function chordOf(action: string): string {
+  return (keys() ?? []).find((k) => shortcutMatchesAction(k.action, action))?.keys ?? "";
+}
+
+function openNewTerminal(hide: Hide, cx: Context): void {
+  const space = spaces().find((s) => s.active);
+  run(
+    HERDR__COMMAND_ID.tabNew,
+    space ? { space: space.id, ...(space.folder ? { folder: space.folder } : {}) } : {},
+  );
+  hide(cx);
+}
+
+function initImpl(cx: Context): void {
+  this.closed = false;
+  cx.spawn(async (taskCx: Context) => {
+    while (!this.closed) {
+      const cmd = await nextCommand();
+      if (this.closed) return;
+      if (cmd === COMMAND_TOGGLE) {
+        floatingWorkspaceHiddenState.set(false);
+        this.setOpen(!this.open, taskCx);
+      }
+      taskCx.notify();
+    }
+  });
+  this.timers.push(
+    cx.timer.every(FLOATING_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
+      if (this.closed) return;
+      this.publish();
+      const now = this.trackedAgents()
+        .map((a) => `${a.address}:${a.status}`)
+        .join(",");
+      if (now === this.seen) return;
+      this.seen = now;
+      tickCx.notify();
+    }),
+  );
+}
+
+function closeImpl(): void {
+  this.closed = true;
+  for (const timer of this.timers) timer.cancel();
+  this.timers = [];
+}
+
+function setOpen(next: boolean, cx?: Context): void {
+  if (this.open === next) return;
+  this.open = next;
+  this.publish();
+  cx?.notify();
+}
+
+function publish(): void {
+  const attention = this.trackedAgents().some((a) => a.status === "blocked");
+  if (this.published.open === this.open && this.published.attention === attention) return;
+  this.published = { open: this.open, attention };
+  floatingWorkspaceOpenState.set(this.open);
+  floatingWorkspaceAttentionState.set(attention);
+}
+
+function startAgent(): void {
+  openOverlay({
+    mod: NEW_TAB_MENU_MOD,
+    kind: "window",
+    frame: "none",
+    width: FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX,
+  });
+}
+
+function renderSelf(): NativeElement {
+  const triggerInFloatingButton =
+    find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID)?.hidden === true;
+  const hidden = floatingWorkspaceHiddenState.get() === true;
+  const locationVersion = floatingWorkspaceLocationChangedState.get();
+  void locationVersion;
+  const chords: Chords = {
+    newTab: this.chordOf(CHORD_ACTION_NEW_TAB),
+    toggle: this.chordOf(ACTION_TOGGLE),
+  };
+  const list = this.trackedAgents();
+  const attention = !this.open && list.some((agent) => agent.status === "blocked");
+  const trigger =
+    triggerInFloatingButton && !hidden
+      ? FloatingWorkspaceToggle({
+          open: this.open,
+          attention,
+          chord: chords.toggle,
+          onClick: () => {
+            floatingWorkspaceHiddenState.set(false);
+            run(ACTION_TOGGLE);
+          },
+          onContextMenu: openFloatingWorkspaceMenu,
+          arrow: this.tooltipArrow,
+        })
+          .absolute()
+          .bottom(12)
+          .right(12)
+      : BlankDiv({});
+  if (!this.open) return trigger;
+  const { width, height } = this.panelSize(viewport());
+  const hide: Hide = (cx) => this.setOpen(false, cx);
+  return FloatingPanel({
+    widthPx: width,
+    heightPx: height,
+    children: [
+      FloatingHeader({ onStartAgent: () => this.startAgent(), onHide: hide }),
+      FloatingPanelBody({
+        children:
+          list.length > 0
+            ? [
+                FloatingAgentListHeader({ count: list.length }),
+                FloatingAgentList({
+                  children: list.map((a) =>
+                    FloatingAgentRow({
+                      agent: a,
+                      title: agentTitle(a),
+                      label: agentRowLabel(a),
+                      onFocus: () => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address }),
+                    }),
+                  ),
+                }),
+              ]
+            : [
+                FloatingEmptyState({
+                  newTabChord: chords.newTab,
+                  toggleChord: chords.toggle,
+                  onNewTerminal: (cx) => this.openNewTerminal(hide, cx),
+                  onHide: hide,
+                }),
+              ],
+      }),
+      trigger,
+    ],
+  });
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+onClose(() => {
+  this.closeImpl();
+});
+</script>
+<template>
+{{ this.renderSelf() }}
+</template>

@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { rightSidebarMotion } from "@/app/components/right-sidebar/right-sidebar-motion";
+import RightSidebarMotionFrame from "@/app/components/right-sidebar/RightSidebarMotionFrame.herdr";
+
+const props = defineProps<{ children: NativeElement }>();
+const motion = rightSidebarMotion();
+const frame = motion ? RightSidebarMotionFrame({ motion, children: props.children }) : props.children;
+</script>
+<template>
+{{ frame }}
+</template>

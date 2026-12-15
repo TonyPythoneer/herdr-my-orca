@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
+import { MOD__DIFF_ID } from "@/settings/definitions/mod-ids";
+import type { AsyncContext, Task } from "gpui-kit";
+import { exec, focused, panes, props as hostProps, settings } from "herdr";
+import { diffTargetState } from "@/app/stores/workspace/diff-target-state";
+import { nextCommand, run } from "@/app/apis/native/herdr/core-routing";
+import type { DiffHeaderModel } from "@/app/components/terminal-panel/diff-view-model";
+import { diffRows, DIFF_ROW_KIND, type DiffRow } from "@/app/models/source-control/diff-rows";
+import {
+  DIFF_VIEWER__CHARACTER_WIDTH_PX,
+  DIFF_VIEWER__GUTTER_WIDTH_PX,
+  DIFF_VIEWER__MIN_WIDTH_PX,
+} from "@/settings/ui-settings/diff-viewer";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "@/settings/system-settings/diff-viewer";
+import {
+  loadDiff,
+  SECTION,
+  UNTRACKED_STATUS,
+  type DiffTarget,
+} from "@/app/apis/system/git/diff-data";
+
+export const MOD = MOD__DIFF_ID;
+
+export function diffWidth(rows: DiffRow[]): number {
+  return Math.max(
+    DIFF_VIEWER__MIN_WIDTH_PX,
+    ...rows.map(
+      (row) =>
+        (row.text.length + 1) * DIFF_VIEWER__CHARACTER_WIDTH_PX + DIFF_VIEWER__GUTTER_WIDTH_PX,
+    ),
+  );
+}
+export const DEFAULT_FONT = "JetBrains Mono";
+export const CLOSE_LABEL = "Close diff";
+export const STAGED_LABEL = "Staged";
+
+let timers: Task[] = [];
+let closed = false;
+let target: DiffTarget | null = null;
+let rows: DiffRow[] = [];
+let width = DIFF_VIEWER__MIN_WIDTH_PX;
+let loadGeneration = 0;
+
+function monoFont(): string {
+  const configured: { font_family?: string } | undefined = settings();
+  return configured?.font_family ?? DEFAULT_FONT;
+}
+
+function label(t: DiffTarget): string {
+  if (t.all) return "uncommitted";
+  if (t.sectionAll) return t.section === SECTION.staged ? STAGED_LABEL : "Unstaged + untracked";
+  if (t.section === SECTION.staged) return STAGED_LABEL;
+  return t.status === UNTRACKED_STATUS ? "Untracked" : "Unstaged";
+}
+
+function title(diffTarget: DiffTarget): string {
+  if (diffTarget.all) return "All changes";
+  if (!diffTarget.sectionAll) return diffTarget.path!;
+  return diffTarget.section === SECTION.staged ? "Staged Changes" : "Changes";
+}
+
+function headerModel(headerTarget: DiffTarget): DiffHeaderModel {
+  const parts = title(headerTarget).split("/");
+  const name = parts.pop()!;
+  return {
+    name,
+    directory: parts.join("/"),
+    added: this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length,
+    removed: this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length,
+    label: label(headerTarget),
+  };
+}
+
+function initImpl(cx: AsyncContext): void {
+  this.closed = false;
+  const value: DiffTarget | undefined = hostProps();
+  this.target = value?.root ? hostProps() : null;
+  this.rows = [];
+  this.width = DIFF_VIEWER__MIN_WIDTH_PX;
+  this.loadGeneration = 0;
+  this.load(cx);
+  this.timers.push(
+    cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx)),
+  );
+  cx.spawn(async (taskCx) => {
+    while (!this.closed) {
+      const command = await nextCommand();
+      if (this.closed) return;
+      if (command === "show") {
+        const sharedTarget = diffTargetState.get();
+        this.target = sharedTarget !== null ? sharedTarget : this.target;
+        this.load(taskCx);
+      }
+      taskCx.notify();
+    }
+  });
+}
+
+function load(cx: AsyncContext): void {
+  const t = this.target;
+  if (!t) return;
+  const generation = ++this.loadGeneration;
+  cx.spawn(async (taskCx) => {
+    try {
+      const lines = await loadDiff(t, exec);
+      if (this.closed || this.target !== t || this.loadGeneration !== generation) return;
+      this.rows = diffRows(lines);
+    } catch (e) {
+      if (this.target !== t || this.loadGeneration !== generation) return;
+      this.rows = diffRows([`Cannot preview this diff: ${String(e)}`]);
+    }
+    this.width = diffWidth(this.rows);
+    taskCx.notify();
+  });
+}
+
+function dismiss(): void {
+  const mine = panes().filter((p) => p.mod === MOD && p.tab === focused()?.tab);
+  if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
+}
+
+function closeImpl(): void {
+  this.closed = true;
+  for (const timer of this.timers) timer.cancel();
+  this.timers = [];
+}
+
+function close(): void {
+  this.closeImpl();
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+<DiffEmpty h-if="!this.target" />
+<DiffPanel
+  h-else
+  :header="this.headerModel(this.target)"
+  :rows="this.rows"
+  :widthPx="this.width"
+  :mono="this.monoFont()"
+  :onClose="() => this.dismiss()"
+/>
+</template>

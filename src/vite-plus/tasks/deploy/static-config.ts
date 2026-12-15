@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
-import * as layoutIds from "@/config/definitions/layout-ids";
-import * as modIds from "@/config/definitions/mod-ids";
+import { APP_NAME, APP_PREFIX, APP_RESERVED_PREFIXES } from "@/settings/definitions/app";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
+import * as layoutIds from "@/settings/definitions/layout-ids";
+import * as modIds from "@/settings/definitions/mod-ids";
 import { assertAgentLaunchSpecs } from "@/vite-plus/tasks/check/agent-launch-specs";
-import { PROGRAMS } from "@/config/programs";
-import { SETTINGS } from "@/config/settings";
-import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/config/layouts/main";
-import { KEYS } from "@/config/keys";
-import { THEMES } from "@/config/themes/index";
+import { PROGRAMS } from "@/settings/programs";
+import { SETTINGS } from "@/settings/settings";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
+import { KEYS } from "@/settings/keys";
+import { THEMES } from "@/settings/themes/index";
 import { generateLayoutSvg, type LayoutTheme } from "@/vite-plus/tasks/deploy/layout-svg";
 
 export type LayoutNode = {
@@ -18,8 +20,8 @@ export type LayoutNode = {
   [key: string]: unknown;
 };
 
-import { isCoreCommand } from "@/config/definitions/core-mod-command";
-import { isCoreRole, readCoreRole } from "@/config/definitions/core-mod-roles";
+import { isCoreCommand } from "@/settings/definitions/core-mod-command";
+import { isCoreRole, readCoreRole } from "@/settings/definitions/core-mod-roles";
 
 const structuralLayoutIds = new Set([
   "root",
@@ -106,7 +108,25 @@ function themeForLayout(name: string): LayoutTheme {
   };
 }
 
+const reservedPrefixes = new Set([
+  ...APP_RESERVED_PREFIXES,
+  ...[...Object.values(HERDR__COMMAND_ID), ...Object.values(PANE__COMMAND_ID)].map(
+    (id) => id.split(".")[0],
+  ),
+]);
+
+export function assertAppNaming(): void {
+  assert.ok(APP_NAME.trim(), "app_name must be a non-empty string");
+  assert.match(
+    APP_PREFIX,
+    /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/,
+    "app_prefix must be lower-case ASCII words separated by single hyphens",
+  );
+  assert.ok(!reservedPrefixes.has(APP_PREFIX), `app_prefix is reserved: ${APP_PREFIX}`);
+}
+
 export function staticConfigFiles(): Map<string, Buffer> {
+  assertAppNaming();
   assertAgentLaunchSpecs();
   const layout = MAIN_LAYOUT as LayoutNode;
   const previewPath = `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`;

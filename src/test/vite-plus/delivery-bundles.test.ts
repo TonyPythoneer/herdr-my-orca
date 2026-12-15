@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { it, vi } from "vite-plus/test";
-import { APP_PREFIX } from "@/config/definitions/app";
+import { it, test, vi } from "vite-plus/test";
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { callsOf as kitCalls } from "@/test/stubs/gpui-kit";
 import { callsOf as baseCalls } from "@/test/stubs/gpui-base";
 import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
-import { runPiProviderContract } from "@/vite-plus/tasks/deploy/verify-output";
+import { runPiProviderContract } from "@/test/support/pi-provider-contract";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const candidate = process.env.HERDR_DELIVERY_CANDIDATE ?? join(root, "dist");
@@ -87,7 +87,9 @@ it("mounting the emitted New Tab role neither opens Agent Launch Options nor lau
     vi.stubGlobal("__herdrRun", commands);
     vi.stubGlobal("__herdrOpenOverlay", open);
     view.init(input, cx);
-    await Promise.all(jobs.map((job) => job(cx)));
+    while (jobs.length > 0) {
+      await jobs.shift()?.(cx);
+    }
     assert.equal(focus.mock.calls.length, 1);
     assert.deepEqual(commands.mock.calls, []);
     assert.deepEqual(open.mock.calls, []);
@@ -129,5 +131,73 @@ it("the emitted right sidebar role consumes its command and ignores another role
     assert.equal(notify.mock.calls.length, 1);
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+const LAZY_ROLE_IDS = [
+  `${APP_PREFIX}-agent-settings`,
+  `${APP_PREFIX}-files`,
+  `${APP_PREFIX}-changes`,
+  `${APP_PREFIX}-right-sidebar-agents`,
+  `${APP_PREFIX}-usage-stats`,
+  `${APP_PREFIX}-worktree`,
+  `${APP_PREFIX}-diff`,
+  `${APP_PREFIX}-tasks`,
+  `${APP_PREFIX}-handoff`,
+  `${APP_PREFIX}-split-menu`,
+  `${APP_PREFIX}-welcome-page`,
+  `${APP_PREFIX}-context-menu`,
+  `${APP_PREFIX}-new-tab-menu`,
+];
+
+test.for(LAZY_ROLE_IDS)("the delivered lazy role %s loads and renders", async (role) => {
+  const { default: Core } = await import(
+    pathToFileURL(join(candidate, `mods/${APP_PREFIX}/main.js`)).href
+  );
+  const view = new Core();
+  const jobs: Array<(context: unknown) => unknown> = [];
+  const task = { cancel: vi.fn() };
+  const cx = {
+    notify: vi.fn(),
+    spawn: (job: (context: unknown) => unknown) => jobs.push(job),
+    focus_handle: () => ({ focus: vi.fn() }),
+    sleep: () => Promise.resolve(),
+    timer: { every: () => task, after: () => task },
+  };
+  try {
+    vi.stubGlobal("__herdrProps", () => ({ role }));
+    vi.stubGlobal("window", {
+      appearance: () => "dark",
+      viewport_size: () => ({ width: 1280, height: 800 }),
+    });
+    view.init({ role }, cx);
+    assert.ok(jobs[0], `lazy role ${role} queued no load job`);
+    await jobs[0](cx);
+    const output: unknown = view.render(cx);
+    assert.notStrictEqual(output, "");
+    if (typeof output === "string") {
+      assert.doesNotMatch(output, /failed to load|missing or unknown/);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("production delivers lazy chunks next to main.js", () => {
+  const modDir = join(candidate, "mods", APP_PREFIX);
+  const files = readdirSync(modDir);
+  const chunks = files.filter((file) => /^lazy-[\w.-]+-[\w-]{8}\.js$/.test(file));
+  assert.ok(chunks.length >= 13, `expected at least 13 lazy chunks, found ${chunks.length}`);
+  const main = readFileSync(join(modDir, "main.js"), "utf8");
+  const specifiers = [...main.matchAll(/import\(`([^`]+)`\)|import\("([^"]+)"\)/g)].map(
+    (match) => match[1] ?? match[2] ?? "",
+  );
+  assert.ok(specifiers.length > 0, "main.js has no dynamic imports");
+  for (const specifier of specifiers) {
+    assert.ok(specifier.startsWith("./"), `dynamic import ${specifier} is not mod-local`);
+    assert.ok(
+      existsSync(join(modDir, specifier.slice(2))),
+      `dynamic import ${specifier} does not resolve next to main.js`,
+    );
   }
 });

@@ -1,0 +1,299 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__HANDOFF,
+  PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG,
+  PRODUCT_ASSET__COPY_SVG,
+  PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
+} from "@/settings/definitions/product-assets";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { forkTabName } from "@/app/services/agent-handoff/fork-tab-name";
+import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { AGENT_HANDOFF_SPECS } from "@/settings/definitions/agent-catalog";
+import {
+  HANDOFF__COPY_PROMPT_BUTTON_ID,
+  HANDOFF__DIALOG_CLOSE_BUTTON_ID,
+  HANDOFF__DIALOG_ID,
+  HANDOFF__START_ACTION_BUTTON_ID,
+  HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/handoff-ids";
+import {
+  AsyncContext,
+  Context,
+  FocusHandle,
+  NativeElement,
+  Task,
+} from "gpui-kit";
+import { props as hostProps, closeOverlay, panes, agents, knownAgents, spaces, hc } from "herdr";
+import { run } from "@/app/apis/native/herdr/core-routing";
+import { copyText } from "@/app/apis/system/clipboard";
+import {
+  buildAgentSessionForkPrompt,
+  buildAgentSessionContinuationPrompt,
+} from "@/app/apis/agents/transcript";
+import { HANDOFF__COPY_CLOSE_DELAY_MS } from "@/settings/system-settings/context-handoff";
+
+type AgentSpec = { id: string; name: string; run: string[] };
+
+type HandoffProps = {
+  overlay?: string;
+  action?: string;
+  terminal?: string;
+  pane?: string;
+};
+
+type HandoffAction = "handoff" | "fork";
+
+export const AGENT_CATALOG: AgentSpec[] = AGENT_HANDOFF_SPECS.map((spec) => ({
+  id: spec.id,
+  name: spec.name,
+  run: [...spec.run],
+}));
+
+export const overlayId = (): string =>
+  (hostProps() as HandoffProps | undefined)?.overlay as string;
+
+let handle: FocusHandle | undefined;
+let action: HandoffAction = "handoff";
+let terminal = "";
+let paneId = "";
+let cwd = "";
+let paneTitle = "";
+let sourceAgent = "Agent";
+let sourceMachine: string | null = null;
+let sourceSpaceId: string | undefined;
+let agentCatalog: AgentSpec[] = AGENT_CATALOG;
+let selectedAgentIndex = 0;
+let loading = true;
+let loadingAgents = false;
+let capturedText = "";
+let copied = false;
+let busy = false;
+let statusMessage = "";
+let copyCloseTimer: Task | null = null;
+let closed = false;
+
+function resolveSourceSpace(pane: ReturnType<typeof panes>[number] | undefined): void {
+  const sourceSpace = spaces().find((space) => space.tabs?.some((tab) => tab.id === pane?.tab));
+  this.sourceMachine = sourceSpace?.machine ?? null;
+  this.sourceSpaceId = sourceSpace?.id;
+}
+
+function resolveSource(): void {
+  const pane = panes().find((x) => x.pane === this.paneId || x.terminal === this.terminal);
+  this.cwd = pane?.cwd || "";
+  this.paneTitle = pane?.title || "";
+  this.resolveSourceSpace(pane);
+
+  const agent = agents().find((a) => a.address === this.terminal || a.pane === this.paneId);
+  this.sourceAgent = agent?.app || agent?.program?.name || "Agent";
+
+  this.agentCatalog = AGENT_CATALOG;
+  const initialIndex = this.agentCatalog.findIndex(
+    (a) => a.id !== this.sourceAgent.toLowerCase(),
+  );
+  if (initialIndex >= 0) {
+    this.selectedAgentIndex = initialIndex;
+  }
+}
+
+function loadAgentCatalog(cx: AsyncContext): void {
+  this.loadingAgents = true;
+  cx.spawn(async (taskCx) => {
+    try {
+      const entries = await knownAgents({ on: this.sourceMachine });
+      if (this.closed) return;
+      const previous = this.agentCatalog[this.selectedAgentIndex]?.id;
+      this.agentCatalog = entries
+        .filter((agent) => agent.installed && agent.run?.length)
+        .map((agent) => ({ id: agent.key, name: agent.name, run: agent.run }));
+      const index = this.agentCatalog.findIndex((agent) => agent.id === previous);
+      const alternative = this.agentCatalog.findIndex(
+        (agent) => agent.id !== this.sourceAgent.toLowerCase(),
+      );
+      this.selectedAgentIndex = index >= 0 ? index : Math.max(0, alternative);
+      if (!this.agentCatalog.length)
+        this.statusMessage = "No installed target agents on this machine";
+    } catch {
+      this.statusMessage = "Agent discovery unavailable; using standard launch commands";
+    } finally {
+      if (!this.closed) {
+        this.loadingAgents = false;
+        taskCx.notify();
+      }
+    }
+  });
+}
+
+function startCapture(cx: AsyncContext): void {
+  if (!this.terminal) {
+    this.loading = false;
+    return;
+  }
+  cx.spawn(async (taskCx) => {
+    const res = await hc(["read", this.terminal]).catch(() => null);
+    if (this.closed) return;
+    this.capturedText = res && res.code === 0 && res.stdout ? res.stdout : "";
+    this.loading = false;
+    taskCx.notify();
+  });
+}
+
+function initImpl(cx: AsyncContext): void {
+  this.closed = false;
+  this.handle = cx.focus_handle();
+  this.handle.focus();
+  this.loading = true;
+  this.capturedText = "";
+  this.selectedAgentIndex = 0;
+  this.copied = false;
+  this.busy = false;
+  this.statusMessage = "";
+
+  const p = (hostProps() ?? {}) as HandoffProps;
+  this.action = p.action === "fork" ? "fork" : "handoff";
+  this.terminal = p.terminal ?? "";
+  this.paneId = p.pane ?? "";
+
+  this.resolveSource();
+  this.startCapture(cx);
+  if (this.action === "handoff") this.loadAgentCatalog(cx);
+}
+
+function close(): void {
+  this.closed = true;
+  this.copyCloseTimer?.cancel();
+  this.copyCloseTimer = null;
+}
+
+function getContinuationPrompt(): string | null {
+  return buildAgentSessionContinuationPrompt({
+    sourceAgent: this.sourceAgent,
+    sourceWorkingDirectory: this.cwd,
+    capturedText: this.capturedText,
+  });
+}
+
+function getForkPrompt(): string | null {
+  return buildAgentSessionForkPrompt({
+    capturedText: this.capturedText,
+    sourceLabel: this.paneTitle || this.paneId || "Original Terminal",
+    agentLabel: this.sourceAgent,
+  });
+}
+
+async function copyCurrentPrompt(cx: Context): Promise<void> {
+  const prompt = this.action === "fork" ? this.getForkPrompt() : this.getContinuationPrompt();
+  if (!prompt) {
+    this.statusMessage = "No terminal context available";
+    cx.notify();
+    return;
+  }
+  await copyText(prompt, cx);
+  this.copied = true;
+  this.statusMessage = "Prompt copied to clipboard";
+  cx.notify();
+  this.copyCloseTimer?.cancel();
+  this.copyCloseTimer = cx.timer.after(HANDOFF__COPY_CLOSE_DELAY_MS, () => {
+    this.copyCloseTimer = null;
+    closeOverlay(overlayId());
+  });
+}
+
+async function executeHandoff(cx: Context): Promise<void> {
+  if (this.busy || this.loadingAgents) return;
+  const catalog = this.agentCatalog ?? AGENT_CATALOG;
+  const targetAgent = catalog[this.selectedAgentIndex] ?? catalog[0];
+  if (!targetAgent) return;
+  this.busy = true;
+  cx.notify();
+  const prompt = this.getContinuationPrompt();
+
+  run(HERDR__COMMAND_ID.tabNew, {
+    name: `${targetAgent.name} (Handoff)`,
+    ...(this.sourceSpaceId ? { space: this.sourceSpaceId } : {}),
+    folder: this.cwd || undefined,
+    argv: targetAgent.run,
+    task: prompt || undefined,
+  });
+
+  closeOverlay(overlayId());
+}
+
+async function executeFork(cx: Context): Promise<void> {
+  if (this.busy) return;
+  this.busy = true;
+  cx.notify();
+
+  const prompt = this.getForkPrompt();
+  const name = await forkTabName(this.cwd);
+
+  run(HERDR__COMMAND_ID.tabNew, {
+    name,
+    folder: this.cwd || undefined,
+    task: prompt || undefined,
+  });
+
+  closeOverlay(overlayId());
+}
+
+function startAction(isFork: boolean, cx: Context): void {
+  if (isFork) void this.executeFork(cx);
+  else void this.executeHandoff(cx);
+}
+
+function startLabel(isFork: boolean): string {
+  if (this.busy) return "Launching…";
+  return isFork ? "Start Fork" : "Start Session";
+}
+
+function selectAgent(index: number, cx: Context): void {
+  this.selectedAgentIndex = index;
+  cx.notify();
+}
+
+function closeDialog(): void {
+  closeOverlay(overlayId());
+}
+
+onInit((cx) => {
+  this.initImpl(cx);
+});
+</script>
+<template>
+<v_flex
+  :id="HANDOFF__DIALOG_ID"
+  :track_focus="this.handle"
+  w_full
+  p={16}
+  gap={12}
+  :bg="$theme.popover"
+  border={1}
+  :border_color="$theme.border"
+  rounded={12}
+  text_size={13}
+  @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { this.closeDialog(); } else if (e.key === KEYBOARD__ENTER_KEY && !this.loading && !this.busy) { this.startAction(this.action === 'fork', cx); } }"
+>
+  <HandoffHeader :isFork="this.action === 'fork'" :onClose="() => this.closeDialog()" />
+  <HandoffMetadataCard
+    :paneTitle="this.paneTitle"
+    :sourceAgent="this.sourceAgent"
+    :cwd="this.cwd"
+    :loading="this.loading"
+    :charCount="this.capturedText.length"
+  />
+  <HandoffAgentPicker
+    h-if="this.action !== 'fork'"
+    :agents="this.agentCatalog ?? AGENT_CATALOG"
+    :selectedIndex="this.selectedAgentIndex"
+    :onSelect="(index, cx) => this.selectAgent(index, cx)"
+  />
+  <HandoffStatusBanner h-if="Boolean(this.statusMessage)" :message="this.statusMessage" />
+  <HandoffActionFooter
+    :copied="this.copied"
+    :startLabel="this.startLabel(this.action === 'fork')"
+    :onCopy="(cx) => this.copyCurrentPrompt(cx)"
+    :onStart="(cx) => this.startAction(this.action === 'fork', cx)"
+  />
+</v_flex>
+</template>

@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import {
+  PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
+} from "@/settings/definitions/product-assets";
+import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "@/settings/definitions/status-bar-provider-logo-icons";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { letterFor, sharedAsset } from "@/app/components/footer/status-bar/usage-meter";
+
+const props = defineProps<{ provider: string; sizePx: number }>();
+const logo = STATUS_BAR_PROVIDER_LOGO_ICONS[props.provider];
+const logoPath = logo ? sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${logo.path}`) : "";
+const claudeColor =
+  props.provider === "claude" || props.provider === "anthropic"
+    ? BottomStatusBarUI.PROVIDER_LOGO_ICON__CLAUDE_COLOR
+    : undefined;
+</script>
+<template>
+<img
+  h-if="logo?.image"
+  :path="logoPath"
+  :w="props.sizePx"
+  :h="props.sizePx"
+  flex_none
+  :rounded="BottomStatusBarUI.PROVIDER_LOGO_ICON__IMAGE_RADIUS_PX"
+/>
+<svg
+  h-else-if="logo"
+  :path="logoPath"
+  :size="props.sizePx"
+  flex_none
+  :text_color="claudeColor"
+/>
+<div
+  h-else
+  :size="props.sizePx"
+  flex_none
+  flex
+  items_center
+  justify_center
+  :text_size="BottomStatusBarUI.PROVIDER_LOGO_ICON__INITIAL_TEXT_SIZE_PX"
+  :text_color="$theme.muted"
+>
+  {{ letterFor(props.provider) }}
+</div>
+</template>

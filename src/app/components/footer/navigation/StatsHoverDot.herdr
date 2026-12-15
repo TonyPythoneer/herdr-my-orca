@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import type { Percent } from "@/app/components/footer/navigation/usage-stats-chart";
+import { USAGE_STATS__CHART_DOT_PX } from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ color: Color; x: Percent; y: Percent; dotSizePx?: number; dotOffsetPx?: number }>();
+const dotSizePx = props.dotSizePx ?? USAGE_STATS__CHART_DOT_PX;
+const dotOffsetPx = props.dotOffsetPx ?? -4;
+</script>
+<template>
+<div
+  absolute
+  :left="props.x"
+  :top="props.y"
+  :ml="dotOffsetPx"
+  :mt="dotOffsetPx"
+  :size="dotSizePx"
+  rounded_full
+  :bg="props.color"
+  border_2
+  :border_color="$theme.background"
+/>
+</template>

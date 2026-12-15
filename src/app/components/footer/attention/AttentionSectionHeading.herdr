@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+
+const props = defineProps<{ label: string; trailing?: NativeElement | null; heightPx?: number }>();
+const heightPx = props.heightPx ?? AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX;
+</script>
+<template>
+<h_flex
+  :h="heightPx"
+  items_center
+  justify_between
+  gap={8}
+  :pl="AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX"
+  :pr="AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX"
+>
+  <div font_medium :text_color="$theme.muted" :text_size="RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX">{{ props.label }}</div>
+  {{ props.trailing }}
+</h_flex>
+</template>

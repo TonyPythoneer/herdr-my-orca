@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { formatCompactTokens, niceAxisMax } from "@/app/models/usage-stats";
+import { pct, type ChartInput } from "@/app/components/footer/navigation/usage-stats-chart";
+import {
+  USAGE_STATS__CHART_AXIS_WIDTH_PX,
+  USAGE_STATS__CHART_GRID_LINES,
+  USAGE_STATS__CHART_PLOT_HEIGHT_PX,
+} from "@/settings/ui-settings/usage-stats-layout";
+
+const props = defineProps<{ input: ChartInput; plotHeightPx?: number; axisWidthPx?: number }>();
+const plotHeightPx = props.plotHeightPx ?? USAGE_STATS__CHART_PLOT_HEIGHT_PX;
+const axisWidthPx = props.axisWidthPx ?? USAGE_STATS__CHART_AXIS_WIDTH_PX;
+const steps = USAGE_STATS__CHART_GRID_LINES;
+const max =
+  props.input.kind === "bar"
+    ? niceAxisMax(Math.max(0, ...props.input.buckets.map((bucket) => bucket.total)), steps)
+    : niceAxisMax(Math.max(0, ...props.input.series.flatMap((entry) => entry.values)), steps);
+const gridLines = Array.from({ length: steps + 1 }, (_, i) => ({
+  top: pct(100 - (i / steps) * 100),
+  label: formatCompactTokens((max / steps) * i),
+}));
+</script>
+<template>
+<v_flex w_full>
+  <div relative w_full :h="plotHeightPx">
+    <StatsGridLine h-for="line in gridLines" :top="line.top" :label="line.label" />
+    <h_flex absolute inset_0>
+      <div :w="axisWidthPx" flex_none />
+      <StatsPlotArea :input="props.input" :max="max" />
+    </h_flex>
+  </div>
+  <StatsXLabels :buckets="props.input.buckets" />
+</v_flex>
+</template>

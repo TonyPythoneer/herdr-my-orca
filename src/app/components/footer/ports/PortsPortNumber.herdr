@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import type { Port } from "@/app/services/workspace/ports";
+import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+
+const props = defineProps<{ port: Port; monoFont: string; widthPx?: number }>();
+const widthPx = props.widthPx ?? UI.BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX;
+</script>
+<template>
+<div
+  :w="widthPx"
+  flex_none
+  pt={UI.BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX}
+  :font_family="props.monoFont"
+  :text_size="UI.BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX"
+  font_semibold
+  :text_color="$theme.foreground"
+>
+  {{ String(props.port.port) }}
+</div>
+</template>

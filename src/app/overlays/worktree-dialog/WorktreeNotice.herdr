@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { WorktreeNoticeModel } from "@/app/overlays/worktree-dialog/worktree-view";
+
+const props = defineProps<{ notice: WorktreeNoticeModel | null }>();
+</script>
+<template>
+<div h-if="props.notice" :text_color="props.notice.tone === 'blocked' ? $theme.blocked : $theme.muted">
+  {{ props.notice.text }}
+</div>
+</template>

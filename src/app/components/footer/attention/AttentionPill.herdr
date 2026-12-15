@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import type { MouseButtonEvent } from "gpui-kit";
+import { footerPanelIsOpen } from "@/app/components/footer/status-bar/footer-panel-state";
+import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
+import { MOD__BOTTOM_ATTENTION_ID } from "@/settings/definitions/mod-ids";
+import { PRODUCT_ASSET__DOWNLOAD_SVG } from "@/settings/definitions/product-assets";
+import {
+  ATTENTION__PILL_ID,
+  ATTENTION__PILL_TOOLTIP_ID,
+} from "@/settings/definitions/ui-ids/attention-ids";
+import * as AttentionUI from "@/settings/ui-settings/bottom-attention-layout";
+import {
+  FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+  FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+} from "@/settings/ui-settings/bottom-footer-segments-layout";
+import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import { ATTENTION_COPY, attentionLabel } from "@/app/components/footer/attention/attention-popover";
+
+const props = defineProps<{
+  count: number;
+  failures: number;
+  arrow: HoverTooltipArrow;
+  onOpen: () => void;
+  onPointer: (event: Pick<MouseButtonEvent, "bounds" | "position">) => void;
+  heightPx?: number;
+  iconSizePx?: number;
+  dotSizePx?: number;
+  dotOffsetPx?: number;
+}>();
+const heightPx = props.heightPx ?? FOOTER_SEGMENTS__CONTROL_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? AttentionUI.ATTENTION_PILL__ICON_SIZE_PX;
+const dotSizePx = props.dotSizePx ?? 6;
+const dotOffsetPx = props.dotOffsetPx ?? -2;
+const expanded = footerPanelIsOpen(MOD__BOTTOM_ATTENTION_ID);
+const label = attentionLabel(props.count, props.failures);
+</script>
+<template>
+<h_flex items_center @mouse_down="['right', (event) => openVisibilityMenu(event.position)]">
+  <h_flex items_center @mouse_down="['right', (_event, cx) => cx.stop_propagation()]">
+    <HoverTooltip :label="ATTENTION_COPY.updates" :options="{ id: ATTENTION__PILL_TOOLTIP_ID, arrow: props.arrow }">
+      <Button
+        :id="ATTENTION__PILL_ID"
+        flex
+        :h="heightPx"
+        items_center
+        :rounded="FOOTER_SEGMENTS__CONTROL_RADIUS_PX"
+        :gap="AttentionUI.ATTENTION_PILL__GAP_PX"
+        :px="FOOTER_SEGMENTS__CONTROL_RADIUS_PX"
+        role="button"
+        :accessibility_label="label"
+        cursor_pointer
+        relative
+        :bg="expanded ? $theme.foreground : undefined"
+        :text_color="expanded ? $theme.background : $theme.muted"
+        :hover="expanded ? undefined : (style) => footerControlHover(style, $theme.hover, $theme.foreground)"
+        @mouse_down="['left', (event) => props.onPointer(event)]"
+        @click="() => props.onOpen()"
+      >
+        <div relative>
+          <svg :path="PRODUCT_ASSET__DOWNLOAD_SVG" :size="iconSizePx" flex_none />
+          <div
+            h-if="props.failures > 0"
+            absolute
+            :right="dotOffsetPx"
+            :top="dotOffsetPx"
+            :size="dotSizePx"
+            rounded_full
+            :bg="$theme.blocked"
+          />
+        </div>
+        <div :text_size="11" :text_color="expanded ? undefined : $theme.muted">{{ String(props.count) }}</div>
+      </Button>
+    </HoverTooltip>
+  </h_flex>
+</h_flex>
+</template>

@@ -1,0 +1,481 @@
+<script setup lang="ts">
+import type { Color, Context, KeyEvent, NativeElement } from "gpui-kit";
+import { settingsViewport } from "@/app/pages/agent-settings/page-view";
+import { AGENT_SETTINGS__NARROW_WIDTH_PX } from "@/settings/ui-settings/agent-settings/agent-settings-page-layout";
+import {
+  usageStatsRailState,
+  usageStatsScopeState,
+  type UsageStatsRailRow,
+} from "@/app/stores/usage/usage-stats-state";
+import { USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
+import {
+  PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG,
+  PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG,
+} from "@/settings/definitions/product-assets";
+import {
+  FREEBUFF__AGENT_KEY,
+  USAGE_STATS__ALL_SCOPE,
+  USAGE_STATS__DEFAULT_RANGE,
+  USAGE_STATS__RANGE_LABELS,
+  USAGE_STATS__RANGES,
+  type UsageStatsRange,
+} from "@/settings/definitions/usage-stats-storage";
+import {
+  USAGE_STATS__CHART_BAR_TAB_ID,
+  USAGE_STATS__CHART_LINE_TAB_ID,
+  USAGE_STATS__RANGE_OPTION_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/usage-stats-ids";
+import { USAGE_STATS__ICON_PX, USAGE_STATS__PROVIDER_COLORS } from "@/settings/ui-settings/usage-stats-layout";
+import {
+  emptyUsageCache,
+  formatCompactTokens,
+  formatShare,
+  summarizeUsage,
+  type UsageSummary,
+} from "@/app/models/usage-stats";
+import {
+  readUsageCache,
+  type StoredUsage,
+} from "@/app/apis/system/usage-stats-scan";
+import { emptyFreebuffLedger } from "@/app/models/usage-stats-freebuff";
+import {
+  defaultUsageAgents,
+  enabledUsageAgents,
+  importFreebuff,
+  peekUsageCache,
+  refreshUsage,
+  type UsageAgent,
+} from "@/app/components/footer/navigation/usage-stats-refresh";
+import { resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
+import { sharedEnabledAgents } from "@/app/stores/agent/switches";
+import { logoIcon } from "@/app/components/logo-icon";
+import type { ChartInput, ChartKind } from "@/app/components/footer/navigation/usage-stats-chart";
+import type {
+  StatsLegendEntry,
+  StatsModelRowData,
+  StatsPageModel,
+  StatsSegmentItem,
+} from "@/app/components/footer/navigation/stats-page-model";
+
+function providerColor(agent: string): Color {
+  const value = USAGE_STATS__PROVIDER_COLORS[agent] ?? "muted";
+  if (value.startsWith("#")) return value as Color;
+  if (value === "foreground") return $theme.foreground;
+  return $theme.muted;
+}
+
+function agentIcon(
+  agent: UsageAgent | undefined,
+  key: string,
+  sizePx = USAGE_STATS__ICON_PX,
+): NativeElement {
+  return logoIcon({ icon: agent?.icon, tint: agent?.tint, name: agent?.name ?? key }, sizePx);
+}
+
+function agentName(key: string): string {
+  return enabled().find((agent) => agent.key === key)?.name ?? key;
+}
+
+let initialStored = peekUsageCache();
+let stored: StoredUsage = initialStored ?? {
+  cache: emptyUsageCache(),
+  text: null,
+  freebuff: emptyFreebuffLedger(),
+  freebuffText: null,
+};
+let agents: UsageAgent[] = defaultUsageAgents();
+let loaded = initialStored !== undefined;
+let freebuffOn = false;
+let scanning = false;
+let closed = false;
+let range: UsageStatsRange = USAGE_STATS__DEFAULT_RANGE;
+let provider = USAGE_STATS__ALL_SCOPE;
+let pageWidth = 0;
+let agentsResolved = false;
+let chartKind: ChartKind = "line";
+let hoverIndex: number | null = null;
+let keyboardFocus: ReturnType<Context["focus_handle"]> | undefined;
+let lastChecked: number | null = null;
+let scanFailed = false;
+let memo: { key: string; summary: UsageSummary } | null = null;
+let memoAll: { key: string; summary: UsageSummary } | null = null;
+let deferredReady = false;
+let renderEnabled: UsageAgent[] | null = null;
+
+function invalidateSummary(): void {
+  memo = null;
+  memoAll = null;
+}
+
+function usageChanged(): void {
+  invalidateSummary();
+  publishRail();
+}
+
+function normalizeProvider(): void {
+  if (provider !== USAGE_STATS__ALL_SCOPE && !enabled().some((agent) => agent.key === provider))
+    provider = USAGE_STATS__ALL_SCOPE;
+}
+
+function moveProvider(key: string, cx: Context): boolean {
+  const keys = [USAGE_STATS__ALL_SCOPE, ...enabled().map((agent) => agent.key)];
+  const at = Math.max(0, keys.indexOf(provider));
+  let next: number | null = null;
+  if (key === "down") next = (at + 1) % keys.length;
+  else if (key === "up") next = at <= 0 ? keys.length - 1 : at - 1;
+  else if (key === "home") next = 0;
+  else if (key === "end") next = keys.length - 1;
+  if (next === null) return false;
+  provider = keys[next] ?? USAGE_STATS__ALL_SCOPE;
+  usageStatsScopeState.set(provider);
+  hoverIndex = null;
+  cx.notify();
+  return true;
+}
+
+function updateClock(ts: number): string {
+  const date = new Date(ts);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function statusLine(): string {
+  if (!loaded) return "Reading saved usage…";
+  if (!enabled().length)
+    return "No enabled agent keeps token logs on this device. Enable Claude Code, Codex, OpenCode, Pi or OMP in Agents.";
+  if (scanning) {
+    const firstScan =
+      Object.keys(stored.cache.files).length === 0 && !(stored.freebuff?.rows?.length ?? 0);
+    return firstScan
+      ? "Checking for new usage… First scan reads your session logs."
+      : "Checking for new usage…";
+  }
+  if (scanFailed) return "Couldn't check for new usage. Showing saved data.";
+  return lastChecked
+    ? `Updated ${updateClock(lastChecked)} · Next update ${updateClock(lastChecked + USAGE_STATS__SCAN_FRESH_MS)}`
+    : "Saved usage";
+}
+
+async function load(cx: Context): Promise<void> {
+  if (!loaded) {
+    stored = await readUsageCache();
+    agents = defaultUsageAgents();
+    loaded = true;
+    usageChanged();
+    if (!closed) cx.notify();
+  }
+  void enabledUsageAgents()
+    .then((nextAgents) => {
+      if (closed) return;
+      agents = nextAgents;
+      agentsResolved = true;
+      normalizeProvider();
+      usageChanged();
+      cx.notify();
+    })
+    .catch(() => {});
+  void resolveFreebuffShown()
+    .then((shown) => {
+      freebuffOn = shown;
+      usageChanged();
+      if (!closed) cx.notify();
+    })
+    .catch(() => {});
+  void importFreebuff(stored)
+    .then((next) => {
+      if (next !== stored) {
+        stored = next;
+        usageChanged();
+        if (!closed) cx.notify();
+      }
+    })
+    .catch(() => {});
+  void refresh(cx);
+  deferChart(cx);
+}
+
+function deferChart(cx: Context): void {
+  if (typeof cx.spawn === "function") {
+    cx.spawn(async (jobCx: Context) => {
+      deferredReady = true;
+      if (!closed) jobCx.notify();
+    });
+    return;
+  }
+  deferredReady = true;
+  if (!closed) cx.notify();
+}
+
+async function refresh(cx: Context, force = false): Promise<void> {
+  const imported = await importFreebuff(stored).catch(() => stored);
+  if (imported !== stored) {
+    stored = imported;
+    usageChanged();
+    if (!closed) cx.notify();
+  }
+  if (scanning || !loaded) return;
+  scanning = true;
+  scanFailed = false;
+  if (!closed) cx.notify();
+  try {
+    stored = await refreshUsage(stored, force);
+    lastChecked = Date.now();
+    normalizeProvider();
+    usageChanged();
+  } catch {
+    scanFailed = true;
+  } finally {
+    scanning = false;
+    if (!closed) cx.notify();
+  }
+}
+
+function enabled(): UsageAgent[] {
+  if (renderEnabled) return renderEnabled;
+  const live = sharedEnabledAgents();
+  renderEnabled = agents.filter((agent) =>
+    agent.key === FREEBUFF__AGENT_KEY ? freebuffOn : !live || live.has(agent.key),
+  );
+  return renderEnabled;
+}
+
+function shownAgents(): UsageAgent[] {
+  const shownEnabled = enabled();
+  const picked = shownEnabled.filter((agent) => agent.key === provider);
+  return picked.length ? picked : shownEnabled;
+}
+
+function summary(): UsageSummary {
+  const agentKeys = shownAgents().map((agent) => agent.key);
+  const now = Date.now();
+  const key = `${range}|${agentKeys.join(",")}|${Math.floor(now / 3_600_000)}`;
+  if (memo?.key !== key)
+    memo = {
+      key,
+      summary: summarizeUsage(
+        stored.cache,
+        agentKeys,
+        range,
+        now,
+        stored.freebuff?.rows ?? [],
+      ),
+    };
+  return memo.summary;
+}
+
+function allSummary(): UsageSummary {
+  if (provider === USAGE_STATS__ALL_SCOPE) return summary();
+  const agentKeys = enabled().map((agent) => agent.key);
+  const now = Date.now();
+  const key = `${range}|${agentKeys.join(",")}|${Math.floor(now / 3_600_000)}`;
+  if (memoAll?.key !== key)
+    memoAll = {
+      key,
+      summary: summarizeUsage(
+        stored.cache,
+        agentKeys,
+        range,
+        now,
+        stored.freebuff?.rows ?? [],
+      ),
+    };
+  return memoAll.summary;
+}
+
+function scopeTitle(): string {
+  return `Stats (${provider === USAGE_STATS__ALL_SCOPE ? "All" : agentName(provider)})`;
+}
+
+function rangeSegments(): StatsSegmentItem[] {
+  return USAGE_STATS__RANGES.map((candidate) => ({
+    id: `${USAGE_STATS__RANGE_OPTION_ID_PREFIX}${candidate}`,
+    label: USAGE_STATS__RANGE_LABELS[candidate],
+    accessibilityLabel: `Show the last ${USAGE_STATS__RANGE_LABELS[candidate]}`,
+    selected: candidate === range,
+    onSelect: (cx: Context) => choose(candidate, cx),
+  }));
+}
+
+function chartTab(id: string, kind: ChartKind, label: string, icon: string): StatsSegmentItem {
+  return {
+    id,
+    label,
+    icon,
+    accessibilityLabel: `Chart as ${label.toLowerCase()}`,
+    selected: chartKind === kind,
+    onSelect: (cx: Context) => {
+      chartKind = kind;
+      hoverIndex = null;
+      cx.notify();
+    },
+  };
+}
+
+function legendEntries(summary: UsageSummary): StatsLegendEntry[] {
+  const providers = summary.providers.map((entry) => ({
+    name: agentName(entry.agent),
+    color: providerColor(entry.agent),
+    tokens: entry.tokens,
+    share: entry.share,
+  }));
+  if (providers.length <= 1) return providers.map((entry) => ({ ...entry, share: 100 }));
+  return [
+    { name: "All providers", color: $theme.foreground, tokens: summary.total, share: 100 },
+    ...providers,
+  ];
+}
+
+function chartInput(summary: UsageSummary): ChartInput {
+  const agents = new Map(enabled().map((agent) => [agent.key, agent]));
+  return {
+    buckets: summary.buckets,
+    series: summary.providers.map((entry) => ({
+      agent: entry.agent,
+      color: providerColor(entry.agent),
+      values: summary.buckets.map((bucket) => bucket.byAgent[entry.agent] ?? 0),
+    })),
+    kind: chartKind,
+    hover: {
+      index: hoverIndex,
+      set: (index, cx) => {
+        hoverIndex = index;
+        cx.notify();
+      },
+    },
+    tooltipRows: (bucket) =>
+      summary.providers.map((entry) => {
+        const value = bucket.byAgent[entry.agent] ?? 0;
+        return {
+          agent: entry.agent,
+          label: agents.get(entry.agent)?.name ?? entry.agent,
+          icon: agentIcon(agents.get(entry.agent), entry.agent),
+          value,
+          share:
+            summary.providers.length > 1 && bucket.total > 0
+              ? (value / bucket.total) * 100
+              : undefined,
+        };
+      }),
+  };
+}
+
+function modelRows(summary: UsageSummary): StatsModelRowData[] {
+  const agents = new Map(enabled().map((agent) => [agent.key, agent]));
+  return summary.models.map((model, i) => ({
+    model,
+    rank: i + 1,
+    icon: agentIcon(agents.get(model.agent), model.agent),
+    color: providerColor(model.agent),
+  }));
+}
+
+function refreshNow(cx: Context): void {
+  cx.spawn(async (jobCx: Context) => refresh(jobCx, true));
+}
+
+function handleKeyDown(event: KeyEvent, cx: Context): void {
+  if (moveProvider(String(event.key ?? ""), cx)) cx.stop_propagation();
+}
+
+function usageStatsModel(): StatsPageModel {
+  renderEnabled = null;
+  const scope = usageStatsScopeState.get();
+  provider = enabled().some((agent) => agent.key === scope) ? scope : USAGE_STATS__ALL_SCOPE;
+  const current = summary();
+  const hasAgents = enabled().length > 0;
+  const model: StatsPageModel = {
+    title: scopeTitle(),
+    status: statusLine(),
+    hasAgents,
+    scanning,
+    summary: current,
+    viewport: settingsViewport({ width: pageWidth }),
+    keyboardFocus,
+    onSizeChange: (size, cx) => trackPageWidth(size, cx),
+    onKeyDown: (event, cx) => handleKeyDown(event, cx),
+    onRefresh: (cx) => refreshNow(cx),
+    rangeSegments: rangeSegments(),
+    chartSegments: [
+      chartTab(USAGE_STATS__CHART_LINE_TAB_ID, "line", "Line", PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG),
+      chartTab(USAGE_STATS__CHART_BAR_TAB_ID, "bar", "Bar", PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG),
+    ],
+    chartInput: hasAgents && deferredReady ? chartInput(current) : null,
+    legend: hasAgents ? legendEntries(current) : [],
+    modelRows: hasAgents && deferredReady ? modelRows(current) : null,
+  };
+  renderEnabled = null;
+  return model;
+}
+
+function railLabel(name: string, tokens: number, share: number, sessions: number): string {
+  return `${name}, ${formatCompactTokens(tokens)} (${formatShare(share)}) · ${sessions} sessions`;
+}
+
+function railRows(all: UsageSummary): UsageStatsRailRow[] {
+  const allRow: UsageStatsRailRow = {
+    key: USAGE_STATS__ALL_SCOPE,
+    name: "All providers",
+    label: railLabel("All providers", all.total, 100, all.sessions),
+  };
+  if (!agentsResolved) return [allRow];
+  const usage = new Map(all.providers.map((entry) => [entry.agent, entry]));
+  return [
+    allRow,
+    ...enabled().map((agent) => {
+      const entry = usage.get(agent.key);
+      return {
+        key: agent.key,
+        name: agent.name,
+        label: railLabel(agent.name, entry?.tokens ?? 0, entry?.share ?? 0, entry?.sessions ?? 0),
+        ...(agent.icon ? { icon: agent.icon } : {}),
+        tint: agent.tint,
+      };
+    }),
+  ];
+}
+
+function publishRail(): void {
+  renderEnabled = null;
+  const rows = railRows(allSummary());
+  renderEnabled = null;
+  if (JSON.stringify(rows) !== JSON.stringify(usageStatsRailState.get()))
+    usageStatsRailState.set(rows);
+}
+
+function trackPageWidth(size: { width: number }, cx: Context): void {
+  const wasNarrow = (pageWidth || 800) < AGENT_SETTINGS__NARROW_WIDTH_PX;
+  pageWidth = size.width;
+  if (wasNarrow !== size.width < AGENT_SETTINGS__NARROW_WIDTH_PX) cx.notify();
+}
+
+function choose(nextRange: UsageStatsRange, cx: Context): void {
+  range = nextRange;
+  publishRail();
+  hoverIndex = null;
+  cx.notify();
+}
+
+onInit((cx) => {
+  closed = false;
+  deferredReady = false;
+  const peeked = peekUsageCache();
+  if (peeked && peeked !== stored) {
+    stored = peeked;
+    loaded = true;
+    invalidateSummary();
+  }
+  publishRail();
+  keyboardFocus = typeof cx.focus_handle === "function" ? cx.focus_handle() : undefined;
+  keyboardFocus?.focus();
+  cx.spawn(async (jobCx: Context) => load(jobCx));
+  cx.timer?.every(USAGE_STATS__SCAN_FRESH_MS, (tickCx: Context) => {
+    if (!closed) void refresh(tickCx, true);
+  });
+});
+
+onClose(() => {
+  closed = true;
+});
+</script>
+<template>
+<StatsPage :model="this.usageStatsModel()" />
+</template>

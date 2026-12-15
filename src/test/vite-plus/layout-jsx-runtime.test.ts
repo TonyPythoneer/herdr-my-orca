@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { jsx } from "@/config/layouts/jsx-runtime";
+import { jsx } from "@/settings/layouts/jsx-runtime";
 
 test.each(["column", "row", "block", "stack"] as const)(
   "%s creates a plain ordered Herdr layout node",

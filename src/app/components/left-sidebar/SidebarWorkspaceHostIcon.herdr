@@ -1,0 +1,11 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS } from "@/settings/definitions/product-assets";
+import { sharedAsset } from "@/app/components/left-sidebar/workspace-card";
+
+const props = defineProps<{ machine: string | null; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 14;
+const path = sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${props.machine ? "server" : "monitor"}.svg`);
+</script>
+<template>
+<svg :path="path" :size="iconSizePx" ml={-1} flex_none />
+</template>

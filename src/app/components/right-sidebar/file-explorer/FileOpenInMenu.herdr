@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID } from "@/settings/definitions/ui-ids/files-ids";
+import { FILE_EXPLORER__MENU_TEXT_SIZE_PX } from "@/settings/ui-settings/file-explorer-layout";
+import { customizeApps, openWithApp, type FileOpenApp } from "@/app/apis/system/files/open-in-apps";
+import type { FileExplorerOwner } from "@/app/components/right-sidebar/file-explorer/native-file-explorer-popups";
+
+const props = defineProps<{
+  owner: FileExplorerOwner;
+  apps: FileOpenApp[];
+  full: string;
+  menu?: string;
+  rowHeightPx?: number;
+  separatorHeightPx?: number;
+}>();
+const rowHeightPx = props.rowHeightPx ?? 26;
+const separatorHeightPx = props.separatorHeightPx ?? 1;
+
+function close(): void {
+  props.owner.closeOpenInPopup(props.menu);
+}
+
+function openApp(app: string): void {
+  void openWithApp(app, props.full);
+  close();
+}
+
+function customize(): void {
+  void customizeApps(props.apps).then(close);
+}
+</script>
+<template>
+<v_flex
+  :id="FILES__OPEN_IN_MENU_ID"
+  w_full
+  :min_h="0"
+  :p="4"
+  :bg="$theme.popover"
+  :text_size="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
+  :text_color="$theme.foreground"
+>
+  <FileActionRow
+    h-for="app in props.apps"
+    :id="`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${app.app}`"
+    :label="app.label"
+    icon="folder-open"
+    :heightPx="rowHeightPx"
+    :onActivate="() => openApp(app.app)"
+  />
+  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <FileActionRow
+    :id="`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`"
+    label="Customize apps…"
+    icon="square-pen"
+    :heightPx="rowHeightPx"
+    :onActivate="customize"
+  />
+</v_flex>
+</template>

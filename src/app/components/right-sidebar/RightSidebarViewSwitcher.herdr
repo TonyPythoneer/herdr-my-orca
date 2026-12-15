@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { Tool } from "@/app/components/right-sidebar/right-sidebar-header-view";
+import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
+import { tint } from "@/app/components/right-sidebar/right-sidebar-header-view";
+
+const props = defineProps<{ model: { tools: Tool[]; active: string } }>();
+</script>
+<template>
+<div
+  :id="RIGHT_SIDEBAR__VIEW_SWITCHER_ID"
+  flex_1
+  min_w={0}
+  flex
+  items_center
+  gap={1}
+  p={1}
+  rounded={8}
+  :bg="tint($theme.foreground, 0.05)"
+>
+  <RightSidebarViewTrigger h-for="tool in props.model.tools" :tool="tool" :isActive="props.model.active === tool.id" />
+</div>
+</template>

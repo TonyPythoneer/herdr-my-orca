@@ -1,0 +1,19 @@
+<script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { MOD__FLOATING_WORKSPACE_ID } from "@/settings/definitions/mod-ids";
+
+const props = defineProps<{ widthPx: number; heightPx: number; children?: NativeElement }>();
+</script>
+<template>
+<v_flex
+  relative
+  :id="MOD__FLOATING_WORKSPACE_ID"
+  :w="props.widthPx"
+  :h="props.heightPx"
+  :min_h="0"
+  overflow_hidden
+  :text_color="$theme.foreground"
+>
+  <slot />
+</v_flex>
+</template>

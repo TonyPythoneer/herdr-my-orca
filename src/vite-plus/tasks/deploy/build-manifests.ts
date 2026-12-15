@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as MOD_IDS from "@/config/definitions/mod-ids";
-
-import { isCoreRole } from "@/config/definitions/core-mod-roles";
+import * as MOD_IDS from "@/settings/definitions/mod-ids";
+import { isCoreRole } from "@/settings/definitions/core-mod-roles";
+import { mainEntries } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
-const BUILD_ENTRIES = "src/build-entries.json";
 export const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
 
 export type BuildEntry = {
@@ -37,7 +36,7 @@ function buildEntry(root: string, row: RawBuildEntry): BuildEntry {
   );
   assert.ok(
     typeof row.source === "string" &&
-      /^src\/(?:[\w.-]+\/)*[\w.-]+\.tsx?$/.test(row.source) &&
+      /^src\/(?:[\w.-]+\/)*[\w.-]+\.(?:tsx?|herdr)$/.test(row.source) &&
       isPlainRelativePath(row.source) &&
       !row.source.split("/").includes("test"),
     `build entry source must be a non-test src TypeScript file: ${row.source}`,
@@ -58,11 +57,7 @@ function buildEntry(root: string, row: RawBuildEntry): BuildEntry {
 }
 
 export function loadSourceEntries(root = ROOT): BuildEntry[] {
-  const value = JSON.parse(readFileSync(resolve(root, BUILD_ENTRIES), "utf8")) as {
-    entries?: RawBuildEntry[];
-  };
-  assert.ok(Array.isArray(value.entries) && value.entries.length, "build entries are required");
-  const entries = value.entries.map((row) => buildEntry(root, row));
+  const entries = mainEntries(root).map((row) => buildEntry(root, row));
   const outputs = entries.map(({ output }) => output.toLowerCase());
   assert.equal(new Set(outputs).size, outputs.length, "duplicate build entry output");
   return entries;
@@ -74,11 +69,5 @@ export function isGroupedEntry({ output, file }: BuildEntry): boolean {
 
 export function loadBuildEntries(root = ROOT): BuildEntry[] {
   const entries = loadSourceEntries(root);
-  if (entries.some(isGroupedEntry)) {
-    assert.ok(
-      entries.some(({ output }) => output === `mods/${MOD_IDS.MOD__CORE_ID}/main.js`),
-      "grouped roles require a core build entry",
-    );
-  }
   return entries.filter((entry) => !isGroupedEntry(entry));
 }

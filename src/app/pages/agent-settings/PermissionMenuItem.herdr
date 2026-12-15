@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import type { MenuItem } from "@/app/pages/agent-settings/permission-menu";
+
+const props = defineProps<{ menuId: string; item: MenuItem; active: boolean }>();
+const textColor = props.item.warn ? $theme.blocked : $theme.foreground;
+const choice = props.item.choice ?? "";
+const description = props.item.description ?? "";
+const detail = props.item.detail ?? "";
+</script>
+<template>
+<v_flex w_full>
+  <SettingsMenuSeparator h-if="props.item.separator" />
+  <h_flex
+    :id="`${AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX}${props.menuId}-${props.item.id}`"
+    w_full
+    :px="8"
+    :py="6"
+    :gap="8"
+    items_start
+    :rounded="6"
+    cursor_pointer
+    :bg="props.active ? $theme.hover : '#00000000'"
+    :hover="(style) => style.bg($theme.hover)"
+    role="button"
+    :accessibility_label="props.item.label"
+    @click="(_event, cx) => props.item.onPick(cx)"
+  >
+    <MenuBullet :selected="props.item.selected" />
+    <v_flex flex_1 :min_w="0" :gap="2">
+      <h_flex :gap="6" items_center>
+        <PermissionIcon h-if="choice" :choice="choice" :color="textColor" />
+        <div :text_size="12" font_medium :text_color="textColor">{{ props.item.label }}</div>
+        <div h-if="props.item.suffix" :text_size="12" :text_color="$theme.muted">·</div>
+        <PermissionIcon
+          h-if="props.item.suffix"
+          :choice="props.item.suffix?.choice ?? ''"
+          :color="props.item.suffix?.warn ? $theme.blocked : $theme.muted"
+          :sizePx="12"
+        />
+        <div
+          h-if="props.item.suffix"
+          :text_size="12"
+          :text_color="props.item.suffix?.warn ? $theme.blocked : $theme.muted"
+        >{{ props.item.suffix?.label }}</div>
+      </h_flex>
+      <div h-if="description" :text_size="11" line_height="15px" :text_color="$theme.muted">{{ description }}</div>
+      <div h-if="detail" :text_size="10" :text_color="$theme.dim">{{ detail }}</div>
+    </v_flex>
+  </h_flex>
+</v_flex>
+</template>

@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import FastModeButton from "@/app/overlays/agent-launch-options/FastModeButton.herdr";
+import { AGENT_SETTINGS__FAST_MODE_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; spacerHeightPx?: number }>();
+const spacerHeightPx = props.spacerHeightPx ?? 18;
+const on = Boolean(props.view.values.fast);
+const enabled = props.view.fastAvailable();
+const button = FastModeButton({
+  input: {
+    id: props.view.settingsContext
+      ? AGENT_SETTINGS__FAST_MODE_TOGGLE_ID
+      : AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID,
+    on,
+    enabled,
+    onToggle: (cx: Context) => {
+      props.view.values.fast = !on;
+      props.view.persistLaunchPreset();
+      cx.notify();
+    },
+  },
+});
+const tip = props.view.tip(
+  props.view.fastHoverCardIds(),
+  "fast",
+  enabled ? "Fast mode" : "Fast mode is unavailable for this model",
+  button,
+);
+</script>
+<template>
+<v_flex :gap="2" flex_none>
+  <div :h="spacerHeightPx" />
+  {{ tip }}
+</v_flex>
+</template>

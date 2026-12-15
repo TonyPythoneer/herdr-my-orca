@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import { USAGE_LINE_COPY, dismissUsageEmptyState, usageEmptyHideId } from "@/app/components/footer/status-bar/usage-line-states";
+
+const id = usageEmptyHideId();
+</script>
+<template>
+<Button
+  :id="id"
+  role="button"
+  :accessibility_label="USAGE_LINE_COPY.hide"
+  @click="() => dismissUsageEmptyState()"
+>
+  {{ USAGE_LINE_COPY.hide }}
+</Button>
+</template>

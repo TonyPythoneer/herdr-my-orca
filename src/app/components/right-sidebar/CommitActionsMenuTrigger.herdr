@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import { CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH } from "@/settings/definitions/changes-assets";
+import {
+  SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+} from "@/settings/ui-settings/source-control-layout";
+import { SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID } from "@/settings/definitions/ui-ids/source-control-ids";
+
+const props = defineProps<{ host: ChangesHost; buttonHeightPx?: number; triggerWidthPx?: number; iconSizePx?: number }>();
+const { host } = props;
+const buttonHeightPx = props.buttonHeightPx ?? SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX;
+const triggerWidthPx = props.triggerWidthPx ?? SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX;
+const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__COMMIT_ICON_SIZE_PX;
+</script>
+<template>
+<div
+  id={SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID}
+  :h="buttonHeightPx"
+  :w="triggerWidthPx"
+  flex
+  flex_none
+  items_center
+  justify_center
+  :rounded_r="SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX"
+  border_l={1}
+  border_color={$theme.border}
+  cursor_pointer
+  :hover="(s) => s.bg($theme.hover)"
+  @click="(_e, eventCx) => { host.isCommitMenuOpen = !host.isCommitMenuOpen; eventCx.notify(); }"
+>
+  <svg :path="CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH" :size="iconSizePx" :text_color="$theme.muted" />
+</div>
+</template>
