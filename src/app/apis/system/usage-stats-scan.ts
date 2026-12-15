@@ -5,7 +5,6 @@ import {
   USAGE_STATS__FREEBUFF_IMPORT_FILE,
 } from "@/settings/definitions/usage-stats-storage";
 import {
-  FREEBUFF__FREEZE_DAYS,
   USAGE_STATS__LIST_TIMEOUT_MS,
   USAGE_STATS__PARSE_BATCH_FILES,
   USAGE_STATS__PARSE_TIMEOUT_MS,
@@ -234,7 +233,6 @@ async function nextFreebuff(previous: StoredUsage, now: number): Promise<Freebuf
     incomingText: inboxText,
     importSig: sig,
     now,
-    freezeDays: FREEBUFF__FREEZE_DAYS,
     retentionDays: USAGE_STATS__RETENTION_DAYS,
   });
 }
@@ -250,13 +248,24 @@ async function saveFreebuff(ledger: FreebuffLedger, previous: StoredUsage): Prom
   }
 }
 
+async function adoptDiskFreebuff(previous: StoredUsage, now: number): Promise<StoredUsage> {
+  const fresh = await readUsageCache().catch(() => null);
+  if (!fresh?.freebuffText) return previous;
+  const freebuff = await nextFreebuff(fresh, now);
+  if (freebuff === fresh.freebuff)
+    return { ...previous, freebuff, freebuffText: fresh.freebuffText };
+  if (await saveFreebuff(freebuff, fresh))
+    return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
+  return { ...previous, freebuff: fresh.freebuff, freebuffText: fresh.freebuffText };
+}
+
 export async function importFreebuffUsage(
   previous: StoredUsage,
   now = Date.now(),
 ): Promise<StoredUsage> {
   const freebuff = await nextFreebuff(previous, now);
   if (freebuff === (previous.freebuff ?? null)) return previous;
-  if (!(await saveFreebuff(freebuff, previous))) return previous;
+  if (!(await saveFreebuff(freebuff, previous))) return adoptDiskFreebuff(previous, now);
   return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
 }
 
@@ -280,12 +289,11 @@ export async function importFreebuffText(
       incomingText: text,
       importSig: sig,
       now: importedAt,
-      freezeDays: FREEBUFF__FREEZE_DAYS,
       retentionDays: USAGE_STATS__RETENTION_DAYS,
     },
   );
   if (freebuff === (previous.freebuff ?? null)) return previous;
-  if (!(await saveFreebuff(freebuff, previous))) return previous;
+  if (!(await saveFreebuff(freebuff, previous))) return adoptDiskFreebuff(previous, importedAt);
   return { ...previous, freebuff, freebuffText: JSON.stringify(freebuff) };
 }
 
@@ -888,15 +896,17 @@ type PersistScanInput = {
 async function persistScan(input: PersistScanInput): Promise<StoredUsage> {
   const { next, previous, now, indexRepairMode, claudeFiles, since, promoteStage } = input;
   const text = JSON.stringify(next);
-  const freebuff = await nextFreebuff(previous, now);
+  let freebuff = await nextFreebuff(previous, now);
+  let freebuffText = JSON.stringify(freebuff);
   if (freebuff !== (previous.freebuff ?? null) && !(await saveFreebuff(freebuff, previous))) {
-    if (promoteStage && indexRepairMode !== "current") await keepClaudeRebuildPending(since);
-    return previous;
+    const adopted = await adoptDiskFreebuff(previous, now);
+    freebuff = adopted.freebuff;
+    freebuffText = adopted.freebuffText ?? freebuffText;
   }
   if (text !== previous.text && !(await saveUsageCache(text, previous.text))) {
     if (promoteStage && indexRepairMode !== "current") await keepClaudeRebuildPending(since);
-    return previous;
+    return { ...previous, freebuff, freebuffText };
   }
   if (promoteStage) await promoteClaudeStage(indexRepairMode, claudeFiles);
-  return { cache: next, text, freebuff, freebuffText: JSON.stringify(freebuff) };
+  return { cache: next, text, freebuff, freebuffText };
 }

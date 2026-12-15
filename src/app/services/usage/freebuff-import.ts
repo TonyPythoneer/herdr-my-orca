@@ -3,6 +3,7 @@ import { notify } from "herdr";
 import { copyText, readClipboardText } from "@/app/apis/system/clipboard";
 import { importFreebuffText, readUsageCache } from "@/app/apis/system/usage-stats-scan";
 import { parseFreebuffUsage } from "@/app/models/usage-stats-freebuff";
+import { publishUsageStatsFreebuff } from "@/app/stores/usage/usage-stats-state";
 import { USAGE_STATS__FREEBUFF_USAGE_URL } from "@/settings/definitions/usage-stats-storage";
 import { USAGE_STATS__FREEBUFF_SNIPPET } from "@/settings/definitions/usage-stats-freebuff-snippet";
 
@@ -41,7 +42,9 @@ export async function importFreebuffFromClipboard(cx?: FreebuffContext): Promise
   const rows = parseFreebuffUsage(text).length;
   try {
     const stored = await readUsageCache();
-    await importFreebuffText(stored, text);
+    const imported = await importFreebuffText(stored, text);
+    if (imported !== stored)
+      publishUsageStatsFreebuff(imported.freebuffText ?? JSON.stringify(imported.freebuff));
   } catch {
     notify({
       title: "Freebuff import failed",

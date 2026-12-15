@@ -9,6 +9,7 @@ export const USAGE_STATS__CACHE_VERSION = 1;
 export const USAGE_STATS__OVERLAY_KEY = `${MOD__BOTTOM_NAVIGATION_ID}.usage-stats-overlay`;
 export const USAGE_STATS__SCOPE_KEY = `${MOD__USAGE_STATS_ID}.scope`;
 export const USAGE_STATS__RAIL_KEY = `${MOD__USAGE_STATS_ID}.rail`;
+export const USAGE_STATS__FREEBUFF_KEY = `${MOD__USAGE_STATS_ID}.freebuff`;
 export const USAGE_STATS__ALL_SCOPE = "all";
 
 export const USAGE_STATS__ROUTE = "usage-stats";

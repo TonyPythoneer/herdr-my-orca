@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const host = vi.hoisted(() => ({
   inventory: null as unknown,
   scanned: [] as string[][],
+  importedFreebuff: null as unknown,
 }));
 
 vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => ({
@@ -13,14 +14,18 @@ vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => ({
 }));
 vi.mock("@/app/apis/system/usage-stats-scan.js", () => ({
   readUsageCache: async () => ({ cache: { version: 1, files: {} }, text: null }),
-  importFreebuffUsage: async (stored: unknown) => stored,
+  importFreebuffUsage: async (stored: unknown) => host.importedFreebuff ?? stored,
   scanUsage: async (agents: string[], stored: unknown) => {
     host.scanned.push(agents);
     return stored;
   },
 }));
 
-import { refreshUsage } from "@/app/components/footer/navigation/usage-stats-refresh";
+import {
+  importFreebuff,
+  refreshUsage,
+} from "@/app/components/footer/navigation/usage-stats-refresh";
+import { USAGE_STATS__FREEBUFF_KEY } from "@/settings/definitions/usage-stats-storage";
 
 test.each([
   { agent: "claude", installed: true, disabled: false, expected: ["claude"] },
@@ -36,3 +41,26 @@ test.each([
     assert.deepEqual(host.scanned, [expected]);
   },
 );
+
+test("importFreebuff publishes a changed freebuff ledger to shared state", async () => {
+  const sharedValues: Record<string, unknown> = {};
+  const globals = globalThis as Record<string, unknown>;
+  globals.__herdrShared = (key: string) => sharedValues[key];
+  globals.__herdrSetShared = (key: string, value: unknown) => {
+    sharedValues[key] = value;
+  };
+  host.importedFreebuff = {
+    cache: { version: 1, files: {} },
+    text: null,
+    freebuff: { version: 1, agent: "freebuff", exportedAt: 1, importSig: "manual-1", rows: [] },
+    freebuffText: "ledger-text",
+  };
+  try {
+    await importFreebuff({} as never);
+    assert.equal(sharedValues[USAGE_STATS__FREEBUFF_KEY], "ledger-text");
+  } finally {
+    host.importedFreebuff = null;
+    delete globals.__herdrShared;
+    delete globals.__herdrSetShared;
+  }
+});

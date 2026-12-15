@@ -57,6 +57,7 @@ const PERSISTED_KEYS = [
   "orca-bottom-navigation.usage-stats-overlay",
   "orca-usage-stats.scope",
   "orca-usage-stats.rail",
+  "orca-usage-stats.freebuff",
   "orca-diff.target",
   "orca-floating-workspace.hidden",
   "orca-floating-workspace.open",

@@ -10,11 +10,16 @@ type ContextStub = {
 const clipboardText = vi.hoisted(() => ({ value: null as string | null }));
 const notifications = vi.hoisted(() => ({ values: [] as unknown[] }));
 const stored = vi.hoisted(() => ({ calls: 0 }));
-const imported = vi.hoisted(() => ({ texts: [] as string[] }));
+const imported = vi.hoisted(() => ({ texts: [] as string[], returnValue: undefined as unknown }));
+const sharedValues = vi.hoisted(() => ({ values: {} as Record<string, unknown> }));
 
 vi.mock("@/test/stubs/herdr.ts", () => ({
   notify: (message: unknown) => notifications.values.push(message),
   exec: async () => ({ code: 0, stdout: "" }),
+  shared: (key: string) => sharedValues.values[key],
+  setShared: (key: string, value: unknown) => {
+    sharedValues.values[key] = value;
+  },
 }));
 
 import {
@@ -23,7 +28,10 @@ import {
   importFreebuffFromClipboard,
 } from "@/app/services/usage/freebuff-import";
 import { USAGE_STATS__FREEBUFF_SNIPPET } from "@/settings/definitions/usage-stats-freebuff-snippet";
-import { USAGE_STATS__FREEBUFF_USAGE_URL } from "@/settings/definitions/usage-stats-storage";
+import {
+  USAGE_STATS__FREEBUFF_KEY,
+  USAGE_STATS__FREEBUFF_USAGE_URL,
+} from "@/settings/definitions/usage-stats-storage";
 
 vi.mock("@/app/apis/system/usage-stats-scan.js", () => ({
   readUsageCache: async () => {
@@ -37,7 +45,7 @@ vi.mock("@/app/apis/system/usage-stats-scan.js", () => ({
   },
   importFreebuffText: async (_previous: unknown, text: string) => {
     imported.texts.push(text);
-    return _previous;
+    return imported.returnValue ?? _previous;
   },
 }));
 
@@ -122,4 +130,27 @@ test.each([
   ],
 ])("%s", async (_case, run) => {
   await run();
+});
+
+test("import from clipboard publishes the imported ledger to shared state", async () => {
+  sharedValues.values = {};
+  const ledgerText = JSON.stringify({
+    version: 1,
+    agent: "freebuff",
+    exportedAt: 1,
+    importSig: "manual-1",
+    rows: [dayRow(0, 100)],
+  });
+  imported.returnValue = {
+    cache: { version: 1, files: {} },
+    text: null,
+    freebuff: { version: 1, agent: "freebuff", exportedAt: 1, importSig: "manual-1", rows: [] },
+    freebuffText: ledgerText,
+  };
+  try {
+    await importFreebuffFromClipboard({ read_from_clipboard: () => validText });
+    assert.equal(sharedValues.values[USAGE_STATS__FREEBUFF_KEY], ledgerText);
+  } finally {
+    imported.returnValue = undefined;
+  }
 });

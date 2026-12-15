@@ -105,7 +105,6 @@ export type FreebuffMergeOptions = {
   incomingText: string | null | undefined;
   importSig: string;
   now: number;
-  freezeDays: number;
   retentionDays: number;
 };
 
@@ -113,21 +112,15 @@ function withinRetention(row: UsageRow, now: number, retentionDays: number): boo
   return row[0] * 3_600_000 >= now - retentionDays * 86_400_000;
 }
 
-type RowAcceptance = {
-  frozenBefore: number;
-  now: number;
-  retentionDays: number;
-};
-
 function acceptRow(
   merged: Map<number, UsageRow>,
   dayValue: number,
   row: UsageRow,
-  acceptance: RowAcceptance,
+  now: number,
+  retentionDays: number,
 ): void {
-  if (!withinRetention(row, acceptance.now, acceptance.retentionDays)) return;
+  if (!withinRetention(row, now, retentionDays)) return;
   const existing = merged.get(dayValue);
-  if (existing && dayValue < acceptance.frozenBefore) return;
   if (existing && existing[6] === row[6]) return;
   merged.set(dayValue, row);
 }
@@ -145,14 +138,9 @@ export function mergeFreebuffImport(
   }
   const incoming = parseDocument(incomingText);
   if (!incoming || incoming.rows.length === 0) return { ...ledger, rows: kept };
-  const frozenBefore = Math.floor(options.now / 3_600_000) - options.freezeDays * 24;
   const merged = byDay(kept);
   for (const [dayValue, row] of byDay(incoming.rows))
-    acceptRow(merged, dayValue, row, {
-      frozenBefore,
-      now: options.now,
-      retentionDays: options.retentionDays,
-    });
+    acceptRow(merged, dayValue, row, options.now, options.retentionDays);
   const rows = [...merged.values()].sort((a, b) => a[0] - b[0]);
   const next: FreebuffLedger = {
     version: 1,
