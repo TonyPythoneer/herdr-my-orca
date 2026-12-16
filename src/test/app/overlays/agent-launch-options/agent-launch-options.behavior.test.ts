@@ -2,6 +2,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
 import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
@@ -193,7 +194,10 @@ function parsed(text: string | undefined): Record<string, Record<string, unknown
   return JSON.parse(text ?? "{}") as Record<string, Record<string, unknown>>;
 }
 
-afterEach(() => clearAgentConfigRuntime());
+afterEach(() => {
+  clearAgentConfigRuntime();
+  vi.unstubAllGlobals();
+});
 
 describe("codex with saved choices and providers", () => {
   test("launch runs the exact argv, closes the overlay after the terminal opens, and saves the choices", async () => {
@@ -729,14 +733,19 @@ describe("the effort bar on both consuming surfaces", () => {
       harness.menu.model = "m1";
       harness.menu.effort = "high";
       const from = harness.handlers.length;
+      vi.stubGlobal("window", {
+        paint_path: (path: unknown, background: unknown) =>
+          recordedElement("paint_path", path, background),
+      });
       const bar = harness.menu.effortRadioGroup();
       const text = recordOf(bar);
       const prefix = EFFORT_PREFIX[surface.scope];
       for (const effort of ["low", "medium", "high"])
         assert.ok(text.includes(`"${prefix}${effort}"`), effort);
       assert.ok(text.includes('"Effort: High, selected"'));
-      assert.ok(text.includes("rounded_l_full"), "left track end is an arc");
-      assert.ok(text.includes("rounded_r_full"), "right track end is an arc");
+      assert.equal(text.split('"arc_to"').length - 1, 2, "both track ends are painted arcs");
+      assert.equal(text.includes("rounded_l_full"), false, "left end is not a rounded wrapper");
+      assert.equal(text.includes("rounded_r_full"), false, "right end is not a rounded wrapper");
       const clickLow = harness.handlers
         .slice(from)
         .filter(([name, , elementId]) => name === "on_click" && elementId === `${prefix}low`);

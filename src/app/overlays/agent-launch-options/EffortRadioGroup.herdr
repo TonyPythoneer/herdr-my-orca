@@ -5,6 +5,7 @@ import {
   PathBuilder,
   type Color,
   type Element,
+  type Path,
   type Window as GpuiWindow,
 } from "gpui-kit";
 import {
@@ -48,6 +49,16 @@ const rectPath = PathBuilder.fill()
     ["0%", "100%"],
   ])
   .build();
+const leftCapPath = PathBuilder.fill()
+  .move_to("100%", "100%")
+  .arc_to(trackRadiusPx, "50%", 0, false, true, "100%", "0%")
+  .close()
+  .build();
+const rightCapPath = PathBuilder.fill()
+  .move_to("0%", "0%")
+  .arc_to(trackRadiusPx, "50%", 0, false, true, "0%", "100%")
+  .close()
+  .build();
 
 function gradientInner(from: Color, to: Color): Element {
   const paint = hostWindow?.paint_path?.(
@@ -57,15 +68,25 @@ function gradientInner(from: Color, to: Color): Element {
   return (paint ? paint.absolute().inset_0() : div().w_full().h_full().bg(from)) as Element;
 }
 
+function capInner(path: Path, color: Color): Element {
+  const paint = hostWindow?.paint_path?.(path, color);
+  return (paint ? paint.absolute().inset_0() : div().w_full().h_full().bg(color)) as Element;
+}
+
 const splitPct = AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_SPLIT_PCT;
-const gradientA = div()
+const leftCap = div()
   .absolute()
   .left(0)
+  .w(trackRadiusPx)
+  .top(0)
+  .bottom(0)
+  .child(capInner(leftCapPath, AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_LEFT_COLOR as Color)) as Element;
+const gradientA = div()
+  .absolute()
+  .left(trackRadiusPx)
   .right(`${100 - splitPct}%`)
   .top(0)
   .bottom(0)
-  .rounded_l_full()
-  .overflow_hidden()
   .child(
     gradientInner(
       AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_LEFT_COLOR as Color,
@@ -75,16 +96,23 @@ const gradientA = div()
 const gradientB = div()
   .absolute()
   .left(`${splitPct}%`)
-  .right(0)
+  .right(trackRadiusPx)
   .top(0)
   .bottom(0)
-  .rounded_r_full()
-  .overflow_hidden()
   .child(
     gradientInner(
       AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_MID_COLOR as Color,
       AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR as Color,
     ),
+  ) as Element;
+const rightCap = div()
+  .absolute()
+  .right(0)
+  .w(trackRadiusPx)
+  .top(0)
+  .bottom(0)
+  .child(
+    capInner(rightCapPath, AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR as Color),
   ) as Element;
 const grayCover =
   pointPct < 100
@@ -181,8 +209,10 @@ const segmentCells = segments.map(
       overflow_hidden
       :bg="$theme.raised"
     >
+      {{ leftCap }}
       {{ gradientA }}
       {{ gradientB }}
+      {{ rightCap }}
       {{ grayCover }}
     </div>
     <div absolute :left="trackRadiusPx" :right="trackRadiusPx" :top="0" :bottom="0">
