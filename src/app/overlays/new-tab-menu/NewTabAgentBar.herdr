@@ -6,14 +6,16 @@ import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-p
 const props = defineProps<{ menu: NewTabMenuOwner }>();
 const groups = props.menu.agentGroups();
 const rows = [...groups.official, ...groups.unofficial];
+const unofficialIds = new Set(groups.unofficial.map((row) => row.id));
 </script>
 <template>
 <v_flex
   w_full
   items_center
+  justify_start
   :gap="NEW_TAB_MENU__AGENT_GAP_PX"
   @mouse_move="(e) => props.menu.trackMenu(e)"
 >
-  <NewTabTipButton h-for="(row, n) in rows" :menu="props.menu" :row="row" :i="1 + n" />
+  <NewTabTipButton h-for="(row, n) in rows" :menu="props.menu" :row="row" :i="1 + n" :popupOnRight="unofficialIds.has(row.id)" />
 </v_flex>
 </template>

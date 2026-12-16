@@ -1,22 +1,21 @@
 <script setup lang="ts">
-import { PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG } from "@/settings/definitions/product-assets";
+import type { Color } from "gpui-kit";
+import { arrowRow } from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
   label: string;
   show?: boolean;
   minHeightPx?: number;
   maxWidthPx?: number;
-  arrowWidthPx?: number;
-  arrowHeightPx?: number;
 }>();
 const show = props.show ?? true;
 const minHeightPx = props.minHeightPx ?? 30;
 const maxWidthPx = props.maxWidthPx ?? 260;
-const arrowWidthPx = props.arrowWidthPx ?? 14;
-const arrowHeightPx = props.arrowHeightPx ?? 8;
+const background: Color = "#f4f4f5";
 </script>
 <template>
-<div h-if="show" relative :mt="4" :pt="7">
+<v_flex h-if="show" :mt="4">
+  {{ arrowRow(background, "bottom", "center", undefined) }}
   <h_flex
     :min_h="minHeightPx"
     :px="10"
@@ -25,21 +24,13 @@ const arrowHeightPx = props.arrowHeightPx ?? 8;
     :rounded="8"
     border_1
     border_color="#e4e4e7"
-    bg="#f4f4f5"
+    :bg="background"
     shadow_md
   >
     <div :max_w="maxWidthPx" :text_size="12" font_medium text_color="#18181b">
       {{ props.label }}
     </div>
   </h_flex>
-  <div absolute :top="0" :left="0" :right="0" flex justify_center>
-    <svg
-      :path="PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG"
-      :w="arrowWidthPx"
-      :h="arrowHeightPx"
-      flex_none
-    />
-  </div>
-</div>
+</v_flex>
 <div h-else />
 </template>

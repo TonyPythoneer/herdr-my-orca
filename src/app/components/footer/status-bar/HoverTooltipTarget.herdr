@@ -9,10 +9,14 @@ const props = defineProps<{
   arrow?: HoverTooltipArrow;
   id?: string;
   shortcut?: string;
+  shortcutCaps?: readonly string[];
   side?: HoverTooltipOptions["side"];
   offset?: number;
+  open?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
 }>();
 </script>
 <template>
-{{ hoverTooltip(props.children, props.label, { id: props.id, arrow: props.arrow, shortcut: props.shortcut, side: props.side, offset: props.offset }) }}
+{{ hoverTooltip(props.children, props.label, { id: props.id, arrow: props.arrow, shortcut: props.shortcut, shortcutCaps: props.shortcutCaps, side: props.side, offset: props.offset, open: props.open, openDelay: props.openDelay, closeDelay: props.closeDelay }) }}
 </template>

@@ -290,7 +290,6 @@ declare const herdrComponents: {
   MenuRow: (typeof import("@/app/overlays/context-menu/MenuRow.herdr"))["default"];
   MenuRowLabel: (typeof import("@/app/overlays/context-menu/MenuRowLabel.herdr"))["default"];
   MenuShortcut: (typeof import("@/app/overlays/context-menu/MenuShortcut.herdr"))["default"];
-  MenuTipCard: (typeof import("@/app/overlays/new-tab-menu/MenuTipCard.herdr"))["default"];
   MenuTitleRow: (typeof import("@/app/overlays/context-menu/MenuTitleRow.herdr"))["default"];
   MenuTrailing: (typeof import("@/app/overlays/context-menu/MenuTrailing.herdr"))["default"];
   MetadataSeparator: (typeof import("@/app/components/left-sidebar/MetadataSeparator.herdr"))["default"];
@@ -527,7 +526,6 @@ declare const herdrComponents: {
   SidebarStatusDot: (typeof import("@/app/components/left-sidebar/SidebarStatusDot.herdr"))["default"];
   SidebarStatusIcon: (typeof import("@/app/components/left-sidebar/SidebarStatusIcon.herdr"))["default"];
   SidebarTip: (typeof import("@/app/components/left-sidebar/SidebarTip.herdr"))["default"];
-  SidebarTipCard: (typeof import("@/app/components/left-sidebar/SidebarTipCard.herdr"))["default"];
   SidebarTipIcon: (typeof import("@/app/components/left-sidebar/SidebarTipIcon.herdr"))["default"];
   SidebarTipTrigger: (typeof import("@/app/components/left-sidebar/SidebarTipTrigger.herdr"))["default"];
   SidebarToggle: (typeof import("@/app/components/header/SidebarToggle.herdr"))["default"];

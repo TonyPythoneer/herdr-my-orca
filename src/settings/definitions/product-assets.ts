@@ -136,7 +136,6 @@ export const PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG = `mods/${APP_PREFI
 export const PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_SETTINGS_SVG = `mods/${APP_PREFIX}/assets/square-terminal--agent-settings.svg`;
 export const PRODUCT_ASSET__TERMINAL_SQUARE_SVG = `mods/${APP_PREFIX}/assets/terminal-square.svg`;
 export const PRODUCT_ASSET__TERMINAL_SVG = `mods/${APP_PREFIX}/assets/terminal.svg`;
-export const PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG = `mods/${APP_PREFIX}/assets/tip-arrow--tab-dropdown.svg`;
 export const PRODUCT_ASSET__TRASH_SVG = `mods/${APP_PREFIX}/assets/trash.svg`;
 export const PRODUCT_ASSET__TRIANGLE_ALERT_SVG = `mods/${APP_PREFIX}/assets/triangle-alert.svg`;
 export const PRODUCT_ASSET__UNDO_SVG = `mods/${APP_PREFIX}/assets/undo.svg`;

@@ -94,6 +94,11 @@ vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   div: () => builder.make("div"),
   svg: (path: string) => builder.make("svg", path),
   image: (path: string) => builder.make("image", path),
+  PathBuilder: {
+    fill: () => ({
+      add_polygon: (points: unknown) => ({ build: () => points }),
+    }),
+  },
 }));
 
 vi.mock("@/test/stubs/gpui-base.ts", () => ({
@@ -252,7 +257,9 @@ beforeEach(() => {
     closedOverlays.push(id);
     host.effects.push(["closeOverlay", id]);
   };
-  Reflect.deleteProperty(globalThis, "window");
+  vi.stubGlobal("window", {
+    paint_path: (points: unknown, color: unknown) => builder.make("paint_path", points, color),
+  });
 });
 
 afterEach(() => {
@@ -535,6 +542,40 @@ test("FreeBuff appears only when detected and launches its configured command, w
   ]);
   menu.freebuff = false;
   assert.deepEqual(menu.agentRows(), []);
+});
+
+test("unofficial agent tip popup opens to the right, New Terminal to the left", () => {
+  const menu = readyMenu([]);
+  menu.freebuff = true;
+  const nodes = palette(menu);
+  const anchorOf = (tip: string) => {
+    const card = nodes.find(
+      (node) =>
+        node.name === "HoverCard" && node.args[0] === `${NEW_TAB_MENU__TIP_ID_PREFIX}${tip}`,
+    );
+    assert.ok(card, `no HoverCard for ${tip}`);
+    return card.calls.find(([name]) => name === "anchor")?.[1][0];
+  };
+  assert.equal(anchorOf("freebuff"), "left_center");
+  assert.equal(anchorOf("new-terminal"), "right_center");
+});
+
+test("both palette columns stack top-to-bottom flush with the top", () => {
+  const menu = readyMenu([claude]);
+  const nodes = palette(menu);
+  const root = nodes[0];
+  assert.equal(root.name, "h_flex");
+  assert.ok(
+    root.calls.some(([name]) => name === "items_start"),
+    "palette rows flush top",
+  );
+  const columns = nodes.filter((node) => node.name === "v_flex");
+  assert.ok(columns.length >= 2, "operation and agent columns render");
+  for (const column of columns)
+    assert.ok(
+      column.calls.some(([name]) => name === "justify_start"),
+      "column stacks from the top",
+    );
 });
 
 test("agent icons: tinted program icons are svg, plain ones images, and each palette button names its own asset", () => {
@@ -1307,6 +1348,7 @@ function setupHost(cfg: BehaviorHost): OpenedMenu {
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", {
     viewport_size: () => cfg.viewport ?? { width: 1000, height: 700 },
+    paint_path: (points: unknown, color: unknown) => builder.make("paint_path", points, color),
   });
   host.text = cfg.typed ?? "";
   host.inputHandlers.clear();
@@ -1641,15 +1683,47 @@ test("the agent bar paints from its last known inventory before the probes answe
 
 test("New Terminal and FreeBuff use the light pointer tooltip and release it on leave", async () => {
   const w = await openedHost(HOSTS["local, fresh inventory, freebuff on"]);
-  for (const [tip, label] of [
-    ["new-terminal", "New Terminal"],
-    ["freebuff", "FreeBuff CLI"],
+  for (const [tip, label, polygon, anchor] of [
+    [
+      "new-terminal",
+      "New Terminal",
+      [
+        ["0%", "0%"],
+        ["0%", "100%"],
+        ["100%", "50%"],
+      ],
+      "right_center",
+    ],
+    [
+      "freebuff",
+      "FreeBuff CLI",
+      [
+        ["100%", "0%"],
+        ["100%", "100%"],
+        ["0%", "50%"],
+      ],
+      "left_center",
+    ],
   ] as const) {
     w.menu.tipHot = tip;
-    const lit = JSON.stringify(plain(palette(w.menu)));
+    const nodes = palette(w.menu);
+    const lit = JSON.stringify(plain(nodes));
     assert.match(lit, new RegExp(label));
-    assert.match(lit, /tip-arrow--tab-dropdown\.svg/);
+    assert.doesNotMatch(lit, /tip-arrow--tab-dropdown\.svg/);
     assert.match(lit, /#f4f4f5/);
+    const card = nodes.find(
+      (node) =>
+        node.name === "HoverCard" && node.args[0] === `${NEW_TAB_MENU__TIP_ID_PREFIX}${tip}`,
+    );
+    assert.ok(card, `no unified HoverCard for ${tip}`);
+    assert.equal(card.calls.find(([name]) => name === "anchor")?.[1][0], anchor);
+    assert.equal(card.calls.find(([name]) => name === "open_delay")?.[1][0], 150);
+    const tails = nodes.filter((node) => node.name === "paint_path");
+    assert.deepEqual(
+      tails.map((tail) => tail.args),
+      [[polygon, "#f4f4f5"]],
+    );
+    if (tip === "new-terminal") assert.match(lit, /#a1a1aa/, "shortcut caps render");
   }
   w.menu.tipHot = null;
   assert.doesNotMatch(JSON.stringify(plain(palette(w.menu))), /tip-arrow--tab-dropdown\.svg/);

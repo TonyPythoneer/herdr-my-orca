@@ -32,6 +32,7 @@ const widthPx =
   border_1
   :border_color="$theme.border"
   shadow_md
+  items_start
   @mouse_down="['left', (_e, cx) => cx.stop_propagation()]"
   @mouse_move="(e) => props.menu.trackBounds(e)"
   @mouse_down_out="() => props.menu.handleMouseDownOut()"

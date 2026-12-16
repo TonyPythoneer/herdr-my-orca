@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import type { Color, Context } from "gpui-kit";
 import { labelClips } from "@/app/overlays/context-menu/context-menu-view";
-import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
 import { CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX } from "@/settings/definitions/ui-ids/context-menu-ids";
-import type { Context } from "gpui-kit";
+import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
   id: string;
@@ -12,6 +12,22 @@ const props = defineProps<{
   hiddenLeftPx?: number;
 }>();
 const hiddenLeftPx = props.hiddenLeftPx ?? -10000;
+const tooltipOptions: HoverTooltipOptions = {
+  id: `${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${props.id}`,
+  arrow: true,
+  side: "bottom",
+  offset: 4,
+  background: "#f4f4f5" as Color,
+  foreground: "#18181b" as Color,
+  borderColor: "#e4e4e7" as Color,
+  shadow: true,
+  paddingXPx: 10,
+  paddingYPx: 4,
+  radiusPx: 8,
+  fontSizePx: 12,
+  fontMedium: true,
+  maxWidth: 260,
+};
 </script>
 <template>
 <div relative flex_1 min_w={0} @size_change="(size, cx) => props.onMeasure('available', size.width, cx)">
@@ -25,17 +41,9 @@ const hiddenLeftPx = props.hiddenLeftPx ?? -10000;
   >
     {{ props.label }}
   </div>
-  <GpuiBaseHoverCard
-    h-if="props.widths && labelClips(props.widths)"
-    :id="`${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${props.id}`"
-    w_full
-    anchor="top_center"
-    :content="HoverCardPopup({ label: props.label })"
-  >
-    <template #trigger>
-      <div w_full min_w={0} truncate>{{ props.label }}</div>
-    </template>
-  </GpuiBaseHoverCard>
+  <HoverTooltip h-if="props.widths && labelClips(props.widths)" :label="props.label" :options="tooltipOptions">
+    <div w_full min_w={0} truncate>{{ props.label }}</div>
+  </HoverTooltip>
   <div h-else w_full min_w={0} truncate>{{ props.label }}</div>
 </div>
 </template>
