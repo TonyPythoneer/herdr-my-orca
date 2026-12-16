@@ -9,10 +9,10 @@ const { entry } = props;
 const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
 </script>
 <template>
-<svg
+<SvgIcon
   :path="CHANGES__FILE_ASSET_PATH"
-  :size="iconSizePx"
-  flex_none
-  :text_color="changeStatusColor(entry.status)"
+  :sizePx="iconSizePx"
+  :color="changeStatusColor(entry.status)"
+  :flexNone="true"
 />
 </template>

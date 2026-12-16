@@ -10,19 +10,16 @@ const props = defineProps<{
 const buttonHeightPx = props.buttonHeightPx ?? 32;
 </script>
 <template>
-<GpuiBaseButton
+<Button
+  shape="dialog"
   :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_CANCEL_ID"
-  role="button"
-  accessibility_label="Cancel"
-  :h="buttonHeightPx"
-  px={12}
-  flex
-  items_center
-  rounded={6}
-  text_size={13}
-  :text_color="props.theme.muted"
-  cursor_pointer
-  :hover="(style) => style.bg(props.theme.hover)"
-  @click="() => props.onCancel()"
->Cancel</GpuiBaseButton>
+  label="Cancel"
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingXPx="12"
+  :boxRadiusPx="6"
+  :boxFontSizePx="13"
+  :boxColor="props.theme.muted"
+  :boxHoverBackground="props.theme.hover"
+  :onClick="() => props.onCancel()"
+/>
 </template>

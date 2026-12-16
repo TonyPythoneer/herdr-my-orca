@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { TabInfo } from "herdr";
 import { panes } from "herdr";
-import { svg } from "gpui-kit";
-import Button from "@/app/components/Button.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG } from "@/settings/definitions/product-assets";
 import { HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
 
 const props = defineProps<{ tab: TabInfo; iconSizePx?: number; buttonSizePx?: number }>();
 const iconSizePx = props.iconSizePx ?? 14;
@@ -19,15 +18,20 @@ function collapsePane(): void {
 }
 </script>
 <template>
-{{ Button({
-  shape: "icon",
-  id,
-  label: "Collapse pane",
-  icon: svg(PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG).size(iconSizePx),
-  boxSizePx: buttonSizePx,
-  boxRadiusPx: "full",
-  tooltip: "Collapse pane",
-  boxHoverBackground: tint($theme.foreground, 0.1),
-  onClick: collapsePane,
-}).mr(8).on_mouse_down("left", handleMouseDown) }}
+<Button
+  shape="icon"
+  :id="id"
+  label="Collapse pane"
+  :boxSizePx="buttonSizePx"
+  boxRadiusPx="full"
+  tooltip="Collapse pane"
+  :boxHoverBackground="fadeColor($theme.foreground, 0.1)"
+  :onClick="collapsePane"
+  :onMouseDownLeft="handleMouseDown"
+  :marginRightPx="8"
+>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

@@ -24,25 +24,22 @@ const bg = lit ? $theme.accent : enabled ? $theme.raised : "#00000000";
 const iconColor = lit ? $theme.accent_foreground : enabled ? $theme.foreground : $theme.dim;
 </script>
 <template>
-<h_flex
+<PillToggle
   :id="id"
-  :w="widthPx"
-  :h="heightPx"
-  justify_center
-  rounded_full
-  border_1
-  :border_color="border"
-  :bg="bg"
+  :label="enabled ? `Fast: ${on ? 'on' : 'off'}` : 'Fast: no support'"
+  :checked="on"
+  :enabled="enabled"
+  :heightPx="heightPx"
+  :widthPx="widthPx"
+  :radiusFull="true"
+  :borderColor="border"
+  :background="bg"
+  :disabledOpacity="AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
   role="button"
-  :accessibility_label="enabled ? `Fast: ${on ? 'on' : 'off'}` : 'Fast: no support'"
-  :cursor_pointer="enabled"
-  :opacity="enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
-  @click="enabled ? (_e, cx) => props.input.onToggle(cx) : undefined"
+  :onToggle="(_e, cx) => props.input.onToggle(cx)"
 >
-  <svg
-    :path="PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG"
-    :size="iconSizePx"
-    :text_color="iconColor"
-  />
-</h_flex>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG" :size="iconSizePx" :text_color="iconColor" />
+  </template>
+</PillToggle>
 </template>

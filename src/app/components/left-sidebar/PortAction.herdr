@@ -13,21 +13,20 @@ const buttonSizePx = props.buttonSizePx ?? 18;
 const iconSizePx = props.iconSizePx ?? 12;
 </script>
 <template>
-  <GpuiBaseButton
-    :id="props.id"
-    :size="buttonSizePx"
-    flex_none
-    flex
-    items_center
-    justify_center
-    :rounded="4"
-    role="button"
-    :accessibility_label="props.label"
-    :tooltip="props.label"
-    :text_color="$theme.muted"
-    :hover="(style) => style.bg($theme.hover).text_color($theme.foreground)"
-    @click="(_e, cx) => { cx.stop_propagation(); props.onActivate(cx); }"
-  >
+<Button
+  shape="icon"
+  :id="props.id"
+  :label="props.label"
+  :tooltip="props.label"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="4"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.foreground"
+  :onClick="(_e, cx) => { cx.stop_propagation(); props.onActivate(cx); }"
+>
+  <template #icon>
     <svg :path="props.icon" :size="iconSizePx" />
-  </GpuiBaseButton>
+  </template>
+</Button>
 </template>

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { LIST_ITEM, VISIBLE_ITEM_COUNT, viewportHeight } from "@/app/components/list-viewport";
+import {
+  modelListFrameHeightPx,
+  modelListRows,
+} from "@/app/overlays/agent-launch-options/model-list";
+import FieldLabelIconRow from "@/app/overlays/agent-launch-options/FieldLabelIconRow.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
 const props = defineProps<{
@@ -9,6 +15,34 @@ const props = defineProps<{
   widthPx?: number;
 }>();
 const widthPx = props.widthPx ?? 48;
+const headerHeightPx = props.responsive ? LIST_ITEM.height : undefined;
+const header = FieldLabelIconRow({
+  view: props.view,
+  id: "source-head",
+  icon: "hard-drive.svg",
+  label: "Model source",
+  heightPx: headerHeightPx,
+});
+const modelRowCount = modelListRows(
+  props.view.allShownModels(),
+  props.view.hidden,
+  props.view.showHidden,
+).length;
+const providerViewportHeightPx = viewportHeight(
+  VISIBLE_ITEM_COUNT,
+  LIST_ITEM.height,
+  LIST_ITEM.gap,
+);
+const extraHeightPx = props.responsive
+  ? Math.max(
+      0,
+      modelListFrameHeightPx(modelRowCount) - providerViewportHeightPx,
+    )
+  : 0;
+const listBox = props.view.selectionListContainer(
+  props.view.modelSourceSelectionList(props.enabled),
+  extraHeightPx,
+);
 </script>
 <template>
 <v_flex
@@ -20,7 +54,7 @@ const widthPx = props.widthPx ?? 48;
   role="group"
   :accessibility_label="`Model source: ${props.label}`"
 >
-  {{ props.view.fieldLabelIcon("source-head", "hard-drive.svg", "Model source") }}
-  {{ props.view.selectionListContainer(props.view.modelSourceSelectionList(props.enabled)) }}
+  {{ header }}
+  {{ listBox }}
 </v_flex>
 </template>

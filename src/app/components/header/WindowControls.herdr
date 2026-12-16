@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { svg, type NativeElement } from "gpui-kit";
-import Button from "@/app/components/Button.herdr";
+import type { Color } from "gpui-kit";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
-  PRODUCT_ASSET__WIN_CLOSE_SVG,
-  PRODUCT_ASSET__WIN_MIN_SVG,
   PRODUCT_ASSET_PREFIX__HEADER,
+  PRODUCT_ASSET__WIN_CLOSE_SVG,
+  PRODUCT_ASSET__WIN_MAX_SVG,
+  PRODUCT_ASSET__WIN_MIN_SVG,
+  PRODUCT_ASSET__WIN_RESTORE_SVG,
 } from "@/settings/definitions/product-assets";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
@@ -14,53 +15,76 @@ import {
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/header-ids";
 import { sharedAsset } from "@/app/components/header/header-controls";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { WindowState } from "@/app/models/layout";
 
-const props = defineProps<{ w: WindowState; iconSizePx?: number; buttonWidthPx?: number }>();
+const props = defineProps<{
+  w: WindowState;
+  iconSizePx?: number;
+  buttonWidthPx?: number;
+  ids?: { minimize: string; maximize: string; close: string };
+  closeLabel?: string;
+  hoverBackground?: Color;
+  hoverColor?: Color;
+  closeHoverBackground?: Color;
+  closeHoverColor?: Color;
+}>();
 const iconSizePx = props.iconSizePx ?? 10;
 const buttonWidthPx = props.buttonWidthPx ?? 46;
+const ids = props.ids ?? {
+  minimize: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+  maximize: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+  close: HEADER__CLOSE_WINDOW_BUTTON_ID,
+};
+const closeLabel = props.closeLabel ?? "Close window";
+const hoverBackground = props.hoverBackground ?? fadeColor($theme.foreground, 0.1);
+const hoverColor = props.hoverColor ?? $theme.foreground;
+const closeHoverBackground = props.closeHoverBackground ?? "#c42b1c" as Color;
+const closeHoverColor = props.closeHoverColor ?? "#ffffff" as Color;
 const controls = [
   {
-    id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+    id: ids.minimize,
     label: "Minimize",
     icon: PRODUCT_ASSET__WIN_MIN_SVG,
     action: () => run(HERDR__COMMAND_ID.windowMinimize),
     close: false,
   },
   {
-    id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+    id: ids.maximize,
     label: "Maximize",
     icon: sharedAsset(`${PRODUCT_ASSET_PREFIX__HEADER}${props.w.maximized ? "win-restore" : "win-max"}.svg`),
     action: () => run(HERDR__COMMAND_ID.windowMaximize),
     close: false,
   },
   {
-    id: HEADER__CLOSE_WINDOW_BUTTON_ID,
-    label: "Close window",
+    id: ids.close,
+    label: closeLabel,
     icon: PRODUCT_ASSET__WIN_CLOSE_SVG,
     action: () => run(HERDR__COMMAND_ID.windowClose),
     close: true,
   },
 ];
-function windowControl(control: (typeof controls)[number]): NativeElement {
-  return Button({
-    shape: "icon",
-    id: control.id,
-    label: control.label,
-    icon: svg(control.icon).size(iconSizePx),
-    boxWidthPx: buttonWidthPx,
-    boxHeightPx: "full",
-    boxRadiusPx: null,
-    tooltip: control.label,
-    boxHoverBackground: control.close ? "#c42b1c" : tint($theme.foreground, 0.1),
-    boxHoverColor: control.close ? "#ffffff" : $theme.foreground,
-    onClick: control.action,
-  }).on_mouse_down("left", handleMouseDown);
-}
 </script>
 <template>
 <h_flex h_full items_center>
-  {{ windowControl(controls[0]) }}{{ windowControl(controls[1]) }}{{ windowControl(controls[2]) }}
+  <Button
+    h-for="control in controls"
+    shape="icon"
+    :id="control.id"
+    :label="control.label"
+    :boxWidthPx="buttonWidthPx"
+    boxHeightPx="full"
+    :boxRadiusPx="null"
+    :tooltip="control.label"
+    :boxHoverBackground="control.close ? closeHoverBackground : hoverBackground"
+    :boxHoverColor="control.close ? closeHoverColor : hoverColor"
+    :onClick="control.action"
+    :onMouseDownLeft="handleMouseDown"
+  >
+    <template #icon>
+      <svg :path="control.icon" :size="iconSizePx" />
+    </template>
+  </Button>
 </h_flex>
 </template>

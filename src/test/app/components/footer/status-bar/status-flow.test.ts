@@ -614,7 +614,7 @@ test("the usage cluster reads Used only when a chip shows a number", () => {
   assert.ok(renderStatus(view).includes("Used"));
 });
 
-test("empty usage offers setup with Orca copy, keyboard labels, and hover-card timing", () => {
+test("empty usage offers setup with Orca copy, keyboard labels, and an instant hover card", () => {
   resetHost();
   const view = new Status();
   view.usage.readings = [];
@@ -631,8 +631,8 @@ test("empty usage offers setup with Orca copy, keyboard labels, and hover-card t
     "Hide from status bar",
   ])
     assert.ok(tree.includes(copy), copy);
-  assert.ok(tree.includes("150"));
-  assert.ok(tree.includes("80"));
+  assert.ok(tree.includes(JSON.stringify(["open_delay", [0]])));
+  assert.ok(tree.includes(JSON.stringify(["close_delay", [0]])));
   assert.ok(tree.includes("260"));
 
   const connect = handler(

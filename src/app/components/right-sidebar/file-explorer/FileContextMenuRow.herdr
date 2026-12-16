@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { svg } from "gpui-kit";
 import { PRODUCT_ASSET_PREFIX__FILES, PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG } from "@/settings/definitions/product-assets";
 import { FILES__CONTEXT_MENU_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/files-ids";
 import {
@@ -18,35 +19,30 @@ const rowHeightPx = props.rowHeightPx ?? 26;
 const iconSizePx = props.iconSizePx ?? 14;
 const item = props.item;
 const onMouseMove = menuItemMouseMove(props.owner, item.track);
+const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${item.icon}.svg`);
+const destructiveColor = item.destructive ? "#ff6568" : undefined;
+const trailing = item.chevron
+  ? svg(PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG).size(iconSizePx).flex_none().text_color($theme.muted)
+  : null;
 </script>
 <template>
-<h_flex
+<MenuListItem
   :id="`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${item.identity}`"
-  :h="rowHeightPx"
-  flex_none
-  :px="8"
-  :gap="8"
-  items_center
-  :rounded="6"
-  cursor_pointer
-  :hover="(style) => style.bg($theme.hover)"
-  @click="(_event, cx) => (item.onActivate ? item.onActivate() : props.owner.act(item.name, cx))"
-  @mouse_move="(event) => onMouseMove(event)"
+  :heightPx="rowHeightPx"
+  :flexNone="true"
+  :paddingXPx="8"
+  :gapPx="8"
+  :radiusPx="6"
+  :label="item.label"
+  labelMode="flex"
+  :textColor="destructiveColor ?? $theme.foreground"
+  :shortcut="item.shortcut"
+  :trailing="trailing"
+  :onClick="(_event, cx) => (item.onActivate ? item.onActivate() : props.owner.act(item.name, cx))"
+  :onMouseMove="(event) => onMouseMove(event)"
 >
-  <svg
-    :path="sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${item.icon}.svg`)"
-    :size="iconSizePx"
-    flex_none
-    :text_color="item.destructive ? '#ff6568' : $theme.muted"
-  />
-  <div flex_1 :text_color="item.destructive ? '#ff6568' : $theme.foreground">{{ item.label }}</div>
-  <div h-if="item.shortcut" flex_none :text_size="12" :text_color="$theme.muted">{{ item.shortcut }}</div>
-  <svg
-    h-if="item.chevron"
-    :path="PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG"
-    :size="iconSizePx"
-    flex_none
-    :text_color="$theme.muted"
-  />
-</h_flex>
+  <template #icon>
+    <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="destructiveColor ?? $theme.muted" />
+  </template>
+</MenuListItem>
 </template>

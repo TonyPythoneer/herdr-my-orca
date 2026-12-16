@@ -25,7 +25,6 @@ declare const herdrComponents: {
   AgentButton: (typeof import("@/app/pages/agent-settings/AgentButton.herdr"))["default"];
   AgentCatalog: (typeof import("@/app/pages/agent-settings/AgentCatalog.herdr"))["default"];
   AgentCategoryGroup: (typeof import("@/app/components/left-sidebar/AgentCategoryGroup.herdr"))["default"];
-  AgentChevronIcon: (typeof import("@/app/pages/agent-settings/AgentChevronIcon.herdr"))["default"];
   AgentCommandConflictNotice: (typeof import("@/app/pages/agent-settings/AgentCommandConflictNotice.herdr"))["default"];
   AgentCommandEditorForm: (typeof import("@/app/pages/agent-settings/AgentCommandEditorForm.herdr"))["default"];
   AgentCommandEditorTrigger: (typeof import("@/app/pages/agent-settings/AgentCommandEditorTrigger.herdr"))["default"];
@@ -52,7 +51,6 @@ declare const herdrComponents: {
   AgentIconBox: (typeof import("@/app/overlays/agent-launch-options/AgentIconBox.herdr"))["default"];
   AgentInstallLink: (typeof import("@/app/pages/agent-settings/AgentInstallLink.herdr"))["default"];
   AgentLaunchOptions: (typeof import("@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr"))["default"];
-  AgentListDivider: (typeof import("@/app/components/left-sidebar/AgentListDivider.herdr"))["default"];
   AgentListFrame: (typeof import("@/app/components/left-sidebar/AgentListFrame.herdr"))["default"];
   AgentListIndicator: (typeof import("@/app/components/left-sidebar/AgentListIndicator.herdr"))["default"];
   AgentListItem: (typeof import("@/app/components/left-sidebar/AgentListItem.herdr"))["default"];
@@ -78,17 +76,15 @@ declare const herdrComponents: {
   AgentSessionsRoot: (typeof import("@/app/components/right-sidebar/AgentSessionsRoot.herdr"))["default"];
   AgentSessionsRow: (typeof import("@/app/components/right-sidebar/AgentSessionsRow.herdr"))["default"];
   AgentSessionsRowTitle: (typeof import("@/app/components/right-sidebar/AgentSessionsRowTitle.herdr"))["default"];
-  AgentSessionsScopeSegment: (typeof import("@/app/components/right-sidebar/AgentSessionsScopeSegment.herdr"))["default"];
   AgentSessionsScopeToggle: (typeof import("@/app/components/right-sidebar/AgentSessionsScopeToggle.herdr"))["default"];
   AgentSessionsSearchBar: (typeof import("@/app/components/right-sidebar/AgentSessionsSearchBar.herdr"))["default"];
-  AgentSessionsSeparator: (typeof import("@/app/components/right-sidebar/AgentSessionsSeparator.herdr"))["default"];
   AgentSessionsSessionMeta: (typeof import("@/app/components/right-sidebar/AgentSessionsSessionMeta.herdr"))["default"];
-  AgentSessionsStateDot: (typeof import("@/app/components/right-sidebar/AgentSessionsStateDot.herdr"))["default"];
   AgentSessionsStateIndicator: (typeof import("@/app/components/right-sidebar/AgentSessionsStateIndicator.herdr"))["default"];
   AgentSettings: (typeof import("@/app/pages/agent-settings/AgentSettings.herdr"))["default"];
   AgentSettingsItemActions: (typeof import("@/app/pages/agent-settings/AgentSettingsItemActions.herdr"))["default"];
   AgentSettingsListItem: (typeof import("@/app/pages/agent-settings/AgentSettingsListItem.herdr"))["default"];
   AgentStack: (typeof import("@/app/components/terminal-panel/AgentStack.herdr"))["default"];
+  AgentStatusIndicator: (typeof import("@/app/components/AgentStatusIndicator.herdr"))["default"];
   AgentSummaryGroup: (typeof import("@/app/components/left-sidebar/AgentSummaryGroup.herdr"))["default"];
   AgentSummaryRow: (typeof import("@/app/components/left-sidebar/AgentSummaryRow.herdr"))["default"];
   AgentUninstallActionNote: (typeof import("@/app/pages/agent-settings/AgentUninstallActionNote.herdr"))["default"];
@@ -97,6 +93,7 @@ declare const herdrComponents: {
   AgentUninstallProgress: (typeof import("@/app/pages/agent-settings/AgentUninstallProgress.herdr"))["default"];
   AgentUninstallSection: (typeof import("@/app/pages/agent-settings/AgentUninstallSection.herdr"))["default"];
   AgentUnsafeArgsBox: (typeof import("@/app/pages/agent-settings/AgentUnsafeArgsBox.herdr"))["default"];
+  Badge: (typeof import("@/app/components/Badge.herdr"))["default"];
   BannerButton: (typeof import("@/app/components/right-sidebar/BannerButton.herdr"))["default"];
   BlankDiv: (typeof import("@/app/components/BlankDiv.herdr"))["default"];
   BooleanOptionToggle: (typeof import("@/app/overlays/agent-launch-options/BooleanOptionToggle.herdr"))["default"];
@@ -112,12 +109,10 @@ declare const herdrComponents: {
   ChangesDialogActions: (typeof import("@/app/components/right-sidebar/ChangesDialogActions.herdr"))["default"];
   ChangesDialogButton: (typeof import("@/app/components/right-sidebar/ChangesDialogButton.herdr"))["default"];
   ChangesDialogDetail: (typeof import("@/app/components/right-sidebar/ChangesDialogDetail.herdr"))["default"];
+  ChangesEmptyState: (typeof import("@/app/components/right-sidebar/ChangesEmptyState.herdr"))["default"];
   ChangesList: (typeof import("@/app/components/right-sidebar/ChangesList.herdr"))["default"];
   ChangesNote: (typeof import("@/app/components/right-sidebar/ChangesNote.herdr"))["default"];
   ChangesRoot: (typeof import("@/app/components/right-sidebar/ChangesRoot.herdr"))["default"];
-  CheckBox: (typeof import("@/app/overlays/agent-launch-options/CheckBox.herdr"))["default"];
-  CheckboxGroup: (typeof import("@/app/overlays/agent-launch-options/CheckboxGroup.herdr"))["default"];
-  CheckboxOptionAction: (typeof import("@/app/overlays/agent-launch-options/CheckboxOptionAction.herdr"))["default"];
   CheckMark: (typeof import("@/app/overlays/agent-launch-options/CheckMark.herdr"))["default"];
   ChecksIndicator: (typeof import("@/app/components/left-sidebar/ChecksIndicator.herdr"))["default"];
   CloseDialog: (typeof import("@/app/components/header/CloseDialog.herdr"))["default"];
@@ -139,7 +134,6 @@ declare const herdrComponents: {
   ConfirmButton: (typeof import("@/app/overlays/dialogs/ConfirmButton.herdr"))["default"];
   ConfirmDescription: (typeof import("@/app/overlays/dialogs/ConfirmDescription.herdr"))["default"];
   ConfirmHeader: (typeof import("@/app/overlays/dialogs/ConfirmHeader.herdr"))["default"];
-  ContentSearchClearButton: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchClearButton.herdr"))["default"];
   ContentSearchFileRow: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchFileRow.herdr"))["default"];
   ContentSearchFilterField: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchFilterField.herdr"))["default"];
   ContentSearchFiltersRow: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchFiltersRow.herdr"))["default"];
@@ -151,6 +145,7 @@ declare const herdrComponents: {
   ContentSearchSummary: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchSummary.herdr"))["default"];
   ContentSearchToggle: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchToggle.herdr"))["default"];
   CopyLaunchCommandButton: (typeof import("@/app/overlays/agent-launch-options/CopyLaunchCommandButton.herdr"))["default"];
+  CornerBadge: (typeof import("@/app/components/CornerBadge.herdr"))["default"];
   CreatePrButtons: (typeof import("@/app/components/right-sidebar/CreatePrButtons.herdr"))["default"];
   CreatePrDialog: (typeof import("@/app/components/right-sidebar/CreatePrDialog.herdr"))["default"];
   DetailsHeading: (typeof import("@/app/components/left-sidebar/DetailsHeading.herdr"))["default"];
@@ -174,7 +169,7 @@ declare const herdrComponents: {
   EffortRadioGroup: (typeof import("@/app/overlays/agent-launch-options/EffortRadioGroup.herdr"))["default"];
   EffortThumb: (typeof import("@/app/overlays/agent-launch-options/EffortThumb.herdr"))["default"];
   EmptyList: (typeof import("@/app/overlays/agent-launch-options/EmptyList.herdr"))["default"];
-  EmptyState: (typeof import("@/app/components/right-sidebar/EmptyState.herdr"))["default"];
+  EmptyState: (typeof import("@/app/components/EmptyState.herdr"))["default"];
   EntryMenuItem: (typeof import("@/app/components/right-sidebar/EntryMenuItem.herdr"))["default"];
   EntryMenuView: (typeof import("@/app/components/right-sidebar/EntryMenuView.herdr"))["default"];
   EntryPathCaption: (typeof import("@/app/components/right-sidebar/EntryPathCaption.herdr"))["default"];
@@ -185,6 +180,7 @@ declare const herdrComponents: {
   FastModeButton: (typeof import("@/app/overlays/agent-launch-options/FastModeButton.herdr"))["default"];
   FastModeToggle: (typeof import("@/app/overlays/agent-launch-options/FastModeToggle.herdr"))["default"];
   FieldColumn: (typeof import("@/app/pages/agent-settings/FieldColumn.herdr"))["default"];
+  FieldLabel: (typeof import("@/app/components/FieldLabel.herdr"))["default"];
   FieldLabelIcon: (typeof import("@/app/overlays/agent-launch-options/FieldLabelIcon.herdr"))["default"];
   FieldLabelIconRow: (typeof import("@/app/overlays/agent-launch-options/FieldLabelIconRow.herdr"))["default"];
   FieldRow: (typeof import("@/app/overlays/agent-launch-options/FieldRow.herdr"))["default"];
@@ -200,7 +196,6 @@ declare const herdrComponents: {
   FilesExplorer: (typeof import("@/app/components/right-sidebar/file-explorer/FilesExplorer.herdr"))["default"];
   FilesFileHeader: (typeof import("@/app/components/right-sidebar/file-explorer/FilesFileHeader.herdr"))["default"];
   FilesFileMessage: (typeof import("@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr"))["default"];
-  FilesMoreMenu: (typeof import("@/app/components/right-sidebar/file-explorer/FilesMoreMenu.herdr"))["default"];
   FilesMoreToggle: (typeof import("@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr"))["default"];
   FilesPromptActions: (typeof import("@/app/components/right-sidebar/file-explorer/FilesPromptActions.herdr"))["default"];
   FilesPromptFrame: (typeof import("@/app/components/right-sidebar/file-explorer/FilesPromptFrame.herdr"))["default"];
@@ -211,7 +206,6 @@ declare const herdrComponents: {
   FilesStatusMessage: (typeof import("@/app/components/right-sidebar/file-explorer/FilesStatusMessage.herdr"))["default"];
   FilesToolbar: (typeof import("@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr"))["default"];
   FilesToolbarButton: (typeof import("@/app/components/right-sidebar/file-explorer/FilesToolbarButton.herdr"))["default"];
-  FilesToolbarIcon: (typeof import("@/app/components/right-sidebar/file-explorer/FilesToolbarIcon.herdr"))["default"];
   FilesTreeFocus: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreeFocus.herdr"))["default"];
   FilesTreeList: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreeList.herdr"))["default"];
   FilesTreePane: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr"))["default"];
@@ -220,7 +214,6 @@ declare const herdrComponents: {
   FlexText: (typeof import("@/app/overlays/agent-launch-options/FlexText.herdr"))["default"];
   FloatingAgentList: (typeof import("@/app/components/floating/FloatingAgentList.herdr"))["default"];
   FloatingAgentListHeader: (typeof import("@/app/components/floating/FloatingAgentListHeader.herdr"))["default"];
-  FloatingAgentLogo: (typeof import("@/app/components/floating/FloatingAgentLogo.herdr"))["default"];
   FloatingAgentRow: (typeof import("@/app/components/floating/FloatingAgentRow.herdr"))["default"];
   FloatingEmptyAction: (typeof import("@/app/components/floating/FloatingEmptyAction.herdr"))["default"];
   FloatingEmptyHeading: (typeof import("@/app/components/floating/FloatingEmptyHeading.herdr"))["default"];
@@ -239,13 +232,7 @@ declare const herdrComponents: {
   FooterPanelFrame: (typeof import("@/app/components/footer/status-bar/FooterPanelFrame.herdr"))["default"];
   FooterSegment: (typeof import("@/app/components/footer/status-bar/FooterSegment.herdr"))["default"];
   FooterSegmentFrame: (typeof import("@/app/components/footer/status-bar/FooterSegmentFrame.herdr"))["default"];
-  Form: (typeof import("@/app/components/Form.herdr"))["default"];
-  FormField: (typeof import("@/app/components/FormField.herdr"))["default"];
   GlobalAction: (typeof import("@/app/components/left-sidebar/GlobalAction.herdr"))["default"];
-  GroupFilterHeader: (typeof import("@/app/overlays/agent-launch-options/GroupFilterHeader.herdr"))["default"];
-  GroupFilterList: (typeof import("@/app/overlays/agent-launch-options/GroupFilterList.herdr"))["default"];
-  GroupOptionLabel: (typeof import("@/app/overlays/agent-launch-options/GroupOptionLabel.herdr"))["default"];
-  GroupSelect: (typeof import("@/app/overlays/agent-launch-options/GroupSelect.herdr"))["default"];
   HandoffActionFooter: (typeof import("@/app/overlays/agent-handoff/HandoffActionFooter.herdr"))["default"];
   HandoffAgentPicker: (typeof import("@/app/overlays/agent-handoff/HandoffAgentPicker.herdr"))["default"];
   HandoffDialog: (typeof import("@/app/overlays/agent-handoff/HandoffDialog.herdr"))["default"];
@@ -277,6 +264,8 @@ declare const herdrComponents: {
   LaunchSectionHeading: (typeof import("@/app/overlays/agent-launch-options/LaunchSectionHeading.herdr"))["default"];
   LeftSidebarDriver: (typeof import("@/app/components/header/LeftSidebarDriver.herdr"))["default"];
   LitellmBadge: (typeof import("@/app/components/left-sidebar/LitellmBadge.herdr"))["default"];
+  LoadingRow: (typeof import("@/app/components/LoadingRow.herdr"))["default"];
+  LogoIcon: (typeof import("@/app/components/LogoIcon.herdr"))["default"];
   Menu: (typeof import("@/app/overlays/context-menu/Menu.herdr"))["default"];
   MenuBullet: (typeof import("@/app/pages/agent-settings/MenuBullet.herdr"))["default"];
   MenuContextHeader: (typeof import("@/app/overlays/context-menu/MenuContextHeader.herdr"))["default"];
@@ -286,15 +275,18 @@ declare const herdrComponents: {
   MenuIcon: (typeof import("@/app/overlays/new-tab-menu/MenuIcon.herdr"))["default"];
   MenuItemLine: (typeof import("@/app/overlays/new-tab-menu/MenuItemLine.herdr"))["default"];
   MenuItemRow: (typeof import("@/app/overlays/new-tab-menu/MenuItemRow.herdr"))["default"];
+  MenuListItem: (typeof import("@/app/components/MenuListItem.herdr"))["default"];
+  MenuPanel: (typeof import("@/app/components/MenuPanel.herdr"))["default"];
   MenuPinBadge: (typeof import("@/app/overlays/context-menu/MenuPinBadge.herdr"))["default"];
   MenuRow: (typeof import("@/app/overlays/context-menu/MenuRow.herdr"))["default"];
   MenuRowLabel: (typeof import("@/app/overlays/context-menu/MenuRowLabel.herdr"))["default"];
   MenuShortcut: (typeof import("@/app/overlays/context-menu/MenuShortcut.herdr"))["default"];
   MenuTitleRow: (typeof import("@/app/overlays/context-menu/MenuTitleRow.herdr"))["default"];
   MenuTrailing: (typeof import("@/app/overlays/context-menu/MenuTrailing.herdr"))["default"];
-  MetadataSeparator: (typeof import("@/app/components/left-sidebar/MetadataSeparator.herdr"))["default"];
+  ModelGroupTab: (typeof import("@/app/overlays/agent-launch-options/ModelGroupTab.herdr"))["default"];
+  ModelGroupTabs: (typeof import("@/app/overlays/agent-launch-options/ModelGroupTabs.herdr"))["default"];
   ModelList: (typeof import("@/app/overlays/agent-launch-options/ModelList.herdr"))["default"];
-  ModelListFooter: (typeof import("@/app/overlays/agent-launch-options/ModelListFooter.herdr"))["default"];
+  ModelListRefreshButton: (typeof import("@/app/overlays/agent-launch-options/ModelListRefreshButton.herdr"))["default"];
   ModelProviderConfigurationForm: (typeof import("@/app/pages/agent-settings/ModelProviderConfigurationForm.herdr"))["default"];
   ModelProviderDetail: (typeof import("@/app/pages/agent-settings/ModelProviderDetail.herdr"))["default"];
   ModelProviderGroup: (typeof import("@/app/components/left-sidebar/ModelProviderGroup.herdr"))["default"];
@@ -305,7 +297,6 @@ declare const herdrComponents: {
   ModelSourceSelectionList: (typeof import("@/app/overlays/agent-launch-options/ModelSourceSelectionList.herdr"))["default"];
   Navigation: (typeof import("@/app/components/footer/navigation/Navigation.herdr"))["default"];
   NavigationButton: (typeof import("@/app/components/footer/navigation/NavigationButton.herdr"))["default"];
-  NavigationDivider: (typeof import("@/app/components/footer/navigation/NavigationDivider.herdr"))["default"];
   NewSplitOverlay: (typeof import("@/app/components/header/NewSplitOverlay.herdr"))["default"];
   NewTabAgentBar: (typeof import("@/app/overlays/new-tab-menu/NewTabAgentBar.herdr"))["default"];
   NewTabButton: (typeof import("@/app/components/header/NewTabButton.herdr"))["default"];
@@ -318,6 +309,7 @@ declare const herdrComponents: {
   OptionEditorHead: (typeof import("@/app/overlays/agent-launch-options/OptionEditorHead.herdr"))["default"];
   OptionEditorInput: (typeof import("@/app/overlays/agent-launch-options/OptionEditorInput.herdr"))["default"];
   OutputStyleNameInput: (typeof import("@/app/overlays/agent-launch-options/OutputStyleNameInput.herdr"))["default"];
+  OverflowChip: (typeof import("@/app/components/OverflowChip.herdr"))["default"];
   PaddingContainer: (typeof import("@/app/components/PaddingContainer.herdr"))["default"];
   PaneHeader: (typeof import("@/app/components/terminal-panel/PaneHeader.herdr"))["default"];
   PaneHeaderActionButton: (typeof import("@/app/components/terminal-panel/PaneHeaderActionButton.herdr"))["default"];
@@ -337,6 +329,7 @@ declare const herdrComponents: {
   PermissionRow: (typeof import("@/app/pages/agent-settings/PermissionRow.herdr"))["default"];
   PermissionSelect: (typeof import("@/app/pages/agent-settings/PermissionSelect.herdr"))["default"];
   PermissionTrigger: (typeof import("@/app/pages/agent-settings/PermissionTrigger.herdr"))["default"];
+  PillToggle: (typeof import("@/app/components/PillToggle.herdr"))["default"];
   PortAction: (typeof import("@/app/components/left-sidebar/PortAction.herdr"))["default"];
   PortRow: (typeof import("@/app/components/left-sidebar/PortRow.herdr"))["default"];
   PortsButton: (typeof import("@/app/components/footer/ports/PortsButton.herdr"))["default"];
@@ -356,7 +349,6 @@ declare const herdrComponents: {
   PortsSection: (typeof import("@/app/components/left-sidebar/PortsSection.herdr"))["default"];
   PortsTrigger: (typeof import("@/app/components/footer/ports/PortsTrigger.herdr"))["default"];
   PresetOffer: (typeof import("@/app/pages/agent-settings/PresetOffer.herdr"))["default"];
-  PrimaryWorktreeIcon: (typeof import("@/app/components/left-sidebar/PrimaryWorktreeIcon.herdr"))["default"];
   PrInput: (typeof import("@/app/components/right-sidebar/PrInput.herdr"))["default"];
   ProjectFolderReviewActions: (typeof import("@/app/components/left-sidebar/ProjectFolderReviewActions.herdr"))["default"];
   ProjectFolderReviewCancelButton: (typeof import("@/app/components/left-sidebar/ProjectFolderReviewCancelButton.herdr"))["default"];
@@ -442,6 +434,7 @@ declare const herdrComponents: {
   RightSidebarViewSwitcher: (typeof import("@/app/components/right-sidebar/RightSidebarViewSwitcher.herdr"))["default"];
   RightSidebarViewTrigger: (typeof import("@/app/components/right-sidebar/RightSidebarViewTrigger.herdr"))["default"];
   SaveOptionEditorButton: (typeof import("@/app/overlays/agent-launch-options/SaveOptionEditorButton.herdr"))["default"];
+  SearchField: (typeof import("@/app/components/SearchField.herdr"))["default"];
   SearchWorktreesTrigger: (typeof import("@/app/components/left-sidebar/SearchWorktreesTrigger.herdr"))["default"];
   SectionBody: (typeof import("@/app/overlays/agent-launch-options/SectionBody.herdr"))["default"];
   SectionHeading: (typeof import("@/app/components/left-sidebar/SectionHeading.herdr"))["default"];
@@ -455,8 +448,6 @@ declare const herdrComponents: {
   SettingsAgentLogoButton: (typeof import("@/app/pages/agent-settings/SettingsAgentLogoButton.herdr"))["default"];
   SettingsAgentSection: (typeof import("@/app/pages/agent-settings/SettingsAgentSection.herdr"))["default"];
   SettingsBackButton: (typeof import("@/app/components/header/SettingsBackButton.herdr"))["default"];
-  SettingsBackIcon: (typeof import("@/app/pages/agent-settings/SettingsBackIcon.herdr"))["default"];
-  SettingsBadge: (typeof import("@/app/pages/agent-settings/SettingsBadge.herdr"))["default"];
   SettingsBanner: (typeof import("@/app/pages/agent-settings/SettingsBanner.herdr"))["default"];
   SettingsBannerNote: (typeof import("@/app/pages/agent-settings/SettingsBannerNote.herdr"))["default"];
   SettingsBody: (typeof import("@/app/pages/agent-settings/SettingsBody.herdr"))["default"];
@@ -466,7 +457,6 @@ declare const herdrComponents: {
   SettingsEnvironmentCard: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentCard.herdr"))["default"];
   SettingsEnvironmentDescription: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentDescription.herdr"))["default"];
   SettingsEnvironmentSwitch: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentSwitch.herdr"))["default"];
-  SettingsFieldLabel: (typeof import("@/app/pages/agent-settings/SettingsFieldLabel.herdr"))["default"];
   SettingsGatewayCard: (typeof import("@/app/pages/agent-settings/SettingsGatewayCard.herdr"))["default"];
   SettingsGatewayDescription: (typeof import("@/app/pages/agent-settings/SettingsGatewayDescription.herdr"))["default"];
   SettingsGatewayField: (typeof import("@/app/pages/agent-settings/SettingsGatewayField.herdr"))["default"];
@@ -494,7 +484,6 @@ declare const herdrComponents: {
   SettingsPermissionTitleRow: (typeof import("@/app/pages/agent-settings/SettingsPermissionTitleRow.herdr"))["default"];
   SettingsScrollArea: (typeof import("@/app/pages/agent-settings/SettingsScrollArea.herdr"))["default"];
   SettingsSpinner: (typeof import("@/app/pages/agent-settings/SettingsSpinner.herdr"))["default"];
-  SettingsWindowControls: (typeof import("@/app/components/header/SettingsWindowControls.herdr"))["default"];
   SidebarActivityList: (typeof import("@/app/components/left-sidebar/SidebarActivityList.herdr"))["default"];
   SidebarAgentStateIcon: (typeof import("@/app/components/left-sidebar/SidebarAgentStateIcon.herdr"))["default"];
   SidebarCollapsedFrame: (typeof import("@/app/components/left-sidebar/SidebarCollapsedFrame.herdr"))["default"];
@@ -523,7 +512,6 @@ declare const herdrComponents: {
   SidebarSavedProjectRow: (typeof import("@/app/components/left-sidebar/SidebarSavedProjectRow.herdr"))["default"];
   SidebarSavedProjectsSection: (typeof import("@/app/components/left-sidebar/SidebarSavedProjectsSection.herdr"))["default"];
   SidebarStatusBox: (typeof import("@/app/components/left-sidebar/SidebarStatusBox.herdr"))["default"];
-  SidebarStatusDot: (typeof import("@/app/components/left-sidebar/SidebarStatusDot.herdr"))["default"];
   SidebarStatusIcon: (typeof import("@/app/components/left-sidebar/SidebarStatusIcon.herdr"))["default"];
   SidebarTip: (typeof import("@/app/components/left-sidebar/SidebarTip.herdr"))["default"];
   SidebarTipIcon: (typeof import("@/app/components/left-sidebar/SidebarTipIcon.herdr"))["default"];
@@ -543,6 +531,7 @@ declare const herdrComponents: {
   SidebarWorkspaceRowFrame: (typeof import("@/app/components/left-sidebar/SidebarWorkspaceRowFrame.herdr"))["default"];
   SidebarWorkspaceStatusGroupHeader: (typeof import("@/app/components/left-sidebar/SidebarWorkspaceStatusGroupHeader.herdr"))["default"];
   SourceControlSectionHeader: (typeof import("@/app/components/right-sidebar/SourceControlSectionHeader.herdr"))["default"];
+  Spinner: (typeof import("@/app/components/Spinner.herdr"))["default"];
   SplitMenu: (typeof import("@/app/overlays/split-menu/SplitMenu.herdr"))["default"];
   SplitMenuRow: (typeof import("@/app/overlays/split-menu/SplitMenuRow.herdr"))["default"];
   StatsBarColumn: (typeof import("@/app/components/footer/navigation/StatsBarColumn.herdr"))["default"];
@@ -584,7 +573,6 @@ declare const herdrComponents: {
   StatusBarPendingChip: (typeof import("@/app/components/footer/status-bar/StatusBarPendingChip.herdr"))["default"];
   StatusBarPopoverContent: (typeof import("@/app/components/footer/status-bar/StatusBarPopoverContent.herdr"))["default"];
   StatusBarRefreshButton: (typeof import("@/app/components/footer/status-bar/StatusBarRefreshButton.herdr"))["default"];
-  StatusBarRefreshIcon: (typeof import("@/app/components/footer/status-bar/StatusBarRefreshIcon.herdr"))["default"];
   StatusBarStaleWrap: (typeof import("@/app/components/footer/status-bar/StatusBarStaleWrap.herdr"))["default"];
   StatusBarTightestChip: (typeof import("@/app/components/footer/status-bar/StatusBarTightestChip.herdr"))["default"];
   StatusBarUnitLabel: (typeof import("@/app/components/footer/status-bar/StatusBarUnitLabel.herdr"))["default"];
@@ -593,20 +581,17 @@ declare const herdrComponents: {
   StatusBarUsageNotice: (typeof import("@/app/components/footer/status-bar/StatusBarUsageNotice.herdr"))["default"];
   StatusBarUsageTrigger: (typeof import("@/app/components/footer/status-bar/StatusBarUsageTrigger.herdr"))["default"];
   StatusBarVisibilityDropdownMenu: (typeof import("@/app/components/footer/status-bar/StatusBarVisibilityDropdownMenu.herdr"))["default"];
-  StatusDot: (typeof import("@/app/components/left-sidebar/StatusDot.herdr"))["default"];
   StatusIcon: (typeof import("@/app/components/terminal-panel/StatusIcon.herdr"))["default"];
   StatusLetter: (typeof import("@/app/components/right-sidebar/StatusLetter.herdr"))["default"];
   StatusLine: (typeof import("@/app/overlays/agent-launch-options/StatusLine.herdr"))["default"];
   StatusMark: (typeof import("@/app/components/left-sidebar/StatusMark.herdr"))["default"];
+  SvgIcon: (typeof import("@/app/components/SvgIcon.herdr"))["default"];
   Switch: (typeof import("@/app/components/Switch.herdr"))["default"];
-  SwitchMedium: (typeof import("@/app/components/SwitchMedium.herdr"))["default"];
-  SwitchSmall: (typeof import("@/app/components/SwitchSmall.herdr"))["default"];
   TabAgentIcon: (typeof import("@/app/components/header/TabAgentIcon.herdr"))["default"];
   TabBarList: (typeof import("@/app/components/header/TabBarList.herdr"))["default"];
   TabBarViewport: (typeof import("@/app/components/header/TabBarViewport.herdr"))["default"];
   TabCloseButton: (typeof import("@/app/components/header/TabCloseButton.herdr"))["default"];
   TabCollapseButton: (typeof import("@/app/components/header/TabCollapseButton.herdr"))["default"];
-  TabDivider: (typeof import("@/app/components/header/TabDivider.herdr"))["default"];
   TabDropLine: (typeof import("@/app/components/header/TabDropLine.herdr"))["default"];
   TabDropOverlay: (typeof import("@/app/components/header/TabDropOverlay.herdr"))["default"];
   TabItem: (typeof import("@/app/components/header/TabItem.herdr"))["default"];
@@ -620,7 +605,6 @@ declare const herdrComponents: {
   TaskEmptyState: (typeof import("@/app/pages/tasks/TaskEmptyState.herdr"))["default"];
   TaskEnabledSwitch: (typeof import("@/app/pages/tasks/TaskEnabledSwitch.herdr"))["default"];
   TaskErrorBanner: (typeof import("@/app/pages/tasks/TaskErrorBanner.herdr"))["default"];
-  TaskIcon: (typeof import("@/app/pages/tasks/TaskIcon.herdr"))["default"];
   TaskNoFiveHourLimitBadge: (typeof import("@/app/pages/tasks/TaskNoFiveHourLimitBadge.herdr"))["default"];
   TaskPageCard: (typeof import("@/app/pages/tasks/TaskPageCard.herdr"))["default"];
   TaskResetCard: (typeof import("@/app/pages/tasks/TaskResetCard.herdr"))["default"];
@@ -631,7 +615,7 @@ declare const herdrComponents: {
   TasksPageHeader: (typeof import("@/app/pages/tasks/TasksPageHeader.herdr"))["default"];
   TaskSummary: (typeof import("@/app/pages/tasks/TaskSummary.herdr"))["default"];
   TaskTasksHead: (typeof import("@/app/pages/tasks/TaskTasksHead.herdr"))["default"];
-  Textarea: (typeof import("@/app/components/Textarea.herdr"))["default"];
+  TextSeparator: (typeof import("@/app/components/TextSeparator.herdr"))["default"];
   Tip: (typeof import("@/app/overlays/agent-launch-options/Tip.herdr"))["default"];
   TitlebarCollapseButton: (typeof import("@/app/components/header/TitlebarCollapseButton.herdr"))["default"];
   ToggleApiKeyVisibilityButton: (typeof import("@/app/pages/agent-settings/ToggleApiKeyVisibilityButton.herdr"))["default"];

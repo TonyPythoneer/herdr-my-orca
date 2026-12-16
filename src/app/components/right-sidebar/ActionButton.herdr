@@ -19,28 +19,25 @@ const props = defineProps<{
 const { id, icon, title, enabled, onActivate } = props;
 const buttonSizePx = props.buttonSizePx ?? SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX;
 const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__ICON_SIZE_PX;
-const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
 const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`);
 </script>
 <template>
-<div
+<Button
+  shape="icon"
   :id="id"
-  :w="buttonSizePx"
-  :h="buttonSizePx"
-  flex
-  flex_none
-  items_center
-  justify_center
-  rounded={4}
-  role="button"
-  :accessibility_label="title"
+  :label="title"
   :tooltip="title"
   :disabled="!enabled"
-  :opacity="opacity"
-  :cursor_pointer="enabled"
-  :hover="enabled ? (x) => x.bg($theme.chrome) : undefined"
-  @click="enabled ? (_e, eventCx) => { eventCx.stop_propagation(); onActivate(); } : undefined"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="4"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.chrome"
+  :boxHoverColor="$theme.muted"
+  :boxDisabledOpacity="SOURCE_CONTROL__DISABLED_OPACITY"
+  :onClick="(_e, eventCx) => { eventCx.stop_propagation(); onActivate(); }"
 >
-  <svg :path="iconPath" :size="iconSizePx" :text_color="$theme.muted" />
-</div>
+  <template #icon>
+    <svg :path="iconPath" :size="iconSizePx" :text_color="$theme.muted" />
+  </template>
+</Button>
 </template>

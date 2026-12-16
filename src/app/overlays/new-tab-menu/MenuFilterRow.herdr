@@ -18,35 +18,19 @@ const props = defineProps<{
 }>();
 const rowHeightPx = props.rowHeightPx ?? NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX;
 const searchIconSizePx = props.searchIconSizePx ?? NEW_TAB_MENU__SEARCH_ICON_SIZE_PX;
-const transparent = "#00000000" as never;
 </script>
 <template>
-<h_flex
-  w_full
-  :h="rowHeightPx"
-  :min_h="0"
-  :px="NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX"
-  :gap="NEW_TAB_MENU__FILTER_ROW_GAP_PX"
-  items_center
-  :rounded="NEW_TAB_MENU__FILTER_ROW_RADIUS_PX"
-  :mb="NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX"
-  border_1
-  :border_color="$theme.ring"
-  :bg="$theme.input"
->
-  <svg
-    :path="PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG"
-    :size="searchIconSizePx"
-    flex_none
-    :text_color="$theme.muted"
-  />
-  <Input
-    :model="props.menu.input"
-    boxFlex1
-    :boxMinWidthPx="0"
-    :boxTextSizePx="NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX"
-    :boxTextColor="$theme.foreground"
-    :boxBackground="transparent"
-  />
-</h_flex>
+<SearchField
+  :model="props.menu.input"
+  :focused="true"
+  :heightPx="rowHeightPx"
+  :paddingXPx="NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX"
+  :gapPx="NEW_TAB_MENU__FILTER_ROW_GAP_PX"
+  :radiusPx="NEW_TAB_MENU__FILTER_ROW_RADIUS_PX"
+  :marginBottomPx="NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX"
+  :background="$theme.input"
+  :iconPath="PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG"
+  :iconSizePx="searchIconSizePx"
+  :inputTextSizePx="NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX"
+/>
 </template>

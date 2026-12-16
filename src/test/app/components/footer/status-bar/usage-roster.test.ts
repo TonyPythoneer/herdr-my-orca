@@ -70,7 +70,9 @@ test("the Used bar anchors the roster above the trigger and keeps the published 
   assert.match(roster, /\["accessibility_label",\["Used ⇅\. Show remaining usage"\]\]/);
   assert.match(roster, /\["w",\[440\]\]/);
   assert.doesNotMatch(roster, /"size_full"/);
-  assert.equal(roster.match(/\["w",\["50%"\]\]/g)?.length, 2);
+  assert.doesNotMatch(roster, /"w",\["50%"\]/);
+  assert.ok(roster.includes(USAGE_ROSTER__DENSITY_DETAILED_ID));
+  assert.ok(roster.includes(USAGE_ROSTER__DENSITY_COMPACT_ID));
   const header = [
     "Usage",
     "· all agents",

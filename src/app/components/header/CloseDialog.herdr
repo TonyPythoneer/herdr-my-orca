@@ -47,22 +47,23 @@ function keyDown(e: KeyEvent, keyCx: Context): void {
 }
 </script>
 <template>
-<v_flex
+<DialogShell
   :id="HEADER__CLOSE_DIALOG_ID"
-  :track_focus="focusHandle"
-  @key_down="keyDown"
-  size_full
-  p={24}
-  gap={16}
-  rounded={8}
-  bg={$theme.popover}
-  border_1
-  border_color={$theme.border}
+  :trackFocus="focusHandle"
+  :onKeyDown="keyDown"
+  :sizeFull="true"
+  :paddingPx="24"
+  :gapPx="16"
+  :radiusPx="8"
 >
-  <CloseDialogHeader :copy="copy" :cfg="cfg" />
+  <template #header>
+    <CloseDialogHeader :copy="copy" :cfg="cfg" />
+  </template>
   <div h-if="isAgent" text_size={12} text_color={$theme.muted}>{{ agentNote }}</div>
   <div h-if="cfg.tabLabel" truncate text_size={12} font_medium text_color={$theme.foreground}>{{ tabLabel }}</div>
   <CloseDialogCheckbox h-if="!isBulk" :view="view" :isPinned="kind === 'pinned'" />
-  <CloseDialogFooter :confirmLabel="copy.confirmLabel" :cancel="cancel" :confirm="confirm" />
-</v_flex>
+  <template #footer>
+    <CloseDialogFooter :confirmLabel="copy.confirmLabel" :cancel="cancel" :confirm="confirm" />
+  </template>
+</DialogShell>
 </template>

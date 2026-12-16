@@ -7,6 +7,7 @@ import {
   PRODUCT_ASSET__BOTTOM_BAR_TRASH_2_SVG,
 } from "@/settings/definitions/product-assets";
 import { CONTEXT_MENU__DESTRUCTIVE_COLOR } from "@/settings/ui-settings/context-menu";
+import { clamp } from "@/app/runtime/placement";
 import {
   RESOURCE_MANAGER__KILL_ALL_ITEM_ID,
   RESOURCE_MANAGER__KILL_NON_AGENTS_ITEM_ID,
@@ -63,9 +64,6 @@ export function rememberActionsMenuTrigger(
 ): void {
   menuTrigger = event.bounds ?? { ...event.position, width: 1, height: 1 };
 }
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(Math.max(value, min), Math.max(min, max));
 
 export function actionsMenuPlacement(trigger: TriggerBounds, size: Size, viewport: Size): Point {
   const maxX = viewport.width - MENU_MARGIN_PX - size.width;

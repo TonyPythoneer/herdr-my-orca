@@ -9,7 +9,7 @@ const state = uninstallState(props.owner, row);
 </script>
 <template>
 <v_flex w_full :gap="6" :pt="12" :mt="4" :border_t="1" :border_color="$theme.border">
-  <SettingsFieldLabel text="UNINSTALL" />
+  <FieldLabel text="UNINSTALL" />
   <SettingsNote
     h-if="!state.method"
     :color="$theme.muted"

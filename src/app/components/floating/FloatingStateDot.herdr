@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { Status } from "herdr";
 import {
-  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
-  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
-  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
-} from "@/settings/definitions/product-assets";
-import { IDLE_ALPHA, withAlpha } from "@/app/components/floating/floating-workspace-assets";
-import {
   FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX,
   FLOATING_WORKSPACE__SPIN_INTERVAL_MS,
   FLOATING_WORKSPACE__SPINNER_SIZE_PX,
@@ -27,29 +21,12 @@ const statusIconSizePx = props.statusIconSizePx ?? FLOATING_WORKSPACE__STATUS_IC
 const idleDotSizePx = props.idleDotSizePx ?? FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX;
 </script>
 <template>
-<div :size="dotSizePx" flex_none flex items_center justify_center>
-  <svg
-    h-if="props.status === 'working'"
-    :path="PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG"
-    :size="spinnerSizePx"
-    flex_none
-    :text_color="$theme.working"
-    :spin="FLOATING_WORKSPACE__SPIN_INTERVAL_MS"
-  />
-  <svg
-    h-else-if="props.status === 'blocked'"
-    :path="PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG"
-    :size="statusIconSizePx"
-    flex_none
-    :text_color="$theme.blocked"
-  />
-  <svg
-    h-else-if="props.status === 'done'"
-    :path="PRODUCT_ASSET__CIRCLE_CHECK_SVG"
-    :size="statusIconSizePx"
-    flex_none
-    :text_color="$theme.done"
-  />
-  <div h-else :size="idleDotSizePx" rounded_full flex_none :bg="withAlpha($theme.idle, IDLE_ALPHA)" />
-</div>
+<AgentStatusIndicator
+  :status="props.status"
+  :boxSizePx="dotSizePx"
+  :sizePx="statusIconSizePx"
+  :spinnerSizePx="spinnerSizePx"
+  :spinMs="FLOATING_WORKSPACE__SPIN_INTERVAL_MS"
+  :dotSizePx="idleDotSizePx"
+/>
 </template>

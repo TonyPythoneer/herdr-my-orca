@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { countLabel, fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import { countLabel } from "@/app/components/right-sidebar/agent-sessions-view";
+import { fade } from "@/app/runtime/theme-color";
 import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
 
 const props = defineProps<{ shown: number; loaded: number; barHeightPx?: number }>();

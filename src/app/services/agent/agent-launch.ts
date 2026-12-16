@@ -65,19 +65,7 @@ function filledArgs(
   return filled.filter((item): item is string => typeof item === "string");
 }
 
-export function optionArgs(
-  option: OptionSpec,
-  value: unknown,
-  expansions: Record<string, string[]> = {},
-): string[] {
-  if (option.type === "checklist") {
-    const on = new Set(Array.isArray(value) ? value : []);
-    return (option.items ?? []).flatMap((item) => {
-      if (!on.has(item.id)) return [];
-      if (item.expand) return expansions[item.expand] ?? [];
-      return filledArgs(item.argv, { id: item.id });
-    });
-  }
+export function optionArgs(option: OptionSpec, value: unknown): string[] {
   if (option.type === "toggle") return value ? filledArgs(option.argv, { v: value }) : [];
   if (!option.argv || blank(value) || (option.omit ?? []).includes(value as string | null))
     return [];
@@ -88,11 +76,11 @@ export function buildArgv(
   spec: AgentSpec,
   base: string[],
   values: Record<string, unknown>,
-  { expansions = {}, skip = [] }: { expansions?: Record<string, string[]>; skip?: string[] } = {},
+  { skip = [] }: { skip?: string[] } = {},
 ): string[] {
   const args = spec.launch
     .filter((id) => !skip.includes(id))
-    .flatMap((id) => optionArgs(spec.options[id], values[id], expansions));
+    .flatMap((id) => optionArgs(spec.options[id], values[id]));
   if (!spec.wrap) return [...base, ...args];
   const env = Object.entries(spec.wrap.env ?? {}).map(
     ([name, template]) => `${name}=${fill(template, { model: values.model })}`,
@@ -190,8 +178,7 @@ const TOP = ["model", "effort"];
 export function defaultValues(spec: AgentSpec): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const [id, option] of Object.entries(spec.options)) {
-    if (option.type === "checklist") values[id] = [];
-    else if (option.type === "toggle") values[id] = option.default ?? false;
+    if (option.type === "toggle") values[id] = option.default ?? false;
     else if (option.type === "editor" || option.type === "select")
       values[id] = option.default ?? "";
   }
@@ -207,8 +194,7 @@ export function readValues(
   for (const [id, option] of Object.entries(spec.options)) {
     if (TOP.includes(id)) {
       if (typeof saved[id] === "string") values[id] = saved[id];
-    } else if (option.type === "checklist") values[id] = readChecklist(option, preset[id]);
-    else if (option.type === "toggle") values[id] = preset[id] === true;
+    } else if (option.type === "toggle") values[id] = preset[id] === true;
     else if (option.type === "select") values[id] = readSelect(id, option, preset, values[id]);
     else if (option.type === "editor") values[id] = readText(preset[id], values[id]);
   }
@@ -220,13 +206,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const readText = (stored: unknown, defaultValue: unknown): unknown =>
   typeof stored === "string" ? stored : defaultValue;
-
-function readChecklist(option: OptionSpec, stored: unknown): string[] {
-  const known = new Set((option.items ?? []).map((item) => item.id));
-  return Array.isArray(stored)
-    ? stored.filter((item): item is string => typeof item === "string" && known.has(item))
-    : [];
-}
 
 function readSelect(
   id: string,
@@ -249,14 +228,10 @@ export function presetOf(
   return Object.fromEntries(
     Object.entries(spec.options)
       .filter(
-        ([id, option]) =>
-          !TOP.includes(id) && ["select", "checklist", "editor", "toggle"].includes(option.type),
+        ([id, option]) => !TOP.includes(id) && ["select", "editor", "toggle"].includes(option.type),
       )
       .filter(([id]) => values[id] !== undefined)
-      .map(([id, option]) => {
-        const value = values[id];
-        return [id, option.type === "checklist" && Array.isArray(value) ? [...value] : value];
-      }),
+      .map(([id]) => [id, values[id]]),
   );
 }
 

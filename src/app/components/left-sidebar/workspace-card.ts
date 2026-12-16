@@ -4,11 +4,11 @@ import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
 } from "@/settings/definitions/product-assets";
-import { AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "@/settings/definitions/workspace-card-assets";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "@/settings/definitions/sidebar-projects-assets";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { AGENT_STATUS_RANK } from "@/settings/definitions/agent-status";
+import { resolveAgentLogo, type AgentLogo } from "@/app/components/agent-logo";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
@@ -30,6 +30,7 @@ import type {
   SidebarCardOwner,
 } from "@/app/components/left-sidebar/sidebar-projects-types";
 import { WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT } from "@/settings/ui-settings/left-sidebar-workspace-card";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 export type OtherTab = { id: string };
 
@@ -65,20 +66,13 @@ export function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
   return label === w.name || label === `π: ${w.name}` ? a.app || a.program?.name || "agent" : label;
 }
 
-export function agentIconSource(a: AgentInfo): { path: string; svg: boolean } | null {
-  const p = a.program;
-  const app = a.app ?? "";
-  const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app)
-    ? WORKSPACE_CARD__AGENT_ICON_PATHS[app]
-    : null;
-  if (override === "mono") return p?.icon ? { path: p.icon, svg: true } : null;
-  if (override)
-    return {
-      path: override,
-      svg: !(AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg")),
-    };
-  if (!p?.icon) return null;
-  return { path: p.icon, svg: Boolean(p.tint) };
+export function agentIconSource(a: AgentInfo): AgentLogo | null {
+  return resolveAgentLogo({
+    app: a.app,
+    programIcon: a.program?.icon,
+    programTinted: Boolean(a.program?.tint),
+    catalog: WORKSPACE_CARD__AGENT_ICON_PATHS,
+  });
 }
 
 export function summaryGroups(mine: AgentInfo[]): {
@@ -101,10 +95,7 @@ export const chevronAssetPath = (expanded: boolean) =>
   `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${expanded ? "down" : "right"}.svg`;
 
 export function sharedAsset(path: string): string {
-  return (
-    SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, SIDEBAR_PROJECTS__SHARED_ASSET_PATHS, path);
 }
 
 export function rolledUpStatus(group: Workspace[]): Status | null {

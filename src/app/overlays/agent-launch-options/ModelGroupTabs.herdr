@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { LIST_ITEM } from "@/app/components/list-viewport";
+import {
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_GAP_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_PADDING_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_RADIUS_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_WIDTH_PX,
+} from "@/settings/ui-settings/agent-launch-options";
+import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
+import { modelGroupTabs } from "@/app/overlays/agent-launch-options/model-group-tabs";
+import ModelGroupTab from "@/app/overlays/agent-launch-options/ModelGroupTab.herdr";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const MOTION = { duration: 200, easing: "ease-out" } as const;
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  widthPx?: number;
+  heightPx?: number;
+  topPx?: number;
+}>();
+const widthPx = props.widthPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_WIDTH_PX;
+const heightPx = props.heightPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_HEIGHT_PX;
+const topPx = props.topPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_PADDING_PX;
+const option = props.view.groupOption();
+const tabs = option
+  ? modelGroupTabs(option.groups, props.view.modelClassification, props.view.modelGroup)
+  : null;
+const selected = tabs?.find((tab) => tab.selected);
+const indicatorLeftPx = selected?.leftPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_PADDING_PX;
+const cells = (tabs ?? []).map((tab) =>
+  props.view.tip(
+    hoverCardIds("control", `model-group-${tab.id}`, props.view.settingsContext !== undefined),
+    `model-group-${tab.id}`,
+    tab.tooltip,
+    ModelGroupTab({ view: props.view, tab }),
+  ),
+);
+</script>
+<template>
+<h_flex
+  h-if="tabs"
+  relative
+  items_center
+  :px="AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_PADDING_PX"
+  :py="AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_PADDING_PX"
+  :gap="AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_GAP_PX"
+  :rounded="LIST_ITEM.radius"
+  :bg="$theme.raised"
+  accessibility_label="Model group"
+>
+  <div
+    absolute
+    :left="indicatorLeftPx"
+    :top="topPx"
+    :w="widthPx"
+    :h="heightPx"
+    :rounded="AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_RADIUS_PX"
+    :opacity="selected ? 1 : 0"
+    :bg="$theme.hover"
+    :transition="['left', MOTION]"
+  />
+  {{ cells }}
+</h_flex>
+</template>

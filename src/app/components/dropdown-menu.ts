@@ -45,6 +45,8 @@ export type DropdownMenuProps = {
   open: boolean;
   onUpdateOpen: (open: boolean, cx: Context) => void;
   trigger: NativeElement;
+  anchor?: string;
+  richContent?: NativeElement;
   size?: "sm" | "md";
   slots?: MenuSlots;
   ui?: Partial<Record<MenuItemSlot | "content" | "group" | "separator", Style>>;

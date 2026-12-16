@@ -1,7 +1,27 @@
 <script setup lang="ts">
-const props = defineProps<{ widthPx?: number; fullHeight?: boolean }>();
+import type { Color } from "gpui-kit";
+import { fadeColor } from "@/app/runtime/theme-color";
+
+const props = defineProps<{
+  widthPx?: number;
+  heightPx?: number;
+  fullHeight?: boolean;
+  color?: Color;
+  alpha?: number;
+  radiusPx?: number | "full";
+}>();
 const widthPx = props.widthPx ?? 1;
+const background = props.alpha !== undefined
+  ? fadeColor(props.color ?? $theme.border, props.alpha)
+  : (props.color ?? $theme.border);
 </script>
 <template>
-<div :w="widthPx" :h_full="props.fullHeight" :bg="$theme.border" />
+<div
+  :w="widthPx"
+  :h="props.heightPx"
+  :h_full="props.fullHeight"
+  :rounded_full="props.radiusPx === 'full'"
+  :rounded="props.radiusPx === 'full' || props.radiusPx === undefined ? undefined : props.radiusPx"
+  :bg="background"
+/>
 </template>

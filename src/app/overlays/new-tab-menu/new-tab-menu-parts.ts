@@ -4,6 +4,7 @@ import type { Context, FocusHandle, KeyEvent, MouseMoveEvent } from "gpui-kit";
 import type { Model } from "@/app/runtime/model";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
 import type { createNewTabMenuModelSelection } from "@/app/overlays/new-tab-menu/new-tab-menu-model-selection";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 export type MenuRow = {
   label: string;
@@ -46,10 +47,7 @@ export type NewTabMenuOwner = {
 };
 
 export function sharedAsset(path: string): string {
-  return (
-    NEW_TAB_MENU__ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, NEW_TAB_MENU__ASSET_PATHS, path);
 }
 
 export function iconTooltip(row: MenuRow): string | undefined {

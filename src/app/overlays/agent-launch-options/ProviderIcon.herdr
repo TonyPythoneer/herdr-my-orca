@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/settings/definitions/product-assets";
+import CornerBadge from "@/app/components/CornerBadge.herdr";
 import LaunchProviderLogo from "@/app/overlays/agent-launch-options/LaunchProviderLogo.herdr";
 import type { ProviderIconRecord } from "@/app/overlays/agent-launch-options/provider-list";
 
@@ -29,27 +29,11 @@ const showBadge = Boolean(props.record) && props.litellmEnabled;
   :bg="$theme.raised"
 >
   <LaunchProviderLogo :record="props.record" />
-  <div
+  <CornerBadge
     h-if="showBadge"
-    absolute
-    :right="badgeOffsetPx"
-    :bottom="badgeOffsetPx"
-    :size="badgeSizePx"
-    rounded_full
-    :bg="$theme.surface"
-    border_2
-    :border_color="$theme.surface"
-    flex
-    items_center
-    justify_center
-    tooltip="LiteLLM enabled"
-  >
-    <img
-      :path="PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG"
-      :w="badgeIconSizePx"
-      :h="badgeIconSizePx"
-      rounded_full
-    />
-  </div>
+    :sizePx="badgeSizePx"
+    :offsetPx="badgeOffsetPx"
+    :iconSizePx="badgeIconSizePx"
+  />
 </div>
 </template>

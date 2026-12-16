@@ -6,15 +6,17 @@ import PermissionMenuContent from "@/app/pages/agent-settings/PermissionMenuCont
 
 const props = defineProps<{ spec: PermissionSelectSpec }>();
 const trigger = PermissionTrigger({ spec: props.spec });
-const content = PermissionMenuContent({ spec: props.spec });
+const menuContent = PermissionMenuContent({ spec: props.spec });
 </script>
 <template>
-<GpuiBasePopover
+<DropdownMenu
   :id="`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${props.spec.id}`"
+  :label="props.spec.label"
+  :items="[]"
   :open="props.spec.open"
-  anchor="top_right"
-  @open_change="(open, cx) => props.spec.onOpenChange(open, cx)"
+  :onUpdateOpen="(open, cx) => props.spec.onOpenChange(open, cx)"
   :trigger="trigger"
-  :content="content"
+  :richContent="menuContent"
+  anchor="top_right"
 />
 </template>

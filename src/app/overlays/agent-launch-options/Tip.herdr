@@ -1,9 +1,5 @@
 <script setup lang="ts">
 import type { Color, Element, NativeElement } from "gpui-kit";
-import {
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-} from "@/settings/ui-settings/agent-launch-options";
 import type { HoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
 import HoverTrigger from "@/app/overlays/agent-launch-options/HoverTrigger.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
@@ -31,8 +27,6 @@ const options: HoverTooltipOptions = {
   side: "bottom",
   offset: 4,
   open: props.view.hotTip === props.optionId,
-  openDelay: AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-  closeDelay: AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
   background: "#f4f4f5" as Color,
   foreground: "#18181b" as Color,
   borderColor: "#e4e4e7" as Color,

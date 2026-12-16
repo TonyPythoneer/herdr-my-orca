@@ -13,19 +13,17 @@ const onActivate = props.onActivate;
 const heightPx = props.heightPx ?? 24;
 </script>
 <template>
-<GpuiBaseButton
+<Button
+  shape="dialog"
   :id="id"
-  :h="heightPx"
-  px={8}
-  rounded={5}
-  border_1
-  border_color={$theme.border}
-  text_size={11}
-  role="button"
-  :accessibility_label="label"
-  :hover="(style) => style.bg($theme.hover)"
-  @click="(_e, cx) => onActivate(cx)"
->
-  {{ label }}
-</GpuiBaseButton>
+  :label="label"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="8"
+  :boxRadiusPx="5"
+  :boxFontSizePx="11"
+  :boxBorderColor="$theme.border"
+  :boxColor="$theme.foreground"
+  :boxHoverBackground="$theme.hover"
+  :onClick="(_e, cx) => onActivate(cx)"
+/>
 </template>

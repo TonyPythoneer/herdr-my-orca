@@ -50,7 +50,7 @@ const collapse =
     ? stop(
         owner,
         `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
-        SidebarGroupCollapseButton({ owner, groupKey, folded }),
+        SidebarGroupCollapseButton({ id: `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`, owner, groupKey, folded }),
         { radius: 6, enter: () => owner.toggleRepo(groupKey, null) },
       )
     : null;
@@ -58,14 +58,14 @@ const refresh = g
   ? stop(
       owner,
       `${SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX}${w.id}`,
-      SidebarRefreshProjectButton({ owner, repo: g.repo }),
+      SidebarRefreshProjectButton({ id: `${SIDEBAR_PROJECTS__REFRESH_PROJECT_ID_PREFIX}${w.id}`, owner, repo: g.repo }),
       { radius: 6, enter: () => run(`${MOD__SIDEBAR_PROJECTS_ID}.refresh`) },
     )
   : null;
 const menu = stop(
   owner,
   `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
-  SidebarGroupMenuButton({ owner, w, g, groupKey, groupSpaces }),
+  SidebarGroupMenuButton({ id: `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`, owner, w, g, groupKey, groupSpaces }),
   {
     radius: 6,
     enter: () => {
@@ -77,7 +77,7 @@ const menu = stop(
 const add = stop(
   owner,
   `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
-  SidebarNewWorkspaceButton({ w, g }),
+  SidebarNewWorkspaceButton({ id: `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`, w, g }),
   {
     radius: 6,
     enter: () => {

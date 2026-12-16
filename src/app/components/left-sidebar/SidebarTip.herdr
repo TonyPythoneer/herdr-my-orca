@@ -4,7 +4,6 @@
 import type { Color, Element, NativeElement } from "gpui-kit";
 import { theme } from "herdr";
 import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
-import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "@/settings/ui-settings/left-sidebar-tip";
 import { keyOf } from "@/app/components/left-sidebar/tip";
 import {
   hoverTooltip,
@@ -20,10 +19,8 @@ const props = defineProps<{
   action?: string | null;
   hint?: string;
   below?: boolean;
-  delay?: number;
 }>();
 const tipId = `${SIDEBAR_PROJECTS__TIP_ID_PREFIX}${props.id}`;
-const delay = props.delay ?? SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS;
 const keyText = props.action ? keyOf(props.action) : "";
 const lines: HoverTooltipLine[] = [
   { text: keyText ? `${props.label} (${keyText})` : props.label },
@@ -34,8 +31,6 @@ const options: HoverTooltipOptions = {
   id: tipId,
   side: props.below ? "bottom" : "top",
   offset: 4,
-  openDelay: delay,
-  closeDelay: 0,
   open: props.hoveredTipId === props.id,
   background: colors.chrome,
   foreground: colors.foreground,

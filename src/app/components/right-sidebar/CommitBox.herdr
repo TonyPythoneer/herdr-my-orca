@@ -26,7 +26,7 @@ const messageMinHeightPx = props.messageMinHeightPx ?? SOURCE_CONTROL__COMMIT_ME
   cursor_text
   @mouse_down="['left', (_e, eventCx) => eventCx.stop_propagation()]"
 >
-  <Textarea
+  <Input multiline
     :model="host.input"
     boxWidthFull
     :boxTextSizePx="SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX"

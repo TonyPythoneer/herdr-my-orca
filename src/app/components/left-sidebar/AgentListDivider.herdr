@@ -1,7 +1,0 @@
-<script setup lang="ts">
-const widthPx = 32;
-const thicknessPx = 2;
-</script>
-<template>
-  <div :w="widthPx" :h="thicknessPx" :my="5" mx_auto rounded_full :bg="$theme.border" />
-</template>

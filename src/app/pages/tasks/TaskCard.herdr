@@ -17,7 +17,7 @@ const props = defineProps<{ item: TaskCardItem }>();
   :opacity="props.item.opacity"
 >
   <h_flex w_full items_center :gap="UI.TASKS__CARD_ACTIONS_GAP_PX">
-    <TaskIcon :path="props.item.iconPath" />
+    <SvgIcon :path="props.item.iconPath" :sizePx="UI.TASKS__ICON_SIZE_PX" :color="$theme.muted" :flexNone="true" />
     <TaskSummary :summary="props.item.summary" />
     <TaskButton
       :id="props.item.runId"

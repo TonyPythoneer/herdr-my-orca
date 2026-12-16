@@ -5,6 +5,7 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded } from "@/test/stubs/gpui-recording";
 import ResetDefaultsButton from "@/app/overlays/agent-launch-options/ResetDefaultsButton.herdr";
+import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/settings/definitions/product-assets";
 
 const t = {
   muted: "#222222",
@@ -39,10 +40,13 @@ describe("reset defaults button", () => {
 
     expect(calls(node, "id")).toEqual([[id]]);
 
-    const [label, icon] = children(node);
-    expect(children(node)).toHaveLength(2);
-    expect(calls(label, "child")).toEqual([["Reset defaults"]]);
+    const kids = calls(node, "child").map(([value]) => value);
+    expect(kids).toHaveLength(2);
+    expect(kids[0]).toBe("Reset defaults");
+    const [icon] = children(node);
     expect(icon.name).toBe("svg");
+    expect(JSON.stringify(icon.__node)).toContain(PRODUCT_ASSET__REFRESH_CW_SVG);
+    expect(JSON.stringify(icon.__node)).not.toContain("rotate-ccw--agent-flyout");
 
     clickRecorded(node);
     expect(onReset).toHaveBeenCalledTimes(1);

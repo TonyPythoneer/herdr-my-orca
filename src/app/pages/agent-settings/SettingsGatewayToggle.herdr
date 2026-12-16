@@ -1,40 +1,23 @@
 <script setup lang="ts">
 import { AGENT_SETTINGS__LITELLM_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-page-ids";
-import { AGENT_SETTINGS__DISABLED_OPACITY } from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
 
 const props = defineProps<{
   owner: AgentSettingsViewOwner;
   on: boolean;
-  trackWidthPx?: number;
-  trackHeightPx?: number;
-  knobSizePx?: number;
 }>();
 const owner = props.owner;
-const trackWidthPx = props.trackWidthPx ?? 36;
-const trackHeightPx = props.trackHeightPx ?? 20;
-const knobSizePx = props.knobSizePx ?? 16;
+const disabled = Boolean(owner.litellmBusy);
+const tooltip = owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches";
 </script>
 <template>
-<div
+<Switch
   :id="AGENT_SETTINGS__LITELLM_TOGGLE_ID"
-  :w="trackWidthPx"
-  :h="trackHeightPx"
-  flex_none
-  flex
-  items_center
-  :justify_end="props.on"
-  :p="2"
-  rounded_full
-  :bg="props.on ? $theme.foreground : $theme.input"
-  :opacity="owner.litellmBusy ? AGENT_SETTINGS__DISABLED_OPACITY : undefined"
-  :cursor_pointer="!owner.litellmBusy"
-  role="switch"
+  label="Enable LiteLLM for Model Provider launches"
   :checked="props.on"
-  accessibility_label="Enable LiteLLM for Model Provider launches"
-  :tooltip="owner.litellmBusy ? 'Saving…' : 'Applies to new Model Provider launches'"
-  @click="owner.litellmBusy ? undefined : (_event, cx) => owner.toggleLiteLLM(cx)"
->
-  <div :size="knobSizePx" rounded_full :bg="props.on ? $theme.background : $theme.muted" />
-</div>
+  :disabled="disabled"
+  :tooltip="tooltip"
+  :onUpdateChecked="() => undefined"
+  :onClick="(_event, cx) => owner.toggleLiteLLM(cx)"
+/>
 </template>

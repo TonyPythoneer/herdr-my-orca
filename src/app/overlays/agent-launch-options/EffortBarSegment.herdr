@@ -7,6 +7,7 @@ import {
   AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX } from "@/settings/ui-settings/agent-launch-effort-bar";
+import { effortHotKey } from "@/app/overlays/agent-launch-options/effort-bar";
 import type { EffortBarSegmentData } from "@/app/overlays/agent-launch-options/effort-bar";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
@@ -24,9 +25,17 @@ const itemId = `${
 }${segment.effort}`;
 
 function selectEffort(cx: Context): void {
+  props.view.beginEffortSlide(cx, segment.effort);
   props.view.effort = segment.effort;
   props.view.open = null;
   props.view.persistModelSelectionAndVisibility();
+  cx.notify();
+}
+
+function setHot(hovered: boolean, cx: Context): void {
+  const key = effortHotKey(segment.effort);
+  if (hovered) props.view.hotTip = key;
+  else if (props.view.hotTip === key) props.view.hotTip = null;
   cx.notify();
 }
 </script>
@@ -42,5 +51,6 @@ function selectEffort(cx: Context): void {
   :accessibility_label="segment.selected ? `Effort: ${segment.label}, selected` : `Effort: ${segment.label}`"
   cursor_pointer
   @click="(_e, cx) => selectEffort(cx)"
+  @hover="(hovered, cx) => setHot(hovered, cx)"
 />
 </template>

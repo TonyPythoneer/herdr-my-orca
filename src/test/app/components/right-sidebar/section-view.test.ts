@@ -77,6 +77,12 @@ vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   svg: () => dom.make(),
 }));
 vi.mock("@/test/stubs/gpui-base.ts", () => ({
+  Button: {
+    new: (id?: string) => {
+      const node = dom.make() as { id: (value: string) => unknown };
+      return id ? node.id(id) : node;
+    },
+  },
   h_flex: () => dom.make(),
   v_flex: () => dom.make(),
 }));

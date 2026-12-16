@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import {
+  AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__BADGE_HEIGHT_PX,
+  AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX,
+  AGENT_SETTINGS__BADGE_TEXT_SIZE_PX,
+} from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
+
+const props = defineProps<{
+  text: string;
+  color?: Color;
+  bg?: string | null;
+  border?: boolean;
+  borderColor?: Color;
+  heightPx?: number | null;
+  paddingXPx?: number;
+  paddingYPx?: number;
+  radiusPx?: number;
+  textSizePx?: number;
+  medium?: boolean;
+  fontWeight?: number;
+}>();
+const heightPx = props.heightPx === undefined ? AGENT_SETTINGS__BADGE_HEIGHT_PX : props.heightPx;
+const paddingXPx = props.paddingXPx ?? AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX;
+const radiusPx = props.radiusPx ?? AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX;
+const textSizePx = props.textSizePx ?? AGENT_SETTINGS__BADGE_TEXT_SIZE_PX;
+const textColor = props.color ?? $theme.muted;
+const background = (props.bg === undefined ? $theme.muted : props.bg) as Color | null;
+const borderColorValue = props.borderColor ?? $theme.border;
+const medium = props.medium ?? props.fontWeight === undefined;
+</script>
+<template>
+<div
+  :h="heightPx ?? undefined"
+  :px="paddingXPx"
+  :py="props.paddingYPx"
+  flex_none
+  flex
+  items_center
+  :rounded="radiusPx"
+  :bg="background ?? undefined"
+  :border_1="props.border === true"
+  :border_color="props.border === true ? borderColorValue : undefined"
+  :text_size="textSizePx"
+  :font_medium="medium"
+  :font_weight="props.fontWeight"
+  :text_color="textColor"
+>
+  {{ props.text }}
+</div>
+</template>

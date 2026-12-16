@@ -16,7 +16,7 @@ const transparent = "#00000000" as never;
   :border_color="$theme.input"
   :bg="$theme.background"
 >
-  <Textarea
+  <Input multiline
     :model="props.args"
     boxSizeFull
     :boxFontFamily="props.mono"

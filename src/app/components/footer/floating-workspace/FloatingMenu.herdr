@@ -69,56 +69,41 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
   :bg="$theme.raised"
   shadow_md
 >
-  <GpuiBaseButton
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="locationLabel"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseLocation"
-  >
-    {{ locationLabel }}
-  </GpuiBaseButton>
-  <GpuiBaseButton
+    :tabIndex="0"
+    :accessibilityLabel="locationLabel"
+    :textColor="$theme.foreground"
+    :label="locationLabel"
+    :onClick="chooseLocation"
+  />
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="COPY.reset"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseReset"
-  >
-    {{ COPY.reset }}
-  </GpuiBaseButton>
-  <GpuiBaseButton
+    :tabIndex="0"
+    :accessibilityLabel="COPY.reset"
+    :textColor="$theme.foreground"
+    :label="COPY.reset"
+    :onClick="chooseReset"
+  />
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="COPY.hide"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseHide"
-  >
-    {{ COPY.hide }}
-  </GpuiBaseButton>
+    :tabIndex="0"
+    :accessibilityLabel="COPY.hide"
+    :textColor="$theme.foreground"
+    :label="COPY.hide"
+    :onClick="chooseHide"
+  />
 </v_flex>
 </template>

@@ -19,10 +19,10 @@ const onKeyDown = editorKeyDown(owner, row);
   <AgentCommandConflictNotice h-if="editor.conflict" :owner="owner" :row="row" :editor="editor" />
   <AgentNotInstalledNotice h-if="!row.installed" :row="row" />
   <PermissionRow h-if="row.supports" :owner="owner.permissions" :row="row" />
-  <SettingsFieldLabel text="EXECUTABLE" />
+  <FieldLabel text="EXECUTABLE" />
   <AgentExecutableField :command="editor.command" :mono="mono" />
   <SettingsNote :color="$theme.dim" text="A name from PATH or an absolute path. Spaces are allowed; quotes are literal." />
-  <SettingsFieldLabel text="LAUNCH ARGUMENTS" />
+  <FieldLabel text="LAUNCH ARGUMENTS" />
   <AgentUnsafeArgsBox h-if="unsafeArgs" :originalArgs="editor.originalArgs" :mono="mono" />
   <AgentArgsField h-if="!unsafeArgs" :args="editor.args" :mono="mono" />
   <SettingsNote h-if="!unsafeArgs" :color="$theme.dim" text="One argument per line; spaces, quotes and backslashes stay literal. Blank lines are ignored." />

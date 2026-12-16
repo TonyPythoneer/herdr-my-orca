@@ -66,20 +66,19 @@ afterEach(() => {
 const cardOf = (over: Partial<Parameters<typeof SidebarTip>[0]> = {}): Rec =>
   nodeOf(SidebarTip({ hoveredTipId: "x", id: "x", label: "Label", trigger: shell(), ...over }));
 
-test("a lit tip is a hover card anchored below its trigger with the given delay", () => {
+test("a lit tip is a hover card anchored below its trigger with no delay", () => {
   const card = cardOf();
   assert.equal(card.n, "HoverCard");
   assert.deepEqual(card.a, ["sidebar-projects--tip-x"]);
   assert.deepEqual(argOf(card, "anchor"), "bottom_center");
-  assert.deepEqual(argOf(card, "open_delay"), 150);
+  assert.deepEqual(argOf(card, "open_delay"), 0);
   assert.deepEqual(argOf(card, "close_delay"), 0);
   assert.equal(trigger(card).n, "trigger");
 });
 
-test("the tip's anchor and delay follow its options", () => {
-  const card = cardOf({ below: true, delay: 0 });
+test("the tip's anchor follows its options", () => {
+  const card = cardOf({ below: true });
   assert.equal(argOf(card, "anchor"), "top_center");
-  assert.equal(argOf(card, "open_delay"), 0);
 });
 
 test("a lit tip's card sits under a below trigger and above an ordinary one", () => {

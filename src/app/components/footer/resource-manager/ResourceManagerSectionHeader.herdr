@@ -9,14 +9,12 @@ const props = defineProps<{ label: string; headerHeightPx?: number }>();
 const headerHeightPx = props.headerHeightPx ?? RESOURCE_MANAGER__SECTION_HEADER_HEIGHT_PX;
 </script>
 <template>
-<h_flex
-  :h="headerHeightPx"
-  flex_none
-  items_center
-  :px="RESOURCE_MANAGER__ROW_PADDING_X_PX"
-  :text_size="RESOURCE_MANAGER__CAPTION_SIZE_PX"
-  :text_color="$theme.muted"
->
-  <div :min_w="0" truncate>{{ props.label }}</div>
-</h_flex>
+<SectionHeading
+  :label="props.label"
+  :heightPx="headerHeightPx"
+  :paddingXPx="RESOURCE_MANAGER__ROW_PADDING_X_PX"
+  :textSizePx="RESOURCE_MANAGER__CAPTION_SIZE_PX"
+  :semibold="false"
+  :truncate="true"
+/>
 </template>

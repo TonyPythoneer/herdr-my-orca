@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Preview } from "@/app/apis/agents/omp-session-history";
-import { AGENT_LABEL, PREVIEW_EMPTY, ROLE, fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import { AGENT_LABEL, PREVIEW_EMPTY, ROLE } from "@/app/components/right-sidebar/agent-sessions-view";
+import { fade } from "@/app/runtime/theme-color";
 import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
 
 const props = defineProps<{ preview: Preview | null }>();

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { MouseButtonEvent } from "gpui-kit";
-import { svg } from "gpui-kit";
 import { WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID } from "@/settings/definitions/ui-ids/workspace-settings-ids";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX,
@@ -8,7 +7,6 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
 } from "@/settings/ui-settings/workspace-settings-layout";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
-import Button from "@/app/components/Button.herdr";
 import { ICON, SELF_MOD } from "@/app/components/left-sidebar/workspace-settings-model";
 
 const props = defineProps<{ iconSizePx?: number }>();
@@ -26,18 +24,21 @@ function openAddProjectMenu(): void {
     props: { addProjectMenu: true },
   });
 }
-
-const button = Button({
-  shape: "icon",
-  id: WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
-  label: "Add project",
-  icon: svg(ICON.folderPlus).size(iconSizePx),
-  tooltip: "Add project",
-  onClick: openAddProjectMenu,
-}).on_mouse_down("left", (e) => {
+function rememberBounds(e: MouseButtonEvent): void {
   anchor.bounds = e.bounds;
-});
+}
 </script>
 <template>
-{{ button }}
+<Button
+  shape="icon"
+  :id="WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID"
+  label="Add project"
+  tooltip="Add project"
+  :onClick="openAddProjectMenu"
+  :onMouseDownLeft="rememberBounds"
+>
+  <template #icon>
+    <svg :path="ICON.folderPlus" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

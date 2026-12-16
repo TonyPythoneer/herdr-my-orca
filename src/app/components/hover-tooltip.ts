@@ -23,7 +23,6 @@ import {
   HOVER_TOOLTIP__LIGHT_BACKGROUND,
   HOVER_TOOLTIP__LIGHT_FOREGROUND,
   HOVER_TOOLTIP__OFFSET_PX,
-  HOVER_TOOLTIP__OPEN_DELAY_MS,
   HOVER_TOOLTIP__PADDING_X_PX,
   HOVER_TOOLTIP__PADDING_Y_PX,
   HOVER_TOOLTIP__POPUP_WINDOW_MARGIN_PX,
@@ -84,8 +83,6 @@ export type HoverTooltipOptions = {
   surface?: boolean;
   align?: "start" | "center" | "end";
   open?: boolean;
-  openDelay?: number;
-  closeDelay?: number;
 
   shortcut?: string;
   shortcutCaps?: readonly string[];
@@ -95,6 +92,7 @@ export type HoverTooltipOptions = {
   borderColor?: Color;
   shadow?: boolean;
   heightPx?: number;
+  minHeightPx?: number;
   fontSizePx?: number;
   fontMedium?: boolean;
   keyBackground?: Color;
@@ -274,28 +272,39 @@ function sidePopupContent(
 
 export function hoverTooltip(
   trigger: NativeElement,
-  content: string | readonly HoverTooltipLine[],
+  content: string | readonly HoverTooltipLine[] | NativeElement,
   options: HoverTooltipOptions = {},
 ): NativeElement {
   const side = options.side ?? "top";
   const align = options.align ?? "center";
+  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
+  const colors = tooltipColors(options);
+  return HoverCard.new(id)
+    .anchor(anchor(side, align))
+    .open_delay(0)
+    .close_delay(0)
+    .trigger(measuredTrigger(trigger, options))
+    .content(popupFor({ content, options, colors, id }));
+}
+
+function popupFor(args: {
+  content: string | readonly HoverTooltipLine[] | NativeElement;
+  options: HoverTooltipOptions;
+  colors: ReturnType<typeof tooltipColors>;
+  id: string;
+}): NativeElement {
+  const { content, options, colors, id } = args;
+  if (options.open === false) return div();
+  if (typeof content !== "string" && !Array.isArray(content)) {
+    const element = content as NativeElement;
+    return options.arrow ? popupContent(element, colors.background, id, options) : element;
+  }
   const lines = typeof content === "string" ? [{ text: content }] : content;
   let caps: string[] = [];
   if (options.shortcutCaps) caps = [...options.shortcutCaps];
   else if (options.shortcut)
     caps = shortcutCaps(formatShortcut(options.shortcut, appWindow()?.platform === "macos"));
-  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
-  const colors = tooltipColors(options);
-  return HoverCard.new(id)
-    .anchor(anchor(side, align))
-    .open_delay(options.openDelay ?? HOVER_TOOLTIP__OPEN_DELAY_MS)
-    .close_delay(options.closeDelay ?? 0)
-    .trigger(measuredTrigger(trigger, options))
-    .content(
-      options.open === false
-        ? div()
-        : popupContent(tooltipBox(lines, caps, options, colors), colors.background, id, options),
-    );
+  return popupContent(tooltipBox(lines, caps, options, colors), colors.background, id, options);
 }
 
 function tokenColor(key: string): Color {
@@ -390,7 +399,10 @@ function tooltipBox(
           .when(borderColor !== undefined, (el) => el.border_1())
           .when(options.shadow === true, (el) => el.shadow_md())
           .when(options.heightPx !== undefined, (el) => el.h(options.heightPx as number))
-          .when(options.heightPx !== undefined, (el) => el.justify_center()),
+          .when(options.minHeightPx !== undefined, (el) => el.min_h(options.minHeightPx as number))
+          .when(options.heightPx !== undefined || options.minHeightPx !== undefined, (el) =>
+            el.justify_center(),
+          ),
         "border_color",
         borderColor,
       )
@@ -410,6 +422,14 @@ function tooltipBox(
         )
       : rows,
   );
+}
+
+export function tooltipBoxElement(
+  content: string | readonly HoverTooltipLine[],
+  options: HoverTooltipOptions = {},
+): NativeElement {
+  const lines = typeof content === "string" ? [{ text: content }] : content;
+  return tooltipBox(lines, [], options, tooltipColors(options));
 }
 
 function measuredTrigger(trigger: NativeElement, options: HoverTooltipOptions): NativeElement {

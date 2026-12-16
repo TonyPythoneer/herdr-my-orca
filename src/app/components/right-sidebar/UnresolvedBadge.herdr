@@ -4,15 +4,15 @@ import { changeStatusColor } from "@/app/components/right-sidebar/change-present
 const color = changeStatusColor("D");
 </script>
 <template>
-<div
-  rounded={999}
-  px={8}
-  py={1}
-  text_size={10}
-  font_weight={600}
+<Badge
+  text="Unresolved"
+  :color="color"
   :bg="`${color}1f`"
-  :text_color="color"
->
-  Unresolved
-</div>
+  :heightPx="null"
+  :paddingXPx="8"
+  :paddingYPx="1"
+  :radiusPx="999"
+  :textSizePx="10"
+  :fontWeight="600"
+/>
 </template>

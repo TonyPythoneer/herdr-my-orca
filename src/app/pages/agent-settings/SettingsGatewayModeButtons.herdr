@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UsageSegmentedControl from "@/app/components/footer/status-bar/UsageSegmentedControl.herdr";
 import {
   AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
@@ -7,10 +8,27 @@ import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-se
 
 const props = defineProps<{ owner: AgentSettingsViewOwner }>();
 const owner = props.owner;
+const disabled = owner.litellmBusy || owner.litellmEnabled;
+const options = [
+  {
+    id: AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
+    label: "Quickstart",
+    value: "quickstart",
+    disabled,
+  },
+  {
+    id: AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
+    label: "Existing",
+    value: "remote",
+    disabled,
+  },
+];
 </script>
 <template>
-<h_flex :gap="6">
-  {{ owner.button(AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID, "Quickstart", (_event, cx) => owner.setLiteLLMMode("quickstart", cx), { primary: owner.litellmMode === "quickstart", disabled: owner.litellmBusy || owner.litellmEnabled }) }}
-  {{ owner.button(AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID, "Existing", (_event, cx) => owner.setLiteLLMMode("remote", cx), { primary: owner.litellmMode === "remote", disabled: owner.litellmBusy || owner.litellmEnabled }) }}
-</h_flex>
+<UsageSegmentedControl
+  :selected="owner.litellmMode"
+  :options="options"
+  :onSelect="(value, cx) => owner.setLiteLLMMode(value, cx)"
+  :heightPx="28"
+/>
 </template>

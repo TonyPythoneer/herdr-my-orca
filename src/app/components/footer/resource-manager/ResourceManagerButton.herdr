@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ResourceManagerTriggerFrame from "@/app/components/footer/resource-manager/ResourceManagerTriggerFrame.herdr";
 import type { Context, MouseButtonEvent } from "gpui-kit";
-import { Button as ButtonBuilder } from "gpui-base";
+import Button from "@/app/components/Button.herdr";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { props as hostProps, closeOverlay as closeOverlayApi, hc } from "herdr";
 import { nextCommand, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "@/settings/definitions/layout-ids";
@@ -20,9 +21,8 @@ import {
   footerPanelIsOpen,
   trackFooterPanel,
 } from "@/app/components/footer/status-bar/footer-panel-state";
-import { activeButtonStyle } from "@/app/components/Button.herdr";
 import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
-import { FooterSegmentFit, footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { footerPanelFrame, openFooterPanel } from "@/app/components/footer/status-bar/footer-panel";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
 import {
@@ -47,6 +47,7 @@ import {
 import ResourceManagerActionsDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerActionsDropdownMenu.herdr";
 import ResourceManagerActionConfirmDialog from "@/app/components/footer/resource-manager/ResourceManagerActionConfirmDialog.herdr";
 import {
+  FOOTER_CONTROL__HOVER_ALPHA,
   FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
   FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
 } from "@/settings/ui-settings/bottom-footer-segments-layout";
@@ -235,24 +236,25 @@ function isOverlayRoute(): boolean {
 }
 
 function triggerButton(lines: string[], count: number | null, expanded: boolean) {
-  return ButtonBuilder.new(RESOURCE_MANAGER__TRIGGER_ID)
-    .flex()
-    .h(FOOTER_SEGMENTS__CONTROL_HEIGHT_PX)
-    .px(4)
-    .items_center()
-    .justify_center()
-    .rounded(FOOTER_SEGMENTS__CONTROL_RADIUS_PX)
-    .role("button")
-    .accessibility_label(lines.join(", "))
-    .cursor_pointer()
-    .when(expanded, (el) => activeButtonStyle(el, $theme.foreground, $theme.background))
-    .when(!expanded, (el) => el.text_color($theme.muted).hover((style) => footerControlHover(style, $theme.hover, $theme.foreground)))
+  return Button({
+    shape: "icon",
+    id: RESOURCE_MANAGER__TRIGGER_ID,
+    label: lines.join(", "),
+    children: ResourceTrigger({ count }),
+    active: expanded,
+    boxWidthPx: "auto",
+    boxHeightPx: FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
+    boxPaddingXPx: 4,
+    boxRadiusPx: FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
+    boxColor: $theme.muted,
+    boxHoverBackground: fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA),
+    boxHoverColor: $theme.foreground,
+    onClick: () => this.openPopover(this.pointer?.bounds as never),
+  })
     .on_mouse_down("left" as never, (event: { position: unknown; bounds: unknown }) => {
       this.pointer = { position: event.position, bounds: event.bounds } as never;
     })
-    .on_click(() => this.openPopover(this.pointer?.bounds as never))
-    .on_mouse_down("right" as never, (_event: unknown, cx: Context) => cx.stop_propagation())
-    .child(ResourceTrigger({ count }));
+    .on_mouse_down("right" as never, (_event: unknown, cx: Context) => cx.stop_propagation());
 }
 
 function openPopover(trigger?: MouseButtonEvent["bounds"]): void {

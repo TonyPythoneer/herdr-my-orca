@@ -10,22 +10,20 @@ const iconSizePx = props.iconSizePx ?? 12;
 const actionSizePx = props.actionSizePx ?? RESOURCE_MANAGER__ACTION_SIZE_PX;
 </script>
 <template>
-<GpuiBaseButton
+<Button
+  shape="icon"
   :id="RESOURCE_MANAGER__REFRESH_BUTTON_ID"
-  :h="actionSizePx"
-  :w="actionSizePx"
-  flex
-  items_center
-  justify_center
-  :rounded="6"
-  role="button"
-  :accessibility_label="COPY.refresh"
+  :label="COPY.refresh"
+  :boxSizePx="actionSizePx"
+  :boxRadiusPx="6"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.foreground"
   :tooltip="COPY.refresh"
-  :text_color="$theme.muted"
-  cursor_pointer
-  :hover="(style) => style.bg($theme.hover).text_color($theme.foreground)"
-  @click="(_event, cx) => { props.actions.onRefresh(); cx.notify(); }"
+  :onClick="(_event, cx) => { props.actions.onRefresh(); cx.notify(); }"
 >
-  <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
-</GpuiBaseButton>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

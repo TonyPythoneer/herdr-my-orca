@@ -11,6 +11,6 @@ const props = defineProps<{ view: AgentConfigCore }>();
   :min_w="0"
   @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { props.view.cancelOutputStyleCreation(cx); cx.stop_propagation(); } }"
 >
-  {{ Input({ model: props.view.styleInput }) }}
+  <Input :model="props.view.styleInput" />
 </div>
 </template>

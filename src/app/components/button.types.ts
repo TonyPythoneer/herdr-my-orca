@@ -1,4 +1,14 @@
-import type { AbsoluteLength, ClickEvent, Color, Context, Length, NativeElement } from "gpui-kit";
+import type {
+  AbsoluteLength,
+  ClickEvent,
+  Color,
+  Context,
+  FocusHandle,
+  KeyEvent,
+  Length,
+  MouseButtonEvent,
+  NativeElement,
+} from "gpui-kit";
 import type { Style } from "@/app/runtime/style-properties";
 import type { ButtonSlot } from "@/app/components/button.styles";
 
@@ -24,8 +34,19 @@ export type ButtonProps = {
   ui?: Partial<Record<ButtonSlot, Style>>;
   onClick: ClickHandler;
   onHover?: (hovered: boolean, cx: Context) => void;
+  trackFocus?: FocusHandle;
+  role?: string;
+  relative?: boolean;
+  tabIndex?: number;
+  onKeyDown?: (event: KeyEvent, cx: Context) => void;
+  onMouseDownLeft?: (event: MouseButtonEvent, cx: Context) => void;
+  onMouseDownRight?: (event: MouseButtonEvent, cx: Context) => void;
+  onSizeChange?: (size: { width: number }, cx: Context) => void;
+  marginLeftPx?: number;
+  marginRightPx?: number;
   shape?: "icon" | "dialog";
   iconGapPx?: number;
+  iconAfter?: boolean;
   boxSizePx?: Length;
   boxWidthPx?: Length | null;
   boxHeightPx?: Length | "full" | null;
@@ -41,5 +62,6 @@ export type ButtonProps = {
   boxHoverBackground?: Color | null;
   boxHoverColor?: Color | null;
   boxHoverOpacity?: number | null;
+  boxDisabledOpacity?: number;
   boxFlexNone?: boolean;
 };

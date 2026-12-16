@@ -1717,7 +1717,7 @@ test("New Terminal and FreeBuff use the light pointer tooltip and release it on 
     );
     assert.ok(card, `no unified HoverCard for ${tip}`);
     assert.equal(card.calls.find(([name]) => name === "anchor")?.[1][0], anchor);
-    assert.equal(card.calls.find(([name]) => name === "open_delay")?.[1][0], 150);
+    assert.equal(card.calls.find(([name]) => name === "open_delay")?.[1][0], 0);
     const tails = nodes.filter((node) => node.name === "paint_path");
     assert.deepEqual(
       tails.map((tail) => tail.args),

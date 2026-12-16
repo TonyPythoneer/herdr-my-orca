@@ -20,7 +20,7 @@ const hidden = props.group.count - icons.length;
 </script>
 <template>
   <h_flex flex_none items_center :gap="2" :rounded="2" :px="4" :py="2" bg="#2a2a2ab3">
-    {{ SidebarAgentStateIcon({ status: props.group.state }) }}
+    <SidebarAgentStateIcon :status="props.group.state" />
     <h_flex flex_none items_center :pl="2">
       <div
         h-for="(agent, i) in icons"

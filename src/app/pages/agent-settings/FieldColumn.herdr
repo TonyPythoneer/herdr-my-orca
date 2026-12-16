@@ -6,7 +6,7 @@ const inputMinWidthPx = props.inputMinWidthPx ?? AGENT_SETTINGS__PROVIDER_EDITOR
 </script>
 <template>
 <v_flex :id="props.id" flex_1 :min_w="inputMinWidthPx" :gap="4">
-  <div :text_size="10" font_semibold :text_color="$theme.dim">{{ props.label }}</div>
+  <FieldLabel :text="props.label" />
   <slot />
 </v_flex>
 </template>

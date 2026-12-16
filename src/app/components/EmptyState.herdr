@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import type { Color, NativeElement } from "gpui-kit";
+
+const props = defineProps<{
+  text?: string;
+  children?: NativeElement | string;
+  icon?: NativeElement;
+  subtext?: string;
+  bordered?: boolean;
+  centered?: boolean;
+  widthFull?: boolean;
+  sizeFull?: boolean;
+  paddingPx?: number;
+  paddingXPx?: number;
+  paddingYPx?: number;
+  radiusPx?: number;
+  textSizePx?: number;
+  color?: Color;
+  gapPx?: number;
+}>();
+const gapPx = props.gapPx ?? 8;
+const hasDetail = props.icon !== undefined && props.icon !== null || Boolean(props.subtext);
+</script>
+<template>
+<div
+  h-if="hasDetail"
+  :w_full="props.widthFull"
+  :size_full="props.sizeFull"
+  flex
+  flex_col
+  items_center
+  :gap="gapPx"
+  :p="props.paddingPx"
+  :px="props.paddingXPx"
+  :py="props.paddingYPx"
+  :rounded="props.bordered ? props.radiusPx : undefined"
+  :border_1="props.bordered"
+  :border_color="props.bordered ? $theme.border : undefined"
+  :border_dashed="props.bordered"
+  :text_size="props.textSizePx"
+  :text_center="props.centered"
+  :text_color="props.color ?? $theme.muted"
+>
+  {{ props.icon }}
+  <div>{{ props.text ?? props.children }}</div>
+  <div h-if="Boolean(props.subtext)" :text_color="$theme.dim">{{ props.subtext ?? "" }}</div>
+</div>
+<div
+  h-else
+  :w_full="props.widthFull"
+  :size_full="props.sizeFull"
+  :p="props.paddingPx"
+  :px="props.paddingXPx"
+  :py="props.paddingYPx"
+  :rounded="props.bordered ? props.radiusPx : undefined"
+  :border_1="props.bordered"
+  :border_color="props.bordered ? $theme.border : undefined"
+  :border_dashed="props.bordered"
+  :text_size="props.textSizePx"
+  :text_center="props.centered"
+  :text_color="props.color ?? $theme.muted"
+>
+  {{ props.text ?? props.children }}
+</div>
+</template>

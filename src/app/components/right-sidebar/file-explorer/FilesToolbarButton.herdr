@@ -12,24 +12,20 @@ const props = defineProps<{
 const buttonSizePx = props.buttonSizePx ?? 24;
 </script>
 <template>
-<div
+<Button
+  shape="icon"
   :id="props.id"
-  :size="buttonSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  :rounded="6"
-  :text_color="$theme.muted"
+  :label="props.label"
   :tooltip="props.label"
   :disabled="!props.enabled"
-  :cursor_pointer="props.enabled"
-  :hover="props.enabled ? (x) => x.bg($theme.hover).text_color($theme.foreground) : undefined"
-  :opacity="props.enabled ? undefined : 0.5"
-  role="button"
-  :accessibility_label="props.label"
-  :on_click="props.enabled ? props.action : undefined"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="6"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.foreground"
+  :boxDisabledOpacity="0.5"
+  :onClick="props.action"
 >
-  <slot />
-</div>
+  {{ props.children }}
+</Button>
 </template>

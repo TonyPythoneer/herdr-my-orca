@@ -35,8 +35,8 @@ const onClick = (_event: unknown, cx: Context) => owner.toggleExpand(row, cx);
     >
       {{ row.name }}
     </div>
-    <SettingsBadge h-if="row.customized" text="Customized" :color="$theme.accent" :border="true" />
-    <SettingsBadge h-if="row.entryError" text="Invalid command" :color="$theme.blocked" :border="true" />
+    <Badge h-if="row.customized" text="Customized" :color="$theme.accent" :border="true" />
+    <Badge h-if="row.entryError" text="Invalid command" :color="$theme.blocked" :border="true" />
     <PermissionBadge
       h-if="row.supports && (row.permission !== 'own' || row.permissionOverride)"
       :choice="row.permission ?? 'own'"

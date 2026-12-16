@@ -1,72 +1,106 @@
 <script setup lang="ts">
 import * as RosterUI from "@/settings/ui-settings/usage-roster-layout";
+import type { Color } from "gpui-kit";
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
 
-type SegmentOption = { id: string; label: string; tooltip: string; value: string };
+type SegmentOption = { id: string; label: string; tooltip?: string; value: string; disabled?: boolean };
 const props = defineProps<{
   selected: string;
   options: SegmentOption[];
   onSelect: (value: string, cx: Cx) => void;
-  groupLabel: string;
+  groupLabel?: string;
   heightPx?: number;
+  paddingPx?: number;
+  gapPx?: number;
+  radiusPx?: number;
+  segmentRadiusPx?: number;
+  background?: Color;
+  bordered?: boolean;
+  activeBackground?: Color;
+  activeBorder?: boolean;
+  hoverBackground?: Color;
+  disabledOpacity?: number;
+  textSizePx?: number;
 }>();
 const heightPx = props.heightPx ?? RosterUI.USAGE_ROSTER__SEGMENT_HEIGHT_PX;
+const radiusPx = props.radiusPx ?? RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX;
+const containerBackground = props.background ?? (($theme.canvas ?? $theme.popover) as Color);
 
-function choose(value: string, cx: Cx): void {
-  if (value === props.selected) return;
-  props.onSelect(value, cx);
+function choose(option: SegmentOption | undefined, cx: Cx): void {
+  if (!option || option.disabled || option.value === props.selected) return;
+  props.onSelect(option.value, cx);
+}
+
+function step(direction: 1 | -1, cx: Cx): void {
+  const options = props.options;
+  const current = options.findIndex((option) => option.value === props.selected);
+  for (let offset = 1; offset <= options.length; offset += 1) {
+    const next = options[(current + direction * offset + options.length) % options.length];
+    if (next && !next.disabled) {
+      choose(next, cx);
+      return;
+    }
+    if (options.length === 0) return;
+  }
 }
 
 function chooseByKey(key: string, cx: Cx): void {
-  const values = props.options.map((option) => option.value);
+  const enabled = props.options.filter((option) => !option.disabled);
   switch (key) {
     case "home":
-      choose(values[0], cx);
+      choose(enabled[0], cx);
       break;
     case "end":
-      choose(values[values.length - 1], cx);
+      choose(enabled[enabled.length - 1], cx);
+      break;
+    case "arrowright":
+    case "arrowdown":
+      step(1, cx);
       break;
     case "arrowleft":
-    case "arrowright":
     case "arrowup":
-    case "arrowdown":
-      choose(values.find((candidate) => candidate !== props.selected) ?? props.selected, cx);
+      step(-1, cx);
       break;
   }
 }
 </script>
 <template>
 <h_flex
-  role="radio_group"
+  :role="props.groupLabel ? 'radio_group' : undefined"
   :accessibility_label="props.groupLabel"
   w_full
-  p={2}
-  :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
-  border_1
+  :p="props.paddingPx ?? 2"
+  :gap="props.gapPx"
+  :rounded="radiusPx"
+  :border_1="props.bordered ?? true"
   :border_color="$theme.border"
-  :bg="$theme.canvas ?? $theme.popover"
+  :bg="containerBackground"
 >
   <GpuiBaseButton
     h-for="option in props.options"
     :id="option.id"
-    w="50%"
+    flex_1
     min_w={0}
     :h="heightPx"
-    :rounded="RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX"
+    :rounded="props.segmentRadiusPx ?? radiusPx"
     role="radio_button"
     :checked="props.selected === option.value"
+    :disabled="option.disabled"
     :accessibility_label="option.label"
     :tooltip="option.tooltip"
     flex
     items_center
     justify_center
     font_medium
-    text_size={12}
-    :text_color="props.selected === option.value ? $theme.foreground : $theme.muted"
-    :bg="props.selected === option.value ? ($theme.selected ?? $theme.hover) : undefined"
-    :hover="(style) => style.text_color($theme.foreground)"
-    cursor_pointer
-    @click="(_event, cx) => choose(option.value, cx)"
+    :text_size="props.textSizePx ?? 12"
+    :text_color="props.selected === option.value ? $theme.foreground : option.disabled ? $theme.dim : $theme.muted"
+    :bg="props.selected === option.value ? (props.activeBackground ?? ($theme.selected ?? $theme.hover)) : undefined"
+    :border_1="props.activeBorder === true && props.selected === option.value"
+    :border_color="props.activeBorder === true && props.selected === option.value ? $theme.border : undefined"
+    :opacity="option.disabled ? props.disabledOpacity : undefined"
+    :hover="option.disabled ? undefined : props.hoverBackground ? (style) => style.bg(props.hoverBackground as Color).text_color($theme.foreground) : (style) => style.text_color($theme.foreground)"
+    :cursor_pointer="!option.disabled"
+    @click="(_event, cx) => choose(option, cx)"
     @key_down="(event, cx) => chooseByKey(event.key, cx)"
   >
     {{ option.label }}

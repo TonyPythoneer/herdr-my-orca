@@ -303,14 +303,10 @@ test("a saved provider is selectable, and a model without efforts shows no effor
 
 test("the popup shows model source on the same layer as model and effort", () => {
   const codex = text(agentLaunchOptions({ providers: {} }).view.render());
-  for (const head of [
-    "Model source: Codex",
-    "HARNESS CLI ARGUMENTS",
-    "HARNESS CLI ADVANCED ARGUMENTS",
-  ])
+  for (const head of ["Model source: Codex", "HARNESS CLI ARGUMENTS"])
     assert.ok(codex.includes(head), head);
   assert.ok(codex.indexOf("HARNESS CLI ARGUMENTS") < codex.indexOf("Model source: Codex"));
-  assert.ok(codex.indexOf("Model source: Codex") < codex.indexOf("HARNESS CLI ADVANCED ARGUMENTS"));
+  assert.equal(codex.includes("HARNESS CLI ADVANCED ARGUMENTS"), false);
   const view = agentLaunchOptions({ providers: {} }).view;
   const field = input();
   Object.assign(view, {

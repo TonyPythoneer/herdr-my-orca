@@ -39,5 +39,5 @@ const details = {
 };
 </script>
 <template>
-{{ WorkspaceDetailsHoverCard({ trigger, details }) }}
+<WorkspaceDetailsHoverCard :trigger="trigger" :details="details" />
 </template>

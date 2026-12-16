@@ -1,6 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ label: string }>();
-</script>
-<template>
-<div flex_1 :text_size="12" :text_color="$theme.foreground">{{ props.label }}</div>
-</template>

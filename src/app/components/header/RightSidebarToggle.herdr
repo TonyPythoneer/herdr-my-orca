@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
-import { svg } from "gpui-kit";
-import Button from "@/app/components/Button.herdr";
 import { find, layoutTree } from "@/app/components/header/header-layout";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/settings/definitions/layout-ids";
 import {
@@ -9,7 +7,8 @@ import {
   PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG,
 } from "@/settings/definitions/product-assets";
 import { HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID } from "@/settings/definitions/ui-ids/header-ids";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { Tabs } from "@/app/components/header/types";
 
 const props = defineProps<{ view: Tabs; iconSizePx?: number; widthPx?: number; heightPx?: number }>();
@@ -25,16 +24,21 @@ function toggleRightSidebar(_e: ClickEvent, cx: Context): void {
 }
 </script>
 <template>
-{{ Button({
-  shape: "icon",
-  id: HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
-  label,
-  icon: svg(iconPath).size(iconSizePx),
-  boxWidthPx: widthPx,
-  boxHeightPx: heightPx,
-  boxRadiusPx: 8,
-  tooltip: label,
-  boxHoverBackground: tint($theme.foreground, 0.1),
-  onClick: toggleRightSidebar,
-}).mr(8).on_mouse_down("left", handleMouseDown) }}
+<Button
+  shape="icon"
+  :id="HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID"
+  :label="label"
+  :boxWidthPx="widthPx"
+  :boxHeightPx="heightPx"
+  :boxRadiusPx="8"
+  :tooltip="label"
+  :boxHoverBackground="fadeColor($theme.foreground, 0.1)"
+  :onClick="toggleRightSidebar"
+  :onMouseDownLeft="handleMouseDown"
+  :marginRightPx="8"
+>
+  <template #icon>
+    <svg :path="iconPath" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

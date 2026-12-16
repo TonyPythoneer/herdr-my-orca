@@ -6,7 +6,8 @@ import type { Model, TextareaModel } from "@/app/runtime/model";
 export type InputProps = {
   id?: string;
   label?: string;
-  model: Model;
+  model: Model | TextareaModel;
+  multiline?: boolean;
   size?: "sm" | "md";
   color?: "neutral" | "error";
   disabled?: boolean;
@@ -30,5 +31,3 @@ export type InputProps = {
   boxCursorText?: boolean;
   onKeyDown?: (event: { key: string }, cx: Context) => void;
 };
-
-export type TextareaProps = Omit<InputProps, "model"> & { model: TextareaModel };

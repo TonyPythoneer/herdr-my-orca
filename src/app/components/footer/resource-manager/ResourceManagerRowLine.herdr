@@ -17,7 +17,6 @@ import {
   type ResourcePopoverActions,
 } from "@/app/components/footer/resource-manager/resource-manager-popover";
 import type { ResourceRow } from "@/app/services/workspace/resource-manager";
-import ResourceManagerRowLead from "@/app/components/footer/resource-manager/ResourceManagerRowLead.herdr";
 import ResourceManagerRowIdentity from "@/app/components/footer/resource-manager/ResourceManagerRowIdentity.herdr";
 import ResourceManagerMetricCell from "@/app/components/footer/resource-manager/ResourceManagerMetricCell.herdr";
 import ResourceTerminalActions from "@/app/components/footer/resource-manager/ResourceTerminalActions.herdr";
@@ -34,7 +33,6 @@ const rowHeightPx = props.rowHeightPx ?? RESOURCE_MANAGER__ROW_HEIGHT_PX;
 const hasChildren = props.row.children.length > 0;
 const expanded = !props.collapsed.has(props.row.id);
 const accessibleLabel = resourceRowAccessibleLabel(props.row, props.collapsed);
-const lead = ResourceManagerRowLead({ row: props.row, expanded });
 const terminal = props.row.terminal ?? null;
 const terminalName = terminal?.name || COPY.thisSession;
 const terminalPending = terminal !== null && props.actions.ending.has(terminal.id);
@@ -73,7 +71,11 @@ function toggle(cx: Context): void {
   @click="(event, cx) => { if (hasChildren) toggle(cx); else if (terminal) { props.actions.onFocus(terminal); cx.notify(); } }"
   @key_down="(event, cx) => { if (event.key === 'enter' || event.key === 'space' || event.key === ' ') { if (hasChildren) toggle(cx); else if (terminal) { props.actions.onFocus(terminal); cx.notify(); } return; } if (event.key !== 'tab' && event.keystroke?.toLowerCase() !== 'tab') return; if (terminal) props.actions.onFocusTerminalRow(event.modifiers?.shift ? null : terminal.id); else if (hasChildren) props.actions.onFocusGroupRow(event.modifiers?.shift ? null : props.row.id); cx.notify(); }"
 >
-  <ResourceManagerRowIdentity :row="props.row" :depth="props.depth" :lead="lead" />
+  <ResourceManagerRowIdentity :row="props.row" :depth="props.depth">
+    <template #lead>
+      <ResourceManagerRowLead :row="props.row" :expanded="expanded" />
+    </template>
+  </ResourceManagerRowIdentity>
   <ResourceTerminalActions
     h-if="terminal !== null && terminalActionsVisible"
     :terminal="terminal"

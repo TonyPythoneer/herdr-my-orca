@@ -6,6 +6,7 @@ import {
   type WindowSize,
 } from "@/app/components/footer/status-bar/usage-roster-geometry";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { clamp } from "@/app/runtime/placement";
 import {
   usageDensityState,
   usageDetailOverlayState,
@@ -131,7 +132,7 @@ function detailX({
 }): number {
   if (fitsRight) return right;
   if (fitsLeft) return left - width;
-  return Math.max(margin, Math.min(left, viewportWidth - margin - width));
+  return clamp(left, margin, viewportWidth - margin - width);
 }
 
 export class UsagePopover {
@@ -314,13 +315,10 @@ export class UsagePopover {
       viewportWidth: viewport.width,
       margin,
     });
-    const width = Math.max(1, Math.min(PROVIDER_USAGE_DETAIL__WIDTH_PX, availableWidth));
+    const width = clamp(availableWidth, 1, PROVIDER_USAGE_DETAIL__WIDTH_PX);
     const rosterBottom = bounds ? bounds.y + bounds.height : bottom;
     const maxBottom = detailBottom({ above, bounds, trigger, bottom, margin, rosterBottom });
-    const maxHeight = Math.max(
-      1,
-      Math.min(RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX, maxBottom - margin),
-    );
+    const maxHeight = clamp(maxBottom - margin, 1, RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX);
     const x = detailX({
       fitsRight,
       fitsLeft,

@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import type { Color, Context, KeyEvent, MouseMoveEvent, NativeElement } from "gpui-kit";
+import {
+  LIST_ROW__INNER_GAP_PX,
+  LIST_ROW__PADDING_X_PX,
+  LIST_ROW__RADIUS_PX,
+} from "@/settings/ui-settings/primitives/list-viewport-geometry";
+
+const props = defineProps<{
+  id?: string;
+  label: string;
+  heightPx?: number;
+  paddingXPx?: number;
+  gapPx?: number;
+  radiusPx?: number;
+  marginXPx?: number;
+  flexNone?: boolean;
+  widthFull?: boolean;
+  disabled?: boolean;
+  opacity?: number;
+  role?: string;
+  checked?: boolean;
+  tabIndex?: number;
+  accessibilityLabel?: string;
+  textColor?: Color;
+  textSizePx?: number;
+  hoverBackground?: Color;
+  focusBackground?: boolean;
+  labelMode?: "bare" | "flex" | "truncate";
+  shortcut?: string;
+  icon?: NativeElement;
+  trailing?: NativeElement;
+  onClick?: (event: unknown, cx: Context) => void;
+  onMouseMove?: (event: MouseMoveEvent, cx: Context) => void;
+  onKeyDown?: (event: KeyEvent, cx: Context) => void;
+}>();
+const gapPx = props.gapPx ?? LIST_ROW__INNER_GAP_PX;
+const paddingXPx = props.paddingXPx ?? LIST_ROW__PADDING_X_PX;
+const radiusPx = props.radiusPx ?? LIST_ROW__RADIUS_PX;
+const labelMode = props.labelMode ?? "bare";
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :h="props.heightPx"
+  :w_full="props.widthFull"
+  :flex_none="props.flexNone"
+  :px="paddingXPx"
+  :gap="gapPx"
+  :mx="props.marginXPx"
+  items_center
+  :rounded="radiusPx"
+  :role="props.role"
+  :checked="props.checked"
+  :tab_index="props.tabIndex"
+  :opacity="props.opacity"
+  :text_size="props.textSizePx"
+  :text_color="props.textColor"
+  :cursor_pointer="!props.disabled"
+  :accessibility_label="props.accessibilityLabel ?? props.label"
+  :hover="props.disabled ? undefined : (style) => style.bg(props.hoverBackground ?? $theme.hover)"
+  :focus="props.focusBackground ? (style) => style.bg($theme.hover) : undefined"
+  @click="props.onClick"
+  @mouse_move="props.onMouseMove"
+  @key_down="props.onKeyDown"
+>
+  {{ props.icon }}
+  <div h-if="labelMode === 'flex'" flex_1>{{ props.label }}</div>
+  <div h-else-if="labelMode === 'truncate'" min_w={0} truncate>{{ props.label }}</div>
+  {{ labelMode === 'bare' ? props.label : null }}
+  <div h-if="props.shortcut" flex_none :text_size="12" :text_color="$theme.muted">{{ props.shortcut ?? "" }}</div>
+  {{ props.trailing }}
+</h_flex>
+</template>

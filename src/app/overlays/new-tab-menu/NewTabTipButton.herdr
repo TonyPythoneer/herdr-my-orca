@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
 import {
-  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
-  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
   NEW_TAB_MENU__TIP_BACKGROUND,
   NEW_TAB_MENU__TIP_BORDER_COLOR,
   NEW_TAB_MENU__TIP_FOREGROUND,
@@ -30,8 +28,6 @@ const options: HoverTooltipOptions = {
   side,
   offset: NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
   open: props.menu.tipHot === props.row.tip,
-  openDelay: NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
-  closeDelay: NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
   shortcutCaps: shortcutCaps(props.row.hint),
   background: NEW_TAB_MENU__TIP_BACKGROUND as Color,
   foreground: NEW_TAB_MENU__TIP_FOREGROUND as Color,

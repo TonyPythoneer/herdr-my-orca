@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
 import type { Model } from "@/app/runtime/model";
-import { fade, ICON, TRANSPARENT } from "@/app/components/right-sidebar/agent-sessions-view";
+import { ICON } from "@/app/components/right-sidebar/agent-sessions-view";
+import { fade } from "@/app/runtime/theme-color";
 import { AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-sessions-ids";
 import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
 
@@ -18,44 +19,26 @@ const heightPx = props.heightPx ?? layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_HEIGH
 const searchIconSizePx = props.searchIconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__SEARCH_ICON_SIZE_PX;
 const clearButtonSizePx = props.clearButtonSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_SIZE_PX;
 const clearIconSizePx = props.clearIconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__CLEAR_ICON_SIZE_PX;
-const background = fade($theme.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY);
 </script>
 <template>
-<h_flex
-  w_full
-  :h="heightPx"
-  :px="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_PADDING_X_PX"
-  :gap="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_GAP_PX"
-  items_center
-  :rounded="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX"
-  border_1
-  :border_color="$theme.border"
-  :bg="background"
->
-  <svg :path="ICON.search" :size="searchIconSizePx" flex_none :text_color="$theme.muted" />
-  <Input
-    :model="props.model"
-    :boxFlex1="true"
-    :boxMinWidthPx="0"
-    :boxTextSizePx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX"
-    :boxTextColor="$theme.foreground"
-    :boxBackground="TRANSPARENT"
-  />
-  <div
-    h-if="props.query"
-    :id="AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID"
-    :size="clearButtonSizePx"
-    flex_none
-    flex
-    items_center
-    justify_center
-    :rounded="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX"
-    cursor_pointer
-    :text_color="$theme.muted"
-    :hover="(s) => s.text_color($theme.foreground).bg($theme.hover)"
-    @click="(_e, cx) => props.onClear(cx)"
-  >
-    <svg :path="ICON.clear" :size="clearIconSizePx" />
-  </div>
-</h_flex>
+<SearchField
+  :model="props.model"
+  :focusRingEnabled="false"
+  :heightPx="heightPx"
+  :paddingXPx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_PADDING_X_PX"
+  :gapPx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_GAP_PX"
+  :radiusPx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX"
+  :background="fade($theme.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY)"
+  :iconPath="ICON.search"
+  :iconSizePx="searchIconSizePx"
+  :inputTextSizePx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX"
+  :clear="Boolean(props.query)"
+  :clearId="AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID"
+  clearVariant="boxed"
+  :clearIconPath="ICON.clear"
+  :clearIconSizePx="clearIconSizePx"
+  :clearButtonSizePx="clearButtonSizePx"
+  :clearRadiusPx="layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX"
+  :onClear="props.onClear"
+/>
 </template>

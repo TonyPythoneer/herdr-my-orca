@@ -8,15 +8,10 @@ import { entryMenu } from "@/app/components/right-sidebar/entry-menu-view";
 const menu = entryMenu();
 </script>
 <template>
-<v_flex
+<MenuPanel
   h-if="menu"
-  id={SOURCE_CONTROL__ENTRY_MENU_ID}
-  w_full
-  min_h={0}
-  p={5}
-  bg={$theme.popover}
-  text_size={SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX}
-  text_color={$theme.foreground}
+  :id="SOURCE_CONTROL__ENTRY_MENU_ID"
+  :textSizePx="SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX"
 >
   <EntryPathCaption :path="menu.entry.path" />
   <EntryMenuItem :item="menu.view" :close="menu.close" />
@@ -29,6 +24,6 @@ const menu = entryMenu();
   <EntryMenuItem :item="menu.reveal" :close="menu.close" />
   <Separator :marginXPx="4" :marginYPx="3" />
   <EntryMenuItem :item="menu.explorer" :close="menu.close" />
-</v_flex>
+</MenuPanel>
 <div h-else />
 </template>

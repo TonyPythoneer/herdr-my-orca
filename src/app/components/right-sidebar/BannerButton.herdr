@@ -13,21 +13,19 @@ const { id, label, handleClick, enabled } = props;
 const buttonHeightPx = props.buttonHeightPx ?? SOURCE_CONTROL__ROW_HEIGHT_PX;
 </script>
 <template>
-<div
+<Button
+  shape="dialog"
   :id="id"
-  :h="buttonHeightPx"
-  px={8}
-  flex
-  items_center
-  rounded={6}
-  border_1
-  border_color={$theme.border}
-  text_size={11}
-  :text_color="enabled ? $theme.foreground : $theme.dim"
-  :cursor_pointer="enabled"
-  :hover="enabled ? (x) => x.bg($theme.hover) : undefined"
-  @click="enabled ? handleClick : undefined"
->
-  {{ label }}
-</div>
+  :label="label"
+  :disabled="!enabled"
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingXPx="8"
+  :boxRadiusPx="6"
+  :boxFontSizePx="11"
+  :boxBorderColor="$theme.border"
+  :boxColor="enabled ? $theme.foreground : $theme.dim"
+  :boxHoverBackground="$theme.hover"
+  :boxDisabledOpacity="1"
+  :onClick="handleClick"
+/>
 </template>

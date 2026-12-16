@@ -4,7 +4,13 @@ import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-pop
 import FieldLabelIcon from "@/app/overlays/agent-launch-options/FieldLabelIcon.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
-const props = defineProps<{ view: AgentConfigCore; id: string; icon: string; label: string }>();
+const props = defineProps<{
+  view: AgentConfigCore;
+  id: string;
+  icon: string;
+  label: string;
+  heightPx?: number;
+}>();
 const el = props.view.tip(
   hoverCardIds("control", props.id, props.view.settingsContext !== undefined),
   props.id,
@@ -13,5 +19,5 @@ const el = props.view.tip(
 );
 </script>
 <template>
-<h_flex>{{ el }}</h_flex>
+<h_flex :h="props.heightPx" items_center>{{ el }}</h_flex>
 </template>

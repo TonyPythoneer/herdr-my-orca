@@ -5,7 +5,8 @@ import { PRODUCT_ASSET__CLOSE_HEADER_SVG } from "@/settings/definitions/product-
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
 import { TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_ICON_SIZE_PX } from "@/settings/ui-settings/header/tab-bar";
 import { TAB_ITEM_BUTTON_RADIUS_PX } from "@/app/components/header/tab-item.styles";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
 const props = defineProps<{
   tab: TabInfo;
   sticky: boolean;
@@ -24,21 +25,21 @@ function closeTab(_e: unknown, cx: Context): void {
 }
 </script>
 <template>
-<div
+<Button
+  shape="icon"
   :id="id"
-  :size="buttonSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  :rounded="TAB_ITEM_BUTTON_RADIUS_PX"
-  :text_color="color"
-  :hover="(s) => s.text_color($theme.foreground).bg(tint($theme.foreground, 0.14))"
-  @mouse_down="['left', handleMouseDown]"
-  accessibility_label="Close"
+  label="Close"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="TAB_ITEM_BUTTON_RADIUS_PX"
+  :boxColor="color"
+  :boxHoverBackground="fadeColor($theme.foreground, 0.14)"
+  :boxHoverColor="$theme.foreground"
   tooltip="Close"
-  @click="closeTab"
+  :onClick="closeTab"
+  :onMouseDownLeft="handleMouseDown"
 >
-  <svg :path="PRODUCT_ASSET__CLOSE_HEADER_SVG" :size="iconSizePx" />
-</div>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__CLOSE_HEADER_SVG" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Color } from "gpui-kit";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
@@ -8,17 +7,16 @@ import {
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import {
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-} from "@/settings/ui-settings/agent-launch-options";
+import { AGENT_LAUNCH_OPTIONS__MODEL_TOOLTIP_MAX_WIDTH_PX } from "@/settings/ui-settings/agent-launch-options";
 import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
+import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
+import { LIST_ITEM } from "@/app/components/list-viewport";
 import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
 import ModelSelectionItem from "@/app/overlays/agent-launch-options/ModelSelectionItem.herdr";
 import type { CatalogModel } from "@/app/stores/provider/model-catalog";
-import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
 
-const props = defineProps<{ model: CatalogModel; options: ModelListOptions }>();
+const props = defineProps<{ model: CatalogModel; options: ModelListOptions; rowHeightPx?: number }>();
+const rowHeightPx = props.rowHeightPx ?? LIST_ITEM.height;
 const options = props.options;
 const model = props.model;
 const ids = hoverCardIds("model", model.id, options.isSettingsSurface);
@@ -28,44 +26,25 @@ const itemIdPrefix = options.isSettingsSurface
 const visibilityIdPrefix = options.isSettingsSurface
   ? AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX
   : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX;
-const tipKey = `model-${model.id}`;
 const tooltipOptions: HoverTooltipOptions = {
   id: ids.popup,
   arrow: true,
-  side: "bottom",
-  offset: 4,
-  open: options.hotTip === tipKey,
-  openDelay: AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-  closeDelay: AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
-  background: "#f4f4f5" as Color,
-  foreground: "#18181b" as Color,
-  borderColor: "#e4e4e7" as Color,
-  shadow: true,
-  paddingXPx: 10,
-  paddingYPx: 4,
-  radiusPx: 8,
-  fontSizePx: 12,
-  fontMedium: true,
-  maxWidth: 260,
+  side: "right",
+  maxWidth: AGENT_LAUNCH_OPTIONS__MODEL_TOOLTIP_MAX_WIDTH_PX,
 };
 </script>
 <template>
-<HoverTooltip :label="model.label" :options="tooltipOptions">
-  <div
-    :id="ids.trigger"
-    w_full
-    flex_none
-    @hover="(hovered, cx) => options.onHoverTip(tipKey, hovered, cx)"
-  >
-    <ModelSelectionItem
-      :itemIdPrefix="itemIdPrefix"
-      :visibilityIdPrefix="visibilityIdPrefix"
-      :model="model"
-      :isSelected="options.selectedModel === model.id"
-      :isHidden="options.hidden.has(model.id)"
-      :onSelect="(cx) => options.onSelect(model, options.effort, cx)"
-      :onToggleVisibility="(cx) => options.onToggleVisibility(model.id, cx)"
-    />
-  </div>
-</HoverTooltip>
+<div :id="ids.trigger" w_full :h="rowHeightPx" flex_none>
+  <HoverTooltip :label="model.label" :options="tooltipOptions">
+    <div w_full flex_none>
+      <ModelSelectionItem
+        :itemIdPrefix="itemIdPrefix"
+        :visibilityIdPrefix="visibilityIdPrefix"
+        :model="model"
+        :isSelected="options.selectedModel === model.id"
+        :isHidden="options.hidden.has(model.id)"
+      />
+    </div>
+  </HoverTooltip>
+</div>
 </template>

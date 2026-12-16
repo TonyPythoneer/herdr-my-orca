@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import SelectMenu from "@/app/components/SelectMenu.herdr";
 import type { MenuSlots } from "@/app/components/dropdown-menu";
 import type { SelectMenuItem } from "@/app/components/select-menu.types";
 
@@ -12,17 +11,16 @@ const props = defineProps<{
   fixedHeight?: boolean;
   slots?: MenuSlots<SelectMenuItem>;
 }>();
-const el = SelectMenu({
-  id: props.listId,
-  label: "",
-  items: props.options,
-  value: props.current,
-  onUpdateValue: (value, cx) => props.onPick(value, cx),
-  listId: props.listId,
-  fixedHeight: props.fixedHeight,
-  slots: props.slots,
-});
 </script>
 <template>
-{{ el }}
+<SelectMenu
+  :id="props.listId"
+  label=""
+  :items="props.options"
+  :value="props.current"
+  :onUpdateValue="(value, cx) => props.onPick(value, cx)"
+  :listId="props.listId"
+  :fixedHeight="props.fixedHeight"
+  :slots="props.slots"
+/>
 </template>

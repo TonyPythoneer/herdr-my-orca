@@ -4,15 +4,11 @@ import * as UI from "@/settings/ui-settings/task-layout";
 const props = defineProps<{ text: string }>();
 </script>
 <template>
-<div
-  :p="UI.TASKS__EMPTY_PADDING_PX"
-  :rounded="UI.TASKS__EMPTY_BORDER_RADIUS_PX"
-  border_1
-  :border_color="$theme.border"
-  border_dashed
-  :text_size="UI.TASKS__EMPTY_TEXT_SIZE_PX"
-  :text_color="$theme.muted"
->
-  {{ props.text }}
-</div>
+<EmptyState
+  :text="props.text"
+  :bordered="true"
+  :paddingPx="UI.TASKS__EMPTY_PADDING_PX"
+  :radiusPx="UI.TASKS__EMPTY_BORDER_RADIUS_PX"
+  :textSizePx="UI.TASKS__EMPTY_TEXT_SIZE_PX"
+/>
 </template>

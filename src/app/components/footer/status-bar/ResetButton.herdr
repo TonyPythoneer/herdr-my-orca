@@ -1,20 +1,35 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
-import Button from "@/app/components/Button.herdr";
 import { readTheme } from "@/app/runtime/theme-color";
 import type { UsageReading } from "@/app/stores/usage/usage";
 import { PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
+import RefreshIcon from "@/app/components/footer/status-bar/RefreshIcon.herdr";
 import {
   PROVIDER_USAGE_DETAIL_COPY,
   liveReset,
   openResetConfirmation,
 } from "@/app/components/footer/status-bar/provider-usage-detail";
-import RefreshIcon from "@/app/components/footer/status-bar/RefreshIcon.herdr";
 
 type DetailColors = { foreground: Color; background: Color; dark: boolean };
 const props = defineProps<{ provider: string; reading: UsageReading; colors: DetailColors }>();
 const borderColor = readTheme().border;
+const icon = liveReset.busy ? RefreshIcon({ sizePx: 14, spinning: true }) : null;
+const label = liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow;
 </script>
 <template>
-{{ Button({ shape: "dialog", id: PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID, label: liveReset.busy ? PROVIDER_USAGE_DETAIL_COPY.usingReset : PROVIDER_USAGE_DETAIL_COPY.resetNow, boxColor: props.colors.foreground, boxFontSizePx: 12, boxPaddingYPx: 2, boxPaddingXPx: 8, boxRadiusPx: 6, boxBorderColor: borderColor, icon: liveReset.busy ? RefreshIcon({ sizePx: 14, spin: true }) : null, disabled: liveReset.busy, onClick: (_event, cx) => { cx.spawn(async () => openResetConfirmation(props.provider, props.reading, cx)); } }) }}
+<Button
+  shape="dialog"
+  :id="PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID"
+  :label="label"
+  :icon="icon"
+  :boxColor="props.colors.foreground"
+  :boxFontSizePx="12"
+  :boxPaddingYPx="2"
+  :boxPaddingXPx="8"
+  :boxRadiusPx="6"
+  :boxBorderColor="borderColor"
+  :disabled="liveReset.busy"
+  :onClick="(_event, cx) => { cx.spawn(async () => openResetConfirmation(props.provider, props.reading, cx)); }"
+/>
+
 </template>

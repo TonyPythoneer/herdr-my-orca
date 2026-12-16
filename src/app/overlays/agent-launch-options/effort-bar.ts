@@ -10,6 +10,14 @@ export type EffortBarSegmentData = {
   zoneWidthPct: number;
 };
 
+export function effortHotKey(effort: string): string {
+  return `effort-${effort}`;
+}
+
+export function effortPointPx(pointPct: number, trackWidthPx: number): number {
+  return Math.round((pointPct / 100) * trackWidthPx * 100) / 100;
+}
+
 function pct4(value: number): number {
   return Math.round(value * 10000) / 10000;
 }

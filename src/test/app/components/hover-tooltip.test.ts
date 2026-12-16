@@ -6,7 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { HoverTooltipArrow, hoverTooltip, tooltipBoxElement } from "@/app/components/hover-tooltip";
 
 const host = vi.hoisted(() => ({ dark: true, zoom: 1, platform: "macos" }));
 vi.mock("@/test/stubs/herdr.ts", () => ({
@@ -42,14 +42,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("uses Orca timing, top placement and palette", () => {
+test("opens and closes instantly, with top placement and palette", () => {
   setup();
   const card = node(
     hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data"),
   );
   assert.equal(card.n, "HoverCard");
   assert.deepEqual(arg(card, "anchor"), "bottom_center");
-  assert.deepEqual(arg(card, "open_delay"), 600);
+  assert.deepEqual(arg(card, "open_delay"), 0);
   assert.deepEqual(arg(card, "close_delay"), 0);
   const box = node(arg(card, "content"));
   assert.deepEqual(calls(box, "bg"), [["#f0f0f0"]]);
@@ -141,13 +141,13 @@ test("uses the light inverted palette and can remain closed with its popover", (
   clearAgentConfigRuntime();
 });
 
-test("repeated tooltips keep the hover delay and receive distinct surface-scoped ids", () => {
+test("repeated tooltips open instantly and receive distinct surface-scoped ids", () => {
   setup();
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const first = node(hoverTooltip(trigger, "first"));
   const repeated = node(hoverTooltip(trigger, "repeated"));
-  assert.deepEqual(arg(first, "open_delay"), 600);
-  assert.deepEqual(arg(repeated, "open_delay"), 600);
+  assert.deepEqual(arg(first, "open_delay"), 0);
+  assert.deepEqual(arg(repeated, "open_delay"), 0);
   assert.notEqual(first.a[0], repeated.a[0]);
   clearAgentConfigRuntime();
 });
@@ -315,15 +315,6 @@ test.for([
   },
 );
 
-test("honours openDelay and closeDelay overrides", () => {
-  setup();
-  const trigger = recordedElement("trigger") as unknown as NativeElement;
-  const card = node(hoverTooltip(trigger, "label", { openDelay: 150, closeDelay: 40 }));
-  assert.deepEqual(arg(card, "open_delay"), 150);
-  assert.deepEqual(arg(card, "close_delay"), 40);
-  clearAgentConfigRuntime();
-});
-
 test("pre-formatted shortcutCaps render as-is without double formatting", () => {
   setup();
   const trigger = recordedElement("trigger") as unknown as NativeElement;
@@ -396,6 +387,49 @@ test("a muted line paints with the theme muted colour", () => {
   assert.deepEqual(calls(rows[1], "child"), [["Hint"]]);
   assert.deepEqual(calls(rows[1], "text_color"), [["#888888"]]);
   assert.deepEqual(calls(rows[0], "text_color"), []);
+  clearAgentConfigRuntime();
+});
+
+test("shared tooltip box element carries min height and surface options", () => {
+  setup();
+  const box = node(
+    tooltipBoxElement("Loading", {
+      background: "#f4f4f5" as never,
+      foreground: "#18181b" as never,
+      borderColor: "#e4e4e7" as never,
+      shadow: true,
+      paddingXPx: 10,
+      paddingYPx: 4,
+      radiusPx: 8,
+      fontSizePx: 12,
+      fontMedium: true,
+      maxWidth: 260,
+      minHeightPx: 30,
+    }),
+  );
+  assert.deepEqual(calls(box, "min_h"), [[30]]);
+  assert.deepEqual(calls(box, "justify_center"), [[]]);
+  assert.deepEqual(calls(box, "bg"), [["#f4f4f5"]]);
+  assert.deepEqual(calls(box, "max_w"), [[260]]);
+  clearAgentConfigRuntime();
+});
+
+test("element content passes through as-is with placement and no delay", () => {
+  setup();
+  const trigger = recordedElement("trigger") as unknown as NativeElement;
+  const content = recordedElement("card") as unknown as NativeElement;
+  const card = node(
+    hoverTooltip(trigger, content, {
+      id: "element-card",
+      side: "right",
+    }),
+  );
+  assert.equal(arg(card, "anchor"), "left_center");
+  assert.deepEqual(arg(card, "open_delay"), 0);
+  assert.deepEqual(arg(card, "close_delay"), 0);
+  assert.equal(node(arg(card, "content")), node(content));
+  const closed = node(hoverTooltip(trigger, content, { open: false }));
+  assert.notEqual(node(arg(closed, "content")), node(content));
   clearAgentConfigRuntime();
 });
 

@@ -1,16 +1,11 @@
 <template>
-<div
-  flex
-  flex_col
-  items_center
-  gap={8}
-  px={16}
-  py={24}
-  w_full
-  text_size={11}
-  text_center
-  text_color={$theme.muted}
+<EmptyState
+  :centered="true"
+  :widthFull="true"
+  :paddingXPx="16"
+  :paddingYPx="24"
+  :textSizePx="11"
 >
   No workspaces found
-</div>
+</EmptyState>
 </template>

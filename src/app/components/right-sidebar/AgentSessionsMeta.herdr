@@ -18,11 +18,11 @@ const programIconSizePx = props.programIconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS
   <h_flex :size="programIconFrameSizePx" flex_none items_center justify_center>
     <AgentSessionsProgramIcon :program="props.agent.program" :size="programIconSizePx" :color="$theme.muted" />
   </h_flex>
-  <AgentSessionsStateDot :status="props.agent.status" />
+  <AgentSessionsStateIndicator :status="props.agent.status" />
   <div min_w={0} truncate>{{ props.agent.app || props.agent.program?.name || "agent" }}</div>
-  <AgentSessionsSeparator />
+  <TextSeparator />
   <div min_w={0} truncate>{{ props.agent.space_name || props.agent.space }}</div>
-  <AgentSessionsSeparator />
+  <TextSeparator />
   <div min_w={0} truncate>{{ props.agent.tab_name || `tab ${props.agent.tab_index}` }}</div>
 </h_flex>
 </template>

@@ -8,16 +8,12 @@ import {
 const props = defineProps<{ text: string }>();
 </script>
 <template>
-<div
-  w_full
-  :p="AGENT_SETTINGS__EMPTY_STATE_PADDING_PX"
-  :rounded="AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX"
-  border_1
-  :border_color="$theme.border"
-  border_dashed
-  :text_size="AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX"
-  :text_color="$theme.muted"
->
-  {{ props.text }}
-</div>
+<EmptyState
+  :text="props.text"
+  :bordered="true"
+  :widthFull="true"
+  :paddingPx="AGENT_SETTINGS__EMPTY_STATE_PADDING_PX"
+  :radiusPx="AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX"
+  :textSizePx="AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX"
+/>
 </template>

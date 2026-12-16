@@ -18,7 +18,12 @@ import {
   AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR,
   AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_SPLIT_PCT,
 } from "@/settings/ui-settings/agent-launch-effort-bar";
-import { effortBarSegments } from "@/app/overlays/agent-launch-options/effort-bar";
+import { HOVER_TOOLTIP__ARROW_HEIGHT_PX } from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
+import {
+  effortBarSegments,
+  effortHotKey,
+  effortPointPx,
+} from "@/app/overlays/agent-launch-options/effort-bar";
 import EffortBarSegment from "@/app/overlays/agent-launch-options/EffortBarSegment.herdr";
 import EffortThumb from "@/app/overlays/agent-launch-options/EffortThumb.herdr";
 import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
@@ -98,6 +103,16 @@ const rightCap = div()
   .bottom(0)
   .rounded_r_full()
   .bg(AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR as Color) as Element;
+const pointLeftPx =
+  props.view.effortSlidePx ?? effortPointPx(pointPct, props.view.effortTrackWidthPx ?? 0);
+const coverInner = div()
+  .absolute()
+  .left(pointLeftPx)
+  .right(-trackRadiusPx)
+  .top(0)
+  .bottom(0)
+  .rounded_r_full();
+const grayCoverInner = coverInner.bg($theme.raised) as Element;
 const grayCover =
   pointPct < 100
     ? (div()
@@ -106,58 +121,47 @@ const grayCover =
         .right(trackRadiusPx)
         .top(0)
         .bottom(0)
-        .child(
-          div()
-            .absolute()
-            .left(`${pointPct}%`)
-            .right(-trackRadiusPx)
-            .top(0)
-            .bottom(0)
-            .rounded_r_full()
-            .bg($theme.raised) as Element,
-        ) as Element)
+        .child(grayCoverInner) as Element)
     : div();
 const dotTopPx = (stageHeightPx - dotSizePx) / 2;
-const dots = segments.flatMap((segment, index) =>
-  segment.selected
-    ? []
-    : [
-        div()
-          .absolute()
-          .left(`${segment.pointPct}%`)
-          .ml(-dotSizePx / 2)
-          .top(dotTopPx)
-          .w(dotSizePx)
-          .h(dotSizePx)
-          .rounded_full()
-          .bg(
-            (selectedIndex >= 0 && index < selectedIndex
-              ? "#ffffff59"
-              : $theme.muted) as Color,
-          ) as Element,
-      ],
+const dots = segments.map((segment, index) =>
+  div()
+    .absolute()
+    .left(`${segment.pointPct}%`)
+    .ml(-dotSizePx / 2)
+    .top(dotTopPx)
+    .w(dotSizePx)
+    .h(dotSizePx)
+    .rounded_full()
+    .bg(
+      (selectedIndex >= 0 && index < selectedIndex ? "#ffffff59" : $theme.muted) as Color,
+    ) as Element,
 );
 const thumb =
   selected && !selected.solo
-    ? (EffortThumb({ view: props.view, segment: selected, stageHeightPx }) as Element)
+    ? (EffortThumb({ view: props.view, segment: selected, stageHeightPx, leftPx: pointLeftPx }) as Element)
     : div();
 const thumbPopupOffsetPx = -32;
 const thumbPopupWidthPx = 64;
-const thumbPopupTopPx =
-  (stageHeightPx - AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX) / 2 +
-  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX +
-  6;
+const thumbPopupGapPx = 6;
+const thumbPopupBoxMinHeightPx = 30;
+const thumbPopupHeightPx = HOVER_TOOLTIP__ARROW_HEIGHT_PX + thumbPopupBoxMinHeightPx;
+const knobTopPx = (stageHeightPx - AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX) / 2;
+const thumbPopupTopPx = knobTopPx - thumbPopupHeightPx - thumbPopupGapPx;
+const hoveredSegment = segments.find(
+  (segment) => props.view.hotTip === effortHotKey(segment.effort),
+);
 const thumbPopup =
-  selected && !selected.solo && props.view.hotTip === "effort-thumb"
+  hoveredSegment && !hoveredSegment.solo
     ? (div()
         .absolute()
-        .left(`${selected.pointPct}%`)
+        .left(`${hoveredSegment.pointPct}%`)
         .ml(thumbPopupOffsetPx)
         .w(thumbPopupWidthPx)
         .top(thumbPopupTopPx)
         .flex()
         .justify_center()
-        .child(HoverCardPopup({ label: selected.label, show: true })) as Element)
+        .child(HoverCardPopup({ label: hoveredSegment.label, show: true, side: "top" })) as Element)
     : div();
 const soloLabel =
   selected?.solo
@@ -199,7 +203,14 @@ const segmentCells = segments.map(
       {{ gradientB }}
       {{ grayCover }}
     </div>
-    <div absolute :left="trackRadiusPx" :right="trackRadiusPx" :top="0" :bottom="0">
+    <div
+      absolute
+      :left="trackRadiusPx"
+      :right="trackRadiusPx"
+      :top="0"
+      :bottom="0"
+      @size_change="(size, cx) => props.view.measureEffortTrack(size, cx)"
+    >
       {{ dots }}
       {{ soloLabel }}
       {{ segmentCells }}

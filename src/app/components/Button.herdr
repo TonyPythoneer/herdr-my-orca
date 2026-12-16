@@ -132,6 +132,17 @@ function iconPaddingXValue(props: ButtonProps, base: MutableStyle): number | und
   return base.paddingX;
 }
 
+function iconPaddingYValue(props: ButtonProps): number | undefined {
+  if (props.boxPaddingYPx !== undefined && props.boxPaddingYPx !== null) return props.boxPaddingYPx;
+  return undefined;
+}
+
+function dialogWidthValue(props: ButtonProps): Length | undefined {
+  if (props.boxWidthPx === null) return undefined;
+  if (props.boxWidthPx !== undefined) return props.boxWidthPx;
+  return undefined;
+}
+
 function iconRadiusValue(
   props: ButtonProps,
   base: MutableStyle,
@@ -232,11 +243,15 @@ const iconIsFullHeightValue = iconIsFullHeight(props);
 const iconHeight = iconHeightValue(props);
 const iconFlexNone = props.boxFlexNone ?? base.flex === "none";
 const iconPaddingX = iconPaddingXValue(props, base);
+const iconPaddingY = iconPaddingYValue(props);
+const iconGap = props.iconGapPx;
 const iconRadius = iconRadiusValue(props, base);
+const iconDisabledOpacity = props.boxDisabledOpacity;
 const iconBorder: Color | null = props.boxBorderColor !== undefined ? props.boxBorderColor : null;
 const iconBackground = iconBackgroundValue(props, base);
 const iconForeground = iconForegroundValue(props, base);
 const iconHover = iconHoverSpec(props, base);
+const dialogWidth = dialogWidthValue(props);
 const dialogHeight = dialogHeightValue(props);
 const dialogPaddingY = dialogPaddingYValue(props);
 const dialogPaddingX = dialogPaddingXValue(props);
@@ -247,6 +262,7 @@ const dialogMedium = props.boxMedium ?? base.fontWeight === 500;
 const dialogBackground = dialogBackgroundValue(props, base);
 const dialogBorder: Color | null = props.boxBorderColor ?? null;
 const dialogHover = dialogHoverSpec(props);
+const dialogDisabledOpacity = props.boxDisabledOpacity ?? DIALOG_BUTTON__DISABLED_OPACITY;
 const dialogIconGapPx = props.iconGapPx ?? DIALOG_BUTTON__ICON_GAP_PX;
 const dialogHasIcon = props.icon !== undefined && props.icon !== null;
 </script>
@@ -263,6 +279,8 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
   items_center
   justify_center
   :px="iconPaddingX"
+  :py="iconPaddingY"
+  :gap="iconGap"
   :rounded_full="iconRadius === FULL_EXTENT"
   :rounded="iconRadius === FULL_EXTENT || iconRadius === undefined || iconRadius === null ? undefined : iconRadius"
   :border_1="iconBorder !== null"
@@ -270,9 +288,19 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
   :bg="iconBackground"
   :text_size="base.fontSize ?? undefined"
   :cursor_pointer="!disabled"
-  role="button"
+  :disabled="disabled ? true : undefined"
+  :opacity="disabled ? iconDisabledOpacity : undefined"
+  :relative="props.relative"
+  :ml="props.marginLeftPx"
+  :mr="props.marginRightPx"
+  :role="props.role ?? 'button'"
   :accessibility_label="props.accessibilityName ?? props.label"
   :tooltip="props.tooltip ? props.tooltip : undefined"
+  :track_focus="props.trackFocus"
+  :tab_index="props.tabIndex"
+  :on_key_down="props.onKeyDown"
+  :on_mouse_down="props.onMouseDownLeft ? ['left', props.onMouseDownLeft] : props.onMouseDownRight ? ['right', props.onMouseDownRight] : undefined"
+  @size_change="props.onSizeChange"
   :on_click="props.onClick"
   :on_hover="props.onHover ? props.onHover : undefined"
   :text_color="iconForeground"
@@ -284,6 +312,7 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
 <GpuiBaseButton
   h-else
   :id="props.id"
+  :w="dialogWidth"
   :h="dialogHeight"
   :py="dialogPaddingY"
   :px="dialogPaddingX"
@@ -300,16 +329,25 @@ const dialogHasIcon = props.icon !== undefined && props.icon !== null;
   :bg="dialogBackground"
   :border_1="dialogBorder !== null"
   :border_color="dialogBorder ?? undefined"
-  role="button"
+  :relative="props.relative"
+  :ml="props.marginLeftPx"
+  :mr="props.marginRightPx"
+  :role="props.role ?? 'button'"
   :accessibility_label="props.accessibilityName ?? props.label"
   :tooltip="props.tooltip ?? undefined"
-  :opacity="disabled ? DIALOG_BUTTON__DISABLED_OPACITY : undefined"
+  :track_focus="props.trackFocus"
+  :tab_index="props.tabIndex"
+  :on_key_down="props.onKeyDown"
+  :on_mouse_down="props.onMouseDownLeft ? ['left', props.onMouseDownLeft] : props.onMouseDownRight ? ['right', props.onMouseDownRight] : undefined"
+  @size_change="props.onSizeChange"
+  :disabled="disabled ? true : undefined"
+  :opacity="disabled ? dialogDisabledOpacity : undefined"
   :cursor_pointer="!disabled"
   :on_click="disabled ? undefined : props.onClick"
   :on_hover="disabled || !props.onHover ? undefined : props.onHover"
   :hover="dialogHover !== null ? (style) => applyHover(style, dialogHover) : undefined"
   :style="dynamic(finishStyle)"
 >
-  {{ dialogHasIcon ? (props.icon as NativeElement) : null }}{{ props.label }}
+  {{ dialogHasIcon && !props.iconAfter ? (props.icon as NativeElement) : null }}{{ props.label }}{{ dialogHasIcon && props.iconAfter ? (props.icon as NativeElement) : null }}
 </GpuiBaseButton>
 </template>

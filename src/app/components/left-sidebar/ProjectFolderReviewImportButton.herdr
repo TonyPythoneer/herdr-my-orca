@@ -14,6 +14,7 @@ const props = defineProps<{
 }>();
 const buttonHeightPx = props.buttonHeightPx ?? 32;
 const label = `Import separately${props.selectedCount ? ` (${props.selectedCount})` : ""}`;
+const accessibilityLabel = `Import ${props.selectedCount} selected repositories separately`;
 
 function importSelected(): void {
   const folders = props.review.repositories
@@ -23,23 +24,19 @@ function importSelected(): void {
 }
 </script>
 <template>
-<GpuiBaseButton
+<Button
+  shape="dialog"
   :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID"
-  role="button"
-  :accessibility_label="`Import ${props.selectedCount} selected repositories separately`"
-  :h="buttonHeightPx"
-  px={12}
-  flex
-  items_center
-  rounded={6}
-  :bg="props.theme.accent"
-  text_size={13}
-  :text_color="props.theme.accent_foreground"
+  :label="label"
+  :accessibilityName="accessibilityLabel"
   :disabled="props.selectedCount === 0"
-  :opacity="props.selectedCount === 0 ? WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY : undefined"
-  :cursor_pointer="props.selectedCount > 0"
-  @click="props.selectedCount > 0 ? () => importSelected() : undefined"
->
-  {{ label }}
-</GpuiBaseButton>
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingXPx="12"
+  :boxRadiusPx="6"
+  :boxFontSizePx="13"
+  :boxBackground="props.theme.accent"
+  :boxColor="props.theme.accent_foreground"
+  :boxDisabledOpacity="WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY"
+  :onClick="() => importSelected()"
+/>
 </template>

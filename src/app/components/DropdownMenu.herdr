@@ -43,9 +43,19 @@ const empty = props.slots?.empty?.();
 </script>
 <template>
 <GpuiBasePopover
+  h-if="props.richContent != null"
   :id="props.id"
   :open="props.open"
-  anchor="bottom_left"
+  :anchor="props.anchor ?? 'bottom_left'"
+  :on_open_change="onOpenChange"
+  :trigger="props.trigger"
+  :content="props.richContent"
+/>
+<GpuiBasePopover
+  h-else
+  :id="props.id"
+  :open="props.open"
+  :anchor="props.anchor ?? 'bottom_left'"
   :on_open_change="onOpenChange"
   :trigger="props.trigger"
 >

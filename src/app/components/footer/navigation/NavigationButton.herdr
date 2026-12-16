@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 import type { Context } from "gpui-kit";
 import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
@@ -25,7 +26,7 @@ const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
 
 function sharedAsset(path: string): string {
-  return `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
+  return sharedAssetPath(SHARED_ASSET_DIR, {}, path);
 }
 
 const iconPath = sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${props.button.icon}.svg`);

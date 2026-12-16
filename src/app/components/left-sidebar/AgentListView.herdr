@@ -3,7 +3,6 @@ import type { AgentListRow } from "@/app/components/left-sidebar/agent-list";
 import type { AgentListOwner, ProviderRow } from "@/app/components/left-sidebar/agent-list-view";
 import AgentListFrame from "@/app/components/left-sidebar/AgentListFrame.herdr";
 import AgentListItem from "@/app/components/left-sidebar/AgentListItem.herdr";
-import AgentListDivider from "@/app/components/left-sidebar/AgentListDivider.herdr";
 import AgentCategoryGroup from "@/app/components/left-sidebar/AgentCategoryGroup.herdr";
 import ModelProviderGroup from "@/app/components/left-sidebar/ModelProviderGroup.herdr";
 
@@ -32,7 +31,7 @@ const providerRows = props.providers.filter((provider) => {
 <template>
   <AgentListFrame>
     <AgentListItem :owner="props.owner" :row="{ key: 'global' }" />
-    <AgentListDivider />
+    <Separator :widthPx="32" :heightPx="2" :marginYPx="5" :marginAuto="true" radiusPx="full" />
     <AgentCategoryGroup
       :owner="props.owner"
       category="official"
@@ -45,7 +44,7 @@ const providerRows = props.providers.filter((provider) => {
       :rows="unofficialRows"
       :scroll="props.owner.unofficialAgentListScroll"
     />
-    <AgentListDivider />
+    <Separator :widthPx="32" :heightPx="2" :marginYPx="5" :marginAuto="true" radiusPx="full" />
     <ModelProviderGroup :owner="props.owner" :providers="providerRows" />
   </AgentListFrame>
 </template>

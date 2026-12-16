@@ -12,6 +12,7 @@ import {
 import type { Resolution } from "@/app/models/source-control/change-status";
 import { readTheme } from "@/app/runtime/theme-color";
 import { windowValue } from "@/app/components/right-sidebar/dialog-shell";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 export function relPath(from: string, to: string): string {
   const a = from.replace(/\/+$/, "").split("/"),
@@ -52,8 +53,5 @@ export function platformRevealLabel(): string {
 }
 
 export function sharedAsset(path: string): string {
-  return (
-    CHANGES__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, CHANGES__SHARED_ASSET_PATHS, path);
 }

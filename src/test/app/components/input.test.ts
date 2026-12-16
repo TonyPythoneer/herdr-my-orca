@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import Input from "@/app/components/Input.herdr";
-import Textarea from "@/app/components/Textarea.herdr";
 import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import {
   agentConfigRuntime,
@@ -56,9 +55,9 @@ describe("Input", () => {
     expect(callsNamed(el, "border_1")).toHaveLength(1);
   });
 
-  it("Textarea renders with w_full and text size", () => {
+  it("multiline Input renders with w_full and text size", () => {
     const model = defineTextareaModel({ rows: 2 });
-    const el = Textarea({ model, boxWidthFull: true, boxTextSizePx: 11 });
+    const el = Input({ model, multiline: true, boxWidthFull: true, boxTextSizePx: 11 });
     expect(callsNamed(el, "w_full")).toHaveLength(1);
     expect(callsNamed(el, "text_size")[0]).toEqual([11]);
   });

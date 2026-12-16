@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import type { Color, NativeElement } from "gpui-kit";
+import { div, svg } from "gpui-kit";
+import {
+  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+} from "@/settings/definitions/product-assets";
+import { AGENT_STATUS } from "@/settings/definitions/agent-status";
+import {
+  defaultStatusColors,
+  statusColor,
+  type StatusColors,
+} from "@/app/runtime/theme-color";
+
+const props = defineProps<{
+  status: string | null | undefined;
+  colors?: StatusColors | null;
+  blockedColor?: Color;
+  workingColor?: Color;
+  doneColor?: Color;
+  sizePx?: number;
+  spinnerSizePx?: number;
+  spinnerPath?: string;
+  blockedPath?: string;
+  donePath?: string;
+  spinMs?: number;
+  doneVariant?: "check" | "dot";
+  dotSizePx?: number;
+  dotColor?: Color;
+  idleDotColor?: Color;
+  doneDotColor?: Color;
+  dotRadiusPx?: number;
+  boxSizePx?: number;
+  idleBoxSizePx?: number;
+}>();
+const sizePx = props.sizePx ?? 12;
+const spinnerSizePx = props.spinnerSizePx ?? sizePx;
+const spinMs = props.spinMs ?? 1000;
+const dotSizePx = props.dotSizePx ?? 6;
+const blocked = props.status === AGENT_STATUS.blocked;
+const working = props.status === AGENT_STATUS.working;
+const done = props.status === AGENT_STATUS.done;
+const idle = props.status === AGENT_STATUS.idle;
+const defaults = defaultStatusColors();
+const palette = props.colors ?? defaults;
+const blockedColor = props.blockedColor ?? (props.colors ? statusColor(palette, "blocked") : defaults.blocked);
+const workingColor = props.workingColor ?? (props.colors ? statusColor(palette, "working") : defaults.working);
+const doneColor = props.doneColor ?? (props.colors ? statusColor(palette, "done") : defaults.done);
+const idleColor = props.colors ? (palette.idle ?? defaults.idle) : defaults.idle;
+const fallbackDotColor = props.dotColor ?? idleColor;
+const doneDotColorValue = props.doneDotColor ?? doneColor;
+const idleDotColorValue = props.idleDotColor ?? fallbackDotColor;
+function dot(color: Color): NativeElement {
+  const base = div().size(dotSizePx).flex_none().bg(color);
+  return props.dotRadiusPx !== undefined ? base.rounded(props.dotRadiusPx) : base.rounded_full();
+}
+const content: NativeElement = blocked
+  ? svg(props.blockedPath ?? PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG)
+      .size(sizePx)
+      .flex_none()
+      .text_color(blockedColor)
+  : working
+    ? svg(props.spinnerPath ?? PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG)
+        .size(spinnerSizePx)
+        .flex_none()
+        .text_color(workingColor)
+        .spin(spinMs)
+    : done && props.doneVariant !== "dot"
+      ? svg(props.donePath ?? PRODUCT_ASSET__CIRCLE_CHECK_SVG)
+          .size(sizePx)
+          .flex_none()
+          .text_color(doneColor)
+      : done
+        ? dot(doneDotColorValue)
+        : idle
+          ? dot(idleDotColorValue)
+          : dot(fallbackDotColor);
+const isFallbackDot = !blocked && !working && !done && !idle;
+const boxSizePx = props.boxSizePx ?? (idle || isFallbackDot ? props.idleBoxSizePx : undefined);
+const root: NativeElement =
+  boxSizePx !== undefined
+    ? div().size(boxSizePx).flex_none().flex().items_center().justify_center().child(content)
+    : content;
+</script>
+<template>
+{{ root }}
+</template>

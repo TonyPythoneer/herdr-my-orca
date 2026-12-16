@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { ClickEvent, Context } from "gpui-kit";
-import { svg } from "gpui-kit";
-import Button from "@/app/components/Button.herdr";
 import { HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID } from "@/settings/definitions/ui-ids/header-ids";
 import { PRODUCT_ASSET_PREFIX__HEADER } from "@/settings/definitions/product-assets";
 import { toggleLeft } from "@/app/components/header/header-layout";
 import { sharedAsset, type SidebarFrame } from "@/app/components/header/header-controls";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
 import type { Tabs } from "@/app/components/header/types";
 
-const props = defineProps<{ view: Tabs; frame: SidebarFrame }>();
+const props = defineProps<{ view: Tabs; frame: SidebarFrame; iconSizePx?: number }>();
+const iconSizePx = props.iconSizePx ?? 16;
 const { sidebar, w, leftPad } = props.frame;
 const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
 const iconPath = sharedAsset(
@@ -22,16 +22,22 @@ function toggleSidebar(_e: ClickEvent, ecx: Context): void {
 }
 </script>
 <template>
-{{ Button({
-  shape: "icon",
-  id: HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
-  label,
-  icon: svg(iconPath).size(16),
-  boxWidthPx: 32,
-  boxHeightPx: 24,
-  boxRadiusPx: 8,
-  tooltip: label,
-  boxHoverBackground: tint($theme.foreground, 0.1),
-  onClick: toggleSidebar,
-}).ml(marginLeft).mr(4).on_mouse_down("left", handleMouseDown) }}
+<Button
+  shape="icon"
+  :id="HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID"
+  :label="label"
+  :boxWidthPx="32"
+  :boxHeightPx="24"
+  :boxRadiusPx="8"
+  :tooltip="label"
+  :boxHoverBackground="fadeColor($theme.foreground, 0.1)"
+  :onClick="toggleSidebar"
+  :onMouseDownLeft="handleMouseDown"
+  :marginLeftPx="marginLeft"
+  :marginRightPx="4"
+>
+  <template #icon>
+    <svg :path="iconPath" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

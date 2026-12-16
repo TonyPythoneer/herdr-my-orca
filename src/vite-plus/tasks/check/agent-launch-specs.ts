@@ -45,12 +45,6 @@ function assertSpec(agent: string, spec: AgentSpec): void {
 }
 
 function assertOption(agent: string, id: string, option: OptionSpec): void {
-  for (const [itemIndex, item] of (option.items ?? []).entries()) {
-    if (item.expand && item.argv)
-      throw new Error(`${agent}.${id}.items[${itemIndex}]: cannot expand and define argv`);
-    for (const [argIndex, arg] of (item.argv ?? []).entries())
-      assertTemplate(arg, ["id"], `${agent}.${id}.items[${itemIndex}].argv[${argIndex}]`);
-  }
   for (const [argIndex, arg] of (option.argv ?? []).entries())
     assertTemplate(arg, ["v"], `${agent}.${id}.argv[${argIndex}]`);
 }

@@ -7,5 +7,5 @@ const iconSizePx = props.iconSizePx ?? 14;
 const path = sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${props.machine ? "server" : "monitor"}.svg`);
 </script>
 <template>
-<svg :path="path" :size="iconSizePx" ml={-1} flex_none />
+<SvgIcon :path="path" :sizePx="iconSizePx" :flexNone="true" :marginLeftPx="-1" />
 </template>

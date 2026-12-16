@@ -24,24 +24,25 @@ const border = !enabled ? $theme.border : on ? $theme.accent : $theme.input;
   >
     {{ props.label }}
   </div>
-  <h_flex
+  <PillToggle
     :id="id"
-    role="switch"
-    :accessibility_label="props.label"
-    :h="heightPx"
-    :px="AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX"
-    :rounded="AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX"
-    border_1
-    :border_color="border"
-    :bg="lit ? $theme.accent : $theme.raised"
-    :text_size="AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX"
-    :cursor_pointer="enabled"
-    :opacity="enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
-    @click="enabled ? (_e, cx) => props.input.onToggle(cx) : undefined"
-  >
-    <div flex_none :text_color="lit ? $theme.accent_foreground : $theme.foreground">
-      {{ on ? "ON" : "OFF" }}
-    </div>
-  </h_flex>
+    :label="props.label"
+    :checked="on"
+    :lit="lit"
+    :enabled="enabled"
+    :heightPx="heightPx"
+    :paddingXPx="AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX"
+    :radiusPx="AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX"
+    :borderColor="border"
+    :onBackground="$theme.accent"
+    :offBackground="$theme.raised"
+    :onColor="$theme.accent_foreground"
+    :offColor="$theme.foreground"
+    :textSizePx="AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX"
+    :disabledOpacity="AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
+    textOn="ON"
+    textOff="OFF"
+    :onToggle="(_e, cx) => props.input.onToggle(cx)"
+  />
 </h_flex>
 </template>

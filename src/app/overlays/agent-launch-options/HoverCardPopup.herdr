@@ -1,36 +1,43 @@
 <script setup lang="ts">
 import type { Color } from "gpui-kit";
-import { arrowRow } from "@/app/components/hover-tooltip";
+import { arrowRow, tooltipBoxElement } from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
   label: string;
   show?: boolean;
+  side?: "bottom" | "top";
   minHeightPx?: number;
   maxWidthPx?: number;
 }>();
 const show = props.show ?? true;
+const side = props.side ?? "bottom";
 const minHeightPx = props.minHeightPx ?? 30;
 const maxWidthPx = props.maxWidthPx ?? 260;
 const background: Color = "#f4f4f5";
+const arrow = arrowRow(background, side, "center", undefined);
+const above = side === "top";
+const box = tooltipBoxElement(props.label, {
+  background,
+  foreground: "#18181b" as Color,
+  borderColor: "#e4e4e7" as Color,
+  shadow: true,
+  paddingXPx: 10,
+  paddingYPx: 4,
+  radiusPx: 8,
+  fontSizePx: 12,
+  fontMedium: true,
+  maxWidth: maxWidthPx,
+  minHeightPx,
+});
 </script>
 <template>
-<v_flex h-if="show" :mt="4">
-  {{ arrowRow(background, "bottom", "center", undefined) }}
-  <h_flex
-    :min_h="minHeightPx"
-    :px="10"
-    :py="4"
-    items_center
-    :rounded="8"
-    border_1
-    border_color="#e4e4e7"
-    :bg="background"
-    shadow_md
-  >
-    <div :max_w="maxWidthPx" :text_size="12" font_medium text_color="#18181b">
-      {{ props.label }}
-    </div>
-  </h_flex>
+<v_flex h-if="show && above" :mt="0">
+  {{ box }}
+  <div>{{ arrow }}</div>
+</v_flex>
+<v_flex h-else-if="show" :mt="4">
+  <div>{{ arrow }}</div>
+  {{ box }}
 </v_flex>
 <div h-else />
 </template>
