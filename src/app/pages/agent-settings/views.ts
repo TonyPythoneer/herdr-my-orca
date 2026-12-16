@@ -2,7 +2,7 @@ import type { Context } from "gpui-kit";
 import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import { draftRun, formatArgv } from "@/app/stores/agent/state";
 import { installMethodFor } from "@/app/services/agent/install";
-import { sameRun } from "@/app/models/agent-settings";
+import { errorText, sameRun } from "@/app/models/agent-settings";
 import type {
   AgentEditor,
   AgentSettingRow,
@@ -43,7 +43,10 @@ export function editorKeyDown(owner: AgentSettingsViewOwner, row: AgentSettingRo
     if (event.keystroke === "cmd-enter" || event.keystroke === "ctrl-enter") {
       cx.stop_propagation();
       owner.typing = false;
-      owner.save(row, cx);
+      owner.save(row, cx).catch((error: unknown) => {
+        owner.writeError = errorText(error);
+        cx.notify();
+      });
     } else if (event.key === KEYBOARD__ESCAPE_KEY) {
       cancelEditing(owner, row, cx);
     }

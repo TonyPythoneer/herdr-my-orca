@@ -13,6 +13,7 @@ import {
   listCustomOutputStyles,
   ensureOutputStyleFile,
 } from "@/app/services/agent/output-style";
+import { errorText } from "@/app/models/agent-settings";
 import { readManagerSettings, withHerdrEnvArgv } from "@/app/services/agent/manager-config";
 import {
   errorMessage,
@@ -654,7 +655,7 @@ export class AgentConfigCore {
     if (this.modelsFromSeed) return;
     if (this.context().launchNow && this.current() && !this.launched) {
       this.launched = true;
-      this.launch(cx);
+      this.launch(cx).catch((error: unknown) => this.failLaunch(errorText(error), cx));
     }
   }
 

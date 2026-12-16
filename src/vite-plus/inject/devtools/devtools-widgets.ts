@@ -96,7 +96,7 @@ export function TabButton({
   title: string;
   active: boolean;
   colors: Palette;
-  onClick(cx: Context): void;
+  onClick: (cx: Context) => void;
 }): NativeElement {
   return clickable(id, `Show ${title}`, onClick)
     .h_full()
