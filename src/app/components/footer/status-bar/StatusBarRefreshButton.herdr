@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
-import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
 import { BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+import { FOOTER_CONTROL__HOVER_ALPHA } from "@/settings/ui-settings/bottom-footer-segments-layout";
 
 const props = defineProps<{
   pending: boolean;
@@ -14,21 +15,26 @@ const props = defineProps<{
 </script>
 <template>
 <Button
+  shape="icon"
   :id="BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID"
-  @size_change="props.onSizeChange"
-  flex_none
-  flex
-  :px="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_X_PX"
-  :py="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_Y_PX"
-  :rounded="BottomStatusBarUI.REFRESH_USAGE_BUTTON__RADIUS_PX"
-  items_center
-  justify_center
-  role="button"
-  :accessibility_label="USAGE_LINE_COPY.refresh"
-  cursor_pointer
-  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
-  @click="(_event, cx) => props.onRefresh(cx)"
+  :label="USAGE_LINE_COPY.refresh"
+  boxWidthPx="auto"
+  :boxPaddingXPx="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_X_PX"
+  :boxPaddingYPx="BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_Y_PX"
+  :boxRadiusPx="BottomStatusBarUI.REFRESH_USAGE_BUTTON__RADIUS_PX"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA)"
+  :boxHoverColor="$theme.foreground"
+  :onClick="(_event, cx) => props.onRefresh(cx)"
+  :onSizeChange="props.onSizeChange"
 >
-  <StatusBarRefreshIcon :pending="props.pending" />
+  <template #icon>
+    <RefreshIcon
+      :sizePx="BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX"
+      :spinning="props.pending"
+      :color="props.pending ? $theme.foreground : $theme.muted"
+      :flexNone="true"
+    />
+  </template>
 </Button>
 </template>

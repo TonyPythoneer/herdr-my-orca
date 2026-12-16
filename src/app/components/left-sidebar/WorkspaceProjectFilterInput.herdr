@@ -19,7 +19,7 @@ function handleKeyDown(e: KeyEvent, cx: Context): void {
 </script>
 <template>
 <div h-if="!props.nav.projectQuery" />
-<OInput
+<Input
   h-else
   :model="props.nav.projectQuery"
   :id="WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID"

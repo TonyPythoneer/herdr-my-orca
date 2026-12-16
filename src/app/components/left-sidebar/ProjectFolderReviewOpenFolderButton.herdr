@@ -13,18 +13,16 @@ const buttonHeightPx = props.buttonHeightPx ?? 32;
 </script>
 <template>
 <Button
+  shape="dialog"
   :id="WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID"
-  role="button"
-  accessibility_label="Open selected folder as a folder project"
-  :h="buttonHeightPx"
-  px={12}
-  flex
-  items_center
-  rounded={6}
-  text_size={13}
-  :text_color="props.theme.muted"
-  cursor_pointer
-  :hover="(style) => style.bg(props.theme.hover)"
-  @click="() => props.onOpenFolder(props.review.folder, props.review.host)"
->Open as Folder</Button>
+  label="Open as Folder"
+  accessibilityName="Open selected folder as a folder project"
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingXPx="12"
+  :boxRadiusPx="6"
+  :boxFontSizePx="13"
+  :boxColor="props.theme.muted"
+  :boxHoverBackground="props.theme.hover"
+  :onClick="() => props.onOpenFolder(props.review.folder, props.review.host)"
+/>
 </template>

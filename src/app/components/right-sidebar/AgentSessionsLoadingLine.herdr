@@ -6,21 +6,21 @@ const props = defineProps<{ iconSizePx?: number }>();
 const iconSizePx = props.iconSizePx ?? layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX;
 </script>
 <template>
-<h_flex
-  :px="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX"
-  :py="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX"
-  :gap="layout.RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX"
-  items_center
-  :text_size="layout.RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX"
-  :text_color="$theme.muted"
+<LoadingRow
+  label="Scanning sessions"
+  :gapPx="layout.RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX"
+  :paddingXPx="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX"
+  :paddingYPx="layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX"
+  :textSizePx="layout.RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX"
+  :textColor="$theme.muted"
 >
-  <svg
-    :path="ICON.spinner"
-    :size="iconSizePx"
-    flex_none
-    :text_color="$theme.working"
-    :spin="layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS"
-  />
-  Scanning sessions
-</h_flex>
+  <template #leading>
+    <Spinner
+      :path="ICON.spinner"
+      :sizePx="iconSizePx"
+      :color="$theme.working"
+      :spinMs="layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS"
+    />
+  </template>
+</LoadingRow>
 </template>

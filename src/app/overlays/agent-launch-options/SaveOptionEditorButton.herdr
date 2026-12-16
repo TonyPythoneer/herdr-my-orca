@@ -15,7 +15,7 @@ const idPrefix = props.menu.settingsContext
   : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX;
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="`${idPrefix}${props.id}`"
   label="Save"
@@ -30,5 +30,5 @@ const idPrefix = props.menu.settingsContext
   <template #icon>
     <svg :path="PRODUCT_ASSET__SAVE_SVG" :size="iconSizePx" />
   </template>
-</OButton>
+</Button>
 </template>

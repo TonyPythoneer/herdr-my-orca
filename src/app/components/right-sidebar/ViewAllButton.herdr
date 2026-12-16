@@ -26,26 +26,22 @@ const activateFromKey = (event: KeyEvent, eventCx: Context) => {
 };
 </script>
 <template>
-<div
+<Button
+  shape="dialog"
   :id="`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`"
-  :h="rowHeightPx"
-  px={6}
-  flex
-  items_center
-  rounded={4}
-  text_size={11}
-  text_color={$theme.muted}
-  cursor_pointer
-  role="button"
-  :accessibility_label="`View all ${label}`"
-  :track_focus="host.sectionViewFocus[sectionKey]"
-  tab_index={0}
-  :border_1="focused"
-  :border_color="focused ? $theme.accent : undefined"
-  :hover="(el) => el.bg($theme.hover)"
-  @click="(_e, eventCx) => { eventCx.stop_propagation(); viewAll(); eventCx.notify(); }"
-  @key_down="activateFromKey"
->
-  View all
-</div>
+  label="View all"
+  :accessibilityName="`View all ${label}`"
+  :boxHeightPx="rowHeightPx"
+  :boxPaddingXPx="6"
+  :boxPaddingYPx="0"
+  :boxRadiusPx="4"
+  :boxFontSizePx="11"
+  :boxColor="$theme.muted"
+  :boxBorderColor="focused ? $theme.accent : null"
+  :boxHoverBackground="$theme.hover"
+  :trackFocus="host.sectionViewFocus[sectionKey]"
+  :tabIndex="0"
+  :onKeyDown="activateFromKey"
+  :onClick="(_e, eventCx) => { eventCx.stop_propagation(); viewAll(); eventCx.notify(); }"
+/>
 </template>

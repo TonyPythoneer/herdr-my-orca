@@ -151,7 +151,7 @@ test.concurrent.for([
 });
 
 test.concurrent.for([
-  ["observeComponent(", 'observeComponent("OButton", "src/app/a.tsx#L1:C1", OButton, __p)(__p)'],
+  ["observeComponent(", 'observeComponent("Button", "src/app/a.tsx#L1:C1", Button, __p)(__p)'],
   ["setStyleObserver", "setStyleObserver(report)"],
   ["Unknown shared state key", "Unknown shared state key"],
 ] as const)(

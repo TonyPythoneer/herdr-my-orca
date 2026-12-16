@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { svg } from "gpui-kit";
 import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
 import type { ActionMenuItemSpec } from "@/app/components/right-sidebar/commit-form-view";
 import {
@@ -15,24 +16,23 @@ const props = defineProps<{ host: ChangesHost; spec: ActionMenuItemSpec; itemHei
 const { host, spec } = props;
 const itemHeightPx = props.itemHeightPx ?? SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX;
 const iconSizePx = props.iconSizePx ?? SOURCE_CONTROL__COMMIT_ICON_SIZE_PX;
-const icon = spec.icon ?? "";
+const iconPath = spec.icon ?? "";
+const icon = iconPath
+  ? svg(iconPath).size(iconSizePx).text_color(spec.enabled ? $theme.muted : $theme.dim)
+  : null;
 </script>
 <template>
-<div
+<MenuListItem
   :id="`${SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX}${spec.id}`"
-  :h="itemHeightPx"
-  :px="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX"
-  flex
-  items_center
-  :gap="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX"
-  :rounded="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX"
-  :text_size="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX"
-  :text_color="spec.enabled ? $theme.foreground : $theme.dim"
-  :cursor_pointer="spec.enabled"
-  :hover="spec.enabled ? (s) => s.bg($theme.hover) : undefined"
-  @click="(_e, eventCx) => { if (!spec.enabled) return; host.isCommitMenuOpen = false; spec.onActivate(eventCx); }"
->
-  <svg h-if="Boolean(icon)" :path="icon" :size="iconSizePx" :text_color="spec.enabled ? $theme.muted : $theme.dim" />
-  {{ spec.label }}
-</div>
+  :heightPx="itemHeightPx"
+  :paddingXPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX"
+  :gapPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX"
+  :radiusPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX"
+  :textSizePx="SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX"
+  :textColor="spec.enabled ? $theme.foreground : $theme.dim"
+  :disabled="!spec.enabled"
+  :label="spec.label"
+  :icon="icon"
+  :onClick="(_e, eventCx) => { if (!spec.enabled) return; host.isCommitMenuOpen = false; spec.onActivate(eventCx); }"
+/>
 </template>

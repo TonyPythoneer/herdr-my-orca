@@ -80,7 +80,7 @@ import ChangesList from "@/app/components/right-sidebar/ChangesList.herdr";
 import { windowHandle } from "@/app/components/right-sidebar/dialog-shell";
 import { relPath } from "@/app/components/right-sidebar/change-presentation";
 import CommitForm from "@/app/components/right-sidebar/CommitForm.herdr";
-import EmptyState from "@/app/components/right-sidebar/EmptyState.herdr";
+import ChangesEmptyState from "@/app/components/right-sidebar/ChangesEmptyState.herdr";
 import TooManyBanner from "@/app/components/right-sidebar/TooManyBanner.herdr";
 import EntryMenuView from "@/app/components/right-sidebar/EntryMenuView.herdr";
 import CreatePrDialog from "@/app/components/right-sidebar/CreatePrDialog.herdr";
@@ -894,7 +894,7 @@ function renderBody(cx: Context): NativeElement {
       this.limited ? TooManyBanner({ host: this }) : null,
       this.files.length
         ? ChangesList({ host: this, cx, rows: flattenChangeList(this) })
-        : EmptyState({ host: this }),
+        : ChangesEmptyState({ host: this }),
       this.note ? ChangesNote({ note: this.note }) : null,
     ],
   });

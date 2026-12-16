@@ -1,9 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ message: string; heightPx?: number }>();
-const heightPx = props.heightPx ?? 192;
-</script>
-<template>
-<div :h="heightPx" flex items_center justify_center :rounded="10" border_1 :border_color="$theme.border">
-  {{ props.message }}
-</div>
-</template>

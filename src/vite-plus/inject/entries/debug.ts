@@ -249,7 +249,7 @@ function trackSelectedBuilder(
 }
 
 function outlineSelectedBuilder(builder: object, kind: string, tracked: TrackedSelection): void {
-  if (kind === "HoverCard" || kind === "Popover") {
+  if (kind === "GpuiBaseHoverCard" || kind === "GpuiBasePopover") {
     selectedTriggerOwner = builder;
     return;
   }

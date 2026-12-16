@@ -13,6 +13,7 @@ import {
   type AstRecord,
   type MagicStringLike,
 } from "@/vite-plus/config/instrumentation";
+import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
 export const DEBUG_RUNTIME = "@/vite-plus/inject/entries/debug";
 export const RECORDER_RUNTIME = "@/vite-plus/inject/observability/recorder";
@@ -29,6 +30,12 @@ const BASE_COMPONENTS = new Set([
   "Textarea",
   "TextView",
 ]);
+const FACTORY_TAG_KIND = new Map<string, string>();
+for (const [tag, spec] of Object.entries(NATIVE_TAGS)) {
+  if (spec.from !== "gpui-base") continue;
+  const factory = spec.factory.split(".")[0];
+  if (factory) FACTORY_TAG_KIND.set(factory, tag);
+}
 type Scope = {
   parent?: Scope;
   names: Set<string>;
@@ -363,6 +370,10 @@ function hostFactoryImport(value: unknown): { local: string; kind: string } | un
   if (kind) return { local: value.local.name, kind };
 }
 
+function registeredFactoryKind(kind: string): string {
+  return FACTORY_TAG_KIND.get(kind) ?? kind;
+}
+
 function importedFactories(program: AstRecord): Map<string, HostFactory> {
   const factories = new Map<string, HostFactory>();
   for (const node of astChildren(program)) {
@@ -376,7 +387,8 @@ function importedFactories(program: AstRecord): Map<string, HostFactory> {
       if (!binding) continue;
       const { local, kind } = binding;
       if (functions.has(kind)) factories.set(local, { kind, member: false });
-      if (components.has(kind)) factories.set(local, { kind, member: true });
+      if (components.has(kind))
+        factories.set(local, { kind: registeredFactoryKind(kind), member: true });
     }
   }
   return factories;

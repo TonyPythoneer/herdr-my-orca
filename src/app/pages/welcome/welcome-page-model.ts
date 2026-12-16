@@ -5,6 +5,7 @@ import {
   PRODUCT_ASSET_PREFIX__WELCOME_PAGE,
 } from "@/settings/definitions/product-assets";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 export const WELCOME_PAGE_ASSET_DIR = PRODUCT_ASSET_PREFIX__WELCOME_PAGE;
 export const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
@@ -25,10 +26,7 @@ export const BUTTON_BACKGROUND: Color = "#f0f0f012";
 export const BUTTON_HOVER_BACKGROUND: Color = "#f0f0f01f";
 
 export function sharedAsset(path: string): string {
-  return (
-    WELCOME_PAGE__SHARED_ASSET_PATHS[path] ??
-    `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(SHARED_ASSET_DIR, WELCOME_PAGE__SHARED_ASSET_PATHS, path);
 }
 
 export type WelcomeShortcut = { label: string; keys: string[] };

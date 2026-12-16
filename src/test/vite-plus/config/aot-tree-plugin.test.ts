@@ -89,7 +89,7 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
   await mkdir(join(dir, "src/app/components"), { recursive: true });
   await writeFile(
     join(dir, "src/app/components/button.tsx"),
-    "export function OButton() {}\nexport const OSwitch = 1;\nexport function helper() {}\n",
+    "export function Button() {}\nexport const Switch = 1;\nexport function helper() {}\n",
   );
   try {
     const code = `c("div", "src/app/a.tsx#L1:C1"); const E = "${AOT_TREE_PLACEHOLDER}";`;
@@ -104,8 +104,8 @@ test("the plugin embeds the layout file and the chunk callsites", async () => {
       layout: { id: "root", type: "column" },
       callsites: { "src/app/a.tsx#L1:C1": "div" },
       components: {
-        OButton: "src/app/components/button.tsx",
-        OSwitch: "src/app/components/button.tsx",
+        Button: "src/app/components/button.tsx",
+        Switch: "src/app/components/button.tsx",
       },
     });
   } finally {

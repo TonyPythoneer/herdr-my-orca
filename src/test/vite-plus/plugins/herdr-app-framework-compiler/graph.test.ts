@@ -138,7 +138,7 @@ test("duplicate name", () => {
 
 test.each([
   { path: "src/app/components/HerdrPage.herdr", name: "HerdrPage" },
-  { path: "src/app/components/Button.herdr", name: "Button" },
+  { path: "src/app/components/GpuiBaseButton.herdr", name: "GpuiBaseButton" },
 ])("reserved name $name", ({ path, name }) => {
   expect(messageOf(() => graphOf({ [path]: sfc("<div />") }))).toBe(
     `${path}:1:1 ${name} is a reserved name`,

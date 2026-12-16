@@ -15,7 +15,8 @@ import {
   PRODUCT_ASSET__QODER_SVG,
   PRODUCT_ASSET__TERMINAL_SQUARE_SVG,
 } from "@/settings/definitions/product-assets";
-import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
+import { AGENT } from "@/settings/definitions/agent-catalog";
+import { resolveAgentLogo, type AgentLogo } from "@/app/components/agent-logo";
 
 export const IDLE_ALPHA = "66";
 export const LIST_BAR_ALPHA = "99";
@@ -42,8 +43,6 @@ export const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS: Readonly<Partial<Record<s
   [AIDER]: PRODUCT_ASSET__AIDER_SVG,
 };
 
-export type AgentLogo = { path: string; tinted: boolean };
-
 export const withAlpha = (color: Color, alpha: string): Color => `${color}${alpha}`;
 
 export const agentTitle = (a: AgentInfo): string =>
@@ -54,16 +53,10 @@ export function agentRowLabel(a: AgentInfo): string {
 }
 
 export function agentLogo(a: AgentInfo): AgentLogo | null {
-  const program = a.program;
-  const app = a.app ?? "";
-  const override = FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS[app];
-  if (override === THEME_TINTED_PROGRAM_LOGO)
-    return program?.icon ? { path: program.icon, tinted: true } : null;
-  if (override)
-    return {
-      path: override,
-      tinted: !(AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(SVG_EXTENSION)),
-    };
-  if (!program?.icon) return null;
-  return { path: program.icon, tinted: Boolean(program.tint) };
+  return resolveAgentLogo({
+    app: a.app,
+    programIcon: a.program?.icon,
+    programTinted: Boolean(a.program?.tint),
+    catalog: FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS,
+  });
 }

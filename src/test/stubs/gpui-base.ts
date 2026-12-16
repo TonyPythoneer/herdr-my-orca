@@ -131,7 +131,20 @@ export const ScrollHandle = ScrollHandleStub;
 export const VirtualListScrollHandle = ScrollHandleStub;
 export const EditorState = EditorStateStub;
 export const Editor = { new: (state: unknown): Builder => builder("Editor", state) };
-export const v_virtual_list = (...args: unknown[]): Builder => builder("v_virtual_list", ...args);
+export const v_virtual_list = (...args: unknown[]): Builder => {
+  const runtime = agentConfigRuntime();
+  if (runtime) {
+    const [id, count, sizes, key, render] = args as [
+      string | number,
+      number,
+      number | number[],
+      (index: number) => string,
+      (range: { start: number; end: number }) => unknown[],
+    ];
+    runtime.virtual = { id, count, sizes, key, render };
+  }
+  return builder("v_virtual_list", ...args);
+};
 export const Checkbox = { new: (id: string): Builder => builder("Checkbox", id) };
 export const Popover = { new: (id: string): Builder => builder("Popover", id) };
 export const Switch = { new: (id: string): Builder => builder("Switch", id) };

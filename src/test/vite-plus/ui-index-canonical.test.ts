@@ -102,7 +102,7 @@ it("a fully expanded runtime id resolves to the control that builds its template
   assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
 });
 
-it("the sidebar enable switch is indexed as a control through the shared OSwitch", () => {
+it("the sidebar enable switch is indexed as a control through the shared Switch", () => {
   const item = index.components.find(
     (entry) =>
       entry.file === "src/app/components/left-sidebar/AgentAvailabilitySwitch.herdr" &&

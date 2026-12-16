@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import { SWITCH_DISABLED_OPACITY, SWITCH_GEOMETRY } from "@/app/components/switch-geometry";
+import { TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
+import { switchClick } from "@/app/components/switch-click";
+import type { SwitchProps } from "@/app/components/switch.types";
+
+const props = defineProps<SwitchProps>();
+const isSmall = props.size === "sm";
+const geometry = isSmall ? SWITCH_GEOMETRY.sm : SWITCH_GEOMETRY.md;
+const widthPx = props.widthPx ?? geometry.widthPx;
+const heightPx = props.heightPx ?? geometry.heightPx;
+const thumbSizePx = props.thumbSizePx ?? geometry.thumbSizePx;
+const thumbInsetPx = props.thumbInsetPx ?? geometry.thumbInsetPx;
+const checked = props.checked;
+const disabled = props.disabled ?? false;
+const trackColor = checked ? $theme.accent : $theme.ring;
+const thumbLeftPx = checked ? widthPx - thumbSizePx - 4 : thumbInsetPx;
+const thumbTransition = [
+  "left",
+  { duration: TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS, easing: "ease-out" },
+] as const;
+const onClick = switchClick(props);
+</script>
+<template>
+<div h-if="props.description" flex flex_col gap={4}>
+  <div
+    h-if="!isSmall"
+    :absolute="props.absolute"
+    :top="props.topPx"
+    :left="props.leftPx"
+    :id="props.id"
+    :w="widthPx"
+    :h="heightPx"
+    flex_none
+    flex
+    items_center
+    :justify_end="checked"
+    :p="thumbInsetPx"
+    rounded_full
+    :bg="checked ? $theme.foreground : $theme.input"
+    :opacity="disabled ? SWITCH_DISABLED_OPACITY : undefined"
+    :cursor_pointer="!disabled"
+    role="switch"
+    :checked="checked"
+    :accessibility_label="props.label"
+    :tooltip="props.tooltip"
+    :on_click="onClick"
+  >
+    <div :size="thumbSizePx" rounded_full :bg="checked ? $theme.background : $theme.muted" />
+  </div>
+  <div
+    h-else
+    :absolute="props.absolute"
+    :top="props.topPx"
+    :left="props.leftPx"
+    :id="props.id"
+    :w="widthPx"
+    :h="heightPx"
+    flex
+    items_center
+    justify_center
+    role="switch"
+    :checked="checked"
+    :accessibility_label="props.label"
+    cursor_pointer
+    :on_click="onClick"
+    :on_hover="props.onHoverChange"
+  >
+    <div
+      relative
+      :w="widthPx"
+      :h="heightPx"
+      rounded_full
+      :bg="trackColor"
+      border_1
+      :border_color="trackColor"
+      :hover="(s) => s.border_color($theme.foreground)"
+    >
+      <div
+        absolute
+        :top="thumbInsetPx"
+        :left="thumbLeftPx"
+        :size="thumbSizePx"
+        rounded_full
+        :bg="$theme.foreground"
+        :transition="thumbTransition"
+      />
+    </div>
+  </div>
+  {{ props.description }}
+</div>
+<div
+  h-else-if="!isSmall"
+  :absolute="props.absolute"
+  :top="props.topPx"
+  :left="props.leftPx"
+  :id="props.id"
+  :w="widthPx"
+  :h="heightPx"
+  flex_none
+  flex
+  items_center
+  :justify_end="checked"
+  :p="thumbInsetPx"
+  rounded_full
+  :bg="checked ? $theme.foreground : $theme.input"
+  :opacity="disabled ? SWITCH_DISABLED_OPACITY : undefined"
+  :cursor_pointer="!disabled"
+  role="switch"
+  :checked="checked"
+  :accessibility_label="props.label"
+  :tooltip="props.tooltip"
+  :on_click="onClick"
+>
+  <div :size="thumbSizePx" rounded_full :bg="checked ? $theme.background : $theme.muted" />
+</div>
+<div
+  h-else
+  :absolute="props.absolute"
+  :top="props.topPx"
+  :left="props.leftPx"
+  :id="props.id"
+  :w="widthPx"
+  :h="heightPx"
+  flex
+  items_center
+  justify_center
+  role="switch"
+  :checked="checked"
+  :accessibility_label="props.label"
+  cursor_pointer
+  :on_click="onClick"
+  :on_hover="props.onHoverChange"
+>
+  <div
+    relative
+    :w="widthPx"
+    :h="heightPx"
+    rounded_full
+    :bg="trackColor"
+    border_1
+    :border_color="trackColor"
+    :hover="(s) => s.border_color($theme.foreground)"
+  >
+    <div
+      absolute
+      :top="thumbInsetPx"
+      :left="thumbLeftPx"
+      :size="thumbSizePx"
+      rounded_full
+      :bg="$theme.foreground"
+      :transition="thumbTransition"
+    />
+  </div>
+</div>
+</template>

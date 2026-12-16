@@ -8,7 +8,7 @@ const label = remaining ? copy.displayLeft : copy.displayUsed;
 const description = remaining ? copy.showUsed : copy.showLeft;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="remaining ? USAGE_ROSTER__DISPLAY_LEFT_ID : USAGE_ROSTER__DISPLAY_USED_ID"
   flex_none
   :text_color="$theme.muted"
@@ -21,6 +21,6 @@ const description = remaining ? copy.showUsed : copy.showLeft;
   :tooltip="description"
 >
   {{ label }}
-</Button>
+</GpuiBaseButton>
 
 </template>

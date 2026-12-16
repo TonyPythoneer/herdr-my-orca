@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
+import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
+
+const props = defineProps<{
+  label: string;
+  accessibilityLabel?: string;
+  onSizeChange?: (size: { width: number }, cx: Cx) => void;
+  heightPx?: number;
+  widthPx?: number;
+  paddingXPx?: number;
+  centered?: boolean;
+  medium?: boolean;
+  foreground?: boolean;
+}>();
+const heightPx = props.heightPx ?? BottomStatusBarUI.USAGE_OVERFLOW__HEIGHT_PX;
+const widthPx = props.widthPx ?? BottomStatusBarUI.USAGE_OVERFLOW__WIDTH_PX;
+const paddingXPx = props.paddingXPx ?? BottomStatusBarUI.USAGE_OVERFLOW__PADDING_X_PX;
+</script>
+<template>
+<h_flex
+  :h="heightPx"
+  :w="widthPx"
+  :px="paddingXPx"
+  :items_center="props.centered"
+  :justify_center="props.centered"
+  rounded_full
+  border_1
+  :text_size="BottomStatusBarUI.USAGE_OVERFLOW__TEXT_SIZE_PX"
+  :font_medium="props.medium"
+  :text_color="props.foreground ? $theme.foreground : undefined"
+  :accessibility_label="props.accessibilityLabel"
+  @size_change="props.onSizeChange"
+>
+  {{ props.label }}
+</h_flex>
+</template>

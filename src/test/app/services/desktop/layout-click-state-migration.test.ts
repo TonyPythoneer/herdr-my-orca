@@ -53,7 +53,7 @@ test("the saved bottom bar height moves to the footer and slot state stays", () 
             id: "left-region",
             children: [{ id: "bottom-navigation" }, { id: "bottom-status-bar" }],
           },
-          { id: "right-region", children: [{ id: "bottom-attention" }] },
+          { id: "right-region", children: [{ id: "bottom-floating-workspace" }] },
         ],
       },
     ],
@@ -61,7 +61,7 @@ test("the saved bottom bar height moves to the footer and slot state stays", () 
   const state = {
     nodes: {
       "bottom-bar": { size: { px: 25 } },
-      "bottom-attention": { size: { px: 45 } },
+      "bottom-floating-workspace": { size: { px: 45 } },
       "bottom-navigation": { size: { px: 147 } },
     },
   };
@@ -73,7 +73,7 @@ test("the saved bottom bar height moves to the footer and slot state stays", () 
   assert.ok(
     !commands.some(
       (command) =>
-        command.args.id === "bottom-attention" || command.args.id === "bottom-navigation",
+        command.args.id === "bottom-floating-workspace" || command.args.id === "bottom-navigation",
     ),
   );
 });

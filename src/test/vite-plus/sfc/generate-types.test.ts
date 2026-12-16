@@ -7,8 +7,8 @@ import {
 const TAGS = {
   div: { factory: "div", from: "gpui-kit", args: [] },
   svg: { factory: "svg", from: "gpui-kit", args: ["path"] },
-  Button: { factory: "Button.new", from: "gpui-base", args: ["id"] },
-  TextView: { factory: "TextView.html", from: "gpui-base", args: ["id", "html"] },
+  GpuiBaseButton: { factory: "Button.new", from: "gpui-base", args: ["id"] },
+  GpuiBaseTextView: { factory: "TextView.html", from: "gpui-base", args: ["id", "html"] },
 } as const;
 
 function hostWith(methods: string): string {
@@ -134,11 +134,11 @@ describe("generateSfcTypes tags", () => {
     },
     {
       name: "capitalized tag is a global component with required args",
-      line: '  const Button: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;',
+      line: '  const GpuiBaseButton: (props: Omit<NativeElementProps, "id"> & NativeChildren & { id: string | number }) => NativeElement;',
     },
     {
       name: "extension element gets its own props interface",
-      line: '  const TextView: (props: Omit<TextViewElementProps, "id" | "html"> & NativeChildren & { id: string; html: string }) => NativeElement;',
+      line: '  const GpuiBaseTextView: (props: Omit<TextViewElementProps, "id" | "html"> & NativeChildren & { id: string; html: string }) => NativeElement;',
     },
     {
       name: "referenced host types are imported",

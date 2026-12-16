@@ -17,16 +17,13 @@ const canCommit = !action.disabled && action.kind === "commit";
 const specs = commitMenuSpecs(host, canCommit);
 </script>
 <template>
-<v_flex
-  w_full
-  :mt="SOURCE_CONTROL__COMMIT_ACTION_MENU_TOP_MARGIN_PX"
-  :p="SOURCE_CONTROL__COMMIT_ACTION_MENU_PADDING_PX"
-  :gap="SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX"
-  :rounded="SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX"
-  border_1
-  border_color={$theme.border}
-  bg={$theme.popover}
+<MenuPanel
+  :marginTopPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_TOP_MARGIN_PX"
+  :paddingPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_PADDING_PX"
+  :gapPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX"
+  :radiusPx="SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX"
+  :bordered="true"
 >
   <CommitMenuRow h-for="spec in specs" :host="host" :spec="spec" :separatorHeightPx="separatorHeightPx" />
-</v_flex>
+</MenuPanel>
 </template>

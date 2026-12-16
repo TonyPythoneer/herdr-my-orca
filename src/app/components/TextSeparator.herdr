@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{ glyph?: string; color?: Color }>();
+const glyph = props.glyph ?? "·";
+</script>
+<template>
+<div flex_none :text_color="props.color ?? $theme.dim">{{ glyph }}</div>
+</template>

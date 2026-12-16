@@ -1,20 +1,55 @@
 <script setup lang="ts">
-import type { NativeElement } from "gpui-kit";
+import type { Color, Context, FocusHandle, KeyEvent, NativeElement } from "gpui-kit";
 
-const props = defineProps<{ widthPx: number; title: string; children?: NativeElement | NativeElement[] }>();
-const { widthPx, title } = props;
+const props = defineProps<{
+  id?: string;
+  widthPx?: number;
+  widthFull?: boolean;
+  maxHeightPx?: number;
+  sizeFull?: boolean;
+  role?: string;
+  title?: string;
+  titleSizePx?: number;
+  titleWeight?: number;
+  paddingPx?: number;
+  gapPx?: number;
+  radiusPx?: number;
+  roundedMd?: boolean;
+  frameless?: boolean;
+  textSizePx?: number;
+  textColor?: Color;
+  trackFocus?: FocusHandle;
+  onKeyDown?: (event: KeyEvent, cx: Context) => void;
+  header?: NativeElement;
+  footer?: NativeElement;
+  children?: NativeElement | NativeElement[];
+}>();
+const paddingPx = props.paddingPx ?? 16;
+const gapPx = props.gapPx ?? 12;
 </script>
 <template>
 <v_flex
-  :w="widthPx"
-  p={16}
-  gap={12}
-  rounded={8}
-  bg={$theme.popover}
-  border_1
-  border_color={$theme.border}
+  :id="props.id"
+  :role="props.role"
+  :track_focus="props.trackFocus"
+  :on_key_down="props.onKeyDown"
+  :w="props.widthPx"
+  :w_full="props.widthFull"
+  :size_full="props.sizeFull"
+  :max_h="props.maxHeightPx"
+  :p="paddingPx"
+  :gap="gapPx"
+  :rounded="props.frameless || props.roundedMd ? undefined : (props.radiusPx ?? 8)"
+  :rounded_md="props.roundedMd"
+  :bg="$theme.popover"
+  :border_1="!props.frameless"
+  :border_color="props.frameless ? undefined : $theme.border"
+  :text_size="props.textSizePx"
+  :text_color="props.textColor"
 >
-  <div text_size={13} font_weight={500} text_color={$theme.foreground}>{{ title }}</div>
+  <div h-if="props.header">{{ props.header }}</div>
+  <div h-else-if="props.title != null" :text_size="props.titleSizePx ?? 13" :font_weight="props.titleWeight ?? 500" :text_color="$theme.foreground">{{ props.title }}</div>
   <slot />
+  {{ props.footer }}
 </v_flex>
 </template>

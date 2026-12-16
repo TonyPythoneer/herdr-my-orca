@@ -20,7 +20,7 @@ const checked = props.host.id === props.nav.addHost;
 const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX}${encodeURIComponent(JSON.stringify(props.host.id))}`;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   flex
   :h="itemHeightPx"
@@ -38,5 +38,5 @@ const id = `${WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID_PREFIX}${encodeURIComponen
 >
   <div :w="markWidthPx" flex_none>{{ checked ? RADIO_MARK : "" }}</div>
   <div flex_1 truncate>{{ props.host.label }}</div>
-</Button>
+</GpuiBaseButton>
 </template>

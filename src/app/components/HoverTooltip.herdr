@@ -7,11 +7,12 @@ import {
 } from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
-  label: string | readonly HoverTooltipLine[];
+  label?: string | readonly HoverTooltipLine[];
+  content?: string | readonly HoverTooltipLine[] | NativeElement;
   options?: HoverTooltipOptions;
   children: NativeElement;
 }>();
 </script>
 <template>
-{{ hoverTooltip(props.children, props.label, props.options) }}
+{{ hoverTooltip(props.children, props.content ?? props.label ?? "", props.options) }}
 </template>

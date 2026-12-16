@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_THUMB_ID,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import {
+  AGENT_SETTINGS__EFFORT_THUMB_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_BORDER_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX,
+} from "@/settings/ui-settings/agent-launch-effort-bar";
+import {
+  effortHotKey,
+  type EffortBarSegmentData,
+} from "@/app/overlays/agent-launch-options/effort-bar";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  segment: EffortBarSegmentData;
+  stageHeightPx?: number;
+  knobSizePx?: number;
+  leftPx?: number;
+}>();
+const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
+const knobSizePx = props.knobSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX;
+const leftPx = props.leftPx ?? 0;
+const segment = props.segment;
+const thumbId =
+  props.view.settingsContext !== undefined
+    ? AGENT_SETTINGS__EFFORT_THUMB_ID
+    : AGENT_LAUNCH_OPTIONS__EFFORT_THUMB_ID;
+const knobMarginPx = -knobSizePx / 2;
+const knobTopPx = (stageHeightPx - knobSizePx) / 2;
+
+function setHot(hovered: boolean, cx: Context): void {
+  const key = effortHotKey(segment.effort);
+  if (hovered) props.view.hotTip = key;
+  else if (props.view.hotTip === key) props.view.hotTip = null;
+  cx.notify();
+}
+</script>
+<template>
+<div
+  absolute
+  :left="leftPx"
+  :ml="knobMarginPx"
+  :top="knobTopPx"
+  :w="knobSizePx"
+  :h="knobSizePx"
+  :id="thumbId"
+  rounded_full
+  border_1
+  :border_color="AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_BORDER_COLOR"
+  shadow_sm
+  :bg="AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR"
+  @hover="(hovered, cx) => setHot(hovered, cx)"
+/>
+</template>

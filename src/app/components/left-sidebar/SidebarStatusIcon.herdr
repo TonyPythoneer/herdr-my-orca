@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import {
-  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
-  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
-} from "@/settings/definitions/product-assets";
-import { AGENT_STATUS } from "@/settings/definitions/agent-status";
-import {
-  defaultColors,
+  defaultStatusColors,
   statusColor,
   type StatusColors,
-} from "@/app/components/left-sidebar/status";
+} from "@/app/runtime/theme-color";
 
 const props = defineProps<{
   status: string | null;
@@ -18,20 +13,22 @@ const props = defineProps<{
 }>();
 const sizePx = props.sizePx ?? 12;
 const spinnerSizePx = props.spinnerSizePx ?? 12;
-const status = props.status;
-const defaults = defaultColors();
+const defaults = defaultStatusColors();
 const c = props.colors ?? defaults;
-const blocked = status === AGENT_STATUS.blocked;
-const working = status === AGENT_STATUS.working;
-const emerald = status === AGENT_STATUS.done || status === AGENT_STATUS.idle;
-const dotColor = emerald ? statusColor(c, "done") : defaults.idle;
+const emerald = statusColor(c, "done");
 </script>
 <template>
-<SidebarStatusBox h-if="blocked" :sizePx="sizePx">
-  <svg :path="PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG" :size="sizePx" flex_none :text_color="statusColor(c, 'blocked')" />
-</SidebarStatusBox>
-<SidebarStatusBox h-else-if="working" :sizePx="sizePx">
-  <svg :path="PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG" :size="spinnerSizePx" flex_none :text_color="statusColor(c, 'working')" spin={1000} />
-</SidebarStatusBox>
-<SidebarStatusDot h-else :sizePx="sizePx" :innerPx="8" :color="dotColor" />
+<AgentStatusIndicator
+  :status="props.status"
+  :colors="props.colors"
+  :sizePx="sizePx"
+  :spinnerSizePx="spinnerSizePx"
+  :spinMs="1000"
+  doneVariant="dot"
+  :dotSizePx="8"
+  :dotColor="defaults.idle"
+  :idleDotColor="emerald"
+  :doneDotColor="emerald"
+  :boxSizePx="sizePx"
+/>
 </template>

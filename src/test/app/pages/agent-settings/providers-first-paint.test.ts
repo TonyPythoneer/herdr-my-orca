@@ -40,8 +40,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   readTextFile: async (path: string) => diskText(path),
   writeTextFile: async () => null,
 }));
-vi.mock("@/app/components/OSwitch.herdr", () => ({
-  default: () => recordedElement("OSwitch"),
+vi.mock("@/app/components/Switch.herdr", () => ({
+  default: () => recordedElement("Switch"),
 }));
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () =>
@@ -109,6 +109,7 @@ vi.mock("@/app/stores/agent/settings.js", () => ({
   ownedProviderIcon: () => null,
 }));
 vi.mock("@/app/services/provider/operations.js", () => ({
+  testProviderHealth: async () => ({ ok: true }),
   testProviderModels: async () => ({ ok: true, models: ["m"], modelInfo: {} }),
   addProviderRecord: async () => null,
   updateProviderRecord: async () => null,

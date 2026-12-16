@@ -131,7 +131,7 @@ describe("inspectComponent", () => {
       submitting: () => true,
     };
     const inspection = inspectComponent({
-      name: "OForm",
+      name: "Form",
       sourceId: "s",
       props: {
         items: [

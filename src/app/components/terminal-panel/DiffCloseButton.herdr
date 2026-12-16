@@ -6,7 +6,7 @@ const props = defineProps<{ onClose: () => void; sizePx?: number }>();
 const sizePx = props.sizePx ?? DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="DIFF__CLOSE_BUTTON_ID"
   label="Close diff"

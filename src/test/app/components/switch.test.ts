@@ -5,7 +5,7 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded } from "@/test/stubs/gpui-recording";
-import OSwitch from "@/app/components/OSwitch.herdr";
+import Switch from "@/app/components/Switch.herdr";
 
 const theme = {
   accent: "#aa0000",
@@ -26,13 +26,13 @@ afterEach(() => {
   clearAgentConfigRuntime();
 });
 
-describe("OSwitch sm", () => {
+describe("Switch sm", () => {
   test.for([
     { checked: true, track: theme.accent, left: 12 },
     { checked: false, track: theme.ring, left: 2 },
   ])("keeps accent/ring track and thumb left $left when checked=$checked", (row) => {
     const onUpdateChecked = vi.fn();
-    const el = OSwitch({
+    const el = Switch({
       id: "sw",
       label: "Enable",
       checked: row.checked,
@@ -55,7 +55,7 @@ describe("OSwitch sm", () => {
 
   test("forwards hover changes only when a handler is given", () => {
     const seen: boolean[] = [];
-    const el = OSwitch({
+    const el = Switch({
       id: "sw",
       label: "x",
       checked: false,
@@ -71,7 +71,7 @@ describe("OSwitch sm", () => {
   });
 });
 
-describe("OSwitch md", () => {
+describe("Switch md", () => {
   test.for([
     {
       name: "enabled and checked",
@@ -93,7 +93,7 @@ describe("OSwitch md", () => {
     },
   ])("keeps switch semantics and click when $name", (row) => {
     const onUpdateChecked = vi.fn();
-    const el = OSwitch({
+    const el = Switch({
       id: "sw",
       label: "Label",
       checked: row.checked,

@@ -122,7 +122,7 @@ export const setMockValue = (model: object, value: string): void => {
   Object.assign(state as object, { __v: value });
 };
 
-export const nodeOf = (element: Element): unknown => Reflect.get(element, "__node");
+export const nodeOf = (element: Element): unknown => Reflect.get(element, "__node") ?? element;
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
@@ -429,14 +429,6 @@ export const OPERATIONS: Record<
     }
   },
   "reset preset": (menu, harness) => menu.resetLaunchDefaults(asContext(harness.cx)),
-  "all items": (menu, harness) => {
-    for (const [id, option] of Object.entries(menu.spec.options))
-      if (option.items?.length) {
-        menu.setAllCheckboxOptions(id, true, asContext(harness.cx));
-        menu.toggleCheckboxOption(id, option.items[0].id, asContext(harness.cx));
-        menu.setAllCheckboxOptions(id, false, asContext(harness.cx));
-      }
-  },
   "toggle hidden": (menu) => {
     menu.toggleModelVisibility("m1");
     menu.toggleModelVisibility("m1");
@@ -489,7 +481,7 @@ export const OPEN_STATES = [
 ] as const;
 export const OPEN_EXTRAS = [
   {},
-  { groupOpen: true },
+  { modelGroup: "all" },
   { showHidden: true },
   { naming: true },
   { naming: true, nameError: true },
@@ -534,6 +526,61 @@ export const clicksSince = (harness: AgentConfigHarness, from: number): Handler[
     .filter(([name]) => name === "on_click")
     .map(([, handler]) => handler);
 export const treeText = (nodes: Element[]): string => JSON.stringify(plain(nodes.map(nodeOf)));
+
+export function virtualRowsOf(
+  harness: AgentConfigHarness,
+  range?: { start: number; end: number },
+): unknown[] {
+  harness.menu.modelList();
+  const list = harness.runtime.virtual;
+  assert.ok(list, "the model list is a virtual list");
+  const end = Math.min(range?.end ?? list.count, list.count);
+  return list.render({ start: range?.start ?? 0, end });
+}
+
+export function virtualTreeText(
+  harness: AgentConfigHarness,
+  range?: { start: number; end: number },
+): string {
+  return JSON.stringify(plain(virtualRowsOf(harness, range).map((row) => nodeOf(row as Element))));
+}
+
+export function modelListHandlers(harness: AgentConfigHarness): {
+  press: Handler;
+  click: Handler;
+} {
+  const from = harness.runtime.handlers.length;
+  harness.menu.modelList();
+  const added = harness.runtime.handlers.slice(from);
+  const named = (event: string): Handler => {
+    const found = added.find(([name]) => name === event);
+    assert.ok(found, `the model list has ${event}`);
+    return found[1];
+  };
+  return { press: named("on_mouse_down"), click: named("on_item_click") };
+}
+
+export async function clickModelRow(
+  harness: AgentConfigHarness,
+  key: string,
+  onVisibilityToggle = false,
+): Promise<void> {
+  const { press, click } = modelListHandlers(harness);
+  const widthPx = 300;
+  const xPx = onVisibilityToggle ? widthPx - 1 : 1;
+  await press(
+    {
+      button: "left",
+      click_count: 1,
+      position: { x: xPx, y: 1 },
+      local_position: { x: xPx, y: 1 },
+      bounds: { x: 0, y: 0, width: widthPx, height: 175 },
+      modifiers: {},
+    },
+    harness.cx,
+  );
+  await click(key, harness.cx);
+}
 export const renderSettingsOf = (harness: AgentConfigHarness, argv: string[]): Element =>
   (() => {
     const tree = harness.menu.renderSettings(asContext(harness.cx), {

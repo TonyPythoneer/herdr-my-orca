@@ -9,7 +9,7 @@ import {
   validateHost,
   type ModelInfo,
   type Provider,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import {
   PROVIDERS_PATH,
   readProvidersText,

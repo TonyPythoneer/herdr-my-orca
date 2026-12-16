@@ -3,7 +3,7 @@ import { afterEach, test, vi } from "vite-plus/test";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
-import { wrapperFor } from "@/app/apis/agents/codex-provider";
+import { wrapperFor } from "@/app/apis/providers/model-provider";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";
 import {
   cx,
@@ -24,6 +24,8 @@ vi.mock("@/test/stubs/gpui-kit.ts", async () => {
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
+    PathBuilder: { fill: () => recordedElement("PathBuilder.fill") },
+    Background: { linear_gradient: () => recordedElement("Background.linear_gradient") },
   };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
@@ -260,6 +262,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
   const { view } = agentLaunchOptions({ providers: {} });
   const row = text(view.providerRow());
   assert.ok(row.includes("Model source: Codex"));
+  assert.ok(row.includes('["p",[4]]'), "model source list is padded inside its border");
   assert.ok(row.includes('"Codex"'));
   assert.equal(row.includes('["opacity",[0.5]]'), false);
   assert.ok(row.includes("on_click"));
@@ -300,14 +303,10 @@ test("a saved provider is selectable, and a model without efforts shows no effor
 
 test("the popup shows model source on the same layer as model and effort", () => {
   const codex = text(agentLaunchOptions({ providers: {} }).view.render());
-  for (const head of [
-    "Model source: Codex",
-    "HARNESS CLI ARGUMENTS",
-    "HARNESS CLI ADVANCED ARGUMENTS",
-  ])
+  for (const head of ["Model source: Codex", "HARNESS CLI ARGUMENTS"])
     assert.ok(codex.includes(head), head);
   assert.ok(codex.indexOf("HARNESS CLI ARGUMENTS") < codex.indexOf("Model source: Codex"));
-  assert.ok(codex.indexOf("Model source: Codex") < codex.indexOf("HARNESS CLI ADVANCED ARGUMENTS"));
+  assert.equal(codex.includes("HARNESS CLI ADVANCED ARGUMENTS"), false);
   const view = agentLaunchOptions({ providers: {} }).view;
   const field = input();
   Object.assign(view, {

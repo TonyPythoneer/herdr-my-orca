@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import type { Element } from "gpui-kit";
+import { PADDING_CONTAINER__DEFAULT_PADDING_PX } from "@/settings/ui-settings/primitives/padding-container-geometry";
+
+const props = defineProps<{ content?: Element | null; paddingPx?: number; gapPx?: number }>();
+const paddingPx = props.paddingPx ?? PADDING_CONTAINER__DEFAULT_PADDING_PX;
+</script>
+<template>
+<v_flex :p="paddingPx" :gap="props.gapPx"><slot />{{ props.content }}</v_flex>
+</template>

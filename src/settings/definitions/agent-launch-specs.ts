@@ -8,17 +8,14 @@ export type TemplateValue =
   | undefined
   | TemplateValue[]
   | { [key: string]: TemplateValue };
-type OptionItem = { id: string; label?: string; argv?: TemplateValue[]; expand?: string };
 export type OptionSpec = {
-  type: "provider" | "model" | "effort" | "toggle" | "select" | "editor" | "checklist";
+  type: "provider" | "model" | "effort" | "toggle" | "select" | "editor";
   label: string;
   argv?: TemplateValue[];
   default?: TemplateValue;
   omit?: Array<string | null>;
   source?: string;
   choices?: string[];
-  items?: OptionItem[];
-  bulk?: boolean;
   language?: string;
   groups?: Array<{ id: string; label: string }>;
   group?: string;
@@ -84,34 +81,6 @@ Consult the advisor:
 3. Before declaring complex work complete.
 
 Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.`;
-
-const CODEX_ITEMS = [
-  "plugins",
-  "apps",
-  "remote_plugin",
-  "plugin_sharing",
-  "browser_use",
-  "browser_use_external",
-  "computer_use",
-  "image_generation",
-  "in_app_browser",
-  "skill_search",
-  "skill_mcp_dependency_install",
-].map((id) => ({
-  id,
-  argv: ["--disable", "{id}"],
-}));
-
-const PI_ITEMS = [
-  { id: "extensions", argv: ["--no-extensions"] },
-  { id: "mcp", argv: ["--no-mcp"] },
-  { id: "skills", argv: ["--no-skills"] },
-  { id: "prompt_templates", argv: ["--no-prompt-templates"] },
-  { id: "themes", argv: ["--no-themes"] },
-  { id: "context_files", argv: ["--no-context-files"] },
-  { id: "session", argv: ["--no-session"] },
-  { id: "offline", argv: ["--offline"] },
-];
 
 export const PI_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
@@ -201,14 +170,8 @@ export const SPECS = defineAgentSpecs({
         argv: ["-c", 'service_tier="priority"'],
         default: false,
       },
-      codexOff: {
-        type: "checklist",
-        label: "DISABLE",
-        bulk: true,
-        items: [...CODEX_ITEMS, { id: "mcp", expand: "codexMcp" }],
-      },
     },
-    launch: ["model", "effort", "fast", "codexOff"],
+    launch: ["model", "effort", "fast"],
     ui: {
       sections: [
         {
@@ -216,7 +179,6 @@ export const SPECS = defineAgentSpecs({
           options: ["provider", "model", "effort", "fast"],
           gap: 4,
         },
-        { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["codexOff"] },
       ],
       rows: [["effort", "fast"]],
     },
@@ -264,7 +226,6 @@ export const SPECS = defineAgentSpecs({
       provider: { type: "provider", label: "MODEL SOURCE" },
       model: { type: "model", label: "MODEL", argv: ["--model", "{v}"] },
       effort: { type: "effort", label: "THINKING", argv: ["--thinking", "{v}"], omit: [""] },
-      off: { type: "checklist", label: "TURN OFF", bulk: true, items: PI_ITEMS },
       systemPrompt: {
         type: "editor",
         label: "Append system prompt",
@@ -272,11 +233,11 @@ export const SPECS = defineAgentSpecs({
         argv: ["--append-system-prompt", "{v}"],
       },
     },
-    launch: ["model", "effort", "off", "systemPrompt"],
+    launch: ["model", "effort", "systemPrompt"],
     ui: {
       sections: [
         { title: "HARNESS CLI ARGUMENTS", options: ["provider", "model", "effort"], gap: 4 },
-        { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["off", "systemPrompt"] },
+        { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["systemPrompt"] },
       ],
     },
   },

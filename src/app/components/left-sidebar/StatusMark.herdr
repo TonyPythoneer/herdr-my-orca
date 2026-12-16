@@ -5,7 +5,7 @@ import {
   PRODUCT_ASSET__BELL_FILLED_SVG,
 } from "@/settings/definitions/product-assets";
 import { WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
-import StatusDot from "@/app/components/left-sidebar/StatusDot.herdr";
+import SidebarStatusIcon from "@/app/components/left-sidebar/SidebarStatusIcon.herdr";
 
 const props = defineProps<{ unread: boolean; hot: boolean; dot: Status | null; fallbackIcon: string }>();
 const unreadIconSizePx = 13;
@@ -33,5 +33,5 @@ const identityIconSizePx = WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX;
     :size="identityIconSizePx"
     :text_color="$theme.muted"
   />
-  <StatusDot h-else :dot="props.dot" :iconSizePx="identityIconSizePx" />
+  <SidebarStatusIcon h-else :status="props.dot" :sizePx="identityIconSizePx" />
 </template>

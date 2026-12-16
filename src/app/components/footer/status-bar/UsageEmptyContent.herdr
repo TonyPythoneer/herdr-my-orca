@@ -18,7 +18,7 @@ const connectButtonHeightPx = props.connectButtonHeightPx ?? 28;
   </h_flex>
   <div mb={8} text_color={$theme.muted} line_height="17.4px">{{ USAGE_LINE_COPY.description }}</div>
   <UsageEmptySupportMarks :muted="$theme.muted" />
-  <Button
+  <GpuiBaseButton
     :id="`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`"
     :h="connectButtonHeightPx"
     w_full
@@ -27,6 +27,6 @@ const connectButtonHeightPx = props.connectButtonHeightPx ?? 28;
     @click="() => openAgentSettings()"
   >
     {{ USAGE_LINE_COPY.connect }}
-  </Button>
+  </GpuiBaseButton>
 </v_flex>
 </template>

@@ -35,7 +35,6 @@ and are not provided by Tabler Icons:
 - split-down.svg
 - split-right.svg
 - spinner.svg
-- tip-arrow--tab-dropdown.svg
 - win-close.svg
 - win-max.svg
 - win-min.svg

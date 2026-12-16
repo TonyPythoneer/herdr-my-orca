@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "vite-plus/test";
 import {
   PRODUCT_ASSET__BOT_SVG,
+  PRODUCT_ASSET__BRAIN_SVG,
   PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG,
   PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG,
   PRODUCT_ASSET_PREFIX__ASSETS,
@@ -39,6 +40,7 @@ import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 
 const strokeWidthOverrides = [
+  [PRODUCT_ASSET__BRAIN_SVG, "brain", "2.25"],
   [PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG, "chevron-left", "1.5"],
   [PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG, "chevron-right", "1.5"],
   [PRODUCT_ASSET__FILES_RIGHT_SIDEBAR_HEADER_SVG, "files", "1.5"],
@@ -147,7 +149,7 @@ test.for(uniqueMappedIconNames)("Tabler outline provides the %s icon as %s", ([b
 
 test("static delivery assets have one src owner per delivered path", () => {
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 166);
+  assert.equal(sources.size, 169);
   for (const [output, tabler] of [
     [PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG, "wave-sine"],
     [PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG, "player-pause"],

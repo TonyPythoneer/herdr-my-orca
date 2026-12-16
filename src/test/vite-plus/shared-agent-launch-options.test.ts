@@ -34,30 +34,22 @@ it("canonical agent settings preserve saved values, launch arguments and model c
   );
 
   const defaults = defaultValues(SPECS.pi);
-  assert.deepEqual(defaults, { off: [], systemPrompt: "" });
+  assert.deepEqual(defaults, { systemPrompt: "" });
   const values = readValues(SPECS.pi, {
     model: "m",
     effort: "high",
     preset: { off: ["offline", "unknown"], systemPrompt: "" },
   });
-  assert.deepEqual(values, { model: "m", effort: "high", off: ["offline"], systemPrompt: "" });
+  assert.deepEqual(values, { model: "m", effort: "high", systemPrompt: "" });
   assert.equal(
     readValues(SPECS.claude, { preset: { systemPrompt: 5 } }).systemPrompt,
     DEFAULT_PROMPT,
   );
   const codexValues = readValues(SPECS.codex, { preset: { codexOff: ["apps", "mcp"] } });
-  const saved = presetOf(SPECS.codex, codexValues);
-  assert.deepEqual(saved.codexOff, ["apps", "mcp"]);
-  (saved.codexOff as string[]).push("changed");
-  assert.deepEqual(codexValues.codexOff, ["apps", "mcp"]);
+  assert.deepEqual(codexValues, { fast: false });
+  assert.deepEqual(presetOf(SPECS.codex, codexValues), { fast: false });
   assert.equal(readGroup(SPECS.opencode.options.model, {}), "free");
 
-  assert.deepEqual(
-    optionArgs(SPECS.codex.options.codexOff, ["apps", "mcp"], {
-      codexMcp: ["-c", "mcp_servers.x.enabled=false"],
-    }),
-    ["--disable", "apps", "-c", "mcp_servers.x.enabled=false"],
-  );
   assert.deepEqual(optionArgs(SPECS.claude.options.agents, '  {"a":1}  '), [
     "--agents",
     '  {"a":1}  ',
@@ -66,13 +58,13 @@ it("canonical agent settings preserve saved values, launch arguments and model c
     "--x",
     '{"model":"m"}',
   ]);
-  const argv = buildArgv(
-    SPECS.codex,
-    ["codex"],
-    { model: "m", effort: "high", fast: true, codexOff: ["apps", "mcp"] },
-    { expansions: { codexMcp: ["-c", "mcp_servers.x.enabled=false"] } },
-  );
-  assert.ok(argv.includes("mcp_servers.x.enabled=false"));
+  const argv = buildArgv(SPECS.codex, ["codex"], {
+    model: "m",
+    effort: "high",
+    fast: true,
+    codexOff: ["apps", "mcp"],
+  });
+  assert.equal(argv.includes("--disable"), false);
   assert.equal(argv.includes("--provider"), false);
   assert.deepEqual(buildArgv(SPECS.opencode, ["opencode"], { model: "herdr/m" }), [
     "env",

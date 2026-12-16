@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "@/settings/definitions/mod-ids";
 import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
@@ -101,7 +102,7 @@ let agentGroupSeen = "";
 let body = (cx: Context) => this.renderMain(cx);
 
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `${ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
+  return sharedAssetPath(ASSET_DIR, SHARED_ASSET_PATHS, path);
 }
 
 function initImpl(cx: AsyncContext): void {

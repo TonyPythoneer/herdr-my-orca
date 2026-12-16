@@ -8,9 +8,6 @@ import type { ProviderCard, ProviderRecord } from "@/app/pages/agent-settings/ag
 const props = defineProps<{ card: ProviderCard; record: ProviderRecord | null }>();
 const title = props.record?.name ?? "New provider";
 const saved = props.record ? String(props.record.host ?? "").replace(/^https?:\/\//, "") : "";
-const verifiedAt = props.record?.verifiedAt
-  ? `● ${new Date(props.record.verifiedAt).toTimeString().slice(0, 5)}`
-  : "";
 
 function toggleOpen(_event: unknown, cx: Context) {
   props.card.open = !props.card.open;
@@ -33,7 +30,6 @@ function toggleOpen(_event: unknown, cx: Context) {
     <div :min_w="0" truncate :text_size="11" :text_color="$theme.muted">{{ saved || "Not saved yet" }}</div>
   </v_flex>
   <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.muted">{{ `${props.record?.models?.length ?? 0} models` }}</div>
-  <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.done">{{ verifiedAt }}</div>
   <div h-if="props.record !== null" flex_none :text_size="11" :text_color="$theme.dim">{{ props.card.open ? "▾" : "▸" }}</div>
 </h_flex>
 </template>

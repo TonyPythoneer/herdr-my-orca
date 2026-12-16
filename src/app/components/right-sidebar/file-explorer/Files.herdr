@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clamp } from "@/app/runtime/placement";
 import { coreModRef } from "@/settings/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,
@@ -127,11 +128,11 @@ import FilesTreeRow from "@/app/components/right-sidebar/file-explorer/FilesTree
 import FilesPromptFrame from "@/app/components/right-sidebar/file-explorer/FilesPromptFrame.herdr";
 import FilesPromptActions from "@/app/components/right-sidebar/file-explorer/FilesPromptActions.herdr";
 import FilesToolbarButton from "@/app/components/right-sidebar/file-explorer/FilesToolbarButton.herdr";
-import FilesToolbarIcon from "@/app/components/right-sidebar/file-explorer/FilesToolbarIcon.herdr";
+import SvgIcon from "@/app/components/SvgIcon.herdr";
 import FilesToolbar from "@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr";
 import FilesMoreToggle from "@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr";
 import Separator from "@/app/components/Separator.herdr";
-import FilesMoreMenu from "@/app/components/right-sidebar/file-explorer/FilesMoreMenu.herdr";
+import MenuPanel from "@/app/components/MenuPanel.herdr";
 import FilesQueryPanel from "@/app/components/right-sidebar/file-explorer/FilesQueryPanel.herdr";
 import FilesQueryRow from "@/app/components/right-sidebar/file-explorer/FilesQueryRow.herdr";
 import FilesExplorer from "@/app/components/right-sidebar/file-explorer/FilesExplorer.herdr";
@@ -139,7 +140,7 @@ import FilesFileHeader from "@/app/components/right-sidebar/file-explorer/FilesF
 import FilesEditorViewport from "@/app/components/right-sidebar/file-explorer/FilesEditorViewport.herdr";
 import FilesFileMessage from "@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr";
 import FilesTreePane from "@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr";
-import OInput from "@/app/components/OInput.herdr";
+import Input from "@/app/components/Input.herdr";
 import FileActionRow from "@/app/components/right-sidebar/file-explorer/FileActionRow.herdr";
 import FileContextMenu from "@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr";
 import FileContextMenuRow from "@/app/components/right-sidebar/file-explorer/FileContextMenuRow.herdr";
@@ -1325,7 +1326,7 @@ function promptView(): NativeElement {
 }
 
 function promptInput(): NativeElement {
-  return OInput({
+  return Input({
     model: this.input,
     boxHeightPx: FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
     boxPaddingXPx: FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
@@ -1375,8 +1376,7 @@ function openIn(): void {
     const left = r.left - 4 - gap - width,
       right = r.right + gap;
     at = { x: left >= margin ? left : right, y: r.y };
-    if (vp && at.x + width > vp.width - margin)
-      at.x = Math.max(margin, vp.width - width - margin);
+    if (vp) at.x = clamp(at.x, margin, vp.width - width - margin);
   }
   fileOpenInState.set(
     openOverlay({
@@ -1433,15 +1433,16 @@ function toolbarActions(files: boolean, collapse: boolean): NativeElement[] {
     button(
       FILES__COLLAPSE_ALL_BUTTON_ID,
       "Collapse All",
-      FilesToolbarIcon({ path: PRODUCT_ASSET__LIST_COLLAPSE_SVG }),
+      SvgIcon({ path: PRODUCT_ASSET__LIST_COLLAPSE_SVG, flexNone: true }),
       (_e, cx) => this.collapseAll(cx),
       collapse,
     ),
     button(
       FILES__REFRESH_BUTTON_ID,
       "Refresh Explorer",
-      FilesToolbarIcon({
+      SvgIcon({
         path: PRODUCT_ASSET__REFRESH_CW_SVG,
+        flexNone: true,
         spin: this.loading ? SPINNER__PERIOD_MS : undefined,
       }),
       (_e, cx) => this.refresh(cx),
@@ -1450,7 +1451,7 @@ function toolbarActions(files: boolean, collapse: boolean): NativeElement[] {
     button(
       FILES__MORE_BUTTON_ID,
       "More Explorer Actions",
-      FilesToolbarIcon({ path: PRODUCT_ASSET__ELLIPSIS_FILES_SVG }),
+      SvgIcon({ path: PRODUCT_ASSET__ELLIPSIS_FILES_SVG, flexNone: true }),
       () =>
         openOverlay({
           mod: MOD__FILES_ID,
@@ -1535,7 +1536,9 @@ function moreView(): NativeElement {
     if (typeof overlay === "string") closeOverlay(overlay);
   };
   const fm = byPlatform({ windows: "File Explorer", macos: "Finder" }, "File Manager");
-  return FilesMoreMenu({
+  return MenuPanel({
+    id: FILES__MENU_ID,
+    textSizePx: FILE_EXPLORER__MENU_TEXT_SIZE_PX,
     children: this.moreActions({
       root: menuRoot,
       git: menuGit,

@@ -10,7 +10,7 @@ const props = defineProps<{
 }>();
 </script>
 <template>
-<OButton
+<Button
   shape="dialog"
   :id="props.id"
   :label="props.label"

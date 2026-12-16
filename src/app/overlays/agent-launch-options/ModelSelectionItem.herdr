@@ -6,14 +6,11 @@ import {
 import { selectionMark } from "@/app/components/selection-ui";
 import DropdownMenuItem from "@/app/components/DropdownMenuItem.herdr";
 import type { CatalogModel } from "@/app/stores/provider/model-catalog";
-import type { Context } from "gpui-kit";
 
 const props = defineProps<{
   model: CatalogModel;
   isSelected: boolean;
   isHidden: boolean;
-  onSelect: (cx: Context) => void;
-  onToggleVisibility: (cx: Context) => void;
   itemIdPrefix: string;
   visibilityIdPrefix: string;
   visibilityIconSizePx?: number;
@@ -24,8 +21,8 @@ const visibilityIconSizePx = props.visibilityIconSizePx ?? 14;
 <DropdownMenuItem
   :id="`${props.itemIdPrefix}${props.model.id}`"
   :label="props.model.label"
-  :onSelect="(_e, cx) => props.onSelect(cx)"
-  :boxMarginXPx="2"
+  :accessibilityName="props.model.label"
+  :boxMarginXPx="0"
   :boxPaddingXPx="6"
   :boxFlexNone="true"
 >
@@ -39,7 +36,8 @@ const visibilityIconSizePx = props.visibilityIconSizePx ?? 14;
     :p="2"
     :rounded="4"
     :hover="(style) => style.bg($theme.hover)"
-    @click="(_e, cx) => { cx.stop_propagation(); props.onToggleVisibility(cx); }"
+    role="button"
+    :accessibility_label="props.isHidden ? `Show ${props.model.label}` : `Hide ${props.model.label}`"
   >
     <svg
       :path="props.isHidden ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG"

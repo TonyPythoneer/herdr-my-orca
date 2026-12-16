@@ -8,7 +8,7 @@ const fieldHeightPx = props.fieldHeightPx ?? WORKSPACE_SETTINGS__ADD_PROJECT_FIE
 <template>
 <v_flex gap={6}>
   <div text_size={11} :text_color="$theme.muted">{{ props.label }}</div>
-  <OInput
+  <Input
     :model="props.input"
     :id="props.id"
     :accessibilityLabel="props.label"

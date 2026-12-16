@@ -29,6 +29,12 @@ import {
 } from "@/settings/definitions/agent-launch-storage";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "@/settings/ui-settings/agent-launch-options";
 import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_SLIDE_MS,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_SLIDE_STEP_MS,
+} from "@/settings/ui-settings/agent-launch-effort-bar";
+import { effortBarSegments, effortPointPx } from "@/app/overlays/agent-launch-options/effort-bar";
+import {
+  catalogModelsEqual,
   defaultCatalogModels,
   discoverModelCatalog,
   fetchAgentCLIModels,
@@ -37,20 +43,24 @@ import {
   modelListErrorMessage,
 } from "@/app/stores/provider/model-catalog";
 import {
+  getProviderRecords,
+  refreshProviderRecords,
+  rememberProviderSelectedModel,
+} from "@/app/stores/provider/provider-records";
+import {
   mergeAgentFields,
   mergeLaunchPreset,
   parseLoadedAgentConfiguration,
   readStoredAgentConfiguration,
   type SavedAgentState,
-  readProviderRecords,
   rememberModelVariant,
-  rememberSelectedProviderModel,
   enqueueSettingsWrite,
   setCatalogEntry,
 } from "@/app/services/agent/agent-configuration";
 import type { Context, KeyEvent, MouseButtonEvent, ViewClass } from "gpui-kit";
 import { defineModel, defineTextareaModel, type Model } from "@/app/runtime/model";
-import { checking, props, closeOverlay, spaces } from "herdr";
+import { VirtualListScrollHandle } from "gpui-base";
+import { checking, props, closeOverlay, settings, spaces } from "herdr";
 import {
   agentLaunchOptionsState,
   agentModelSeedsState,
@@ -58,9 +68,19 @@ import {
   newTabMenuBoundsState,
 } from "@/app/stores/agents/agent-manager-state";
 import { run } from "@/app/apis/native/herdr/core-routing";
-import { type ModelInfo } from "@/app/apis/agents/codex-provider";
+import { type ModelInfo } from "@/app/apis/providers/model-provider";
 import type { EditorState } from "@/app/overlays/agent-launch-options/option-editor";
-import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
+import {
+  classifyCatalogModels,
+  filterModelsBySearch,
+  modelListClick,
+  modelListRows,
+  pressOnVisibilityToggle,
+  type ModelClassification,
+  type ModelListOptions,
+} from "@/app/overlays/agent-launch-options/model-list";
+import { AGENT_LAUNCH_OPTIONS__MODEL_SEARCH_INPUT_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__MODEL_SEARCH_INPUT_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
   agentConfigViewParts,
   launchSpace,
@@ -77,7 +97,6 @@ import {
 import {
   SPECS,
   defaultValues,
-  filterModelsByGroup,
   pickModel,
   presetOf,
   readGroup,
@@ -95,6 +114,15 @@ import {
 
 type AgentKey = keyof typeof SPECS;
 export type GroupOption = OptionSpec & { groups: Array<{ id: string; label: string }> };
+const ACTIVE_PROVIDER_GROUP_OPTION: GroupOption = {
+  type: "model",
+  label: "MODEL",
+  groups: [
+    { id: "all", label: "All" },
+    { id: "free", label: "Free" },
+    { id: "paid", label: "Paid" },
+  ],
+};
 export type PreviewCommand = {
   argv: string[];
   format: (argv: string[]) => string;
@@ -144,13 +172,24 @@ export class AgentConfigCore {
   declare key: AgentKey;
   declare spec: AgentSpec;
   declare values: ValueState;
-  declare models: CatalogModel[] | null;
+  declare _models: CatalogModel[] | null;
+  declare activeModelsCache: { inputs: unknown[]; models: CatalogModel[] | null } | undefined;
+  declare modelClassification: ModelClassification;
+  declare cliModelClassification: ModelClassification;
   declare modelsFromSeed: boolean;
   declare error: string;
   declare hidden: Set<string>;
+  declare modelSearch: string;
+  declare modelSearchInput: Model;
   declare modelGroup: string | null | undefined;
-  declare groupOpen: boolean;
+  declare modelGroupBeforeProvider: string | null | undefined;
+  declare modelGroupStashed: boolean;
   declare showHidden: boolean;
+  declare modelListScroll: VirtualListScrollHandle;
+  declare modelListPressOnVisibility: boolean;
+  declare effortTrackWidthPx: number;
+  declare effortSlidePx: number | null;
+  declare effortSlideToken: number;
   declare collapsedAdvanced: boolean;
   declare snapshot: string | null;
   declare open: string | null;
@@ -273,9 +312,20 @@ export class AgentConfigCore {
     this.modelsFromSeed = false;
     this.error = "";
     this.hidden = new Set();
+    this.modelSearch = "";
+    this.modelListScroll ??= VirtualListScrollHandle.new();
+    this.setupModelSearchInput();
+    this.providerId = "none";
+    this.refreshActiveClassification();
     this.modelGroup = this.groupOption()?.group ?? null;
-    this.groupOpen = false;
+    this.modelGroupStashed = false;
+    this.modelGroupBeforeProvider = undefined;
     this.showHidden = false;
+    this.modelListPressOnVisibility = false;
+    this.scrollModelListToTop();
+    this.effortTrackWidthPx = 0;
+    this.effortSlidePx = null;
+    this.effortSlideToken = (this.effortSlideToken ?? 0) + 1;
     this.collapsedAdvanced = true;
     this.snapshot = this.snapshot ?? null;
     this.open = null;
@@ -290,7 +340,6 @@ export class AgentConfigCore {
     this.commandPreviewGeneration = (this.commandPreviewGeneration ?? 0) + 1;
 
     this.providers = {};
-    this.providerId = "none";
     this.cliModel = null;
 
     this.fast = false;
@@ -348,6 +397,120 @@ export class AgentConfigCore {
     } catch {
       this.styleInput = undefined as unknown as Model;
     }
+  }
+
+  setupModelSearchInput(): void {
+    try {
+      this.modelSearchInput = defineModel({
+        placeholder: "Search models",
+        onUpdateValue: (value) => {
+          this.modelSearch = value;
+          this.scrollModelListToTop();
+        },
+        onSubmit: (_value, cx) => {
+          cx.stop_propagation();
+        },
+      });
+    } catch {
+      this.modelSearchInput = undefined as unknown as Model;
+    }
+  }
+
+  ensureModelSearchInput(): Model {
+    if (!this.modelSearchInput) this.setupModelSearchInput();
+    return this.modelSearchInput;
+  }
+
+  clearModelSearch(cx: Context): void {
+    this.modelSearch = "";
+    this.modelSearchInput?.set("");
+    this.scrollModelListToTop();
+    cx.notify();
+    cx.stop_propagation();
+  }
+
+  scrollModelListToTop(): void {
+    this.modelListScroll.scroll_to_item(0);
+  }
+
+  pressModelList(event: MouseButtonEvent): void {
+    this.modelListPressOnVisibility = pressOnVisibilityToggle(event, Number(settings()?.zoom) || 1);
+  }
+
+  clickModelListItem(key: string, cx: Context): void {
+    const rows = modelListRows(this.allShownModels(), this.hidden, this.showHidden);
+    const click = modelListClick(rows, key, this.modelListPressOnVisibility);
+    this.modelListPressOnVisibility = false;
+    if (click?.kind === "select") {
+      this.choose(click.model, this.effort);
+      this.open = null;
+      this.persistModelSelectionAndVisibility();
+    }
+    if (click?.kind === "toggleVisibility") this.toggleModelVisibility(click.model.id);
+    if (click?.kind === "toggleHidden") this.showHidden = !this.showHidden;
+    cx.notify();
+  }
+
+  measureEffortTrack(size: { width: number }, cx: Context): void {
+    if (!size.width || size.width === this.effortTrackWidthPx) return;
+    this.effortTrackWidthPx = size.width;
+    cx.notify();
+  }
+
+  effortStopPx(effort: string | null | undefined, widthPx: number): number | null {
+    const selected = effortBarSegments(this.current()?.efforts ?? [], effort).find(
+      (segment) => segment.selected,
+    );
+    if (!selected || selected.solo) return null;
+    return effortPointPx(selected.pointPct, widthPx);
+  }
+
+  runEffortSlide(cx: Context, token: number, startPx: number, toPx: number): void {
+    const ticks = Math.max(
+      1,
+      Math.round(
+        AGENT_LAUNCH_OPTIONS__EFFORT_BAR_SLIDE_MS / AGENT_LAUNCH_OPTIONS__EFFORT_BAR_SLIDE_STEP_MS,
+      ),
+    );
+    cx.spawn(async (taskCx) => {
+      for (let i = 1; i <= ticks; i++) {
+        if (token !== this.effortSlideToken || this.closed) return;
+        const k = i / ticks;
+        const eased = k * k * (3 - 2 * k);
+        this.effortSlidePx =
+          i === ticks ? toPx : Math.round((startPx + (toPx - startPx) * eased) * 100) / 100;
+        taskCx.notify();
+        if (i < ticks) await taskCx.sleep(AGENT_LAUNCH_OPTIONS__EFFORT_BAR_SLIDE_STEP_MS);
+      }
+      if (token !== this.effortSlideToken || this.closed) return;
+      this.effortSlidePx = null;
+      taskCx.notify();
+    });
+  }
+
+  beginEffortSlide(cx: Context, nextEffort?: string): void {
+    const token = (this.effortSlideToken = (this.effortSlideToken ?? 0) + 1);
+    const widthPx = this.effortTrackWidthPx ?? 0;
+    const toPx = widthPx ? this.effortStopPx(nextEffort ?? this.effort, widthPx) : null;
+    if (toPx == null) {
+      this.effortSlidePx = null;
+      return;
+    }
+    const startPx = this.effortSlidePx ?? this.effortStopPx(this.effort, widthPx) ?? toPx;
+    if (startPx === toPx || typeof cx?.spawn !== "function") {
+      this.effortSlidePx = null;
+      return;
+    }
+    this.effortSlidePx = startPx;
+    this.runEffortSlide(cx, token, startPx, toPx);
+  }
+
+  effortSliding(): boolean {
+    return this.effortSlidePx != null;
+  }
+
+  effortThumbLeftPx(): number | null {
+    return this.effortSlidePx ?? null;
   }
 
   setupEditors(): void {
@@ -444,7 +607,11 @@ export class AgentConfigCore {
     if (this.hasSource("claudeOutputStyles")) this.loadOutputStyles(cx);
     this.hidden = new Set(saved.hidden ?? []);
     await this.loadProvidersForSaved(cx, providers);
-    if (this.groupOption()) this.modelGroup = readGroup(this.groupOption() as GroupOption, saved);
+    if (this.cliGroupOption()) {
+      this.modelGroupStashed = false;
+      this.modelGroupBeforeProvider = undefined;
+      this.modelGroup = readGroup(this.cliGroupOption() as GroupOption, saved);
+    }
     if (
       !this.collapsedAdvanced &&
       Object.entries(this.spec.options).some(
@@ -514,6 +681,59 @@ export class AgentConfigCore {
     this.persistModelCatalog(version, models);
   }
 
+  get models(): CatalogModel[] | null {
+    return this._models;
+  }
+  set models(next: CatalogModel[] | null) {
+    this._models = next;
+    this.cliModelClassification = classifyCatalogModels(next);
+    if (!this.providerId || this.providerId === "none")
+      this.modelClassification = this.cliModelClassification;
+    if (this.spec) this.refreshActiveClassification();
+  }
+
+  refreshActiveClassification(): void {
+    const isProvider = Boolean(this.providerId && this.providerId !== "none");
+    if (!isProvider) {
+      this.cliModelClassification = classifyCatalogModels(this._models);
+      this.modelClassification = this.cliModelClassification;
+    } else {
+      this.modelClassification = classifyCatalogModels(this.activeModels());
+    }
+    const tabsShown = Boolean(this.modelClassification?.hasFree && this.groupOption());
+    this.defaultModelGroup(isProvider, tabsShown);
+  }
+
+  defaultModelGroup(isProvider: boolean, tabsShown: boolean): void {
+    if (isProvider) {
+      const valid = ["all", "free", "paid"].includes(this.modelGroup ?? "");
+      if (!valid && tabsShown) {
+        if (!this.modelGroupStashed) {
+          this.modelGroupBeforeProvider = this.modelGroup;
+          this.modelGroupStashed = true;
+        }
+        this.modelGroup = "all";
+      }
+      return;
+    }
+    if (this.modelGroupStashed) {
+      this.modelGroup = this.modelGroupBeforeProvider;
+      this.modelGroupStashed = false;
+      this.modelGroupBeforeProvider = undefined;
+    }
+    if (
+      tabsShown &&
+      (this.modelGroup === null || this.modelGroup === undefined) &&
+      !this.cliGroupOption()?.group
+    )
+      this.modelGroup = "all";
+  }
+
+  cliGroupOption(): GroupOption | null {
+    const model = this.spec?.options.model;
+    return model?.groups ? (model as GroupOption) : null;
+  }
+
   get model(): string | null {
     return this.values.model;
   }
@@ -528,8 +748,12 @@ export class AgentConfigCore {
   }
 
   groupOption(): GroupOption | null {
-    const model = this.spec.options.model;
-    return this.providerId === "none" && model?.groups ? (model as GroupOption) : null;
+    if (!this.providerId || this.providerId === "none") {
+      const cli = this.cliGroupOption();
+      if (cli) return cli;
+      return this.modelClassification?.hasFree ? ACTIVE_PROVIDER_GROUP_OPTION : null;
+    }
+    return this.modelClassification?.hasFree ? ACTIVE_PROVIDER_GROUP_OPTION : null;
   }
 
   hasSource(source: string): boolean {
@@ -554,19 +778,28 @@ export class AgentConfigCore {
   }
 
   async loadProviders(): Promise<Record<string, ProviderRecord>> {
-    this.providers = (await readProviderRecords()) as Record<string, ProviderRecord>;
+    await refreshProviderRecords();
+    this.providers = getProviderRecords() as Record<string, ProviderRecord>;
     this.providerId = reconcileProviderId(this.providers, this.providerId);
+    this.refreshActiveClassification();
     return this.providers;
   }
 
   activeModels(): CatalogModel[] | null {
-    return getAvailableModelsForSource(
+    const record = this.providers?.[this.providerId];
+    const inputs = [this.key, this.providerId, this._models, record];
+    const cached = this.activeModelsCache;
+    if (cached && cached.inputs.every((input, index) => input === inputs[index]))
+      return cached.models;
+    const models = getAvailableModelsForSource(
       this.spec,
       this.key,
       this.providerId,
-      this.models,
-      this.providers?.[this.providerId],
+      this._models,
+      record,
     );
+    this.activeModelsCache = { inputs, models };
+    return models;
   }
 
   setProvider(id: string, cx: Context): void {
@@ -574,6 +807,10 @@ export class AgentConfigCore {
     if (id === this.providerId) return cx.notify();
     if (this.providerId === "none") this.cliModel = this.model;
     this.providerId = id;
+    this.refreshActiveClassification();
+    this.modelSearch = "";
+    this.modelSearchInput?.set("");
+    this.scrollModelListToTop();
     const list = this.activeModels() ?? [];
     const wanted = id === "none" ? this.cliModel : this.providers[id]?.selectedModel?.[this.key];
     this.choose(pickModel(list, wanted) ?? null);
@@ -585,9 +822,12 @@ export class AgentConfigCore {
     const id = this.providerId;
     const key = this.key;
     const model = this.model;
-    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() =>
-      rememberSelectedProviderModel(id, key, model),
-    );
+    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
+      this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
+        string,
+        ProviderRecord
+      >;
+    });
   }
 
   persistModelSelectionAndVisibility(): void {
@@ -613,6 +853,8 @@ export class AgentConfigCore {
   }
 
   persistModelGroupSelection(): void {
+    this.modelGroupStashed = false;
+    this.modelGroupBeforeProvider = undefined;
     const key = this.key;
     const group = this.modelGroup;
     enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, { group }));
@@ -626,21 +868,6 @@ export class AgentConfigCore {
   setLaunchOptionValue(id: string, value: unknown, cx: Context): void {
     this.values[id] = value;
     this.open = null;
-    this.persistLaunchPreset();
-    cx.notify();
-  }
-
-  toggleCheckboxOption(id: string, item: string, cx: Context): void {
-    const on = new Set(this.values[id] as string[]);
-    if (on.has(item)) on.delete(item);
-    else on.add(item);
-    this.values[id] = [...on];
-    this.persistLaunchPreset();
-    cx.notify();
-  }
-
-  setAllCheckboxOptions(id: string, all: boolean, cx: Context): void {
-    this.values[id] = all ? this.spec.options[id].items!.map((item) => item.id) : [];
     this.persistLaunchPreset();
     cx.notify();
   }
@@ -764,11 +991,13 @@ export class AgentConfigCore {
           this.listModels((ms) => taskCx.sleep(ms)),
         );
         if (generation !== this.loadGeneration || this.closed) return;
-        this.models = models;
-        this.modelsFromSeed = false;
-        const pick = pickModel(models, this.model);
-        this.choose(pick, this.effort);
-        this.persistModelCatalog(version, models);
+        if (!catalogModelsEqual(this.models, models)) {
+          this.models = models;
+          this.modelsFromSeed = false;
+          const pick = pickModel(models, this.model);
+          this.choose(pick, this.effort);
+          this.persistModelCatalog(version, models);
+        }
       } catch (e) {
         if (generation !== this.loadGeneration || this.closed) return;
         this.error = modelListErrorMessage(e);
@@ -888,49 +1117,55 @@ export class AgentConfigCore {
   }
 
   shownModels(): CatalogModel[] {
-    if (!this.groupOption()) return this.activeModels() ?? [];
-    return filterModelsByGroup(this.models ?? [], this.modelGroup);
+    return this.allShownModels();
+  }
+
+  modelsForGroup(group: string | null | undefined): CatalogModel[] {
+    const active = this.activeModels() ?? [];
+    const isCli = !this.providerId || this.providerId === "none";
+    const cliDefault = isCli ? this.cliGroupOption()?.group : undefined;
+    const resolved = group ?? cliDefault ?? "all";
+    if (resolved === "all") return active;
+    this.modelClassification ??= classifyCatalogModels(active);
+    return this.modelClassification.byGroup[resolved] ?? active;
+  }
+
+  allShownModels(): CatalogModel[] {
+    const grouped = this.groupOption()
+      ? this.modelsForGroup(this.modelGroup)
+      : (this.activeModels() ?? []);
+    return filterModelsBySearch(grouped, this.modelSearch);
   }
 
   modelListOptions(): ModelListOptions {
+    const settingsSurface = this.settingsContext !== undefined;
     return {
-      models: this.shownModels(),
+      models: this.allShownModels(),
       selectedModel: this.model,
-      effort: this.effort,
       hidden: this.hidden,
       showHidden: this.showHidden,
       hotTip: this.hotTip,
       refreshing: this.refreshing,
-      isSettingsSurface: this.settingsContext !== undefined,
-      groupFilter: this.groupFilterView(),
-      scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
+      isSettingsSurface: settingsSurface,
+      searchInput: this.ensureModelSearchInput(),
+      searchId: settingsSurface
+        ? AGENT_SETTINGS__MODEL_SEARCH_INPUT_ID
+        : AGENT_LAUNCH_OPTIONS__MODEL_SEARCH_INPUT_ID,
+      scroll: this.modelListScroll,
+      onClearSearch: (cx) => this.clearModelSearch(cx),
       onHoverTip: (optionId, hovered, cx) => {
         if (hovered) this.hotTip = optionId;
         else if (this.hotTip === optionId) this.hotTip = null;
         cx.notify();
       },
-      onSelect: (model, effort, cx) => {
-        this.choose(model, effort);
-        this.open = null;
-        this.groupOpen = false;
-        this.persistModelSelectionAndVisibility();
-        cx.notify();
-      },
-      onToggleVisibility: (id, cx) => {
-        this.toggleModelVisibility(id);
-        cx.notify();
-      },
-      onToggleHidden: (cx) => {
-        this.showHidden = !this.showHidden;
-        cx.notify();
-      },
       onRefresh: (cx) => this.refresh(cx),
+      onListPress: (event) => this.pressModelList(event),
+      onItemClick: (key, cx) => this.clickModelListItem(key, cx),
     };
   }
 
   toggleOptionSelect(id: string, cx: Context): void {
     this.open = this.open === id ? null : id;
-    this.groupOpen = false;
     cx.notify();
   }
 

@@ -1,6 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ path: `#${string}`; sizePx: number }>();
-</script>
-<template>
-<svg :path="props.path" :size="props.sizePx" />
-</template>

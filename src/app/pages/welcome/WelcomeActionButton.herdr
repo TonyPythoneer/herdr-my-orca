@@ -16,7 +16,7 @@ const textBodyPx = props.textBodyPx ?? UI.WELCOME_PAGE__TEXT_BODY_PX;
 const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__ICON_SIZE_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="dialog"
   :id="props.id"
   :label="props.label"
@@ -35,5 +35,5 @@ const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__ICON_SIZE_PX;
   <template #icon>
     <svg :path="sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${props.icon}.svg`)" :size="iconSizePx" flex_none />
   </template>
-</OButton>
+</Button>
 </template>

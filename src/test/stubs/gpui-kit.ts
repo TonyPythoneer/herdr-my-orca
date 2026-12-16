@@ -33,3 +33,8 @@ export const PathBuilder = {
   fill: (): Builder => element("PathBuilder.fill"),
   stroke: (width: number): Builder => element("PathBuilder.stroke", width),
 };
+export const Background = {
+  linear_gradient: (...args: unknown[]): Builder => element("Background.linear_gradient", ...args),
+  stop: (...args: unknown[]): Builder => element("Background.stop", ...args),
+  solid: (...args: unknown[]): Builder => element("Background.solid", ...args),
+};

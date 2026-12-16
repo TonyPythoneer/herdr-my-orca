@@ -2,7 +2,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { enqueueSettingsWrite } from "@/app/services/agent/agent-configuration";
 import { readManagerSettings } from "@/app/services/agent/manager-config";
 import { prepareGatewayRoute, providerLaunchArgv } from "@/app/services/provider/model-gateway";
-import { it } from "vite-plus/test";
+import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element } from "@/test/stubs/gpui-kit";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
@@ -21,9 +21,6 @@ import {
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID,
   AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID,
-  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID,
   AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX,
@@ -35,7 +32,19 @@ import {
   AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID,
+  AGENT_SETTINGS__MODEL_SEARCH_INPUT_ID,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_LAUNCH_OPTIONS__MODEL_SEARCH_INPUT_ID,
+  AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { LIST_ITEM, VISIBLE_ITEM_COUNT, viewportHeight } from "@/app/components/list-viewport";
+import {
+  modelListFrameHeightPx,
+  modelListRowKey,
+  modelListRows,
+} from "@/app/overlays/agent-launch-options/model-list";
+import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
 import {
   agentConfigHerdrGlobal,
   setAgentConfigHerdrGlobal,
@@ -68,7 +77,11 @@ import {
   findById,
   callArgs,
   renderedIds,
+  virtualRowsOf,
+  virtualTreeText,
+  clickModelRow,
   installAgentConfigViewCleanup,
+  type AgentConfigHarness,
 } from "@/test/support/agent-config-view-harness";
 
 installAgentConfigViewCleanup();
@@ -371,7 +384,7 @@ it.concurrent.each([
   },
   { key: "pi", sourceId: "bare", providers: { bare: { host: "h" } }, label: "bare" },
 ])(
-  "shows the $sourceId model source of $key as visible text $label",
+  "names the $sourceId model source of $key only in its accessibility label $label",
   async ({ key, sourceId, providers, label }) => {
     await withAgentConfigRuntime(async () => {
       const harness = startWorld({ key, argv: [key], checking: true });
@@ -380,7 +393,8 @@ it.concurrent.each([
       const tree = viewOf(harness);
       const row = findById(tree, `${AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${sourceId}`);
       assert.ok(row);
-      assert.match(JSON.stringify(row), new RegExp(`\\["child",\\["${label}"\\]\\]`));
+      assert.match(JSON.stringify(row), new RegExp(`\\["accessibility_label",\\["${label}"\\]\\]`));
+      assert.doesNotMatch(JSON.stringify(row), new RegExp(`\\["child",\\["${label}"\\]\\]`));
     });
   },
 );
@@ -822,21 +836,28 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
     harness.menu.litellmEnabled = true;
     harness.menu.hidden = new Set(["model-1"]);
     harness.menu.open = "model";
-    const modelView = viewOf(harness);
-    assert.ok(renderedIds(modelView).has("agent-launch-options--model-selection-item-model-0"));
+    viewOf(harness);
+    assert.equal(virtualRowsOf(harness).length, 40);
+    const firstRows = virtualTreeText(harness, { start: 0, end: 6 });
+    assert.match(firstRows, /agent-launch-options--model-selection-item-model-0/);
 
-    const wheel = harness.runtime.handlers.find(([name]) => name === "on_scroll_wheel");
-    assert.ok(wheel);
-    await wheel[1]({}, harness.cx);
-    assert.ok(harness.runtime.log.some(([event]) => event === "stop"));
-
-    const hover = harness.runtime.handlers.find(
-      ([name, , id]) =>
-        name === "on_hover" && id === "agent-launch-options--model-hover-card-trigger-model-0",
+    assert.equal(
+      harness.runtime.handlers.some(([name]) => name === "on_scroll_wheel"),
+      true,
     );
-    assert.ok(hover);
-    await hover[1](true, harness.cx);
-    const withTip = JSON.stringify(viewOf(harness));
+    const rowRoots = virtualRowsOf(harness, { start: 0, end: 6 }).map((row) =>
+      plain(nodeOf(row as Element)),
+    ) as Array<{ n: string; c?: [string, unknown[]][] }>;
+    assert.equal(rowRoots.length, 6);
+    for (const root of rowRoots) {
+      assert.equal(root.n, "div");
+      assert.deepEqual(root.c?.find(([name]) => name === "h")?.[1], [LIST_ITEM.height]);
+      assert.ok(root.c?.some(([name]) => name === "flex_none"));
+    }
+
+    const withTip = virtualTreeText(harness, { start: 0, end: 6 });
+    assert.match(withTip, /agent-launch-options--model-hover-card-trigger-model-0/);
+    assert.match(withTip, /HoverCard/);
     assert.match(withTip, /Model 0/);
 
     harness.menu.open = "provider";
@@ -859,6 +880,581 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
     );
     assert.match(providerText, /Add More/);
     assert.match(providerIconText, /litellm_favicon_light_32/);
+  });
+});
+
+it.concurrent("hands a 200-model provider catalog to one virtual list on the first render", async () => {
+  await withAgentConfigRuntime(async () => {
+    const ids = [
+      "~vendor/model:free",
+      "vendor/model.with.dots",
+      ...Array.from({ length: 198 }, (_, index) => `vendor/model-${index}`),
+    ];
+    const harness = startWorld(
+      {
+        key: "pi",
+        argv: ["pi"],
+        files: {
+          "/home/model-providers.json": JSON.stringify({
+            kilo: {
+              name: "kilo",
+              host: "https://example.com/v1",
+              apiKey: "k",
+              models: ids,
+              modelInfo: Object.fromEntries(
+                ids.map((id) => [
+                  id,
+                  { contextWindow: 128_000, maxTokens: 8_192, supportedFeatures: ["tools"] },
+                ]),
+              ),
+              selectedModel: { pi: "vendor/model-0" },
+            },
+          }),
+        },
+      },
+      [],
+      true,
+    );
+    harness.menu.init({}, asContext(harness.cx));
+    await settle(harness);
+    harness.menu.setProvider("kilo", asContext(harness.cx));
+    await settle(harness);
+    assert.equal(harness.menu.model, "vendor/model-0");
+    const build = vi.spyOn(harness.menu, "modelListOptions");
+    harness.menu.modelSelectionField();
+    assert.equal(build.mock.calls.length, 1);
+    build.mockRestore();
+    assert.deepEqual(
+      harness.menu.modelClassification.free.map((model) => model.id),
+      ["~vendor/model:free"],
+    );
+    assert.deepEqual(
+      harness.menu.groupOption()?.groups.map((group) => group.id),
+      ["all", "free", "paid"],
+    );
+
+    const tree = viewOf(harness);
+    assert.equal(renderedIds(tree).has(AGENT_SETTINGS__MODEL_SEARCH_INPUT_ID), true);
+    assert.equal(
+      [...renderedIds(tree)].some((id) =>
+        id.startsWith(AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX),
+      ),
+      false,
+    );
+    assert.equal(harness.runtime.virtual?.count, ids.length);
+    assert.equal(harness.runtime.virtual?.sizes, LIST_ITEM.height + LIST_ITEM.gap);
+    assert.equal(harness.runtime.virtual?.key(ids.length - 1), `model-${ids[ids.length - 1]}`);
+    assert.equal(virtualRowsOf(harness, { start: 0, end: 6 }).length, 6);
+    const farText = virtualTreeText(harness, { start: ids.length - 3, end: ids.length });
+    assert.match(farText, /vendor\/model-197/);
+    assert.equal(harness.runtime.timers.length, 0);
+
+    harness.menu.modelSearchInput.set("MODEL-197");
+    assert.equal(harness.menu.modelSearch, "MODEL-197");
+    viewOf(harness);
+    assert.equal(harness.menu.allShownModels().length, 1);
+    assert.equal(harness.runtime.virtual?.count, 1);
+    assert.equal(virtualRowsOf(harness).length, 1);
+    await clickModelRow(harness, "model-vendor/model-197");
+    assert.equal(harness.menu.model, "vendor/model-197");
+  });
+});
+
+it.concurrent("model list rows register no handlers, so the host can build them while it lays the list out", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = Array.from({ length: 30 }, (_, index) => ({
+      id: `m${index}`,
+      label: `M${index}`,
+      group: "paid",
+      efforts: [],
+    }));
+    harness.menu.hidden = new Set(["m28", "m29"]);
+    harness.menu.showHidden = true;
+    harness.menu.modelGroup = "all";
+    harness.menu.modelList();
+    const list = harness.runtime.virtual;
+    assert.ok(list);
+    assert.equal(list.count, 31);
+    const before = harness.runtime.handlers.length;
+    const rows = list.render({ start: 25, end: 31 });
+    assert.equal(rows.length, 6);
+    assert.match(
+      JSON.stringify(plain(rows.map((row) => nodeOf(row as Element)))),
+      /hidden-models-collapsible-panel/,
+    );
+    assert.deepEqual(
+      harness.runtime.handlers.slice(before).map(([name]) => name),
+      [],
+    );
+  });
+});
+
+it.concurrent.each([
+  { index: 0, label: "Model with a long vendor prefix 0" },
+  { index: 12, label: "Model with a long vendor prefix 12" },
+  { index: 15, label: "Model with a long vendor prefix 14" },
+])(
+  "model row $index shows $label in the shared hover card beside the list, never over the next row",
+  async ({ index, label }) => {
+    await withAgentConfigRuntime(async () => {
+      const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+      harness.menu.init({}, asContext(harness.cx));
+      harness.menu.models = Array.from({ length: 15 }, (_, model) => ({
+        id: `m${model}`,
+        label: `Model with a long vendor prefix ${model}`,
+        group: "paid",
+        efforts: [],
+      }));
+      harness.menu.hidden = new Set(["m14"]);
+      harness.menu.showHidden = true;
+      harness.menu.modelGroup = "all";
+      const [row] = virtualRowsOf(harness, { start: index, end: index + 1 });
+      const text = JSON.stringify(plain(nodeOf(row as Element)));
+      assert.ok(text.includes('"n":"HoverCard"'));
+      assert.ok(text.includes(JSON.stringify(["anchor", ["left_center"]])));
+      assert.ok(text.includes(JSON.stringify(["open_delay", [0]])));
+      assert.ok(text.includes(JSON.stringify(["max_w", [260]])));
+      assert.ok(text.includes(JSON.stringify(label)));
+      assert.equal(text.includes('["tooltip"'), false);
+    });
+  },
+);
+
+it.concurrent.each([
+  {
+    key: "model-m3",
+    onVisibilityToggle: false,
+    expected: { model: "m3", hidden: [], showHidden: false },
+  },
+  {
+    key: "model-m3",
+    onVisibilityToggle: true,
+    expected: { model: "m0", hidden: ["m3"], showHidden: false },
+  },
+  {
+    key: "hidden",
+    onVisibilityToggle: false,
+    expected: { model: "m0", hidden: ["m12"], showHidden: true },
+  },
+  {
+    key: "model-gone",
+    onVisibilityToggle: false,
+    expected: { model: "m0", hidden: [], showHidden: false },
+  },
+])(
+  "clicking row $key with the visibility toggle pressed $onVisibilityToggle",
+  async ({ key, onVisibilityToggle, expected }) => {
+    await withAgentConfigRuntime(async () => {
+      const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+      harness.menu.init({}, asContext(harness.cx));
+      harness.menu.models = Array.from({ length: 13 }, (_, index) => ({
+        id: `m${index}`,
+        label: `M${index}`,
+        group: "paid",
+        efforts: [],
+      }));
+      harness.menu.modelGroup = "all";
+      harness.menu.model = "m0";
+      if (key === "hidden") harness.menu.hidden = new Set(["m12"]);
+      const scrollToItem = vi.spyOn(harness.menu.modelListScroll, "scroll_to_item");
+      await clickModelRow(harness, key, onVisibilityToggle);
+      assert.equal(harness.menu.model, expected.model);
+      assert.deepEqual([...harness.menu.hidden], expected.hidden);
+      assert.equal(harness.menu.showHidden, expected.showHidden);
+      assert.equal(harness.menu.modelListPressOnVisibility, false);
+      assert.deepEqual(scrollToItem.mock.calls, []);
+    });
+  },
+);
+
+it.concurrent.each([
+  {
+    action: "typing a search",
+    run: (harness: AgentConfigHarness) => harness.menu.modelSearchInput.set("M1"),
+    scrollsToTop: true,
+  },
+  {
+    action: "clearing the search",
+    run: (harness: AgentConfigHarness) => harness.menu.clearModelSearch(asContext(harness.cx)),
+    scrollsToTop: true,
+  },
+  {
+    action: "choosing a group tab",
+    run: (harness: AgentConfigHarness) => {
+      viewOf(harness);
+      handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}free`)(
+        {},
+        asContext(harness.cx),
+      );
+    },
+    scrollsToTop: true,
+  },
+  {
+    action: "a refreshed catalog",
+    run: (harness: AgentConfigHarness) => {
+      harness.menu.models = [
+        ...(harness.menu.models ?? []),
+        { id: "new", label: "New", group: "paid", efforts: [] },
+      ];
+    },
+    scrollsToTop: false,
+  },
+  {
+    action: "hiding a model",
+    run: (harness: AgentConfigHarness) => harness.menu.toggleModelVisibility("paid-3"),
+    scrollsToTop: false,
+  },
+  {
+    action: "selecting a model",
+    run: (harness: AgentConfigHarness) => clickModelRow(harness, "model-paid-3"),
+    scrollsToTop: false,
+  },
+])("$action scrolls the model list to the top: $scrollsToTop", async ({ run, scrollsToTop }) => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = [
+      ...Array.from({ length: 12 }, (_, index) => ({
+        id: `free-${index}`,
+        label: `Free ${index}`,
+        group: "free",
+        free: true,
+        efforts: [],
+      })),
+      ...Array.from({ length: 12 }, (_, index) => ({
+        id: `paid-${index}`,
+        label: `Paid ${index}`,
+        group: "paid",
+        efforts: [],
+      })),
+    ];
+    harness.menu.modelGroup = "all";
+    harness.menu.modelSearchInput.set("");
+    const scrollToItem = vi.spyOn(harness.menu.modelListScroll, "scroll_to_item");
+    await run(harness);
+    assert.equal(scrollToItem.mock.calls.length > 0, scrollsToTop);
+    assert.ok(scrollToItem.mock.calls.every(([index]) => index === 0));
+  });
+});
+
+it.concurrent("search filters models by label and id, composing with group and hidden sections", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = [
+      { id: "acme/alpha", label: "Alpha.tsv", group: "free", free: true, efforts: [] },
+      { id: "acme/beta", label: "Beta", group: "paid", efforts: [] },
+      { id: "acme/gamma", label: "Gamma Alpha", group: "free", free: true, efforts: [] },
+      { id: "acme/delta", label: "Delta", group: "paid", efforts: [] },
+    ];
+    harness.menu.hidden = new Set(["acme/gamma"]);
+    harness.menu.modelGroup = "all";
+
+    assert.deepEqual(
+      harness.menu.shownModels().map((model) => model.id),
+      ["acme/alpha", "acme/beta", "acme/gamma", "acme/delta"],
+    );
+
+    harness.menu.modelSearchInput.set("ALPHA");
+    assert.deepEqual(
+      harness.menu.shownModels().map((model) => model.id),
+      ["acme/alpha", "acme/gamma"],
+    );
+
+    harness.menu.modelSearchInput.set("acme/BETA");
+    assert.deepEqual(
+      harness.menu.shownModels().map((model) => model.id),
+      ["acme/beta"],
+    );
+
+    harness.menu.modelGroup = "free";
+    harness.menu.modelSearchInput.set("beta");
+    assert.deepEqual(harness.menu.shownModels(), []);
+
+    harness.menu.modelSearchInput.set("alpha");
+    viewOf(harness);
+    const collapsedRows = modelListRows(
+      harness.menu.allShownModels(),
+      harness.menu.hidden,
+      harness.menu.showHidden,
+    );
+    assert.equal(collapsedRows.length, 2);
+    assert.deepEqual(
+      collapsedRows.map((row, index) => modelListRowKey(row, index)),
+      ["model-acme/alpha", "hidden"],
+    );
+    assert.equal(virtualRowsOf(harness).length, 2);
+
+    harness.menu.showHidden = true;
+    viewOf(harness);
+    const expandedRows = modelListRows(
+      harness.menu.allShownModels(),
+      harness.menu.hidden,
+      harness.menu.showHidden,
+    );
+    assert.deepEqual(
+      expandedRows.map((row, index) => modelListRowKey(row, index)),
+      ["model-acme/alpha", "hidden", "model-acme/gamma"],
+    );
+    assert.equal(virtualRowsOf(harness).length, 3);
+
+    harness.menu.modelSearchInput.set("");
+    harness.menu.modelGroup = "all";
+    harness.menu.showHidden = false;
+    assert.equal(harness.menu.shownModels().length, 4);
+  });
+});
+
+it.concurrent.each([
+  {
+    key: "opencode",
+    models: [
+      { id: "acme/alpha", label: "Alpha", group: "free", free: true, efforts: [] },
+      { id: "acme/beta", label: "Beta", group: "paid", efforts: [] },
+      { id: "acme/gamma", label: "Gamma", group: "free", free: true, efforts: [] },
+    ],
+    expectedIds: ["acme/alpha", "acme/gamma"],
+  },
+  {
+    key: "claude",
+    models: [
+      { id: "c1", label: "Claude One", efforts: [] },
+      { id: "c2", label: "Claude Two", efforts: [] },
+    ],
+    expectedIds: ["c1", "c2"],
+  },
+] as const)(
+  "empty search shows every model in the default group for $key and materialises rows",
+  async ({ key, models, expectedIds }) => {
+    await withAgentConfigRuntime(async () => {
+      const harness = startWorld({ key, argv: [key], checking: true });
+      harness.menu.init({}, asContext(harness.cx));
+      harness.menu.models = [...models];
+      assert.equal(harness.menu.modelGroup, key === "opencode" ? "free" : null);
+      assert.equal(harness.menu.modelSearch, "");
+      assert.equal(harness.menu.modelSearchInput.value(), "");
+      assert.deepEqual(
+        harness.menu.allShownModels().map((model) => model.id),
+        [...expectedIds],
+      );
+      viewOf(harness);
+      assert.equal(harness.menu.modelSearch, "");
+      const rows = virtualRowsOf(harness, { start: 0, end: expectedIds.length });
+      assert.equal(rows.length, expectedIds.length);
+      assert.match(virtualTreeText(harness, { start: 0, end: 1 }), new RegExp(expectedIds[0]));
+      const tree = virtualTreeText(harness);
+      for (const id of expectedIds) assert.ok(tree.includes(`model-selection-item-${id}`), id);
+    });
+  },
+);
+
+it.concurrent("effort thumb and gradient cover slide via animated px and the tooltip sits above the thumb", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = [
+      { id: "m1", label: "Model One", efforts: ["low", "high"], fallbackEffort: "high" },
+    ];
+    harness.menu.model = "m1";
+    harness.menu.effort = "low";
+    harness.menu.hotTip = "effort-high";
+    harness.menu.measureEffortTrack({ width: 200 }, asContext(harness.cx));
+    harness.menu.beginEffortSlide(asContext(harness.cx), "high");
+    harness.menu.effort = "high";
+    assert.equal(harness.menu.effortSlidePx, 0);
+    const view = viewOf(harness);
+    const tree = JSON.stringify(view);
+    const thumb = findById(view, "agent-launch-options--effort-thumb");
+    assert.deepEqual(callArgs(thumb, "left"), [0]);
+    assert.ok(tree.includes('["left",[0]]'), "gray cover shares the animated left");
+    assert.ok(tree.includes('"High"'));
+    await settle(harness);
+    assert.equal(harness.menu.effortSlidePx, null);
+    const settledThumb = findById(viewOf(harness), "agent-launch-options--effort-thumb");
+    assert.deepEqual(callArgs(settledThumb, "left"), [200]);
+
+    harness.menu.hotTip = "effort-low";
+    const hoveredTree = JSON.stringify(viewOf(harness));
+    assert.ok(hoveredTree.includes('"Low"'), "non-selected point shows its own popup label");
+    harness.menu.hotTip = null;
+    assert.equal(JSON.stringify(viewOf(harness)).includes('"Low"'), false);
+    const topMatch = tree.match(/\["top",\[(-?\d+)\]\]/g) ?? [];
+    assert.ok(
+      topMatch.some((entry) => Number(entry.match(/\[(-?\d+)\]/)?.[1]) < 0),
+      `negative popup top expected in ${topMatch.join(",")}`,
+    );
+  });
+});
+
+it.concurrent("refresh keeps the current catalog untouched when the fetched list is identical", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    const original = [
+      { id: "m1", label: "Model One", efforts: ["low"], fallbackEffort: "low" },
+      { id: "m2", label: "Model Two", efforts: [], fallbackEffort: "" },
+    ];
+    harness.menu.models = original;
+    harness.menu.modelsFromSeed = true;
+    harness.menu.model = "m1";
+    harness.menu.listModels = async () =>
+      original.map((model) => ({ ...model, efforts: [...model.efforts] }));
+    harness.menu.refresh(asContext(harness.cx));
+    await settle(harness);
+    assert.equal(harness.menu.models, original);
+    assert.equal(harness.menu.modelsFromSeed, true);
+    assert.equal(harness.menu.model, "m1");
+    assert.equal(harness.menu.refreshing, false);
+
+    harness.menu.listModels = async () => [
+      { id: "m1", label: "Model One renamed", efforts: ["low"], fallbackEffort: "low" },
+      { id: "m2", label: "Model Two", efforts: [], fallbackEffort: "" },
+    ];
+    harness.menu.refresh(asContext(harness.cx));
+    await settle(harness);
+    assert.notEqual(harness.menu.models, original);
+    assert.equal(harness.menu.modelsFromSeed, false);
+    assert.equal(harness.menu.model, "m1");
+    assert.equal(harness.menu.refreshing, false);
+  });
+});
+
+it.concurrent("renders an icon-only refresh button whose label only appears in its hover tooltip", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = [{ id: "m1", label: "Model One", efforts: [], fallbackEffort: "" }];
+    const plainTree = JSON.stringify(viewOf(harness));
+    assert.match(plainTree, /refresh-model-list-button/);
+    assert.match(plainTree, /refresh-cw\.svg/);
+    assert.doesNotMatch(plainTree, /↻ Refresh list/);
+    assert.doesNotMatch(plainTree, new RegExp(`\\["spin",\\[${SPINNER__PERIOD_MS}\\]\\]`));
+
+    const hover = handlerNamed(
+      harness,
+      AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
+      "on_hover",
+    );
+    await hover(true, asContext(harness.cx));
+    assert.match(JSON.stringify(viewOf(harness)), /Refresh list/);
+
+    harness.menu.refreshing = true;
+    const refreshingTree = JSON.stringify(viewOf(harness));
+    assert.match(refreshingTree, /Refreshing…/);
+    assert.match(refreshingTree, new RegExp(`\\["spin",\\[${SPINNER__PERIOD_MS}\\]\\]`));
+  });
+});
+
+it.concurrent("renders model group tabs without an invalid tablist role", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = [
+      { id: "acme/free", label: "Free", group: "free", free: true, efforts: [] },
+      { id: "acme/paid", label: "Paid", group: "paid", efforts: [] },
+    ];
+    harness.menu.modelGroup = "all";
+    const tree = JSON.stringify(viewOf(harness));
+    assert.doesNotMatch(tree, /tablist/);
+    assert.match(tree, /\["accessibility_label",\["Model group"\]\]/);
+    assert.match(tree, /\["role",\["button"\]\]/);
+  });
+});
+
+it.concurrent("aligns the provider and model header rows in the side-by-side columns", async () => {
+  await withAgentConfigRuntime(async () => {
+    const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
+    harness.menu.init({}, asContext(harness.cx));
+    harness.menu.models = Array.from({ length: 8 }, (_value, index) => ({
+      id: `m${index}`,
+      label: `Model ${index}`,
+      efforts: [],
+      fallbackEffort: "",
+    }));
+
+    type Plain = { n?: string; c?: [string, unknown[]][] };
+    const findPath = (value: unknown, id: string, trail: Plain[] = []): Plain[] | undefined => {
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          const found = findPath(item, id, trail);
+          if (found) return found;
+        }
+        return undefined;
+      }
+      if (typeof value !== "object" || value === null) return undefined;
+      const node = value as Plain;
+      const next = [...trail, node];
+      if (node.c?.some(([name, args]) => name === "id" && args[0] === id)) return next;
+      for (const item of Object.values(value)) {
+        const found = findPath(item, id, next);
+        if (found) return found;
+      }
+      return undefined;
+    };
+    const headerHeightNear = (id: string, tree: unknown = viewOf(harness)): unknown => {
+      const path = findPath(tree, id);
+      assert.ok(path, `rendered ${id}`);
+      for (let index = path.length - 2; index >= 0; index -= 1) {
+        const height = path[index].c?.find(([name]) => name === "h")?.[1];
+        if (height) return height;
+      }
+      return undefined;
+    };
+
+    assert.deepEqual(
+      headerHeightNear("agent-launch-options--control-hover-card-trigger-source-head"),
+      [LIST_ITEM.height],
+    );
+    assert.deepEqual(
+      headerHeightNear("agent-launch-options--control-hover-card-trigger-model-head"),
+      [LIST_ITEM.height],
+    );
+
+    const providerViewportPx = viewportHeight(VISIBLE_ITEM_COUNT, LIST_ITEM.height, LIST_ITEM.gap);
+    const expectedExtraPx = modelListFrameHeightPx(8) - providerViewportPx;
+    const spacerHeights = (tree: unknown): number[] => {
+      const heights: number[] = [];
+      const walk = (value: unknown): void => {
+        if (Array.isArray(value)) {
+          value.forEach(walk);
+          return;
+        }
+        if (typeof value !== "object" || value === null) return;
+        const node = value as Plain;
+        const ops = node.c?.map(([name]) => name) ?? [];
+        const height = node.c?.find(([name]) => name === "h")?.[1]?.[0];
+        if (
+          node.n === "div" &&
+          ops.length > 0 &&
+          ops.every((op) => op === "h" || op === "w_full") &&
+          typeof height === "number" &&
+          height === expectedExtraPx
+        )
+          heights.push(height);
+        Object.values(value).forEach(walk);
+      };
+      walk(tree);
+      return heights;
+    };
+    const responsiveTree = viewOf(harness);
+    assert.deepEqual(spacerHeights(responsiveTree), [expectedExtraPx]);
+    assert.equal(
+      providerViewportPx + expectedExtraPx,
+      modelListFrameHeightPx(harness.menu.allShownModels().length),
+    );
+    assert.equal(virtualRowsOf(harness).length, 8);
+
+    const stacked = harness.menu.providerRow(false);
+    assert.equal(
+      headerHeightNear(
+        "agent-launch-options--control-hover-card-trigger-source-head",
+        plain(nodeOf(stacked)),
+      ),
+      undefined,
+    );
+    assert.deepEqual(spacerHeights(plain(nodeOf(stacked))), []);
   });
 });
 
@@ -1006,7 +1602,6 @@ it.concurrent("renders selector, checklist, grouped-model, and mixed editor cont
       { id: "plain-model", label: "Plain model", efforts: [] },
     ];
     codex.menu.model = "fast-model";
-    codex.menu.values.codexOff = ["apps"];
     assert.ok(codex.menu.renderOptionField("model"));
     assert.ok(codex.menu.renderOptionField("effort"));
     assert.ok(codex.menu.renderOptionField("fast"));
@@ -1014,12 +1609,6 @@ it.concurrent("renders selector, checklist, grouped-model, and mixed editor cont
     assert.equal(codex.menu.renderOptionField("effort"), null);
     codex.menu.model = "fast-model";
     assert.ok(codex.menu.selectFieldGroup(["model", "effort", "fast"]).length > 0);
-    const checklist = codex.menu.checkboxGroup("codexOff");
-    assert.ok(
-      JSON.stringify(plain(nodeOf(checklist))).includes(
-        `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`,
-      ),
-    );
     assert.ok(
       codex.menu.sectionBody({ title: "OTHER", options: Object.keys(codex.menu.spec.options) }),
     );
@@ -1034,9 +1623,7 @@ it.concurrent("renders selector, checklist, grouped-model, and mixed editor cont
       { id: "opencode/paid", label: "Paid", group: "paid", efforts: ["high"] },
     ];
     opencode.menu.modelGroup = "paid";
-    opencode.menu.groupOpen = true;
-    assert.ok(opencode.menu.groupSelect());
-    assert.ok(opencode.menu.groupFilterView());
+    assert.ok(opencode.menu.modelGroupTabs());
     assert.equal(
       opencode.menu
         .shownModels()
@@ -1057,33 +1644,31 @@ it.concurrent("renders selector, checklist, grouped-model, and mixed editor cont
   });
 });
 
-it.concurrent("expands the Codex MCP switch from config.toml and to nothing when the file is absent", async () => {
-  await withAgentConfigRuntime(async () => {
-    const absent = startWorld({ key: "codex", argv: ["codex"], checking: true });
-    absent.menu.init({}, asContext(absent.cx));
-    absent.menu.values.codexOff = ["mcp"];
-    const withoutFile = await absent.menu.buildAgentLaunchCommand({ argv: ["codex"] });
-
-    const present = startWorld({
-      key: "codex",
-      argv: ["codex"],
-      checking: true,
-      files: { "/home/.codex/config.toml": '[mcp_servers.alpha]\n[mcp_servers."quoted name"]\n' },
+it.concurrent.each([
+  {
+    name: "a legacy codexOff preset with a config.toml",
+    files: { "/home/.codex/config.toml": '[mcp_servers.alpha]\n[mcp_servers."quoted name"]\n' },
+  },
+  { name: "a legacy codexOff preset without a config.toml", files: {} },
+])(
+  "adds no disable or MCP arguments for $name",
+  async ({ files }) => {
+    await withAgentConfigRuntime(async () => {
+      const harness = startWorld({ key: "codex", argv: ["codex"], checking: true, files });
+      harness.menu.init({}, asContext(harness.cx));
+      harness.menu.values.codexOff = ["apps", "mcp", "plugins"];
+      const built = await harness.menu.buildAgentLaunchCommand({ argv: ["codex"] });
+      assert.ok("argv" in built);
+      assert.equal(
+        built.argv?.some(
+          (argument) => argument === "--disable" || argument.startsWith("mcp_servers."),
+        ),
+        false,
+      );
     });
-    present.menu.init({}, asContext(present.cx));
-    present.menu.values.codexOff = ["mcp"];
-    const withFile = await present.menu.buildAgentLaunchCommand({ argv: ["codex"] });
-
-    assert.ok("argv" in withoutFile);
-    assert.ok("argv" in withFile);
-    assert.equal(
-      withoutFile.argv?.some((argument) => argument.startsWith("mcp_servers.")),
-      false,
-    );
-    assert.ok(withFile.argv?.includes("mcp_servers.alpha.enabled=false"));
-    assert.ok(withFile.argv?.includes('mcp_servers."quoted name".enabled=false'));
-  });
-});
+  },
+  60_000,
+);
 
 it.concurrent("reads a malformed agent-manager.json as no disabled agents with HERDR_ENV on", async () => {
   await withAgentConfigRuntime(async () => {
@@ -1126,53 +1711,6 @@ it.concurrent("refuses to save when agent-config.json is valid JSON but not an o
     subject.persistModelSelectionAndVisibility();
     await subject.saving;
     assert.equal(subject.settingsSaveError, "Invalid agent-config.json");
-  });
-});
-
-it.concurrent("adds a checklist item that is off and keeps the items already on", async () => {
-  await withAgentConfigRuntime(async () => {
-    const harness = await openedWorld(
-      AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
-    );
-    harness.menu.values.codexOff = ["apps"];
-    harness.menu.toggleCheckboxOption("codexOff", "mcp", asContext(harness.cx));
-    assert.deepEqual(harness.menu.values.codexOff, ["apps", "mcp"]);
-    harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
-    assert.deepEqual(harness.menu.values.codexOff, ["mcp"]);
-    await settle(harness);
-    const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
-    assert.deepEqual(saved.codex.preset.codexOff, ["mcp"]);
-  });
-});
-
-it.concurrent("sets the checklist from its all and clear links and toggles one row from its label", async () => {
-  await withAgentConfigRuntime(async () => {
-    const harness = await openedWorld(
-      AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
-    );
-    const menu = harness.menu;
-    const everyItem = (menu.spec.options.codexOff.items ?? []).map((item) => item.id);
-    harness.runtime.handlers.length = 0;
-    menu.checkboxGroup("codexOff");
-
-    handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`)(
-      {},
-      asContext(harness.cx),
-    );
-    assert.deepEqual(menu.values.codexOff, everyItem);
-    handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}codexOff`)(
-      {},
-      asContext(harness.cx),
-    );
-    assert.deepEqual(menu.values.codexOff, []);
-    handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}codexOff-apps`)(
-      {},
-      asContext(harness.cx),
-    );
-    assert.deepEqual(menu.values.codexOff, ["apps"]);
-    await settle(harness);
-    const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
-    assert.deepEqual(saved.codex.preset.codexOff, ["apps"]);
   });
 });
 
@@ -1308,7 +1846,7 @@ it.concurrent("shows the open selector list under its row of controls", async ()
     harness.menu.open = "model";
     const modelRows = harness.menu.selectFieldGroup(["model", "effort"]);
     assert.equal(modelRows.length, 2);
-    assert.match(treeText([modelRows[1]]), /Plain model/);
+    assert.match(treeText([modelRows[1]]) + virtualTreeText(harness), /Plain model/);
 
     harness.menu.open = "effort";
     const effortRows = harness.menu.selectFieldGroup(["model", "effort"]);
@@ -1413,7 +1951,7 @@ it.concurrent("shows a loading line without gating the sections until models arr
     const loading = treeText([renderSettingsOf(harness, ["claude"])]);
     assert.match(loading, /Loading models…/);
     assert.match(loading, /Building command…/);
-    assert.match(loading, /Refresh list/);
+    assert.match(loading, /refresh-model-list-button/);
     assert.match(loading, /HARNESS CLI ARGUMENTS/);
     assert.match(loading, /HARNESS CLI ADVANCED ARGUMENTS/);
 
@@ -1422,7 +1960,7 @@ it.concurrent("shows a loading line without gating the sections until models arr
     assert.match(failed, /Could not list models: offline/);
     assert.match(failed, /Command preview unavailable\./);
     assert.doesNotMatch(failed, /Loading models…/);
-    assert.match(failed, /Refresh list/);
+    assert.match(failed, /refresh-model-list-button/);
   });
 });
 
@@ -1456,8 +1994,8 @@ it.concurrent.each([
       );
       assert.equal(harness.menu.values.model, null);
       assert.equal(harness.menu.launched, false);
-      const tree = JSON.stringify(viewOf(harness));
-      assert.match(tree, /Refresh list/);
+      const tree = JSON.stringify(viewOf(harness)) + virtualTreeText(harness);
+      assert.match(tree, /refresh-model-list-button/);
       assert.match(tree, /HARNESS CLI ARGUMENTS/);
       if (expectedIds) assert.match(tree, /Default/);
     });
@@ -1482,8 +2020,8 @@ it.concurrent.each([
       assert.equal(harness.menu.values.model, expectedModel);
       assert.equal(harness.menu.values.effort, expectedEffort);
       assert.equal(harness.menu.launched, false);
-      const tree = JSON.stringify(viewOf(harness));
-      assert.match(tree, /Refresh list/);
+      const tree = JSON.stringify(viewOf(harness)) + virtualTreeText(harness);
+      assert.match(tree, /agent-launch-options--refresh-model-list-button/);
       assert.match(tree, /Model One/);
       assert.match(tree, /Model Two/);
     });
@@ -1572,8 +2110,8 @@ it.concurrent.each([
         expectedIds === null ? null : [...expectedIds],
       );
       assert.equal(harness.menu.error, expectedError);
-      const tree = JSON.stringify(viewOf(harness));
-      assert.match(tree, /Refresh list/);
+      const tree = JSON.stringify(viewOf(harness)) + virtualTreeText(harness);
+      assert.match(tree, /refresh-model-list-button/);
       if (expectedError) assert.match(tree, /Could not list models: offline/);
       else assert.doesNotMatch(tree, /Could not list models/);
       if (seeded) assert.match(tree, /Model One/);
@@ -1623,26 +2161,24 @@ it.concurrent("accepts an OpenCode model with tool support and rejects one witho
   });
 });
 
-it.concurrent("sets the model group from its dropdown row and saves the choice", async () => {
+it.concurrent("sets the model group from its tab and saves the choice", async () => {
   await withAgentConfigRuntime(async () => {
     const harness = await openedWorld(
       AGENT_CONFIG_WORLDS["opencode, groups, hidden models, variant file"],
     );
     const menu = harness.menu;
     assert.equal(menu.modelGroup, "paid");
-    menu.groupOpen = true;
     harness.runtime.handlers.length = 0;
-    menu.groupFilterView();
+    menu.modelGroupTabs();
 
-    handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}omlx`)(
+    handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}free`)(
       {},
       asContext(harness.cx),
     );
     await settle(harness);
-    assert.equal(menu.modelGroup, "omlx");
-    assert.equal(menu.groupOpen, false);
+    assert.equal(menu.modelGroup, "free");
     const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
-    assert.equal(saved.opencode.group, "omlx");
+    assert.equal(saved.opencode.group, "free");
   });
 });
 
@@ -1698,7 +2234,6 @@ it.concurrent("saves the same codex selection and launch arguments from the popu
         harness.menu.models?.find((model) => model.id === "m1"),
         "high",
       );
-      harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
       harness.menu.persistModelSelectionAndVisibility();
       await settle(harness);
       await harness.menu.launch(asContext(harness.cx));
@@ -1722,7 +2257,7 @@ it.concurrent("saves the same codex selection and launch arguments from the popu
       model: "m1",
       effort: "high",
       hidden: ["m1"],
-      preset: { codexOff: ["mcp"], fast: false },
+      preset: { codexOff: ["apps", "mcp"] },
     });
   });
 }, 60_000);
@@ -1731,7 +2266,7 @@ it.concurrent("keeps unknown saved preset keys when the popup changes a launch o
   await withAgentConfigRuntime(async () => {
     const base = AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"];
     const settingsFile = JSON.parse(base.files?.["/home/agent-config.json"] ?? "{}");
-    settingsFile.codex.preset = { codexOff: ["apps"], legacyNote: "keep me" };
+    settingsFile.codex.preset = { codexOff: ["apps"], off: ["mcp"], legacyNote: "keep me" };
     const harness = startWorld(
       {
         ...base,
@@ -1742,11 +2277,15 @@ it.concurrent("keeps unknown saved preset keys when the popup changes a launch o
     );
     harness.menu.init({}, asContext(harness.cx));
     await settle(harness);
-    harness.menu.toggleCheckboxOption("codexOff", "mcp", asContext(harness.cx));
+    harness.menu.setLaunchOptionValue("fast", true, asContext(harness.cx));
     await settle(harness);
     const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
-    assert.deepEqual(saved.codex.preset.codexOff, ["apps", "mcp"]);
-    assert.equal(saved.codex.preset.legacyNote, "keep me");
+    assert.deepEqual(saved.codex.preset, {
+      codexOff: ["apps"],
+      off: ["mcp"],
+      legacyNote: "keep me",
+      fast: true,
+    });
   });
 }, 60_000);
 
@@ -1785,6 +2324,8 @@ it.concurrent("the launch options and Agent Settings surfaces never render the s
     launch.menu.model = "fast-model";
     launch.menu.open = "model";
     const launchIds = renderedIds(viewOf(launch));
+    for (const id of virtualTreeText(launch).matchAll(/agent-launch-options--[a-z0-9-]+/g))
+      launchIds.add(id[0]);
     const settings = await openedWorld(world);
     settings.menu.settingsLoaded = true;
     settings.menu.settingsContext = { key: "codex", argv: ["codex"] };
@@ -1793,6 +2334,8 @@ it.concurrent("the launch options and Agent Settings surfaces never render the s
     settings.menu.open = "model";
     settings.menu.refresh(asContext(settings.cx));
     const settingsIds = renderedIds(viewOf(settings));
+    for (const id of virtualTreeText(settings).matchAll(/agent-settings--[a-z0-9-]+/g))
+      settingsIds.add(id[0]);
     assert.ok(launchIds.size > 0, "launch surface renders IDs");
     assert.ok(settingsIds.size > 0, "Agent Settings page renders IDs");
     assert.ok(launchIds.has("agent-launch-options--model-selection-item-fast-model"));

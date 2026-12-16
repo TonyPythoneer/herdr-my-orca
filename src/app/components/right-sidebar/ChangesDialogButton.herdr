@@ -16,7 +16,7 @@ const props = defineProps<{
 const heightPx = props.heightPx ?? SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="dialog"
   :id="props.id"
   :label="props.label"

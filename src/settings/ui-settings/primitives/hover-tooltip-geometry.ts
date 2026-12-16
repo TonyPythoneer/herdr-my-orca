@@ -1,5 +1,4 @@
 import type { Color } from "gpui-kit";
-export const HOVER_TOOLTIP__OPEN_DELAY_MS = 600;
 export const HOVER_TOOLTIP__OFFSET_PX = 6;
 export const HOVER_TOOLTIP__FONT_SIZE_PX = 12;
 export const HOVER_TOOLTIP__PADDING_X_PX = 12;

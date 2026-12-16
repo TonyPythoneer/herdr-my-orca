@@ -9,6 +9,7 @@ import {
   type PermissionChoice,
 } from "@/app/services/agent/permissions";
 import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 const AGENT_OWN = "Terminals and chats follow the agent's own permission settings.";
 const DETAIL_NAMES = 3;
@@ -186,10 +187,7 @@ export function permissionIconName(choice: string): string {
 }
 
 export function sharedAsset(path: string): string {
-  return (
-    AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, AGENT_SETTINGS__SHARED_ASSET_PATHS, path);
 }
 
 export type PermissionSelectSpec = {

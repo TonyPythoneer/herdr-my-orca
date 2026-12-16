@@ -1,8 +1,0 @@
-<script setup lang="ts">
-import type { OFormProps } from "@/app/components/form.types";
-
-const props = defineProps<OFormProps>();
-</script>
-<template>
-<v_flex :id="props.id"><slot /></v_flex>
-</template>

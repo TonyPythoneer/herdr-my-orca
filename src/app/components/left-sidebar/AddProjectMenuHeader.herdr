@@ -29,7 +29,7 @@ function toggleHostPage(_e: ClickEvent, cx: Context): void {
   <div text_size={11} font_semibold :text_color="$theme.muted">
     {{ props.nav.addHostPage ? "Project host" : "Add project" }}
   </div>
-  <Button
+  <GpuiBaseButton
     :id="WORKSPACE_SETTINGS__ADD_PROJECT_HOST_ID"
     flex
     items_center
@@ -44,6 +44,6 @@ function toggleHostPage(_e: ClickEvent, cx: Context): void {
   >
     {{ props.host.label }}
     <svg h-if="props.hosts.length > 1" :path="ICON.chevronRight" :size="chevronSizePx" flex_none />
-  </Button>
+  </GpuiBaseButton>
 </h_flex>
 </template>

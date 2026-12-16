@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import NewTabMenu from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
 import { AGENT_KEYS } from "@/settings/definitions/agent-catalog";
-import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "@/settings/ui-settings/new-tab-menu";
 
 type Job = (cx: unknown) => unknown;
 type TestHost = typeof globalThis & {
@@ -82,11 +81,11 @@ test(`${APP_PREFIX}-new-tab-menu falls back to Herdr after the manager inventory
 });
 
 test.for([
-  { label: "local", machine: undefined, count: 6, overflow: true },
-  { label: "remote", machine: "box", count: 3, overflow: false },
+  { label: "local", machine: undefined, count: 6 },
+  { label: "remote", machine: "box", count: 3 },
 ])(
   `${APP_PREFIX}-new-tab-menu paints the remembered $label agent bar before any refresh`,
-  async ({ machine, count, overflow }) => {
+  async ({ machine, count }) => {
     const shared = new Map<string, unknown>();
     globals.__herdrShared = (key) => shared.get(key);
     globals.__herdrSetShared = (key, value) => {
@@ -108,6 +107,7 @@ test.for([
       reopened.agentRows().map((row) => row.id),
       rows,
     );
-    assert.equal(rows.length > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT, overflow);
+    assert.equal(rows.length, count);
+    assert.equal(rows.includes("settings"), false);
   },
 );

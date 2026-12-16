@@ -13,25 +13,23 @@ const heightPx = props.heightPx ?? UI.TASKS__TOGGLE_HEIGHT_PX;
 const label = props.enabled ? TURN_OFF : TURN_ON;
 </script>
 <template>
-<div
+<PillToggle
   :id="props.id"
-  :h="heightPx"
-  :px="UI.TASKS__TOGGLE_PX_PX"
-  flex_none
-  flex
-  items_center
-  :rounded="UI.TASKS__TOGGLE_BORDER_RADIUS_PX"
-  cursor_pointer
-  :bg="props.enabled ? $theme.accent : $theme.raised"
-  :text_color="props.enabled ? $theme.accent_foreground : $theme.muted"
-  :text_size="UI.TASKS__TOGGLE_TEXT_SIZE_PX"
-  font_medium
-  role="switch"
+  :label="label"
   :checked="props.enabled"
-  :accessibility_label="label"
+  :showChecked="true"
+  :heightPx="heightPx"
+  :paddingXPx="UI.TASKS__TOGGLE_PX_PX"
+  :radiusPx="UI.TASKS__TOGGLE_BORDER_RADIUS_PX"
+  :onBackground="$theme.accent"
+  :offBackground="$theme.raised"
+  :onColor="$theme.accent_foreground"
+  :offColor="$theme.muted"
+  :textSizePx="UI.TASKS__TOGGLE_TEXT_SIZE_PX"
+  :medium="true"
   :tooltip="label"
-  @click="(event, cx) => props.onToggle(event, cx)"
->
-  {{ props.enabled ? "On" : "Off" }}
-</div>
+  textOn="On"
+  textOff="Off"
+  :onToggle="props.onToggle"
+/>
 </template>

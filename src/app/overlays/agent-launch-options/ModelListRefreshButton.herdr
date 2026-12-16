@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import {
+  AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { LIST_ITEM } from "@/app/components/list-viewport";
+import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
+import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
+import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
+
+const props = defineProps<{ options: ModelListOptions; heightPx?: number; iconSizePx?: number }>();
+const options = props.options;
+const heightPx = props.heightPx ?? LIST_ITEM.height;
+const iconSizePx = props.iconSizePx ?? 15;
+const refreshId = options.isSettingsSurface
+  ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID
+  : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID;
+const tipKey = "model-refresh";
+const tooltipOptions: HoverTooltipOptions = {
+  id: hoverCardIds("control", tipKey, options.isSettingsSurface).popup,
+  arrow: true,
+  side: "bottom",
+  offset: 4,
+  open: options.hotTip === tipKey,
+  background: "#f4f4f5" as Color,
+  foreground: "#18181b" as Color,
+  borderColor: "#e4e4e7" as Color,
+  shadow: true,
+  paddingXPx: 10,
+  paddingYPx: 4,
+  radiusPx: 8,
+  fontSizePx: 12,
+  fontMedium: true,
+  maxWidth: 260,
+};
+</script>
+<template>
+<HoverTooltip :label="options.refreshing ? 'Refreshing…' : 'Refresh list'" :options="tooltipOptions">
+  <Button
+    shape="icon"
+    :id="refreshId"
+    label="Refresh list"
+    :boxSizePx="heightPx"
+    :boxHover="false"
+    :boxColor="$theme.muted"
+    :onClick="(_e, cx) => options.onRefresh(cx)"
+    :onHover="(hovered, cx) => options.onHoverTip(tipKey, hovered, cx)"
+  >
+    <template #icon>
+      <RefreshIcon
+        :sizePx="iconSizePx"
+        :spinning="options.refreshing"
+        :color="options.refreshing ? $theme.foreground : $theme.muted"
+        :flexNone="true"
+      />
+    </template>
+  </Button>
+</HoverTooltip>
+</template>

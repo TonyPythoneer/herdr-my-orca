@@ -261,20 +261,19 @@ onInit((cx) => {
 });
 </script>
 <template>
-<v_flex
+<DialogShell
   :id="HANDOFF__DIALOG_ID"
-  :track_focus="this.handle"
-  w_full
-  p={16}
-  gap={12}
-  :bg="$theme.popover"
-  border={1}
-  :border_color="$theme.border"
-  rounded={12}
-  text_size={13}
-  @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { this.closeDialog(); } else if (e.key === KEYBOARD__ENTER_KEY && !this.loading && !this.busy) { this.startAction(this.action === 'fork', cx); } }"
+  :trackFocus="this.handle"
+  :widthFull="true"
+  :paddingPx="16"
+  :gapPx="12"
+  :radiusPx="12"
+  :textSizePx="13"
+  :onKeyDown="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) { this.closeDialog(); } else if (e.key === KEYBOARD__ENTER_KEY && !this.loading && !this.busy) { this.startAction(this.action === 'fork', cx); } }"
 >
-  <HandoffHeader :isFork="this.action === 'fork'" :onClose="() => this.closeDialog()" />
+  <template #header>
+    <HandoffHeader :isFork="this.action === 'fork'" :onClose="() => this.closeDialog()" />
+  </template>
   <HandoffMetadataCard
     :paneTitle="this.paneTitle"
     :sourceAgent="this.sourceAgent"
@@ -289,11 +288,13 @@ onInit((cx) => {
     :onSelect="(index, cx) => this.selectAgent(index, cx)"
   />
   <HandoffStatusBanner h-if="Boolean(this.statusMessage)" :message="this.statusMessage" />
-  <HandoffActionFooter
-    :copied="this.copied"
-    :startLabel="this.startLabel(this.action === 'fork')"
-    :onCopy="(cx) => this.copyCurrentPrompt(cx)"
-    :onStart="(cx) => this.startAction(this.action === 'fork', cx)"
-  />
-</v_flex>
+  <template #footer>
+    <HandoffActionFooter
+      :copied="this.copied"
+      :startLabel="this.startLabel(this.action === 'fork')"
+      :onCopy="(cx) => this.copyCurrentPrompt(cx)"
+      :onStart="(cx) => this.startAction(this.action === 'fork', cx)"
+    />
+  </template>
+</DialogShell>
 </template>

@@ -31,7 +31,12 @@ const virtualList = vi.hoisted(() => ({
 
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/test/stubs/gpui-base")>()),
-  Button: { new: () => recordedElement("Button") },
+  Button: {
+    new: (id?: string) => {
+      const button = recordedElement("Button");
+      return typeof id === "string" ? button.id(id) : button;
+    },
+  },
   Input: { new: () => recordedElement("Input") },
   h_flex: () => recordedElement("h_flex"),
   v_flex: () => recordedElement("v_flex"),
@@ -302,9 +307,16 @@ test("a context menu opened after a reorder targets the same path and keeps its 
   });
   const menu = record(view.menuView(theme) as Element);
   const itemIds = menu.c.flatMap(([call, args]) => {
-    if (call !== "child") return [];
-    const id = valueOf(args[0] as RecordedNode, "id");
-    return id === undefined ? [] : [id];
+    const elements =
+      call === "child"
+        ? [args[0] as RecordedNode]
+        : call === "children"
+          ? (args[0] as RecordedNode[])
+          : [];
+    return elements.flatMap((el) => {
+      const id = valueOf(el, "id");
+      return id === undefined ? [] : [id];
+    });
   });
   assert.deepEqual(itemIds, [
     "files--context-menu-item-new-file",

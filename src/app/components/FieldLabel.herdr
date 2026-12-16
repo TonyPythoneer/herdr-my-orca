@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{ text: string; textSizePx?: number; color?: Color; semibold?: boolean }>();
+const textSizePx = props.textSizePx ?? 10;
+</script>
+<template>
+<div :text_size="textSizePx" :font_semibold="props.semibold ?? true" :text_color="props.color ?? $theme.dim">{{ props.text }}</div>
+</template>

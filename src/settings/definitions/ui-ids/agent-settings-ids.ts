@@ -13,6 +13,7 @@ export const AGENT_SETTINGS__SELECT_GLOBAL_ID = "agent-settings--select-global";
 export const AGENT_SETTINGS__SIDEBAR_ID = "agent-settings--sidebar";
 export const AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID =
   "agent-settings--refresh-model-list-button";
+export const AGENT_SETTINGS__MODEL_SEARCH_INPUT_ID = "agent-settings--model-search-input";
 export const AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID =
   "agent-settings--reset-launch-defaults-button";
 export const AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID =
@@ -34,8 +35,6 @@ export const AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX =
   "agent-settings--control-hover-card-popup-";
 export const AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID = "agent-settings--fast-hover-card-trigger";
 export const AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID = "agent-settings--fast-hover-card-popup";
-export const AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID =
-  "agent-settings--model-group-select-trigger";
 export const AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID =
   "agent-settings--hidden-models-collapsible-panel";
 export const AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID = "agent-settings--launch-action-bar";
@@ -60,23 +59,15 @@ export const AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID = "agent-settings--model-se
 export const AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID = "agent-settings--effort-select-trigger";
 export const AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX =
   "agent-settings--option-select-trigger-";
-export const AGENT_SETTINGS__MODEL_GROUP_LIST_ID = "agent-settings--model-group-list";
 export const AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX = "agent-settings--model-group-item-";
 export const AGENT_SETTINGS__MODEL_SOURCE_LIST_ID = "agent-settings--model-source-list";
 export const AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX = "agent-settings--model-source-item-";
 export const AGENT_SETTINGS__EFFORT_LIST_ID = "agent-settings--effort-list";
 export const AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX = "agent-settings--effort-item-";
+export const AGENT_SETTINGS__EFFORT_THUMB_ID = "agent-settings--effort-thumb";
 export const AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX = "agent-settings--option-select-list-";
 export const AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX = "agent-settings--option-select-item-";
 export const AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID = "agent-settings--output-style-create-new";
-export const AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX =
-  "agent-settings--option-checkbox-list-";
-export const AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX =
-  "agent-settings--option-checkbox-item-";
-export const AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX =
-  "agent-settings--option-checkbox-select-all-";
-export const AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX =
-  "agent-settings--option-checkbox-clear-";
 export const AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX = "agent-settings--permission-popover-";
 export const AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-settings--toggle-api-key-visibility-button-";

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import { fade } from "@/app/components/right-sidebar/agent-sessions-view";
+import UsageSegmentedControl from "@/app/components/footer/status-bar/UsageSegmentedControl.herdr";
+import { fade } from "@/app/runtime/theme-color";
 import { SCOPE } from "@/app/services/agent/session-scope";
+import { AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-sessions-ids";
 import * as layout from "@/settings/ui-settings/right-sidebar-agents-layout";
 
 const props = defineProps<{
@@ -10,38 +12,50 @@ const props = defineProps<{
   projectAvailable: boolean;
   onSelect: (key: string, available: boolean, cx: Context) => void;
 }>();
-const background = fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY);
+const options = [
+  {
+    id: `${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${SCOPE.workspace}`,
+    label: "Workspace",
+    value: SCOPE.workspace,
+    disabled: !props.workspaceAvailable,
+  },
+  {
+    id: `${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${SCOPE.project}`,
+    label: "Project",
+    value: SCOPE.project,
+    disabled: !props.projectAvailable,
+  },
+  {
+    id: `${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${SCOPE.all}`,
+    label: "All",
+    value: SCOPE.all,
+  },
+];
+function select(value: string, cx: Context): void {
+  const available =
+    value === SCOPE.workspace
+      ? props.workspaceAvailable
+      : value === SCOPE.project
+        ? props.projectAvailable
+        : true;
+  props.onSelect(value, available, cx);
+}
 </script>
 <template>
-<h_flex
-  w_full
-  :p="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_PADDING_PX"
-  :gap="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX"
-  :rounded="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX"
-  border_1
-  :border_color="$theme.border"
-  :bg="background"
->
-  <AgentSessionsScopeSegment
-    :scopeKey="SCOPE.workspace"
-    label="Workspace"
-    :active="props.scope === SCOPE.workspace"
-    :available="props.workspaceAvailable"
-    :onSelect="(cx) => props.onSelect(SCOPE.workspace, props.workspaceAvailable, cx)"
-  />
-  <AgentSessionsScopeSegment
-    :scopeKey="SCOPE.project"
-    label="Project"
-    :active="props.scope === SCOPE.project"
-    :available="props.projectAvailable"
-    :onSelect="(cx) => props.onSelect(SCOPE.project, props.projectAvailable, cx)"
-  />
-  <AgentSessionsScopeSegment
-    :scopeKey="SCOPE.all"
-    label="All"
-    :active="props.scope === SCOPE.all"
-    :available="true"
-    :onSelect="(cx) => props.onSelect(SCOPE.all, true, cx)"
-  />
-</h_flex>
+<UsageSegmentedControl
+  :selected="props.scope"
+  :options="options"
+  :onSelect="select"
+  :heightPx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX"
+  :paddingPx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_PADDING_PX"
+  :gapPx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX"
+  :radiusPx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX"
+  :segmentRadiusPx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX"
+  :background="fade($theme.raised, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY)"
+  :activeBackground="fade($theme.foreground, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY)"
+  :activeBorder="true"
+  :hoverBackground="$theme.hover"
+  :disabledOpacity="layout.RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY"
+  :textSizePx="layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX"
+/>
 </template>

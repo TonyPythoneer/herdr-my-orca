@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { div, type Element } from "gpui-kit";
-import {
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
-  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-} from "@/settings/ui-settings/agent-launch-options";
+import type { Color, Element, NativeElement } from "gpui-kit";
 import type { HoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
-import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
 import HoverTrigger from "@/app/overlays/agent-launch-options/HoverTrigger.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
+import { hoverTooltip } from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
   view: AgentConfigCore;
@@ -16,6 +13,7 @@ const props = defineProps<{
   label: string;
   trigger: Element;
   full?: boolean;
+  side?: "top" | "bottom" | "right" | "left";
 }>();
 const trigger = HoverTrigger({
   view: props.view,
@@ -24,15 +22,27 @@ const trigger = HoverTrigger({
   full: props.full ?? false,
   child: props.trigger,
 });
-const content = props.view.hotTip === props.optionId ? HoverCardPopup({ label: props.label }) : div();
+const options: HoverTooltipOptions = {
+  id: props.ids.popup,
+  arrow: true,
+  side: props.side ?? "bottom",
+  offset: 4,
+  open: props.view.hotTip === props.optionId,
+  background: "#f4f4f5" as Color,
+  foreground: "#18181b" as Color,
+  borderColor: "#e4e4e7" as Color,
+  shadow: true,
+  paddingXPx: 10,
+  paddingYPx: 4,
+  radiusPx: 8,
+  fontSizePx: 12,
+  fontMedium: true,
+  maxWidth: 260,
+};
+const card = props.full
+  ? hoverTooltip(trigger as unknown as NativeElement, props.label, options)
+  : hoverTooltip(trigger as unknown as NativeElement, props.label, options).flex_none();
 </script>
 <template>
-<HoverCard
-  :id="props.ids.popup"
-  anchor="top_center"
-  :open_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS"
-  :close_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS"
-  :trigger="trigger"
-  :content="content"
-/>
+{{ card }}
 </template>

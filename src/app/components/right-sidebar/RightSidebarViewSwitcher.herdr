@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Tool } from "@/app/components/right-sidebar/right-sidebar-header-view";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/settings/definitions/ui-ids/right-sidebar-ids";
-import { tint } from "@/app/components/right-sidebar/right-sidebar-header-view";
+import { fadeColor } from "@/app/runtime/theme-color";
 
 const props = defineProps<{ model: { tools: Tool[]; active: string } }>();
 </script>
@@ -15,7 +15,7 @@ const props = defineProps<{ model: { tools: Tool[]; active: string } }>();
   gap={1}
   p={1}
   rounded={8}
-  :bg="tint($theme.foreground, 0.05)"
+  :bg="fadeColor($theme.foreground, 0.05)"
 >
   <RightSidebarViewTrigger h-for="tool in props.model.tools" :tool="tool" :isActive="props.model.active === tool.id" />
 </div>

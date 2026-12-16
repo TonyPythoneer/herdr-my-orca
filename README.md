@@ -47,7 +47,7 @@ TypeScript imports omit the file extension, and imports inside `src/` use the `@
 `AGENTS.md`). `vp pack` bundles those TypeScript modules before delivery.
 UI TSX tags are Herdr/GPUI builders, not a browser DOM. The registry in
 `src/vite-plus/config/native-tags.ts` lists them: `div`, `svg`, `img`, `h_flex`, `v_flex`, lists, and
-the capitalized controls such as `Button`, `Input`, `HoverCard` and `Popover`. Every attribute is
+the capitalized controls such as `GpuiBaseButton`, `GpuiBaseInput`, `GpuiBaseHoverCard` and `GpuiBasePopover`. Every attribute is
 a builder method (`px={8}`, `flex_1`, `on_click={...}`); there is no `style` prop. Controls take a
 stable `id` and an `accessibility_label`. `src/app/main.herdr` uses `<column>`, `<row>`, `<block>` and
 `<stack>`; the host-free layout runtime lowers those tags into the serializable Herdr layout

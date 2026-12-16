@@ -37,9 +37,13 @@ const argOf = (node: Rec, name: string): unknown => callsNamed(node, name)[0]?.[
 const hasCall = (node: Rec, name: string): boolean => callsNamed(node, name).length > 0;
 const trigger = (card: Rec): Rec => argOf(card, "trigger") as Rec;
 const content = (card: Rec): Rec => argOf(card, "content") as Rec;
+const rowsOf = (node: Rec): Rec[] =>
+  (callsNamed(node, "children")[0]?.[0] as Rec[] | undefined) ?? [];
 const labelOf = (node: Rec): unknown => {
-  const first = argOf(node, "child");
-  return typeof first === "string" ? first : argOf(first as Rec, "child");
+  const first = rowsOf(node)[0];
+  if (first) return argOf(first, "child");
+  const child = argOf(node, "child");
+  return typeof child === "string" ? child : argOf(child as Rec, "child");
 };
 
 const shell = (): Element => recordedElement("trigger") as unknown as Element;
@@ -62,20 +66,19 @@ afterEach(() => {
 const cardOf = (over: Partial<Parameters<typeof SidebarTip>[0]> = {}): Rec =>
   nodeOf(SidebarTip({ hoveredTipId: "x", id: "x", label: "Label", trigger: shell(), ...over }));
 
-test("a lit tip is a hover card anchored below its trigger with the given delay", () => {
+test("a lit tip is a hover card anchored below its trigger with no delay", () => {
   const card = cardOf();
   assert.equal(card.n, "HoverCard");
   assert.deepEqual(card.a, ["sidebar-projects--tip-x"]);
   assert.deepEqual(argOf(card, "anchor"), "bottom_center");
-  assert.deepEqual(argOf(card, "open_delay"), 150);
+  assert.deepEqual(argOf(card, "open_delay"), 0);
   assert.deepEqual(argOf(card, "close_delay"), 0);
   assert.equal(trigger(card).n, "trigger");
 });
 
-test("the tip's anchor and delay follow its options", () => {
-  const card = cardOf({ below: true, delay: 0 });
+test("the tip's anchor follows its options", () => {
+  const card = cardOf({ below: true });
   assert.equal(argOf(card, "anchor"), "top_center");
-  assert.equal(argOf(card, "open_delay"), 0);
 });
 
 test("a lit tip's card sits under a below trigger and above an ordinary one", () => {
@@ -94,7 +97,7 @@ test("a lit tip paints its box with the theme and shows its label", () => {
   assert.deepEqual(callsNamed(box, "border_color"), [[T.border]]);
   assert.deepEqual(callsNamed(box, "text_color"), [[T.foreground]]);
   assert.deepEqual(labelOf(box), "Label");
-  assert.equal(hasCall(box, "child"), true);
+  assert.equal(rowsOf(box).length, 1);
 });
 
 test("a tip with a key shows the label with its binding in brackets", () => {
@@ -104,15 +107,15 @@ test("a tip with a key shows the label with its binding in brackets", () => {
 
 test("a tip with a hint adds the hint under the label in the muted colour", () => {
   const box = content(cardOf({ hint: "More" }));
-  const hint = callsNamed(box, "child")[1][0] as Rec;
-  assert.deepEqual(callsNamed(hint, "text_color"), [[T.muted]]);
-  assert.deepEqual(callsNamed(hint, "child"), [["More"]]);
-  assert.equal(callsNamed(box, "child").length, 2);
+  const rows = rowsOf(box);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(callsNamed(rows[1], "text_color"), [[T.muted]]);
+  assert.deepEqual(callsNamed(rows[1], "child"), [["More"]]);
 });
 
-test("a tip without a hint has one child, and an empty hint adds none", () => {
-  assert.equal(callsNamed(content(cardOf()), "child").length, 1);
-  assert.equal(callsNamed(content(cardOf({ hint: "" })), "child").length, 1);
+test("a tip without a hint has one row, and an empty hint adds none", () => {
+  assert.equal(rowsOf(content(cardOf())).length, 1);
+  assert.equal(rowsOf(content(cardOf({ hint: "" }))).length, 1);
 });
 
 test("a tip that is not lit shows nothing", () => {

@@ -22,34 +22,33 @@ const focusButtonMinWidthPx = props.focusButtonMinWidthPx ?? 20;
 <template>
 <h_flex :gap="4" items_center>
   <Button
+    shape="icon"
     :id="RESOURCE_MANAGER__FOCUS_TERMINAL_BUTTON_ID_PREFIX + props.terminal.id"
-    role="button"
-    :accessibility_label="COPY.openTerminal.replace('{{terminal}}', props.name)"
-    :h="buttonHeightPx"
-    :min_w="focusButtonMinWidthPx"
-    :rounded="4"
-    :text_size="11"
-    :text_color="$theme.muted"
-    :hover="(style) => style.bg($theme.hover)"
+    :label="COPY.openTerminal.replace('{{terminal}}', props.name)"
     :tooltip="COPY.goToTerminal"
-    @click="(_event, cx) => { cx.stop_propagation(); props.onFocus(props.terminal); cx.notify(); }"
-  >
-    ↗
-  </Button>
+    icon="↗"
+    :boxSizePx="focusButtonMinWidthPx"
+    :boxHeightPx="buttonHeightPx"
+    :boxRadiusPx="4"
+    :boxFontSizePx="11"
+    :boxColor="$theme.muted"
+    :boxHoverBackground="$theme.hover"
+    :boxHoverColor="$theme.muted"
+    :onClick="(_event, cx) => { cx.stop_propagation(); props.onFocus(props.terminal); cx.notify(); }"
+  />
   <Button
+    shape="dialog"
     :id="RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX + props.terminal.id"
-    role="button"
-    :accessibility_label="COPY.endTerminal.replace('{{terminal}}', props.name)"
-    :h="buttonHeightPx"
-    :px="6"
-    :rounded="4"
-    :text_size="10"
-    :text_color="$theme.blocked"
-    :hover="(style) => style.bg(fadeColor($theme.blocked, 0.12))"
+    :label="props.pending ? COPY.killing : COPY.end"
+    :accessibilityName="COPY.endTerminal.replace('{{terminal}}', props.name)"
     :tooltip="COPY.endThis"
-    @click="(_event, cx) => { cx.stop_propagation(); props.onEnd(props.terminal); cx.notify(); }"
-  >
-    {{ props.pending ? COPY.killing : COPY.end }}
-  </Button>
+    :boxHeightPx="buttonHeightPx"
+    :boxPaddingXPx="6"
+    :boxRadiusPx="4"
+    :boxFontSizePx="10"
+    :boxColor="$theme.blocked"
+    :boxHoverBackground="fadeColor($theme.blocked, 0.12)"
+    :onClick="(_event, cx) => { cx.stop_propagation(); props.onEnd(props.terminal); cx.notify(); }"
+  />
 </h_flex>
 </template>

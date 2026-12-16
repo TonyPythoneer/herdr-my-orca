@@ -1,4 +1,4 @@
-import type { ClickEvent, Color, Context, MouseButtonEvent } from "gpui-kit";
+import type { ClickEvent, Context, MouseButtonEvent } from "gpui-kit";
 import type { PaneInfo, TabInfo } from "herdr";
 import type { UnofficialApp } from "@/settings/definitions/unofficial-apps";
 import {
@@ -17,13 +17,6 @@ import {
 } from "@/settings/definitions/product-assets";
 import { AGENT } from "@/settings/definitions/agent-catalog";
 import type { Tabs } from "@/app/components/header/types";
-
-export function tint(hex: Color, alpha: number): Color {
-  const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
-}
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 

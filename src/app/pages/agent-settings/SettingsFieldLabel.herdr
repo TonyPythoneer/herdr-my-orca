@@ -1,6 +1,0 @@
-<script setup lang="ts">
-const props = defineProps<{ text: string }>();
-</script>
-<template>
-<div :text_size="10" font_semibold :text_color="$theme.dim">{{ props.text }}</div>
-</template>

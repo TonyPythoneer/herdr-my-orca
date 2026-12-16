@@ -10,6 +10,5 @@ const sizePx = props.sizePx ?? PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX;
 const logo = agentLogoSource(props.term);
 </script>
 <template>
-<svg h-if="logo?.mask" :path="logo?.path" :size="sizePx" flex_none :text_color="$theme.muted" />
-<img h-else-if="logo" :path="logo.path" :w="sizePx" :h="sizePx" flex_none />
+<LogoIcon h-if="logo" :path="logo.path" :tinted="logo.tinted" :sizePx="sizePx" />
 </template>

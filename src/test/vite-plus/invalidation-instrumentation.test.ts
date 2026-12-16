@@ -355,7 +355,7 @@ test("resolves aliased host factories across functions and excludes shadowed bin
 
   const { output } = transformBuilders(source);
   const factoryLocations = [
-    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/app\/builders\.tsx#L\d+:C\d+)"/g),
+    ...output.matchAll(/, "(?:div|GpuiBaseButton|h_flex)", "(src\/app\/builders\.tsx#L\d+:C\d+)"/g),
   ].map((match) => match[1]);
   assert.deepEqual(factoryLocations, [
     "src/app/builders.tsx#L4:C1",

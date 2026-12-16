@@ -5,7 +5,8 @@ import {
   FLOATING_WORKSPACE_TOGGLE__BUTTON_ID,
 } from "@/settings/definitions/ui-ids/floating-workspace-toggle-ids";
 import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
-import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
+import { FOOTER_CONTROL__HOVER_ALPHA } from "@/settings/ui-settings/bottom-footer-segments-layout";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-toggle";
 
 const props = defineProps<{
@@ -24,26 +25,28 @@ const label = props.open
 const accessibilityLabel = props.attention
   ? `${label}${FLOATING_WORKSPACE_TOGGLE_COPY.newActivity}`
   : label;
+function contextMenu(event: MouseButtonEvent, cx: { stop_propagation(): void }): void {
+  cx.stop_propagation();
+  props.onContextMenu(event);
+}
 </script>
 <template>
 <Button
+  shape="icon"
   :id="FLOATING_WORKSPACE_TOGGLE__BUTTON_ID"
-  relative
-  :size="triggerSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  :rounded="UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX"
-  :text_color="$theme.muted"
-  cursor_pointer
-  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
-  role="button"
-  :accessibility_label="accessibilityLabel"
-  @mouse_down="['right', (event, cx) => { cx.stop_propagation(); props.onContextMenu(event); }]"
-  @click="() => props.onClick()"
+  :label="accessibilityLabel"
+  :boxSizePx="triggerSizePx"
+  :boxRadiusPx="UI.FLOATING_WORKSPACE_TOGGLE__TRIGGER_RADIUS_PX"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA)"
+  :boxHoverColor="$theme.foreground"
+  :onClick="() => props.onClick()"
+  :relative="true"
+  :onMouseDownRight="contextMenu"
 >
-  <svg :path="PRODUCT_ASSET__PANELS_TOP_LEFT_SVG" :size="iconSizePx" flex_none />
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__PANELS_TOP_LEFT_SVG" :size="iconSizePx" flex_none />
+  </template>
   <FloatingWorkspaceAttentionBadge h-if="props.attention" />
 </Button>
 </template>

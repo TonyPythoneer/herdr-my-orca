@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import type { Color } from "gpui-kit";
 import { logoIcon } from "@/app/components/logo-icon";
 import { providerIcon } from "@/app/pages/agent-settings/provider-view";
 import type { ProviderRecord } from "@/app/pages/agent-settings/agent-settings-types";
 
-const props = defineProps<{
-  record: ProviderRecord | undefined;
-  healthColor: Color;
-  healthLabel: string;
-  healthDotSizePx?: number;
-}>();
-const healthDotSizePx = props.healthDotSizePx ?? 9;
+const props = defineProps<{ record: ProviderRecord | undefined }>();
 </script>
 <template>
 <h_flex
@@ -28,7 +21,5 @@ const healthDotSizePx = props.healthDotSizePx ?? 9;
     <div :min_w="0" truncate :text_size="16" font_semibold :text_color="$theme.foreground">{{ props.record?.name || "Provider" }}</div>
     <div :min_w="0" truncate :text_size="11" :text_color="$theme.muted">{{ props.record?.host ?? "" }}</div>
   </v_flex>
-  <div :size="healthDotSizePx" flex_none rounded_full :bg="props.healthColor" :tooltip="props.healthLabel" />
-  <div flex_none :text_size="11" :text_color="props.healthColor">{{ props.healthLabel }}</div>
 </h_flex>
 </template>

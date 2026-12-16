@@ -20,7 +20,7 @@ const pxPx = props.pxPx ?? UI.TASKS__BUTTON_PX_PX;
 const fontSizePx = props.fontSizePx ?? UI.TASKS__BUTTON_TEXT_SIZE_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="dialog"
   :id="props.id"
   :label="props.label"

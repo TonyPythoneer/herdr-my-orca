@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/settings/definitions/product-assets";
 import { USAGE_STATS__REFRESH_BUTTON_ID } from "@/settings/definitions/ui-ids/usage-stats-ids";
 import { USAGE_STATS__ICON_PX } from "@/settings/ui-settings/usage-stats-layout";
 
@@ -9,7 +8,7 @@ const boxSizePx = props.boxSizePx ?? 28;
 const iconSizePx = props.iconSizePx ?? USAGE_STATS__ICON_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="USAGE_STATS__REFRESH_BUTTON_ID"
   label="Check for new usage"
@@ -19,7 +18,7 @@ const iconSizePx = props.iconSizePx ?? USAGE_STATS__ICON_PX;
   :onClick="(_event, cx) => props.onRefresh(cx)"
 >
   <template #icon>
-    <svg :path="PRODUCT_ASSET__REFRESH_CW_SVG" :size="iconSizePx" />
+    <RefreshIcon :sizePx="iconSizePx" />
   </template>
-</OButton>
+</Button>
 </template>

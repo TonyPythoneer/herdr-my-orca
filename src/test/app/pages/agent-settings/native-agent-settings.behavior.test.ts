@@ -7,7 +7,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { permissionChoices } from "@/app/services/agent/permissions";
-import { linkInfo } from "@/app/apis/agents/codex-provider";
+import { linkInfo } from "@/app/apis/providers/model-provider";
 
 vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
@@ -40,10 +40,10 @@ type ToggleProps = {
   onClick?: (event: unknown, cx: unknown) => void;
   onUpdateChecked?: (checked: boolean, cx: unknown) => void;
 };
-vi.mock("@/app/components/OSwitch.herdr", () => ({
+vi.mock("@/app/components/Switch.herdr", () => ({
   default: (props: ToggleProps) => {
     toggle.props = props;
-    return recordedElement("OSwitch");
+    return recordedElement("Switch");
   },
 }));
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
@@ -179,6 +179,10 @@ vi.mock("@/app/stores/agent/settings.js", () => ({
   ownedProviderIcon: (path?: string | null) => (path && store.owned.includes(path) ? path : null),
 }));
 vi.mock("@/app/services/provider/operations.js", () => ({
+  testProviderHealth: async () => {
+    if (prov.testError) throw prov.testError;
+    return prov.test;
+  },
   testProviderModels: async () => {
     if (prov.testError) throw prov.testError;
     return prov.test;
@@ -606,22 +610,9 @@ test("makeCard fills inputs, applyProviders parses and reconciles", () => {
   assert.equal(m.cards.has("p2"), true);
 });
 
-test("providerHealthState falls back to verified and unknown records", () => {
-  const { manager: m } = manager();
-  m.providers = {
-    p1: provider("p1", { verifiedAt: "now", models: ["m"] }),
-    p2: provider("p2"),
-  } as never;
-  assert.equal(m.providerHealthState("p1").state, "healthy");
-  assert.equal(m.providerHealthState("p2").state, "unknown");
-  m.providerHealth.set("p2", { state: "unhealthy", models: [] } as never);
-  assert.equal(m.providerHealthState("p2").state, "unhealthy");
-});
-
-test("selectProvider checks health once and notifies", () => {
+test("selectProvider sets the selected provider and notifies", () => {
   const { manager: m, cx } = manager();
   m.providers = { p1: provider("p1") } as never;
-  m.providerChecks.add("p1");
   m.selectProvider("p1", cx);
   assert.equal(m.selectedProviderId, "p1");
   m.selectProvider(null, cx);
@@ -1173,26 +1164,6 @@ const cardWithInput = (m: InstanceType<typeof AgentManager>) => {
   card.link.set("https://github.com/owner/repo");
   return card;
 };
-
-test("refreshProviderHealth records healthy and unhealthy verdicts", async () => {
-  store.text = null;
-  store.programs = null;
-  const { manager: m, cx, pending } = manager();
-  await Promise.all(pending);
-  m.providers = { p1: provider("p1") } as never;
-  prov.test = { ok: true, models: ["m"], modelInfo: {} };
-  await m.refreshProviderHealth("p1", cx);
-  assert.equal(m.providerHealthState("p1").state, "healthy");
-  m.providerChecks.clear();
-  prov.test = { ok: false, error: "down", models: [] };
-  await m.refreshProviderHealth("p1", cx);
-  const health = m.providerHealthState("p1");
-  assert.equal(health.state, "unhealthy");
-  assert.equal(health.error, "down");
-  await m.refreshProviderHealth("missing", cx);
-  m.providerChecks.add("p1");
-  await m.refreshProviderHealth("p1", cx);
-});
 
 test("linkChanged validates, adopts the name and clears the icon status", async () => {
   const { manager: m, cx } = manager();
@@ -1976,20 +1947,6 @@ test("an agent permission write stops while the environment setting saves", asyn
   assert.equal(await m.setAgentPermission(settingsRow(), "bogus" as never, cx), false);
 });
 
-test("a provider health check is dropped when its record was replaced", async () => {
-  const { manager: m } = manager();
-  let release: (value: unknown) => void = () => undefined;
-  prov.test = new Promise((resolve) => {
-    release = resolve;
-  });
-  m.providers = { p1: provider("p1") } as never;
-  const check = m.refreshProviderHealth("p1");
-  m.providers = { p1: provider("p1") } as never;
-  release({ ok: true, models: ["m"], modelInfo: {} });
-  await check;
-  assert.equal(m.providerHealth.get("p1")?.state, "checking");
-});
-
 test("a provider save that throws shows the fallback message", async () => {
   const { manager: m, cx } = manager();
   const card = cardWithInput(m);
@@ -2209,10 +2166,7 @@ test("the permission menu wraps upward from the last entry", () => {
 test("provider details fall back when records lack models or links", async () => {
   const { manager: m, cx } = manager();
   m.providers = { p1: provider("p1", { models: undefined }) } as never;
-  assert.deepEqual(m.providerHealthState("missing"), { state: "unknown", models: [] });
-  prov.test = { ok: false, error: "down" };
-  await m.refreshProviderHealth("p1");
-  assert.deepEqual(m.providerHealthState("p1").models, []);
+  assert.deepEqual(m.providers.p1.models, undefined);
 
   const card = cardWithInput(m);
   prov.test = { ok: true, models: ["m"] };

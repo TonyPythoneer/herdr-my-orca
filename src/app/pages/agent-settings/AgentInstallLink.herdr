@@ -7,7 +7,7 @@ const props = defineProps<{ row: AgentSettingRow; heightPx?: number }>();
 const heightPx = props.heightPx ?? AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX;
 </script>
 <template>
-<Link
+<GpuiBaseLink
   :id="`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${props.row.key}`"
   :href="props.row.homepage ?? ''"
   :tooltip="`Open ${props.row.name} installation guide`"
@@ -27,5 +27,5 @@ const heightPx = props.heightPx ?? AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEI
     cursor_pointer
     :hover="(style) => style.bg($theme.hover)"
   >Install</h_flex>
-</Link>
+</GpuiBaseLink>
 </template>

@@ -1,51 +1,86 @@
 <script setup lang="ts">
+import type { NativeElement } from "gpui-kit";
+import { Scrollbar } from "gpui-base";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID,
-  AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__MODEL_LIST_ID,
-  AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import { LIST_ITEM } from "@/app/components/list-viewport";
+import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { LIST_ITEM, VISIBLE_ITEM_COUNT, viewportHeight } from "@/app/components/list-viewport";
+import Input from "@/app/components/Input.herdr";
+import Separator from "@/app/components/Separator.herdr";
 import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
+import {
+  MODEL_LIST_SEPARATOR_HEIGHT_PX,
+  modelListRowKey,
+  modelListRows,
+} from "@/app/overlays/agent-launch-options/model-list";
 import ModelSelectionRow from "@/app/overlays/agent-launch-options/ModelSelectionRow.herdr";
 import HiddenModelsHeader from "@/app/overlays/agent-launch-options/HiddenModelsHeader.herdr";
 
-const props = defineProps<{ options: ModelListOptions; refreshRowHeightPx?: number }>();
+const props = defineProps<{
+  options: ModelListOptions;
+  heightPx?: number;
+  listHeightPx?: number;
+  rowStridePx?: number;
+}>();
 const options = props.options;
-const refreshRowHeightPx = props.refreshRowHeightPx ?? LIST_ITEM.height;
-const visible = options.models.filter((model) => !options.hidden.has(model.id));
-const hiddenModels = options.models.filter((model) => options.hidden.has(model.id));
-const rows = [
-  ...visible.map((model) => ModelSelectionRow({ model, options })),
-  ...(hiddenModels.length ? [HiddenModelsHeader({ options })] : []),
-  ...(options.showHidden
-    ? hiddenModels.map((model) => ModelSelectionRow({ model, options }))
-    : []),
-];
+const heightPx = props.heightPx ?? LIST_ITEM.height;
+const listHeightPx =
+  props.listHeightPx ?? viewportHeight(VISIBLE_ITEM_COUNT, LIST_ITEM.height, LIST_ITEM.gap);
+const rowStridePx = props.rowStridePx ?? LIST_ITEM.height + LIST_ITEM.gap;
+const rows = modelListRows(options.models, options.hidden, options.showHidden);
 const listId = options.isSettingsSurface ? AGENT_SETTINGS__MODEL_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID;
-const refreshId = options.isSettingsSurface
-  ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID
-  : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID;
+const separator = Separator({ fullWidth: true, heightPx: MODEL_LIST_SEPARATOR_HEIGHT_PX });
+
+function renderRows(range: { start: number; end: number }): NativeElement[] {
+  return rows.slice(range.start, range.end).map((row) =>
+    row.kind === "hiddenHeader"
+      ? HiddenModelsHeader({ options })
+      : ModelSelectionRow({ model: row.model, options }),
+  );
+}
 </script>
 <template>
-<v_flex :gap="2">
-  {{ options.scrollArea(listId, rows, true) }}
+<v_flex :gap="2" w_full>
   <div
-    :id="refreshId"
-    :mx="6"
-    :px="4"
-    :h="refreshRowHeightPx"
-    flex
-    items_center
-    :text_size="11"
-    :text_color="$theme.muted"
-    cursor_pointer
-    @click="(_e, cx) => options.onRefresh(cx)"
+    w_full
+    @key_down="(e, cx) => { if (e.key === KEYBOARD__ESCAPE_KEY) options.onClearSearch(cx); }"
   >
-    {{ options.refreshing ? "Refreshing…" : "↻ Refresh list" }}
+    <Input
+      :id="options.searchId"
+      :model="options.searchInput"
+      accessibilityLabel="Search models"
+      boxWidthFull
+      :boxHeightPx="heightPx"
+      :boxPaddingXPx="LIST_ITEM.padX"
+      :boxRadiusPx="LIST_ITEM.radius"
+      :boxBorderColor="$theme.border"
+    />
   </div>
-  {{ options.groupFilter }}
+  {{ separator }}
+  <div
+    w_full
+    flex_none
+    relative
+    overflow_hidden
+    :h="listHeightPx"
+    @scroll_wheel="(_e, cx) => cx.stop_propagation()"
+    @mouse_down="['left', options.onListPress]"
+  >
+    <v_virtual_list
+      :id="listId"
+      :item_count="rows.length"
+      :item_sizes="rowStridePx"
+      :get_key="(i) => modelListRowKey(rows[i], i)"
+      :render="renderRows"
+      :track_scroll="options.scroll"
+      :on_item_click="options.onItemClick"
+      size_full
+    />
+    {{ Scrollbar.vertical(listId).viewport_from_layout().absolute().inset_0() }}
+  </div>
 </v_flex>
 </template>

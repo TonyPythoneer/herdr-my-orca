@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+import { PRODUCT_ASSET__LOADER_CIRCLE_SVG } from "@/settings/definitions/product-assets";
+import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
+
+const props = defineProps<{
+  variant?: "svg" | "frames";
+  path?: string;
+  sizePx?: number;
+  color?: Color;
+  spinMs?: number;
+  frames?: string;
+  frameMs?: number;
+}>();
+const sizePx = props.sizePx ?? 16;
+const spinMs = props.spinMs ?? SPINNER__PERIOD_MS;
+</script>
+<template>
+<svg
+  h-if="props.variant !== 'frames'"
+  :path="props.path ?? PRODUCT_ASSET__LOADER_CIRCLE_SVG"
+  :size="sizePx"
+  flex_none
+  :text_color="props.color"
+  :spin="spinMs"
+/>
+<div
+  h-else
+  flex_none
+  :text_size="sizePx"
+  :text_color="props.color"
+  :frames="[props.frames, props.frameMs]"
+/>
+</template>

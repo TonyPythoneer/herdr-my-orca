@@ -11,7 +11,7 @@ const raw = readTheme();
 const id = USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX + props.reading.provider;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="id"
   role="menu_item"
   :accessibility_label="model.name + model.plan"
@@ -31,6 +31,6 @@ const id = USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX + props.reading.provider;
     <UsageRowHeading :popover="props.popover" :model="model" />
     <UsageRowDetails h-if="model.state !== null || !model.compact" :model="model" />
   </v_flex>
-</Button>
+</GpuiBaseButton>
 
 </template>

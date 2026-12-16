@@ -9,7 +9,7 @@ import type {
   PermissionChoice,
   StoredPermission,
 } from "@/app/services/agent/permissions";
-import type { ProviderConfigRecord } from "@/app/apis/agents/codex-provider";
+import type { ProviderConfigRecord } from "@/app/apis/providers/model-provider";
 
 export type AgentRowInfo = {
   override: string[] | null;
@@ -96,15 +96,9 @@ export type PermissionNotice = {
   tone: "blocked" | "muted" | "done";
   retry?: ((cx: import("gpui-kit").Context) => unknown) | null;
 };
-export type ProviderHealth = {
-  state: "unknown" | "checking" | "healthy" | "unhealthy";
-  checkedAt?: number | string | Date;
-  models?: unknown[];
-  error?: string;
-};
 export type ProviderSettings = Record<string, ProviderRecord>;
 export type ProviderLinkInfo = Extract<
-  ReturnType<typeof import("@/app/apis/agents/codex-provider").linkInfo>,
+  ReturnType<typeof import("@/app/apis/providers/model-provider").linkInfo>,
   { link: string }
 >;
 export type ProviderInput =
@@ -171,8 +165,6 @@ export type AgentSettingsState = {
   providerDeleteConfirmId: string | null;
   selectedProviderId: string | null;
   selectedProviderBeforeAdd: string | null;
-  providerHealth: Map<string, ProviderHealth>;
-  providerChecks: Set<string>;
   adding: ProviderCard | null;
   addRequested: boolean;
   providerText: string | null | undefined;
@@ -220,8 +212,6 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   ensureEditor(row: AgentSettingRow): AgentEditor;
   linkChanged(card: ProviderCard, cx: Context): Promise<void>;
   providerCard(card: ProviderCard): NativeElement;
-  providerHealthState(id: string): ProviderHealth;
-  refreshProviderHealth(id: string, cx?: Context): Promise<void>;
   reloadRow(row: AgentSettingRow, cx: Context): void;
   requestProviderDelete(card: ProviderCard, cx: Context): void;
   requestUninstall(row: AgentSettingRow, cx: Context): void;

@@ -7,14 +7,13 @@ const transparent = "#00000000" as never;
 </script>
 <template>
 <v_flex
-  :mx="6"
   :rounded="8"
   border_1
   :border_color="props.editor.error ? props.danger : $theme.border"
   :bg="$theme.raised"
 >
   <div :px="8" :py="6" :font_family="props.json ? props.mono : undefined">
-    <OTextarea
+    <Input multiline
       :model="props.editor.input"
       boxWidthFull
       :boxFontFamily="props.json ? props.mono : undefined"

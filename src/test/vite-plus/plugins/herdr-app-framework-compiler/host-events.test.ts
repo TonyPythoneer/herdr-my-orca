@@ -38,9 +38,9 @@ test.each([
 
 test.each([
   { name: "div accepts key events", input: "div", expected: true },
-  { name: "Button accepts key events", input: "Button", expected: true },
+  { name: "GpuiBaseButton accepts key events", input: "GpuiBaseButton", expected: true },
   { name: "svg does not accept key events", input: "svg", expected: false },
-  { name: "Popover does not accept key events", input: "Popover", expected: false },
+  { name: "GpuiBasePopover does not accept key events", input: "GpuiBasePopover", expected: false },
 ])("$name", ({ input, expected }) => {
   expect(KEY_EVENT_ELEMENTS.has(input)).toBe(expected);
 });

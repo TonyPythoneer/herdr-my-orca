@@ -8,7 +8,7 @@ const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.manag
 const tooltip = owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands";
 </script>
 <template>
-<OSwitch
+<Switch
   :id="AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID"
   label="Add HERDR_ENV=1 to new agent commands"
   :checked="props.on"

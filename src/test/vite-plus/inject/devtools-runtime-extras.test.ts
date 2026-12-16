@@ -197,7 +197,7 @@ test("a selected element gets an outline inside it on the next render", () => {
   }
 });
 
-test.each(["div", "Button"])(
+test.each(["div", "GpuiBaseButton"])(
   "adds the selected %s outline before its parent consumes it",
   (kind) => {
     const id = 102;
@@ -745,7 +745,7 @@ test("the selection outline lands on the captured node even after an unattached 
   }
 });
 
-test.each(["HoverCard", "Popover"])(
+test.each(["GpuiBaseHoverCard", "GpuiBasePopover"])(
   "outlines the visible %s trigger before mounting it",
   (kind) => {
     const { probe, cx } = probeWithTimer();
@@ -797,7 +797,7 @@ test.each(["HoverCard", "Popover"])(
   },
 );
 
-test.each(["HoverCard", "Popover"])(
+test.each(["GpuiBaseHoverCard", "GpuiBasePopover"])(
   "outlines the %s trigger passed as a JSX prop before mounting it",
   (kind) => {
     const { probe, cx } = probeWithTimer();

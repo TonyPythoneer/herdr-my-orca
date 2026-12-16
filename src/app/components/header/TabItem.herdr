@@ -16,6 +16,8 @@ import {
   HEADER__TAB_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/header-ids";
 import {
+  TAB_BAR__DIVIDER_HEIGHT_PX,
+  TAB_BAR__DIVIDER_WIDTH_PX,
   TAB_BAR__DRAGGING_TAB_OPACITY,
   TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY,
   TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX,
@@ -195,6 +197,8 @@ function measure(size: { width: number }, cx: Context): void {
       {tab.zoomed ? <TabCollapseButton hovered={hovered} tab={tab} sticky={sticky} /> : null}
       {tab.settled ? null : <TabCloseButton hovered={hovered} onRequestClose={props.onRequestCloseTab} tab={tab} sticky={sticky} />}
     </h_flex>
-  ) }}<TabDivider h-if="divider" />
+  ) }}<div h-if="divider" absolute right={0} top={0} bottom={0} flex items_center>
+    <VerticalSeparator :widthPx="TAB_BAR__DIVIDER_WIDTH_PX" :heightPx="TAB_BAR__DIVIDER_HEIGHT_PX" :color="$theme.foreground" :alpha="0.14" />
+  </div>
 </h_flex>
 </template>

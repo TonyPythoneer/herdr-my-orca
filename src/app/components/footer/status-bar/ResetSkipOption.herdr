@@ -7,7 +7,7 @@ const props = defineProps<{ skip: boolean }>();
 </script>
 <template>
 <h_flex items_center gap={8}>
-  <Checkbox
+  <GpuiBaseCheckbox
     :id="PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID"
     role="check_box"
     :checked="props.skip"

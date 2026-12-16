@@ -2,12 +2,14 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
 import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
+  type AgentConfigRuntime,
   type AgentConfigWorld,
 } from "@/test/support/agent-config-runtime";
 
@@ -79,26 +81,14 @@ type Harness = {
   timers: [number, () => void][];
   files: Map<string, string>;
   log: unknown[][];
+  runtime: AgentConfigRuntime;
 };
 type Field = { fns?: Record<string, (...args: unknown[]) => unknown>; __v: string };
 
 const GOLDEN_STYLE_DIR = "/home/.claude/output-styles";
 const SETTINGS = "/home/agent-config.json";
 const MODEL_VARIANT = "/home/.local/state/opencode/model.json";
-const CODEX_ARGV = [
-  "codex",
-  "--no-daemon",
-  "-m",
-  "m3",
-  "-c",
-  "model_reasoning_effort=low",
-  "--disable",
-  "apps",
-  "-c",
-  "mcp_servers.alpha.enabled=false",
-  "-c",
-  'mcp_servers."quoted name".enabled=false',
-];
+const CODEX_ARGV = ["codex", "--no-daemon", "-m", "m3", "-c", "model_reasoning_effort=low"];
 
 const world = (name: string): AgentConfigWorld => {
   const found = AGENT_CONFIG_WORLDS[name];
@@ -138,6 +128,7 @@ function start(scenario: AgentConfigWorld, log: unknown[][], settingsPage = fals
     timers,
     files: runtime.files,
     log,
+    runtime,
   };
 }
 
@@ -193,7 +184,10 @@ function parsed(text: string | undefined): Record<string, Record<string, unknown
   return JSON.parse(text ?? "{}") as Record<string, Record<string, unknown>>;
 }
 
-afterEach(() => clearAgentConfigRuntime());
+afterEach(() => {
+  clearAgentConfigRuntime();
+  vi.unstubAllGlobals();
+});
 
 describe("codex with saved choices and providers", () => {
   test("launch runs the exact argv, closes the overlay after the terminal opens, and saves the choices", async () => {
@@ -249,19 +243,7 @@ describe("codex with saved choices and providers", () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     const built = await w.menu.buildAgentLaunchCommand({ argv: ["x"] });
     assert.deepEqual(built, {
-      argv: [
-        "x",
-        "-m",
-        "m3",
-        "-c",
-        "model_reasoning_effort=low",
-        "--disable",
-        "apps",
-        "-c",
-        "mcp_servers.alpha.enabled=false",
-        "-c",
-        'mcp_servers."quoted name".enabled=false',
-      ],
+      argv: ["x", "-m", "m3", "-c", "model_reasoning_effort=low"],
     });
   });
 
@@ -273,7 +255,6 @@ describe("codex with saved choices and providers", () => {
     await settle(w);
     assert.deepEqual(w.menu.values, {
       fast: false,
-      codexOff: ["apps", "mcp"],
       model: "m3",
       effort: "low",
       undefined: "fresh",
@@ -428,7 +409,7 @@ describe("codex with saved choices and providers", () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     w.menu.resetLaunchDefaults(w.cx);
     await settle(w);
-    assert.deepEqual(w.menu.values, { fast: false, codexOff: [], model: "m3", effort: "low" });
+    assert.deepEqual(w.menu.values, { fast: false, model: "m3", effort: "low" });
     assert.deepEqual(kinds(w.log), ["notify", "write"]);
   });
 
@@ -619,17 +600,18 @@ describe("fast mode on both consuming surfaces", () => {
       harness.menu.model = "plain-model";
       const element = harness.menu.fastModeToggle();
       assert.equal(clicksFor(harness, surface.fastId).length, 0);
-      assert.ok(recordOf(element).includes('"Fast: off"'));
+      assert.ok(recordOf(element).includes('"Fast: no support"'));
       assert.ok(recordOf(element).includes('"opacity"'));
     });
 
-    test(`${surface.name}: an agent without a Fast option renders neither Fast ID`, async () => {
+    test(`${surface.name}: an agent without a Fast option still shows the disabled Fast control`, async () => {
       const harness = await openedOn(world("pi, no cache"), surface.settingsPage);
       const form = harness.menu.launchArgumentsForm();
       const text = recordOf(form);
-      assert.equal(text.includes(surface.fastId), false);
-      assert.equal(text.includes(LAUNCH_FAST_ID), false);
-      assert.equal(text.includes(SETTINGS_FAST_ID), false);
+      const otherId = surface.fastId === LAUNCH_FAST_ID ? SETTINGS_FAST_ID : LAUNCH_FAST_ID;
+      assert.equal(text.includes(surface.fastId), true);
+      assert.equal(text.includes('"Fast: no support"'), true);
+      assert.equal(text.includes(otherId), false);
       assert.equal(clicksFor(harness, surface.fastId).length, 0);
     });
   }
@@ -665,26 +647,165 @@ describe("fast mode on both consuming surfaces", () => {
       const visibility = VISIBILITY_PREFIX[scope];
       menu.models = CATALOG_ITEMS;
       menu.model = "alpha-model";
-      assert.ok(recordOf(menu.modelList()).includes(`"${item}gamma-model"`));
+      const modelRowsText = (h: Harness): string => {
+        h.menu.modelList();
+        const list = h.runtime.virtual;
+        assert.ok(list, "the model list is a virtual list");
+        const rows = list.render({ start: 0, end: list.count }) as Array<{ __node: unknown }>;
+        return JSON.stringify(rows.map((row) => row.__node));
+      };
+      const toggleVisibility = async (h: Harness, modelId: string): Promise<void> => {
+        const from = h.handlers.length;
+        h.menu.modelList();
+        const added = h.handlers.slice(from);
+        const press = added.find(([name]) => name === "on_mouse_down");
+        const click = added.find(([name]) => name === "on_item_click");
+        assert.ok(press && click, "the model list takes presses and row clicks");
+        await press[1](
+          {
+            button: "left",
+            local_position: { x: 299, y: 1 },
+            bounds: { x: 0, y: 0, width: 300, height: 175 },
+          },
+          h.cx,
+        );
+        await click[1](`model-${modelId}`, h.cx);
+      };
+      assert.ok(modelRowsText(harness).includes(`"${item}gamma-model"`));
 
       menu.models = [CATALOG_ITEMS[2], CATALOG_ITEMS[0], CATALOG_ITEMS[1]];
-      const moved = recordOf(menu.modelList());
+      const moved = modelRowsText(harness);
       for (const model of CATALOG_ITEMS) assert.ok(moved.includes(`"${item}${model.id}"`));
       assert.equal(moved.includes(`"${item}0"`) || moved.includes(`"${item}1"`), false);
 
-      const hideBeta = clicksFor(harness, `${visibility}beta-model`);
-      assert.ok(hideBeta.length >= 1);
-      await hideBeta[hideBeta.length - 1]({}, harness.cx);
+      assert.ok(moved.includes(`"${visibility}beta-model"`));
+      await toggleVisibility(harness, "beta-model");
       await settle(harness);
       assert.equal(menu.hidden.has("beta-model"), true);
       assert.equal(menu.model, "alpha-model");
       assert.ok([...harness.files.values()].some((text) => text.includes('"beta-model"')));
 
-      const restoreBeta = clicksFor(harness, `${visibility}beta-model`);
-      await restoreBeta[restoreBeta.length - 1]({}, harness.cx);
+      menu.showHidden = true;
+      await toggleVisibility(harness, "beta-model");
       await settle(harness);
       assert.equal(menu.hidden.has("beta-model"), false);
       assert.equal(menu.model, "alpha-model");
+    });
+  }
+});
+
+describe("the effort bar on both consuming surfaces", () => {
+  const recordOf = (value: unknown): string =>
+    JSON.stringify((value as { __node: unknown }).__node);
+  const EFFORT_PREFIX = {
+    launch: "agent-launch-options--effort-item-",
+    settings: "agent-settings--effort-item-",
+  };
+  const surfaces = [
+    { name: "launch popup", settingsPage: false, scope: "launch" as const },
+    { name: "settings page", settingsPage: true, scope: "settings" as const },
+  ];
+
+  for (const surface of surfaces) {
+    test(`${surface.name}: each effort is a clickable segment naming its effort, and clicking selects it`, async () => {
+      const harness = await (async () => {
+        const started = start(world("codex, fresh cache, providers, saved choices"), []);
+        if (surface.settingsPage)
+          started.menu.settingsContext = {
+            key: "codex",
+            name: "codex",
+            argv: ["codex"],
+            space: "s1",
+          };
+        started.menu.init({}, started.cx);
+        await settle(started);
+        started.log.length = 0;
+        return started;
+      })();
+      harness.menu.models = [
+        {
+          id: "m1",
+          label: "M1",
+          efforts: ["low", "medium", "high"],
+          fallbackEffort: "high",
+        },
+      ];
+      harness.menu.model = "m1";
+      harness.menu.effort = "high";
+      const from = harness.handlers.length;
+      vi.stubGlobal("window", {
+        paint_path: (path: unknown, background: unknown) =>
+          recordedElement("paint_path", path, background),
+      });
+      const bar = harness.menu.effortRadioGroup();
+      const text = recordOf(bar);
+      const prefix = EFFORT_PREFIX[surface.scope];
+      for (const effort of ["low", "medium", "high"])
+        assert.ok(text.includes(`"${prefix}${effort}"`), effort);
+      assert.ok(text.includes('"Effort: High, selected"'));
+      assert.equal(
+        text.split('"arc_to"').length - 1,
+        0,
+        "track ends are div caps, not painted arcs",
+      );
+      assert.ok(text.includes("rounded_l_full"), "left track end is a rounded cap div");
+      assert.ok(text.includes("rounded_r_full"), "right track end is a rounded cap div");
+      const clickLow = harness.handlers
+        .slice(from)
+        .filter(([name, , elementId]) => name === "on_click" && elementId === `${prefix}low`);
+      assert.equal(clickLow.length, 1);
+      const thumbId =
+        surface.scope === "settings"
+          ? "agent-settings--effort-thumb"
+          : "agent-launch-options--effort-thumb";
+      const hoverThumb = harness.handlers
+        .slice(from)
+        .filter(([name, , elementId]) => name === "on_hover" && elementId === thumbId);
+      assert.equal(hoverThumb.length, 1);
+      await hoverThumb[0][1](true, harness.cx);
+      assert.equal(harness.menu.hotTip, "effort-high");
+      assert.ok(recordOf(harness.menu.effortRadioGroup()).includes('"High"'));
+      await hoverThumb[0][1](false, harness.cx);
+      assert.equal(harness.menu.hotTip, null);
+
+      const hoverLow = harness.handlers
+        .slice(from)
+        .filter(([name, , elementId]) => name === "on_hover" && elementId === `${prefix}low`);
+      assert.ok(hoverLow.length >= 1);
+      await hoverLow[hoverLow.length - 1][1](true, harness.cx);
+      assert.equal(harness.menu.hotTip, "effort-low");
+      assert.ok(
+        recordOf(harness.menu.effortRadioGroup()).includes('"Low"'),
+        "hovered non-selected point shows its own popup label",
+      );
+      await hoverLow[hoverLow.length - 1][1](false, harness.cx);
+      assert.equal(harness.menu.hotTip, null);
+      await clickLow[0][1]({}, harness.cx);
+      assert.equal(harness.menu.effort, "low");
+      const afterText = recordOf(harness.menu.effortRadioGroup());
+      assert.ok(afterText.includes(`"${thumbId}"`), "thumb id is stable across efforts");
+      assert.equal(afterText.includes(`${thumbId}-low`), false);
+      assert.equal(afterText.includes(`${thumbId}-high`), false);
+      await settle(harness);
+      assert.ok([...harness.files.values()].some((saved) => saved.includes('"effort": "low"')));
+    });
+
+    test(`${surface.name}: a model without efforts renders the empty track and no segment`, async () => {
+      const harness = start(world("codex, fresh cache, providers, saved choices"), []);
+      if (surface.settingsPage)
+        harness.menu.settingsContext = {
+          key: "codex",
+          name: "codex",
+          argv: ["codex"],
+          space: "s1",
+        };
+      harness.menu.init({}, harness.cx);
+      await settle(harness);
+      harness.menu.models = [{ id: "plain", label: "Plain", efforts: [], fallbackEffort: "" }];
+      harness.menu.model = "plain";
+      const text = recordOf(harness.menu.effortRadioGroup());
+      assert.equal(text.includes(`${EFFORT_PREFIX[surface.scope]}low`), false);
+      assert.ok(text.includes("rounded_full"));
     });
   }
 });

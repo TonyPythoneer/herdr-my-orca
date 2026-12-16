@@ -1,7 +1,6 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { buildArgv, type AgentSpec } from "@/app/services/agent/agent-launch";
 import { resolveLaunchProvider } from "@/app/services/agent/agent-configuration";
-import { resolveSelectedExpansions } from "@/app/services/agent/option-expansions";
 import {
   LAUNCH_KEY_DIR,
   launchArgv,
@@ -13,7 +12,7 @@ import {
   supportsCodingModel,
   type LaunchKeyServices,
   type Provider,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import { prepareLiteLLMRoute, type PreparedLiteLLMRoute } from "@/app/apis/providers/litellm";
 import { PI_PROVIDER_SCRIPT } from "@/settings/definitions/agent-launch-storage";
 
@@ -130,9 +129,8 @@ async function withLaunchKeyFile(provider: Provider, preview: boolean): Promise<
 
 export async function buildLaunchCommand(input: LaunchCommandInput): Promise<LaunchCommandBuild> {
   const { agentKey, spec, values, baseArgv, providerId, preview } = input;
-  const expansions = await resolveSelectedExpansions(spec.options, values);
   if (!spec.options.provider || providerId === "none")
-    return { argv: buildArgv(spec, baseArgv, values, { expansions }) };
+    return { argv: buildArgv(spec, baseArgv, values) };
   const launch = await resolveLaunchProvider(providerId);
   if (!launch) return { error: "Model provider is no longer set up.", providerMissing: true };
   let provider = launch.provider;
@@ -147,10 +145,7 @@ export async function buildLaunchCommand(input: LaunchCommandInput): Promise<Lau
       model,
     ));
   }
-  const argv = buildArgv(spec, baseArgv, values, {
-    expansions,
-    skip: ["model", "effort"],
-  });
+  const argv = buildArgv(spec, baseArgv, values, { skip: ["model", "effort"] });
   const launchProvider = await withLaunchKeyFile(provider, preview);
   const result = providerLaunchArgv(agentKey, launchProvider, model as string, argv);
   if (result.error && !preview && launchProvider.configPath !== provider.configPath)

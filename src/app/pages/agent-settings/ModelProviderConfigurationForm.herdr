@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { linkInfo } from "@/app/apis/agents/codex-provider";
+import { linkInfo } from "@/app/apis/providers/model-provider";
 import { logoIcon } from "@/app/components/logo-icon";
 import {
   AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX,

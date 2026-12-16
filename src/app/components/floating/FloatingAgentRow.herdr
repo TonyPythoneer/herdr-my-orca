@@ -3,6 +3,7 @@ import type { AgentInfo } from "herdr";
 import { agentLogo, ROW_HOVER } from "@/app/components/floating/floating-workspace-assets";
 import { FLOAT_WORKSPACE__AGENT_ID_PREFIX } from "@/settings/definitions/ui-ids/float-workspace-ids";
 import {
+  FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX,
   FLOATING_WORKSPACE__ROW_GAP_PX,
   FLOATING_WORKSPACE__ROW_HEIGHT_PX,
   FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX,
@@ -42,7 +43,7 @@ const logo = agentLogo(props.agent);
   @click="props.onFocus"
 >
   <FloatingStateDot :status="props.agent.status" />
-  <FloatingAgentLogo h-if="logo" :path="logo.path" :tinted="logo.tinted" />
+  <LogoIcon h-if="logo" :path="logo.path" :tinted="logo.tinted" :sizePx="FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX" />
   <div :min_w="0" flex_1 truncate>{{ props.title }}</div>
 </h_flex>
 </template>

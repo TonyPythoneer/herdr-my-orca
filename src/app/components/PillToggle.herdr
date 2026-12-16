@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import type { ClickEvent, Color, Context, NativeElement } from "gpui-kit";
+
+const props = defineProps<{
+  id: string;
+  label: string;
+  checked: boolean;
+  enabled?: boolean;
+  heightPx?: number;
+  widthPx?: number;
+  paddingXPx?: number;
+  radiusPx?: number;
+  radiusFull?: boolean;
+  borderColor?: Color;
+  onBackground?: Color;
+  offBackground?: Color;
+  background?: Color;
+  onColor?: Color;
+  offColor?: Color;
+  foreground?: Color;
+  lit?: boolean;
+  textSizePx?: number;
+  medium?: boolean;
+  disabledOpacity?: number;
+  tooltip?: string;
+  role?: string;
+  showChecked?: boolean;
+  textOn?: string;
+  textOff?: string;
+  icon?: NativeElement;
+  onToggle: (event: ClickEvent, cx: Context) => void;
+}>();
+const enabled = props.enabled ?? true;
+const lit = props.lit ?? props.checked;
+const background = props.background ?? (lit ? props.onBackground : props.offBackground);
+const foreground = props.foreground ?? (lit ? props.onColor : props.offColor);
+const text = props.checked ? props.textOn : props.textOff;
+</script>
+<template>
+<h_flex
+  :id="props.id"
+  :role="props.role ?? 'switch'"
+  :checked="props.showChecked ? props.checked : undefined"
+  :accessibility_label="props.label"
+  :tooltip="props.tooltip"
+  :h="props.heightPx"
+  :w="props.widthPx"
+  :px="props.paddingXPx"
+  :rounded_full="props.radiusFull"
+  :rounded="props.radiusFull ? undefined : props.radiusPx"
+  items_center
+  :justify_center="props.icon != null && props.textOn == null"
+  :border_1="props.borderColor !== undefined"
+  :border_color="props.borderColor"
+  :bg="background"
+  :text_size="props.textSizePx"
+  :font_medium="props.medium"
+  :text_color="foreground"
+  :cursor_pointer="enabled"
+  :opacity="enabled ? undefined : props.disabledOpacity"
+  @click="enabled ? (event, cx) => props.onToggle(event, cx) : undefined"
+>
+  {{ props.icon }}
+  <div h-if="props.icon == null" flex_none>{{ text ?? "" }}</div>
+</h_flex>
+</template>

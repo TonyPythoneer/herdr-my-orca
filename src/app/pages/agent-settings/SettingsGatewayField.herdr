@@ -17,7 +17,7 @@ const transparent = "#00000000" as never;
     :border_color="$theme.input"
     :bg="$theme.background"
   >
-    <OInput
+    <Input
       :model="props.state"
       boxFlex1
       :boxMinWidthPx="0"

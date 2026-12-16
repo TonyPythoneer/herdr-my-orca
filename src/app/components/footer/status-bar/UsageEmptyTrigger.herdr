@@ -2,8 +2,9 @@
 import { PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG } from "@/settings/definitions/product-assets";
 import { BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import { openAgentSettings } from "@/app/components/footer/status-bar/open-agent-settings";
-import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import { USAGE_LINE_COPY } from "@/app/components/footer/status-bar/usage-line-states";
+import { fadeColor } from "@/app/runtime/theme-color";
+import { FOOTER_CONTROL__HOVER_ALPHA } from "@/settings/ui-settings/bottom-footer-segments-layout";
 
 const props = defineProps<{ buttonHeightPx?: number; iconSizePx?: number }>();
 const buttonHeightPx = props.buttonHeightPx ?? 20;
@@ -11,20 +12,22 @@ const iconSizePx = props.iconSizePx ?? 14;
 </script>
 <template>
 <Button
+  shape="dialog"
   :id="BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID"
-  :h="buttonHeightPx"
-  px={6}
-  gap={6}
-  rounded={4}
-  text_size={12}
-  role="button"
-  :accessibility_label="USAGE_LINE_COPY.configure"
-  cursor_pointer
-  :text_color="$theme.muted"
-  :hover="(style) => footerControlHover(style, $theme.hover, $theme.foreground)"
-  @click="() => openAgentSettings()"
+  :label="USAGE_LINE_COPY.configure"
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingXPx="6"
+  :boxPaddingYPx="0"
+  :boxRadiusPx="4"
+  :boxFontSizePx="12"
+  :iconGapPx="6"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA)"
+  :boxHoverColor="$theme.foreground"
+  :onClick="() => openAgentSettings()"
 >
-  <svg :path="PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG" :size="iconSizePx" flex_none />
-  {{ USAGE_LINE_COPY.configure }}
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__BOTTOM_BAR_CHART_COLUMN_SVG" :size="iconSizePx" flex_none />
+  </template>
 </Button>
 </template>

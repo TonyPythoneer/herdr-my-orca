@@ -36,7 +36,7 @@ const props = defineProps<{
     :px="UI.TASKS__EDITOR_WRAPPER_PX_PX"
     :py="UI.TASKS__EDITOR_WRAPPER_PY_PX"
   >
-    <OTextarea
+    <Input multiline
       :model="props.editor"
       boxWidthFull
       :boxFontFamily="props.monoFamily"

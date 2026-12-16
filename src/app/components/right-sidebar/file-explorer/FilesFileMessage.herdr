@@ -2,5 +2,5 @@
 const props = defineProps<{ text: string }>();
 </script>
 <template>
-<div :p="12" :text_color="$theme.dim">{{ props.text }}</div>
+<EmptyState :text="props.text" :paddingPx="12" :color="$theme.dim" />
 </template>

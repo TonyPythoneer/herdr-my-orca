@@ -35,31 +35,25 @@ const redHover = destructiveHoverColor(red);
   :text_size="13"
   line_height="16px"
 >
-  <Button
+  <MenuListItem
     h-for="item in MENU_ITEMS"
     :id="item.id"
     role="menu_item"
-    :accessibility_label="item.label"
-    :h="rowHeightPx"
-    w_full
-    flex
-    items_center
-    justify_start
-    :px="10"
-    :gap="8"
-    :rounded="6"
-    cursor_pointer
-    :text_color="item.destructive ? red : $theme.foreground"
-    :hover="(style) => style.bg(item.destructive ? redHover : $theme.hover)"
-    @click="(_event, cx) => { cx.notify(); props.onSelect(item.action); }"
+    :accessibilityLabel="item.label"
+    :heightPx="rowHeightPx"
+    :widthFull="true"
+    :paddingXPx="10"
+    :gapPx="8"
+    :radiusPx="6"
+    :textColor="item.destructive ? red : $theme.foreground"
+    :hoverBackground="item.destructive ? redHover : $theme.hover"
+    :label="item.label"
+    labelMode="truncate"
+    :onClick="(_event, cx) => { cx.notify(); props.onSelect(item.action); }"
   >
-    <svg
-      :path="item.icon"
-      :size="itemIconSizePx"
-      flex_none
-      :text_color="item.destructive ? red : $theme.muted"
-    />
-    <div :min_w="0" truncate>{{ item.label }}</div>
-  </Button>
+    <template #icon>
+      <svg :path="item.icon" :size="itemIconSizePx" flex_none :text_color="item.destructive ? red : $theme.muted" />
+    </template>
+  </MenuListItem>
 </v_flex>
 </template>

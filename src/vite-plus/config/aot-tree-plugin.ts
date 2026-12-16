@@ -25,7 +25,7 @@ export function collectAotCallsites(code: string): Record<string, string> {
   return callsites;
 }
 
-const COMPONENT_EXPORT = /export (?:function|const) (O[A-Z]\w*)/g;
+const COMPONENT_EXPORT = /export (?:function|const) ([A-Z]\w*)/g;
 
 export function collectAotComponents(root: string): Record<string, string> {
   const directory = join(root, "src/app/components");

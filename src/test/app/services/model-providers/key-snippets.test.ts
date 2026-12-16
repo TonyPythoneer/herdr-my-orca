@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "vite-plus/test";
-import { wrapperFor } from "@/app/apis/agents/codex-provider";
+import { wrapperFor } from "@/app/apis/providers/model-provider";
 import { quickstartSettings } from "@/app/apis/providers/litellm";
 
 function runWrapper(envText: string, host: string): { status: number | null; key: string } {

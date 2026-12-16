@@ -10,19 +10,25 @@ const props = defineProps<{ terminals: ResourceTerminal[]; onConfirm: () => void
 const endCount = COPY.endCount.replace("{{count}}", String(props.terminals.length));
 </script>
 <template>
-<v_flex role="alert_dialog" :p="16" :gap="12" :bg="$theme.popover" border_1 :border_color="$theme.border" rounded_md>
-  <div font_semibold>{{ COPY.endAllQuestion }}</div>
+<DialogShell
+  role="alert_dialog"
+  :roundedMd="true"
+  :title="COPY.endAllQuestion"
+  :titleWeight="600"
+>
   <div :text_color="$theme.muted">{{ COPY.endAllWarning }}</div>
   <div :text_color="$theme.muted">{{ endCount }}</div>
-  <h_flex justify_end :gap="8">
-    <OButton shape="dialog" :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID" :label="COPY.cancel" :onClick="props.onCancel" />
-    <OButton
-      shape="dialog"
-      :id="RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID"
-      :label="COPY.endAll"
-      :boxBackground="$theme.accent"
-      :onClick="props.onConfirm"
-    />
-  </h_flex>
-</v_flex>
+  <template #footer>
+    <h_flex justify_end :gap="8">
+      <Button shape="dialog" :id="RESOURCE_MANAGER__CANCEL_END_BUTTON_ID" :label="COPY.cancel" :onClick="props.onCancel" />
+      <Button
+        shape="dialog"
+        :id="RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID"
+        :label="COPY.endAll"
+        :boxBackground="$theme.accent"
+        :onClick="props.onConfirm"
+      />
+    </h_flex>
+  </template>
+</DialogShell>
 </template>

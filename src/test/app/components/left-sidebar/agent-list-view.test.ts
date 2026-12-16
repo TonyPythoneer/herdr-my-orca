@@ -186,13 +186,11 @@ it("clicking a folder flips its open state and asks for a redraw", () => {
   assert.equal(log.notified, 3);
 });
 
-it("a provider group lists each provider with its health, icon and an add button", () => {
+it("a provider group lists each provider with its icon and an add button", () => {
   const providers: ProviderRow[] = [
-    { id: "p1", name: "Acme", health: "healthy", iconPath: "/home/icons/acme.png" },
-    { id: "p2", name: "", health: "checking", iconPath: `mods/${APP_PREFIX}/assets/p2.png` },
-    { id: "p3", health: "unhealthy" },
-    { id: "p4", health: "surprising" },
-    { id: "p5", health: null },
+    { id: "p1", name: "Acme", iconPath: "/home/icons/acme.png" },
+    { id: "p2", name: "", iconPath: `mods/${APP_PREFIX}/assets/p2.png` },
+    { id: "p3" },
   ];
   const view = AgentListView({
     owner: owner({ litellmEnabled: true }),
@@ -200,14 +198,10 @@ it("a provider group lists each provider with its health, icon and an add button
     unofficial: [],
     providers,
   });
-  assert.equal(labelOf(view, "agent-settings--select-provider-p1"), "Acme · Healthy");
-  assert.equal(labelOf(view, "agent-settings--select-provider-p2"), "Model provider · Checking");
-  assert.equal(labelOf(view, "agent-settings--select-provider-p3"), "Model provider · Unhealthy");
-  assert.equal(labelOf(view, "agent-settings--select-provider-p4"), "Model provider · Not checked");
-  assert.equal(labelOf(view, "agent-settings--select-provider-p5"), "Model provider · Not checked");
+  assert.equal(labelOf(view, "agent-settings--select-provider-p1"), "Acme");
+  assert.equal(labelOf(view, "agent-settings--select-provider-p2"), "Model provider");
+  assert.equal(labelOf(view, "agent-settings--select-provider-p3"), "Model provider");
   assert.equal(labelOf(view, "agent-settings--add-more-selection-provider"), "Add model provider");
-  assert.ok(hasCall(view, "bg", "#done"));
-  assert.ok(hasCall(view, "bg", "#blocked"));
   assert.ok(nodesIn(view).some((n) => n.n === "image" && n.a[0] === "icons/acme.png"));
   assert.ok(
     nodesIn(view).some((n) => n.n === "image" && n.a[0] === `mods/${APP_PREFIX}/assets/p2.png`),
@@ -217,8 +211,6 @@ it("a provider group lists each provider with its health, icon and an add button
       (n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}/assets/hard-drive.svg`,
     ),
   );
-  assert.ok(hasCall(view, "right", 2));
-  assert.ok(hasCall(view, "bottom", 2));
 });
 
 it("agent tiles and the Global gear select their agent through their handlers", () => {
@@ -445,10 +437,7 @@ it("moving over the provider group updates only its own drag and releasing ends 
     pressOffset: 0,
     pointerY: 4,
   });
-  const providers: ProviderRow[] = [
-    { id: "p1", health: "healthy" },
-    { id: "p2", health: "healthy" },
-  ];
+  const providers: ProviderRow[] = [{ id: "p1" }, { id: "p2" }];
   const matching = owner({ agentListDrag: drag("providers") } as Partial<AgentListOwner>);
   AgentListView({ owner: matching, official: [], unofficial: [], providers });
   fire(

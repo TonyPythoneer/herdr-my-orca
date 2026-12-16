@@ -67,6 +67,7 @@ vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   svg: () => dom.make(),
 }));
 vi.mock("@/test/stubs/gpui-base.ts", () => ({
+  Button: { new: () => dom.make() },
   h_flex: () => dom.make(),
   v_flex: () => dom.make(),
   Scrollbar: { vertical: () => dom.make() },

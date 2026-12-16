@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { type NativeElement } from "gpui-kit";
 import { SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
-import * as UI from "@/settings/ui-settings/left-sidebar-workspace-card";
 import type { Details } from "@/app/components/left-sidebar/workspace-details-hover-card";
 import WorkspaceDetailsContent from "@/app/components/left-sidebar/WorkspaceDetailsContent.herdr";
 
@@ -11,14 +10,20 @@ const props = defineProps<{
   widthPx: number;
   maxHeightPx: number;
 }>();
+const content = WorkspaceDetailsContent({
+  details: props.details,
+  widthPx: props.widthPx,
+  maxHeightPx: props.maxHeightPx,
+});
 </script>
 <template>
-  <HoverCard
-    :id="`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${props.details.id}`"
-    anchor="left_center"
-    :open_delay="UI.WORKSPACE_CARD__DETAILS_OPEN_DELAY_MS"
-    :close_delay="UI.WORKSPACE_CARD__DETAILS_CLOSE_DELAY_MS"
-    :trigger="props.trigger"
-    :content="WorkspaceDetailsContent({ details: props.details, widthPx: props.widthPx, maxHeightPx: props.maxHeightPx })"
-  />
+<HoverTooltip
+  :content="content"
+  :options="{
+    id: `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${props.details.id}`,
+    side: 'right',
+  }"
+>
+  {{ props.trigger }}
+</HoverTooltip>
 </template>

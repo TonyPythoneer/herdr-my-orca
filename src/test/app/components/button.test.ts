@@ -6,8 +6,8 @@ import {
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { countNodes } from "@/test/support/node-count";
-import OButton from "@/app/components/OButton.herdr";
-import type { OButtonProps } from "@/app/components/button.types";
+import Button from "@/app/components/Button.herdr";
+import type { ButtonProps } from "@/app/components/button.types";
 
 const theme = {
   muted: "#111111",
@@ -17,7 +17,7 @@ const theme = {
   dim: "#555555",
 } as const;
 
-type IconOptions = Omit<OButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
+type IconOptions = Omit<ButtonProps, "id" | "label" | "icon" | "onClick" | "shape">;
 type DialogOptions = IconOptions;
 
 type IconRow = {
@@ -55,6 +55,10 @@ afterEach(() => {
   clearAgentConfigRuntime();
 });
 
+const keyHandler = () => undefined;
+const rightDownHandler = () => undefined;
+const sizeChangeHandler = () => undefined;
+
 describe("icon button source behavior", () => {
   test.concurrent.each([
     {
@@ -75,6 +79,32 @@ describe("icon button source behavior", () => {
         ["bg", [theme.hover]],
         ["text_color", [theme.foreground]],
       ],
+    },
+    {
+      name: "role, relative, tab index and template handlers",
+      id: "icon-handlers",
+      label: "Handlers",
+      icon: "·",
+      options: {
+        role: "menu_item",
+        relative: true,
+        tabIndex: 0,
+        onKeyDown: keyHandler,
+        onMouseDownRight: rightDownHandler,
+        onSizeChange: sizeChangeHandler,
+        marginLeftPx: 8,
+        marginRightPx: 4,
+      },
+      expected: {
+        role: ["menu_item"],
+        relative: [],
+        ml: [8],
+        mr: [4],
+        tab_index: [0],
+        on_key_down: ["fn"],
+        on_mouse_down: ["right", "fn"],
+        on_size_change: ["fn"],
+      },
     },
     {
       name: "explicit width, full height, border, fill, text size and full rounding",
@@ -118,7 +148,16 @@ describe("icon button source behavior", () => {
       label: "Unavailable",
       icon: "×",
       options: { disabled: true, boxHoverBackground: "#888888" },
-      expected: { text_color: [theme.dim] },
+      expected: { text_color: [theme.dim], disabled: [true] },
+      absent: ["cursor_pointer", "hover", "opacity"],
+    },
+    {
+      name: "disabled with custom disabled opacity",
+      id: "icon-disabled-opacity",
+      label: "Unavailable",
+      icon: "×",
+      options: { disabled: true, boxDisabledOpacity: 0.5 },
+      expected: { disabled: [true], opacity: [0.5] },
       absent: ["cursor_pointer", "hover"],
     },
     {
@@ -149,6 +188,30 @@ describe("icon button source behavior", () => {
       absent: ["w", "h"],
     },
     {
+      name: "explicit vertical padding",
+      id: "icon-padded",
+      label: "Padded",
+      icon: "·",
+      options: { boxPaddingYPx: 3 },
+      expected: { py: [3] },
+    },
+    {
+      name: "tracked focus handle",
+      id: "icon-focus",
+      label: "Focus",
+      icon: "·",
+      options: { trackFocus: { id: "focus-handle" } as never },
+      expected: { track_focus: [{ id: "focus-handle" }] },
+    },
+    {
+      name: "explicit gap between icon and trailing content",
+      id: "icon-gapped",
+      label: "Gapped",
+      icon: "·",
+      options: { iconGapPx: 4, children: "2" },
+      expected: { gap: [4] },
+    },
+    {
       name: "square corners when radius is null",
       id: "icon-square-corners",
       label: "Square corners",
@@ -172,7 +235,7 @@ describe("icon button source behavior", () => {
   ] as IconRow[])("$name", (row) => {
     const onClick = vi.fn();
     const graphic = row.iconId ? div().id(row.iconId) : (row.icon as string);
-    const button = OButton({
+    const button = Button({
       shape: "icon",
       id: row.id,
       label: row.label,
@@ -203,7 +266,7 @@ describe("icon button source behavior", () => {
 
   test.concurrent("accepts a single props object", () => {
     const onClick = vi.fn();
-    const button = OButton({
+    const button = Button({
       shape: "icon",
       id: "icon-object",
       label: "Refresh",
@@ -229,7 +292,7 @@ describe("dialog button source behavior", () => {
         text_color: [theme.foreground],
         cursor_pointer: [],
       },
-      absent: ["hover"],
+      absent: ["hover", "disabled"],
     },
     {
       name: "custom accessible name, tooltip and icon",
@@ -273,6 +336,13 @@ describe("dialog button source behavior", () => {
       absent: ["h", "rounded"],
     },
     {
+      name: "explicit width",
+      id: "dialog-wide",
+      label: "Wide",
+      options: { boxWidthPx: 112 },
+      expected: { w: [112] },
+    },
+    {
       name: "disabled button without click handling",
       id: "dialog-disabled",
       label: "Unavailable",
@@ -283,7 +353,23 @@ describe("dialog button source behavior", () => {
       },
       expected: {
         tooltip: ["Unavailable right now"],
+        disabled: [true],
         opacity: [0.4],
+      },
+      absent: ["cursor_pointer", "on_click", "hover"],
+      clickable: false,
+    },
+    {
+      name: "disabled button with custom disabled opacity",
+      id: "dialog-disabled-opacity",
+      label: "Unavailable",
+      options: {
+        disabled: true,
+        boxDisabledOpacity: 0.45,
+      },
+      expected: {
+        disabled: [true],
+        opacity: [0.45],
       },
       absent: ["cursor_pointer", "on_click", "hover"],
       clickable: false,
@@ -328,7 +414,7 @@ describe("dialog button source behavior", () => {
   ] as DialogRow[])("$name", (row) => {
     const onClick = vi.fn();
     const icon = row.iconId ? div().id(row.iconId) : null;
-    const button = OButton({
+    const button = Button({
       id: row.id,
       label: row.label,
       onClick,

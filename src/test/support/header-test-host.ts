@@ -50,6 +50,10 @@ export function gpuiKit() {
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
+    Background: {
+      linear_gradient: (...args: unknown[]) =>
+        recordedElement("Background.linear_gradient", ...args),
+    },
   };
 }
 

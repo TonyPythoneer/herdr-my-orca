@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import type { Color, NativeElement } from "gpui-kit";
+
+const props = defineProps<{
+  label: string;
+  leading?: NativeElement;
+  gapPx?: number;
+  paddingPx?: number;
+  paddingXPx?: number;
+  paddingYPx?: number;
+  marginXPx?: number;
+  marginBottomPx?: number;
+  textSizePx?: number;
+  textColor?: Color;
+  labelColor?: Color;
+  bordered?: boolean;
+  roundedPx?: number;
+  widthFull?: boolean;
+}>();
+const gapPx = props.gapPx ?? 8;
+</script>
+<template>
+<h_flex
+  :w_full="props.widthFull"
+  :gap="gapPx"
+  :p="props.paddingPx"
+  :px="props.paddingXPx"
+  :py="props.paddingYPx"
+  :mx="props.marginXPx"
+  :mb="props.marginBottomPx"
+  :text_size="props.textSizePx"
+  :text_color="props.textColor"
+  :rounded="props.bordered ? (props.roundedPx ?? 8) : undefined"
+  :border_1="props.bordered"
+  :border_color="props.bordered ? $theme.border : undefined"
+  :border_dashed="props.bordered"
+  items_center
+>
+  {{ props.leading }}
+  <div :text_size="props.textSizePx" :text_color="props.labelColor">{{ props.label }}</div>
+</h_flex>
+</template>

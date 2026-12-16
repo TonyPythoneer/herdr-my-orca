@@ -21,9 +21,8 @@ import {
 import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
-  const EXPANSIONS = new Set(["codexMcp"]);
   const AFTER = new Set(["opencodeVariant"]);
-  const TYPES = new Set(["model", "effort", "select", "checklist", "editor", "provider", "toggle"]);
+  const TYPES = new Set(["model", "effort", "select", "editor", "provider", "toggle"]);
 
   const FIXTURES = {
     codex: {
@@ -283,9 +282,6 @@ describe("agent launch options specs", () => {
         assert.ok(TYPES.has(option.type), `${key}.${id}: type ${option.type}`);
         if (option.source)
           assert.ok(SOURCES.has(option.source), `${key}.${id}: source ${option.source}`);
-        for (const item of option.items ?? [])
-          if ("expand" in item && item.expand)
-            assert.ok(EXPANSIONS.has(item.expand), `${key}.${id}: ${item.expand}`);
       }
       for (const id of spec.launch) assert.ok(spec.options[id], `${key}: launch ${id}`);
       for (const section of sectionsOf(spec))
@@ -303,10 +299,14 @@ describe("agent launch options specs", () => {
       assert.equal(hasAgentLaunchOptions(key), false, key);
   });
 
-  test("sections: Codex has its own, the others get ARGUMENTS and ADVANCED from their option types", () => {
+  test("sections: Codex and OpenCode have only ARGUMENTS, Claude and Pi add ADVANCED from their option types", () => {
     assert.deepEqual(
       sectionsOf(SPECS.codex).map((s) => s.title),
-      ["HARNESS CLI ARGUMENTS", "HARNESS CLI ADVANCED ARGUMENTS"],
+      ["HARNESS CLI ARGUMENTS"],
+    );
+    assert.deepEqual(
+      sectionsOf(SPECS.pi).map((s) => s.options),
+      [["provider", "model", "effort"], ["systemPrompt"]],
     );
     assert.deepEqual(sectionsOf(SPECS.claude), [
       { title: "HARNESS CLI ARGUMENTS", options: ["provider", "model", "effort", "fast"], gap: 4 },
@@ -362,39 +362,25 @@ describe("agent launch options specs", () => {
     );
   });
 
-  test("codex argv: -m, the effort config, then --disable per ticked flag in catalog order and the MCP expansion", () => {
+  test("codex argv: -m, then the effort config, and a legacy codexOff selection adds nothing", () => {
     const base = ["codex", "--no-daemon"];
     const values = { model: "gpt-5.6-sol", effort: "high", codexOff: ["mcp", "apps", "plugins"] };
-    assert.deepEqual(
-      buildArgv(SPECS.codex, base, values, {
-        expansions: { codexMcp: ["-c", "mcp_servers.foo.enabled=false"] },
-      }),
-      [
-        "codex",
-        "--no-daemon",
-        "-m",
-        "gpt-5.6-sol",
-        "-c",
-        "model_reasoning_effort=high",
-        "--disable",
-        "plugins",
-        "--disable",
-        "apps",
-        "-c",
-        "mcp_servers.foo.enabled=false",
-      ],
-    );
-    assert.deepEqual(
-      buildArgv(SPECS.codex, ["codex"], { model: "m", effort: null, codexOff: [] }),
-      ["codex", "-m", "m"],
-    );
-    assert.deepEqual(
-      buildArgv(SPECS.codex, ["codex"], values, {
-        skip: ["model", "effort"],
-        expansions: { codexMcp: [] },
-      }),
-      ["codex", "--disable", "plugins", "--disable", "apps"],
-    );
+    assert.deepEqual(buildArgv(SPECS.codex, base, values), [
+      "codex",
+      "--no-daemon",
+      "-m",
+      "gpt-5.6-sol",
+      "-c",
+      "model_reasoning_effort=high",
+    ]);
+    assert.deepEqual(buildArgv(SPECS.codex, ["codex"], { model: "m", effort: null }), [
+      "codex",
+      "-m",
+      "m",
+    ]);
+    assert.deepEqual(buildArgv(SPECS.codex, ["codex"], values, { skip: ["model", "effort"] }), [
+      "codex",
+    ]);
   });
 
   test("opencode argv: the model in the environment and the TUI on its own server", () => {
@@ -409,7 +395,7 @@ describe("agent launch options specs", () => {
     );
   });
 
-  test("pi argv: --model, --thinking, the ticked --no-* switches, then the appended prompt", () => {
+  test("pi argv: --model, --thinking, then the appended prompt, and a legacy off selection adds nothing", () => {
     assert.deepEqual(
       buildArgv(SPECS.pi, ["pi"], {
         model: "omlx/x",
@@ -417,7 +403,7 @@ describe("agent launch options specs", () => {
         off: ["session", "extensions"],
         systemPrompt: "",
       }),
-      ["pi", "--model", "omlx/x", "--no-extensions", "--no-session"],
+      ["pi", "--model", "omlx/x"],
     );
     assert.deepEqual(
       buildArgv(SPECS.pi, ["pi"], {
@@ -432,7 +418,6 @@ describe("agent launch options specs", () => {
         "radius/balanced",
         "--thinking",
         "high",
-        "--offline",
         "--append-system-prompt",
         "Be brief.",
       ],
@@ -447,7 +432,6 @@ describe("agent launch options specs", () => {
     ]);
     assert.deepEqual(optionArgs(SPECS.claude.options.systemPrompt, "   \n"), []);
     assert.deepEqual(optionArgs(SPECS.claude.options.outputStyle, "default"), []);
-    assert.deepEqual(optionArgs(SPECS.codex.options.codexOff, undefined), []);
   });
 
   test("saved settings read back as values, with the old spellings", () => {
@@ -474,9 +458,8 @@ describe("agent launch options specs", () => {
         effort: "low",
         preset: { codexOff: ["apps", "nope", "mcp"] },
       }),
-      { model: "m", effort: "low", fast: false, codexOff: ["apps", "mcp"] },
+      { model: "m", effort: "low", fast: false },
     );
-    assert.deepEqual(readValues(SPECS.codex, {}).codexOff, []);
   });
 
   test("the preset to save holds every non-top option under its own id, in today's keys", () => {
@@ -493,7 +476,7 @@ describe("agent launch options specs", () => {
       "outputStyle",
       "systemPrompt",
     ]);
-    assert.deepEqual(presetOf(SPECS.codex, { codexOff: ["apps"] }), { codexOff: ["apps"] });
+    assert.deepEqual(presetOf(SPECS.codex, { codexOff: ["apps"] }), {});
     assert.deepEqual(presetOf(SPECS.opencode, {}), {});
   });
 

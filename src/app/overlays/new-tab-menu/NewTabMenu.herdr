@@ -9,7 +9,6 @@ import {
   FREEBUFF__APP_ID,
   FREEBUFF__TERMINAL_LABEL,
 } from "@/settings/definitions/freebuff";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "@/settings/definitions/layout-ids";
 import type {
   AsyncContext,
   Context,
@@ -27,7 +26,7 @@ import {
 import { readAgentListOrder } from "@/app/stores/agent/sidebar-order";
 import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
-import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";
+import { hasAgentLaunchOptions, OFFICIAL_AGENT_KEYS } from "@/settings/definitions/agent-catalog";
 import { detectFreebuff } from "@/app/apis/agents/freebuff";
 import {
   createNewTabMenuAgentCatalog,
@@ -38,7 +37,6 @@ import type { MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 import NewTabPalette from "@/app/overlays/new-tab-menu/NewTabPalette.herdr";
 import NewTabPicker from "@/app/overlays/new-tab-menu/NewTabPicker.herdr";
 import {
-  emptyAgentState,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
@@ -50,19 +48,18 @@ import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-c
 import { buildLaunchArgv } from "@/app/services/agent/launch-args";
 import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
 import {
-  NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
   NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
-  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
-  NEW_TAB_MENU__AGENT_GAP_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
   NEW_TAB_MENU__PADDING_PX,
+  NEW_TAB_MENU__PANEL_GAP_PX,
+  NEW_TAB_MENU__PANEL_SEPARATOR_WIDTH_PX,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
 } from "@/settings/ui-settings/new-tab-menu";
 
-type Edge = { key: string; left: number; right: number; bottom: number };
-type MenuEdge = { left: number; right: number; bottom: number };
+type Edge = { key: string; left: number; right: number; top: number; bottom: number };
+type MenuEdge = { left: number; right: number; top: number; bottom: number };
 
 export let disabledAgents = new Set<string>();
 
@@ -78,7 +75,6 @@ let selectedItemId: string | null = null;
 let hoveredItemId: string | null = null;
 let focusedTarget: "menu" | "filter" | null = null;
 let closed = false;
-let agentAt = 0;
 let tipHot: string | null = null;
 let handle: FocusHandle;
 let input: Model;
@@ -126,25 +122,15 @@ function launchTarget(agent: AgentRow, unofficial: boolean, state: MenuState): A
   );
 }
 
-function agentLaunchOptionsX(left: number, right: number, windowWidth: number): number {
-  return Math.max(
-    NEW_TAB_MENU__WINDOW_MARGIN_PX,
-    Math.min(
-      (left + right) / 2 - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX / 2,
-      windowWidth - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
-    ),
-  );
-}
-
-function menuWidth(n: number): number {
-  if (n > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT) return NEW_TAB_MENU__AGENT_MENU_WIDTH_PX;
-  return (
-    2 * NEW_TAB_MENU__PADDING_PX +
-    Math.max(
-      NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
-      n * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + (n - 1) * NEW_TAB_MENU__AGENT_GAP_PX,
-    )
-  );
+function agentLaunchOptionsX(edge: Edge, agentKey: unknown, windowWidth: number): number {
+  const widthPx = NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX;
+  const marginPx = NEW_TAB_MENU__WINDOW_MARGIN_PX;
+  const maxXpx = windowWidth - widthPx - marginPx;
+  const rightXpx = edge.right + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
+  if (!OFFICIAL_AGENT_KEYS.has(agentKey as string))
+    return Math.max(marginPx, Math.min(rightXpx, maxXpx));
+  if (rightXpx <= maxXpx) return rightXpx;
+  return Math.max(marginPx, edge.left - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX - widthPx);
 }
 
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
@@ -187,7 +173,6 @@ function initImpl(cx: AsyncContext): void {
   this.cursorVisible = false;
   this.selectedItemId = null;
   this.hoveredItemId = null;
-  this.agentAt = 0;
   this.tipHot = null;
   this.modelSelection.reset();
   this.handle = cx.focus_handle();
@@ -335,19 +320,7 @@ function agentRows(): MenuRow[] {
       run: () => this.launch(freebuffAgent, undefined, true),
     });
   }
-  const settings: MenuRow = {
-    label: "Agent Settings",
-    icon: "bot",
-    settings: true,
-    id: "settings",
-    run: () =>
-      run(HERDR__COMMAND_ID.layoutSelect, {
-        stack: LAYOUT__MAIN_CONTENT_ID,
-        child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
-      }),
-  };
-  if (emptyAgentState(official.length, showFreebuff)) return [settings];
-  return [...rows, settings];
+  return rows;
 }
 
 function agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
@@ -568,11 +541,18 @@ function trackBounds(e: MouseMoveEvent): void {
 
 function trackMenu(e: MouseMoveEvent): void {
   if (!e.local_position || !e.bounds) return;
-  const left = e.position.x - e.local_position.x;
+  const agentLeft = e.position.x - e.local_position.x;
+  const agentTop = e.position.y - e.local_position.y;
+  const leftChromePx =
+    NEW_TAB_MENU__PADDING_PX +
+    NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
+    2 * NEW_TAB_MENU__PANEL_GAP_PX +
+    NEW_TAB_MENU__PANEL_SEPARATOR_WIDTH_PX;
   this.menuEdge = {
-    left,
-    right: left + e.bounds.width,
-    bottom: e.position.y - e.local_position.y + e.bounds.height + NEW_TAB_MENU__PADDING_PX,
+    left: agentLeft - leftChromePx,
+    right: agentLeft + e.bounds.width + NEW_TAB_MENU__PADDING_PX,
+    top: agentTop - NEW_TAB_MENU__PADDING_PX,
+    bottom: agentTop + e.bounds.height + NEW_TAB_MENU__PADDING_PX,
   };
   this.openHover();
 }
@@ -583,6 +563,7 @@ function openHover(): void {
     key: String(this.hoverAgent.key),
     left: this.menuEdge.left,
     right: this.menuEdge.right,
+    top: this.menuEdge.top,
     bottom: this.menuEdge.bottom,
   };
   this.hoverConfig(this.hoverAgent, true);
@@ -595,26 +576,24 @@ function agentLaunchOptionsAt(agent: AgentRow): "pointer" | { x: number; y: numb
     (
       globalThis.window as { viewport_size?(): { width: number; height: number } } | undefined
     )?.viewport_size?.() ?? null;
-  const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
-  if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
+  if (!vp) return { x: agentLaunchOptionsX(r, agent.key, Number.MAX_SAFE_INTEGER), y: r.top };
   return {
-    x: agentLaunchOptionsX(r.left, r.right, vp.width),
+    x: agentLaunchOptionsX(r, agent.key, vp.width),
     y: Math.max(
       NEW_TAB_MENU__WINDOW_MARGIN_PX,
       Math.min(
-        y,
+        r.top,
         vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
       ),
     ),
   };
 }
 
-function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: MenuRow | undefined } {
+function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[] } {
   const rows = this.agentRows();
   return {
-    official: rows.filter((row) => !row.section && !row.settings),
+    official: rows.filter((row) => !row.section),
     unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
-    settings: rows.find((row) => row.settings),
   };
 }
 

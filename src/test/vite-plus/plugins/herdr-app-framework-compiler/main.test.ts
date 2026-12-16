@@ -37,11 +37,9 @@ import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import PaneHeader from "@/app/components/terminal-panel/PaneHeader.herdr";
 import Navigation from "@/app/components/footer/navigation/Navigation.herdr";
 import StatsDialog from "@/app/components/footer/navigation/StatsDialog.herdr";
-import AgentsAndUpdatesButton from "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr";
 import KeepAwake from "@/app/components/footer/keep-awake/KeepAwake.herdr";
 import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
 import FloatingWorkspaceButton from "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr";
-import WorkspaceCleanupButton from "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr";
 import AgentSettings from "@/app/pages/agent-settings/AgentSettings.herdr";
 import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
 import StatusBarButton from "@/app/components/footer/status-bar/StatusBarButton.herdr";
@@ -93,18 +91,12 @@ const MODULES: Record<string, Record<string, unknown>> = {
   "@/app/components/terminal-panel/PaneHeader.herdr": { default: PaneHeader },
   "@/app/components/footer/navigation/Navigation.herdr": { default: Navigation },
   "@/app/components/footer/navigation/StatsDialog.herdr": { default: StatsDialog },
-  "@/app/components/footer/attention/AgentsAndUpdatesButton.herdr": {
-    default: AgentsAndUpdatesButton,
-  },
   "@/app/components/footer/keep-awake/KeepAwake.herdr": { default: KeepAwake },
   "@/app/components/footer/resource-manager/ResourceManagerButton.herdr": {
     default: ResourceManagerButton,
   },
   "@/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr": {
     default: FloatingWorkspaceButton,
-  },
-  "@/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr": {
-    default: WorkspaceCleanupButton,
   },
   "@/app/pages/agent-settings/AgentSettings.herdr": { default: AgentSettings },
   "@/app/components/right-sidebar/file-explorer/Files.herdr": { default: Files },
@@ -312,11 +304,6 @@ test.each([
   { name: "MOD__BOTTOM_NAVIGATION_ID", role: modIds.MOD__BOTTOM_NAVIGATION_ID, view: Navigation },
   { name: "MOD__USAGE_STATS_ID", role: modIds.MOD__USAGE_STATS_ID, view: StatsDialog },
   {
-    name: "MOD__BOTTOM_ATTENTION_ID",
-    role: modIds.MOD__BOTTOM_ATTENTION_ID,
-    view: AgentsAndUpdatesButton,
-  },
-  {
     name: "MOD__BOTTOM_KEEP_AWAKE_ID",
     role: modIds.MOD__BOTTOM_KEEP_AWAKE_ID,
     view: KeepAwake,
@@ -330,11 +317,6 @@ test.each([
     name: "MOD__BOTTOM_FLOATING_WORKSPACE_ID",
     role: modIds.MOD__BOTTOM_FLOATING_WORKSPACE_ID,
     view: FloatingWorkspaceButton,
-  },
-  {
-    name: "MOD__BOTTOM_WORKSPACE_CLEANUP_ID",
-    role: modIds.MOD__BOTTOM_WORKSPACE_CLEANUP_ID,
-    view: WorkspaceCleanupButton,
   },
   { name: "MOD__AGENT_SETTINGS_ID", role: modIds.MOD__AGENT_SETTINGS_ID, view: AgentSettings },
   { name: "MOD__FILES_ID", role: modIds.MOD__FILES_ID, view: Files },
@@ -371,25 +353,21 @@ const LAZY_ROLE_NAMES: ReadonlySet<string> = new Set([
   "MOD__NEW_TAB_MENU_ID",
 ]);
 
-test("roles and lazyRoles together have exactly 30 keys", async () => {
+test("roles and lazyRoles together have exactly 28 keys", async () => {
   const { roles, lazyRoles } = await loadMain();
-  expect(Object.keys(roles)).toHaveLength(17);
+  expect(Object.keys(roles)).toHaveLength(15);
   expect(Object.keys(lazyRoles)).toHaveLength(13);
-  expect(new Set([...Object.keys(roles), ...Object.keys(lazyRoles)])).toHaveLength(30);
+  expect(new Set([...Object.keys(roles), ...Object.keys(lazyRoles)])).toHaveLength(28);
 });
 
 test("plugin route compiles main.herdr", () => {
-  expect(Object.keys(routedRoles)).toHaveLength(17);
+  expect(Object.keys(routedRoles)).toHaveLength(15);
   expect(Object.keys(routedLazyRoles)).toHaveLength(13);
-  expect(routedEntries).toHaveLength(33);
+  expect(routedEntries).toHaveLength(31);
 });
 
 const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
   ["MOD__BOTTOM_KEEP_AWAKE_ID:main.js", "src/app/components/footer/keep-awake/KeepAwake.herdr"],
-  [
-    "MOD__BOTTOM_ATTENTION_ID:main.js",
-    "src/app/components/footer/attention/AgentsAndUpdatesButton.herdr",
-  ],
   ["MOD__STATUS_PORTS_ID:main.js", "src/app/components/footer/ports/PortsButton.herdr"],
   [
     "MOD__BOTTOM_RESOURCE_MANAGER_ID:main.js",
@@ -398,10 +376,6 @@ const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
   [
     "MOD__BOTTOM_FLOATING_WORKSPACE_ID:main.js",
     "src/app/components/footer/floating-workspace/FloatingWorkspaceButton.herdr",
-  ],
-  [
-    "MOD__BOTTOM_WORKSPACE_CLEANUP_ID:main.js",
-    "src/app/components/footer/workspace-cleanup/WorkspaceCleanupButton.herdr",
   ],
   ["MOD__BOTTOM_NAVIGATION_ID:main.js", "src/app/components/footer/navigation/Navigation.herdr"],
   ["MOD__USAGE_STATS_ID:main.js", "src/app/components/footer/navigation/StatsDialog.herdr"],

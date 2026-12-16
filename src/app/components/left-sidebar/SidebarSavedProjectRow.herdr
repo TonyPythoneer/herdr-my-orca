@@ -10,7 +10,6 @@ import {
 } from "@/settings/definitions/layout-ids";
 import { PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG } from "@/settings/definitions/product-assets";
 import { SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
-import SidebarSavedProjectRemoveControl from "@/app/components/left-sidebar/SidebarSavedProjectRemoveControl.herdr";
 
 const props = defineProps<{
   owner: Spaces;
@@ -28,7 +27,6 @@ const label = machine ? `${basename} (${machine})` : basename;
 const id = machine ? encodeURIComponent(JSON.stringify([machine, folder])) : folder;
 const missing = machine === null && owner.missingFolders.has(folder);
 const rowId = `${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${id}`;
-const removeControl = SidebarSavedProjectRemoveControl({ owner, folder, machine, label, id });
 
 function openProject(clickCx: Context): void {
   clickCx.spawn(async () => {
@@ -60,6 +58,6 @@ function openProject(clickCx: Context): void {
   <svg :path="PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG" :size="iconSizePx" flex_none />
   <div flex_1 truncate text_size={13}>{{ label }}</div>
   <div h-if="missing" flex_none text_size={11} text_color={$theme.dim}>missing</div>
-  {{ removeControl }}
+  <SidebarSavedProjectRemoveControl :owner="owner" :folder="folder" :machine="machine" :label="label" :id="id" />
 </div>
 </template>

@@ -67,9 +67,9 @@ test.each([
     jsx: "<div on_mouse_down={['left', onPress]} />",
   },
   {
-    name: "key event on Button",
-    template: '<Button @key_down="onKey" />',
-    jsx: "<Button on_key_down={onKey} />",
+    name: "key event on GpuiBaseButton",
+    template: '<GpuiBaseButton @key_down="onKey" />',
+    jsx: "<GpuiBaseButton on_key_down={onKey} />",
   },
   {
     name: "component event",
@@ -83,8 +83,8 @@ test.each([
   },
   {
     name: "host element prop",
-    template: "<Popover><template #trigger><b /></template></Popover>",
-    jsx: "<Popover trigger={<b />} />",
+    template: "<GpuiBasePopover><template #trigger><b /></template></GpuiBasePopover>",
+    jsx: "<GpuiBasePopover trigger={<b />} />",
   },
   { name: "default slot", template: "<slot />", jsx: "{props.children}" },
   { name: "named slot", template: '<slot name="header" />', jsx: "{props.header}" },

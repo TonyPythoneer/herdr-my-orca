@@ -20,7 +20,7 @@ const props = defineProps<{
 const stateIconSizePx = props.stateIconSizePx ?? 13;
 </script>
 <template>
-  <Button
+  <GpuiBaseButton
     :id="`${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX}${props.id}`"
     flex
     items_start
@@ -51,5 +51,5 @@ const stateIconSizePx = props.stateIconSizePx ?? 13;
         :checks="props.checks"
       />
     </v_flex>
-  </Button>
+  </GpuiBaseButton>
 </template>

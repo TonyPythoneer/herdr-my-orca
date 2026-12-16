@@ -4,19 +4,14 @@ import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-lay
 
 const props = defineProps<{
   onRightMouseDown: (position: unknown) => void;
-  heightPx?: number;
-  minHeightPx?: number;
   children?: NativeElement;
 }>();
-const heightPx = props.heightPx ?? BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX;
-const minHeightPx = props.minHeightPx ?? BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX;
 </script>
 <template>
 <h_flex
   w_full
+  h_full
   font_normal
-  :h="heightPx"
-  :min_h="minHeightPx"
   flex_none
   :pl="BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_LEFT_PX"
   :pr="BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_RIGHT_PX"

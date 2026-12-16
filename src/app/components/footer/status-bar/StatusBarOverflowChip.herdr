@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Cx } from "@/app/apis/native/herdr/follow-terminal";
-import * as BottomStatusBarUI from "@/settings/ui-settings/bottom-status-bar-layout";
 
 const props = defineProps<{
   count: number;
@@ -8,19 +7,12 @@ const props = defineProps<{
   heightPx?: number;
   widthPx?: number;
 }>();
-const heightPx = props.heightPx ?? BottomStatusBarUI.USAGE_OVERFLOW__HEIGHT_PX;
-const widthPx = props.widthPx ?? BottomStatusBarUI.USAGE_OVERFLOW__WIDTH_PX;
 </script>
 <template>
-<h_flex
-  :h="heightPx"
-  :w="widthPx"
-  :px="BottomStatusBarUI.USAGE_OVERFLOW__PADDING_X_PX"
-  rounded_full
-  border_1
-  :text_size="BottomStatusBarUI.USAGE_OVERFLOW__TEXT_SIZE_PX"
-  @size_change="props.onSizeChange"
->
-  {{ `+${Math.max(1, props.count)}` }}
-</h_flex>
+<OverflowChip
+  :label="`+${Math.max(1, props.count)}`"
+  :onSizeChange="props.onSizeChange"
+  :heightPx="props.heightPx"
+  :widthPx="props.widthPx"
+/>
 </template>

@@ -22,7 +22,7 @@ describe("sfc profile instrumentation", () => {
       profile: "debug",
       source: 'import { Button } from "gpui-base";\nconst el = Button.new(id).child(x);',
       statement:
-        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "Button", "src/app/example.tsx#L2:C12"), "child").child(x);',
+        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "GpuiBaseButton", "src/app/example.tsx#L2:C12"), "child").child(x);',
       observations: 1,
     },
     {
@@ -130,8 +130,8 @@ describe("sfc profile instrumentation", () => {
   test.for([{ profile: "production" as const }, { profile: "profiling" as const }])(
     "$profile leaves a component call without observation",
     ({ profile }) => {
-      const code = compile('const el = <OButton id="a" size="sm" />;', profile).code;
-      expect(code).toContain('OButton({ id: "a", size: "sm" })');
+      const code = compile('const el = <Button id="a" size="sm" />;', profile).code;
+      expect(code).toContain('Button({ id: "a", size: "sm" })');
       expect(code).not.toContain("observeComponent(");
       expect(code).not.toContain("__p");
     },

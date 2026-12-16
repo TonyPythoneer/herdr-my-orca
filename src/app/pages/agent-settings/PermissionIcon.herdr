@@ -8,5 +8,5 @@ const sizePx = props.sizePx ?? 14;
 const path = sharedAsset(`${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${permissionIconName(props.choice)}.svg`);
 </script>
 <template>
-<svg :path="path" :size="sizePx" flex_none :text_color="props.color" />
+<SvgIcon :path="path" :sizePx="sizePx" :color="props.color" :flexNone="true" />
 </template>

@@ -1,5 +1,6 @@
 import type { Color } from "gpui-kit";
-import { AGENT, AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
+import { AGENT } from "@/settings/definitions/agent-catalog";
+import { resolveAgentLogo, type AgentLogo } from "@/app/components/agent-logo";
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/settings/definitions/product-assets";
 import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";
 
@@ -36,19 +37,12 @@ const AGENT_LOGO_ICONS: Record<string, string> = {
 
 export type AgentTerm = Pick<TerminalInfo, "report" | "program">;
 
-export type AgentLogoSource = { path: string; mask: boolean };
-
-function catalogLogoSource(app: string, icon: string | null | undefined): AgentLogoSource | null {
-  const catalog = AGENT_LOGO_ICONS[app];
-  if (catalog === THEME_TINTED_PROGRAM_LOGO) return icon ? { path: icon, mask: true } : null;
-  const original = AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !catalog.endsWith(".svg");
-  return { path: catalog, mask: !original };
-}
-
-export function agentLogoSource(term: AgentTerm | null | undefined): AgentLogoSource | null {
-  const app = term?.report?.app;
-  const icon = term?.program?.icon;
-  if (app && AGENT_LOGO_ICONS[app]) return catalogLogoSource(app, icon);
-  if (!icon) return null;
-  return { path: icon, mask: Boolean(term?.program?.tint) };
+export type AgentLogoSource = AgentLogo;
+export function agentLogoSource(term: AgentTerm | null | undefined): AgentLogo | null {
+  return resolveAgentLogo({
+    app: term?.report?.app,
+    programIcon: term?.program?.icon,
+    programTinted: Boolean(term?.program?.tint),
+    catalog: AGENT_LOGO_ICONS,
+  });
 }

@@ -39,7 +39,7 @@ const stopPropagation = (_e: unknown, cx: Context) => cx.stop_propagation();
     @mouse_down="['left', stopPropagation]"
     @mouse_up="['left', stopPropagation]"
   >
-    {{ SidebarAgentStateIcon({ status: props.agent.status }) }}
+    <SidebarAgentStateIcon :status="props.agent.status" />
     <AgentIcon :agent="props.agent" />
     <div :min_w="0" flex_1 truncate>{{ title }}</div>
   </h_flex>
