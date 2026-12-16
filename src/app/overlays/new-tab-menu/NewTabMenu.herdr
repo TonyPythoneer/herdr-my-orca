@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { shortcutMatchesAction } from "@/settings/definitions/core-mod-command";
-import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__AGENT_LAUNCH_OPTIONS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import { formatShortcut } from "@/app/components/shortcut-caps";
@@ -24,7 +23,7 @@ import {
   newTabMenuBoundsState,
 } from "@/app/stores/agents/agent-manager-state";
 import { readAgentListOrder } from "@/app/stores/agent/sidebar-order";
-import { run, openOverlay } from "@/app/apis/native/herdr/core-routing";
+import { openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
 import { hasAgentLaunchOptions, OFFICIAL_AGENT_KEYS } from "@/settings/definitions/agent-catalog";
 import { detectFreebuff } from "@/app/apis/agents/freebuff";
@@ -46,7 +45,7 @@ import { readManagerSettings } from "@/app/services/agent/manager-config";
 import { ModelRow } from "@/app/stores/provider/model-cache";
 import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
 import { buildLaunchArgv } from "@/app/services/agent/launch-args";
-import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
+import { activeNewTabArgs, openNewTabInActiveSpace, openTabLast } from "@/app/services/tabs/new-tab";
 import {
   NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
@@ -458,10 +457,8 @@ function launch(agent: AgentRow, model?: string, unofficial = false): void {
   if (!state.ready || this.machineChanged()) return;
   const target = launchTarget(agent, unofficial, state);
   if (!target) return;
-  const activeSpace = spaces().find((s) => s.active);
-  run(HERDR__COMMAND_ID.tabNew, {
-    space: activeSpace?.id,
-    ...(activeSpace?.folder ? { folder: activeSpace.folder } : {}),
+  openTabLast({
+    ...activeNewTabArgs(),
     argv: buildLaunchArgv(target, model, state.herdrEnv),
   });
 }

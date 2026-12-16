@@ -6,6 +6,7 @@ const props = defineProps<{
   label: string;
   show?: boolean;
   side?: "bottom" | "top";
+  align?: "start" | "center" | "end";
   minHeightPx?: number;
   maxWidthPx?: number;
 }>();
@@ -14,7 +15,7 @@ const side = props.side ?? "bottom";
 const minHeightPx = props.minHeightPx ?? 30;
 const maxWidthPx = props.maxWidthPx ?? 260;
 const background: Color = "#f4f4f5";
-const arrow = arrowRow(background, side, "center", undefined);
+const arrow = arrowRow(background, side, props.align ?? "center", undefined);
 const above = side === "top";
 const box = tooltipBoxElement(props.label, {
   background,

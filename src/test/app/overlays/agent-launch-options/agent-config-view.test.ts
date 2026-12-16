@@ -527,7 +527,14 @@ it.concurrent("closes the popup overlay and menu after the terminal opens, passi
     const order = log
       .map(([kind]) => kind)
       .filter((kind) => kind === "run" || kind === "setShared" || kind === "closeOverlay");
-    assert.deepEqual(order, ["run", "setShared", "setShared", "closeOverlay", "closeOverlay"]);
+    assert.deepEqual(order, [
+      "run",
+      "run",
+      "setShared",
+      "setShared",
+      "closeOverlay",
+      "closeOverlay",
+    ]);
     assert.deepEqual(
       log.filter(([kind]) => kind === "closeOverlay"),
       [

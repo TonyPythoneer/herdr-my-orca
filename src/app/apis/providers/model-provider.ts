@@ -134,7 +134,7 @@ export function launchPiArgv(
   extensionPath: string,
 ): string[] {
   const argv = [...(baseArgv ?? [])];
-  if (!provider) return argv;
+  if (!provider?.id) return argv;
   const [command, ...rest] = argv;
   const models = [
     ...new Set(
@@ -155,19 +155,20 @@ export function launchPiArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "HERDR_PROVIDER_API_KEY"),
+    wrapperFor(provider, "MODEL_PROVIDER_API_KEY"),
     "--",
     provider.configPath,
-    provider.id!,
+    provider.id,
     provider.host,
     "env",
+    `HERDR_PI_PROVIDER_ID=${provider.id}`,
     `HERDR_PI_BASE_URL=${provider.host}`,
     `HERDR_PI_MODELS=${JSON.stringify(models)}`,
     `HERDR_PI_MODEL_INFO=${JSON.stringify(modelInfo)}`,
     command,
     ...rest,
     "--provider",
-    "herdr",
+    provider.id,
     "--model",
     model,
     "--extension",
@@ -257,7 +258,7 @@ export function launchOpenCodeArgv(
     providers: {
       herdr: {
         name: provider.name,
-        env: ["HERDR_PROVIDER_API_KEY"],
+        env: ["MODEL_PROVIDER_API_KEY"],
         package: "@opencode/ai/providers/openai-compatible",
         settings: { baseURL: provider.host },
         models: entries,
@@ -268,7 +269,7 @@ export function launchOpenCodeArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "HERDR_PROVIDER_API_KEY"),
+    wrapperFor(provider, "MODEL_PROVIDER_API_KEY"),
     "--",
     provider.configPath,
     provider.id!,

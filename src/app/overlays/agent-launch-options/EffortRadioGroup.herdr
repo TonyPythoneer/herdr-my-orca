@@ -18,7 +18,11 @@ import {
   AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR,
   AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_SPLIT_PCT,
 } from "@/settings/ui-settings/agent-launch-effort-bar";
-import { HOVER_TOOLTIP__ARROW_HEIGHT_PX } from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
+import {
+  HOVER_TOOLTIP__ARROW_HEIGHT_PX,
+  HOVER_TOOLTIP__ARROW_WIDTH_PX,
+  HOVER_TOOLTIP__RADIUS_PX,
+} from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
 import {
   effortBarSegments,
   effortHotKey,
@@ -152,17 +156,31 @@ const thumbPopupTopPx = knobTopPx - thumbPopupHeightPx - thumbPopupGapPx;
 const hoveredSegment = segments.find(
   (segment) => props.view.hotTip === effortHotKey(segment.effort),
 );
+const thumbPopupEdgeInsetPx = -(HOVER_TOOLTIP__RADIUS_PX + HOVER_TOOLTIP__ARROW_WIDTH_PX / 2);
+const thumbPopupAlign =
+  hoveredSegment?.pointPct === 0 ? "start" : hoveredSegment?.pointPct === 100 ? "end" : "center";
+
+function thumbPopupFrame(pointPct: number): Element {
+  const frame = div().absolute().top(thumbPopupTopPx).flex();
+  if (thumbPopupAlign === "start") return frame.left(thumbPopupEdgeInsetPx) as Element;
+  if (thumbPopupAlign === "end") return frame.right(thumbPopupEdgeInsetPx) as Element;
+  return frame
+    .left(`${pointPct}%`)
+    .ml(thumbPopupOffsetPx)
+    .w(thumbPopupWidthPx)
+    .justify_center() as Element;
+}
+
 const thumbPopup =
   hoveredSegment && !hoveredSegment.solo
-    ? (div()
-        .absolute()
-        .left(`${hoveredSegment.pointPct}%`)
-        .ml(thumbPopupOffsetPx)
-        .w(thumbPopupWidthPx)
-        .top(thumbPopupTopPx)
-        .flex()
-        .justify_center()
-        .child(HoverCardPopup({ label: hoveredSegment.label, show: true, side: "top" })) as Element)
+    ? (thumbPopupFrame(hoveredSegment.pointPct).child(
+        HoverCardPopup({
+          label: hoveredSegment.label,
+          show: true,
+          side: "top",
+          align: thumbPopupAlign,
+        }),
+      ) as Element)
     : div();
 const soloLabel =
   selected?.solo

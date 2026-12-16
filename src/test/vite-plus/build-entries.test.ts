@@ -58,7 +58,7 @@ it("derives each role output from main.herdr and keeps the fixed outputs", () =>
     {
       mod: "MOD__CORE_ID",
       file: "pi-provider.js",
-      source: "src/app/apis/agents/pi-provider.ts",
+      source: "src/app/apis/agents/pi-model-provider-injection.ts",
       output: `mods/${MOD__CORE_ID}/pi-provider.js`,
       packName: `mods/${MOD__CORE_ID}/pi-provider`,
     },

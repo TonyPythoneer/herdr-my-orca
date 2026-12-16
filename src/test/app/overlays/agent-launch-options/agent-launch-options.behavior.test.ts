@@ -200,8 +200,10 @@ describe("codex with saved choices and providers", () => {
         "tab.new",
         { space: "s1", folder: "/repo", argv: ["env", "HERDR_ENV=1", ...CODEX_ARGV] },
       ],
+      ["run", "tab.move", { index: 1 }],
     ]);
     assert.deepEqual(kinds(w.log), [
+      "run",
       "run",
       "setShared",
       "setShared",
@@ -209,10 +211,10 @@ describe("codex with saved choices and providers", () => {
       "closeOverlay",
       "write",
     ]);
-    assert.deepEqual(w.log[1], ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
-    assert.deepEqual(w.log[2], ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null]);
-    assert.deepEqual(w.log[3], ["closeOverlay", "ov"]);
-    assert.deepEqual(w.log[4], ["closeOverlay", "menu"]);
+    assert.deepEqual(w.log[2], ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
+    assert.deepEqual(w.log[3], ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null]);
+    assert.deepEqual(w.log[4], ["closeOverlay", "ov"]);
+    assert.deepEqual(w.log[5], ["closeOverlay", "menu"]);
     assert.equal(w.menu.launching, true);
   });
 
@@ -220,7 +222,7 @@ describe("codex with saved choices and providers", () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     await Promise.all([w.menu.launch(w.cx), w.menu.launch(w.cx)]);
     await settle(w);
-    assert.equal(runs(w.log).length, 1);
+    assert.equal(runs(w.log).filter(([, command]) => command === "tab.new").length, 1);
   });
 
   test("launch without a context still opens the terminal, as legacy does", async () => {
@@ -229,8 +231,9 @@ describe("codex with saved choices and providers", () => {
       undefined,
     ]);
     await settle(w);
-    assert.equal(runs(w.log).length, 1);
-    assert.deepEqual(kinds(w.log).slice(0, 5), [
+    assert.equal(runs(w.log).filter(([, command]) => command === "tab.new").length, 1);
+    assert.deepEqual(kinds(w.log).slice(0, 6), [
+      "run",
       "run",
       "setShared",
       "setShared",
@@ -441,12 +444,13 @@ describe("codex launch-now popups", () => {
     const order = kinds(w.log);
     const tab = order.indexOf("run");
     assert.ok(tab >= 0);
-    assert.equal(order[tab + 1], "setShared");
+    assert.equal(order[tab + 1], "run");
     assert.equal(order[tab + 2], "setShared");
-    assert.deepEqual(order.slice(tab + 3, tab + 5), ["closeOverlay", "closeOverlay"]);
-    assert.deepEqual(w.log[tab + 3], ["closeOverlay", "ov"]);
-    assert.deepEqual(w.log[tab + 4], ["closeOverlay", "menu"]);
-    assert.equal(order[tab + 5], "write");
+    assert.equal(order[tab + 3], "setShared");
+    assert.deepEqual(order.slice(tab + 4, tab + 6), ["closeOverlay", "closeOverlay"]);
+    assert.deepEqual(w.log[tab + 4], ["closeOverlay", "ov"]);
+    assert.deepEqual(w.log[tab + 5], ["closeOverlay", "menu"]);
+    assert.equal(order[tab + 6], "write");
   });
 
   test("launch now in a manager that disables the agent shows the reason and opens nothing", async () => {
@@ -519,7 +523,8 @@ describe("claude with styles and editors", () => {
     const w = await opened(world("claude, styles and editors"));
     await w.menu.launch(w.cx);
     await settle(w);
-    assert.deepEqual(kinds(w.log).slice(0, 5), [
+    assert.deepEqual(kinds(w.log).slice(0, 6), [
+      "run",
       "run",
       "setShared",
       "setShared",
@@ -527,6 +532,7 @@ describe("claude with styles and editors", () => {
       "closeOverlay",
     ]);
     assert.equal(runs(w.log)[0]?.[1], "tab.new");
+    assert.equal(runs(w.log)[1]?.[1], "tab.move");
   });
 });
 

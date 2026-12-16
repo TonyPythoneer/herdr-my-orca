@@ -125,7 +125,7 @@ export default defineConfig({
     alias: { "@": `${root}/src` },
   },
   staged: {
-    "*.{ts,tsx}": "vp lint --fix",
+    "*": "vp check --fix",
   },
   run: {
     tasks: {
@@ -153,6 +153,8 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
     categories: { correctness: "off" },
     rules: {
+      "typescript/no-floating-promises": "error",
+      "typescript/unbound-method": "error",
       "eslint/complexity": ["warn", 12],
       "eslint/max-depth": ["warn", 4],
       "eslint/max-lines-per-function": [

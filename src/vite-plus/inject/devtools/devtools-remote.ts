@@ -148,13 +148,13 @@ function mainHome(home: string): string {
 function listenerSet() {
   const listeners = new Set<() => void>();
   return {
-    subscribe(listener: () => void): () => void {
+    subscribe: (listener: () => void): (() => void) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    notify(): void {
+    notify: (): void => {
       for (const listener of [...listeners]) listener();
     },
   };

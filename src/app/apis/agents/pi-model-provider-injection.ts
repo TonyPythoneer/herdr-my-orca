@@ -19,7 +19,7 @@ type PiProvider = {
 };
 
 type PiExtension = {
-  registerProvider(id: "herdr", provider: PiProvider): void;
+  registerProvider(id: string, provider: PiProvider): void;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -38,6 +38,7 @@ function isModelMetadata(value: unknown): value is ModelMetadata {
 }
 
 export default function (pi: PiExtension): void {
+  const providerId = process.env.HERDR_PI_PROVIDER_ID;
   const baseUrl = process.env.HERDR_PI_BASE_URL;
   let ids: unknown;
   let info: unknown;
@@ -47,12 +48,12 @@ export default function (pi: PiExtension): void {
   } catch {
     return;
   }
-  if (!baseUrl || !Array.isArray(ids) || !isRecord(info)) return;
+  if (!providerId || !baseUrl || !Array.isArray(ids) || !isRecord(info)) return;
 
-  pi.registerProvider("herdr", {
+  pi.registerProvider(providerId, {
     baseUrl,
     api: "openai-completions",
-    apiKey: process.env.HERDR_PROVIDER_API_KEY,
+    apiKey: process.env.MODEL_PROVIDER_API_KEY,
     models: ids.flatMap((value) => {
       if (typeof value !== "string" || !value || !isModelMetadata(info[value])) return [];
       const metadata = info[value];

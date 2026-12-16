@@ -76,7 +76,7 @@ test("the command editor submits on the platform enter chord, cancels on Escape 
   const owner = {
     typing: true,
     handle: { focus: () => calls.push("focus") },
-    save: () => calls.push("save"),
+    save: () => Promise.resolve(calls.push("save")).then(() => undefined),
     cancelEdit: () => calls.push("cancel"),
     button: () => recordedElement("Button"),
     permissions: {},

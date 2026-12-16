@@ -6,6 +6,7 @@ export type Details = {
   id: string;
   title: string;
   branch: string | null;
+  path: string | null;
   repository?: string | null;
   review: Review | null;
   openReview(review: Review): void;

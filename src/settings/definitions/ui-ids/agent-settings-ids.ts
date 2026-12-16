@@ -128,6 +128,10 @@ export const AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX =
 export const AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX =
   "agent-settings--agent-selection-indicator-";
 export const AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX = "agent-settings--group-trigger-";
+export const AGENT_SETTINGS__GROUP_TOOLTIP_ID_PREFIX = "agent-settings--group-tooltip-";
+export const AGENT_SETTINGS__AGENT_TOOLTIP_ID_PREFIX = "agent-settings--agent-tooltip-";
+export const AGENT_SETTINGS__PROVIDER_TOOLTIP_ID_PREFIX = "agent-settings--provider-tooltip-";
+export const AGENT_SETTINGS__ADD_PROVIDER_TOOLTIP_ID = "agent-settings--add-provider-tooltip";
 export const AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX = "agent-settings--group-panel-";
 export const AGENT_SETTINGS__GLOBAL_ROW_ID = "agent-settings--global-row";
 export const AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID = "agent-settings--global-avatar-highlight";

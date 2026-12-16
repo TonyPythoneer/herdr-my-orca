@@ -169,8 +169,14 @@ it("a closed group folds its list and labels its folder to expand", () => {
     unofficial: [],
     providers: [],
   });
-  assert.equal(labelOf(view, "agent-settings--group-trigger-official"), "Expand Official");
-  assert.equal(labelOf(view, "agent-settings--group-trigger-unofficial"), "Collapse Unofficial");
+  assert.equal(
+    labelOf(view, "agent-settings--group-trigger-official"),
+    "Expand Official harnesses",
+  );
+  assert.equal(
+    labelOf(view, "agent-settings--group-trigger-unofficial"),
+    "Collapse Unofficial harnesses",
+  );
   assert.ok(hasCall(view, "h", 0));
 });
 

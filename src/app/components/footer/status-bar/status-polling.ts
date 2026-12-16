@@ -203,7 +203,7 @@ export class StatusUsageCoordinator {
       cx.notify();
       if (changed.some((provider) => providerEnabled(provider, nextEnabled))) {
         if (nextEnabled?.has("codex") || next.installed === null) {
-          reconcilePendingCodexReset();
+          void reconcilePendingCodexReset();
           this.codexResetReconciled = true;
         }
         this.refreshUsage(cx, true);
@@ -308,7 +308,7 @@ export class StatusUsageCoordinator {
     this.refreshExtendedUsage(cx, now, force);
     const enabled = enabledAgents(this.switchState);
     if (!this.codexResetReconciled && enabled.has("codex")) {
-      reconcilePendingCodexReset();
+      void reconcilePendingCodexReset();
       this.codexResetReconciled = true;
     }
     const epochs = new Map(this.providerEpoch);

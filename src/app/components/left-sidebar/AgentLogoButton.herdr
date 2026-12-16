@@ -36,6 +36,7 @@ const highlightId = props.s.global
     :label="props.s.label"
     :fill="props.logoButtonFill"
     :radius="SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX"
+    :hideTooltip="true"
     :onSelect="(cx) => props.owner.selectAgentList(props.row.key, cx)"
   >
     <template #highlight>

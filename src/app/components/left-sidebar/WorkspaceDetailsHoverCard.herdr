@@ -12,8 +12,9 @@ const props = defineProps<{
 }>();
 const widthPx = props.widthPx ?? UI.WORKSPACE_CARD__DETAILS_WIDTH_PX;
 const maxHeightPx = props.maxHeightPx ?? UI.WORKSPACE_CARD__DETAILS_MAX_HEIGHT_PX;
-const { title, branch, review, ports } = props.details;
-const hasDetails = Boolean(review) || ports.length > 0 || Boolean(branch && branch !== title);
+const { title, branch, path, review, ports } = props.details;
+const hasDetails =
+  Boolean(path) || Boolean(review) || ports.length > 0 || Boolean(branch && branch !== title);
 </script>
 <template>
 {{ hasDetails ? WorkspaceDetailsPopover({ trigger: props.trigger, details: props.details, widthPx, maxHeightPx }) : props.trigger }}

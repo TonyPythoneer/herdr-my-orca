@@ -1,18 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import extension from "@/app/apis/agents/pi-provider";
+import extension from "@/app/apis/agents/pi-model-provider-injection";
 
 const baseEnvironment = {
+  HERDR_PI_PROVIDER_ID: "omlx",
   HERDR_PI_BASE_URL: "https://models.example/v1",
   HERDR_PI_MODELS: '["herdr/model-a"]',
   HERDR_PI_MODEL_INFO: '{"herdr/model-a":{"contextWindow":32768,"maxTokens":8192}}',
-  HERDR_PROVIDER_API_KEY: "secret",
+  MODEL_PROVIDER_API_KEY: "secret",
 };
 
 function register(environment: Partial<typeof baseEnvironment> = {}) {
+  vi.stubEnv("HERDR_PI_PROVIDER_ID", baseEnvironment.HERDR_PI_PROVIDER_ID);
   vi.stubEnv("HERDR_PI_BASE_URL", baseEnvironment.HERDR_PI_BASE_URL);
   vi.stubEnv("HERDR_PI_MODELS", baseEnvironment.HERDR_PI_MODELS);
   vi.stubEnv("HERDR_PI_MODEL_INFO", baseEnvironment.HERDR_PI_MODEL_INFO);
-  vi.stubEnv("HERDR_PROVIDER_API_KEY", baseEnvironment.HERDR_PROVIDER_API_KEY);
+  vi.stubEnv("MODEL_PROVIDER_API_KEY", baseEnvironment.MODEL_PROVIDER_API_KEY);
   for (const [name, value] of Object.entries(environment)) {
     if (value === undefined) delete process.env[name];
     else vi.stubEnv(name, value);
@@ -27,7 +29,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("Pi provider extension", () => {
   it("registers the provider and preserves supported model metadata", () => {
     const registerProvider = register();
-    expect(registerProvider).toHaveBeenCalledWith("herdr", {
+    expect(registerProvider).toHaveBeenCalledWith("omlx", {
       baseUrl: "https://models.example/v1",
       api: "openai-completions",
       apiKey: "secret",
@@ -62,15 +64,19 @@ describe("Pi provider extension", () => {
     ])
       expect(register(environment)).not.toHaveBeenCalled();
     expect(register({ HERDR_PI_MODELS: "[]" })).toHaveBeenCalledWith(
-      "herdr",
+      "omlx",
       expect.objectContaining({ models: [] }),
     );
+  });
+
+  it("registers nothing without a provider id", () => {
+    expect(register({ HERDR_PI_PROVIDER_ID: undefined })).not.toHaveBeenCalled();
   });
 
   it("defaults missing model environment values to an empty provider catalog", () => {
     expect(
       register({ HERDR_PI_MODELS: undefined, HERDR_PI_MODEL_INFO: undefined }),
-    ).toHaveBeenCalledWith("herdr", expect.objectContaining({ models: [] }));
+    ).toHaveBeenCalledWith("omlx", expect.objectContaining({ models: [] }));
   });
 
   it("filters invalid ids and model metadata at real configuration boundaries", () => {
@@ -95,7 +101,7 @@ describe("Pi provider extension", () => {
     });
     const registerProvider = register({ HERDR_PI_MODELS: ids, HERDR_PI_MODEL_INFO: info });
     expect(registerProvider).toHaveBeenCalledWith(
-      "herdr",
+      "omlx",
       expect.objectContaining({
         models: [expect.objectContaining({ id: "valid", maxTokens: 32768 })],
       }),
@@ -108,7 +114,7 @@ describe("Pi provider extension", () => {
       HERDR_PI_MODEL_INFO: '{"edge":{"contextWindow":16385,"maxTokens":1}}',
     });
     expect(registerProvider).toHaveBeenCalledWith(
-      "herdr",
+      "omlx",
       expect.objectContaining({
         models: [expect.objectContaining({ id: "edge", contextWindow: 16385, maxTokens: 1 })],
       }),
