@@ -13,10 +13,6 @@ const conflictActive = owner.externalConflict && owner.anyDirty();
 </script>
 <template>
 <v_flex w_full :max_w="contentMaxWidthPx" mx_auto :px="props.pad" :pt="20" :gap="2">
-  <h_flex w_full items_center :gap="8">
-    <div flex_1 />
-    <SettingsBadge text="This computer" :border="true" />
-  </h_flex>
   <SettingsBanner h-if="Boolean(owner.managerError)" :text="`agent-manager.json is invalid: ${owner.managerError}`">
     <template #actions>
       <SettingsBannerNote text="Agent settings switches are paused until the file is fixed." />
