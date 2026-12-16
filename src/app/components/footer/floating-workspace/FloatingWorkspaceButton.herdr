@@ -33,26 +33,24 @@ function inputOverlay(input: unknown): string | undefined {
   return undefined;
 }
 
-let body: () => NativeElement = () => {
+let body: () => NativeElement | null = () => {
   const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
-  if (slot?.hidden) return fit.render(null);
+  if (slot?.hidden) return null;
   const visibility = floatingWorkspaceVisibilityState.get();
-  if (visibility.kind === "hidden") return fit.render(null);
+  if (visibility.kind === "hidden") return null;
   const labelOpen = visibility.kind === "open";
   const attention = visibility.kind === "attention";
   const chord =
     (keys() ?? []).find((key) =>
       shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
     )?.keys ?? "";
-  return fit.render(
-    FloatingWorkspaceToggle({ open: labelOpen, attention, chord, 
-      onClick: () => {
-        run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
-      },
-      onContextMenu: openFloatingWorkspaceMenu,
-      arrow: tooltipArrow,
-    }),
-  );
+  return FloatingWorkspaceToggle({ open: labelOpen, attention, chord,
+    onClick: () => {
+      run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+    },
+    onContextMenu: openFloatingWorkspaceMenu,
+    arrow: tooltipArrow,
+  });
 };
 
 const input: unknown = hostProps();
@@ -63,5 +61,7 @@ if (detected) {
 </script>
 <template>
 <FloatingMenu h-if="this.menuOverlay" :overlay="this.menuOverlay" />
-<div h-else>{{ this.body() }}</div>
+<FooterSegment h-else :fit="this.fit">
+  {{ this.body() }}
+</FooterSegment>
 </template>

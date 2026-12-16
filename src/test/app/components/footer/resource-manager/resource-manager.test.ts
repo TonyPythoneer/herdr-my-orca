@@ -190,9 +190,11 @@ test.each([
   );
 });
 
-test("resource trigger root fills the footer bar like the sibling segments", () => {
+test("resource trigger root is the shared segment frame like the sibling segments", () => {
   resetHost();
-  assert.ok(renderTrigger().startsWith('{"n":"div","a":[],"c":[["size_full",[]],'));
+  assert.ok(
+    renderTrigger().startsWith('{"n":"h_flex","a":[],"c":[["size_full",[]],["items_center",[]],'),
+  );
 });
 
 test("resource trigger is highlighted only while the panel is mounted", () => {

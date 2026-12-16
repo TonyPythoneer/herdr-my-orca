@@ -82,6 +82,17 @@ test.for([
   },
 );
 
+test("the segment frame root stretches to the bar and centers content by construction", () => {
+  resetHost({ layout: layoutWith([]) });
+  for (const content of [recordedElement("content") as never, null]) {
+    const tree = treeOf(new FooterSegmentFit(SLOT).render(content));
+    assert.ok(
+      tree.startsWith('{"n":"h_flex","a":[],"c":[["size_full",[]],["items_center",[]],'),
+      tree.slice(0, 120),
+    );
+  }
+});
+
 test.for([
   ["bottom-ports", [], 1],
   ["bottom-ports", ["bottom-floating-workspace"], 12],

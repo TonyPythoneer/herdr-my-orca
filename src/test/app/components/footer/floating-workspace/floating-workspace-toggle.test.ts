@@ -95,6 +95,7 @@ test("floating workspace toggle preserves open, attention and shortcut labels", 
 test("idle floating workspace toggle omits the shortcut key caps", () => {
   resetHost();
   const bar = treeOf(new FloatingWorkspaceButton().render());
+  assert.ok(bar.startsWith('{"n":"h_flex","a":[],"c":[["size_full",[]],["items_center",[]],'));
   assert.ok(bar.includes("Show Floating Workspace"));
   assert.ok(!bar.includes("#a1a1aa"));
 });

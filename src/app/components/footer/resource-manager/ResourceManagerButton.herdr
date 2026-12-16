@@ -209,23 +209,29 @@ function renderResourcePanel() {
   return footerPanelFrame(this.overlayId(), this.renderPopover());
 }
 
-function renderTrigger() {
+function triggerFrame(): NativeElement | null {
   const visible = segmentVisibilityState.get().resourceManager !== false;
-  if (!visible) return this.fit.render(null);
+  if (!visible) return null;
   const count = terminalCount();
   const lines = triggerTooltip(count);
   const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
   const trigger = this.triggerButton(lines, count, expanded);
-  return this.fit.render(
-    ResourceManagerTriggerFrame({
-      onRightMouseDown: (position) => openVisibilityMenu(position as never),
-      children: hoverTooltip(
-        trigger,
-        lines.map((text) => ({ text, emphasis: false })),
-        { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
-      ),
-    }),
-  );
+  return ResourceManagerTriggerFrame({
+    onRightMouseDown: (position) => openVisibilityMenu(position as never),
+    children: hoverTooltip(
+      trigger,
+      lines.map((text) => ({ text, emphasis: false })),
+      { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
+    ),
+  });
+}
+
+function renderTrigger() {
+  return this.fit.render(this.triggerFrame());
+}
+
+function isOverlayRoute(): boolean {
+  return !!overlayRoute();
 }
 
 function triggerButton(lines: string[], count: number | null, expanded: boolean) {
@@ -422,5 +428,8 @@ onClose(() => {
 </script>
 
 <template>
-  <div size_full>{{ this.body() }}</div>
+  <div h-if="this.isOverlayRoute()" size_full>{{ this.body() }}</div>
+  <FooterSegment h-else :fit="this.fit">
+    {{ this.triggerFrame() }}
+  </FooterSegment>
 </template>
