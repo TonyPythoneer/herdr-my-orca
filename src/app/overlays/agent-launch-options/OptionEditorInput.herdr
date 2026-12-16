@@ -7,7 +7,6 @@ const transparent = "#00000000" as never;
 </script>
 <template>
 <v_flex
-  :mx="6"
   :rounded="8"
   border_1
   :border_color="props.editor.error ? props.danger : $theme.border"

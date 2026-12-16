@@ -73,13 +73,16 @@ import { defaultPermissionNotice, planDefaultPermission } from "@/app/services/a
 import {
   addProviderRecord,
   deleteProviderRecord,
-  testProviderHealth,
   testProviderModels,
   updateProviderRecord,
   type ProviderMutation,
   type ProviderSaveInput,
   type SavedProvider,
 } from "@/app/services/provider/operations";
+import {
+  commitProviderRecords,
+  refreshProviderRecords,
+} from "@/app/stores/provider/provider-records";
 import { activeSessions, runNpmUninstall, uninstallCommand } from "@/app/services/agent/install";
 import { errorText, sameRun, tail } from "@/app/models/agent-settings";
 import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
@@ -121,7 +124,6 @@ import type {
   ProviderInput,
   ProviderCard,
   ProviderLinkInfo,
-  ProviderHealth,
   ProviderRecord,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
@@ -151,7 +153,6 @@ import { loginShellPath, npmInstallStatus, type NpmStatus } from "@/app/stores/a
 import {
   MANAGER_PATH,
   PROGRAMS_PATH,
-  PROVIDERS_PATH,
   ownedProviderIcon,
   readSettingsFile,
   removeSettingsFile,
@@ -231,8 +232,6 @@ let cards: AgentSettingsState["cards"];
 let providerDeleteConfirmId: AgentSettingsState["providerDeleteConfirmId"];
 let selectedProviderId: AgentSettingsState["selectedProviderId"];
 let selectedProviderBeforeAdd: AgentSettingsState["selectedProviderBeforeAdd"];
-let providerHealth: AgentSettingsState["providerHealth"];
-let providerChecks: AgentSettingsState["providerChecks"];
 let adding: AgentSettingsState["adding"];
 let addRequested: AgentSettingsState["addRequested"];
 let providerText: AgentSettingsState["providerText"];
@@ -363,8 +362,6 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
   this.providerDeleteConfirmId = null;
   this.selectedProviderId = null;
   this.selectedProviderBeforeAdd = null;
-  this.providerHealth = new Map();
-  this.providerChecks = new Set();
   this.adding = null;
   this.addRequested = false;
   this.providerText = undefined;
@@ -398,10 +395,8 @@ function loadProviders(cx: Context): void {
   this.providersStarted = true;
   this.newProviderCard ??= this.makeCard(null, null);
   cx.spawn(async (taskCx) => {
-    const readAt = Date.now();
     const statusReady = this.readLiteLLMStatus();
-    const providers = await readSettingsFile(PROVIDERS_PATH);
-    this.applyProviders(providers, readAt);
+    this.applyProviderRecords(await refreshProviderRecords());
     await statusReady;
     taskCx.notify();
   });
@@ -1486,12 +1481,15 @@ function applyProviders(text: string | null | undefined, readAt = Date.now()): b
   return true;
 }
 
+function applyProviderRecords(records: AgentSettingsState["providers"]): void {
+  this.providers = records;
+  this.providersError = null;
+  this.reconcileProviderCards();
+}
+
 function reconcileProviderCards(): void {
   for (const id of [...this.cards.keys()]) {
-    if (!Object.hasOwn(this.providers, id)) {
-      this.cards.delete(id);
-      this.providerHealth.delete(id);
-    }
+    if (!Object.hasOwn(this.providers, id)) this.cards.delete(id);
   }
   if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId))
     this.selectedProviderId = null;
@@ -1509,46 +1507,8 @@ function reconcileProviderCards(): void {
     this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
 }
 
-function providerHealthState(id: string): ProviderHealth {
-  return (
-    this.providerHealth.get(id) ??
-    (this.providers[id]?.verifiedAt
-      ? {
-          state: "healthy",
-          checkedAt: this.providers[id].verifiedAt,
-          models: this.providers[id].models,
-        }
-      : { state: "unknown", models: this.providers[id]?.models ?? [] })
-  );
-}
-
 function selectProvider(id: string | null, cx?: Context): void {
   this.selectedProviderId = id;
-  if (id) this.refreshProviderHealth(id, cx);
-  cx?.notify();
-}
-
-async function refreshProviderHealth(id: string, cx?: Context): Promise<void> {
-  const record = this.providers[id];
-  if (!record || this.providerChecks.has(id)) return;
-  this.providerChecks.add(id);
-  const previous = this.providerHealthState(id);
-  this.providerHealth.set(id, { ...previous, state: "checking" });
-  cx?.notify();
-  const result = await testProviderHealth(record.host, record.apiKey);
-  this.providerChecks.delete(id);
-  if (this.providers[id] !== record) return;
-  this.providerHealth.set(
-    id,
-    result.ok
-      ? { state: "healthy", checkedAt: new Date().toISOString(), models: previous.models ?? record.models ?? [] }
-      : {
-          state: "unhealthy",
-          checkedAt: new Date().toISOString(),
-          models: previous.models ?? record.models ?? [],
-          error: result.error,
-        },
-  );
   cx?.notify();
 }
 
@@ -1628,11 +1588,6 @@ function adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
       this.selectedProviderBeforeAdd = null;
     }
   }
-  this.providerHealth.set(card.id, {
-    state: "healthy",
-    checkedAt: saved.record.verifiedAt,
-    models: saved.record.models,
-  });
   card.touched = false;
   card.replacing = false;
   card.reveal = false;
@@ -1686,7 +1641,6 @@ async function deleteProvider(card: ProviderCard, cx: Context): Promise<void> {
   if (!removed.ok) return this.showCardStatus(card, cx, "blocked", removed.error);
   if (this.providerDeleteConfirmId === id) this.providerDeleteConfirmId = null;
   this.applyProviderMutation(removed);
-  this.providerHealth.delete(id);
   if (this.selectedProviderId === id)
     this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
   this.cards.delete(id);
@@ -1697,6 +1651,7 @@ function applyProviderMutation(mutation: Extract<ProviderMutation, { ok: true }>
   this.providerText = mutation.text;
   this.providerWrittenAt = Date.now();
   this.providers = mutation.providers;
+  commitProviderRecords(mutation.providers, mutation.text);
 }
 
 function refreshIcon(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
@@ -2243,7 +2198,6 @@ function syncSharedState(): void {
     id,
     name: record.name,
     iconPath: record.iconPath,
-    health: this.providerHealthState(id).state,
   }));
   if (JSON.stringify(agentProvidersState.get() ?? []) !== JSON.stringify(providerRows))
     agentProvidersState.set(providerRows);

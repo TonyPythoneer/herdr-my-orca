@@ -13,7 +13,6 @@ import {
   NEW_TAB_MENU__MODEL_PICKER_ID,
   NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
   NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
-  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
   NEW_TAB_MENU__POPUP_ID,
   NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
   NEW_TAB_MENU__TIP_ID_PREFIX,
@@ -149,7 +148,6 @@ const oldToNewIds = [
   ["tab-dropdown--model-picker", NEW_TAB_MENU__MODEL_PICKER_ID],
   ["tab-dropdown--tip-new-terminal", `${NEW_TAB_MENU__TIP_ID_PREFIX}new-terminal`],
   ["tab-dropdown--item-new-terminal", NEW_TAB_MENU__NEW_TERMINAL_TAB_ID],
-  ["tab-dropdown--item-settings", NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID],
   ["tab-dropdown--item-back", NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID],
   ["tab-dropdown--item-claude", `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`],
   [
@@ -328,10 +326,6 @@ function listener<T extends Listener>(node: Built, name: string): T {
   const hit = node.calls.find(([key]) => key === name);
   assert.ok(hit, `no ${name} on ${node.name}`);
   return hit[1][0] as T;
-}
-
-function opacityOf(node: Built): unknown {
-  return node.calls.find(([name]) => name === "opacity")?.[1][0];
 }
 
 function labels(menu: NewTabMenu): string[] {
@@ -530,22 +524,17 @@ test("hovering New Terminal shows its tip with the shortcut as keycaps, and leav
   assert.equal(texts(palette(menu)).includes("New Terminal"), false);
 });
 
-test("FreeBuff appears only when detected and launches its configured command, and Agent Settings opens the agents layout", () => {
+test("FreeBuff appears only when detected and launches its configured command, with no Agent Settings row", () => {
   const menu = readyMenu([]);
   menu.freebuff = true;
   menu.catalog.state.agents = [{ key: "freebuff", run: ["/opt/freebuff"] }];
-  assert.deepEqual(labels(menu), ["New Terminal", "FreeBuff CLI", "Agent Settings"]);
+  assert.deepEqual(labels(menu), ["New Terminal", "FreeBuff CLI"]);
   menu.agentRows()[0].run?.();
-  menu.agentRows()[1].run?.();
   assert.deepEqual(runs, [
     ["tab.new", { space: "s", folder: "/repo", argv: ["env", "HERDR_ENV=1", "/opt/freebuff"] }],
-    ["layout.select", { stack: "main-content", child: "agent-settings-page" }],
   ]);
   menu.freebuff = false;
-  assert.deepEqual(
-    menu.agentRows().map((row) => row.label),
-    ["Agent Settings"],
-  );
+  assert.deepEqual(menu.agentRows(), []);
 });
 
 test("agent icons: tinted program icons are svg, plain ones images, and each palette button names its own asset", () => {
@@ -559,14 +548,13 @@ test("agent icons: tinted program icons are svg, plain ones images, and each pal
     ["svg", "claude.svg"],
     ["image", "gemini.svg"],
     ["image", `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.svg`],
-    ["svg", `mods/${APP_PREFIX}/assets/bot.svg`],
   ]);
 });
 
-test("with more agents than fit, the bar pages with its arrows and the wheel, and clamps at both ends", () => {
-  const { cx } = context();
+test("with more agents than fit, the vertical bar shows every agent and has no paging arrows", () => {
+  const keys = ["claude", "codex", "pi", "opencode", "cursor", "kimi", "grok"];
   const menu = readyMenu(
-    ["claude", "codex", "pi", "opencode", "cursor"].map((key) => ({
+    keys.map((key) => ({
       key,
       name: key,
       installed: true,
@@ -574,47 +562,32 @@ test("with more agents than fit, the bar pages with its arrows and the wheel, an
     })),
   );
   const bar = tree(NewTabAgentBar({ menu }));
-  const previous = byLabel(bar, "Previous agents");
-  const next = byLabel(bar, "More agents");
-  assert.equal(opacityOf(previous), 0.35);
-  assert.equal(
-    previous.calls.some(([name]) => name === "on_click"),
-    false,
+  for (const key of keys)
+    assert.ok(byId(bar, `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${key}`), key);
+  const root = palette(menu)[0];
+  assert.equal(root.calls.find(([name]) => name === "w")?.[1][0], 48);
+  const arrowLabels = bar.flatMap((node) =>
+    node.calls
+      .filter(([name]) => name === "accessibility_label")
+      .map(([, args]) => args[0])
+      .filter((label) => label === "Previous agents" || label === "More agents"),
   );
-  listener<Listener>(next, "on_click")({}, cx);
-  assert.equal(menu.agentAt, 1);
-  listener<Listener>(next, "on_click")({}, cx);
-  assert.equal(menu.agentAt, 1);
-  assert.equal(opacityOf(byLabel(tree(NewTabAgentBar({ menu })), "More agents")), 0.35);
-  assert.equal(opacityOf(byLabel(tree(NewTabAgentBar({ menu })), "Previous agents")), 1);
-  const wheel = listener<Listener>(bar[0], "on_scroll_wheel");
-  wheel({ delta: { y: -1 } }, cx);
-  assert.equal(menu.agentAt, 0);
-  wheel({ delta: { y: 0 } }, cx);
-  assert.equal(menu.agentAt, 0);
-  wheel({ delta: { y: 1 } }, cx);
-  wheel({ delta: { y: 1 } }, cx);
-  assert.equal(menu.agentAt, 1);
-});
-
-test("hovering an arrow closes an open agent popup and forgets the hovered agent", () => {
-  const { cx } = context();
-  const menu = readyMenu([
-    claude,
-    gemini,
-    omp,
-    { key: "codex", installed: true },
-    { key: "pi", installed: true },
-  ]);
-  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-3", key: "claude" });
-  menu.hoverAgent = claude;
-  const next = byLabel(tree(NewTabAgentBar({ menu })), "More agents");
-  listener<Listener>(next, "on_hover")(false, cx);
-  assert.equal(menu.hoverAgent, claude);
-  listener<Listener>(next, "on_hover")(true, cx);
-  assert.equal(menu.hoverAgent, null);
-  assert.deepEqual(closedOverlays, ["ov-3"]);
-  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
+  assert.deepEqual(arrowLabels, []);
+  const arrowIds = bar.flatMap((node) =>
+    node.calls
+      .filter(([name]) => name === "id")
+      .map(([, args]) => args[0])
+      .filter(
+        (id) =>
+          id === "new-tab-menu--previous-agents-button" ||
+          id === "new-tab-menu--more-agents-button",
+      ),
+  );
+  assert.deepEqual(arrowIds, []);
+  assert.deepEqual(
+    menu.agentRows().map((row) => row.id),
+    keys,
+  );
 });
 
 test("moving onto a configurable agent opens its popup beside the bar, and moving onto a plain button closes it", () => {
@@ -636,8 +609,8 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
       mod: `${APP_PREFIX}-agent-launch-options`,
       key: "claude",
       kind: "window",
-      width: 560,
-      at: { x: 8, y: 97 },
+      width: 288,
+      at: { x: 46, y: 97 },
       props: {
         menu: undefined,
         space: "s",
@@ -654,18 +627,6 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
     id: "ov-1",
     key: "claude",
   });
-  const settings = listener<Listener>(
-    byId(bar, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID),
-    "on_mouse_move",
-  );
-  settings({}, cx);
-  assert.equal(menu.hoverAgent, claude);
-  assert.equal(menu.at, 1);
-  settings({ local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } }, cx);
-  assert.equal(menu.hoverAgent, null);
-  assert.deepEqual(closedOverlays, ["ov-1"]);
-  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
-  assert.equal(menu.at, 2);
 });
 
 test("pointer moves without geometry leave the menu edge unset", () => {
@@ -774,9 +735,9 @@ test("the palette's keys and wheel move its highlight, other keys do nothing, an
   assert.equal(menu.hoveredItemId, null);
   assert.equal(menu.selectedItemId, null);
   press("end");
-  assert.equal(menu.at, 3);
-  press("up");
   assert.equal(menu.at, 2);
+  press("up");
+  assert.equal(menu.at, 1);
   press("home");
   assert.equal(menu.at, 0);
   press("right");
@@ -1007,7 +968,7 @@ test("a configured FreeBuff agent is listed without an installed flag, and an un
   menu.freebuff = true;
   assert.deepEqual(
     menu.agentRows().map((row) => row.label),
-    ["FreeBuff CLI", "Agent Settings"],
+    ["FreeBuff CLI"],
   );
 });
 
@@ -1053,9 +1014,9 @@ test("popup centers under the menu, then clamps to the viewport", () => {
   const agent: AgentRow = { key: "codex" };
   assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
   for (const [width, left, right, bottom, x, y] of [
-    [1200, 400, 600, 60, 220, 66],
+    [1200, 400, 600, 60, 356, 66],
     [900, 100, 200, 80, 8, 86],
-    [700, 380, 480, 90, 132, 96],
+    [700, 380, 480, 90, 286, 96],
     [350, 30, 140, 100, 8, 106],
   ]) {
     vi.stubGlobal("window", { viewport_size: () => ({ width, height: 600 }) });
@@ -1081,11 +1042,11 @@ test("local inventory is ready after probes, managed commands launch only while 
   assert.ok(menu.disabled.has("codex"));
   assert.deepEqual(
     menu.agentRows().map((row) => row.label),
-    ["Kimi", "FreeBuff CLI", "Agent Settings"],
+    ["Kimi", "FreeBuff CLI"],
   );
   const nodes = palette(menu);
   assert.ok(byId(nodes, NEW_TAB_MENU__POPUP_ID));
-  assert.deepEqual(labels(menu), ["New Terminal", "Kimi", "FreeBuff CLI", "Agent Settings"]);
+  assert.deepEqual(labels(menu), ["New Terminal", "Kimi", "FreeBuff CLI"]);
   const row = menu.agentRows()[0];
   row.run?.();
   inventory.disabled.push("kimi");
@@ -1658,9 +1619,15 @@ test("the agent bar paints from its last known inventory before the probes answe
   const w = setupHost(hostCfg);
   const first = w.menu.list().map((r) => r.label);
   const nodes = palette(w.menu);
-  assert.equal(typeof listener<Listener>(byLabel(nodes, "More agents"), "on_click"), "function");
-  const prevClick = byLabel(nodes, "Previous agents").calls.find(([key]) => key === "on_click");
-  assert.equal(prevClick?.[1][0], undefined);
+  for (const row of w.menu.agentRows())
+    assert.ok(byId(nodes, `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`), row.id);
+  const arrowLabels = nodes.flatMap((node) =>
+    node.calls
+      .filter(([name]) => name === "accessibility_label")
+      .map(([, args]) => args[0])
+      .filter((label) => label === "Previous agents" || label === "More agents"),
+  );
+  assert.deepEqual(arrowLabels, []);
   await settleOpened(w);
   assert.deepEqual(
     w.menu.list().map((r) => r.label),
@@ -1670,11 +1637,10 @@ test("the agent bar paints from its last known inventory before the probes answe
 
 test("New Terminal and FreeBuff use the light pointer tooltip and release it on leave", async () => {
   const w = await openedHost(HOSTS["local, fresh inventory, freebuff on"]);
-  for (const [tip, label, startAt] of [
-    ["new-terminal", "New Terminal", 0],
-    ["freebuff", "FreeBuff CLI", 99],
+  for (const [tip, label] of [
+    ["new-terminal", "New Terminal"],
+    ["freebuff", "FreeBuff CLI"],
   ] as const) {
-    w.menu.agentAt = startAt;
     w.menu.tipHot = tip;
     const lit = JSON.stringify(plain(palette(w.menu)));
     assert.match(lit, new RegExp(label));
@@ -1746,23 +1712,25 @@ test("keyboard moves keep an open flyout on the highlighted agent", async () => 
   );
 });
 
-test("scrolling the agent strip closes the open flyout", async () => {
+test("scrolling the palette moves the highlight and replaces the open flyout", async () => {
   const w = await openedHost(HOSTS["local, fresh inventory, freebuff on"]);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  const codex = w.menu.catalog.state.agents?.find((a) => a.key === "codex") as AgentRow;
   assert.ok(claude);
-  w.menu.hoverAgent = claude;
+  assert.ok(codex);
+  w.menu.at = 1;
   host.effects.length = 0;
   w.menu.hoverConfig(claude, true, false);
-  const arrow = handlerForLabel(w.menu, "More agents", "on_click");
-  arrow({}, w.cx);
-  assert.equal(w.menu.agentAt, 1);
-  assert.equal(w.menu.hoverAgent, null);
+  const wheel = listener<Listener>(palette(w.menu)[0], "on_scroll_wheel");
+  wheel({ delta: { y: 1 } }, w.cx);
+  assert.equal(w.menu.at, 2);
+  assert.deepEqual(w.menu.hoverAgent, codex);
   assert.deepEqual(
     plain(host.effects.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")),
     [
       ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "ov-1", key: "claude" }],
       ["closeOverlay", "ov-1"],
-      ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+      ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "ov-2", key: "codex" }],
     ],
   );
 });
@@ -1772,10 +1740,23 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    11,
+    10,
   ],
   "local, fresh inventory, freebuff on choose 1": [
     [
@@ -1785,9 +1766,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1800,9 +1781,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    11,
+    10,
   ],
   "local, fresh inventory, freebuff on choose 2": [
     [
@@ -1812,9 +1800,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "codex",
           kind: "window",
-          width: 560,
+          key: "codex",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1827,9 +1815,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "codex" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
     ],
-    11,
+    10,
   ],
   "local, fresh inventory, freebuff on choose 3": [
     [["input.set_value", ""], ["input.focus"], ["notify"], ["input.focus"]],
@@ -1875,9 +1870,17 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo", argv: ["env", "HERDR_ENV=1", "kimi"] }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+          argv: ["env", "HERDR_ENV=1", "kimi"],
+        },
+      ],
     ],
-    11,
+    10,
   ],
   "local, fresh inventory, freebuff on choose 8": [
     [
@@ -1887,9 +1890,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "opencode",
           kind: "window",
-          width: 560,
+          key: "opencode",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1902,9 +1905,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "opencode" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "opencode",
+        },
+      ],
     ],
-    11,
+    10,
   ],
   "local, fresh inventory, freebuff on choose 9": [
     [
@@ -1920,25 +1930,29 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         },
       ],
     ],
-    11,
+    10,
   ],
-  "local, fresh inventory, freebuff on choose 10": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    11,
-  ],
-  "local, fresh inventory, freebuff on choose 11": [[], 11],
+  "local, fresh inventory, freebuff on choose 10": [[], 10],
   "local, probes only, manager file and overrides choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    8,
+    7,
   ],
   "local, probes only, manager file and overrides choose 1": [
     [
@@ -1948,9 +1962,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1963,9 +1977,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    8,
+    7,
   ],
   "local, probes only, manager file and overrides choose 2": [
     [["input.set_value", ""], ["input.focus"], ["notify"], ["input.focus"]],
@@ -2000,9 +2021,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", argv: ["env", "HERDR_ENV=1", "kimi"] }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          argv: ["env", "HERDR_ENV=1", "kimi"],
+        },
+      ],
     ],
-    8,
+    7,
   ],
   "local, probes only, manager file and overrides choose 6": [
     [
@@ -2011,28 +2039,36 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [
         "run",
         "tab.new",
-        { space: "s1", argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"] },
+        {
+          space: "s1",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
       ],
     ],
-    8,
+    7,
   ],
-  "local, probes only, manager file and overrides choose 7": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    8,
-  ],
-  "local, probes only, manager file and overrides choose 8": [[], 8],
+  "local, probes only, manager file and overrides choose 7": [[], 7],
   "local, programs.json is not json choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    5,
+    4,
   ],
   "local, programs.json is not json choose 1": [
     [
@@ -2042,9 +2078,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2057,9 +2093,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    5,
+    4,
   ],
   "local, programs.json is not json choose 2": [
     [
@@ -2069,9 +2112,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "codex",
           kind: "window",
-          width: 560,
+          key: "codex",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2084,47 +2127,64 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "codex" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
     ],
-    5,
+    4,
   ],
   "local, programs.json is not json choose 3": [
     [["input.set_value", ""], ["input.focus"], ["notify"], ["input.focus"]],
     5,
   ],
-  "local, programs.json is not json choose 4": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    5,
-  ],
-  "local, programs.json is not json choose 5": [[], 5],
+  "local, programs.json is not json choose 4": [[], 4],
   "local, nothing installed, no freebuff choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    2,
+    1,
   ],
-  "local, nothing installed, no freebuff choose 1": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    2,
-  ],
-  "local, nothing installed, no freebuff choose 2": [[], 2],
+  "local, nothing installed, no freebuff choose 1": [[], 1],
   "local, catalog fails choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
     1,
   ],
@@ -2133,10 +2193,23 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    3,
+    2,
   ],
   "local, catalog fails after an inventory choose 1": [
     [
@@ -2146,9 +2219,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2161,27 +2234,39 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    3,
+    2,
   ],
-  "local, catalog fails after an inventory choose 2": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    3,
-  ],
-  "local, catalog fails after an inventory choose 3": [[], 3],
+  "local, catalog fails after an inventory choose 2": [[], 2],
   "remote machine choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    7,
+    6,
   ],
   "remote machine choose 1": [
     [
@@ -2191,9 +2276,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2206,9 +2291,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    7,
+    6,
   ],
   "remote machine choose 2": [
     [
@@ -2218,9 +2310,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "codex",
           kind: "window",
-          width: 560,
+          key: "codex",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2233,9 +2325,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "codex" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
     ],
-    7,
+    6,
   ],
   "remote machine choose 3": [
     [["input.set_value", ""], ["input.focus"], ["notify"], ["input.focus"]],
@@ -2259,24 +2358,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         },
       ],
     ],
-    7,
+    6,
   ],
-  "remote machine choose 6": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    7,
-  ],
-  "remote machine choose 7": [[], 7],
+  "remote machine choose 6": [[], 6],
   "checking, no space choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", {}],
     ],
-    4,
+    3,
   ],
   "checking, no space choose 1": [
     [
@@ -2286,9 +2377,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2300,9 +2391,16 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    4,
+    3,
   ],
   "checking, no space choose 2": [
     [
@@ -2312,9 +2410,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "codex",
           kind: "window",
-          width: 560,
+          key: "codex",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2326,27 +2424,39 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "codex" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
     ],
-    4,
+    3,
   ],
-  "checking, no space choose 3": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    4,
-  ],
-  "checking, no space choose 4": [[], 4],
+  "checking, no space choose 3": [[], 3],
   "inventory says freebuff but manager disabled it choose 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
-    3,
+    2,
   ],
   "inventory says freebuff but manager disabled it choose 1": [
     [
@@ -2356,9 +2466,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         "openOverlay",
         {
           mod: "orca-agent-launch-options",
-          key: "claude",
           kind: "window",
-          width: 560,
+          key: "claude",
+          width: 288,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2371,64 +2481,105 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           },
         },
       ],
-      ["setShared", "orca-agent-launch-options", { id: "ov-1", key: "claude" }],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
     ],
-    3,
+    2,
   ],
-  "inventory says freebuff but manager disabled it choose 2": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-    ],
-    3,
-  ],
-  "inventory says freebuff but manager disabled it choose 3": [[], 3],
+  "inventory says freebuff but manager disabled it choose 2": [[], 2],
   "local, fresh inventory, freebuff on key down at 0": [[["notify"]], 1],
-  "local, fresh inventory, freebuff on key down at 10": [[["notify"]], 0],
-  "local, fresh inventory, freebuff on key up at 0": [[["notify"]], 10],
-  "local, fresh inventory, freebuff on key up at 10": [[["notify"]], 9],
+  "local, fresh inventory, freebuff on key down at 9": [[["notify"]], 0],
+  "local, fresh inventory, freebuff on key up at 0": [[["notify"]], 9],
+  "local, fresh inventory, freebuff on key up at 9": [[["notify"]], 8],
   "local, fresh inventory, freebuff on key home at 0": [[["notify"]], 0],
-  "local, fresh inventory, freebuff on key home at 10": [[["notify"]], 0],
-  "local, fresh inventory, freebuff on key end at 0": [[["notify"]], 10],
-  "local, fresh inventory, freebuff on key end at 10": [[["notify"]], 10],
+  "local, fresh inventory, freebuff on key home at 9": [[["notify"]], 0],
+  "local, fresh inventory, freebuff on key end at 0": [[["notify"]], 9],
+  "local, fresh inventory, freebuff on key end at 9": [[["notify"]], 9],
   "local, fresh inventory, freebuff on key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, fresh inventory, freebuff on key enter at 10": [
+  "local, fresh inventory, freebuff on key enter at 9": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    10,
+    9,
   ],
   "local, fresh inventory, freebuff on key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, fresh inventory, freebuff on key space at 10": [
+  "local, fresh inventory, freebuff on key space at 9": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    10,
+    9,
   ],
   "local, fresh inventory, freebuff on key escape at 0": [
     [
@@ -2437,60 +2588,98 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "local, fresh inventory, freebuff on key escape at 10": [
+  "local, fresh inventory, freebuff on key escape at 9": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    10,
+    9,
   ],
   "local, fresh inventory, freebuff on key x at 0": [[], 0],
-  "local, fresh inventory, freebuff on key x at 10": [[], 10],
+  "local, fresh inventory, freebuff on key x at 9": [[], 9],
   "local, probes only, manager file and overrides key down at 0": [[["notify"]], 1],
-  "local, probes only, manager file and overrides key down at 7": [[["notify"]], 0],
-  "local, probes only, manager file and overrides key up at 0": [[["notify"]], 7],
-  "local, probes only, manager file and overrides key up at 7": [[["notify"]], 6],
+  "local, probes only, manager file and overrides key down at 6": [[["notify"]], 0],
+  "local, probes only, manager file and overrides key up at 0": [[["notify"]], 6],
+  "local, probes only, manager file and overrides key up at 6": [[["notify"]], 5],
   "local, probes only, manager file and overrides key home at 0": [[["notify"]], 0],
-  "local, probes only, manager file and overrides key home at 7": [[["notify"]], 0],
-  "local, probes only, manager file and overrides key end at 0": [[["notify"]], 7],
-  "local, probes only, manager file and overrides key end at 7": [[["notify"]], 7],
+  "local, probes only, manager file and overrides key home at 6": [[["notify"]], 0],
+  "local, probes only, manager file and overrides key end at 0": [[["notify"]], 6],
+  "local, probes only, manager file and overrides key end at 6": [[["notify"]], 6],
   "local, probes only, manager file and overrides key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, probes only, manager file and overrides key enter at 7": [
+  "local, probes only, manager file and overrides key enter at 6": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    7,
+    6,
   ],
   "local, probes only, manager file and overrides key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, probes only, manager file and overrides key space at 7": [
+  "local, probes only, manager file and overrides key space at 6": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    7,
+    6,
   ],
   "local, probes only, manager file and overrides key escape at 0": [
     [
@@ -2499,60 +2688,76 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "local, probes only, manager file and overrides key escape at 7": [
+  "local, probes only, manager file and overrides key escape at 6": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    7,
+    6,
   ],
   "local, probes only, manager file and overrides key x at 0": [[], 0],
-  "local, probes only, manager file and overrides key x at 7": [[], 7],
+  "local, probes only, manager file and overrides key x at 6": [[], 6],
   "local, programs.json is not json key down at 0": [[["notify"]], 1],
-  "local, programs.json is not json key down at 4": [[["notify"]], 0],
-  "local, programs.json is not json key up at 0": [[["notify"]], 4],
-  "local, programs.json is not json key up at 4": [[["notify"]], 3],
+  "local, programs.json is not json key down at 3": [[["notify"]], 0],
+  "local, programs.json is not json key up at 0": [[["notify"]], 3],
+  "local, programs.json is not json key up at 3": [[["notify"]], 2],
   "local, programs.json is not json key home at 0": [[["notify"]], 0],
-  "local, programs.json is not json key home at 4": [[["notify"]], 0],
-  "local, programs.json is not json key end at 0": [[["notify"]], 4],
-  "local, programs.json is not json key end at 4": [[["notify"]], 4],
+  "local, programs.json is not json key home at 3": [[["notify"]], 0],
+  "local, programs.json is not json key end at 0": [[["notify"]], 3],
+  "local, programs.json is not json key end at 3": [[["notify"]], 3],
   "local, programs.json is not json key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, programs.json is not json key enter at 4": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-      ["notify"],
-    ],
-    4,
+  "local, programs.json is not json key enter at 3": [
+    [["input.set_value", ""], ["input.focus"], ["notify"], ["notify"], ["input.focus"]],
+    0,
   ],
   "local, programs.json is not json key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, programs.json is not json key space at 4": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-      ["notify"],
-    ],
-    4,
+  "local, programs.json is not json key space at 3": [
+    [["input.set_value", ""], ["input.focus"], ["notify"], ["notify"], ["input.focus"]],
+    0,
   ],
   "local, programs.json is not json key escape at 0": [
     [
@@ -2561,60 +2766,64 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "local, programs.json is not json key escape at 4": [
+  "local, programs.json is not json key escape at 3": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    4,
+    3,
   ],
   "local, programs.json is not json key x at 0": [[], 0],
-  "local, programs.json is not json key x at 4": [[], 4],
-  "local, nothing installed, no freebuff key down at 0": [[["notify"]], 1],
-  "local, nothing installed, no freebuff key down at 1": [[["notify"]], 0],
-  "local, nothing installed, no freebuff key up at 0": [[["notify"]], 1],
-  "local, nothing installed, no freebuff key up at 1": [[["notify"]], 0],
+  "local, programs.json is not json key x at 3": [[], 3],
+  "local, nothing installed, no freebuff key down at 0": [[["notify"]], 0],
+  "local, nothing installed, no freebuff key up at 0": [[["notify"]], 0],
   "local, nothing installed, no freebuff key home at 0": [[["notify"]], 0],
-  "local, nothing installed, no freebuff key home at 1": [[["notify"]], 0],
-  "local, nothing installed, no freebuff key end at 0": [[["notify"]], 1],
-  "local, nothing installed, no freebuff key end at 1": [[["notify"]], 1],
+  "local, nothing installed, no freebuff key end at 0": [[["notify"]], 0],
   "local, nothing installed, no freebuff key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
-  ],
-  "local, nothing installed, no freebuff key enter at 1": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-      ["notify"],
-    ],
-    1,
   ],
   "local, nothing installed, no freebuff key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
-  ],
-  "local, nothing installed, no freebuff key space at 1": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
-      ["notify"],
-    ],
-    1,
   ],
   "local, nothing installed, no freebuff key escape at 0": [
     [
@@ -2623,15 +2832,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "local, nothing installed, no freebuff key escape at 1": [
-    [
-      ["closeOverlay", "menu"],
-      ["setShared", "orca-new-tab-menu.bounds", null],
-    ],
-    1,
-  ],
   "local, nothing installed, no freebuff key x at 0": [[], 0],
-  "local, nothing installed, no freebuff key x at 1": [[], 1],
   "local, catalog fails key down at 0": [[["notify"]], 0],
   "local, catalog fails key up at 0": [[["notify"]], 0],
   "local, catalog fails key home at 0": [[["notify"]], 0],
@@ -2640,8 +2841,21 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
@@ -2650,8 +2864,21 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
@@ -2665,50 +2892,128 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
   ],
   "local, catalog fails key x at 0": [[], 0],
   "local, catalog fails after an inventory key down at 0": [[["notify"]], 1],
-  "local, catalog fails after an inventory key down at 2": [[["notify"]], 0],
-  "local, catalog fails after an inventory key up at 0": [[["notify"]], 2],
-  "local, catalog fails after an inventory key up at 2": [[["notify"]], 1],
+  "local, catalog fails after an inventory key down at 1": [[["notify"]], 0],
+  "local, catalog fails after an inventory key up at 0": [[["notify"]], 1],
+  "local, catalog fails after an inventory key up at 1": [[["notify"]], 0],
   "local, catalog fails after an inventory key home at 0": [[["notify"]], 0],
-  "local, catalog fails after an inventory key home at 2": [[["notify"]], 0],
-  "local, catalog fails after an inventory key end at 0": [[["notify"]], 2],
-  "local, catalog fails after an inventory key end at 2": [[["notify"]], 2],
+  "local, catalog fails after an inventory key home at 1": [[["notify"]], 0],
+  "local, catalog fails after an inventory key end at 0": [[["notify"]], 1],
+  "local, catalog fails after an inventory key end at 1": [[["notify"]], 1],
   "local, catalog fails after an inventory key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, catalog fails after an inventory key enter at 2": [
+  "local, catalog fails after an inventory key enter at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "claude",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            space: "s1",
+            name: "Claude",
+            key: "claude",
+            argv: ["claude"],
+            icon: "/i/claude.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
       ["notify"],
     ],
-    2,
+    1,
   ],
   "local, catalog fails after an inventory key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "local, catalog fails after an inventory key space at 2": [
+  "local, catalog fails after an inventory key space at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "claude",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            space: "s1",
+            name: "Claude",
+            key: "claude",
+            argv: ["claude"],
+            icon: "/i/claude.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
       ["notify"],
     ],
-    2,
+    1,
   ],
   "local, catalog fails after an inventory key escape at 0": [
     [
@@ -2717,60 +3022,102 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "local, catalog fails after an inventory key escape at 2": [
+  "local, catalog fails after an inventory key escape at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    2,
+    1,
   ],
   "local, catalog fails after an inventory key x at 0": [[], 0],
-  "local, catalog fails after an inventory key x at 2": [[], 2],
+  "local, catalog fails after an inventory key x at 1": [[], 1],
   "remote machine key down at 0": [[["notify"]], 1],
-  "remote machine key down at 6": [[["notify"]], 0],
-  "remote machine key up at 0": [[["notify"]], 6],
-  "remote machine key up at 6": [[["notify"]], 5],
+  "remote machine key down at 5": [[["notify"]], 0],
+  "remote machine key up at 0": [[["notify"]], 5],
+  "remote machine key up at 5": [[["notify"]], 4],
   "remote machine key home at 0": [[["notify"]], 0],
-  "remote machine key home at 6": [[["notify"]], 0],
-  "remote machine key end at 0": [[["notify"]], 6],
-  "remote machine key end at 6": [[["notify"]], 6],
+  "remote machine key home at 5": [[["notify"]], 0],
+  "remote machine key end at 0": [[["notify"]], 5],
+  "remote machine key end at 5": [[["notify"]], 5],
   "remote machine key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "remote machine key enter at 6": [
+  "remote machine key enter at 5": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    6,
+    5,
   ],
   "remote machine key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "remote machine key space at 6": [
+  "remote machine key space at 5": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+          argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
       ["notify"],
     ],
-    6,
+    5,
   ],
   "remote machine key escape at 0": [
     [
@@ -2779,23 +3126,23 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "remote machine key escape at 6": [
+  "remote machine key escape at 5": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    6,
+    5,
   ],
   "remote machine key x at 0": [[], 0],
-  "remote machine key x at 6": [[], 6],
+  "remote machine key x at 5": [[], 5],
   "checking, no space key down at 0": [[["notify"]], 1],
-  "checking, no space key down at 3": [[["notify"]], 0],
-  "checking, no space key up at 0": [[["notify"]], 3],
-  "checking, no space key up at 3": [[["notify"]], 2],
+  "checking, no space key down at 2": [[["notify"]], 0],
+  "checking, no space key up at 0": [[["notify"]], 2],
+  "checking, no space key up at 2": [[["notify"]], 1],
   "checking, no space key home at 0": [[["notify"]], 0],
-  "checking, no space key home at 3": [[["notify"]], 0],
-  "checking, no space key end at 0": [[["notify"]], 3],
-  "checking, no space key end at 3": [[["notify"]], 3],
+  "checking, no space key home at 2": [[["notify"]], 0],
+  "checking, no space key end at 0": [[["notify"]], 2],
+  "checking, no space key end at 2": [[["notify"]], 2],
   "checking, no space key enter at 0": [
     [
       ["closeOverlay", "menu"],
@@ -2805,14 +3152,39 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "checking, no space key enter at 3": [
+  "checking, no space key enter at 2": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "codex",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            name: "Codex",
+            key: "codex",
+            argv: ["codex"],
+            icon: "/i/codex.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
       ["notify"],
     ],
-    3,
+    2,
   ],
   "checking, no space key space at 0": [
     [
@@ -2823,14 +3195,39 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "checking, no space key space at 3": [
+  "checking, no space key space at 2": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "codex",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            name: "Codex",
+            key: "codex",
+            argv: ["codex"],
+            icon: "/i/codex.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "codex",
+        },
+      ],
       ["notify"],
     ],
-    3,
+    2,
   ],
   "checking, no space key escape at 0": [
     [
@@ -2839,60 +3236,138 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "checking, no space key escape at 3": [
+  "checking, no space key escape at 2": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    3,
+    2,
   ],
   "checking, no space key x at 0": [[], 0],
-  "checking, no space key x at 3": [[], 3],
+  "checking, no space key x at 2": [[], 2],
   "inventory says freebuff but manager disabled it key down at 0": [[["notify"]], 1],
-  "inventory says freebuff but manager disabled it key down at 2": [[["notify"]], 0],
-  "inventory says freebuff but manager disabled it key up at 0": [[["notify"]], 2],
-  "inventory says freebuff but manager disabled it key up at 2": [[["notify"]], 1],
+  "inventory says freebuff but manager disabled it key down at 1": [[["notify"]], 0],
+  "inventory says freebuff but manager disabled it key up at 0": [[["notify"]], 1],
+  "inventory says freebuff but manager disabled it key up at 1": [[["notify"]], 0],
   "inventory says freebuff but manager disabled it key home at 0": [[["notify"]], 0],
-  "inventory says freebuff but manager disabled it key home at 2": [[["notify"]], 0],
-  "inventory says freebuff but manager disabled it key end at 0": [[["notify"]], 2],
-  "inventory says freebuff but manager disabled it key end at 2": [[["notify"]], 2],
+  "inventory says freebuff but manager disabled it key home at 1": [[["notify"]], 0],
+  "inventory says freebuff but manager disabled it key end at 0": [[["notify"]], 1],
+  "inventory says freebuff but manager disabled it key end at 1": [[["notify"]], 1],
   "inventory says freebuff but manager disabled it key enter at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "inventory says freebuff but manager disabled it key enter at 2": [
+  "inventory says freebuff but manager disabled it key enter at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "claude",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            space: "s1",
+            name: "Claude",
+            key: "claude",
+            argv: ["claude"],
+            icon: "/i/claude.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
       ["notify"],
     ],
-    2,
+    1,
   ],
   "inventory says freebuff but manager disabled it key space at 0": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "tab.new", { space: "s1", folder: "/repo" }],
-      ["run", "tab.move", { index: 1 }],
+      [
+        "run",
+        "tab.new",
+        {
+          space: "s1",
+          folder: "/repo",
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     0,
   ],
-  "inventory says freebuff but manager disabled it key space at 2": [
+  "inventory says freebuff but manager disabled it key space at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
-      ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+      [
+        "openOverlay",
+        {
+          mod: "orca-agent-launch-options",
+          kind: "window",
+          key: "claude",
+          width: 288,
+          at: "pointer",
+          props: {
+            menu: "menu",
+            space: "s1",
+            name: "Claude",
+            key: "claude",
+            argv: ["claude"],
+            icon: "/i/claude.svg",
+            launchNow: true,
+          },
+        },
+      ],
+      [
+        "setShared",
+        "orca-agent-launch-options",
+        {
+          id: "ov-1",
+          key: "claude",
+        },
+      ],
       ["notify"],
     ],
-    2,
+    1,
   ],
   "inventory says freebuff but manager disabled it key escape at 0": [
     [
@@ -2901,42 +3376,42 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ],
     0,
   ],
-  "inventory says freebuff but manager disabled it key escape at 2": [
+  "inventory says freebuff but manager disabled it key escape at 1": [
     [
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
     ],
-    2,
+    1,
   ],
   "inventory says freebuff but manager disabled it key x at 0": [[], 0],
-  "inventory says freebuff but manager disabled it key x at 2": [[], 2],
+  "inventory says freebuff but manager disabled it key x at 1": [[], 1],
   "local, fresh inventory, freebuff on wheel 0": [[], 0],
   "local, fresh inventory, freebuff on wheel 2": [[["notify"]], 1],
-  "local, fresh inventory, freebuff on wheel -2": [[["notify"]], 10],
+  "local, fresh inventory, freebuff on wheel -2": [[["notify"]], 9],
   "local, probes only, manager file and overrides wheel 0": [[], 0],
   "local, probes only, manager file and overrides wheel 2": [[["notify"]], 1],
-  "local, probes only, manager file and overrides wheel -2": [[["notify"]], 7],
+  "local, probes only, manager file and overrides wheel -2": [[["notify"]], 6],
   "local, programs.json is not json wheel 0": [[], 0],
   "local, programs.json is not json wheel 2": [[["notify"]], 1],
-  "local, programs.json is not json wheel -2": [[["notify"]], 4],
+  "local, programs.json is not json wheel -2": [[["notify"]], 3],
   "local, nothing installed, no freebuff wheel 0": [[], 0],
-  "local, nothing installed, no freebuff wheel 2": [[["notify"]], 1],
-  "local, nothing installed, no freebuff wheel -2": [[["notify"]], 1],
+  "local, nothing installed, no freebuff wheel 2": [[["notify"]], 0],
+  "local, nothing installed, no freebuff wheel -2": [[["notify"]], 0],
   "local, catalog fails wheel 0": [[], 0],
   "local, catalog fails wheel 2": [[["notify"]], 0],
   "local, catalog fails wheel -2": [[["notify"]], 0],
   "local, catalog fails after an inventory wheel 0": [[], 0],
   "local, catalog fails after an inventory wheel 2": [[["notify"]], 1],
-  "local, catalog fails after an inventory wheel -2": [[["notify"]], 2],
+  "local, catalog fails after an inventory wheel -2": [[["notify"]], 1],
   "remote machine wheel 0": [[], 0],
   "remote machine wheel 2": [[["notify"]], 1],
-  "remote machine wheel -2": [[["notify"]], 6],
+  "remote machine wheel -2": [[["notify"]], 5],
   "checking, no space wheel 0": [[], 0],
   "checking, no space wheel 2": [[["notify"]], 1],
-  "checking, no space wheel -2": [[["notify"]], 3],
+  "checking, no space wheel -2": [[["notify"]], 2],
   "inventory says freebuff but manager disabled it wheel 0": [[], 0],
   "inventory says freebuff but manager disabled it wheel 2": [[["notify"]], 1],
-  "inventory says freebuff but manager disabled it wheel -2": [[["notify"]], 2],
+  "inventory says freebuff but manager disabled it wheel -2": [[["notify"]], 1],
   "local, fresh inventory, freebuff on pointer": [
     ["hover", 0],
     ["hover", 0],
@@ -2948,9 +3423,6 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -2958,38 +3430,269 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "opencode",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "opencode",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "opencode",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "opencode",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "opencode",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "local, probes only, manager file and overrides pointer": [
     ["hover", 0],
@@ -2999,9 +3702,6 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3009,40 +3709,185 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "local, programs.json is not json pointer": [
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3050,48 +3895,97 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "local, nothing installed, no freebuff pointer": [
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3112,9 +4006,6 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
   "local, catalog fails after an inventory pointer": [
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3122,20 +4013,29 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "remote machine pointer": [
     ["hover", 0],
@@ -3144,9 +4044,6 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3154,35 +4051,154 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "checking, no space pointer": [
     ["hover", 0],
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3190,33 +4206,63 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "codex", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "codex", left: 300, right: 572, bottom: null }],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "codex",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
   "inventory says freebuff but manager disabled it pointer": [
     ["hover", 0],
     ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
-    ["hover", 0],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
@@ -3224,64 +4270,233 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [["notify"]], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], null],
     ["move", [], null],
     ["move", [], null],
     ["move", [], null],
-    ["move", [], null],
-    ["move", [], null],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [["notify"]], { key: "claude", left: 300, right: 572, bottom: null }],
-    ["move", [], { key: "claude", left: 300, right: 572, bottom: null }],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "claude",
+        left: 300,
+        right: 572,
+        bottom: null,
+      },
+    ],
   ],
-  "local, fresh inventory, freebuff on popup 1200x800": null,
-  "local, fresh inventory, freebuff on popup 700x600": null,
-  "local, fresh inventory, freebuff on popup 330x300": null,
-  "local, fresh inventory, freebuff on click": [["notify"]],
-  "local, probes only, manager file and overrides click": [["notify"]],
-  "local, programs.json is not json click": [
+  "local, fresh inventory, freebuff on popup 1200x800": {
+    key: "opencode",
+    left: 300,
+    right: 572,
+    bottom: null,
+  },
+  "local, fresh inventory, freebuff on popup 700x600": {
+    key: "opencode",
+    left: 300,
+    right: 572,
+    bottom: null,
+  },
+  "local, fresh inventory, freebuff on popup 330x300": {
+    key: "opencode",
+    left: 300,
+    right: 572,
+    bottom: null,
+  },
+  "local, fresh inventory, freebuff on click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+    [
+      "run",
+      "tab.new",
+      {
+        space: "s1",
+        folder: "/repo",
+        argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+      },
+    ],
+  ],
+  "local, probes only, manager file and overrides click": [
+    ["closeOverlay", "menu"],
+    ["setShared", "orca-new-tab-menu.bounds", null],
+    [
+      "run",
+      "tab.new",
+      {
+        space: "s1",
+        argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+      },
+    ],
+  ],
+  "local, programs.json is not json click": [
+    ["input.set_value", ""],
+    ["input.focus"],
+    ["notify"],
+    ["input.focus"],
   ],
   "local, nothing installed, no freebuff click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+    [
+      "run",
+      "tab.new",
+      {
+        space: "s1",
+        folder: "/repo",
+      },
+    ],
+    [
+      "run",
+      "tab.move",
+      {
+        index: 1,
+      },
+    ],
   ],
   "local, catalog fails click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "tab.new", { space: "s1", folder: "/repo" }],
-    ["run", "tab.move", { index: 1 }],
+    [
+      "run",
+      "tab.new",
+      {
+        space: "s1",
+        folder: "/repo",
+      },
+    ],
+    [
+      "run",
+      "tab.move",
+      {
+        index: 1,
+      },
+    ],
   ],
   "local, catalog fails after an inventory click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+    [
+      "openOverlay",
+      {
+        mod: "orca-agent-launch-options",
+        kind: "window",
+        key: "claude",
+        width: 288,
+        at: "pointer",
+        props: {
+          menu: "menu",
+          space: "s1",
+          name: "Claude",
+          key: "claude",
+          argv: ["claude"],
+          icon: "/i/claude.svg",
+          launchNow: true,
+        },
+      },
+    ],
+    [
+      "setShared",
+      "orca-agent-launch-options",
+      {
+        id: "ov-1",
+        key: "claude",
+      },
+    ],
   ],
-  "remote machine click": [["notify"]],
+  "remote machine click": [
+    ["closeOverlay", "menu"],
+    ["setShared", "orca-new-tab-menu.bounds", null],
+    [
+      "run",
+      "tab.new",
+      {
+        space: "s1",
+        folder: "/repo",
+        argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+      },
+    ],
+  ],
   "checking, no space click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+    [
+      "openOverlay",
+      {
+        mod: "orca-agent-launch-options",
+        kind: "window",
+        key: "codex",
+        width: 288,
+        at: "pointer",
+        props: {
+          menu: "menu",
+          name: "Codex",
+          key: "codex",
+          argv: ["codex"],
+          icon: "/i/codex.svg",
+          launchNow: true,
+        },
+      },
+    ],
+    [
+      "setShared",
+      "orca-agent-launch-options",
+      {
+        id: "ov-1",
+        key: "codex",
+      },
+    ],
   ],
   "inventory says freebuff but manager disabled it click": [
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
-    ["run", "layout.select", { stack: "main-content", child: "agent-settings-page" }],
+    [
+      "openOverlay",
+      {
+        mod: "orca-agent-launch-options",
+        kind: "window",
+        key: "claude",
+        width: 288,
+        at: "pointer",
+        props: {
+          menu: "menu",
+          space: "s1",
+          name: "Claude",
+          key: "claude",
+          argv: ["claude"],
+          icon: "/i/claude.svg",
+          launchNow: true,
+        },
+      },
+    ],
+    [
+      "setShared",
+      "orca-agent-launch-options",
+      {
+        id: "ov-1",
+        key: "claude",
+      },
+    ],
   ],
   "local, fresh inventory, freebuff on picker 3": [
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3296,7 +4511,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3311,7 +4531,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3333,7 +4558,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3355,7 +4585,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3370,7 +4605,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3388,7 +4628,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3407,7 +4652,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: null }],
+    [
+      "knownAgents",
+      {
+        on: null,
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3422,7 +4672,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: "m1" }],
+    [
+      "knownAgents",
+      {
+        on: "m1",
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],
@@ -3437,7 +4692,12 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
     ["notify"],
-    ["knownAgents", { on: "m1" }],
+    [
+      "knownAgents",
+      {
+        on: "m1",
+      },
+    ],
     ["notify"],
     ["input.set_value", ""],
     ["input.focus"],

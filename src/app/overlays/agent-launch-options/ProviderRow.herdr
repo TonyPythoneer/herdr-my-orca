@@ -20,7 +20,7 @@ const widthPx = props.widthPx ?? 48;
   role="group"
   :accessibility_label="`Model source: ${props.label}`"
 >
-  {{ props.view.fieldLabelIcon("source-head", "hard-drive.svg", `Model source: ${props.label}`) }}
+  {{ props.view.fieldLabelIcon("source-head", "hard-drive.svg", "Model source") }}
   {{ props.view.selectionListContainer(props.view.modelSourceSelectionList(props.enabled)) }}
 </v_flex>
 </template>

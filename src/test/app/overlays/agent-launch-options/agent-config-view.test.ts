@@ -371,7 +371,7 @@ it.concurrent.each([
   },
   { key: "pi", sourceId: "bare", providers: { bare: { host: "h" } }, label: "bare" },
 ])(
-  "shows the $sourceId model source of $key as visible text $label",
+  "names the $sourceId model source of $key only in its accessibility label $label",
   async ({ key, sourceId, providers, label }) => {
     await withAgentConfigRuntime(async () => {
       const harness = startWorld({ key, argv: [key], checking: true });
@@ -380,7 +380,8 @@ it.concurrent.each([
       const tree = viewOf(harness);
       const row = findById(tree, `${AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${sourceId}`);
       assert.ok(row);
-      assert.match(JSON.stringify(row), new RegExp(`\\["child",\\["${label}"\\]\\]`));
+      assert.match(JSON.stringify(row), new RegExp(`\\["accessibility_label",\\["${label}"\\]\\]`));
+      assert.doesNotMatch(JSON.stringify(row), new RegExp(`\\["child",\\["${label}"\\]\\]`));
     });
   },
 );

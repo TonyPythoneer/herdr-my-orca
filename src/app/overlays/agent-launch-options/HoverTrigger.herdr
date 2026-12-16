@@ -17,7 +17,7 @@ function setHot(hovered: boolean, cx: Context): void {
 }
 </script>
 <template>
-<div :id="props.id" :w_full="props.full" :flex_none="props.full" @hover="(hovered, cx) => setHot(hovered, cx)">
+<div :id="props.id" :w_full="props.full" :flex_none="props.full" :self_start="!props.full" @hover="(hovered, cx) => setHot(hovered, cx)">
   {{ props.child }}
 </div>
 </template>

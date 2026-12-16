@@ -48,6 +48,7 @@ test("an enabled fast button reflects its state and toggles through the callback
   assert.deepEqual(callsNamed(button, "accessibility_label"), [["Fast: on"]]);
   assert.deepEqual(callsNamed(button, "border_color"), [["#a"]]);
   assert.deepEqual(callsNamed(button, "bg"), [["#a"]]);
+  assert.deepEqual(callsNamed(button, "w"), callsNamed(button, "h"));
   assert.equal(clicks().length, 1);
   press({} as Context);
   assert.equal(toggled, 1);
@@ -65,7 +66,9 @@ test("a disabled fast button dims itself and registers no click", () => {
       },
     }),
   );
-  assert.deepEqual(callsNamed(button, "border_color"), [["#b"]]);
+  assert.deepEqual(callsNamed(button, "border_color"), [["#f59"]]);
+  assert.deepEqual(callsNamed(button, "bg"), [["#00000000"]]);
+  assert.deepEqual(callsNamed(button, "accessibility_label"), [["Fast: no support"]]);
   assert.equal(clicks().length, 0);
   assert.deepEqual(callsNamed(button, "opacity"), [[0.5]]);
 });

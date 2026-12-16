@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/settings/definitions/product-assets";
+import { hoverCardIds } from "@/app/overlays/agent-launch-options/hover-card-popup";
+import FieldLabelIcon from "@/app/overlays/agent-launch-options/FieldLabelIcon.herdr";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{ view: AgentConfigCore; id: string; icon: string; label: string }>();
+const el = props.view.tip(
+  hoverCardIds("control", props.id, props.view.settingsContext !== undefined),
+  props.id,
+  props.label,
+  FieldLabelIcon({ path: `${PRODUCT_ASSET_PREFIX__ASSETS}${props.icon}`, label: props.label }),
+);
+</script>
+<template>
+<h_flex>{{ el }}</h_flex>
+</template>

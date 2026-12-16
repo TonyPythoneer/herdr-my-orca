@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
   NEW_TAB_MENU__PADDING_PX,
   NEW_TAB_MENU__PANEL_GAP_PX,
   NEW_TAB_MENU__PANEL_RADIUS_PX,
@@ -13,7 +14,7 @@ import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-p
 
 const props = defineProps<{ menu: NewTabMenuOwner; separatorHeightPx?: number }>();
 const separatorHeightPx = props.separatorHeightPx ?? NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX;
-const widthPx = props.menu.menuWidth(props.menu.agentRows().length);
+const widthPx = NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + 2 * NEW_TAB_MENU__PADDING_PX;
 </script>
 <template>
 <v_flex

@@ -13,6 +13,7 @@ export const PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}/assets/b
 export const PRODUCT_ASSET__BELL_SIDEBAR_TOP_SVG = `mods/${APP_PREFIX}/assets/bell--sidebar-top.svg`;
 export const PRODUCT_ASSET__BELL_FILLED_SVG = `mods/${APP_PREFIX}/assets/bell-filled.svg`;
 export const PRODUCT_ASSET__BOT_SVG = `mods/${APP_PREFIX}/assets/bot.svg`;
+export const PRODUCT_ASSET__BRAIN_SVG = `mods/${APP_PREFIX}/assets/brain.svg`;
 export const PRODUCT_ASSET__CALENDAR_CLOCK_SVG = `mods/${APP_PREFIX}/assets/calendar-clock.svg`;
 export const PRODUCT_ASSET__CHECK_SVG = `mods/${APP_PREFIX}/assets/check.svg`;
 export const PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG = `mods/${APP_PREFIX}/assets/chevron-down--agent-settings.svg`;

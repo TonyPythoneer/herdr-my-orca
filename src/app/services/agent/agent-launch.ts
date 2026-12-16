@@ -116,7 +116,7 @@ export function getAvailableModelsForSource(
   record: { models?: string[]; modelInfo?: Record<string, ModelInfo> } | undefined,
 ): ModelEntry[] | null {
   if (!spec.options.provider || providerId === "none") return models;
-  return (record?.models ?? [])
+  return uniqueModelIds(record?.models)
     .filter((id) =>
       agentKey === "pi"
         ? supportsCodingModel(record?.modelInfo?.[id]) &&
@@ -124,6 +124,10 @@ export function getAvailableModelsForSource(
         : agentKey !== "opencode" || supportsCodingModel(record?.modelInfo?.[id]),
     )
     .map((id) => ({ id, label: id, efforts: [] }));
+}
+
+function uniqueModelIds(models: string[] | undefined): string[] {
+  return [...new Set((models ?? []).filter((id) => typeof id === "string" && id))];
 }
 
 export function getSelectedModel(

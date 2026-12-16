@@ -24,6 +24,8 @@ vi.mock("@/test/stubs/gpui-kit.ts", async () => {
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
+    PathBuilder: { fill: () => recordedElement("PathBuilder.fill") },
+    Background: { linear_gradient: () => recordedElement("Background.linear_gradient") },
   };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
@@ -260,6 +262,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
   const { view } = agentLaunchOptions({ providers: {} });
   const row = text(view.providerRow());
   assert.ok(row.includes("Model source: Codex"));
+  assert.ok(row.includes('["p",[4]]'), "model source list is padded inside its border");
   assert.ok(row.includes('"Codex"'));
   assert.equal(row.includes('["opacity",[0.5]]'), false);
   assert.ok(row.includes("on_click"));

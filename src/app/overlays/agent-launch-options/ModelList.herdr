@@ -1,51 +1,33 @@
 <script setup lang="ts">
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID,
-  AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__MODEL_LIST_ID,
-  AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import { LIST_ITEM } from "@/app/components/list-viewport";
 import type { ModelListOptions } from "@/app/overlays/agent-launch-options/model-list";
 import ModelSelectionRow from "@/app/overlays/agent-launch-options/ModelSelectionRow.herdr";
 import HiddenModelsHeader from "@/app/overlays/agent-launch-options/HiddenModelsHeader.herdr";
 
-const props = defineProps<{ options: ModelListOptions; refreshRowHeightPx?: number }>();
+const props = defineProps<{ options: ModelListOptions }>();
 const options = props.options;
-const refreshRowHeightPx = props.refreshRowHeightPx ?? LIST_ITEM.height;
 const visible = options.models.filter((model) => !options.hidden.has(model.id));
 const hiddenModels = options.models.filter((model) => options.hidden.has(model.id));
-const rows = [
+const rendered = [
   ...visible.map((model) => ModelSelectionRow({ model, options })),
   ...(hiddenModels.length ? [HiddenModelsHeader({ options })] : []),
   ...(options.showHidden
     ? hiddenModels.map((model) => ModelSelectionRow({ model, options }))
     : []),
 ];
+const rowCount =
+  visible.length +
+  (hiddenModels.length ? 1 : 0) +
+  (options.showHidden ? hiddenModels.length : 0);
 const listId = options.isSettingsSurface ? AGENT_SETTINGS__MODEL_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID;
-const refreshId = options.isSettingsSurface
-  ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID
-  : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID;
 </script>
 <template>
 <v_flex :gap="2">
-  {{ options.scrollArea(listId, rows, true) }}
-  <div
-    :id="refreshId"
-    :mx="6"
-    :px="4"
-    :h="refreshRowHeightPx"
-    flex
-    items_center
-    :text_size="11"
-    :text_color="$theme.muted"
-    cursor_pointer
-    @click="(_e, cx) => options.onRefresh(cx)"
-  >
-    {{ options.refreshing ? "Refreshing…" : "↻ Refresh list" }}
-  </div>
-  {{ options.groupFilter }}
+  {{ options.scrollArea(listId, rendered, true, rowCount) }}
 </v_flex>
 </template>

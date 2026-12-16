@@ -170,7 +170,9 @@ declare const herdrComponents: {
   DropdownMenuItem: (typeof import("@/app/components/DropdownMenuItem.herdr"))["default"];
   DropIndicator: (typeof import("@/app/components/header/DropIndicator.herdr"))["default"];
   DropIndicatorLine: (typeof import("@/app/components/left-sidebar/DropIndicatorLine.herdr"))["default"];
+  EffortBarSegment: (typeof import("@/app/overlays/agent-launch-options/EffortBarSegment.herdr"))["default"];
   EffortRadioGroup: (typeof import("@/app/overlays/agent-launch-options/EffortRadioGroup.herdr"))["default"];
+  EffortThumb: (typeof import("@/app/overlays/agent-launch-options/EffortThumb.herdr"))["default"];
   EmptyList: (typeof import("@/app/overlays/agent-launch-options/EmptyList.herdr"))["default"];
   EmptyState: (typeof import("@/app/components/right-sidebar/EmptyState.herdr"))["default"];
   EntryMenuItem: (typeof import("@/app/components/right-sidebar/EntryMenuItem.herdr"))["default"];
@@ -184,6 +186,7 @@ declare const herdrComponents: {
   FastModeToggle: (typeof import("@/app/overlays/agent-launch-options/FastModeToggle.herdr"))["default"];
   FieldColumn: (typeof import("@/app/pages/agent-settings/FieldColumn.herdr"))["default"];
   FieldLabelIcon: (typeof import("@/app/overlays/agent-launch-options/FieldLabelIcon.herdr"))["default"];
+  FieldLabelIconRow: (typeof import("@/app/overlays/agent-launch-options/FieldLabelIconRow.herdr"))["default"];
   FieldRow: (typeof import("@/app/overlays/agent-launch-options/FieldRow.herdr"))["default"];
   FileActionRow: (typeof import("@/app/components/right-sidebar/file-explorer/FileActionRow.herdr"))["default"];
   FileContextMenu: (typeof import("@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr"))["default"];
@@ -213,6 +216,7 @@ declare const herdrComponents: {
   FilesTreeList: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreeList.herdr"))["default"];
   FilesTreePane: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr"))["default"];
   FilesTreeRow: (typeof import("@/app/components/right-sidebar/file-explorer/FilesTreeRow.herdr"))["default"];
+  FlexSpacer: (typeof import("@/app/overlays/agent-launch-options/FlexSpacer.herdr"))["default"];
   FlexText: (typeof import("@/app/overlays/agent-launch-options/FlexText.herdr"))["default"];
   FloatingAgentList: (typeof import("@/app/components/floating/FloatingAgentList.herdr"))["default"];
   FloatingAgentListHeader: (typeof import("@/app/components/floating/FloatingAgentListHeader.herdr"))["default"];
@@ -274,7 +278,6 @@ declare const herdrComponents: {
   LeftSidebarDriver: (typeof import("@/app/components/header/LeftSidebarDriver.herdr"))["default"];
   LitellmBadge: (typeof import("@/app/components/left-sidebar/LitellmBadge.herdr"))["default"];
   Menu: (typeof import("@/app/overlays/context-menu/Menu.herdr"))["default"];
-  MenuAgentArrow: (typeof import("@/app/overlays/new-tab-menu/MenuAgentArrow.herdr"))["default"];
   MenuBullet: (typeof import("@/app/pages/agent-settings/MenuBullet.herdr"))["default"];
   MenuContextHeader: (typeof import("@/app/overlays/context-menu/MenuContextHeader.herdr"))["default"];
   MenuFilterRow: (typeof import("@/app/overlays/new-tab-menu/MenuFilterRow.herdr"))["default"];
@@ -292,6 +295,7 @@ declare const herdrComponents: {
   MenuTrailing: (typeof import("@/app/overlays/context-menu/MenuTrailing.herdr"))["default"];
   MetadataSeparator: (typeof import("@/app/components/left-sidebar/MetadataSeparator.herdr"))["default"];
   ModelList: (typeof import("@/app/overlays/agent-launch-options/ModelList.herdr"))["default"];
+  ModelListFooter: (typeof import("@/app/overlays/agent-launch-options/ModelListFooter.herdr"))["default"];
   ModelProviderConfigurationForm: (typeof import("@/app/pages/agent-settings/ModelProviderConfigurationForm.herdr"))["default"];
   ModelProviderDetail: (typeof import("@/app/pages/agent-settings/ModelProviderDetail.herdr"))["default"];
   ModelProviderGroup: (typeof import("@/app/components/left-sidebar/ModelProviderGroup.herdr"))["default"];
@@ -305,7 +309,6 @@ declare const herdrComponents: {
   NavigationDivider: (typeof import("@/app/components/footer/navigation/NavigationDivider.herdr"))["default"];
   NewSplitOverlay: (typeof import("@/app/components/header/NewSplitOverlay.herdr"))["default"];
   NewTabAgentBar: (typeof import("@/app/overlays/new-tab-menu/NewTabAgentBar.herdr"))["default"];
-  NewTabAgentStrip: (typeof import("@/app/overlays/new-tab-menu/NewTabAgentStrip.herdr"))["default"];
   NewTabButton: (typeof import("@/app/components/header/NewTabButton.herdr"))["default"];
   NewTabIconButton: (typeof import("@/app/overlays/new-tab-menu/NewTabIconButton.herdr"))["default"];
   NewTabMenu: (typeof import("@/app/overlays/new-tab-menu/NewTabMenu.herdr"))["default"];

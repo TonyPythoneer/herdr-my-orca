@@ -40,6 +40,7 @@ export const AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX =
   "agent-launch-options--model-source-item-";
 export const AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID = "agent-launch-options--effort-list";
 export const AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX = "agent-launch-options--effort-item-";
+export const AGENT_LAUNCH_OPTIONS__EFFORT_THUMB_ID_PREFIX = "agent-launch-options--effort-thumb-";
 export const AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX =
   "agent-launch-options--option-select-list-";
 export const AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX =

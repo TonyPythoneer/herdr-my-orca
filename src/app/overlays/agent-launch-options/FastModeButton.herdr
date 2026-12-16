@@ -3,9 +3,8 @@ import { PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG } from "@/settings/definitions/prod
 import {
   AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY,
   AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_HEIGHT_PX,
   AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX,
-  AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX,
-  AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX,
 } from "@/settings/ui-settings/agent-launch-option-toggles";
 import type { OptionToggleInput } from "@/app/overlays/agent-launch-options/option-toggle-types";
 
@@ -16,11 +15,13 @@ const props = defineProps<{
   iconSizePx?: number;
 }>();
 const widthPx = props.widthPx ?? AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX;
-const heightPx = props.heightPx ?? AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX;
+const heightPx = props.heightPx ?? AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_HEIGHT_PX;
 const iconSizePx = props.iconSizePx ?? AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX;
 const { id, on, enabled } = props.input;
 const lit = on && enabled;
-const border = !enabled ? $theme.border : on ? $theme.accent : $theme.input;
+const border = !enabled ? `${$theme.foreground}59` : on ? $theme.accent : $theme.input;
+const bg = lit ? $theme.accent : enabled ? $theme.raised : "#00000000";
+const iconColor = lit ? $theme.accent_foreground : enabled ? $theme.foreground : $theme.dim;
 </script>
 <template>
 <h_flex
@@ -28,12 +29,12 @@ const border = !enabled ? $theme.border : on ? $theme.accent : $theme.input;
   :w="widthPx"
   :h="heightPx"
   justify_center
-  :rounded="AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX"
+  rounded_full
   border_1
   :border_color="border"
-  :bg="lit ? $theme.accent : $theme.raised"
+  :bg="bg"
   role="button"
-  :accessibility_label="`Fast: ${on ? 'on' : 'off'}`"
+  :accessibility_label="enabled ? `Fast: ${on ? 'on' : 'off'}` : 'Fast: no support'"
   :cursor_pointer="enabled"
   :opacity="enabled ? undefined : AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY"
   @click="enabled ? (_e, cx) => props.input.onToggle(cx) : undefined"
@@ -41,7 +42,7 @@ const border = !enabled ? $theme.border : on ? $theme.accent : $theme.input;
   <svg
     :path="PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG"
     :size="iconSizePx"
-    :text_color="lit ? $theme.accent_foreground : $theme.foreground"
+    :text_color="iconColor"
   />
 </h_flex>
 </template>

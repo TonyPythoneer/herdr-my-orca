@@ -28,7 +28,7 @@ const settingsButton = props.view.showSettingsShortcut()
   : null;
 </script>
 <template>
-<h_flex :h="heightPx" :mx="6" :mb="2" :gap="8" items_center>
+<h_flex :h="heightPx" :mb="2" :gap="8" items_center>
   <div :text_size="13" font_medium :text_color="$theme.foreground">
     {{ props.view.settingsContext ? "Harness CLI arguments" : props.view.spec.label }}
   </div>

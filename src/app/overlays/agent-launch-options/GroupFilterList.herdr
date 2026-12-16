@@ -4,7 +4,7 @@ import type { Element } from "gpui-kit";
 const props = defineProps<{ list: Element }>();
 </script>
 <template>
-<v_flex :mx="6" :mb="2" :py="2" :rounded="6" border_1 :border_color="$theme.border" :bg="$theme.popover">
+<v_flex :mb="2" :py="2" :rounded="6" border_1 :border_color="$theme.border" :bg="$theme.popover">
   {{ props.list }}
 </v_flex>
 </template>

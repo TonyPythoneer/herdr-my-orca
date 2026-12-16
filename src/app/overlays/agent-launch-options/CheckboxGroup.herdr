@@ -28,7 +28,7 @@ const rows = option.items!.map((item) =>
 );
 </script>
 <template>
-<v_flex :mx="6" :py="6" :px="10" :gap="4" :rounded="7" border_1 :border_color="$theme.input" :bg="$theme.raised">
+<v_flex :py="6" :px="10" :gap="4" :rounded="7" border_1 :border_color="$theme.input" :bg="$theme.raised">
   <h_flex :gap="8" items_center>
     <div flex_1 :text_size="9" :text_color="$theme.dim">{{ option.label }}</div>
     {{ option.bulk ? props.view.checkboxOptionAction(props.id, "all", true) : null }}

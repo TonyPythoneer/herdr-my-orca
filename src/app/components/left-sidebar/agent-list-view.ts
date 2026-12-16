@@ -33,7 +33,6 @@ export type AgentListTheme = {
 export type ProviderRow = {
   id: string;
   name?: string;
-  health?: string | null;
   iconPath?: string | null;
 };
 
@@ -73,7 +72,6 @@ export type ProviderState = {
   id: string;
   key: string;
   label: string;
-  health: string;
   src: string;
   geometry: AgentListGeometry;
   selected: boolean;
@@ -86,13 +84,6 @@ export const MOTION = { duration: 200, easing: "ease-out" } as const;
 export const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG;
 export const LOGO_BUTTON_RIGHT =
   (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
-export const HEALTH_LABEL: Record<string, string | undefined> = {
-  healthy: "Healthy",
-  checking: "Checking",
-  unhealthy: "Unhealthy",
-  unknown: "Not checked",
-};
-
 export const stopScrollWheel = (_event: unknown, cx: Context) => cx.stop_propagation();
 
 export function hoverTracker(owner: AgentListOwner, key: string) {
@@ -123,7 +114,6 @@ export function providerState(owner: AgentListOwner, provider: ProviderRow): Pro
   const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
   const selected = owner.agentListSelection === key;
   const hovered = owner.hoveredAgentId === key;
-  const health = provider.health ?? "unknown";
   const home = `${appHome()}/`;
   const iconPath = provider.iconPath ?? "";
   return {
@@ -131,9 +121,8 @@ export function providerState(owner: AgentListOwner, provider: ProviderRow): Pro
     key,
     selected,
     hovered,
-    health,
     geometry: agentListGeometry(selected, hovered),
-    label: `${provider.name || "Model provider"} · ${HEALTH_LABEL[health] ?? "Not checked"}`,
+    label: provider.name || "Model provider",
     src: iconPath.startsWith(home) ? iconPath.slice(home.length) : iconPath,
   };
 }

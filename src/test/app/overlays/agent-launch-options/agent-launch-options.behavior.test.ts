@@ -619,17 +619,18 @@ describe("fast mode on both consuming surfaces", () => {
       harness.menu.model = "plain-model";
       const element = harness.menu.fastModeToggle();
       assert.equal(clicksFor(harness, surface.fastId).length, 0);
-      assert.ok(recordOf(element).includes('"Fast: off"'));
+      assert.ok(recordOf(element).includes('"Fast: no support"'));
       assert.ok(recordOf(element).includes('"opacity"'));
     });
 
-    test(`${surface.name}: an agent without a Fast option renders neither Fast ID`, async () => {
+    test(`${surface.name}: an agent without a Fast option still shows the disabled Fast control`, async () => {
       const harness = await openedOn(world("pi, no cache"), surface.settingsPage);
       const form = harness.menu.launchArgumentsForm();
       const text = recordOf(form);
-      assert.equal(text.includes(surface.fastId), false);
-      assert.equal(text.includes(LAUNCH_FAST_ID), false);
-      assert.equal(text.includes(SETTINGS_FAST_ID), false);
+      const otherId = surface.fastId === LAUNCH_FAST_ID ? SETTINGS_FAST_ID : LAUNCH_FAST_ID;
+      assert.equal(text.includes(surface.fastId), true);
+      assert.equal(text.includes('"Fast: no support"'), true);
+      assert.equal(text.includes(otherId), false);
       assert.equal(clicksFor(harness, surface.fastId).length, 0);
     });
   }
@@ -685,6 +686,94 @@ describe("fast mode on both consuming surfaces", () => {
       await settle(harness);
       assert.equal(menu.hidden.has("beta-model"), false);
       assert.equal(menu.model, "alpha-model");
+    });
+  }
+});
+
+describe("the effort bar on both consuming surfaces", () => {
+  const recordOf = (value: unknown): string =>
+    JSON.stringify((value as { __node: unknown }).__node);
+  const EFFORT_PREFIX = {
+    launch: "agent-launch-options--effort-item-",
+    settings: "agent-settings--effort-item-",
+  };
+  const surfaces = [
+    { name: "launch popup", settingsPage: false, scope: "launch" as const },
+    { name: "settings page", settingsPage: true, scope: "settings" as const },
+  ];
+
+  for (const surface of surfaces) {
+    test(`${surface.name}: each effort is a clickable segment naming its effort, and clicking selects it`, async () => {
+      const harness = await (async () => {
+        const started = start(world("codex, fresh cache, providers, saved choices"), []);
+        if (surface.settingsPage)
+          started.menu.settingsContext = {
+            key: "codex",
+            name: "codex",
+            argv: ["codex"],
+            space: "s1",
+          };
+        started.menu.init({}, started.cx);
+        await settle(started);
+        started.log.length = 0;
+        return started;
+      })();
+      harness.menu.models = [
+        {
+          id: "m1",
+          label: "M1",
+          efforts: ["low", "medium", "high"],
+          fallbackEffort: "high",
+        },
+      ];
+      harness.menu.model = "m1";
+      harness.menu.effort = "high";
+      const from = harness.handlers.length;
+      const bar = harness.menu.effortRadioGroup();
+      const text = recordOf(bar);
+      const prefix = EFFORT_PREFIX[surface.scope];
+      for (const effort of ["low", "medium", "high"])
+        assert.ok(text.includes(`"${prefix}${effort}"`), effort);
+      assert.ok(text.includes('"Effort: High, selected"'));
+      assert.ok(text.includes("rounded_l_full"), "left track end is an arc");
+      assert.ok(text.includes("rounded_r_full"), "right track end is an arc");
+      const clickLow = harness.handlers
+        .slice(from)
+        .filter(([name, , elementId]) => name === "on_click" && elementId === `${prefix}low`);
+      assert.equal(clickLow.length, 1);
+      const thumbId =
+        surface.scope === "settings"
+          ? "agent-settings--effort-thumb-high"
+          : "agent-launch-options--effort-thumb-high";
+      const hoverThumb = harness.handlers
+        .slice(from)
+        .filter(([name, , elementId]) => name === "on_hover" && elementId === thumbId);
+      assert.equal(hoverThumb.length, 1);
+      await hoverThumb[0][1](true, harness.cx);
+      assert.equal(harness.menu.hotTip, "effort-thumb");
+      assert.ok(recordOf(harness.menu.effortRadioGroup()).includes('"High"'));
+      await clickLow[0][1]({}, harness.cx);
+      assert.equal(harness.menu.effort, "low");
+      await settle(harness);
+      assert.ok([...harness.files.values()].some((saved) => saved.includes('"effort": "low"')));
+    });
+
+    test(`${surface.name}: a model without efforts renders the empty track and no segment`, async () => {
+      const harness = start(world("codex, fresh cache, providers, saved choices"), []);
+      if (surface.settingsPage)
+        harness.menu.settingsContext = {
+          key: "codex",
+          name: "codex",
+          argv: ["codex"],
+          space: "s1",
+        };
+      harness.menu.init({}, harness.cx);
+      await settle(harness);
+      harness.menu.models = [{ id: "plain", label: "Plain", efforts: [], fallbackEffort: "" }];
+      harness.menu.model = "plain";
+      const text = recordOf(harness.menu.effortRadioGroup());
+      assert.equal(text.includes(`${EFFORT_PREFIX[surface.scope]}low`), false);
+      assert.ok(text.includes("rounded_full"));
     });
   }
 });

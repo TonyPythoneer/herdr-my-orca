@@ -1,0 +1,5 @@
+<script setup lang="ts">
+</script>
+<template>
+<div flex_1 />
+</template>

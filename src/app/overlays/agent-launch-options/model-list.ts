@@ -11,7 +11,7 @@ export type ModelListOptions = {
   refreshing: boolean;
   isSettingsSurface: boolean;
   groupFilter?: readonly (Element | null)[] | null;
-  scrollArea: (id: string, rows: Element[], fixedHeight?: boolean) => Element;
+  scrollArea: (id: string, rows: Element[], fixedHeight?: boolean, rowCount?: number) => Element;
   onHoverTip: (optionId: string, hovered: boolean, cx: Context) => void;
   onSelect: (model: CatalogModel, effort: string | null | undefined, cx: Context) => void;
   onToggleVisibility: (id: string, cx: Context) => void;

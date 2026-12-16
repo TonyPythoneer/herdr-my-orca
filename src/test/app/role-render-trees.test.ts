@@ -129,7 +129,7 @@ export const ROLE_FIXTURES: Record<string, RoleFixture> = {
   [MOD__RIGHT_SIDEBAR_AGENTS_ID]: { props: {}, host: {}, minNodes: 24 },
   [MOD__WORKTREE_ID]: { props: {}, host: {}, minNodes: 5 },
   [MOD__CONTEXT_MENU_ID]: { props: {}, host: {}, minNodes: 45 },
-  [MOD__NEW_TAB_MENU_ID]: { props: {}, host: {}, minNodes: 10 },
+  [MOD__NEW_TAB_MENU_ID]: { props: {}, host: {}, minNodes: 9 },
   [MOD__BOTTOM_FLOATING_WORKSPACE_ID]: { props: {}, host: {}, minNodes: 12 },
   [MOD__AGENT_SETTINGS_ID]: { props: {}, host: {}, minNodes: 12 },
   [MOD__FILES_ID]: { props: {}, host: {}, minNodes: 41 },

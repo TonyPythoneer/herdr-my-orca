@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import {
+  AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX } from "@/settings/ui-settings/agent-launch-effort-bar";
+import type { EffortBarSegmentData } from "@/app/overlays/agent-launch-options/effort-bar";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  segment: EffortBarSegmentData;
+  stageHeightPx?: number;
+}>();
+const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
+const segment = props.segment;
+const itemId = `${
+  props.view.settingsContext !== undefined
+    ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX
+    : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX
+}${segment.effort}`;
+
+function selectEffort(cx: Context): void {
+  props.view.effort = segment.effort;
+  props.view.open = null;
+  props.view.persistModelSelectionAndVisibility();
+  cx.notify();
+}
+</script>
+<template>
+<div
+  absolute
+  :left="`${segment.zoneLeftPct}%`"
+  :w="`${segment.zoneWidthPct}%`"
+  :top="0"
+  :h="stageHeightPx"
+  :id="itemId"
+  role="button"
+  :accessibility_label="segment.selected ? `Effort: ${segment.label}, selected` : `Effort: ${segment.label}`"
+  cursor_pointer
+  @click="(_e, cx) => selectEffort(cx)"
+/>
+</template>

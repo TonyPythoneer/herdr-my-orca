@@ -119,6 +119,31 @@ test("the model list", () => {
   assert.ok(text(hidden.modelList()).includes('["h",[175]]'));
 });
 
+test.each(["m0", "m1", "m2", "m14"])(
+  "selecting %s keeps every model in catalog order, with none pinned to the top",
+  (selected) => {
+    const models = n(15).map((i) => ({
+      id: `m${i}`,
+      label: `M${i}`,
+      efforts: [],
+      fallbackEffort: "",
+    }));
+    const view = agentLaunchOptions("codex", {
+      models,
+      values: { ...defaultValues(SPECS.codex), model: selected, effort: "" },
+    });
+    const rendered = text(view.modelList());
+    const positions = models.map((model) =>
+      rendered.indexOf(`"agent-launch-options--model-selection-item-${model.id}"`),
+    );
+    for (const position of positions) assert.notEqual(position, -1);
+    assert.deepEqual(
+      positions,
+      [...positions].sort((a, b) => a - b),
+    );
+  },
+);
+
 test("the effort list", () => {
   const levels = (count: number) => [
     { id: "m0", label: "M", efforts: n(count).map((i) => `e${i}`), fallbackEffort: "e0" },
@@ -229,9 +254,9 @@ test("every list row has the same look, whichever list it is in", () => {
       models,
       modelGroup: "free",
       groupOpen: true,
-    }).modelList(),
+    }).modelListFooter(),
   };
-  const rowPaddingPx: Record<string, number[]> = { model: [6], group: [LIST_ITEM.padX, 6] };
+  const rowPaddingPx: Record<string, number[]> = { model: [0], group: [LIST_ITEM.padX, 6] };
   for (const [kind, node] of Object.entries(lists)) {
     const rows = rowsIn(node);
     assert.ok(rows.length >= 2, `${kind} has rows`);

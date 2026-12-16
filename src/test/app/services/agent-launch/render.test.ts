@@ -11,9 +11,11 @@ import {
   type AgentLaunchOptionsKey,
 } from "@/test/app/overlays/agent-launch-options/host";
 
-vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+vi.mock("@/test/stubs/gpui-kit.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-kit.ts")>();
   const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
+    ...actual,
     View: class {},
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),

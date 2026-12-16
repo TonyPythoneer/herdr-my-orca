@@ -4,6 +4,9 @@ import { enableCoreRouting } from "@/app/apis/native/herdr/core-routing";
 import { readCoreRole, type CoreRole } from "@/settings/definitions/core-mod-roles";
 import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "@/settings/definitions/mod-ids";
 import { lazyRoles, roles } from "@/app/main.herdr";
+import { refreshProviderRecords } from "@/app/stores/provider/provider-records";
+
+void refreshProviderRecords().catch(() => {});
 
 export type CoreRoleView = Pick<View, "init" | "render" | "close" | "update">;
 

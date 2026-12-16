@@ -9,7 +9,6 @@ import {
   FREEBUFF__APP_ID,
   FREEBUFF__TERMINAL_LABEL,
 } from "@/settings/definitions/freebuff";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "@/settings/definitions/layout-ids";
 import type {
   AsyncContext,
   Context,
@@ -38,7 +37,6 @@ import type { MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 import NewTabPalette from "@/app/overlays/new-tab-menu/NewTabPalette.herdr";
 import NewTabPicker from "@/app/overlays/new-tab-menu/NewTabPicker.herdr";
 import {
-  emptyAgentState,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
@@ -50,10 +48,6 @@ import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-c
 import { buildLaunchArgv } from "@/app/services/agent/launch-args";
 import { openNewTabInActiveSpace } from "@/app/services/tabs/new-tab";
 import {
-  NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
-  NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
-  NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
-  NEW_TAB_MENU__AGENT_GAP_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
   NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
@@ -78,7 +72,6 @@ let selectedItemId: string | null = null;
 let hoveredItemId: string | null = null;
 let focusedTarget: "menu" | "filter" | null = null;
 let closed = false;
-let agentAt = 0;
 let tipHot: string | null = null;
 let handle: FocusHandle;
 let input: Model;
@@ -136,17 +129,6 @@ function agentLaunchOptionsX(left: number, right: number, windowWidth: number): 
   );
 }
 
-function menuWidth(n: number): number {
-  if (n > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT) return NEW_TAB_MENU__AGENT_MENU_WIDTH_PX;
-  return (
-    2 * NEW_TAB_MENU__PADDING_PX +
-    Math.max(
-      NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
-      n * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + (n - 1) * NEW_TAB_MENU__AGENT_GAP_PX,
-    )
-  );
-}
-
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
   const order = readAgentListOrder().unofficial;
   const rank = (row: MenuRow): number => {
@@ -187,7 +169,6 @@ function initImpl(cx: AsyncContext): void {
   this.cursorVisible = false;
   this.selectedItemId = null;
   this.hoveredItemId = null;
-  this.agentAt = 0;
   this.tipHot = null;
   this.modelSelection.reset();
   this.handle = cx.focus_handle();
@@ -335,19 +316,7 @@ function agentRows(): MenuRow[] {
       run: () => this.launch(freebuffAgent, undefined, true),
     });
   }
-  const settings: MenuRow = {
-    label: "Agent Settings",
-    icon: "bot",
-    settings: true,
-    id: "settings",
-    run: () =>
-      run(HERDR__COMMAND_ID.layoutSelect, {
-        stack: LAYOUT__MAIN_CONTENT_ID,
-        child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
-      }),
-  };
-  if (emptyAgentState(official.length, showFreebuff)) return [settings];
-  return [...rows, settings];
+  return rows;
 }
 
 function agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
@@ -609,12 +578,11 @@ function agentLaunchOptionsAt(agent: AgentRow): "pointer" | { x: number; y: numb
   };
 }
 
-function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: MenuRow | undefined } {
+function agentGroups(): { official: MenuRow[]; unofficial: MenuRow[] } {
   const rows = this.agentRows();
   return {
-    official: rows.filter((row) => !row.section && !row.settings),
+    official: rows.filter((row) => !row.section),
     unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
-    settings: rows.find((row) => row.settings),
   };
 }
 

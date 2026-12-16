@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as productAssets from "@/settings/definitions/product-assets";
 
 const LIBRARY_ICON_STROKE_WIDTHS = new Map<string, string>([
+  [productAssets.PRODUCT_ASSET__BRAIN_SVG, "2.25"],
   [productAssets.PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG, "1.5"],
   [productAssets.PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG, "1.5"],
   [productAssets.PRODUCT_ASSET__FILES_RIGHT_SIDEBAR_HEADER_SVG, "1.5"],

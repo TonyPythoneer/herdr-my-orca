@@ -7,5 +7,6 @@ const props = defineProps<{ view: AgentConfigCore }>();
 <v_flex :gap="2" :min_w="0">
   {{ props.view.fieldLabelIcon("model-head", "bot.svg", "Model") }}
   {{ props.view.selectionListContainer(props.view.modelList()) }}
+  {{ props.view.modelListFooter() }}
 </v_flex>
 </template>

@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_THUMB_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import {
+  AGENT_SETTINGS__EFFORT_THUMB_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_BORDER_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX,
+} from "@/settings/ui-settings/agent-launch-effort-bar";
+import type { EffortBarSegmentData } from "@/app/overlays/agent-launch-options/effort-bar";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  segment: EffortBarSegmentData;
+  stageHeightPx?: number;
+  knobSizePx?: number;
+}>();
+const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
+const knobSizePx = props.knobSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX;
+const segment = props.segment;
+const thumbId = `${
+  props.view.settingsContext !== undefined
+    ? AGENT_SETTINGS__EFFORT_THUMB_ID_PREFIX
+    : AGENT_LAUNCH_OPTIONS__EFFORT_THUMB_ID_PREFIX
+}${segment.effort}`;
+const knobMarginPx = -knobSizePx / 2;
+const knobTopPx = (stageHeightPx - knobSizePx) / 2;
+
+function setHot(hovered: boolean, cx: Context): void {
+  if (hovered) props.view.hotTip = "effort-thumb";
+  else if (props.view.hotTip === "effort-thumb") props.view.hotTip = null;
+  cx.notify();
+}
+</script>
+<template>
+<div
+  absolute
+  :left="`${segment.pointPct}%`"
+  :ml="knobMarginPx"
+  :top="knobTopPx"
+  :w="knobSizePx"
+  :h="knobSizePx"
+  :id="thumbId"
+  rounded_full
+  border_1
+  :border_color="AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_BORDER_COLOR"
+  shadow_sm
+  :bg="AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR"
+  @hover="(hovered, cx) => setHot(hovered, cx)"
+/>
+</template>

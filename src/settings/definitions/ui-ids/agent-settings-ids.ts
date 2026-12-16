@@ -66,6 +66,7 @@ export const AGENT_SETTINGS__MODEL_SOURCE_LIST_ID = "agent-settings--model-sourc
 export const AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX = "agent-settings--model-source-item-";
 export const AGENT_SETTINGS__EFFORT_LIST_ID = "agent-settings--effort-list";
 export const AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX = "agent-settings--effort-item-";
+export const AGENT_SETTINGS__EFFORT_THUMB_ID_PREFIX = "agent-settings--effort-thumb-";
 export const AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX = "agent-settings--option-select-list-";
 export const AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX = "agent-settings--option-select-item-";
 export const AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID = "agent-settings--output-style-create-new";

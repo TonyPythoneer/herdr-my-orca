@@ -1,5 +1,4 @@
 import type { Context, Element } from "gpui-kit";
-import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/settings/definitions/product-assets";
 import { EFFORT_LABEL, NEW_STYLE } from "@/settings/definitions/agent-launch-storage";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
@@ -35,6 +34,7 @@ import {
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import BooleanOptionToggle from "@/app/overlays/agent-launch-options/BooleanOptionToggle.herdr";
 import ModelList from "@/app/overlays/agent-launch-options/ModelList.herdr";
+import ModelListFooter from "@/app/overlays/agent-launch-options/ModelListFooter.herdr";
 import {
   hoverCardIds,
   type HoverCardIds,
@@ -59,8 +59,9 @@ import CheckboxOptionAction from "@/app/overlays/agent-launch-options/CheckboxOp
 import EffortRadioGroup from "@/app/overlays/agent-launch-options/EffortRadioGroup.herdr";
 import EmptyList from "@/app/overlays/agent-launch-options/EmptyList.herdr";
 import FastModeToggle from "@/app/overlays/agent-launch-options/FastModeToggle.herdr";
-import FieldLabelIcon from "@/app/overlays/agent-launch-options/FieldLabelIcon.herdr";
+import FieldLabelIconRow from "@/app/overlays/agent-launch-options/FieldLabelIconRow.herdr";
 import FieldRow from "@/app/overlays/agent-launch-options/FieldRow.herdr";
+import FlexSpacer from "@/app/overlays/agent-launch-options/FlexSpacer.herdr";
 import FlexText from "@/app/overlays/agent-launch-options/FlexText.herdr";
 import GroupFilterHeader from "@/app/overlays/agent-launch-options/GroupFilterHeader.herdr";
 import GroupFilterList from "@/app/overlays/agent-launch-options/GroupFilterList.herdr";
@@ -133,6 +134,10 @@ export const agentConfigViewParts = {
     return ModelList({ options: this.modelListOptions() });
   },
 
+  modelListFooter(): Element {
+    return ModelListFooter({ options: this.modelListOptions() });
+  },
+
   fastHoverCardIds(): HoverCardIds {
     return this.settingsContext
       ? {
@@ -150,12 +155,7 @@ export const agentConfigViewParts = {
   },
 
   fieldLabelIcon(id: string, icon: string, label: string): Element {
-    return this.tip(
-      hoverCardIds("control", id, this.settingsContext !== undefined),
-      id,
-      label,
-      FieldLabelIcon({ path: `${PRODUCT_ASSET_PREFIX__ASSETS}${icon}`, label }),
-    );
+    return FieldLabelIconRow({ view: this, id, icon, label });
   },
 
   agentIcon(): Element {
@@ -190,18 +190,13 @@ export const agentConfigViewParts = {
           accessibilityName: option.label,
           onSelect: enabled ? (_e, cx) => this.setProvider(option.id, cx) : undefined,
           disabled: !enabled,
-          children: [
-            option.icon,
-            FlexText({ text: option.label }),
-            selectionMark(this.providerId === option.id),
-          ],
+          children: [option.icon, FlexSpacer({}), selectionMark(this.providerId === option.id)],
         },
         0,
         {
           boxMarginXPx: 0,
+          boxPaddingXPx: 0,
           boxWidthFull: true,
-          boxPaddingLeftPx: 8,
-          boxPaddingRightPx: 2,
           boxGapPx: 4,
           boxJustifyStart: true,
           boxOpacity: enabled ? undefined : 0.5,
@@ -220,7 +215,7 @@ export const agentConfigViewParts = {
   },
 
   separator(): Element {
-    return Separator({ marginXPx: 6, marginTopPx: 14 });
+    return Separator({ marginTopPx: 14 });
   },
 
   effortList(): Element {
@@ -244,7 +239,7 @@ export const agentConfigViewParts = {
               ],
             },
             0,
-            {},
+            { boxMarginXPx: 0 },
           ) as Element,
       ),
       true,
@@ -257,8 +252,8 @@ export const agentConfigViewParts = {
     }) as Element;
   },
 
-  scrollArea(id: string, rows: Element[], fixedHeight = false): Element {
-    return selectionScrollArea(id, rows, fixedHeight);
+  scrollArea(id: string, rows: Element[], fixedHeight = false, rowCount?: number): Element {
+    return selectionScrollArea(id, rows, fixedHeight, rowCount);
   },
 
   selectTrigger(options: SelectMenuTriggerProps): Element {

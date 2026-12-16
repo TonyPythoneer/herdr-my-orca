@@ -37,14 +37,17 @@ import {
   modelListErrorMessage,
 } from "@/app/stores/provider/model-catalog";
 import {
+  getProviderRecords,
+  refreshProviderRecords,
+  rememberProviderSelectedModel,
+} from "@/app/stores/provider/provider-records";
+import {
   mergeAgentFields,
   mergeLaunchPreset,
   parseLoadedAgentConfiguration,
   readStoredAgentConfiguration,
   type SavedAgentState,
-  readProviderRecords,
   rememberModelVariant,
-  rememberSelectedProviderModel,
   enqueueSettingsWrite,
   setCatalogEntry,
 } from "@/app/services/agent/agent-configuration";
@@ -554,7 +557,8 @@ export class AgentConfigCore {
   }
 
   async loadProviders(): Promise<Record<string, ProviderRecord>> {
-    this.providers = (await readProviderRecords()) as Record<string, ProviderRecord>;
+    await refreshProviderRecords();
+    this.providers = getProviderRecords() as Record<string, ProviderRecord>;
     this.providerId = reconcileProviderId(this.providers, this.providerId);
     return this.providers;
   }
@@ -585,9 +589,12 @@ export class AgentConfigCore {
     const id = this.providerId;
     const key = this.key;
     const model = this.model;
-    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() =>
-      rememberSelectedProviderModel(id, key, model),
-    );
+    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
+      this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
+        string,
+        ProviderRecord
+      >;
+    });
   }
 
   persistModelSelectionAndVisibility(): void {
@@ -903,7 +910,8 @@ export class AgentConfigCore {
       refreshing: this.refreshing,
       isSettingsSurface: this.settingsContext !== undefined,
       groupFilter: this.groupFilterView(),
-      scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
+      scrollArea: (id, rows, fixedHeight, rowCount) =>
+        this.scrollArea(id, rows, fixedHeight, rowCount),
       onHoverTip: (optionId, hovered, cx) => {
         if (hovered) this.hotTip = optionId;
         else if (this.hotTip === optionId) this.hotTip = null;

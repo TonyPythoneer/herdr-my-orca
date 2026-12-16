@@ -646,12 +646,7 @@ test("Projects header keeps activity, workspace options and Add project in sourc
     const node = nodeWith(nav.renderBody(cx), "accessibility_label", label);
     (calls(node, "on_click")[0]?.[0] as (event: unknown, cx: Ctx) => void)({}, cx);
   };
-  assert.deepEqual(labels().slice(-4), [
-    "View activity",
-    "Refresh projects",
-    "Workspace options",
-    "Add project",
-  ]);
+  assert.deepEqual(labels().slice(-3), ["View activity", "Workspace options", "Add project"]);
   click("Collapse Projects");
   assert.ok(labels().includes("Expand Projects"));
   click("View activity");

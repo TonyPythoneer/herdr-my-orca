@@ -4,6 +4,8 @@ import { selectionScrollArea } from "@/app/components/select-menu";
 import { AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import ProviderOptionRow from "@/app/overlays/agent-launch-options/ProviderOptionRow.herdr";
 import AddMoreProviderRow from "@/app/overlays/agent-launch-options/AddMoreProviderRow.herdr";
+import { orderedProviderEntries } from "@/app/overlays/agent-launch-options/provider-list";
+import { readAgentListOrder } from "@/app/stores/agent/sidebar-order";
 import type { ProviderListRecord } from "@/app/overlays/agent-launch-options/provider-list";
 
 const props = defineProps<{
@@ -17,10 +19,12 @@ const props = defineProps<{
 }>();
 const options = [
   { id: "none", label: "None" },
-  ...Object.entries(props.providers ?? {}).map(([id, record]) => ({
-    id,
-    label: record?.name ?? id,
-  })),
+  ...orderedProviderEntries(props.providers ?? {}, readAgentListOrder().providers).map(
+    ([id, record]) => ({
+      id,
+      label: record?.name ?? id,
+    }),
+  ),
 ];
 const rows = [
   ...options.map((option) =>

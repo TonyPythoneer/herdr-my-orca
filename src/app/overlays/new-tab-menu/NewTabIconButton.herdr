@@ -3,7 +3,6 @@ import type { Context, MouseMoveEvent } from "gpui-kit";
 import {
   NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
   NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
-  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
 } from "@/settings/definitions/ui-ids/new-tab-menu-ids";
 import {
   NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX,
@@ -29,9 +28,7 @@ const iconSizePx = props.iconSizePx ?? NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX;
 const id =
   props.row.id === "new-terminal"
     ? NEW_TAB_MENU__NEW_TERMINAL_TAB_ID
-    : props.row.settings
-      ? NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID
-      : `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${props.row.id}`;
+    : `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${props.row.id}`;
 const tooltip = iconTooltip(props.row);
 const selected = props.menu.cursorVisible && props.i === props.menu.at;
 

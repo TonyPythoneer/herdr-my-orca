@@ -1,6 +1,5 @@
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/settings/definitions/product-assets";
 import { NEW_TAB_MENU__ASSET_PATHS } from "@/settings/definitions/new-tab-menu-assets";
-import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "@/settings/ui-settings/new-tab-menu";
 import type { Context, FocusHandle, KeyEvent, MouseMoveEvent } from "gpui-kit";
 import type { Model } from "@/app/runtime/model";
 import type { AgentRow } from "@/app/overlays/new-tab-menu/rows";
@@ -13,7 +12,6 @@ export type MenuRow = {
   hint?: string;
   tip?: string;
   section?: string;
-  settings?: boolean;
   disabled?: boolean;
   sep?: boolean;
   id: string;
@@ -26,7 +24,6 @@ export type MenuRow = {
 export type NewTabMenuOwner = {
   input: Model;
   at: number;
-  agentAt: number;
   hoverAgent: AgentRow | null;
   hoveredItemId: string | null;
   tipHot: string | null;
@@ -34,9 +31,8 @@ export type NewTabMenuOwner = {
   handle: FocusHandle;
   modelSelection: ReturnType<typeof createNewTabMenuModelSelection>;
   agentRows(): MenuRow[];
-  agentGroups(): { official: MenuRow[]; unofficial: MenuRow[]; settings: MenuRow | undefined };
+  agentGroups(): { official: MenuRow[]; unofficial: MenuRow[] };
   createRows(): MenuRow[];
-  menuWidth(n: number): number;
   wheel(rows: number): { start: number; rows: MenuRow[] };
   move(dir: number): void;
   back(): void;
@@ -59,15 +55,6 @@ export function sharedAsset(path: string): string {
 export function iconTooltip(row: MenuRow): string | undefined {
   if (row.config || row.tip) return undefined;
   return row.hint ? `${row.label}  ${row.hint}` : row.label;
-}
-
-export function scrollAgents(menu: NewTabMenuOwner, dir: number): void {
-  const last = Math.max(0, menu.agentRows().length - NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT);
-  const next = Math.max(0, Math.min(menu.agentAt + dir, last));
-  if (next === menu.agentAt) return;
-  menu.agentAt = next;
-  menu.hoverAgent = null;
-  menu.closeAgentLaunchOptions();
 }
 
 export function hoverMenuItem(

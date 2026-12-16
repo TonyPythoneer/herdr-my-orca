@@ -4,5 +4,5 @@ import type { Element } from "gpui-kit";
 const props = defineProps<{ cells: Element[] }>();
 </script>
 <template>
-<h_flex :mx="6" :gap="8">{{ props.cells }}</h_flex>
+<h_flex :gap="8">{{ props.cells }}</h_flex>
 </template>

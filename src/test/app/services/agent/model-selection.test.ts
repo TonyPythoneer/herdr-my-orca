@@ -5,6 +5,7 @@ import {
   getAvailableModelsForSource,
   getSelectedModel,
 } from "@/app/services/agent/agent-launch";
+import { orderedProviderEntries } from "@/app/overlays/agent-launch-options/provider-list";
 import { selectModelAndEffort, type ValueState } from "@/app/services/agent/model-selection";
 
 it("keeps valid effort and clears unsupported fast mode for a new model", () => {
@@ -20,6 +21,32 @@ it("keeps valid effort and clears unsupported fast mode for a new model", () => 
   selectModelAndEffort(values, SPECS.claude, "none", null);
   assert.equal(values.model, null);
   assert.equal(values.effort, null);
+});
+
+it("keeps the saved provider order first and appends unlisted providers", () => {
+  const record = (name: string) => ({ name });
+  const providers = {
+    omlx: record("oMLX"),
+    kilo: record("kilo"),
+    other: record("Other"),
+  };
+  assert.deepEqual(orderedProviderEntries(providers, ["kilo", "omlx"]), [
+    ["kilo", providers.kilo],
+    ["omlx", providers.omlx],
+    ["other", providers.other],
+  ]);
+  assert.deepEqual(orderedProviderEntries(providers, []), Object.entries(providers));
+});
+
+it("deduplicates provider model ids when listing models for pi", () => {
+  const models = getAvailableModelsForSource(SPECS.pi, "pi", "kilo", null, {
+    models: ["a", "a", ""],
+    modelInfo: {
+      a: { contextWindow: 128_000, maxTokens: 8_192 },
+      "": { contextWindow: 128_000, maxTokens: 8_192 },
+    },
+  });
+  assert.deepEqual(models, [{ id: "a", label: "a", efforts: [] }]);
 });
 
 it("keeps the native catalog when the native source is selected", () => {

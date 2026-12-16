@@ -29,6 +29,7 @@ const content = props.view.hotTip === props.optionId ? HoverCardPopup({ label: p
 <template>
 <GpuiBaseHoverCard
   :id="props.ids.popup"
+  :flex_none="!props.full"
   anchor="top_center"
   :open_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS"
   :close_delay="AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS"
