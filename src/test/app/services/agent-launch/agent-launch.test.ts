@@ -690,18 +690,19 @@ describe("openAgentTab", () => {
     ]);
   });
 
-  test("uses the focused pane's space and current directory", () => {
+  test("uses the workspace path and moves the new tab last", () => {
     target.spaces = [
-      { id: "space-1", folder: "/deleted-worktree", active: true },
-      { id: "space-2", folder: "/other", active: false },
+      { id: "space-1", folder: "/repo/worktree", active: true, tabs: [{}, {}] },
+      { id: "space-2", folder: "/other", active: false, tabs: [{}] },
     ];
     target.focus = { space: "space-2", cwd: "/repo/worktree/src" };
-    openAgentTab({ id: "space-1", folder: "/deleted-worktree" }, ["opencode"]);
+    openAgentTab({ id: "space-1", folder: "/repo/worktree" }, ["opencode"]);
     assert.deepEqual(calls, [
       JSON.stringify([
         "tab.new",
-        { space: "space-2", folder: "/repo/worktree/src", argv: ["opencode"] },
+        { space: "space-1", folder: "/repo/worktree", argv: ["opencode"] },
       ]),
+      JSON.stringify(["tab.move", { index: 3 }]),
     ]);
   });
 });

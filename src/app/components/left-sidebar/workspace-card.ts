@@ -117,6 +117,19 @@ export function cardTitle(
   return w.named ? w.name : branch || review?.title || w.name;
 }
 
+export function workspacePathLabel(
+  folder: string | null | undefined,
+  userHome: string,
+): string | null {
+  if (!folder) return null;
+  const path = folder.replace(/\\/g, "/").replace(/\/+$/, "") || "/";
+  const home = userHome.replace(/\\/g, "/").replace(/\/+$/, "") || "/";
+  if (home === "/") return path;
+  if (path === home) return "~";
+  if (path.startsWith(`${home}/`)) return `~/${path.slice(home.length + 1)}`;
+  return path;
+}
+
 export function cardGeometry(g: GitInfo | null | undefined): {
   surfaceOffset: number;
   cardContentIndent: number;

@@ -17,6 +17,7 @@ import type {
   SidebarTheme,
 } from "@/app/components/left-sidebar/sidebar-projects-types";
 import { where, type PlanRow, type Workspace } from "@/app/services/worktrees/worktree-plan";
+import { workspacePathLabel } from "@/app/components/left-sidebar/workspace-card";
 import type { Review } from "@/app/services/workspace/git-identity";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
@@ -209,6 +210,7 @@ function expectedIds(w: Workspace, agents: boolean): string[] {
     `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`,
     `${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`,
     ...(agents ? [`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`] : []),
+    `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}${w.id}`,
   ];
 }
 
@@ -542,6 +544,7 @@ test("the whole workspace row previews its review and own live port without chan
   const text = textIn(rendered.root);
   for (const label of [
     BRANCH,
+    "/repos/beta",
     "REVIEWS · 1",
     "PR #79",
     "Open",
@@ -642,6 +645,17 @@ test("grouped secondary workspace ports invalidate the retained row", () => {
     },
   ];
   assert.notEqual(sidebar.rowSignature(data, null, false), before);
+});
+
+test.each([
+  ["/home/test/projects/app", "/home/test", "~/projects/app"],
+  ["/home/test", "/home/test", "~"],
+  ["/home/test/", "/home/test/", "~"],
+  ["/home/test2/projects", "/home/test", "/home/test2/projects"],
+  ["/volumes/work/app", "/home/test", "/volumes/work/app"],
+  [null, "/home/test", null],
+])("workspace path %s under home %s is shown as %s", (folder, home, expected) => {
+  assert.equal(workspacePathLabel(folder, home), expected);
 });
 
 test("workspace live ports are labeled status inside the workspace button", () => {

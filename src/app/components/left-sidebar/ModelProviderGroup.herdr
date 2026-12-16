@@ -3,6 +3,7 @@ import type { Context } from "gpui-kit";
 import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import {
   AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
+  AGENT_SETTINGS__GROUP_TOOLTIP_ID_PREFIX,
   AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { agentListViewport } from "@/app/components/left-sidebar/agent-list";
@@ -14,6 +15,7 @@ import {
   type AgentListOwner,
   type ProviderRow,
 } from "@/app/components/left-sidebar/agent-list-view";
+import HoverTooltip from "@/app/components/HoverTooltip.herdr";
 import AgentGroupCollapsible from "@/app/components/left-sidebar/AgentGroupCollapsible.herdr";
 import AgentGroupCollapsibleTrigger from "@/app/components/left-sidebar/AgentGroupCollapsibleTrigger.herdr";
 import ProvidersBadge from "@/app/components/left-sidebar/ProvidersBadge.herdr";
@@ -47,13 +49,18 @@ const rows = displayed.map((provider) => ({
 <template>
   <AgentGroupCollapsible :open="open" :height="height">
     <template #folder>
-      <AgentGroupCollapsibleTrigger
-        :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}model-providers`"
-        :action="action"
-        :toggle="toggle"
+      <HoverTooltip
+        :label="action"
+        :options="{ id: `${AGENT_SETTINGS__GROUP_TOOLTIP_ID_PREFIX}model-providers`, side: 'right', arrow: true }"
       >
-        <ProvidersBadge />
-      </AgentGroupCollapsibleTrigger>
+        <AgentGroupCollapsibleTrigger
+          :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}model-providers`"
+          :action="action"
+          :toggle="toggle"
+        >
+          <ProvidersBadge />
+        </AgentGroupCollapsibleTrigger>
+      </HoverTooltip>
     </template>
     <v_flex
       :id="AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID"

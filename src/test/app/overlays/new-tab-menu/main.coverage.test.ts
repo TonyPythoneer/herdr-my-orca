@@ -539,6 +539,7 @@ test("FreeBuff appears only when detected and launches its configured command, w
   menu.agentRows()[0].run?.();
   assert.deepEqual(runs, [
     ["tab.new", { space: "s", folder: "/repo", argv: ["env", "HERDR_ENV=1", "/opt/freebuff"] }],
+    ["tab.move", { index: 1 }],
   ]);
   menu.freebuff = false;
   assert.deepEqual(menu.agentRows(), []);
@@ -832,6 +833,7 @@ test("in the model picker, keys move through the models, Enter launches the high
         argv: ["env", "HERDR_ENV=1", "gemini", "-m", "gemini-3-pro-preview"],
       },
     ],
+    ["tab.move", { index: 1 }],
   ]);
   press("escape");
   assert.equal(menu.modelSelection.state.agent, null);
@@ -1101,6 +1103,7 @@ test("local inventory is ready after probes, managed commands launch only while 
       "tab.new",
       { space: "s", folder: "/repo", argv: ["env", "HERDR_ENV=1", ...(agent.run ?? [])] },
     ],
+    ["tab.move", { index: 1 }],
   ]);
 });
 
@@ -1957,6 +1960,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "kimi"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
     10,
   ],
@@ -2005,6 +2015,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           space: "s1",
           folder: "/repo",
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
         },
       ],
     ],
@@ -2107,6 +2124,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "kimi"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
     7,
   ],
@@ -2120,6 +2144,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         {
           space: "s1",
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
         },
       ],
     ],
@@ -2435,6 +2466,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
     ],
     6,
   ],
@@ -2615,6 +2653,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     9,
@@ -2653,6 +2698,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           space: "s1",
           folder: "/repo",
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
         },
       ],
       ["notify"],
@@ -2717,6 +2769,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     6,
@@ -2753,6 +2812,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         {
           space: "s1",
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
         },
       ],
       ["notify"],
@@ -3153,6 +3219,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
         },
       ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
+        },
+      ],
       ["notify"],
     ],
     5,
@@ -3191,6 +3264,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           space: "s1",
           folder: "/repo",
           argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+        },
+      ],
+      [
+        "run",
+        "tab.move",
+        {
+          index: 1,
         },
       ],
       ["notify"],
@@ -4479,6 +4559,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
       },
     ],
+    [
+      "run",
+      "tab.move",
+      {
+        index: 1,
+      },
+    ],
   ],
   "local, probes only, manager file and overrides click": [
     ["closeOverlay", "menu"],
@@ -4489,6 +4576,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       {
         space: "s1",
         argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+      },
+    ],
+    [
+      "run",
+      "tab.move",
+      {
+        index: 1,
       },
     ],
   ],
@@ -4577,6 +4671,13 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         space: "s1",
         folder: "/repo",
         argv: ["env", "HERDR_ENV=1", "zsh", "-lic", "exec freebuff"],
+      },
+    ],
+    [
+      "run",
+      "tab.move",
+      {
+        index: 1,
       },
     ],
   ],

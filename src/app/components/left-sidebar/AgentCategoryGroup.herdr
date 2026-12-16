@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
 import type { ScrollHandle } from "gpui-base";
-import { AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_SETTINGS__GROUP_TOOLTIP_ID_PREFIX,
+  AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
   agentListRows,
   agentListViewport,
@@ -9,6 +12,7 @@ import {
 } from "@/app/components/left-sidebar/agent-list";
 import { applyAgentListOrder, readAgentListOrder } from "@/app/stores/agent/sidebar-order";
 import type { AgentListOwner } from "@/app/components/left-sidebar/agent-list-view";
+import HoverTooltip from "@/app/components/HoverTooltip.herdr";
 import AgentGroupCollapsible from "@/app/components/left-sidebar/AgentGroupCollapsible.herdr";
 import AgentGroupCollapsibleTrigger from "@/app/components/left-sidebar/AgentGroupCollapsibleTrigger.herdr";
 import CategoryMedalBadge from "@/app/components/left-sidebar/CategoryMedalBadge.herdr";
@@ -22,7 +26,7 @@ const props = defineProps<{
   rows: AgentListRow[];
   scroll: ScrollHandle;
 }>();
-const title = props.category === "official" ? "Official" : "Unofficial";
+const title = props.category === "official" ? "Official harnesses" : "Unofficial harnesses";
 const key = props.category === "official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
 const open = props.owner[key] !== false;
 const action = `${open ? "Collapse" : "Expand"} ${title}`;
@@ -53,13 +57,18 @@ const rowElements = isUnofficial
 <template>
   <AgentGroupCollapsible :open="open" :height="height">
     <template #folder>
-      <AgentGroupCollapsibleTrigger
-        :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}${props.category}`"
-        :action="action"
-        :toggle="toggle"
+      <HoverTooltip
+        :label="action"
+        :options="{ id: `${AGENT_SETTINGS__GROUP_TOOLTIP_ID_PREFIX}${props.category}`, side: 'right', arrow: true }"
       >
-        <CategoryMedalBadge :medal="medal" />
-      </AgentGroupCollapsibleTrigger>
+        <AgentGroupCollapsibleTrigger
+          :id="`${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}${props.category}`"
+          :action="action"
+          :toggle="toggle"
+        >
+          <CategoryMedalBadge :medal="medal" />
+        </AgentGroupCollapsibleTrigger>
+      </HoverTooltip>
     </template>
     <AgentGroupPanel
       :owner="props.owner"

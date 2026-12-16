@@ -32,7 +32,11 @@ const props = defineProps<{
     @mouse_up="['left', (_e, cx) => cx.stop_propagation()]"
     @click="(_e, cx) => cx.stop_propagation()"
   >
-    <DetailsHeading :title="props.details.title" :branch="props.details.branch" />
+    <DetailsHeading
+      :title="props.details.title"
+      :branch="props.details.branch"
+      :path="props.details.path"
+    />
     <ReviewSection
       h-if="props.details.review"
       :id="props.details.id"

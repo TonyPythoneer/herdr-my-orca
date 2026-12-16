@@ -1,5 +1,3 @@
-import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
-import { run } from "@/app/apis/native/herdr/core-routing";
 import {
   PI_THINKING,
   type TemplateValue,
@@ -12,7 +10,7 @@ import {
   supportsCodingModel,
   type ModelInfo,
 } from "@/app/apis/providers/model-provider";
-import { focusedNewTabArgs } from "@/app/services/tabs/new-tab";
+import { activeNewTabArgs, openTabLast } from "@/app/services/tabs/new-tab";
 export {
   SPECS,
   PI_THINKING,
@@ -387,10 +385,5 @@ export function openAgentTab(
   space: { id: string; folder?: string } | undefined,
   argv: string[],
 ): void {
-  const target = focusedNewTabArgs(space);
-  run(HERDR__COMMAND_ID.tabNew, {
-    space: target.space,
-    ...(target.folder ? { folder: target.folder } : {}),
-    argv,
-  });
+  openTabLast({ ...activeNewTabArgs(space), argv });
 }

@@ -28,7 +28,6 @@ const iconSizePx = 12;
     items_center
     justify_center
     cursor_pointer
-    :tooltip="props.label"
     @click="(_e, cx) => props.owner.selectAgentList('global', cx)"
   >
     <svg :path="PRODUCT_ASSET__SETTINGS_SVG" :size="iconSizePx" :text_color="$theme.muted" />

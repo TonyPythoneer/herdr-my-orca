@@ -4,6 +4,7 @@ import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import {
   AGENT_SETTINGS__AGENT_ROW_ID_PREFIX,
   AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX,
+  AGENT_SETTINGS__AGENT_TOOLTIP_ID_PREFIX,
   AGENT_SETTINGS__GLOBAL_ROW_ID,
   AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
@@ -13,6 +14,7 @@ import {
   hoverTracker,
   type AgentListOwner,
 } from "@/app/components/left-sidebar/agent-list-view";
+import HoverTooltip from "@/app/components/HoverTooltip.herdr";
 import AgentListIndicator from "@/app/components/left-sidebar/AgentListIndicator.herdr";
 import AgentLogoButton from "@/app/components/left-sidebar/AgentLogoButton.herdr";
 import AgentAvailabilityAction from "@/app/components/left-sidebar/AgentAvailabilityAction.herdr";
@@ -28,26 +30,31 @@ const indicatorId = s.global
   : `${AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX}${props.row.key}`;
 </script>
 <template>
-  <div
-    :id="rowId"
-    relative
-    :w="rowWidthPx"
-    :h="rowHeightPx"
-    flex_none
-    @hover="hoverTracker(props.owner, props.row.key)"
+  <HoverTooltip
+    :label="s.label"
+    :options="{ id: `${AGENT_SETTINGS__AGENT_TOOLTIP_ID_PREFIX}${props.row.key}`, side: 'right', arrow: true }"
   >
-    <AgentListIndicator :id="indicatorId" :geometry="s.geometry" />
-    <AgentLogoButton
-      :owner="props.owner"
-      :row="props.row"
-      :logoButtonFill="props.logoButtonFill ?? $theme.raised"
-      :s="s"
-    />
-    <AgentAvailabilityAction
-      :owner="props.owner"
-      :row="props.row"
-      :control="control"
-      :label="s.label"
-    />
-  </div>
+    <div
+      :id="rowId"
+      relative
+      :w="rowWidthPx"
+      :h="rowHeightPx"
+      flex_none
+      @hover="hoverTracker(props.owner, props.row.key)"
+    >
+      <AgentListIndicator :id="indicatorId" :geometry="s.geometry" />
+      <AgentLogoButton
+        :owner="props.owner"
+        :row="props.row"
+        :logoButtonFill="props.logoButtonFill ?? $theme.raised"
+        :s="s"
+      />
+      <AgentAvailabilityAction
+        :owner="props.owner"
+        :row="props.row"
+        :control="control"
+        :label="s.label"
+      />
+    </div>
+  </HoverTooltip>
 </template>
