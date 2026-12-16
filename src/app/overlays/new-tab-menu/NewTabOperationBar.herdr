@@ -6,7 +6,7 @@ const props = defineProps<{ menu: NewTabMenuOwner }>();
 const row = props.menu.createRows()[0];
 </script>
 <template>
-<h_flex items_center>
+<v_flex items_center>
   <NewTabTipButton :menu="props.menu" :row="row" :i="0" />
-</h_flex>
+</v_flex>
 </template>

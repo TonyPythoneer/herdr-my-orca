@@ -256,7 +256,7 @@ test("every list row has the same look, whichever list it is in", () => {
       groupOpen: true,
     }).modelListFooter(),
   };
-  const rowPaddingPx: Record<string, number[]> = { model: [0], group: [LIST_ITEM.padX, 6] };
+  const rowPaddingPx: Record<string, number[]> = { model: [6], group: [LIST_ITEM.padX, 6] };
   for (const [kind, node] of Object.entries(lists)) {
     const rows = rowsIn(node);
     assert.ok(rows.length >= 2, `${kind} has rows`);

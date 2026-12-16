@@ -1,0 +1,7 @@
+<script setup lang="ts">
+const props = defineProps<{ widthPx?: number; fullHeight?: boolean }>();
+const widthPx = props.widthPx ?? 1;
+</script>
+<template>
+<div :w="widthPx" :h_full="props.fullHeight" :bg="$theme.border" />
+</template>

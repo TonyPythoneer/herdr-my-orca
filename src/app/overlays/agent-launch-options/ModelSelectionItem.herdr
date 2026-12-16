@@ -26,7 +26,7 @@ const visibilityIconSizePx = props.visibilityIconSizePx ?? 14;
   :label="props.model.label"
   :onSelect="(_e, cx) => props.onSelect(cx)"
   :boxMarginXPx="0"
-  :boxPaddingXPx="0"
+  :boxPaddingXPx="6"
   :boxFlexNone="true"
 >
   <div flex_1 min_w={0} truncate :text_color="props.isHidden ? $theme.muted : $theme.foreground">

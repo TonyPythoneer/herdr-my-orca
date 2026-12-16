@@ -4,7 +4,7 @@ import {
   NEW_TAB_MENU__PADDING_PX,
   NEW_TAB_MENU__PANEL_GAP_PX,
   NEW_TAB_MENU__PANEL_RADIUS_PX,
-  NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX,
+  NEW_TAB_MENU__PANEL_SEPARATOR_WIDTH_PX,
   NEW_TAB_MENU__PANEL_TEXT_SIZE_PX,
 } from "@/settings/ui-settings/new-tab-menu";
 import { NEW_TAB_MENU__POPUP_ID } from "@/settings/definitions/ui-ids/new-tab-menu-ids";
@@ -12,12 +12,16 @@ import NewTabOperationBar from "@/app/overlays/new-tab-menu/NewTabOperationBar.h
 import NewTabAgentBar from "@/app/overlays/new-tab-menu/NewTabAgentBar.herdr";
 import type { NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 
-const props = defineProps<{ menu: NewTabMenuOwner; separatorHeightPx?: number }>();
-const separatorHeightPx = props.separatorHeightPx ?? NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX;
-const widthPx = NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + 2 * NEW_TAB_MENU__PADDING_PX;
+const props = defineProps<{ menu: NewTabMenuOwner; separatorWidthPx?: number }>();
+const separatorWidthPx = props.separatorWidthPx ?? NEW_TAB_MENU__PANEL_SEPARATOR_WIDTH_PX;
+const widthPx =
+  2 * NEW_TAB_MENU__PADDING_PX +
+  2 * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
+  2 * NEW_TAB_MENU__PANEL_GAP_PX +
+  separatorWidthPx;
 </script>
 <template>
-<v_flex
+<h_flex
   :id="NEW_TAB_MENU__POPUP_ID"
   :track_focus="props.menu.handle"
   :w="widthPx"
@@ -36,7 +40,7 @@ const widthPx = NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + 2 * NEW_TAB_MENU__PADDING_PX
   @scroll_wheel="(e, cx) => { if (!e.delta.y) return; props.menu.move(e.delta.y > 0 ? 1 : -1); cx.notify(); }"
 >
   <NewTabOperationBar :menu="props.menu" />
-  <Separator fullWidth :heightPx="separatorHeightPx" />
+  <VerticalSeparator fullHeight :widthPx="separatorWidthPx" />
   <NewTabAgentBar :menu="props.menu" />
-</v_flex>
+</h_flex>
 </template>

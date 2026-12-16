@@ -565,7 +565,7 @@ test("with more agents than fit, the vertical bar shows every agent and has no p
   for (const key of keys)
     assert.ok(byId(bar, `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${key}`), key);
   const root = palette(menu)[0];
-  assert.equal(root.calls.find(([name]) => name === "w")?.[1][0], 48);
+  assert.equal(root.calls.find(([name]) => name === "w")?.[1][0], 97);
   const arrowLabels = bar.flatMap((node) =>
     node.calls
       .filter(([name]) => name === "accessibility_label")
@@ -595,7 +595,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
   const menu = readyMenu([claude]);
   const bar = tree(NewTabAgentBar({ menu }));
   listener<Listener>(bar[0], "on_mouse_move")(trackEvent);
-  assert.deepEqual(menu.menuEdge, { left: 90, right: 290, bottom: 91 });
+  assert.deepEqual(menu.menuEdge, { left: 35, right: 296, top: 39, bottom: 91 });
   assert.equal(overlays.length, 0);
   listener<Listener>(byId(bar, `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`), "on_mouse_move")(
     { local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } },
@@ -610,7 +610,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
       key: "claude",
       kind: "window",
       width: 288,
-      at: { x: 46, y: 97 },
+      at: { x: 302, y: 39 },
       props: {
         menu: undefined,
         space: "s",
@@ -1009,20 +1009,24 @@ test("model selector IDs survive reorder, filtering, insertion and removal", () 
   assert.deepEqual(selectorIds(), [defaultId, betaId]);
 });
 
-test("popup centers under the menu, then clamps to the viewport", () => {
+test("popup shows beside the menu on the right, flips left when it does not fit, and unofficial agents always stay right", () => {
   const menu = new NewTabMenu();
   const agent: AgentRow = { key: "codex" };
   assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
-  for (const [width, left, right, bottom, x, y] of [
-    [1200, 400, 600, 60, 356, 66],
-    [900, 100, 200, 80, 8, 86],
-    [700, 380, 480, 90, 286, 96],
-    [350, 30, 140, 100, 8, 106],
+  for (const [width, left, right, top, x, y] of [
+    [1200, 400, 600, 60, 606, 60],
+    [900, 100, 200, 80, 206, 80],
+    [700, 380, 480, 90, 86, 90],
+    [350, 30, 140, 100, 8, 100],
   ]) {
     vi.stubGlobal("window", { viewport_size: () => ({ width, height: 600 }) });
-    menu.rowEdge = { key: "codex", left, right, bottom };
+    menu.rowEdge = { key: "codex", left, right, top, bottom: top };
     assert.deepEqual(menu.agentLaunchOptionsAt(agent), { x, y });
   }
+  vi.stubGlobal("window", { viewport_size: () => ({ width: 700, height: 600 }) });
+  const unofficial: AgentRow = { key: "freebuff" };
+  menu.rowEdge = { key: "freebuff", left: 380, right: 480, top: 90, bottom: 90 };
+  assert.deepEqual(menu.agentLaunchOptionsAt(unofficial), { x: 404, y: 90 });
 });
 
 test("local inventory is ready after probes, managed commands launch only while enabled", async () => {
@@ -3438,8 +3442,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3448,8 +3453,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3458,8 +3464,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3468,8 +3475,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3478,8 +3486,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3488,8 +3497,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3498,8 +3508,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3508,8 +3519,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3518,8 +3530,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3528,8 +3541,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3538,8 +3552,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3548,8 +3563,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3558,8 +3574,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3568,8 +3585,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3578,8 +3596,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3588,8 +3607,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3598,8 +3618,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3608,8 +3629,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3618,8 +3640,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3628,8 +3651,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3638,38 +3662,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
-        bottom: null,
-      },
-    ],
-    [
-      "move",
-      [["notify"]],
-      {
-        key: "opencode",
-        left: 300,
-        right: 572,
-        bottom: null,
-      },
-    ],
-    [
-      "move",
-      [],
-      {
-        key: "opencode",
-        left: 300,
-        right: 572,
-        bottom: null,
-      },
-    ],
-    [
-      "move",
-      [],
-      {
-        key: "opencode",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3678,8 +3673,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "opencode",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3688,8 +3684,42 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "opencode",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "opencode",
+        left: 245,
+        right: 578,
+        top: 94,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [["notify"]],
+      {
+        key: "opencode",
+        left: 245,
+        right: 578,
+        top: 94,
+        bottom: null,
+      },
+    ],
+    [
+      "move",
+      [],
+      {
+        key: "opencode",
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3717,8 +3747,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3727,8 +3758,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3737,8 +3769,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3747,8 +3780,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3757,8 +3791,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3767,8 +3802,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3777,8 +3813,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3787,8 +3824,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3797,8 +3835,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3807,8 +3846,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3817,8 +3857,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3827,8 +3868,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3837,8 +3879,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3847,8 +3890,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3857,8 +3901,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3867,8 +3912,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3877,8 +3923,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3903,8 +3950,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3913,8 +3961,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3923,8 +3972,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3933,8 +3983,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3943,8 +3994,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3953,8 +4005,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3963,8 +4016,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -3973,8 +4027,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4021,8 +4076,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4031,8 +4087,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4059,8 +4116,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4069,8 +4127,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4079,8 +4138,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4089,8 +4149,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4099,8 +4160,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4109,8 +4171,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4119,8 +4182,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4129,8 +4193,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4139,8 +4204,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4149,8 +4215,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4159,8 +4226,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4169,8 +4237,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4179,8 +4248,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4189,8 +4259,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4214,8 +4285,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4224,8 +4296,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4234,8 +4307,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4244,8 +4318,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4254,8 +4329,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "codex",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4278,8 +4354,9 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [["notify"]],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
@@ -4288,28 +4365,32 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
       [],
       {
         key: "claude",
-        left: 300,
-        right: 572,
+        left: 245,
+        right: 578,
+        top: 94,
         bottom: null,
       },
     ],
   ],
   "local, fresh inventory, freebuff on popup 1200x800": {
     key: "opencode",
-    left: 300,
-    right: 572,
+    left: 245,
+    right: 578,
+    top: 94,
     bottom: null,
   },
   "local, fresh inventory, freebuff on popup 700x600": {
     key: "opencode",
-    left: 300,
-    right: 572,
+    left: 245,
+    right: 578,
+    top: 94,
     bottom: null,
   },
   "local, fresh inventory, freebuff on popup 330x300": {
     key: "opencode",
-    left: 300,
-    right: 572,
+    left: 245,
+    right: 578,
+    top: 94,
     bottom: null,
   },
   "local, fresh inventory, freebuff on click": [

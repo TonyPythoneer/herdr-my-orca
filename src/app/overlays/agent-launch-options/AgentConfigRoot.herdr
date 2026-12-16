@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaddingContainer from "@/app/components/PaddingContainer.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
 const props = defineProps<{ view: AgentConfigCore }>();
@@ -13,12 +14,12 @@ const props = defineProps<{ view: AgentConfigCore }>();
   :bg="$theme.popover"
   :text_size="12"
 >
-  <v_flex :p="12" :gap="2">
+  <PaddingContainer :gapPx="2">
     {{ props.view.pendingProps ? null : props.view.header() }}
     <StatusLine h-if="!props.view.models && !props.view.error" text="Loading models…" tone="muted" :px="0" :py="6" />
     <StatusLine h-if="Boolean(props.view.error)" :text="props.view.error" tone="blocked" :px="0" :py="6" />
     {{ props.view.pendingProps ? null : props.view.sectionElements() }}
     {{ props.view.launchActionBar() }}
-  </v_flex>
+  </PaddingContainer>
 </v_flex>
 </template>

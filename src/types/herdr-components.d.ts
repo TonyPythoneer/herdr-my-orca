@@ -319,6 +319,7 @@ declare const herdrComponents: {
   OptionEditorHead: (typeof import("@/app/overlays/agent-launch-options/OptionEditorHead.herdr"))["default"];
   OptionEditorInput: (typeof import("@/app/overlays/agent-launch-options/OptionEditorInput.herdr"))["default"];
   OutputStyleNameInput: (typeof import("@/app/overlays/agent-launch-options/OutputStyleNameInput.herdr"))["default"];
+  PaddingContainer: (typeof import("@/app/components/PaddingContainer.herdr"))["default"];
   PaneHeader: (typeof import("@/app/components/terminal-panel/PaneHeader.herdr"))["default"];
   PaneHeaderActionButton: (typeof import("@/app/components/terminal-panel/PaneHeaderActionButton.herdr"))["default"];
   PaneHeaderActionCluster: (typeof import("@/app/components/terminal-panel/PaneHeaderActionCluster.herdr"))["default"];
@@ -674,6 +675,7 @@ declare const herdrComponents: {
   UsageSegmentedControl: (typeof import("@/app/components/footer/status-bar/UsageSegmentedControl.herdr"))["default"];
   UsageStatsRail: (typeof import("@/app/components/left-sidebar/UsageStatsRail.herdr"))["default"];
   UsageStatsRailItem: (typeof import("@/app/components/left-sidebar/UsageStatsRailItem.herdr"))["default"];
+  VerticalSeparator: (typeof import("@/app/components/VerticalSeparator.herdr"))["default"];
   ViewAllButton: (typeof import("@/app/components/right-sidebar/ViewAllButton.herdr"))["default"];
   VisibilityMenuOption: (typeof import("@/app/components/footer/status-bar/VisibilityMenuOption.herdr"))["default"];
   VisibilitySegmentOptions: (typeof import("@/app/components/footer/status-bar/VisibilitySegmentOptions.herdr"))["default"];

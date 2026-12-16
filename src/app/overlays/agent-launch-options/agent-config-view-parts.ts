@@ -195,7 +195,7 @@ export const agentConfigViewParts = {
         0,
         {
           boxMarginXPx: 0,
-          boxPaddingXPx: 0,
+          boxPaddingXPx: 6,
           boxWidthFull: true,
           boxGapPx: 4,
           boxJustifyStart: true,
