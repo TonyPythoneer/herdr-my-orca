@@ -622,6 +622,7 @@ declare const herdrComponents: {
   TooManyBanner: (typeof import("@/app/components/right-sidebar/TooManyBanner.herdr"))["default"];
   UnofficialCatalogRow: (typeof import("@/app/pages/agent-settings/UnofficialCatalogRow.herdr"))["default"];
   UnresolvedBadge: (typeof import("@/app/components/right-sidebar/UnresolvedBadge.herdr"))["default"];
+  UnsupportedMark: (typeof import("@/app/overlays/agent-launch-options/UnsupportedMark.herdr"))["default"];
   UsageBar: (typeof import("@/app/components/footer/status-bar/UsageBar.herdr"))["default"];
   UsageCompactValue: (typeof import("@/app/components/footer/status-bar/UsageCompactValue.herdr"))["default"];
   UsageDensityControl: (typeof import("@/app/components/footer/status-bar/UsageDensityControl.herdr"))["default"];

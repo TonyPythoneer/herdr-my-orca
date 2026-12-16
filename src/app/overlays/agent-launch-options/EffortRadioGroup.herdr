@@ -26,6 +26,7 @@ import {
 } from "@/app/overlays/agent-launch-options/effort-bar";
 import EffortBarSegment from "@/app/overlays/agent-launch-options/EffortBarSegment.herdr";
 import EffortThumb from "@/app/overlays/agent-launch-options/EffortThumb.herdr";
+import UnsupportedMark from "@/app/overlays/agent-launch-options/UnsupportedMark.herdr";
 import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
@@ -230,6 +231,7 @@ const segmentCells = segments.map(
       :border_color="$theme.border"
       :bg="$theme.raised"
     />
+    <UnsupportedMark label="Effort: not supported" />
   </div>
 </v_flex>
 </template>

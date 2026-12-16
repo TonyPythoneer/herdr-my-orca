@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
+import UnsupportedMark from "@/app/overlays/agent-launch-options/UnsupportedMark.herdr";
 import FastModeButton from "@/app/overlays/agent-launch-options/FastModeButton.herdr";
 import { AGENT_SETTINGS__FAST_MODE_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX } from "@/settings/ui-settings/agent-launch-effort-bar";
 import { AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX } from "@/settings/ui-settings/agent-launch-option-toggles";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
@@ -10,11 +12,11 @@ const props = defineProps<{
   view: AgentConfigCore;
   headerHeightPx?: number;
   columnWidthPx?: number;
-  circleSpacerPx?: number;
+  stageHeightPx?: number;
 }>();
 const headerHeightPx = props.headerHeightPx ?? 18;
 const columnWidthPx = props.columnWidthPx ?? AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX;
-const circleSpacerPx = props.circleSpacerPx ?? 4;
+const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
 const on = Boolean(props.view.values.fast);
 const enabled = props.view.fastAvailable();
 const button = FastModeButton({
@@ -49,7 +51,9 @@ const tip = props.view.tip(
   >
     <div :text_size="11" :text_color="$theme.muted">Fast</div>
   </div>
-  <div :h="circleSpacerPx" />
-  {{ tip }}
+  <div relative :h="stageHeightPx" :w="columnWidthPx" flex items_center justify_center>
+    {{ tip }}
+    <UnsupportedMark h-if="!enabled" label="Fast: no support" />
+  </div>
 </v_flex>
 </template>
