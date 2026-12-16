@@ -116,9 +116,9 @@ it("rejects a candidate whose files differ from the verified inventory", async (
 });
 
 it("rejects a Pi provider with a different registration and restores the environment", () => {
-  expect(process.env.HERDR_PROVIDER_API_KEY).toBeUndefined();
+  expect(process.env.MODEL_PROVIDER_API_KEY).toBeUndefined();
   expect(() =>
     runPiProviderContract((host) => host.registerProvider("other", { apiKey: "test-key" })),
   ).toThrow(/Pi provider output contract/);
-  expect(process.env.HERDR_PROVIDER_API_KEY).toBeUndefined();
+  expect(process.env.MODEL_PROVIDER_API_KEY).toBeUndefined();
 });
