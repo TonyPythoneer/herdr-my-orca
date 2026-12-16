@@ -116,9 +116,15 @@ it("rejects a candidate whose files differ from the verified inventory", async (
 });
 
 it("rejects a Pi provider with a different registration and restores the environment", () => {
-  expect(process.env.MODEL_PROVIDER_API_KEY).toBeUndefined();
-  expect(() =>
-    runPiProviderContract((host) => host.registerProvider("other", { apiKey: "test-key" })),
-  ).toThrow(/Pi provider output contract/);
-  expect(process.env.MODEL_PROVIDER_API_KEY).toBeUndefined();
+  const previous = process.env.MODEL_PROVIDER_API_KEY;
+  process.env.MODEL_PROVIDER_API_KEY = "ambient-key";
+  try {
+    expect(() =>
+      runPiProviderContract((host) => host.registerProvider("other", { apiKey: "test-key" })),
+    ).toThrow(/Pi provider output contract/);
+    expect(process.env.MODEL_PROVIDER_API_KEY).toBe("ambient-key");
+  } finally {
+    if (previous === undefined) delete process.env.MODEL_PROVIDER_API_KEY;
+    else process.env.MODEL_PROVIDER_API_KEY = previous;
+  }
 });
