@@ -94,8 +94,14 @@ export const agentConfigViewParts = {
         };
   },
 
-  tip(ids: HoverCardIds, optionId: string, label: string, trigger: Element, full = false): Element {
-    return Tip({ view: this, ids, optionId, label, trigger, full });
+  tip(
+    ids: HoverCardIds,
+    optionId: string,
+    label: string,
+    trigger: Element,
+    placement: { full?: boolean; side?: "top" | "bottom" | "right" | "left" } = {},
+  ): Element {
+    return Tip({ view: this, ids, optionId, label, trigger, ...placement });
   },
 
   fieldLabelIcon(id: string, icon: string, label: string): Element {
@@ -146,7 +152,7 @@ export const agentConfigViewParts = {
           boxOpacity: enabled ? undefined : 0.5,
         },
       ) as Element,
-      true,
+      { full: true, side: "left" },
     );
   },
 

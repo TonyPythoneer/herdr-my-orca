@@ -13,6 +13,7 @@ const props = defineProps<{
   label: string;
   trigger: Element;
   full?: boolean;
+  side?: "top" | "bottom" | "right" | "left";
 }>();
 const trigger = HoverTrigger({
   view: props.view,
@@ -24,7 +25,7 @@ const trigger = HoverTrigger({
 const options: HoverTooltipOptions = {
   id: props.ids.popup,
   arrow: true,
-  side: "bottom",
+  side: props.side ?? "bottom",
   offset: 4,
   open: props.view.hotTip === props.optionId,
   background: "#f4f4f5" as Color,
