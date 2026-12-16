@@ -743,9 +743,13 @@ describe("the effort bar on both consuming surfaces", () => {
       for (const effort of ["low", "medium", "high"])
         assert.ok(text.includes(`"${prefix}${effort}"`), effort);
       assert.ok(text.includes('"Effort: High, selected"'));
-      assert.equal(text.split('"arc_to"').length - 1, 2, "both track ends are painted arcs");
-      assert.equal(text.includes("rounded_l_full"), false, "left end is not a rounded wrapper");
-      assert.equal(text.includes("rounded_r_full"), false, "right end is not a rounded wrapper");
+      assert.equal(
+        text.split('"arc_to"').length - 1,
+        0,
+        "track ends are div caps, not painted arcs",
+      );
+      assert.ok(text.includes("rounded_l_full"), "left track end is a rounded cap div");
+      assert.ok(text.includes("rounded_r_full"), "right track end is a rounded cap div");
       const clickLow = harness.handlers
         .slice(from)
         .filter(([name, , elementId]) => name === "on_click" && elementId === `${prefix}low`);
