@@ -49,6 +49,20 @@ it("deduplicates provider model ids when listing models for pi", () => {
   assert.deepEqual(models, [{ id: "a", label: "a", efforts: [] }]);
 });
 
+it("keeps kilo models without stored model info visible for pi", () => {
+  const models = getAvailableModelsForSource(SPECS.pi, "pi", "kilo", null, {
+    models: ["kilo-auto/free", "anthropic/claude-opus-5.5", "tiny-model"],
+    modelInfo: {
+      "anthropic/claude-opus-5.5": { contextWindow: 1_000_000, maxTokens: 128_000 },
+      "tiny-model": { contextWindow: 4_096, maxTokens: 1_024 },
+    },
+  });
+  assert.deepEqual(
+    models?.map((model) => model.id),
+    ["kilo-auto/free", "anthropic/claude-opus-5.5"],
+  );
+});
+
 it("keeps the native catalog when the native source is selected", () => {
   const models = [{ id: "a", label: "A", efforts: [] }];
   assert.equal(

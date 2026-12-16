@@ -27,7 +27,10 @@ import {
   NEW_STYLE,
   MODEL_CATALOG__SCHEMA_VERSION,
 } from "@/settings/definitions/agent-launch-storage";
-import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "@/settings/ui-settings/agent-launch-options";
+import {
+  AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT,
+  STYLE_NAME_INPUT__MOUNT_DELAY_MS,
+} from "@/settings/ui-settings/agent-launch-options";
 import {
   defaultCatalogModels,
   discoverModelCatalog,
@@ -151,6 +154,7 @@ export class AgentConfigCore {
   declare modelsFromSeed: boolean;
   declare error: string;
   declare hidden: Set<string>;
+  declare modelListLimit: number;
   declare modelGroup: string | null | undefined;
   declare groupOpen: boolean;
   declare showHidden: boolean;
@@ -276,6 +280,7 @@ export class AgentConfigCore {
     this.modelsFromSeed = false;
     this.error = "";
     this.hidden = new Set();
+    this.modelListLimit = AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT;
     this.modelGroup = this.groupOption()?.group ?? null;
     this.groupOpen = false;
     this.showHidden = false;
@@ -578,6 +583,7 @@ export class AgentConfigCore {
     if (id === this.providerId) return cx.notify();
     if (this.providerId === "none") this.cliModel = this.model;
     this.providerId = id;
+    this.modelListLimit = AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT;
     const list = this.activeModels() ?? [];
     const wanted = id === "none" ? this.cliModel : this.providers[id]?.selectedModel?.[this.key];
     this.choose(pickModel(list, wanted) ?? null);
@@ -772,6 +778,7 @@ export class AgentConfigCore {
         );
         if (generation !== this.loadGeneration || this.closed) return;
         this.models = models;
+        this.modelListLimit = AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT;
         this.modelsFromSeed = false;
         const pick = pickModel(models, this.model);
         this.choose(pick, this.effort);
@@ -895,13 +902,26 @@ export class AgentConfigCore {
   }
 
   shownModels(): CatalogModel[] {
+    return this.allShownModels().slice(
+      0,
+      this.modelListLimit ?? AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT,
+    );
+  }
+
+  allShownModels(): CatalogModel[] {
     if (!this.groupOption()) return this.activeModels() ?? [];
     return filterModelsByGroup(this.models ?? [], this.modelGroup);
   }
 
   modelListOptions(): ModelListOptions {
+    const all = this.allShownModels();
+    const models = all.slice(
+      0,
+      this.modelListLimit ?? AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT,
+    );
     return {
-      models: this.shownModels(),
+      models,
+      truncatedModelCount: all.length - models.length,
       selectedModel: this.model,
       effort: this.effort,
       hidden: this.hidden,
@@ -933,6 +953,12 @@ export class AgentConfigCore {
         cx.notify();
       },
       onRefresh: (cx) => this.refresh(cx),
+      onShowMoreModels: (cx) => {
+        this.modelListLimit =
+          (this.modelListLimit ?? AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT) +
+          AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT;
+        cx.notify();
+      },
     };
   }
 

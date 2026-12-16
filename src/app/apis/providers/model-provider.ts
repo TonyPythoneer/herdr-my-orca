@@ -5,6 +5,7 @@ import {
   MODEL_PROVIDER_KEY_HINT__TAIL_LENGTH,
   MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES,
   PI__COMPACTION_RESERVE_COUNT,
+  PI__MISSING_CONTEXT_WINDOW_COUNT,
 } from "@/settings/system-settings/model-provider-policy";
 export type ModelInfo = {
   inputModalities?: string[];
@@ -104,6 +105,11 @@ export function piModelLimits(
   info: ModelInfo | null | undefined,
 ): { contextWindow: number; maxTokens: number } | null {
   const contextWindow = info?.contextWindow;
+  if (contextWindow === undefined)
+    return {
+      contextWindow: PI__MISSING_CONTEXT_WINDOW_COUNT,
+      maxTokens: MODEL__UNKNOWN_OUTPUT_CAP_COUNT,
+    };
   if (
     typeof contextWindow !== "number" ||
     !Number.isSafeInteger(contextWindow) ||

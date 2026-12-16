@@ -35,7 +35,9 @@ import {
   AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID,
+  AGENT_SETTINGS__SHOW_MORE_MODELS_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT } from "@/settings/ui-settings/agent-launch-options";
 import {
   agentConfigHerdrGlobal,
   setAgentConfigHerdrGlobal,
@@ -860,6 +862,60 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
     );
     assert.match(providerText, /Add More/);
     assert.match(providerIconText, /litellm_favicon_light_32/);
+  });
+});
+
+it.concurrent("pages a large provider model list instead of rendering every row", async () => {
+  await withAgentConfigRuntime(async () => {
+    const page = AGENT_LAUNCH_OPTIONS__MODEL_LIST_PAGE_SIZE_COUNT;
+    const ids = [
+      "~vendor/model:free",
+      "vendor/model.with.dots",
+      ...Array.from({ length: 198 }, (_, index) => `vendor/model-${index}`),
+    ];
+    const harness = startWorld(
+      {
+        key: "pi",
+        argv: ["pi"],
+        files: {
+          "/home/model-providers.json": JSON.stringify({
+            kilo: {
+              name: "kilo",
+              host: "https://example.com/v1",
+              apiKey: "k",
+              models: ids,
+              modelInfo: Object.fromEntries(
+                ids.map((id) => [
+                  id,
+                  { contextWindow: 128_000, maxTokens: 8_192, supportedFeatures: ["tools"] },
+                ]),
+              ),
+              selectedModel: { pi: "vendor/model-0" },
+            },
+          }),
+        },
+      },
+      [],
+      true,
+    );
+    harness.menu.init({}, asContext(harness.cx));
+    await settle(harness);
+    harness.menu.setProvider("kilo", asContext(harness.cx));
+    await settle(harness);
+    assert.equal(harness.menu.model, "vendor/model-0");
+
+    const itemCount = (tree: unknown): number =>
+      [...renderedIds(tree)].filter((id) =>
+        id.startsWith(AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX),
+      ).length;
+    let tree = viewOf(harness);
+    assert.equal(itemCount(tree), page);
+    assert.ok(renderedIds(tree).has(AGENT_SETTINGS__SHOW_MORE_MODELS_BUTTON_ID));
+
+    handlerNamed(harness, AGENT_SETTINGS__SHOW_MORE_MODELS_BUTTON_ID)({}, asContext(harness.cx));
+    tree = viewOf(harness);
+    assert.equal(itemCount(tree), page * 2);
+    assert.ok(renderedIds(tree).has(AGENT_SETTINGS__SHOW_MORE_MODELS_BUTTON_ID));
   });
 });
 

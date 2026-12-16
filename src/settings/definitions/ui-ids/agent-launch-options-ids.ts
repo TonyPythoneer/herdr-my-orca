@@ -1,5 +1,7 @@
 export const AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID =
   "agent-launch-options--refresh-model-list-button";
+export const AGENT_LAUNCH_OPTIONS__SHOW_MORE_MODELS_BUTTON_ID =
+  "agent-launch-options--show-more-models-button";
 export const AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID =
   "agent-launch-options--reset-launch-defaults-button";
 export const AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID =

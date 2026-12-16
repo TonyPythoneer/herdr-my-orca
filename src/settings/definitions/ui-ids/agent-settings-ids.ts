@@ -13,6 +13,7 @@ export const AGENT_SETTINGS__SELECT_GLOBAL_ID = "agent-settings--select-global";
 export const AGENT_SETTINGS__SIDEBAR_ID = "agent-settings--sidebar";
 export const AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID =
   "agent-settings--refresh-model-list-button";
+export const AGENT_SETTINGS__SHOW_MORE_MODELS_BUTTON_ID = "agent-settings--show-more-models-button";
 export const AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID =
   "agent-settings--reset-launch-defaults-button";
 export const AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID =

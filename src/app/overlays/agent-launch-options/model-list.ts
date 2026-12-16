@@ -17,4 +17,6 @@ export type ModelListOptions = {
   onToggleVisibility: (id: string, cx: Context) => void;
   onToggleHidden: (cx: Context) => void;
   onRefresh: (cx: Context) => void;
+  truncatedModelCount: number;
+  onShowMoreModels: (cx: Context) => void;
 };
