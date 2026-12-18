@@ -513,6 +513,21 @@ describe("pinia-style state inspector", () => {
   });
 
   test.each([
+    { name: "deeply nested", depth: 200, width: 0 },
+    { name: "very wide", depth: 0, width: 20000 },
+  ])("caps the state tree for $name values", ({ depth, width }) => {
+    let value: unknown = width > 0 ? Array.from({ length: width }, (_, index) => index) : 1;
+    for (let level = 0; level < depth; level++) value = { a: value };
+    const model = inspectorModel({
+      state: [{ key: "app.deep", value: { value: JSON.stringify(value) }, parsed: true }],
+      selectedStateKey: "app.deep",
+      stateQuery: depth > 0 ? "a" : "1",
+    });
+    expect(model.stateTree.length).toBeLessThanOrEqual(10000);
+    expect(Math.max(...model.stateTree.map((node) => node.depth))).toBeLessThanOrEqual(32);
+  });
+
+  test.each([
     {
       name: "whole store",
       text: "app.counter=9",

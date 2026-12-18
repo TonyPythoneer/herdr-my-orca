@@ -173,12 +173,17 @@ function statusLine(): string {
 
 async function load(cx: Context): Promise<void> {
   if (!loaded) {
-    stored = await readUsageCache();
-    if (stored.freebuffText) publishUsageStatsFreebuff(stored.freebuff);
-    agents = defaultUsageAgents();
-    loaded = true;
-    usageChanged();
-    if (!closed) cx.notify();
+    try {
+      stored = await readUsageCache();
+      if (stored.freebuffText) publishUsageStatsFreebuff(stored.freebuff);
+    } catch {
+      scanFailed = true;
+    } finally {
+      agents = defaultUsageAgents();
+      loaded = true;
+      usageChanged();
+      if (!closed) cx.notify();
+    }
   }
   void enabledUsageAgents()
     .then((nextAgents) => {

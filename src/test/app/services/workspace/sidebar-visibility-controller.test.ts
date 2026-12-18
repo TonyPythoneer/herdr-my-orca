@@ -95,6 +95,35 @@ it("a stale stepped motion stops quietly when a newer move started", async () =>
   expect(t.shared).toEqual([]);
 });
 
+it.each([{ failOn: "layout.resize" }, { failOn: "layout.hide" }])(
+  "a stepped move clears busy when $failOn throws and can retry",
+  async ({ failOn }) => {
+    const t = rig(false);
+    const originalRun = t.env.run;
+    let failing = true;
+    t.env.run = (name, args) => {
+      if (failing && name === failOn) throw new Error(`${failOn} exploded`);
+      return originalRun(name, args);
+    };
+    const realNow = Date.now;
+    let fake = 1_000;
+    Date.now = () => (fake += 200);
+    try {
+      t.panel.moveStepped(t.cx, t.env, { open: 259, target: 0, from: 1 });
+      await t.jobs[0](t.cx);
+      expect(t.panel.busy).toBe(false);
+      failing = false;
+      t.node.hidden = false;
+      t.panel.moveStepped(t.cx, t.env, { open: 259, target: 0, from: 1 });
+      await t.jobs[1](t.cx);
+      expect(t.panel.busy).toBe(false);
+      expect(t.shared.at(-1)).toBe(true);
+    } finally {
+      Date.now = realNow;
+    }
+  },
+);
+
 it("the clock driven toggle publishes through the same after hook", () => {
   const t = rig(false);
   t.panel.toggle(t.cx, t.env);

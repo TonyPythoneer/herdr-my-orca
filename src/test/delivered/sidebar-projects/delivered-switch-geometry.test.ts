@@ -25,7 +25,7 @@ it("the delivered enable switch clickable area is exactly the visible 27 x 17 tr
   assert.match(
     delivered,
     new RegExp(
-      `\\?\\?${ENABLE_SWITCH__TOP_OFFSET_PX};return \\w+\\(\\{id:[^]{0,400}?size:\`sm\`[^]{0,300}?absolute:!0,topPx:\\w+,leftPx:${expectedLeft}[,}]`,
+      `\\{id:[^]{0,400}?size:\`sm\`[^]{0,300}?absolute:!0,topPx:${ENABLE_SWITCH__TOP_OFFSET_PX},leftPx:${expectedLeft}[,}]`,
     ),
   );
   assert.equal(delivered.includes("ENABLE_SWITCH__HIT_WIDTH"), false);

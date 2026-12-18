@@ -238,15 +238,21 @@ export function enqueueSettingsWrite(
   owner: SettingsWriteOwner,
   mutate: (all: SettingsFile) => void,
 ): void {
-  owner.saving = (owner.saving ?? Promise.resolve()).then(async () => {
-    applySettingsSaveOutcome(
-      owner,
-      await saveSettingsMutation({
-        scoped: Boolean(owner.settingsContext),
-        snapshot: owner.snapshot,
-        agentKey: owner.key,
-        mutate,
-      }),
-    );
-  });
+  owner.saving = (owner.saving ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      try {
+        applySettingsSaveOutcome(
+          owner,
+          await saveSettingsMutation({
+            scoped: Boolean(owner.settingsContext),
+            snapshot: owner.snapshot,
+            agentKey: owner.key,
+            mutate,
+          }),
+        );
+      } catch (error) {
+        owner.settingsSaveError = error instanceof Error ? error.message : String(error);
+      }
+    });
 }

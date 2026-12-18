@@ -671,16 +671,23 @@ async function nameMatches(cx: UiContext): Promise<void> {
     return;
   }
 
-  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean),
-    paths = await this.fileList();
-  if (!this.current(activeContext) || this.name.value().trim() !== query) return;
-  this.nfMap = nameProjection(paths, f, tokens, {
-    ignored: this.ignored,
-    git: this.git,
-    statusCodes: this.statusCodes,
-  });
-  this.nfLoading = false;
-  cx.notify();
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  try {
+    const paths = await this.fileList();
+    if (!this.current(activeContext) || this.name.value().trim() !== query) return;
+    this.nfMap = nameProjection(paths, f, tokens, {
+      ignored: this.ignored,
+      git: this.git,
+      statusCodes: this.statusCodes,
+    });
+  } catch {
+    if (this.current(activeContext) && this.name.value().trim() === query) this.nfMap = new Map();
+  } finally {
+    if (this.current(activeContext) && this.name.value().trim() === query) {
+      this.nfLoading = false;
+      cx.notify();
+    }
+  }
 }
 
 function nameToggle(path: string, cx: UiContext): void {

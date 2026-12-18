@@ -5,7 +5,9 @@ import { publishedTrees } from "@/devtools/services/devtools-reference";
 import type { DevtoolsStore } from "@/devtools/models/types";
 import {
   actionsOf,
+  BRIDGE_ALIVE_MS,
   BRIDGE_EVENT_LIMIT,
+  BRIDGE_START_GRACE_MS,
   BRIDGE_STALE_MS,
   BRIDGE_TICK_MS,
   fieldOf,
@@ -36,8 +38,10 @@ const ACTION_NAMES: readonly string[] = [
 ];
 
 let running: (() => void) | undefined;
+let startGeneration = 0;
 
 export function stopDevtoolsPublisher(): void {
+  startGeneration += 1;
   running?.();
 }
 
@@ -132,6 +136,31 @@ function snapshotScheduler(
   };
 }
 
+type BridgeHeartbeat = { startedAt: number; bridgeAt: number; sawHeartbeat: boolean };
+
+function newBridgeHeartbeat(): BridgeHeartbeat {
+  const now = Date.now();
+  return { startedAt: now, bridgeAt: now, sawHeartbeat: false };
+}
+
+function subscribeAll(store: DevtoolsStore, push: () => void): Array<() => void> {
+  return [
+    store.collector.subscribe(push),
+    store.source.subscribeConsole(push),
+    store.source.subscribeRecording(push),
+    store.source.subscribeStateWrites(push),
+  ];
+}
+
+function bridgeHeartbeatStale(state: BridgeHeartbeat, heartbeatAt: number): boolean {
+  if (heartbeatAt > state.startedAt - BRIDGE_ALIVE_MS) {
+    state.sawHeartbeat = true;
+    state.bridgeAt = Math.max(state.bridgeAt, heartbeatAt);
+  }
+  const staleMs = state.sawHeartbeat ? BRIDGE_STALE_MS : BRIDGE_START_GRACE_MS;
+  return Date.now() - state.bridgeAt > staleMs;
+}
+
 function pickChangeTracker(store: DevtoolsStore) {
   let lastPickSeq = store.actions.lastPick?.()?.seq ?? 0;
   let lastPicking = store.collector.snapshot().picker.enabled;
@@ -147,10 +176,12 @@ function pickChangeTracker(store: DevtoolsStore) {
 
 export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStore): Promise<void> {
   stopDevtoolsPublisher();
+  const generation = startGeneration;
   const writeMain = jsonWriter(`${bridge}/main.json`);
   const actionsPath = `${bridge}/actions.json`;
-  let bridgeAt = Date.now();
+  const heartbeat = newBridgeHeartbeat();
   let lastApplied = highestSeq(actionsOf(await readJson(actionsPath)));
+  if (generation !== startGeneration) return;
   let stopped = false;
   const snapshots = snapshotScheduler(bridge, store);
 
@@ -184,8 +215,9 @@ export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStor
   }
 
   async function checkBridge(): Promise<void> {
-    bridgeAt = Math.max(bridgeAt, timestampOf(await readJson(`${bridge}/devtools.json`)));
-    if (Date.now() - bridgeAt > BRIDGE_STALE_MS) stop();
+    const heartbeatAt = timestampOf(await readJson(`${bridge}/devtools.json`));
+    const stale = bridgeHeartbeatStale(heartbeat, heartbeatAt);
+    if (stale) stop();
   }
 
   function beat(): void {
@@ -195,12 +227,7 @@ export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStor
     applyNewActions().catch(reportError("Orca DevTools actions"));
   }
 
-  const unsubscribers = [
-    store.collector.subscribe(pushSnapshot),
-    store.source.subscribeConsole(pushSnapshot),
-    store.source.subscribeRecording(pushSnapshot),
-    store.source.subscribeStateWrites(pushSnapshot),
-  ];
+  const unsubscribers = subscribeAll(store, pushSnapshot);
   const watcher = watchFolderLoop(bridge, applyNewActions);
   const tick = bridgeEvery(BRIDGE_TICK_MS, beat);
   running = stop;

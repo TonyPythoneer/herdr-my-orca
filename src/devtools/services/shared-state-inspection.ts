@@ -180,16 +180,40 @@ function inspectionEntry(
   return entry;
 }
 
+function failedInspectionEntry(
+  key: string,
+  registered: boolean,
+  error: unknown,
+): StateInspection[number] {
+  return {
+    key,
+    value: Object.freeze({ value: error instanceof Error ? error.message : String(error) }),
+    parsed: false,
+    group: stateGroupForKey(key),
+    source: stateSourceForKey(key, registered),
+    registered,
+    summary: "error",
+  };
+}
+
 export function inspectSharedStates(): StateInspection {
   const registered = SHARED_STATES.map((state) => {
-    const raw = shared(state.key);
-    const parsed = state.accepts(raw);
-    return inspectionEntry(state.key, parsed ? state.get() : raw, parsed, true);
+    try {
+      const raw = shared(state.key);
+      const parsed = state.accepts(raw);
+      return inspectionEntry(state.key, parsed ? state.get() : raw, parsed, true);
+    } catch (error) {
+      return failedInspectionEntry(state.key, true, error);
+    }
   });
   const seen = new Set(registered.map((entry) => entry.key));
-  const catalog = KNOWN_SHARED_KEYS.filter((entry) => !seen.has(entry.key)).map((entry) =>
-    inspectionEntry(entry.key, shared(entry.key), true, false),
-  );
+  const catalog = KNOWN_SHARED_KEYS.filter((entry) => !seen.has(entry.key)).map((entry) => {
+    try {
+      return inspectionEntry(entry.key, shared(entry.key), true, false);
+    } catch (error) {
+      return failedInspectionEntry(entry.key, false, error);
+    }
+  });
   return [...registered, ...catalog];
 }
 

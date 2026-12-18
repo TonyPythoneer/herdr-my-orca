@@ -69,6 +69,8 @@ type DevtoolsModelInput = {
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
+const STATE_TREE_MAX_DEPTH = 32;
+const STATE_TREE_MAX_NODES = 10000;
 export function valueKind(text: string): DevtoolsValueKind {
   if (text.startsWith("[function ")) return "function";
   if (text.startsWith("[undefined")) return "undefined";
@@ -1041,15 +1043,17 @@ function flattenChildren(
 ): boolean {
   let matches = false;
   if (Array.isArray(value)) {
-    for (let index = 0; index < value.length; index++)
+    for (let index = 0; index < value.length && context.out.length < STATE_TREE_MAX_NODES; index++)
       matches =
         flattenStateTree(context, value[index], String(index), `${path}[${index}]`, depth) ||
         matches;
   } else if (kind === "object") {
-    for (const [segment, child] of Object.entries(value as Record<string, unknown>))
+    for (const [segment, child] of Object.entries(value as Record<string, unknown>)) {
+      if (context.out.length >= STATE_TREE_MAX_NODES) break;
       matches =
         flattenStateTree(context, child, segment, `${path}${statePathSegment(segment)}`, depth) ||
         matches;
+    }
   }
   return matches;
 }
@@ -1061,9 +1065,15 @@ function flattenStateTree(
   path: string,
   depth: number,
 ): boolean {
-  const node = stateTreeNode(context, value, label, path, depth);
   const { needle, out } = context;
+  if (out.length >= STATE_TREE_MAX_NODES) return false;
+  const node = stateTreeNode(context, value, label, path, depth);
   const selfMatches = !needle || `${label} ${node.value} ${path}`.toLowerCase().includes(needle);
+  if (depth >= STATE_TREE_MAX_DEPTH) {
+    if (!selfMatches) return false;
+    out.push(node);
+    return true;
+  }
   if (!node.expanded && !needle) {
     out.push(node);
     return true;

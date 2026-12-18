@@ -121,12 +121,16 @@ function publishState(state: RunnerState, now = Date.now()): void {
 async function fire(state: RunnerState, task: Task): Promise<void> {
   state.running.add(task.id);
   publishState(state);
-  const last = recordRun(
-    { last: state.runs.get(task.id) ?? null },
-    await runTask(exec, task, { cwd: (task.cwd || home()) as string }),
-  );
+  let last: RunRecord;
+  try {
+    last = recordRun(
+      { last: state.runs.get(task.id) ?? null },
+      await runTask(exec, task, { cwd: (task.cwd || home()) as string }),
+    );
+  } finally {
+    state.running.delete(task.id);
+  }
   state.runs.set(task.id, last);
-  state.running.delete(task.id);
 
   state.checkedAt = 0;
   publishState(state);
@@ -144,7 +148,12 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
 
 async function serveRunRequest(state: RunnerState): Promise<void> {
   const id = queuedTaskId();
-  if (id === null || !state.config) return;
+  if (id === null) return;
+  if (!state.config) {
+    sharedStateFor(TASK_KEYS.request).set(null);
+    notify({ title: "Queued task could not run", body: state.error || id, level: WARNING_LEVEL });
+    return;
+  }
   sharedStateFor(TASK_KEYS.request).set(null);
   const asked = state.config.tasks.find((task) => task.id === id);
   if (asked) await fire(state, asked);
