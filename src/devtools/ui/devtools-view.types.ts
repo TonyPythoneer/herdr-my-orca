@@ -1,3 +1,4 @@
+import type { VirtualListScrollHandle } from "gpui-base";
 import type { Context, NativeElement } from "gpui-kit";
 import type { ComponentTreeNodeReference } from "@/devtools/observability/component-tree";
 
@@ -25,7 +26,7 @@ type ObservedTarget = ComponentTreeNodeReference & {
 export type DevtoolsSelection =
   | (ObservedTarget & { kind: "jsx"; instanceId: number; jsxSourceId?: string })
   | (ObservedTarget & { kind: "builder" })
-  | (ComponentTreeNodeReference & { kind: "layout"; layoutId: string });
+  | (ComponentTreeNodeReference & { kind: "layout"; layoutId: string; layoutKey?: string });
 
 export type DevtoolsRow = Readonly<{
   id: string;
@@ -41,8 +42,9 @@ export type DevtoolsRow = Readonly<{
   treeKey?: string;
   expandable?: boolean;
   expanded?: boolean;
+  childCount?: number;
   toggleOnly?: boolean;
-  revealsNativeTerminal?: boolean;
+  highlightNote?: string;
   viewIds?: readonly number[];
 }>;
 
@@ -56,6 +58,7 @@ export type DevtoolsDetails = Readonly<{
   bounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
   childIds: readonly number[];
   linkedRows: readonly DevtoolsRow[];
+  linkedTitle?: string;
   builder?: DevtoolsRow;
   style?: string;
   props?: readonly string[];
@@ -150,6 +153,8 @@ export type DevtoolsViewModel = Readonly<{
   collecting?: boolean;
   rows: readonly DevtoolsRow[];
   selectedRow?: DevtoolsRow;
+  pickedRowId?: string;
+  pickedPulse?: boolean;
   details?: DevtoolsDetails;
   events: readonly DevtoolsEventRow[];
   picker: Readonly<{ enabled: boolean; candidates: readonly DevtoolsCandidate[] }>;
@@ -177,7 +182,7 @@ export type DevtoolsViewModel = Readonly<{
 
 export type DevtoolsViewProps = {
   model: DevtoolsViewModel;
-  pagination: TreePagination;
+  treeScroll?: VirtualListScrollHandle;
   searchInput: NativeElement;
   timelineSearchInput: NativeElement;
   stateStoreSearchInput: NativeElement;
@@ -202,6 +207,7 @@ export type DevtoolsViewProps = {
   onSelectTimelineEvent(sequence: number, cx: Context): void;
   onModeChange(mode: DevtoolsMode, cx: Context): void;
   onSelect(selection: DevtoolsSelection, cx: Context): void;
+  onRevealSelection?(selection: DevtoolsSelection, cx: Context): void;
   onToggleExpanded(treeKey: string, cx: Context): void;
   onPickToggle(cx: Context): void;
   onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
@@ -209,8 +215,3 @@ export type DevtoolsViewProps = {
   onOpenInEditor(sourceId: string, cx: Context): void;
   onClose(cx: Context): void;
 };
-
-export type TreePagination = Readonly<{
-  page: number;
-  selectPage(page: number, cx: Context): void;
-}>;

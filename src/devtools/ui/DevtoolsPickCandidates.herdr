@@ -38,8 +38,8 @@ function PickCandidates({
     .child(
       label(
         model.picker.candidates.length
-          ? "Click the highlighted element to select it"
-          : "Move the pointer over the app; the element under it is outlined",
+          ? "Click the blue frame to lock the highlighted component (right-click works too)"
+          : "Move the pointer over the app, then click the blue frame to lock the outlined component",
         colors.primary,
         11,
       ),

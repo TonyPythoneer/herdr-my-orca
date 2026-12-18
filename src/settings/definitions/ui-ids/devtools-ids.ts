@@ -1,7 +1,5 @@
 export const DEVTOOLS__ROOT_ID = "devtools--root";
-export const DEVTOOLS__TREE_PAGE_ID_PREFIX = "devtools--tree-page-";
-export const DEVTOOLS__TREE_PREVIOUS_ID = "devtools--tree-previous";
-export const DEVTOOLS__TREE_NEXT_ID = "devtools--tree-next";
+export const DEVTOOLS__TREE_SCROLL_ID = "devtools--tree-scroll";
 export const DEVTOOLS__SEARCH_INPUT_ID = "devtools--search-input";
 export const DEVTOOLS__COMPONENTS_TAB_BUTTON_ID = "devtools--components-tab-button";
 export const DEVTOOLS__BUILDERS_TAB_BUTTON_ID = "devtools--builders-tab-button";

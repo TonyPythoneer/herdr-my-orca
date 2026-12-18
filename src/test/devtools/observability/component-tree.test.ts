@@ -517,10 +517,11 @@ test("bounds pick candidates and reports candidates dropped at capacity", () => 
   const children = Array.from({ length: 65 }, () => ({}));
   collector.captureView(view, () => {
     collector.markBuilder(root, { kind: "div", sourceId });
-    for (const child of children) {
+    children.forEach((child, index) => {
       collector.markBuilder(child, { kind: "button", sourceId });
+      collector.markComponent(child, `Button${index}`, sourceId);
       collector.attachChild(root, child);
-    }
+    });
     return root;
   });
   const captured = collector.snapshot().views[0];

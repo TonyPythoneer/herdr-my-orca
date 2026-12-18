@@ -172,48 +172,49 @@ test("the Components tab nests named components by builder containment", () => {
       aot: aotFixture(),
     });
   const rowsOf = (model: ReturnType<typeof modelWith>) =>
-    model.rows.map(({ label, depth, expanded }) => [label, depth, expanded]);
+    model.rows.map(({ label, depth, expanded, childCount }) => [
+      label,
+      depth,
+      expanded,
+      childCount,
+    ]);
   const header = "Root@0/HeaderTabBar@0";
   const headerView = `${header}/Header@0`;
   const tabs = `${headerView}/Tabs.render@0`;
   const list = `${tabs}/repositoryList@0`;
   const siblings = [
-    ["Body", 1, true],
-    ["LeftSidebar", 2, false],
-    ["MainContent", 2, true],
-    ["TerminalPage", 3, true],
-    ["PaneHeader", 4, undefined],
-    ["WelcomePage", 3, false],
-    ["AgentSettingsPage", 3, false],
-    ["ModelProvidersPage", 3, false],
-    ["TasksPage", 3, false],
-    ["UsageStatsPage", 3, false],
-    ["RightSidebar", 2, false],
-    ["FloatingWorkspace", 2, false],
-    ["Footer", 1, false],
+    ["Body", 1, false, 4],
+    ["Footer", 1, false, 2],
   ];
   expect(rowsOf(modelWith(new Set()))).toEqual([
-    ["Root", 0, true],
-    ["HeaderTabBar", 1, false],
+    ["Root", 0, true, 3],
+    ["HeaderTabBar", 1, false, 1],
     ...siblings,
   ]);
   expect(rowsOf(modelWith(new Set([header])))).toEqual([
-    ["Root", 0, true],
-    ["HeaderTabBar", 1, true],
-    ["Header", 2, false],
+    ["Root", 0, true, 3],
+    ["HeaderTabBar", 1, true, 1],
+    ["Header", 2, false, 1],
     ...siblings,
   ]);
   expect(rowsOf(modelWith(new Set([header, headerView, tabs, list])))).toEqual([
-    ["Root", 0, true],
-    ["HeaderTabBar", 1, true],
-    ["Header", 2, true],
-    ["Tabs.render", 3, true],
-    ["repositoryList", 4, true],
-    ["repositoryRow", 5, undefined],
+    ["Root", 0, true, 3],
+    ["HeaderTabBar", 1, true, 1],
+    ["Header", 2, true, 1],
+    ["Tabs.render", 3, true, 1],
+    ["repositoryList", 4, true, 1],
+    ["repositoryRow", 5, undefined, undefined],
     ...siblings,
   ]);
-  expect(rowsOf(modelWith(new Set(["Root@0"])))).toEqual([["Root", 0, false]]);
-  expect(rowsOf(modelWith(new Set(), "repositoryRow"))).toEqual([["repositoryRow", 5, undefined]]);
+  expect(rowsOf(modelWith(new Set(["Root@0"])))).toEqual([["Root", 0, false, 3]]);
+  expect(rowsOf(modelWith(new Set(), "repositoryRow"))).toEqual([
+    ["Root", 0, true, 3],
+    ["HeaderTabBar", 1, true, 1],
+    ["Header", 2, true, 1],
+    ["Tabs.render", 3, true, 1],
+    ["repositoryList", 4, true, 1],
+    ["repositoryRow", 5, undefined, undefined],
+  ]);
   const row = modelWith(new Set([header, headerView, tabs, list])).rows[5];
   if (!row) throw new Error("repositoryRow missing");
   const selected = createDevtoolsModel({
@@ -249,17 +250,6 @@ test("the Components tab nests named components by builder containment", () => {
     "repositoryList",
     "repositoryRow",
     "Body",
-    "LeftSidebar",
-    "MainContent",
-    "TerminalPage",
-    "PaneHeader",
-    "WelcomePage",
-    "AgentSettingsPage",
-    "ModelProvidersPage",
-    "TasksPage",
-    "UsageStatsPage",
-    "RightSidebar",
-    "FloatingWorkspace",
     "Footer",
   ]);
   const collapsed = createDevtoolsModel({
@@ -271,7 +261,7 @@ test("the Components tab nests named components by builder containment", () => {
     expanded: new Set([header, headerView, tabs]),
     aot: aotFixture(),
   });
-  expect(collapsed.rows.map(({ label }) => label)).not.toContain("repositoryRow");
+  expect(collapsed.rows.map(({ label }) => label)).toContain("repositoryRow");
   expect(collapsed.rows.map(({ label }) => label)).toContain("repositoryList");
   expect(collapsed.selectedRow?.label).toBe("repositoryRow");
   expect(collapsed.details?.title).toBe("repositoryRow");
@@ -311,23 +301,7 @@ test("the tree waits for the opening render round before listing components", ()
       [],
     ) as DevtoolsViewModel;
   expect(model()).toMatchObject({ collecting: true });
-  expect(model().rows.map((row) => row.label)).toEqual([
-    "Root",
-    "HeaderTabBar",
-    "Body",
-    "LeftSidebar",
-    "MainContent",
-    "TerminalPage",
-    "PaneHeader",
-    "WelcomePage",
-    "AgentSettingsPage",
-    "ModelProvidersPage",
-    "TasksPage",
-    "UsageStatsPage",
-    "RightSidebar",
-    "FloatingWorkspace",
-    "Footer",
-  ]);
+  expect(model().rows.map((row) => row.label)).toEqual(["Root", "HeaderTabBar", "Body", "Footer"]);
   expect(pending.map(([ms]) => ms)).toEqual([550]);
   Reflect.set(inspector, "collectingUntil", 0);
   pending[0]?.[1]({ notify: timerNotify });
@@ -421,17 +395,6 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     ["Root", 0],
     ["HeaderTabBar", 1],
     ["Body", 1],
-    ["LeftSidebar", 2],
-    ["MainContent", 2],
-    ["TerminalPage", 3],
-    ["PaneHeader", 4],
-    ["WelcomePage", 3],
-    ["AgentSettingsPage", 3],
-    ["ModelProvidersPage", 3],
-    ["TasksPage", 3],
-    ["UsageStatsPage", 3],
-    ["RightSidebar", 2],
-    ["FloatingWorkspace", 2],
     ["Footer", 1],
   ]);
   inspector.close(cx as never);

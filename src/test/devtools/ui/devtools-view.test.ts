@@ -21,7 +21,8 @@ test("renders accessible native DevTools controls and routes inspector actions",
     coverage: "observed",
     sourceId,
     expandable: true,
-    expanded: true,
+    expanded: false,
+    childCount: 12,
     treeKey: "App@0/Header@0",
   };
   const actions: unknown[] = [];
@@ -30,6 +31,8 @@ test("renders accessible native DevTools controls and routes inspector actions",
     query: "Header",
     rows: [linkedRow],
     selectedRow: linkedRow,
+    pickedRowId: linkedRow.id,
+    pickedPulse: true,
     details: {
       title: "Component #1",
       sourceId,
@@ -62,7 +65,6 @@ test("renders accessible native DevTools controls and routes inspector actions",
   };
   const renderProps = {
     model,
-    pagination: { page: 0, selectPage: (page: number) => actions.push(["page", page]) },
     searchInput: Input.new(InputState.new({ placeholder: "Search components and builders" })),
     timelineSearchInput: Input.new(InputState.new({ placeholder: "Filter by key or caller" })),
     onModeChange: (mode: string) => actions.push(["mode", mode]),
@@ -78,6 +80,12 @@ test("renders accessible native DevTools controls and routes inspector actions",
   try {
     const tree = JSON.stringify(nodeOf(view));
     expect(tree).toContain("Component #1");
+    expect(tree).toContain("⌖ picked");
+    expect(tree).toContain("· 12");
+    expect(tree).toContain("1 rows · ▸ expand · scroll ↕ for all");
+    expect(tree).not.toContain("devtools--tree-next");
+    expect(tree).not.toContain("devtools--tree-previous");
+    expect(tree).toContain("#60a5fa");
     expect(tree).toContain(sourceId);
     expect(tree).not.toContain("component.render");
     expect(tree).toContain("Show Builders");
@@ -146,16 +154,14 @@ test("renders accessible native DevTools controls and routes inspector actions",
       label: `Component ${index + 20}`,
       selection: { ...selection, instanceId: index + 20 },
     }));
-    DevtoolsView({ ...props, model: { ...model, rows } } as never);
-    const nextPage = byId("devtools--tree-next");
-    expect(nextPage).toBeDefined();
-    nextPage?.({}, {});
-    expect(actions.at(-1)).toEqual(["page", 1]);
-    DevtoolsView({
-      ...props,
-      model: { ...model, rows },
-      pagination: { ...renderProps.pagination, page: 3 },
-    } as never);
+    const allRows = JSON.stringify(
+      nodeOf(DevtoolsView({ ...props, model: { ...model, rows } } as never)),
+    );
+    expect(allRows).toContain("350 rows · ▸ expand · scroll ↕ for all");
+    expect(allRows).toContain("Component 20");
+    expect(allRows).toContain("Component 369");
+    expect(byId("devtools--tree-next")).toBeUndefined();
+    expect(byId("devtools--tree-previous")).toBeUndefined();
     const last = rows.at(-1);
     if (!last) throw new Error("Missing last test row");
     const lastClick = byId(last.id);

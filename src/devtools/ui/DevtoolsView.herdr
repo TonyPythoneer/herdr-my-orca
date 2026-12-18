@@ -32,12 +32,11 @@ import {
   NUXT,
   TabButton,
   palette,
-  TREE_ROWS_PER_PAGE,
   escapeHtml,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
 
-export { escapeHtml, TREE_ROWS_PER_PAGE };
+export { escapeHtml };
 
 const props = defineProps<DevtoolsViewProps>();
 
@@ -132,12 +131,13 @@ function contentPane(viewProps: DevtoolsViewProps, colors: Palette): NativeEleme
     .child(
       TreeBody({
         model,
-        pagination: viewProps.pagination,
+        treeScroll: viewProps.treeScroll,
         colors,
         editInput: viewProps.editInput,
         onApplyEdit: viewProps.onApplyEdit,
         onClearEdits: viewProps.onClearEdits,
         onSelect: viewProps.onSelect,
+        onRevealSelection: viewProps.onRevealSelection,
         onToggleExpanded: viewProps.onToggleExpanded,
         onCopySource: viewProps.onCopySource,
         onOpenInEditor: viewProps.onOpenInEditor,

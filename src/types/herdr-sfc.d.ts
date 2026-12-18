@@ -12,5 +12,4 @@ declare module "@/devtools/ui/DevtoolsView.herdr" {
   ) => import("gpui-kit").NativeElement;
   export default component;
   export function escapeHtml(text: string): string;
-  export const TREE_ROWS_PER_PAGE: number;
 }

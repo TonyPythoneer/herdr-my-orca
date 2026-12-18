@@ -118,6 +118,7 @@ function remoteActions(
       void send("refreshTargets", []);
       return 0;
     },
+    refreshPickTargets: () => 0,
     rescueStuckViews: () => 0,
     clearPickHighlight: () => void send("clearPickHighlight", []),
     outlineLayout: (layoutId) => void send("outlineLayout", [layoutId]),
@@ -183,6 +184,31 @@ function remoteSource(
   };
 }
 
+function remoteCollector(
+  send: (name: string, args: readonly unknown[]) => Promise<void>,
+  picks: ReturnType<typeof pickTracker>,
+  read: () => ComponentTreeSnapshot,
+  clearShown: () => void,
+  subscribe: DevtoolsCollector["subscribe"],
+): DevtoolsCollector {
+  return {
+    snapshot: read,
+    subscribe,
+    setPicking: (enabled) => {
+      if (!enabled) {
+        picks.consume();
+        clearShown();
+      }
+      void send("setPicking", [enabled]);
+    },
+    setRecording: (enabled) => void send("setRecording", [enabled]),
+    clearPickCandidates: () => {
+      picks.consume();
+      clearShown();
+    },
+  };
+}
+
 function startRemoteDevtools(home: string): DevtoolsStore {
   const bridge = `${mainHome(home)}/${BRIDGE_FOLDER}`;
   const send = createActionSender(`${bridge}/actions.json`);
@@ -221,18 +247,15 @@ function startRemoteDevtools(home: string): DevtoolsStore {
     notify();
   }
 
-  const collector: DevtoolsCollector = {
-    snapshot: () => shown,
-    subscribe,
-    setPicking: (enabled) => {
-      if (!enabled) {
-        picks.consume();
-        shown = tree;
-      }
-      void send("setPicking", [enabled]);
+  const collector = remoteCollector(
+    send,
+    picks,
+    () => shown,
+    () => {
+      shown = tree;
     },
-    setRecording: (enabled) => void send("setRecording", [enabled]),
-  };
+    subscribe,
+  );
 
   const actions = remoteActions(send);
 

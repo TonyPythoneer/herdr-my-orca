@@ -263,7 +263,40 @@ test("picking validates references before recording candidates", () => {
   expect(() => instance.recordHover(throwing, true)).not.toThrow();
   expect(() => instance.pinHover(throwing)).not.toThrow();
   instance.setPicking(false);
+  expect(instance.snapshot().picker.candidates).toHaveLength(1);
+  instance.clearPickCandidates();
   expect(instance.snapshot().picker.candidates).toEqual([]);
+});
+
+test.each([
+  { hovers: 1, publishes: 0 },
+  { hovers: 100, publishes: 0 },
+])("hover never publishes a snapshot ($hovers hovers)", ({ hovers, publishes }) => {
+  const instance = collector();
+  let reference: { runtimeInstanceId: number; renderId: number; nodeId: number } | undefined;
+  instance.captureView(view, () => {
+    const builder = {};
+    instance.markBuilder(builder, { kind: "div", sourceId: SOURCE });
+    instance.markComponent(builder, "Card", SOURCE);
+    reference = instance.nodeReference(builder);
+    return builder;
+  });
+  instance.setPicking(true);
+  let notified = 0;
+  const unsubscribe = instance.subscribe(() => {
+    notified += 1;
+  });
+  for (let index = 0; index < hovers; index++) {
+    instance.recordHover(reference, true);
+    instance.recordHover(reference, false);
+  }
+  instance.recordHover(reference, true);
+  expect(notified).toBe(publishes);
+  expect(instance.snapshot().picker.candidates).toHaveLength(1);
+  expect(reference && instance.pickLabel(reference)).toBe("Card");
+  instance.pinHover(reference);
+  expect(notified).toBe(1);
+  unsubscribe();
 });
 
 test("the candidate budget drops the oldest unpinned hover", () => {
@@ -276,6 +309,7 @@ test("the candidate budget drops the oldest unpinned hover", () => {
       for (let index = 0; index < 32; index++) {
         const builder = {};
         instance.markBuilder(builder, { kind: "div", sourceId: SOURCE });
+        instance.markComponent(builder, `Card${runtimeInstanceId}-${index}`, SOURCE);
         if (previous) instance.attachChild(previous, builder);
         else root = builder;
         previous = builder;

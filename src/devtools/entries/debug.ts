@@ -13,7 +13,10 @@ import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import { MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";
 import {
   createComponentTreeCollector,
+  type ComponentTreeNode,
   type ComponentTreeNodeReference,
+  type ComponentTreeView,
+  type HighlightBounds,
   type NodeBounds,
 } from "@/devtools/observability/component-tree";
 import {
@@ -86,30 +89,37 @@ let pickPointer:
       y: number;
       root?: NodeBounds;
       target?: NodeBounds;
+      targetReference?: ComponentTreeNodeReference;
     }
   | undefined;
 
 function relativeBounds(target: NodeBounds, root: NodeBounds): NodeBounds {
+  const x = Math.max(target.x, root.x);
+  const y = Math.max(target.y, root.y);
+  const right = Math.min(target.x + target.width, root.x + root.width);
+  const bottom = Math.min(target.y + target.height, root.y + root.height);
   return {
-    x: target.x - root.x,
-    y: target.y - root.y,
-    width: target.width,
-    height: target.height,
+    x: x - root.x,
+    y: y - root.y,
+    width: Math.max(0, right - x),
+    height: Math.max(0, bottom - y),
   };
 }
 
-function sameRect(left: NodeBounds | undefined, right: NodeBounds): boolean {
+function sameRect(left: HighlightBounds | undefined, right: HighlightBounds): boolean {
   return (
     left !== undefined &&
     left.x === right.x &&
     left.y === right.y &&
     left.width === right.width &&
-    left.height === right.height
+    left.height === right.height &&
+    left.label === right.label
   );
 }
 
 function refreshView(runtimeInstanceId: number, cx: Context): void {
   if (!viewsToRefresh.delete(runtimeInstanceId)) return;
+  plainRenders.add(runtimeInstanceId);
   withoutObservation(() => cx.notify());
 }
 
@@ -141,7 +151,7 @@ function containsPointer(bounds: NodeBounds, event: MouseMoveEvent): boolean {
 
 let highlightedView: number | undefined;
 
-function setOnlyHighlight(runtimeInstanceId: number, rect: NodeBounds | undefined): void {
+function setOnlyHighlight(runtimeInstanceId: number, rect: HighlightBounds | undefined): void {
   const previous = highlightedView;
   if (previous !== undefined && previous !== runtimeInstanceId) {
     debugComponentTree.setHighlight(previous, undefined);
@@ -151,20 +161,47 @@ function setOnlyHighlight(runtimeInstanceId: number, rect: NodeBounds | undefine
   debugComponentTree.setHighlight(runtimeInstanceId, rect);
 }
 
+type PickPointer = NonNullable<typeof pickPointer>;
+
+function updatePickTarget(
+  pointer: PickPointer,
+  reference: ComponentTreeNodeReference,
+  rootId: number,
+  event: MouseMoveEvent,
+): void {
+  if (reference.nodeId === rootId) pointer.root = event.bounds;
+  const targetReference = debugComponentTree.pickTargetFor(reference);
+  if (!targetReference) return;
+  const bounds =
+    targetReference.nodeId === reference.nodeId
+      ? event.bounds
+      : debugComponentTree.boundsFor(targetReference);
+  if (!bounds || !containsPointer(bounds, event)) return;
+  if (pointer.target && area(bounds) >= area(pointer.target)) return;
+  pointer.target = bounds;
+  pointer.targetReference = targetReference;
+}
+
 function trackPickPointer(reference: ComponentTreeNodeReference, event: MouseMoveEvent): void {
   if (!debugComponentTree.isPicking()) return;
   const rootId = debugComponentTree.rootIdFor(reference.runtimeInstanceId, reference.renderId);
   if (rootId === undefined) return;
   const pointer = pointerAt(reference, event);
-  if (reference.nodeId === rootId) pointer.root = event.bounds;
-  else if (
-    containsPointer(event.bounds, event) &&
-    (!pointer.target || area(event.bounds) < area(pointer.target))
-  )
-    pointer.target = event.bounds;
-  const { root, target } = pointer;
-  if (!root || !target) return;
-  const rect = relativeBounds(target, root);
+  updatePickTarget(pointer, reference, rootId, event);
+  const { root, target, targetReference } = pointer;
+  if (!root) return;
+  if (!target || !targetReference) {
+    if (debugComponentTree.highlightFor(reference.runtimeInstanceId)) {
+      setOnlyHighlight(reference.runtimeInstanceId, undefined);
+      viewsToRefresh.add(reference.runtimeInstanceId);
+    }
+    return;
+  }
+  const clipped = relativeBounds(target, root);
+  if (clipped.width <= 0 || clipped.height <= 0) return;
+  const label = debugComponentTree.pickLabel(targetReference);
+  if (!label) return;
+  const rect = { ...clipped, label };
   if (sameRect(debugComponentTree.highlightFor(reference.runtimeInstanceId), rect)) return;
   setOnlyHighlight(reference.runtimeInstanceId, rect);
   viewsToRefresh.add(reference.runtimeInstanceId);
@@ -396,13 +433,23 @@ function refreshAllViews(): number {
   return renderAllViews();
 }
 
-function renderAllViews(): number {
+function renderAllViews(staggerMs = RENDER_STAGGER_MS): number {
   let delayMs = RENDER_REQUEST_DELAY_MS;
   for (const cx of liveViewContexts.values()) {
     requestRender(cx, delayMs);
-    delayMs += RENDER_STAGGER_MS;
+    delayMs += staggerMs;
   }
   return delayMs;
+}
+
+export function refreshPickTargets(): number {
+  slowViews.clear();
+  inspectorSnapshotDue = true;
+  for (const view of debugComponentTree.snapshot().views)
+    viewsToRefresh.add(view.runtimeInstanceId);
+  const collectMs = renderAllViews(0);
+  refreshHostWindow();
+  return collectMs;
 }
 
 export function setDevtoolsOverride(
@@ -423,6 +470,38 @@ export function clearDevtoolsOverrides(): void {
   refreshAllViews();
 }
 
+function trackedSelectionFor(
+  runtimeInstanceId: number,
+  view: ComponentTreeView,
+  node: Exclude<ComponentTreeNode, { kind: "unobserved" }>,
+): TrackedSelection {
+  const occurrence =
+    capturedOccurrences.get(runtimeInstanceId)?.get(node.nodeId) ??
+    view.nodes.filter(
+      (candidate) =>
+        candidate.kind !== "unobserved" &&
+        candidate.sourceId === node.sourceId &&
+        candidate.nodeId < node.nodeId,
+    ).length;
+  return {
+    runtimeInstanceId,
+    sourceId: node.sourceId,
+    occurrence,
+    viewRoot: node.nodeId === view.rootId,
+    target: node.bounds,
+    root: view.nodes.find((candidate) => candidate.nodeId === view.rootId)?.bounds,
+  };
+}
+
+function sameTrackedSelection(next: TrackedSelection): boolean {
+  return (
+    trackedSelection?.runtimeInstanceId === next.runtimeInstanceId &&
+    trackedSelection.sourceId === next.sourceId &&
+    trackedSelection.occurrence === next.occurrence &&
+    trackedSelection.viewRoot === next.viewRoot
+  );
+}
+
 export function highlightDevtoolsSelection(reference: ComponentTreeNodeReference): void {
   const { runtimeInstanceId, renderId, nodeId } = reference;
   const view = debugComponentTree
@@ -431,28 +510,17 @@ export function highlightDevtoolsSelection(reference: ComponentTreeNodeReference
       (candidate) =>
         candidate.runtimeInstanceId === runtimeInstanceId && candidate.renderId === renderId,
     );
-  const affected = clearSelectionHighlights();
   const node = view?.nodes.find((candidate) => candidate.nodeId === nodeId);
   if (view && node && node.kind !== "unobserved") {
-    const occurrence =
-      capturedOccurrences.get(runtimeInstanceId)?.get(nodeId) ??
-      view.nodes.filter(
-        (candidate) =>
-          candidate.kind !== "unobserved" &&
-          candidate.sourceId === node.sourceId &&
-          candidate.nodeId < node.nodeId,
-      ).length;
-    const root = view.nodes.find((candidate) => candidate.nodeId === view.rootId)?.bounds;
-    trackedSelection = {
-      runtimeInstanceId,
-      sourceId: node.sourceId,
-      occurrence,
-      viewRoot: node.nodeId === view.rootId,
-      target: node.bounds,
-      root,
-    };
+    const next = trackedSelectionFor(runtimeInstanceId, view, node);
+    if (sameTrackedSelection(next)) return;
+    const affected = clearSelectionHighlights();
+    trackedSelection = next;
     affected.add(runtimeInstanceId);
+    for (const id of affected) renderInstance(id, true);
+    return;
   }
+  const affected = clearSelectionHighlights();
   for (const id of affected) renderInstance(id, true);
 }
 
@@ -558,6 +626,7 @@ export function setSharedState(key: string, json: string): void {
 
 export const devtoolsActions = Object.freeze({
   refreshTargets: refreshDevtoolsTargets,
+  refreshPickTargets,
   rescueStuckViews,
   clearPickHighlight,
   warmupMs: () => Math.max(0, RUNTIME_LOADED_AT + WARMUP_MS - Date.now()),
@@ -647,14 +716,37 @@ function observeBounds(
 }
 
 function observeHover(reference: ComponentTreeNodeReference) {
-  return (hovered: boolean): void => {
+  return (hovered: boolean, cx?: Context): void => {
     try {
       debugComponentTree.recordHover(reference, hovered);
+      if (
+        !hovered &&
+        debugComponentTree.isPicking() &&
+        pickPointer?.targetReference?.runtimeInstanceId === reference.runtimeInstanceId &&
+        pickPointer.targetReference.renderId === reference.renderId &&
+        pickPointer.targetReference.nodeId === reference.nodeId
+      ) {
+        pickPointer = undefined;
+        setOnlyHighlight(reference.runtimeInstanceId, undefined);
+        if (cx) {
+          viewsToRefresh.add(reference.runtimeInstanceId);
+          refreshView(reference.runtimeInstanceId, cx);
+        } else renderInstance(reference.runtimeInstanceId, true);
+      }
     } catch {}
   };
 }
 
-const PICK_MUTED_METHODS = ["on_click", "on_mouse_down", "on_mouse_up"] as const;
+const PICK_MUTED_METHODS = [
+  "on_click",
+  "on_mouse_down",
+  "on_mouse_up",
+  "on_mouse_down_out",
+  "on_item_click",
+  "on_item_secondary_click",
+  "on_token_click",
+  "on_link_click",
+] as const;
 const PICK_MUTED_PROPS = new Set<string>(PICK_MUTED_METHODS);
 
 function observePicking(
@@ -666,21 +758,61 @@ function observePicking(
   if (typeof listenHover === "function" && !binding?.claimed.has("on_hover"))
     Reflect.apply(listenHover, builder, [observeHover(reference)]);
   const listenMouseDown = Reflect.get(builder, "on_mouse_down");
-  if (typeof listenMouseDown === "function")
-    Reflect.apply(listenMouseDown, builder, ["left", pinOnClick(reference)]);
+  if (typeof listenMouseDown === "function") {
+    Reflect.apply(listenMouseDown, builder, ["left", pinOnRightClick(reference)]);
+    Reflect.apply(listenMouseDown, builder, ["right", pinOnRightClick(reference)]);
+  }
 }
 
 let lastPick: DevtoolsPick | undefined;
+let pinningPick = false;
 
-function pinOnClick(reference: ComponentTreeNodeReference) {
+function pinPickTarget(target: ComponentTreeNodeReference): void {
+  if (pinningPick || !debugComponentTree.isPicking()) return;
+  pinningPick = true;
+  try {
+    lastPick = { seq: (lastPick?.seq ?? 0) + 1, reference: target };
+    debugComponentTree.recordHover(target, true);
+    debugComponentTree.pinHover(target);
+    debugComponentTree.setPicking(false);
+    highlightDevtoolsSelection(target);
+    renderInstance(target.runtimeInstanceId, true);
+    renderAllViews();
+  } finally {
+    pinningPick = false;
+  }
+}
+
+function pinOnRightClick(reference: ComponentTreeNodeReference) {
   return (_event: MouseButtonEvent, cx: Context): void => {
     cx.stop_propagation();
     if (!debugComponentTree.isPicking()) return;
-    lastPick = { seq: (lastPick?.seq ?? 0) + 1, reference };
-    debugComponentTree.setPicking(false);
-    highlightDevtoolsSelection(reference);
-    renderAllViews();
+    const target = debugComponentTree.pickTargetFor(reference);
+    if (target) pinPickTarget(target);
   };
+}
+
+function pinPickOverlay(runtimeInstanceId?: number) {
+  return (_event: MouseButtonEvent, cx: Context): void => {
+    cx.stop_propagation();
+    if (!debugComponentTree.isPicking()) return;
+    const target = pickPointer?.targetReference;
+    if (
+      target &&
+      (runtimeInstanceId === undefined || target.runtimeInstanceId === runtimeInstanceId)
+    )
+      pinPickTarget(target);
+  };
+}
+
+function guardPickBuilder(builder: unknown): void {
+  if (typeof builder !== "object" || builder === null) return;
+  const listenMouseDown = Reflect.get(builder, "on_mouse_down");
+  if (typeof listenMouseDown === "function") {
+    Reflect.apply(listenMouseDown, builder, ["left", pinPickOverlay()]);
+    Reflect.apply(listenMouseDown, builder, ["right", pinPickOverlay()]);
+  }
+  mutePointerActions(builder);
 }
 
 function mutePointerActions(builder: unknown): void {
@@ -705,10 +837,23 @@ export function observeNativeBuilder<T>(
   pendingBinding = undefined;
   if (!recording()) return builder;
   const occurrence = trackSelectedBuilder(builder, kind, sourceId);
-  if (!capturing()) return builder;
+  if (!capturing()) {
+    if (debugComponentTree.isPicking()) guardPickBuilder(builder);
+    return builder;
+  }
   observeBuilderNode(builder, { kind, sourceId, style, semanticId }, occurrence, binding);
   if (debugComponentTree.isPicking()) mutePointerActions(builder);
   return builder;
+}
+
+function builderPickable(builder: unknown, binding: ListenerBinding | undefined): boolean {
+  if (typeof builder !== "object" || builder === null) return false;
+  return (
+    typeof Reflect.get(builder, "on_mouse_move") === "function" ||
+    typeof Reflect.get(builder, "on_hover") === "function" ||
+    typeof Reflect.get(builder, "on_mouse_down") === "function" ||
+    (binding?.claimed.size ?? 0) > 0
+  );
 }
 
 function observeBuilderNode(
@@ -724,7 +869,15 @@ function observeBuilderNode(
 ): void {
   try {
     const known = debugComponentTree.hasNativeNode(builder);
-    debugComponentTree.markBuilder(builder, { kind, sourceId, style, semanticId, opaque: true });
+    const pickable = builderPickable(builder, binding);
+    debugComponentTree.markBuilder(builder, {
+      kind,
+      sourceId,
+      style,
+      semanticId,
+      opaque: true,
+      pickable,
+    });
     if (!known && typeof builder === "object" && builder !== null) {
       const reference = debugComponentTree.nodeReference(builder);
       if (reference) {
@@ -901,7 +1054,7 @@ function withObservedListeners(
     }
     return (hovered: boolean, cx: Context): void => {
       Reflect.apply(handler, undefined, [hovered, cx]);
-      if (binding.reference) observeHover(binding.reference)(hovered);
+      if (binding.reference) observeHover(binding.reference)(hovered, cx);
     };
   };
   const entries = input.map(([key, value]) => {
@@ -928,8 +1081,9 @@ function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
   const highlight = debugComponentTree.highlightFor(runtimeInstanceId);
   if (!highlight || typeof outlined !== "object" || outlined === null) return outlined;
   const attach: unknown = Reflect.get(outlined, "child");
+  const onPick = debugComponentTree.isPicking() ? pinPickOverlay(runtimeInstanceId) : undefined;
   return typeof attach === "function"
-    ? (Reflect.apply(attach, outlined, [pickHighlight(highlight)]) as T)
+    ? (Reflect.apply(attach, outlined, [pickHighlight(highlight, onPick)]) as T)
     : outlined;
 }
 

@@ -185,6 +185,7 @@ test("a selected element gets an outline inside it on the next render", () => {
     render();
     const renderId = debugComponentTree.snapshot().views[0]?.renderId ?? 0;
     highlightDevtoolsSelection({ runtimeInstanceId: 44, renderId, nodeId: 2 });
+    highlightDevtoolsSelection({ runtimeInstanceId: 44, renderId, nodeId: 2 });
     render();
     expect(leafAttached).toHaveLength(1);
     expect(windowHandlers).toHaveLength(0);
@@ -303,14 +304,18 @@ test("a selected element without children uses captured bounds on its first rend
   }
 });
 
-test("pick mode ignores elements that do not contain the pointer", () => {
+test("pick mode frames the named component and ignores elements that do not contain the pointer", () => {
   const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 45 };
   const windowHandlers: MoveHandler[] = [];
   debugComponentTree.setPicking(true);
   try {
     debugComponentTree.captureView(view, () => {
       const root = observeNativeBuilder(boundsBuilder([], windowHandlers), "div", sourceId);
-      const near = observeNativeBuilder(boundsBuilder([], windowHandlers), "div", sourceId);
+      const near = observeComponent(
+        "NearCard",
+        sourceId,
+        observeNativeBuilder(boundsBuilder([], windowHandlers), "div", sourceId),
+      );
       const far = observeNativeBuilder(boundsBuilder([], windowHandlers), "div", sourceId);
       return observeNativeBuilderMethod(
         observeNativeBuilderMethod(root, "child").child(near),
@@ -322,7 +327,13 @@ test("pick mode ignores elements that do not contain the pointer", () => {
     windowHandlers[0]?.({ position, bounds: { x: 0, y: 0, width: 100, height: 100 } }, cx);
     windowHandlers[1]?.({ position, bounds: { x: 10, y: 10, width: 20, height: 20 } }, cx);
     windowHandlers[2]?.({ position, bounds: { x: 60, y: 60, width: 5, height: 5 } }, cx);
-    expect(debugComponentTree.highlightFor(45)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+    expect(debugComponentTree.highlightFor(45)).toEqual({
+      x: 10,
+      y: 10,
+      width: 20,
+      height: 20,
+      label: "NearCard",
+    });
   } finally {
     debugComponentTree.setPicking(false);
     debugComponentTree.closeView(view.runtimeInstanceId);
@@ -335,7 +346,11 @@ test("Pick resolves the current bounds after a render even if the pointer stays 
     const handlers: MoveHandler[] = [];
     debugComponentTree.captureView(view, () => {
       const root = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
-      const leaf = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      const leaf = observeComponent(
+        "LeafCard",
+        sourceId,
+        observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId),
+      );
       return observeNativeBuilderMethod(root, "child").child(leaf);
     });
     const cx = { notify: vi.fn() };
@@ -503,9 +518,8 @@ test.each([
     targetNotify.mockClear();
     pending.length = 0;
     highlightDevtoolsSelection({ runtimeInstanceId: 100, renderId, nodeId: 1 });
-    expect(pending).toHaveLength(expectedTimers);
-    for (const run of pending) run();
-    expect(targetNotify).toHaveBeenCalledOnce();
+    expect(pending).toHaveLength(0);
+    expect(targetNotify).not.toHaveBeenCalled();
     expect(inspectorNotify).not.toHaveBeenCalled();
   } finally {
     void view.close(cx as never);
@@ -914,15 +928,23 @@ test("a collector that fails while reporting its state is treated as idle", () =
   }
 });
 
-test("pick keeps the smallest element containing the pointer", () => {
+test("pick keeps the smallest named component containing the pointer", () => {
   const handlers: MoveHandler[] = [];
   const id = 140;
   debugComponentTree.setPicking(true);
   try {
     debugComponentTree.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: id }, () => {
       const root = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
-      const big = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
-      const small = observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId);
+      const big = observeComponent(
+        "BigCard",
+        sourceId,
+        observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId),
+      );
+      const small = observeComponent(
+        "SmallCard",
+        sourceId,
+        observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId),
+      );
       return observeNativeBuilderMethod(
         observeNativeBuilderMethod(root, "child").child(big),
         "child",
@@ -933,7 +955,13 @@ test("pick keeps the smallest element containing the pointer", () => {
     handlers[0]?.({ position, bounds: { x: 0, y: 0, width: 100, height: 100 } }, cx);
     handlers[1]?.({ position, bounds: { x: 0, y: 0, width: 50, height: 50 } }, cx);
     handlers[2]?.({ position, bounds: { x: 10, y: 10, width: 20, height: 20 } }, cx);
-    expect(debugComponentTree.highlightFor(id)).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+    expect(debugComponentTree.highlightFor(id)).toEqual({
+      x: 10,
+      y: 10,
+      width: 20,
+      height: 20,
+      label: "SmallCard",
+    });
   } finally {
     debugComponentTree.setPicking(false);
     debugComponentTree.closeView(id);
@@ -1182,4 +1210,106 @@ test("an outlined view without an outline or a child method keeps its root", () 
     debugComponentTree.closeView(id);
     outlineDevtoolsLayout("main");
   }
+});
+
+function pickHoverScenario(id: number) {
+  const handlers: MoveHandler[] = [];
+  const rootAttached: unknown[] = [];
+  const probe = new CaptureProbe();
+  const render = () =>
+    probe.run(MOD__HEADER_ID, id, () => {
+      const root = observeNativeBuilder(boundsBuilder([], handlers, rootAttached), "div", sourceId);
+      const card = observeComponent(
+        "PickCard",
+        sourceId,
+        observeNativeBuilder(boundsBuilder([], handlers), "div", sourceId),
+      );
+      return observeNativeBuilderMethod(root, "child").child(card);
+    });
+  debugComponentTree.setPicking(true);
+  render();
+  const cx = { notify: vi.fn() };
+  const position = { x: 15, y: 15 };
+  handlers[0]?.({ position, bounds: { x: 0, y: 0, width: 100, height: 100 } }, cx);
+  handlers[1]?.({ position, bounds: { x: 10, y: 10, width: 20, height: 20 } }, cx);
+  return { render, rootAttached };
+}
+
+test.each(["left", "right"])(
+  "clicking the blue pick frame with %s locks the component",
+  (button) => {
+    const id = button === "left" ? 160 : 161;
+    try {
+      const { render, rootAttached } = pickHoverScenario(id);
+      expect(debugComponentTree.highlightFor(id)).toMatchObject({ label: "PickCard" });
+      render();
+      const overlay = rootAttached.at(-1) as object;
+      const frame = callsOf(overlay).find(([name]) => name === "child")?.[1][0] as object;
+      const frameDown = callsOf(frame).filter(([name]) => name === "on_mouse_down");
+      expect(frameDown.map(([, args]) => args[0])).toEqual(["left", "right"]);
+      const overlayDown = callsOf(overlay).filter(([name]) => name === "on_mouse_down");
+      expect(overlayDown.map(([, args]) => args[0])).toEqual(["left", "right"]);
+      const stopPropagation = vi.fn();
+      const swallow = overlayDown[0]?.[1][1] as MoveHandler;
+      swallow({}, { stop_propagation: stopPropagation });
+      expect(stopPropagation).toHaveBeenCalledOnce();
+      expect(debugComponentTree.isPicking()).toBe(true);
+      const handler = frameDown.find(([, args]) => args[0] === button)?.[1][1] as MoveHandler;
+      const seqBefore = devtoolsActions.lastPick()?.seq ?? 0;
+      handler({}, { stop_propagation: stopPropagation });
+      handler({}, { stop_propagation: stopPropagation });
+      const frameUp = callsOf(frame).filter(([name]) => name === "on_mouse_up");
+      const frameClick = callsOf(frame).filter(([name]) => name === "on_click");
+      for (const [, args] of [...frameUp, ...frameClick])
+        (args[args.length - 1] as MoveHandler)({}, { stop_propagation: stopPropagation });
+      expect(debugComponentTree.isPicking()).toBe(false);
+      expect(devtoolsActions.lastPick()?.seq).toBe(seqBefore + 1);
+      expect(devtoolsActions.lastPick()?.reference.runtimeInstanceId).toBe(id);
+    } finally {
+      debugComponentTree.setPicking(false);
+      clearDevtoolsHighlights();
+      debugComponentTree.closeView(id);
+    }
+  },
+);
+
+test("pick guard survives a plain render and mutes the underlying click", () => {
+  const id = 162;
+  try {
+    pickHoverScenario(id);
+    const mouseDown = vi.fn(() => builder);
+    const click = vi.fn(() => builder);
+    const builder: Record<string, unknown> = { on_mouse_down: mouseDown, on_click: click };
+    debugComponentTree.withoutCapture(() => observeNativeBuilder(builder, "div", sourceId));
+    expect(mouseDown.mock.calls.map(([button]) => button)).toEqual(["left", "right"]);
+    (builder.on_click as () => unknown)();
+    expect(click).not.toHaveBeenCalled();
+    const stopPropagation = vi.fn();
+    const handler = mouseDown.mock.calls[0]?.[1] as unknown as MoveHandler;
+    const otherHandler = mouseDown.mock.calls[1]?.[1] as unknown as MoveHandler;
+    const seqBefore = devtoolsActions.lastPick()?.seq ?? 0;
+    handler({}, { stop_propagation: stopPropagation });
+    otherHandler({}, { stop_propagation: stopPropagation });
+    handler({}, { stop_propagation: stopPropagation });
+    expect(stopPropagation).toHaveBeenCalledTimes(3);
+    expect(debugComponentTree.isPicking()).toBe(false);
+    expect(devtoolsActions.lastPick()?.seq).toBe(seqBefore + 1);
+    expect(devtoolsActions.lastPick()?.reference.runtimeInstanceId).toBe(id);
+  } finally {
+    debugComponentTree.setPicking(false);
+    clearDevtoolsHighlights();
+    debugComponentTree.closeView(id);
+  }
+});
+
+test("pick overlay ships only in the debug entry, never production", async () => {
+  const { readFileSync } = await import("node:fs");
+  const config = readFileSync("vite.config.ts", "utf8");
+  expect(config).toContain('production: "src/app/runtime/native-orca.ts"');
+  expect(config).toContain('debug: "src/devtools/entries/debug.ts"');
+  const productionEntry = readFileSync("src/app/runtime/native-orca.ts", "utf8");
+  expect(productionEntry).not.toContain("pick-highlight");
+  expect(productionEntry).not.toContain("pinPickOverlay");
+  const debugEntry = readFileSync("src/devtools/entries/debug.ts", "utf8");
+  expect(debugEntry).toContain("pinPickOverlay");
 });

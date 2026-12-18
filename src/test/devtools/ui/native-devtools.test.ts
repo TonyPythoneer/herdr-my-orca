@@ -173,24 +173,20 @@ test("the Components tab starts from the real layout rows", () => {
     query: "",
     aot: aotFixture(),
   });
-  expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
-    ["Root", 0],
-    ["HeaderTabBar", 1],
-    ["Body", 1],
-    ["LeftSidebar", 2],
-    ["MainContent", 2],
-    ["TerminalPage", 3],
-    ["PaneHeader", 4],
-    ["WelcomePage", 3],
-    ["AgentSettingsPage", 3],
-    ["ModelProvidersPage", 3],
-    ["TasksPage", 3],
-    ["UsageStatsPage", 3],
-    ["RightSidebar", 2],
-    ["FloatingWorkspace", 2],
-    ["Footer", 1],
+  expect(
+    model.rows.map(({ label, depth, expanded, childCount }) => [
+      label,
+      depth,
+      expanded,
+      childCount,
+    ]),
+  ).toEqual([
+    ["Root", 0, true, 3],
+    ["HeaderTabBar", 1, false, 1],
+    ["Body", 1, false, 4],
+    ["Footer", 1, false, 2],
   ]);
-  const collapsed = createDevtoolsModel({
+  const bodyOpen = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
@@ -198,11 +194,15 @@ test("the Components tab starts from the real layout rows", () => {
     expanded: new Set(["Root@0/Body@0"]),
     aot: aotFixture(),
   });
-  expect(collapsed.rows.map(({ label }) => label)).toEqual([
-    "Root",
-    "HeaderTabBar",
-    "Body",
-    "Footer",
+  expect(bodyOpen.rows.map(({ label, depth, expanded }) => [label, depth, expanded])).toEqual([
+    ["Root", 0, true],
+    ["HeaderTabBar", 1, false],
+    ["Body", 1, true],
+    ["LeftSidebar", 2, false],
+    ["MainContent", 2, false],
+    ["RightSidebar", 2, false],
+    ["FloatingWorkspace", 2, false],
+    ["Footer", 1, false],
   ]);
 });
 
@@ -223,6 +223,9 @@ test("component and builder selections follow explicit links without inventing p
   if (model === undefined) return;
 
   expect(model.rows).toMatchObject([
+    { group: "", label: "Root", depth: 0, expanded: true },
+    { group: "", label: "HeaderTabBar", depth: 1, expanded: true },
+    { group: "", label: "Header", depth: 2, expanded: true },
     {
       group: "",
       label: "Component #1",
@@ -342,7 +345,7 @@ test("builder details preserve every JSX occurrence and event history keeps only
   expect(model.dropped.events).toBe(3);
 });
 
-test("one hovered candidate previews its builder while ambiguous candidates stay unselected", async () => {
+test("one hovered candidate previews its named component while ambiguous candidates stay unselected", async () => {
   const singleCandidate = {
     ...snapshot,
     picker: {
@@ -359,11 +362,8 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
   });
   expect(preview).toBeDefined();
   if (preview === undefined) return;
-  expect(preview.details).toMatchObject({
-    title: "div #2",
-    builderSourceId: source,
-    linkedRows: [{ label: "Component #1" }, { label: "<div> #2" }],
-  });
+  expect(preview.details).toMatchObject({ title: "Header", nodeId: 1 });
+  expect(preview.picker.candidates).toMatchObject([{ label: "Header" }]);
 
   const ambiguous = await buildModel({
     snapshot: {
@@ -384,7 +384,10 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
   expect(ambiguous).toBeDefined();
   if (ambiguous === undefined) return;
   expect(ambiguous.details).toBeUndefined();
-  expect(ambiguous.picker.candidates).toHaveLength(2);
+  expect(ambiguous.picker.candidates.map((candidate) => candidate.label)).toEqual([
+    "Header",
+    "Header",
+  ]);
 });
 
 function pickFixture(runtimeInstanceId: number, query = "") {
@@ -453,6 +456,8 @@ test.for([
         : undefined,
     );
     expect(Reflect.get(fixture.inspector, "mode")).toBe("components");
+    expect(Reflect.get(fixture.inspector, "pickedRowId") !== undefined).toBe(selects);
+    expect(Reflect.get(fixture.inspector, "pickedPulse")).toBe(selects);
     expect(fixture.collector.snapshot().picker.enabled).toBe(!selects);
     expect(fixture.highlight.mock.calls).toEqual(selects ? [[fixture.reference]] : []);
     expect(cx.notify).toHaveBeenCalledTimes(selects ? 1 : 0);
@@ -460,6 +465,47 @@ test.for([
   } finally {
     fixture.collector.closeView(111);
   }
+});
+
+test("a redelivered pinned pick confirms only once and keeps its highlight", () => {
+  const fixture = pickFixture(112);
+  const cx = { notify: vi.fn() };
+  try {
+    fixture.collector.setPicking(true);
+    fixture.collector.recordHover(fixture.reference, true);
+    fixture.collector.pinHover(fixture.reference);
+    fixture.confirm(cx);
+    const selection = Reflect.get(fixture.inspector, "selection");
+    const pickedRowId = Reflect.get(fixture.inspector, "pickedRowId");
+    fixture.collector.setPicking(true);
+    fixture.collector.recordHover(fixture.reference, true);
+    fixture.collector.pinHover(fixture.reference);
+    fixture.confirm(cx);
+    fixture.confirm(cx);
+    expect(fixture.highlight).toHaveBeenCalledOnce();
+    expect(cx.notify).toHaveBeenCalledOnce();
+    expect(Reflect.get(fixture.inspector, "selection")).toEqual(selection);
+    expect(Reflect.get(fixture.inspector, "pickedRowId")).toBe(pickedRowId);
+    expect(Reflect.get(fixture.inspector, "pickedPulse")).toBe(true);
+    expect(fixture.collector.snapshot().picker).toMatchObject({ enabled: false, candidates: [] });
+  } finally {
+    fixture.collector.closeView(112);
+  }
+});
+
+test("the picked row marker follows the selection across a rerender", () => {
+  const model = createDevtoolsModel({
+    snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
+    recording,
+    mode: "components",
+    query: "",
+    selection: { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 },
+    pickedRowId: "stale-row-from-previous-render",
+    pickedPulse: false,
+    aot: aotFixture(),
+  });
+  expect(model.selectedRow).toBeDefined();
+  expect(model.pickedRowId).toBe(model.selectedRow?.id);
 });
 
 test.for([
@@ -527,7 +573,7 @@ test("a selection survives a snapshot that briefly misses its view", () => {
   expect(Reflect.get(fixture.inspector, "selection")).toBeDefined();
 });
 
-test("cross-view navigation clears a search only when it hides the explicit target", () => {
+test("cross-view navigation keeps the selection visible and clears a search only for an explicit target", () => {
   const navigationSnapshot = {
     ...snapshot,
     picker: { enabled: false, candidates: [], droppedCandidates: 0 },
@@ -570,7 +616,7 @@ test("cross-view navigation clears a search only when it hides the explicit targ
     renderId: 3,
     nodeId: 2,
   });
-  expect(switching.search.set_value).toHaveBeenCalledWith("");
+  expect(switching.search.set_value).not.toHaveBeenCalled();
 
   const followingLink = createInspector("tree.ts");
   Reflect.set(followingLink.inspector, "mode", "builders");
@@ -685,7 +731,7 @@ test.each([
   try {
     const initial = Reflect.apply(model, inspector, []) as DevtoolsViewModel;
     expect(initial.rows.find((row) => row.label === "Sidebar")?.description).toBe(
-      "layout sidebar · block",
+      "layout region · sidebar · block",
     );
     layout = changed;
     const rows = (Reflect.apply(model, inspector, []) as DevtoolsViewModel).rows;
@@ -696,7 +742,7 @@ test.each([
   }
 });
 
-test("a stale selection is cleared after a render replacement", async () => {
+test("a selection survives a render replacement and a search that hides it", async () => {
   const model = await buildModel({
     snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
     recording,
@@ -708,9 +754,9 @@ test("a stale selection is cleared after a render replacement", async () => {
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(model.rows).toEqual([]);
-  expect(model.selectedRow).toBeUndefined();
-  expect(model.details).toBeUndefined();
+  expect(model.rows.length).toBeGreaterThan(0);
+  expect(model.selectedRow).toBeDefined();
+  expect(model.details).toBeDefined();
 });
 
 test.each([
@@ -766,7 +812,7 @@ function immediateTimer(notify: () => unknown) {
 }
 
 test.each(["hidden by search", "builder mode closed"])(
-  "clears the app outline when a selection is %s",
+  "selection authority when a selection is %s",
   (reason) => {
     const collector = createComponentTreeCollector({ sourceFiles: ["src/app/Component.tsx"] });
     collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 111 }, () =>
@@ -798,8 +844,13 @@ test.each(["hidden by search", "builder mode closed"])(
       } else {
         Reflect.apply(Reflect.get(inspector, "setMode"), inspector, ["components", cx]);
       }
-      expect(Reflect.get(inspector, "selection")).toBeUndefined();
-      expect(actions.clearHighlights).toHaveBeenCalledOnce();
+      if (reason === "hidden by search") {
+        expect(Reflect.get(inspector, "selection")).toMatchObject(builder);
+        expect(actions.clearHighlights).not.toHaveBeenCalled();
+      } else {
+        expect(Reflect.get(inspector, "selection")).toBeUndefined();
+        expect(actions.clearHighlights).toHaveBeenCalledOnce();
+      }
     } finally {
       inspector.close(cx);
     }

@@ -10,7 +10,7 @@ import type { DevtoolsEditTarget } from "@/devtools/ui/devtools-view.types";
 
 export type DevtoolsCollector = Pick<
   ReturnType<typeof createComponentTreeCollector>,
-  "snapshot" | "subscribe" | "setPicking" | "setRecording"
+  "snapshot" | "subscribe" | "setPicking" | "setRecording" | "clearPickCandidates"
 >;
 
 export type DevtoolsSource = Readonly<{
@@ -37,6 +37,7 @@ export type DevtoolsActions = Readonly<{
   highlight(reference: ComponentTreeNodeReference): void;
   clearHighlights(): void;
   refreshTargets(): number | void;
+  refreshPickTargets?(): number | void;
   rescueStuckViews?(): number;
   clearPickHighlight?(): void;
   outlineLayout?(layoutId: string): void;

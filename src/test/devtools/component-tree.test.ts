@@ -285,9 +285,12 @@ test("builders rendered outside pick mode skip the pick handlers", () => {
   }
 });
 
-test("pick mode picks the clicked builder in one click, ends picking and mutes product pointer actions", () => {
+test("pick mode locks on left or right click, ends picking and mutes product pointer actions", () => {
   const view = { roleId, runtimeInstanceId: 31 };
-  const mouseDownHandlers: Array<(event: MouseButtonEvent, cx: Context) => void> = [];
+  const mouseDownHandlers: Array<{
+    button: string;
+    handler: (event: MouseButtonEvent, cx: Context) => void;
+  }> = [];
   const registered: string[] = [];
   const builder = {
     on_mouse_move() {
@@ -296,8 +299,8 @@ test("pick mode picks the clicked builder in one click, ends picking and mutes p
     on_hover() {
       return this;
     },
-    on_mouse_down(_button: string, handler: (event: MouseButtonEvent, cx: Context) => void) {
-      mouseDownHandlers.push(handler);
+    on_mouse_down(button: string, handler: (event: MouseButtonEvent, cx: Context) => void) {
+      mouseDownHandlers.push({ button, handler });
       return this;
     },
     on_click() {
@@ -308,10 +311,30 @@ test("pick mode picks the clicked builder in one click, ends picking and mutes p
       registered.push("on_mouse_up");
       return this;
     },
+    on_mouse_down_out() {
+      registered.push("on_mouse_down_out");
+      return this;
+    },
+    on_item_click() {
+      registered.push("on_item_click");
+      return this;
+    },
+    on_item_secondary_click() {
+      registered.push("on_item_secondary_click");
+      return this;
+    },
+    on_token_click() {
+      registered.push("on_token_click");
+      return this;
+    },
+    on_link_click() {
+      registered.push("on_link_click");
+      return this;
+    },
   };
   const cx = { stop_propagation: vi.fn() } as unknown as Context;
   const click: MouseButtonEvent = {
-    button: "left",
+    button: "right",
     click_count: 1,
     position: { x: 1, y: 2 },
     modifiers: { shift: false, control: false, alt: false, platform: false, function: false },
@@ -323,14 +346,20 @@ test("pick mode picks the clicked builder in one click, ends picking and mutes p
     debugComponentTree.captureView(view, () => observeNativeBuilder(builder, "div", sourceId));
     builder.on_click();
     builder.on_mouse_up();
+    builder.on_mouse_down_out();
+    builder.on_item_click();
+    builder.on_item_secondary_click();
+    builder.on_token_click();
+    builder.on_link_click();
     builder.on_mouse_down("left", () => undefined);
+    builder.on_mouse_down("right", () => undefined);
     expect(registered).toEqual([]);
-    expect(mouseDownHandlers).toHaveLength(1);
+    expect(mouseDownHandlers.map(({ button }) => button)).toEqual(["left", "right"]);
     const renderId = debugComponentTree
       .snapshot()
       .views.find((item) => item.runtimeInstanceId === view.runtimeInstanceId)?.renderId;
 
-    mouseDownHandlers[0]?.(click, cx);
+    mouseDownHandlers[0]?.handler(click, cx);
     expect(cx.stop_propagation).toHaveBeenCalledTimes(1);
     expect(debugComponentTree.isPicking()).toBe(false);
     expect(devtoolsActions.lastPick()).toEqual({
@@ -338,7 +367,7 @@ test("pick mode picks the clicked builder in one click, ends picking and mutes p
       reference: { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 },
     });
 
-    mouseDownHandlers[0]?.(click, cx);
+    mouseDownHandlers[0]?.handler(click, cx);
     expect(devtoolsActions.lastPick()?.seq).toBe(before + 1);
   } finally {
     debugComponentTree.setPicking(false);
@@ -362,6 +391,11 @@ test.for([
       ["on_click", "click"],
       ["on_mouse_down", ["left", "down"]],
       ["on_mouse_up", ["left", "up"]],
+      ["on_mouse_down_out", "down-out"],
+      ["on_item_click", "item"],
+      ["on_item_secondary_click", "item-secondary"],
+      ["on_token_click", "token"],
+      ["on_link_click", "link"],
     ],
   },
 ])(
@@ -373,6 +407,11 @@ test.for([
       ["on_click", "click"],
       ["on_mouse_down", ["left", "down"]],
       ["on_mouse_up", ["left", "up"]],
+      ["on_mouse_down_out", "down-out"],
+      ["on_item_click", "item"],
+      ["on_item_secondary_click", "item-secondary"],
+      ["on_token_click", "token"],
+      ["on_link_click", "link"],
     ] as const;
     try {
       debugComponentTree.setPicking(picking);

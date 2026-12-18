@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "@/settings/definitions/app";
 import { isCoreRole, type CoreRole } from "@/settings/definitions/core-mod-roles";
 import type { ComponentInspection } from "@/devtools/observability/component-inspection";
 import { changedFields, previewFields, type ValuePreview } from "@/devtools/store/value-preview";
@@ -31,6 +32,8 @@ type ObservedNodeKind = (typeof COMPONENT_TREE_NODE_KINDS)[number];
 
 export type NodeBounds = Readonly<{ x: number; y: number; width: number; height: number }>;
 
+export type HighlightBounds = NodeBounds & Readonly<{ label?: string }>;
+
 type ObservedNode = Readonly<{
   nodeId: number;
   kind: ObservedNodeKind;
@@ -39,6 +42,7 @@ type ObservedNode = Readonly<{
   style?: string;
   childIds: readonly number[];
   bounds?: NodeBounds;
+  pickable?: false;
   coverage: "observed" | "opaque";
 }>;
 
@@ -124,6 +128,7 @@ type BuilderMetadata = {
   semanticId?: unknown;
   style?: unknown;
   opaque?: boolean;
+  pickable?: boolean;
 };
 
 type NativeMetadata = {
@@ -139,6 +144,7 @@ type CapturedNode = {
   jsxCallsites: ComponentTreeJsxCallsite[];
   children: Set<CapturedNode>;
   bounds?: NodeBounds;
+  pickable?: boolean;
   opaque: boolean;
 };
 
@@ -282,6 +288,22 @@ function hoverKey(reference: ComponentTreeNodeReference): string {
   return `${reference.runtimeInstanceId}:${reference.renderId}:${reference.nodeId}`;
 }
 
+function viewComponentName(roleId: string): string {
+  const prefix = `${APP_PREFIX}-`;
+  const label = roleId.startsWith(prefix) ? roleId.slice(prefix.length) : roleId;
+  return label
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+}
+
+type ViewIndex = {
+  nodes: Map<number, ComponentTreeNode>;
+  parents: Map<number, number>;
+  componentNames: Map<number, string>;
+};
+
 function treeNode(node: CapturedNode, childIds: number[], incomplete: boolean): ComponentTreeNode {
   const { nodeId, native, bounds } = node;
   const children = Object.freeze(childIds);
@@ -296,6 +318,7 @@ function treeNode(node: CapturedNode, childIds: number[], incomplete: boolean): 
     nodeId,
     ...native,
     ...(bounds ? { bounds } : {}),
+    ...(node.pickable === false ? { pickable: false as const } : {}),
     childIds: children,
     coverage: incomplete ? "opaque" : "observed",
   });
@@ -362,7 +385,10 @@ class ComponentTreeCollector {
   private readonly listeners = new Set<() => void>();
   private readonly hoverCandidates = new Map<string, ComponentTreePickerCandidate>();
   private readonly lastJsxProps = new Map<number, Map<string, ValuePreview>>();
-  private readonly highlights = new Map<number, NodeBounds>();
+  private readonly highlights = new Map<number, HighlightBounds>();
+  private readonly nodeIndex = new WeakMap<ComponentTreeView, ViewIndex>();
+  private readonly hoverSources = new Map<string, Set<string>>();
+  private pickerDirty = false;
   private readonly prefixMatches = new Map<string, string | undefined>();
   private readonly pendingBounds = new Map<
     number,
@@ -396,6 +422,7 @@ class ComponentTreeCollector {
   }
 
   private publish(droppedViews = this.currentSnapshot.droppedViews): void {
+    this.pickerDirty = false;
     this.materializeBounds();
     this.currentSnapshot = Object.freeze({
       revision: this.currentSnapshot.revision + 1,
@@ -572,12 +599,13 @@ class ComponentTreeCollector {
     if (!capture || capture.cancelled || !isBuilder(builder)) return builder;
 
     try {
-      const { kind, sourceId, semanticId, style, opaque } = metadata;
+      const { kind, sourceId, semanticId, style, opaque, pickable } = metadata;
       if (!isNodeKind(kind) || !isApprovedSource(sourceId, this.sourceFiles)) return builder;
       const node = this.capturedNode(capture, builder);
       if (node) {
         node.native = this.nativeMetadata(kind, sourceId, semanticId, style, node.native);
         node.opaque ||= opaque === true;
+        if (pickable === false) node.pickable = false;
       }
     } catch {}
     return builder;
@@ -700,18 +728,25 @@ class ComponentTreeCollector {
     }
   }
 
-  private clearHoverCandidates(runtimeInstanceId?: number): boolean {
+  private clearHoverCandidates(runtimeInstanceId?: number, keepPinned = false): boolean {
     let changed = false;
     for (const [key, candidate] of this.hoverCandidates) {
+      if (keepPinned && candidate.pinned) continue;
       if (
         runtimeInstanceId === undefined ||
         candidate.reference.runtimeInstanceId === runtimeInstanceId
       ) {
         this.hoverCandidates.delete(key);
+        this.hoverSources.delete(key);
         changed = true;
       }
     }
+    if (changed) this.pickerDirty = true;
     return changed;
+  }
+
+  clearPickCandidates(): void {
+    if (this.clearHoverCandidates()) this.publish();
   }
 
   recordBounds(reference: ComponentTreeNodeReference | undefined, value: unknown): void {
@@ -800,22 +835,82 @@ class ComponentTreeCollector {
   setPicking(enabled: boolean): void {
     const changed = this.picking !== enabled;
     this.picking = enabled;
-    const cleared = enabled ? false : this.clearHoverCandidates();
+    const cleared = enabled ? false : this.clearHoverCandidates(undefined, true);
     if (changed || cleared) this.publish();
   }
 
-  private isPickableReference(reference: ComponentTreeNodeReference): boolean {
+  private indexFor(view: ComponentTreeView): ViewIndex {
+    let index = this.nodeIndex.get(view);
+    if (!index) {
+      const parents = new Map<number, number>();
+      for (const node of view.nodes)
+        for (const childId of node.childIds) parents.set(childId, node.nodeId);
+      const componentNames = new Map<number, string>();
+      for (const callsite of view.jsxCallsites) {
+        if (callsite.kind === "component" && callsite.name && !componentNames.has(callsite.nodeId))
+          componentNames.set(callsite.nodeId, callsite.name);
+      }
+      if (!componentNames.has(view.rootId))
+        componentNames.set(view.rootId, viewComponentName(view.roleId));
+      index = {
+        nodes: new Map(view.nodes.map((node) => [node.nodeId, node])),
+        parents,
+        componentNames,
+      };
+      this.nodeIndex.set(view, index);
+    }
+    return index;
+  }
+
+  boundsFor(reference: ComponentTreeNodeReference): NodeBounds | undefined {
+    const pending = this.pendingBounds.get(reference.runtimeInstanceId);
+    if (pending?.renderId === reference.renderId) {
+      const bounds = pending.nodes.get(reference.nodeId);
+      if (bounds) return bounds;
+    }
+    const view = this.views.get(reference.runtimeInstanceId);
+    if (view?.renderId !== reference.renderId) return;
+    const node = this.indexFor(view).nodes.get(reference.nodeId);
+    return node && node.kind !== "unobserved" ? node.bounds : undefined;
+  }
+
+  private namedPickableNode(view: ComponentTreeView, index: ViewIndex, nodeId: number): boolean {
+    const node = index.nodes.get(nodeId);
+    if (!node || !index.componentNames.has(nodeId)) return false;
+    if (node.kind === "unobserved" || node.pickable === false) return false;
+    const bounds = this.boundsFor({
+      runtimeInstanceId: view.runtimeInstanceId,
+      renderId: view.renderId,
+      nodeId,
+    });
+    return !(bounds && (bounds.width <= 0 || bounds.height <= 0));
+  }
+
+  pickTargetFor(reference: ComponentTreeNodeReference): ComponentTreeNodeReference | undefined {
     const { runtimeInstanceId, renderId, nodeId } = reference;
-    if (
-      !isPositiveInteger(runtimeInstanceId) ||
-      !isPositiveInteger(renderId) ||
-      !isPositiveInteger(nodeId)
-    )
-      return false;
-    const view = this.views.get(runtimeInstanceId);
-    if (view?.renderId !== renderId) return false;
-    const node = view.nodes.find((candidate) => candidate.nodeId === nodeId);
-    return node !== undefined && node.kind !== "unobserved";
+    const valid =
+      isPositiveInteger(runtimeInstanceId) &&
+      isPositiveInteger(renderId) &&
+      isPositiveInteger(nodeId);
+    const view = valid ? this.views.get(runtimeInstanceId) : undefined;
+    if (!view || view.renderId !== renderId) return;
+    const index = this.indexFor(view);
+    const visited = new Set<number>();
+    for (let current: number | undefined = nodeId; current !== undefined;) {
+      if (visited.has(current) || !index.nodes.has(current)) return;
+      visited.add(current);
+      if (this.namedPickableNode(view, index, current))
+        return Object.freeze({ runtimeInstanceId, renderId, nodeId: current });
+      current = index.parents.get(current);
+    }
+    return;
+  }
+
+  pickLabel(reference: ComponentTreeNodeReference): string | undefined {
+    const target = this.pickTargetFor(reference);
+    if (!target) return;
+    const view = this.views.get(target.runtimeInstanceId);
+    return view ? this.indexFor(view).componentNames.get(target.nodeId) : undefined;
   }
 
   private updateHoverCandidate(reference: ComponentTreeNodeReference, hovered: boolean): boolean {
@@ -848,13 +943,16 @@ class ComponentTreeCollector {
   recordHover(reference: ComponentTreeNodeReference | undefined, hovered: boolean): void {
     if (!this.picking || !reference) return;
     try {
-      const current = {
-        runtimeInstanceId: reference.runtimeInstanceId,
-        renderId: reference.renderId,
-        nodeId: reference.nodeId,
-      };
-      if (!this.isPickableReference(current)) return;
-      if (this.updateHoverCandidate(current, hovered)) this.publish();
+      const target = this.pickTargetFor(reference);
+      if (!target) return;
+      const key = hoverKey(target);
+      const source = hoverKey(reference);
+      const sources = this.hoverSources.get(key) ?? new Set<string>();
+      if (hovered) sources.add(source);
+      else sources.delete(source);
+      if (sources.size > 0) this.hoverSources.set(key, sources);
+      else this.hoverSources.delete(key);
+      if (this.updateHoverCandidate(target, sources.size > 0)) this.pickerDirty = true;
     } catch {
       return;
     }
@@ -863,28 +961,36 @@ class ComponentTreeCollector {
   pinHover(reference: ComponentTreeNodeReference | undefined): void {
     if (!this.picking || !reference) return;
     try {
-      const current = {
-        runtimeInstanceId: reference.runtimeInstanceId,
-        renderId: reference.renderId,
-        nodeId: reference.nodeId,
-      };
-      if (!this.isPickableReference(current)) return;
+      const current = this.pickTargetFor(reference);
+      if (!current) return;
       const key = hoverKey(current);
       const candidate = this.hoverCandidates.get(key);
-      if (!candidate || candidate.pinned) return;
-      this.hoverCandidates.set(key, Object.freeze({ ...candidate, pinned: true }));
+      if (candidate?.pinned) return;
+      this.hoverCandidates.set(
+        key,
+        Object.freeze({ reference: Object.freeze(current), pinned: true }),
+      );
       this.publish();
+      this.clearHoverCandidates(undefined, true);
+      this.pickerDirty = true;
     } catch {
       return;
     }
   }
 
-  setHighlight(runtimeInstanceId: number, bounds: NodeBounds | undefined): void {
-    if (bounds) this.highlights.set(runtimeInstanceId, Object.freeze({ ...bounds }));
+  setHighlight(runtimeInstanceId: number, bounds: HighlightBounds | undefined): void {
+    if (
+      bounds &&
+      Number.isFinite(bounds.x) &&
+      Number.isFinite(bounds.y) &&
+      bounds.width > 0 &&
+      bounds.height > 0
+    )
+      this.highlights.set(runtimeInstanceId, Object.freeze({ ...bounds }));
     else this.highlights.delete(runtimeInstanceId);
   }
 
-  highlightFor(runtimeInstanceId: number): NodeBounds | undefined {
+  highlightFor(runtimeInstanceId: number): HighlightBounds | undefined {
     return this.highlights.get(runtimeInstanceId);
   }
 
@@ -913,6 +1019,17 @@ class ComponentTreeCollector {
 
   snapshot(): ComponentTreeSnapshot {
     this.materializeBounds();
+    if (this.pickerDirty) {
+      this.pickerDirty = false;
+      this.currentSnapshot = Object.freeze({
+        ...this.currentSnapshot,
+        picker: Object.freeze({
+          enabled: this.picking,
+          candidates: Object.freeze([...this.hoverCandidates.values()]),
+          droppedCandidates: this.droppedPickerCandidates,
+        }),
+      });
+    }
     return this.currentSnapshot;
   }
 }

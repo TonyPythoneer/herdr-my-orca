@@ -104,16 +104,16 @@ test.for([
 });
 
 const header: [string, number, string][] = [
-  ["Root", 0, "layout root · column · aot build test-build"],
-  ["Bar", 1, "layout bar · row"],
-  ["Slot", 2, "layout slot · block"],
+  ["Root", 0, "layout region · root · column"],
+  ["Bar", 1, "layout region · bar · row"],
+  ["Slot", 2, "layout region · slot · block"],
 ];
 
 const tail: [string, number, string][] = [
-  ["Pages", 1, "layout pages · stack"],
-  ["A", 2, "layout a · block"],
-  ["B", 2, "layout b · block · inactive"],
-  ["Gone", 1, "layout gone · block · hidden"],
+  ["Pages", 1, "layout region · pages · stack"],
+  ["A", 2, "layout region · a · block"],
+  ["B", 2, "layout region · b · block · inactive tab"],
+  ["Gone", 1, "layout region · gone · block · hidden"],
 ];
 
 test.for([
@@ -128,7 +128,7 @@ test.for([
       ...header,
       ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
       ...tail,
-      ["OutsideLayout", 0, "views not placed in the layout"],
+      ["OutsideLayout", 0, "layout region · views not placed in the layout"],
       ["BottomKeepAwake", 1, "orca-bottom-keep-awake · View 2"],
     ],
   },
@@ -143,10 +143,10 @@ test.for([
     expected: [
       ...header,
       ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
-      ["Pages", 1, "layout pages · stack"],
-      ["A", 2, "layout a · block"],
-      ["B", 2, "layout b · block · missing-in-live"],
-      ["Gone", 1, "layout gone · block · hidden"],
+      ["Pages", 1, "layout region · pages · stack"],
+      ["A", 2, "layout region · a · block"],
+      ["B", 2, "layout region · b · block · not in the live layout"],
+      ["Gone", 1, "layout region · gone · block · hidden"],
     ],
   },
   {
@@ -164,7 +164,7 @@ test.for([
     expected: [
       ...header,
       ["BottomKeepAwake", 3, "orca-bottom-keep-awake · View 1"],
-      ["Extra", 2, "layout extra · block · only-in-live"],
+      ["Extra", 2, "layout region · extra · block · only in the live layout"],
       ...tail,
     ],
   },
@@ -217,7 +217,7 @@ test("the skeleton lists every mount as pending and never drops a hidden node", 
     ["Gone", 1, "layout"],
   ]);
   expect(rows.filter((row) => row.label === "BottomKeepAwake")[0]).toMatchObject({
-    description: "orca-bottom-keep-awake · not rendered",
+    description: "orca-bottom-keep-awake · waiting to render",
     toggleOnly: true,
   });
 });

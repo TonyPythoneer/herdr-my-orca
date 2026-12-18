@@ -42,6 +42,8 @@ export const NUXT = Object.freeze({
   brand: "#3b82f6" as Color,
   activeTab: "#60a5fa" as Color,
   selectedStore: "#2563eb" as Color,
+  pickedRow: "#1d4ed8" as Color,
+  pickedPulse: "#60a5fa" as Color,
   focusBorder: "#33507e" as Color,
   white: "#ffffff" as Color,
 });
@@ -49,7 +51,6 @@ export const MONO_FONT = "JetBrains Mono";
 export const TREE_INDENT_PX = 15;
 export const ROW_HEIGHT_PX = 22;
 export const TOOLBAR_HEIGHT_PX = 32;
-export const TREE_ROWS_PER_PAGE = 100;
 export function palette(): Palette {
   const tokens = readTheme();
   const pick = (key: string, fallback: Color): Color => (tokens[key] ?? fallback) as Color;
@@ -146,20 +147,23 @@ export function disclosure(
   row: DevtoolsRow,
   colors: Palette,
   onToggleExpanded: DevtoolsViewProps["onToggleExpanded"],
+  colorOverride?: Color,
 ): NativeElement {
   const treeKey = row.treeKey;
-  if (!row.expandable || treeKey === undefined) return div().w(12);
+  if (!row.expandable || treeKey === undefined) return div().w(16);
   return Button.new(`${row.id}-toggle`)
-    .accessibility_label(`${row.expanded ? "Collapse" : "Expand"} ${row.label}`)
+    .accessibility_label(
+      `${row.expanded ? "Collapse" : "Expand"} ${row.label}, ${row.childCount ?? 0} children`,
+    )
     .cursor_pointer()
     .on_click((_event, cx) => {
       onToggleExpanded(treeKey, cx);
       cx.stop_propagation();
     })
-    .w(12)
+    .w(16)
     .h_full()
     .flex_shrink_0()
-    .child(label(row.expanded ? "▾" : "▸", colors.muted));
+    .child(label(row.expanded ? "▾" : "▸", colorOverride ?? colors.primary, 13));
 }
 export function valueColor(value: string): Color {
   if (value.startsWith('"')) return SYNTAX.string;

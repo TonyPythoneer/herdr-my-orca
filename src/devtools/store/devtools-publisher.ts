@@ -83,7 +83,9 @@ export function applyAction(store: DevtoolsStore, { name, args }: BridgeAction):
     const enabled = args[0] === true;
     if (collector.snapshot().picker.enabled === enabled) return true;
     collector.setPicking(enabled);
-    actions.refreshTargets();
+    if (actions.refreshPickTargets) actions.refreshPickTargets();
+    else actions.refreshTargets();
+    return true;
   } else if (name === "setRecording") collector.setRecording(args[0] === true);
   else if (ACTION_NAMES.includes(name)) {
     const handler: unknown = Reflect.get(actions, name);
@@ -101,12 +103,15 @@ function resetInspection(store: DevtoolsStore): void {
 function snapshotScheduler(
   bridge: string,
   store: DevtoolsStore,
-): BridgeTask & { push(): void; clear(): void } {
+): BridgeTask & { push(): void; pushPick(): void; clear(): void } {
   const writeTree = jsonWriter(`${bridge}/tree.json`);
   const writeExtras = jsonWriter(`${bridge}/extras.json`);
   let timer: BridgeTask | undefined;
   let armedAt = 0;
   return {
+    pushPick() {
+      writeTree(() => treePayload(store)).catch(reportError("Orca DevTools tree"));
+    },
     push() {
       if (timer && Date.now() - armedAt < BRIDGE_TICK_MS * 2) return;
       timer?.cancel();
@@ -124,6 +129,19 @@ function snapshotScheduler(
     clear() {
       writeExtras(() => ({ at: Date.now() })).catch(reportError("Orca DevTools extras"));
     },
+  };
+}
+
+function pickChangeTracker(store: DevtoolsStore) {
+  let lastPickSeq = store.actions.lastPick?.()?.seq ?? 0;
+  let lastPicking = store.collector.snapshot().picker.enabled;
+  return (): boolean => {
+    const pickSeq = store.actions.lastPick?.()?.seq ?? 0;
+    const picking = store.collector.snapshot().picker.enabled;
+    if (pickSeq === lastPickSeq && picking === lastPicking) return false;
+    lastPickSeq = pickSeq;
+    lastPicking = picking;
+    return true;
   };
 }
 
@@ -148,8 +166,11 @@ export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStor
     if (running === stop) running = undefined;
   }
 
+  const pickChanged = pickChangeTracker(store);
   function pushSnapshot(): void {
-    if (!stopped) snapshots.push();
+    if (stopped) return;
+    if (pickChanged()) snapshots.pushPick();
+    snapshots.push();
   }
 
   async function applyNewActions(): Promise<void> {

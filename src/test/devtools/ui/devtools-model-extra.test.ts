@@ -302,7 +302,7 @@ test("a picker candidate on an unobserved node is dropped", () => {
   expect(model.details).toBeUndefined();
 });
 
-test("a single enabled picker candidate previews its builder row", () => {
+test("a single enabled picker candidate previews its named component", () => {
   const model = createDevtoolsModel({
     snapshot: snapshot([view()], {
       enabled: true,
@@ -313,8 +313,8 @@ test("a single enabled picker candidate previews its builder row", () => {
     query: "",
   });
   expect(model.picker.candidates).toHaveLength(1);
-  expect(model.picker.candidates[0]?.label).toContain("#10");
-  expect(model.details?.title).toContain("#10");
+  expect(model.picker.candidates[0]?.label).toBe("Header");
+  expect(model.details?.title).toBe("Header");
   expect(model.details?.builderSourceId).toBe("src/app/x.tsx#L10:C1");
 });
 

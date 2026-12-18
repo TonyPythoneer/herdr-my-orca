@@ -17,6 +17,8 @@ import {
 import { type AotTree, bundledAotTree } from "@/devtools/ui/aot-tree";
 import {
   aotLayoutTree,
+  componentLabel as roleComponentLabel,
+  roleLabel,
   layoutComponentRows,
   layoutSkeletonRows,
   type LayoutTreeNode,
@@ -44,6 +46,8 @@ type DevtoolsModelInput = {
   mode: DevtoolsMode;
   query: string;
   selection?: DevtoolsSelection;
+  pickedRowId?: string;
+  pickedPulse?: boolean;
   console?: readonly ConsoleEntry[];
   expanded?: ReadonlySet<string>;
   layout?: unknown;
@@ -59,6 +63,7 @@ type DevtoolsModelInput = {
   timelineQuery?: string;
   editingStatePath?: string;
   selectedTimelineSequence?: number;
+  layoutBounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
@@ -156,6 +161,20 @@ function componentLabel(instance: ComponentTreeView["jsxCallsites"][number]): st
     : `<${instance.kind}> #${instance.instanceId}`;
 }
 
+function highlightNoteFor(node: ComponentTreeNode | undefined): string | undefined {
+  if (!node) return "no rendered element";
+  if (node.kind === "unobserved") return "not observed yet";
+  if (node.pickable === false) return "doesn't receive clicks";
+  if (node.bounds && (node.bounds.width <= 0 || node.bounds.height <= 0))
+    return "zero size on screen";
+  return undefined;
+}
+
+function highlightNoteField(node: ComponentTreeNode | undefined) {
+  const highlightNote = highlightNoteFor(node);
+  return highlightNote ? { highlightNote } : {};
+}
+
 function componentRow(
   view: ComponentTreeView,
   instance: ComponentTreeView["jsxCallsites"][number],
@@ -183,6 +202,7 @@ function componentRow(
     coverage: node?.coverage ?? "unobserved",
     sourceId: instance.sourceId,
     ...(semanticId ? { semanticId } : {}),
+    ...highlightNoteField(node),
     nodeId: instance.nodeId,
   };
 }
@@ -209,6 +229,7 @@ function builderRow(view: ComponentTreeView, node: ComponentTreeNode, depth: num
     coverage: node.coverage,
     sourceId: node.kind === "unobserved" ? undefined : node.sourceId,
     ...(semanticId ? { semanticId } : {}),
+    ...highlightNoteField(node),
     nodeId: node.nodeId,
   };
 }
@@ -254,6 +275,18 @@ function viewComponentRows(view: ComponentTreeView): DevtoolsRow[] {
 function withTreeKeys(rows: readonly DevtoolsRow[]): DevtoolsRow[] {
   const path: string[] = [];
   const siblings: Map<string, number>[] = [new Map()];
+  const childCounts = rows.map(() => 0);
+  const ancestors: number[] = [];
+  rows.forEach((row, index) => {
+    while (ancestors.length > 0) {
+      const parent = ancestors[ancestors.length - 1];
+      if (parent === undefined || (rows[parent]?.depth ?? 0) < row.depth) break;
+      ancestors.pop();
+    }
+    const parent = ancestors[ancestors.length - 1];
+    if (parent !== undefined) childCounts[parent] = (childCounts[parent] ?? 0) + 1;
+    ancestors.push(index);
+  });
   return rows.map((row, index) => {
     path.length = row.depth;
     siblings.length = row.depth + 1;
@@ -263,11 +296,22 @@ function withTreeKeys(rows: readonly DevtoolsRow[]): DevtoolsRow[] {
     path.push(`${row.label}@${occurrence}`);
     siblings.push(new Map());
     const next = rows[index + 1];
+    const expandable = next !== undefined && next.depth > row.depth;
     return {
       ...row,
       treeKey: path.join("/"),
-      expandable: next !== undefined && next.depth > row.depth,
+      expandable,
+      ...(expandable ? { childCount: childCounts[index] ?? 0 } : {}),
     };
+  });
+}
+
+function uniqueRowIds(rows: DevtoolsRow[]): DevtoolsRow[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const occurrence = seen.get(row.id) ?? 0;
+    seen.set(row.id, occurrence + 1);
+    return occurrence === 0 ? row : { ...row, id: `${row.id}-dup${occurrence}` };
   });
 }
 
@@ -286,14 +330,15 @@ export class DevtoolsRows {
   }
 
   componentRows(collecting: boolean): DevtoolsRow[] {
-    if (collecting) return (this.skeleton ??= withTreeKeys(layoutSkeletonRows(this.layout)));
-    return (this.components ??= withTreeKeys(
-      layoutComponentRows(this.views, viewComponentRows, this.layout, this.callsites),
+    if (collecting)
+      return (this.skeleton ??= uniqueRowIds(withTreeKeys(layoutSkeletonRows(this.layout))));
+    return (this.components ??= uniqueRowIds(
+      withTreeKeys(layoutComponentRows(this.views, viewComponentRows, this.layout, this.callsites)),
     ));
   }
 
   builderRows(): DevtoolsRow[] {
-    return (this.builders ??= builderRows(this.views));
+    return (this.builders ??= uniqueRowIds(withTreeKeys(builderRows(this.views))));
   }
 }
 
@@ -301,7 +346,7 @@ const DEFAULT_OPEN_DEPTH = 1;
 
 export function treeRowOpen(row: DevtoolsRow, flipped: ReadonlySet<string>): boolean {
   if (row.treeKey === undefined) return false;
-  const defaultOpen = row.depth < DEFAULT_OPEN_DEPTH || row.revealsNativeTerminal === true;
+  const defaultOpen = row.depth < DEFAULT_OPEN_DEPTH;
   return defaultOpen !== flipped.has(row.treeKey);
 }
 
@@ -326,6 +371,23 @@ function collapsedRows(rows: readonly DevtoolsRow[], expanded: ReadonlySet<strin
   return visible;
 }
 
+function searchRows(
+  allRows: readonly DevtoolsRow[],
+  matching: readonly DevtoolsRow[],
+): DevtoolsRow[] {
+  const matched = new Set(matching);
+  const ancestorKeySet = new Set<string>();
+  for (const row of matching) for (const key of ancestorKeys(row.treeKey)) ancestorKeySet.add(key);
+  const visible = allRows.filter(
+    (row) => matched.has(row) || (row.treeKey !== undefined && ancestorKeySet.has(row.treeKey)),
+  );
+  return visible.map((row, index) => {
+    if (!row.expandable) return row;
+    const next = visible[index + 1];
+    return { ...row, expanded: next !== undefined && next.depth > row.depth };
+  });
+}
+
 function builderRows(views: readonly ComponentTreeView[]): DevtoolsRow[] {
   const rows: DevtoolsRow[] = [];
   for (const view of views) {
@@ -344,6 +406,11 @@ function builderRows(views: readonly ComponentTreeView[]): DevtoolsRow[] {
         if (childId !== undefined) pending.push({ nodeId: childId, depth: current.depth + 1 });
       }
     }
+    for (const node of view.nodes) {
+      if (visited.has(node.nodeId)) continue;
+      const row = builderRow(view, node, 0);
+      rows.push({ ...row, description: `${row.description} · detached from root` });
+    }
   }
   return rows;
 }
@@ -356,15 +423,92 @@ export function matchesQuery(row: DevtoolsRow, query: string): boolean {
     .includes(normalized);
 }
 
+function sameLayoutSelection(left: DevtoolsSelection, right: DevtoolsSelection): boolean {
+  return (
+    left.kind === "layout" &&
+    right.kind === "layout" &&
+    left.layoutId === right.layoutId &&
+    (left.layoutKey === undefined ||
+      right.layoutKey === undefined ||
+      left.layoutKey === right.layoutKey)
+  );
+}
+
 export function sameSelection(left: DevtoolsSelection, right: DevtoolsSelection): boolean {
   if (left.runtimeInstanceId !== right.runtimeInstanceId || left.nodeId !== right.nodeId)
     return false;
-  if (left.kind === "layout" || right.kind === "layout")
-    return left.kind === "layout" && right.kind === "layout" && left.layoutId === right.layoutId;
+  if (left.kind === "layout" || right.kind === "layout") return sameLayoutSelection(left, right);
   if (left.kind !== right.kind) return false;
   if (left.kind === "jsx" && right.kind === "jsx" && left.instanceId !== right.instanceId)
     return false;
   return left.renderId === right.renderId || sameObservedTarget(left, right);
+}
+
+function fieldDiffers(left: string | undefined, right: string | undefined): boolean {
+  return left !== undefined && right !== undefined && left !== right;
+}
+
+function jsxSourceDiffers(candidate: DevtoolsSelection, selection: DevtoolsSelection): boolean {
+  return (
+    candidate.kind === "jsx" &&
+    selection.kind === "jsx" &&
+    fieldDiffers(candidate.jsxSourceId, selection.jsxSourceId)
+  );
+}
+
+function stableSelectionMatch(row: DevtoolsRow, selection: DevtoolsSelection): boolean {
+  const candidate = row.selection;
+  if (candidate.kind !== selection.kind) return false;
+  if (candidate.kind === "layout" || selection.kind === "layout")
+    return sameLayoutSelection(candidate, selection);
+  if (candidate.runtimeInstanceId !== selection.runtimeInstanceId) return false;
+  if (fieldDiffers(candidate.semanticId, selection.semanticId)) return false;
+  if (jsxSourceDiffers(candidate, selection)) return false;
+  return (
+    selection.builderSourceId !== undefined &&
+    candidate.builderSourceId === selection.builderSourceId
+  );
+}
+
+function selectionContradicts(row: DevtoolsRow, selection: DevtoolsSelection): boolean {
+  const candidate = row.selection;
+  if (candidate.kind === "layout" || selection.kind === "layout")
+    return !sameLayoutSelection(candidate, selection);
+  return (
+    fieldDiffers(candidate.semanticId, selection.semanticId) ||
+    fieldDiffers(candidate.builderSourceId, selection.builderSourceId) ||
+    jsxSourceDiffers(candidate, selection)
+  );
+}
+
+function selectionDistance(row: DevtoolsRow, selection: DevtoolsSelection): number {
+  const instanceDistance =
+    row.selection.kind === "jsx" && selection.kind === "jsx"
+      ? Math.abs(row.selection.instanceId - selection.instanceId)
+      : 0;
+  return Math.abs(row.selection.nodeId - selection.nodeId) * 1000 + instanceDistance;
+}
+
+export function resolveSelectedRow(
+  rows: readonly DevtoolsRow[],
+  selection: DevtoolsSelection | undefined,
+): DevtoolsRow | undefined {
+  if (!selection) return undefined;
+  return (
+    rows.find((row) => sameSelection(row.selection, selection)) ??
+    rows
+      .filter((row) => stableSelectionMatch(row, selection))
+      .sort(
+        (left, right) => selectionDistance(left, selection) - selectionDistance(right, selection),
+      )[0] ??
+    rows.find(
+      (row) =>
+        row.selection.kind === selection.kind &&
+        row.selection.runtimeInstanceId === selection.runtimeInstanceId &&
+        row.selection.nodeId === selection.nodeId &&
+        !selectionContradicts(row, selection),
+    )
+  );
 }
 
 function sameObservedTarget(
@@ -423,14 +567,68 @@ function modeRows(
   return [];
 }
 
+function missingNodeDetails(row: DevtoolsRow): DevtoolsDetails {
+  return {
+    title: row.label,
+    ...(row.sourceId ? { sourceId: row.sourceId } : {}),
+    nodeId: row.nodeId,
+    coverage: row.coverage,
+    childIds: [],
+    linkedRows: [],
+  };
+}
+
+function builderField(
+  view: ComponentTreeView,
+  node: ComponentTreeNode,
+  selection: DevtoolsSelection,
+) {
+  return selection.kind === "jsx" && node.kind !== "unobserved"
+    ? { builder: builderRow(view, node, 0) }
+    : {};
+}
+
+function layoutDetails(
+  row: DevtoolsRow,
+  allComponents: readonly DevtoolsRow[],
+  layoutBounds: DevtoolsModelInput["layoutBounds"],
+): DevtoolsDetails | undefined {
+  if (row.selection.kind !== "layout") return;
+  const start = allComponents.indexOf(row);
+  const children: DevtoolsRow[] = [];
+  if (start >= 0) {
+    for (const candidate of allComponents.slice(start + 1)) {
+      if (candidate.depth <= row.depth) break;
+      if (candidate.depth === row.depth + 1) children.push(candidate);
+    }
+  }
+  const viewIds = row.viewIds ?? [];
+  return {
+    title: row.label,
+    nodeId: row.nodeId,
+    coverage: row.coverage,
+    ...(layoutBounds ? { bounds: layoutBounds } : {}),
+    childIds: [],
+    linkedRows: children,
+    linkedTitle: "contains",
+    props: [
+      `region = ${row.selection.layoutId}`,
+      `children = ${children.length}`,
+      `views inside = ${viewIds.length > 0 ? viewIds.join(", ") : "none yet"}`,
+      "outline = shown in the app window",
+    ],
+  };
+}
+
 function selectedDetails(
   view: ComponentTreeView | undefined,
   row: DevtoolsRow | undefined,
   allComponents: readonly DevtoolsRow[],
 ): DevtoolsDetails | undefined {
-  if (!view || !row) return;
+  if (!row || row.selection.kind === "layout") return;
+  if (!view) return;
   const node = view.nodes.find((candidate) => candidate.nodeId === row.nodeId);
-  if (!node) return;
+  if (!node) return missingNodeDetails(row);
   const selection = row.selection;
   const callsite =
     selection.kind === "jsx"
@@ -458,9 +656,7 @@ function selectedDetails(
     ...(node.bounds ? { bounds: node.bounds } : {}),
     childIds: node.childIds,
     linkedRows,
-    ...(selection.kind === "jsx" && node.kind !== "unobserved"
-      ? { builder: builderRow(view, node, 0) }
-      : {}),
+    ...builderField(view, node, selection),
   };
 }
 
@@ -542,6 +738,30 @@ function eventRows(
     }));
 }
 
+function namedComponentNode(
+  view: ComponentTreeView,
+  nodeId: number,
+): { nodeId: number; name: string } | undefined {
+  const parents = new Map<number, number>();
+  for (const node of view.nodes)
+    for (const childId of node.childIds) parents.set(childId, node.nodeId);
+  const names = new Map<number, string>();
+  for (const callsite of view.jsxCallsites)
+    if (callsite.kind === "component" && callsite.name && !names.has(callsite.nodeId))
+      names.set(callsite.nodeId, callsite.name);
+  const visited = new Set<number>();
+  for (let current: number | undefined = nodeId; current !== undefined;) {
+    if (visited.has(current)) return;
+    visited.add(current);
+    const name = names.get(current);
+    if (name) return { nodeId: current, name };
+    if (current === view.rootId)
+      return { nodeId: current, name: roleComponentLabel(roleLabel(view.roleId)) };
+    current = parents.get(current);
+  }
+  return;
+}
+
 function pickerCandidates(
   snapshot: ComponentTreeSnapshot,
   views: readonly ComponentTreeView[],
@@ -552,13 +772,16 @@ function pickerCandidates(
         candidate.runtimeInstanceId === reference.runtimeInstanceId &&
         candidate.renderId === reference.renderId,
     );
-    const node = view?.nodes.find((candidate) => candidate.nodeId === reference.nodeId);
+    if (!view) return [];
+    const target = namedComponentNode(view, reference.nodeId);
+    if (!target) return [];
+    const node = view.nodes.find((candidate) => candidate.nodeId === target.nodeId);
     if (!node || node.kind === "unobserved") return [];
     return [
       {
-        reference,
+        reference: { ...reference, nodeId: target.nodeId },
         pinned,
-        label: nodeLabel(node),
+        label: target.name,
         sourceId: node.sourceId,
         ...(node.bounds ? { bounds: node.bounds } : {}),
       },
@@ -580,9 +803,17 @@ function pickerPreviewDetails(
       candidate.runtimeInstanceId === reference.runtimeInstanceId &&
       candidate.renderId === reference.renderId,
   );
-  const node = view?.nodes.find((candidate) => candidate.nodeId === reference.nodeId);
-  if (!view || !node || node.kind === "unobserved") return;
-  return selectedDetails(view, builderRow(view, node, 0), allComponents);
+  if (!view) return;
+  const row = allComponents.find(
+    (candidate) =>
+      candidate.selection.kind === "jsx" &&
+      candidate.selection.runtimeInstanceId === view.runtimeInstanceId &&
+      candidate.selection.renderId === view.renderId &&
+      candidate.nodeId === reference.nodeId &&
+      !candidate.label.startsWith("<") &&
+      !candidate.label.startsWith("Component #"),
+  );
+  return row ? selectedDetails(view, row, allComponents) : undefined;
 }
 
 function visibleRows(rows: DevtoolsRow[], mode: DevtoolsMode, collecting: boolean) {
@@ -1013,34 +1244,104 @@ export function createDevtoolsModel(input: DevtoolsModelInput): DevtoolsViewMode
   );
 }
 
+function pickedFields(
+  input: DevtoolsModelInput,
+  selectedRow: DevtoolsRow | undefined,
+): Pick<DevtoolsViewModel, "pickedRowId" | "pickedPulse"> {
+  const pickedRowId = input.pickedRowId && selectedRow ? selectedRow.id : input.pickedRowId;
+  return {
+    ...(pickedRowId ? { pickedRowId } : {}),
+    ...(input.pickedPulse !== undefined ? { pickedPulse: input.pickedPulse } : {}),
+  };
+}
+
+function expandedWithSelected(
+  allRows: readonly DevtoolsRow[],
+  selectedRow: DevtoolsRow | undefined,
+  expanded: ReadonlySet<string>,
+): ReadonlySet<string> {
+  if (!selectedRow?.treeKey) return expanded;
+  const ancestors = ancestorKeys(selectedRow.treeKey);
+  if (ancestors.size === 0) return expanded;
+  const forced = new Set(expanded);
+  for (const row of allRows) {
+    if (row === selectedRow) break;
+    if (!row.treeKey || !ancestors.has(row.treeKey)) continue;
+    if (row.depth < DEFAULT_OPEN_DEPTH) forced.delete(row.treeKey);
+    else forced.add(row.treeKey);
+  }
+  return forced;
+}
+
+function treeDetails({
+  input,
+  snapshot,
+  views,
+  candidates,
+  selectedView,
+  selectedRow,
+  allComponents,
+}: {
+  input: DevtoolsModelInput;
+  snapshot: ComponentTreeSnapshot;
+  views: readonly ComponentTreeView[];
+  candidates: ReturnType<typeof pickerCandidates>;
+  selectedView: ComponentTreeView | undefined;
+  selectedRow: DevtoolsRow | undefined;
+  allComponents: readonly DevtoolsRow[];
+}): DevtoolsDetails | undefined {
+  return (
+    (selectedRow ? undefined : pickerPreviewDetails(snapshot, candidates, views, allComponents)) ??
+    (selectedRow ? layoutDetails(selectedRow, allComponents, input.layoutBounds) : undefined) ??
+    selectedDetails(selectedView, selectedRow, allComponents)
+  );
+}
+
 function treeModelPart(
   input: DevtoolsModelInput,
   treeRows: DevtoolsRows,
-): Pick<DevtoolsViewModel, "rows" | "selectedRow" | "details" | "picker"> {
+): Pick<
+  DevtoolsViewModel,
+  "rows" | "selectedRow" | "pickedRowId" | "pickedPulse" | "details" | "picker"
+> {
   const { snapshot, mode, query, selection, expanded = new Set(), collecting = false } = input;
   const { views } = treeRows;
   const allComponents = treeRows.componentRows(collecting);
   const allRows = modeRows(mode, allComponents, treeRows);
-  const matching = query ? allRows.filter((row) => matchesQuery(row, query)) : allRows;
-  const rows =
-    mode === "components" && !query.trim() ? collapsedRows(matching, expanded) : matching;
-  const selectedRow = selection
-    ? matching.find((row) => sameSelection(row.selection, selection))
-    : undefined;
+  const selectedRow = resolveSelectedRow(allRows, selection);
+  const matching = query.trim() ? allRows.filter((row) => matchesQuery(row, query)) : allRows;
+  const rows = query.trim()
+    ? searchRows(
+        allRows,
+        selectedRow && !matching.includes(selectedRow) ? [...matching, selectedRow] : matching,
+      )
+    : collapsedRows(matching, expandedWithSelected(allRows, selectedRow, expanded));
   const selectedView = selectedRow
-    ? views.find(
+    ? (views.find(
         (view) =>
           view.runtimeInstanceId === selectedRow.selection.runtimeInstanceId &&
           view.renderId === selectedRow.selection.renderId,
-      )
+      ) ??
+      views.find(
+        (view) =>
+          view.runtimeInstanceId === selectedRow.selection.runtimeInstanceId &&
+          view.nodes.some((node) => node.nodeId === selectedRow.nodeId),
+      ))
     : undefined;
   const candidates = pickerCandidates(snapshot, views);
-  const details =
-    pickerPreviewDetails(snapshot, candidates, views, allComponents) ??
-    selectedDetails(selectedView, selectedRow, allComponents);
+  const details = treeDetails({
+    input,
+    snapshot,
+    views,
+    candidates,
+    selectedView,
+    selectedRow,
+    allComponents,
+  });
   return {
     rows: visibleRows(rows, mode, collecting),
     ...(selectedRow ? { selectedRow } : {}),
+    ...pickedFields(input, selectedRow),
     ...(details ? { details } : {}),
     picker: { enabled: snapshot.picker.enabled, candidates },
   };

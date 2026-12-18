@@ -1,4 +1,4 @@
-import { Input, InputState } from "gpui-base";
+import { Input, InputState, VirtualListScrollHandle } from "gpui-base";
 import { layout as hostLayout, props, settings, window as appWindow } from "herdr";
 import type {
   AsyncContext,
@@ -36,7 +36,7 @@ import { type AotTree, bundledAotTree } from "@/devtools/ui/aot-tree";
 import { type LayoutRect, windowLayoutBounds, windowZoom } from "@/devtools/ui/layout-bounds";
 import { windowOutline } from "@/devtools/ui/pick-highlight";
 import { aotLayoutTree } from "@/devtools/ui/layout-tree";
-import DevtoolsView, { TREE_ROWS_PER_PAGE } from "@/devtools/ui/DevtoolsView.herdr";
+import DevtoolsView from "@/devtools/ui/DevtoolsView.herdr";
 import {
   DEVTOOLS_MODES,
   type DevtoolsMode,
@@ -65,6 +65,8 @@ const devtoolsModeState = defineState<DevtoolsMode>("devtools.mode", {
 });
 
 const REFRESH_DELAY_MS = 150;
+const PICK_PULSE_MS = 180;
+const PICK_PULSE_STEPS = 6;
 const OUTLINE_REFRESH_MS = 250;
 const POPUP_WINDOW_MARGIN_PX = 8;
 
@@ -145,9 +147,18 @@ function owningComponentRow(
   const parents = new Map<number, number>();
   for (const node of view?.nodes ?? [])
     for (const childId of node.childIds) parents.set(childId, node.nodeId);
+  const visited = new Set<number>();
   for (let nodeId: number | undefined = reference.nodeId; nodeId !== undefined;) {
+    if (visited.has(nodeId)) return undefined;
+    visited.add(nodeId);
     const row = pickedRow(rows, { ...reference, nodeId });
-    if (row) return row;
+    if (
+      row &&
+      row.selection.kind === "jsx" &&
+      !row.label.startsWith("<") &&
+      !row.label.startsWith("Component #")
+    )
+      return row;
     nodeId = parents.get(nodeId);
   }
   return undefined;
@@ -193,7 +204,12 @@ export default class NativeDevtools {
   private editingState?: { path: string; editKey: string; kind: DevtoolsStateTreeNode["kind"] };
   private selectedTimelineSequence?: number;
   private collectingUntil = 0;
-  private treePage = 0;
+  private pickingOverride?: boolean;
+  private pickedRowId?: string;
+  private confirmedPickReference?: ComponentTreeNodeReference;
+  private pickedPulse = false;
+  private pickPulseTask?: Task;
+  private readonly treeScroll = VirtualListScrollHandle.new();
   private closed = false;
   private treeCache?: { snapshot: ComponentTreeSnapshot; layoutKey: string; rows: DevtoolsRows };
 
@@ -216,8 +232,8 @@ export default class NativeDevtools {
     this.focusHandle.focus();
     this.search = InputState.new({ placeholder: "Search components and builders" });
     this.search.on("change", (_event, eventCx) => {
-      this.treePage = 0;
       this.notifyInspector(eventCx);
+      this.scrollSearchIntoView();
     });
     this.search.focus();
     this.timelineSearch = InputState.new({ placeholder: "Filter by key or caller" });
@@ -236,8 +252,11 @@ export default class NativeDevtools {
   private subscribe(cx: AsyncContext): void {
     this.stopTreeSubscription = this.collector.subscribe(() => {
       if (this.closed) return;
-      const pinned = this.collector.snapshot().picker.candidates.find((item) => item.pinned);
+      const picker = this.collector.snapshot().picker;
+      if (this.pickingOverride === picker.enabled) this.pickingOverride = undefined;
+      const pinned = picker.candidates.find((item) => item.pinned);
       if (pinned) this.confirmPick(pinned.reference, cx);
+      else if (this.pickingOverride !== undefined) this.notifyInspector(cx);
       else this.scheduleRefresh(cx);
     });
     this.stopConsoleSubscription = this.source.subscribeConsole(() => {
@@ -285,6 +304,7 @@ export default class NativeDevtools {
         if (this.closed) return;
         this.actions.rescueStuckViews?.();
         this.notifyInspector(cx);
+        if (this.pickPulseTask && !this.pickPulseTask.is_done()) this.scrollSelectedIntoView();
       },
       { owner: null },
     );
@@ -294,6 +314,7 @@ export default class NativeDevtools {
   close(_cx: AsyncContext): void {
     this.closed = true;
     this.treeCache = undefined;
+    this.stopPickPulse();
     this.refreshTask?.cancel();
     this.refreshTask = undefined;
     this.stopOutlineWatch();
@@ -334,8 +355,17 @@ export default class NativeDevtools {
     return rows;
   }
 
+  private picking(): boolean {
+    return this.pickingOverride ?? this.collector.snapshot().picker.enabled;
+  }
+
   private model(): DevtoolsViewModel {
-    const snapshot = this.collector.snapshot();
+    const raw = this.collector.snapshot();
+    const snapshot =
+      this.pickingOverride === undefined || this.pickingOverride === raw.picker.enabled
+        ? raw
+        : { ...raw, picker: { ...raw.picker, enabled: this.pickingOverride } };
+    const layoutBounds = this.selectedLayoutBounds();
     return buildDevtoolsModel(
       {
         snapshot,
@@ -343,14 +373,22 @@ export default class NativeDevtools {
         mode: this.mode,
         query: this.search?.value() ?? "",
         ...(this.selection ? { selection: this.selection } : {}),
+        ...(this.pickedRowId ? { pickedRowId: this.pickedRowId } : {}),
+        pickedPulse: this.pickedPulse,
         console: this.source.consoleEntries(),
         expanded: this.expanded,
+        ...(layoutBounds ? { layoutBounds } : {}),
         collecting: Date.now() < this.collectingUntil,
         ...this.stateModelInput(),
         ...(this.aot ? { aot: this.aot } : {}),
       },
       this.rowsFor(snapshot),
     );
+  }
+
+  private selectedLayoutBounds() {
+    if (this.selection?.kind !== "layout" || !this.source.layoutOutlines) return undefined;
+    return layoutOutline(this.selection.layoutId)?.rect;
   }
 
   private stateModelInput() {
@@ -451,6 +489,10 @@ export default class NativeDevtools {
       else this.actions.clearHighlights();
       return;
     }
+    if (row.highlightNote) {
+      this.actions.clearHighlights();
+      return;
+    }
     const { runtimeInstanceId, renderId, nodeId } = selection;
     this.actions.highlight({ runtimeInstanceId, renderId, nodeId });
   }
@@ -486,12 +528,29 @@ export default class NativeDevtools {
   private keepSelectionVisible(): void {
     if (!this.selection || this.model().selectedRow) return;
     if (this.search?.value()) this.search.set_value("");
-    if (!this.model().selectedRow) this.selection = undefined;
   }
 
   private clearSelection(): void {
     this.selection = undefined;
+    this.pickedRowId = undefined;
+    this.confirmedPickReference = undefined;
+    this.stopPickPulse();
     if (!this.collector.snapshot().picker.enabled) this.actions.clearHighlights();
+  }
+
+  private focusInspector(): void {
+    const hostWindow = globalThis.window as { activate_window?: () => void } | undefined;
+    try {
+      hostWindow?.activate_window?.();
+    } catch {}
+    this.focusHandle?.focus();
+  }
+
+  private rebindSelection(model: DevtoolsViewModel): void {
+    const row = model.selectedRow;
+    if (!row || !this.selection) return;
+    if (sameSelection(row.selection, this.selection)) this.selection = row.selection;
+    if (this.pickedRowId) this.pickedRowId = row.id;
   }
 
   private setMode(mode: DevtoolsMode, cx: Context): void {
@@ -501,7 +560,6 @@ export default class NativeDevtools {
       this.stateSearch?.set_value("");
     }
     devtoolsModeState.set(mode);
-    this.treePage = 0;
     if (
       mode === "console" ||
       mode === "events" ||
@@ -519,6 +577,12 @@ export default class NativeDevtools {
     this.keepSelectionVisible();
     if (previous && !this.selection) this.clearSelection();
     this.notifyInspector(cx);
+    this.scrollTreeToSelectionOrTop();
+  }
+
+  private scrollTreeToSelectionOrTop(): void {
+    if (this.selection && this.model().selectedRow) this.scrollSelectedIntoView();
+    else this.treeScroll.scroll_to_item(0, "top");
   }
 
   private expandAncestors(row: DevtoolsRow, rows: readonly DevtoolsRow[]): void {
@@ -531,7 +595,7 @@ export default class NativeDevtools {
     }
   }
 
-  private select(selection: DevtoolsSelection, cx: Context): void {
+  private select(selection: DevtoolsSelection, cx: Context, reveal = false): void {
     const mode = selection.kind === "builder" ? "builders" : "components";
     const tree = this.rowsFor(this.collector.snapshot());
     const rows =
@@ -544,10 +608,71 @@ export default class NativeDevtools {
     if (query && !matchesQuery(row, query)) this.search?.set_value("");
     this.expandAncestors(row, rows);
     this.selection = row.selection;
-    if (this.mode !== mode) this.treePage = 0;
+    this.pickedRowId = undefined;
+    this.stopPickPulse();
+    const shouldReveal = reveal || this.mode !== mode;
     this.mode = mode;
+    this.finishSelect(row, shouldReveal, cx);
+  }
+
+  private finishSelect(row: DevtoolsRow, shouldReveal: boolean, cx: Context): void {
     this.highlightSelection(row);
     this.notifyInspector(cx);
+    if (shouldReveal) this.scrollSelectedIntoView();
+  }
+
+  private stopPickPulse(): void {
+    this.pickPulseTask?.cancel();
+    this.pickPulseTask = undefined;
+    this.pickedPulse = false;
+  }
+
+  private startPickPulse(cx: Context): void {
+    this.stopPickPulse();
+    this.pickedPulse = true;
+    if (!cx.timer) return;
+    let step = 0;
+    const tick = () => {
+      this.pickPulseTask = undefined;
+      if (this.closed) return;
+      step += 1;
+      this.pickedPulse = step < PICK_PULSE_STEPS ? !this.pickedPulse : false;
+      this.notifyInspector(cx);
+      if (step === 1) this.scrollSelectedIntoView();
+      if (step < PICK_PULSE_STEPS) this.pickPulseTask = cx.timer.after(PICK_PULSE_MS, tick);
+    };
+    this.pickPulseTask = cx.timer.after(PICK_PULSE_MS, tick);
+  }
+
+  private scrollRowIntoView(index: number, strategy: "top" | "center"): void {
+    const model = this.model();
+    if (index < 0 || index >= model.rows.length) return;
+    let itemIndex = index;
+    let group = "";
+    for (const row of model.rows.slice(0, index + 1)) {
+      if (row.group && row.group !== group) itemIndex += 1;
+      group = row.group;
+    }
+    this.treeScroll.scroll_to_item(Math.max(0, itemIndex), strategy);
+  }
+
+  private scrollSelectedIntoView(): void {
+    const model = this.model();
+    const index = model.rows.findIndex((row) => row.id === model.selectedRow?.id);
+    this.scrollRowIntoView(index, "center");
+  }
+
+  private scrollSearchIntoView(): void {
+    if (this.mode !== "components" && this.mode !== "builders") return;
+    if (!this.search?.value().trim()) {
+      if (this.selection && this.model().selectedRow) this.scrollSelectedIntoView();
+      else this.treeScroll.scroll_to_item(0, "top");
+      return;
+    }
+    const model = this.model();
+    const query = this.search.value();
+    const index = model.rows.findIndex((row) => matchesQuery(row, query));
+    this.scrollRowIntoView(index < 0 ? 0 : index, "center");
   }
 
   private confirmPick(reference: ComponentTreeNodeReference, cx: Context): void {
@@ -556,21 +681,44 @@ export default class NativeDevtools {
       (item) => item.pinned && sameReference(item.reference, reference),
     );
     if (!pinned) return;
+    if (
+      this.confirmedPickReference &&
+      sameReference(this.confirmedPickReference, reference) &&
+      this.selection &&
+      this.pickedRowId
+    ) {
+      this.collector.clearPickCandidates();
+      this.pickingOverride = false;
+      this.collector.setPicking(false);
+      this.focusInspector();
+      this.scrollSelectedIntoView();
+      return;
+    }
     const tree = this.rowsFor(current);
     const components = tree.componentRows(Date.now() < this.collectingUntil);
-    const componentRow = owningComponentRow(components, current, reference);
-    const rows = componentRow ? components : tree.builderRows();
-    const row = componentRow ?? pickedRow(rows, reference);
-    if (!row) return;
+    const row = owningComponentRow(components, current, reference);
+    if (!row) {
+      this.collector.clearPickCandidates();
+      this.pickingOverride = false;
+      this.collector.setPicking(false);
+      return;
+    }
+    const rows = components;
+    this.confirmedPickReference = reference;
+    this.collector.clearPickCandidates();
+    this.pickingOverride = false;
     this.collector.setPicking(false);
     const query = this.search?.value();
     if (query && !matchesQuery(row, query)) this.search?.set_value("");
     this.expandAncestors(row, rows);
-    this.mode = componentRow ? "components" : "builders";
+    this.mode = "components";
     this.selection = row.selection;
-    this.treePage = this.selectedPage();
+    this.pickedRowId = row.id;
     this.actions.highlight(reference);
+    this.startPickPulse(cx);
+    this.focusInspector();
     this.notifyInspector(cx);
+    this.scrollSelectedIntoView();
   }
 
   private selectionViewShown(): boolean {
@@ -581,22 +729,23 @@ export default class NativeDevtools {
       .views.some((view) => view.runtimeInstanceId === selection.runtimeInstanceId);
   }
 
-  private selectedPage(): number {
-    const model = this.model();
-    const index = model.rows.findIndex((row) => row.id === model.selectedRow?.id);
-    return index < 0 ? 0 : Math.floor(index / TREE_ROWS_PER_PAGE);
-  }
-
   private stopPicking(): void {
+    this.pickingOverride = false;
     this.collector.setPicking(false);
+    this.collector.clearPickCandidates();
     if (this.selection) this.actions.clearPickHighlight?.();
     else this.actions.clearHighlights();
   }
 
   private togglePicking(cx: Context): void {
-    if (this.collector.snapshot().picker.enabled) this.stopPicking();
-    else this.collector.setPicking(true);
-    this.actions.refreshTargets();
+    if (this.picking()) this.stopPicking();
+    else {
+      this.confirmedPickReference = undefined;
+      this.pickingOverride = true;
+      this.collector.setPicking(true);
+    }
+    if (this.actions.refreshPickTargets) this.actions.refreshPickTargets();
+    else this.actions.refreshTargets();
     this.notifyInspector(cx);
   }
 
@@ -608,7 +757,7 @@ export default class NativeDevtools {
 
   private handleEscape(cx: Context): void {
     if (this.editingState) this.cancelStateEdit(cx);
-    else if (this.collector.snapshot().picker.enabled) this.stopPicking();
+    else if (this.picking()) this.stopPicking();
     else this.closeWindow(cx);
     cx.stop_propagation();
     this.notifyInspector(cx);
@@ -708,13 +857,7 @@ export default class NativeDevtools {
   ) {
     return DevtoolsView({
       model,
-      pagination: {
-        page: this.treePage,
-        selectPage: (page, cx) => {
-          this.treePage = page;
-          this.notifyInspector(cx);
-        },
-      },
+      treeScroll: this.treeScroll,
       searchInput: inputs.searchInput,
       timelineSearchInput: inputs.timelineSearchInput,
       stateStoreSearchInput: inputs.stateStoreSearchInput,
@@ -734,6 +877,7 @@ export default class NativeDevtools {
       onSelectTimelineEvent: (sequence, cx) => this.selectTimelineEvent(sequence, cx),
       onModeChange: (mode, cx) => this.setMode(mode, cx),
       onSelect: (selection, cx) => this.select(selection, cx),
+      onRevealSelection: (selection, cx) => this.select(selection, cx, true),
       onToggleExpanded: (treeKey, cx) => this.toggleExpanded(treeKey, cx),
       onPickToggle: (cx) => this.togglePicking(cx),
       onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
@@ -749,9 +893,7 @@ export default class NativeDevtools {
     const inputs = this.viewInputs();
     if (!inputs) return "Orca DevTools is not initialized";
     const model = this.model();
-    const treeMode = this.mode === "components" || this.mode === "builders";
-    if (treeMode && this.selection && !model.selectedRow && this.selectionViewShown())
-      this.clearSelection();
+    this.rebindSelection(model);
     const outline = this.selectedOutline();
     this.watchOutline(outline, renderCx);
     return this.source.untracked(() => {

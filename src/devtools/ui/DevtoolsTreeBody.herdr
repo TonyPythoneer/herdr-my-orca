@@ -16,24 +16,21 @@ import {
   DEVTOOLS__EDIT_APPLY_BUTTON_ID,
   DEVTOOLS__EDIT_CLEAR_BUTTON_ID,
   DEVTOOLS__ROOT_ID,
-  DEVTOOLS__TREE_NEXT_ID,
-  DEVTOOLS__TREE_PAGE_ID_PREFIX,
-  DEVTOOLS__TREE_PREVIOUS_ID,
+  DEVTOOLS__TREE_SCROLL_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
   DevtoolsDetails,
   DevtoolsRow,
   DevtoolsSelection,
   DevtoolsViewProps,
-  TreePagination,
 } from "@/devtools/ui/devtools-view.types";
 
 import {
+  NUXT,
   SYNTAX,
   MONO_FONT,
   TREE_INDENT_PX,
   ROW_HEIGHT_PX,
-  TREE_ROWS_PER_PAGE,
   rowButtonId,
   label,
   clickable,
@@ -50,19 +47,33 @@ const props = defineProps<Parameters<typeof TreeBody>[0]>();
 function treeRow({
   row,
   selected,
+  picked,
+  pickedPulse,
   colors,
   onSelect,
   onToggleExpanded,
 }: {
   row: DevtoolsRow;
   selected: boolean;
+  picked: boolean;
+  pickedPulse: boolean;
   colors: Palette;
   onSelect(selection: DevtoolsSelection, cx: Context): void;
   onToggleExpanded: DevtoolsViewProps["onToggleExpanded"];
 }): NativeElement {
   const treeKey = row.treeKey;
+  const highlighted = selected || picked;
+  const rowBackground = picked
+    ? pickedPulse
+      ? NUXT.pickedPulse
+      : NUXT.pickedRow
+    : selected
+      ? NUXT.selectedStore
+      : colors.background;
   const tag = Button.new(row.id)
-    .accessibility_label(`${row.group}: ${row.label}, ${row.description}`)
+    .accessibility_label(
+      `${row.group}: ${row.label}, ${row.description}${row.expandable ? `, ${row.expanded ? "expanded" : "collapsed"}, ${row.childCount ?? 0} children` : ""}${row.highlightNote ? `, ${row.highlightNote}` : ""}`,
+    )
     .cursor_pointer()
     .on_click((_event, cx) =>
       row.toggleOnly && treeKey !== undefined
@@ -77,23 +88,45 @@ function treeRow({
     .justify_start()
     .gap(6)
     .pr(8)
-    .child(label(`<${row.label}>`, SYNTAX.tag))
+    .child(
+      label(
+        `<${row.label}>`,
+        highlighted ? NUXT.white : row.highlightNote ? colors.muted : SYNTAX.tag,
+      ),
+    )
+    .when(row.coverage === "layout", (el) =>
+      el.child(label("region", highlighted ? NUXT.white : colors.muted, 11)),
+    )
+    .when(row.expandable === true, (el) =>
+      el.child(
+        label(`· ${row.childCount ?? 0}`, highlighted ? NUXT.white : colors.muted, 11),
+      ),
+    )
     .when(row.semanticId !== undefined, (el) =>
-      el.child(label(`id="${row.semanticId ?? ""}"`, colors.muted, 11)),
-    );
+      el.child(
+        label(`id="${row.semanticId ?? ""}"`, highlighted ? NUXT.white : colors.muted, 11),
+      ),
+    )
+    .when(picked, (el) => el.child(label("⌖ picked", NUXT.white, 11)))
+    .when(row.highlightNote !== undefined && !picked, (el) =>
+      el.child(label(row.highlightNote ?? "", highlighted ? NUXT.white : colors.muted, 11)),
+    ); 
   return h_flex()
     .h(ROW_HEIGHT_PX)
     .flex_shrink_0()
     .items_center()
     .gap(6)
     .pl(8 + row.depth * TREE_INDENT_PX)
-    .bg(selected ? colors.selection : colors.background)
+    .bg(rowBackground)
+    .border_l_2()
+    .border_color(picked ? NUXT.white : rowBackground)
+    .hover((style) => style.bg(highlighted ? rowBackground : NUXT.hover))
     .font_family(MONO_FONT)
-    .child(disclosure(row, colors, onToggleExpanded))
+    .child(disclosure(row, colors, onToggleExpanded, highlighted ? NUXT.white : undefined))
     .child(tag);
 }
 
-function treePageRows(
+function treeRows(
   rows: readonly DevtoolsRow[],
   render: (row: DevtoolsRow) => NativeElement,
   colors: Palette,
@@ -116,49 +149,28 @@ function treePageRows(
   return items;
 }
 
-function treePageControls(
-  page: number,
-  pageCount: number,
-  selectPage: TreePagination["selectPage"],
-  colors: Palette,
-): NativeElement {
-  return h_flex()
-    .gap(8)
-    .px(8)
-    .py(4)
-    .child(
-      Button.new(DEVTOOLS__TREE_PREVIOUS_ID)
-        .disabled(page === 0)
-        .accessibility_label("Previous tree page")
-        .child("Previous")
-        .on_click((_event, cx) => selectPage(page - 1, cx)),
-    )
-    .child(label(`${page + 1} / ${pageCount}`, colors.muted))
-    .child(
-      Button.new(DEVTOOLS__TREE_NEXT_ID)
-        .disabled(page + 1 === pageCount)
-        .accessibility_label("Next tree page")
-        .child("Next")
-        .on_click((_event, cx) => selectPage(page + 1, cx)),
-    );
-}
-
 function TreePane({
   model,
-  pagination,
+  treeScroll,
   colors,
   onSelect,
   onToggleExpanded,
-}: Pick<DevtoolsViewProps, "model" | "pagination" | "onSelect" | "onToggleExpanded"> & {
+}: Pick<DevtoolsViewProps, "model" | "treeScroll" | "onSelect" | "onToggleExpanded"> & {
   colors: Palette;
 }): NativeElement {
   const selectedId = model.selectedRow?.id;
-  const pageCount = Math.max(1, Math.ceil(model.rows.length / TREE_ROWS_PER_PAGE));
-  const page = Math.min(pagination.page, pageCount - 1);
-  const start = page * TREE_ROWS_PER_PAGE;
-  const items = treePageRows(
-    model.rows.slice(start, start + TREE_ROWS_PER_PAGE),
-    (row) => treeRow({ row, selected: row.id === selectedId, colors, onSelect, onToggleExpanded }),
+  const items = treeRows(
+    model.rows,
+    (row) =>
+      treeRow({
+        row,
+        selected: row.id === selectedId,
+        picked: row.id === model.pickedRowId,
+        pickedPulse: model.pickedPulse === true,
+        colors,
+        onSelect,
+        onToggleExpanded,
+      }),
     colors,
   );
   return v_flex()
@@ -171,18 +183,33 @@ function TreePane({
     .when(model.collecting, (el) =>
       el.child(div().px(8).py(6).child(label("Collecting rendered components…", colors.muted))),
     )
-    .when(pageCount > 1, (el) =>
-      el.child(treePageControls(page, pageCount, pagination.selectPage, colors)),
-    )
     .when(items.length > 0, (el) =>
-      el.child(
-        v_flex()
-          .id(`${DEVTOOLS__TREE_PAGE_ID_PREFIX}${page}`)
-          .flex_1()
-          .min_h_0()
-          .overflow_y_scroll()
-          .children(items),
-      ),
+      el
+        .child(
+          h_flex()
+            .px(8)
+            .py(4)
+            .gap(8)
+            .border_b_1()
+            .border_color(colors.border)
+            .child(
+              label(
+                `${model.rows.length} rows · ▸ expand · scroll ↕ for all`,
+                colors.muted,
+                11,
+              ),
+            ),
+        )
+        .child(
+          v_flex()
+            .id(DEVTOOLS__TREE_SCROLL_ID)
+            .accessibility_label("Component tree, scroll for all rows")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .when(treeScroll !== undefined, (el) => (treeScroll ? el.track_scroll(treeScroll) : el))
+            .children(items),
+        ),
     )
     .when(!model.collecting && items.length === 0, (el) =>
       el.child(div().p(12).child(label("No observed items match this search.", colors.muted))),
@@ -257,7 +284,9 @@ function SourceSection({
             ]
           : []),
         label(
-          `#${details.nodeId} · ${details.coverage}${bounds ? ` · ${bounds}` : ""}${details.semanticId ? ` · id ${details.semanticId}` : ""}`,
+          details.coverage === "layout"
+            ? `layout region${bounds ? ` · ${bounds}` : ""}`
+            : `#${details.nodeId} · ${details.coverage}${bounds ? ` · ${bounds}` : ""}${details.semanticId ? ` · id ${details.semanticId}` : ""}`,
           colors.muted,
           11,
         ),
@@ -313,7 +342,7 @@ function renderedBySection(
   if (details.linkedRows.length === 0) return [];
   return [
     Section({
-      title: "rendered by",
+      title: details.linkedTitle ?? "rendered by",
       colors,
       children: details.linkedRows.map((row) =>
         clickable(rowButtonId(row.selection), `${row.group}: ${row.label}`, (cx) =>
@@ -332,10 +361,13 @@ function emptyDetails(
   selected: DevtoolsRow | undefined,
   colors: Palette,
 ): NativeElement {
-  if (selected?.selection.kind === "layout")
+  if (selected?.selection.kind === "layout" || selected?.toggleOnly || selected?.highlightNote)
     return pane
       .child(label(`<${selected.label}>`, SYNTAX.tag, 14).font_family(MONO_FONT))
-      .child(label(selected.description, colors.muted, 11));
+      .child(label(selected.description, colors.muted, 11))
+      .when(selected.highlightNote !== undefined, (el) =>
+        el.child(label(selected.highlightNote ?? "", colors.muted, 11)),
+      );
   return pane.child(
     label("Select an element in the tree, or use ⌖ to pick one in the app.", colors.muted),
   );
@@ -348,6 +380,7 @@ function DetailsPane({
   onApplyEdit,
   onClearEdits,
   onSelect,
+  onRevealSelection,
   onCopySource,
   onOpenInEditor,
 }: Pick<
@@ -357,9 +390,11 @@ function DetailsPane({
   | "onApplyEdit"
   | "onClearEdits"
   | "onSelect"
+  | "onRevealSelection"
   | "onCopySource"
   | "onOpenInEditor"
 > & { colors: Palette }): NativeElement {
+  const reveal = onRevealSelection ?? onSelect;
   const details = model.details;
   const pane = v_flex()
     .id(`${DEVTOOLS__ROOT_ID}-details`)
@@ -390,8 +425,8 @@ function DetailsPane({
       ),
     )
     .children(valueSections(details, colors))
-    .children(builderSection(details, colors, onSelect))
-    .children(renderedBySection(details, colors, onSelect))
+    .children(builderSection(details, colors, reveal))
+    .children(renderedBySection(details, colors, reveal))
     .child(
       <SourceSection
         details={details}
@@ -404,23 +439,25 @@ function DetailsPane({
 
 function TreeBody({
   model,
-  pagination,
+  treeScroll,
   colors,
   editInput,
   onApplyEdit,
   onClearEdits,
   onSelect,
+  onRevealSelection,
   onToggleExpanded,
   onCopySource,
   onOpenInEditor,
 }: Pick<
   DevtoolsViewProps,
   | "model"
-  | "pagination"
+  | "treeScroll"
   | "editInput"
   | "onApplyEdit"
   | "onClearEdits"
   | "onSelect"
+  | "onRevealSelection"
   | "onToggleExpanded"
   | "onCopySource"
   | "onOpenInEditor"
@@ -431,7 +468,7 @@ function TreeBody({
     .child(
       <TreePane
         model={model}
-        pagination={pagination}
+        treeScroll={treeScroll}
         colors={colors}
         onSelect={onSelect}
         onToggleExpanded={onToggleExpanded}
@@ -445,6 +482,7 @@ function TreeBody({
         onApplyEdit={onApplyEdit}
         onClearEdits={onClearEdits}
         onSelect={onSelect}
+        onRevealSelection={onRevealSelection}
         onCopySource={onCopySource}
         onOpenInEditor={onOpenInEditor}
       />,
