@@ -6,9 +6,9 @@ declare module "*.herdr" {
   export const entries: { mod: string; file: string; source: string }[];
 }
 
-declare module "@/vite-plus/inject/devtools/DevtoolsView.herdr" {
+declare module "@/devtools/ui/DevtoolsView.herdr" {
   const component: (
-    props: import("@/vite-plus/inject/devtools/devtools-view.types").DevtoolsViewProps,
+    props: import("@/devtools/ui/devtools-view.types").DevtoolsViewProps,
   ) => import("gpui-kit").NativeElement;
   export default component;
   export function escapeHtml(text: string): string;

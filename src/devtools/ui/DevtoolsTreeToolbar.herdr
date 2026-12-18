@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import {
+  h_flex,
+} from "gpui-base";
+import {
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__PICK_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsViewProps,
+} from "@/devtools/ui/devtools-view.types";
+
+import {
+  TOOLBAR_HEIGHT_PX,
+  label,
+  clickable,
+  type Palette,
+} from "@/devtools/ui/devtools-widgets";
+
+const props = defineProps<Parameters<typeof TreeToolbar>[0]>();
+
+function TreeToolbar({
+  model,
+  colors,
+  searchInput,
+  onPickToggle,
+}: Pick<DevtoolsViewProps, "model" | "searchInput" | "onPickToggle"> & {
+  colors: Palette;
+}): NativeElement {
+  const picking = model.picker.enabled;
+  return h_flex()
+    .h(TOOLBAR_HEIGHT_PX)
+    .flex_shrink_0()
+    .px(6)
+    .gap(6)
+    .items_center()
+    .border_b_1()
+    .border_color(colors.border)
+    .child(
+      clickable(
+        DEVTOOLS__PICK_BUTTON_ID,
+        picking ? "Stop picking UI elements" : "Pick a UI element",
+        (cx) => onPickToggle(cx),
+      )
+        .w(26)
+        .h(22)
+        .rounded_sm()
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(picking ? colors.primary : colors.surface)
+        .child(label("⌖", picking ? colors.background : colors.foreground, 14)),
+    )
+    .child(searchInput)
+    .child(label(`${model.rows.length} items`, colors.muted, 11));
+}
+
+const element = TreeToolbar(props);
+</script>
+<template>
+{{ element }}
+</template>

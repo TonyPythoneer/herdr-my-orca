@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import {
+  h_flex,
+  v_flex,
+} from "gpui-base";
+import {
+  div,
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__EDIT_APPLY_BUTTON_ID,
+  DEVTOOLS__ROOT_ID,
+  DEVTOOLS__STATE_ROW_TOGGLE_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsStateRow,
+  DevtoolsViewProps,
+} from "@/devtools/ui/devtools-view.types";
+
+import {
+  MONO_FONT,
+  label,
+  clickable,
+  codeBlock,
+  selectableText,
+  type Palette,
+} from "@/devtools/ui/devtools-widgets";
+
+const props = defineProps<Parameters<typeof StatePane>[0]>();
+
+function StateColumns({
+  key,
+  value,
+  status,
+}: {
+  key: NativeElement;
+  value: NativeElement;
+  status: NativeElement;
+}): NativeElement[] {
+  return [
+    div().w_1_4().flex_shrink_0().min_w_0().child(key),
+    div().flex_1().min_w_0().child(value),
+    div().w_1_5().flex_shrink_0().min_w_0().child(status),
+  ];
+}
+
+function StateHeader({ colors }: { colors: Palette }): NativeElement {
+  return h_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-state-header`)
+    .px(8)
+    .py(4)
+    .gap(12)
+    .bg(colors.surface)
+    .border_b_1()
+    .border_color(colors.border)
+    .children(
+      StateColumns({
+        key: label("Key", colors.muted, 11),
+        value: label("Value", colors.muted, 11),
+        status: label("Status", colors.muted, 11),
+      }),
+    );
+}
+
+function StateRow({
+  row,
+  colors,
+  onToggleStateExpanded,
+}: {
+  row: DevtoolsStateRow;
+  colors: Palette;
+  onToggleStateExpanded: DevtoolsViewProps["onToggleStateExpanded"];
+}): NativeElement {
+  const id = `${DEVTOOLS__ROOT_ID}-state-${row.key}`;
+  return h_flex()
+    .id(id)
+    .px(8)
+    .py(6)
+    .gap(12)
+    .items_start()
+    .text_size(12)
+    .border_b_1()
+    .border_color(colors.border)
+    .children(
+      StateColumns({
+        key: selectableText(`${id}-key`, row.key),
+        value: row.value.includes("\n")
+          ? codeBlock(`${id}-value`, row.value)
+          : selectableText(`${id}-value`, row.value),
+        status: v_flex()
+          .gap(4)
+          .child(
+            div()
+              .text_color(row.parsed ? colors.muted : colors.warning)
+              .child(row.parsed ? "✓ valid" : "⚠ invalid, the app uses its default"),
+          )
+          .child(
+            div()
+              .text_color(row.writtenBy ? colors.foreground : colors.muted)
+              .child(row.writtenBy ? `written by ${row.writtenBy}` : "no write seen yet"),
+          )
+          .children(
+            row.expandable
+              ? [
+                  clickable(
+                    `${DEVTOOLS__STATE_ROW_TOGGLE_ID_PREFIX}${row.key}`,
+                    `${row.expanded ? "Collapse" : "Show all"} value of ${row.key}`,
+                    (cx) => onToggleStateExpanded(row.key, cx),
+                  ).child(label(row.expanded ? "Collapse" : "Show all", colors.primary, 11)),
+                ]
+              : [],
+          ),
+      }),
+    );
+}
+
+function StatePane({
+  model,
+  colors,
+  editInput,
+  onApplyEdit,
+  onToggleStateExpanded,
+}: Pick<
+  DevtoolsViewProps,
+  "model" | "editInput" | "onApplyEdit" | "onToggleStateExpanded"
+> & {
+  colors: Palette;
+}): NativeElement {
+  return v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-state`)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scroll()
+    .font_family(MONO_FONT)
+    .accessibility_label("Shared state")
+    .child(
+      h_flex()
+        .p(6)
+        .gap(6)
+        .child(editInput)
+        .child(
+          clickable(DEVTOOLS__EDIT_APPLY_BUTTON_ID, "Write the shared state value", (cx) =>
+            onApplyEdit(cx),
+          ).child(label("Set key = json", colors.primary, 11)),
+        ),
+    )
+    .child(StateHeader({ colors }))
+    .children(
+      model.stateRows.map((row) => StateRow({ row, colors, onToggleStateExpanded })),
+    )
+    .children(
+      model.stateRows.length === 0
+        ? [div().p(12).child(label("No shared state registered.", colors.muted))]
+        : [],
+    );
+}
+
+const element = StatePane(props);
+</script>
+<template>
+{{ element }}
+</template>

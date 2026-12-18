@@ -112,18 +112,107 @@ it("rejects product imports from injected runtime", () => {
   assert.deepEqual(
     ruleErrors(
       [
-        [
-          "src/app/components/x.ts",
-          'import { record } from "@/vite-plus/inject/observability/recorder";',
-        ],
-        ["src/vite-plus/inject/observability/recorder.ts", "export const record = () => {};"],
+        ["src/app/components/x.ts", 'import { record } from "@/devtools/observability/recorder";'],
+        ["src/devtools/observability/recorder.ts", "export const record = () => {};"],
       ],
       "product-imports-inject",
     ),
     [
-      "product-imports-inject: src/app/components/x.ts: imports src/vite-plus/inject/observability/recorder.ts",
+      "product-imports-inject: src/app/components/x.ts: imports src/devtools/observability/recorder.ts",
     ],
   );
+});
+
+it.each([
+  {
+    name: "devtools UI value-imports observability",
+    files: [
+      [
+        "src/devtools/ui/a.ts",
+        'import { getStateWrites } from "@/devtools/observability/state-writes";',
+      ] as [string, string],
+      ["src/devtools/observability/state-writes.ts", "export const getStateWrites = () => [];"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [
+      "devtools-ui-imports-host: src/devtools/ui/a.ts: imports src/devtools/observability/state-writes.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools UI type-imports observability",
+    files: [
+      [
+        "src/devtools/ui/a.ts",
+        'import type { StateWrite } from "@/devtools/observability/state-writes";',
+      ] as [string, string],
+      ["src/devtools/observability/state-writes.ts", "export type StateWrite = unknown;"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+  {
+    name: "devtools UI value-imports entries",
+    files: [
+      [
+        "src/devtools/ui/a.ts",
+        'import { debugComponentTree } from "@/devtools/entries/debug";',
+      ] as [string, string],
+      ["src/devtools/entries/debug.ts", "export const debugComponentTree = () => {};"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [
+      "devtools-ui-imports-host: src/devtools/ui/a.ts: imports src/devtools/entries/debug.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools UI value-imports the shared-state exception",
+    files: [
+      ["src/devtools/ui/a.ts", 'import { defineState } from "@/app/stores/shared-state";'] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/shared-state.ts", "export const defineState = () => {};"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+  {
+    name: "devtools UI value-imports product stores",
+    files: [
+      ["src/devtools/ui/a.ts", 'import { usage } from "@/app/stores/usage/usage";'] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/usage/usage.ts", "export const usage = 1;"] as [string, string],
+    ],
+    expected: [
+      "devtools-ui-imports-host: src/devtools/ui/a.ts: imports src/app/stores/usage/usage.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools store value-imports observability",
+    files: [
+      [
+        "src/devtools/store/a.ts",
+        'import { getStateWrites } from "@/devtools/observability/state-writes";',
+      ] as [string, string],
+      ["src/devtools/observability/state-writes.ts", "export const getStateWrites = () => [];"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+])("enforces devtools UI host imports: $name", ({ files, expected }) => {
+  assert.deepEqual(ruleErrors(files, "devtools-ui-imports-host"), expected);
 });
 
 it("rejects runtime value imports from tests and type declarations", () => {

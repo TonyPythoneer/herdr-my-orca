@@ -47,8 +47,8 @@ const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 const buildId = createBuildId(root, buildProfile);
 const nativeOrcaEntries = {
   production: "src/app/runtime/native-orca.ts",
-  profiling: "src/vite-plus/inject/entries/observed.ts",
-  debug: "src/vite-plus/inject/entries/debug.ts",
+  profiling: "src/devtools/entries/observed.ts",
+  debug: "src/devtools/entries/debug.ts",
 };
 const profileBuildEntries = buildEntries.map((entry) =>
   entry.source === nativeOrcaEntries.production

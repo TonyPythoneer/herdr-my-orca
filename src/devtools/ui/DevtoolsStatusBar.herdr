@@ -1,0 +1,49 @@
+<script setup lang="ts">
+import {
+  h_flex,
+} from "gpui-base";
+import {
+  type NativeElement,
+} from "gpui-kit";
+
+import type {
+  DevtoolsViewModel,
+} from "@/devtools/ui/devtools-view.types";
+
+import {
+  label,
+  type Palette,
+} from "@/devtools/ui/devtools-widgets";
+
+const props = defineProps<Parameters<typeof StatusBar>[0]>();
+
+function StatusBar({
+  model,
+  colors,
+}: {
+  model: DevtoolsViewModel;
+  colors: Palette;
+}): NativeElement {
+  const { dropped } = model;
+  return h_flex()
+    .h(22)
+    .flex_shrink_0()
+    .px(8)
+    .items_center()
+    .bg(colors.surface)
+    .border_t_1()
+    .border_color(colors.border)
+    .child(
+      label(
+        `Dropped · views ${dropped.views} · builders ${dropped.nodes} · attachments ${dropped.attachments} · JSX ${dropped.jsxCallsites} · picks ${dropped.pickCandidates} · events ${dropped.events}`,
+        colors.muted,
+        10,
+      ),
+    );
+}
+
+const element = StatusBar(props);
+</script>
+<template>
+{{ element }}
+</template>

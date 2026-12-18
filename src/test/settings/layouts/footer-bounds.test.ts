@@ -10,7 +10,7 @@ import {
   type BottomBarSlot,
 } from "@/settings/layouts/bottom-bar-regions";
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
-import { layoutBounds, type LayoutRect } from "@/vite-plus/inject/devtools/layout-bounds";
+import { layoutBounds, type LayoutRect } from "@/devtools/ui/layout-bounds";
 
 const VIEWPORT: LayoutRect = { x: 0, y: 0, width: 1280, height: 24 };
 const SLOTS = [

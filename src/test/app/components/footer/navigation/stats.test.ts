@@ -409,7 +409,7 @@ test("a freebuff ledger published to shared state updates the open chart and rai
     date.setHours(0, 0, 0, 0);
     return Math.floor(date.getTime() / 3_600_000);
   };
-  shared[USAGE_STATS__FREEBUFF_KEY] = JSON.stringify({
+  shared[USAGE_STATS__FREEBUFF_KEY] = {
     version: 1,
     agent: "freebuff",
     exportedAt: Date.now(),
@@ -418,7 +418,7 @@ test("a freebuff ledger published to shared state updates the open chart and rai
       [day(0), "freebuff", "freebuff-today", 0, 0, 0, 300],
       [day(1), "freebuff", "freebuff-yesterday", 0, 0, 0, 200],
     ],
-  });
+  };
   const after = JSON.stringify(nodeOf(dialog.render()));
   assert.ok(after.includes("650 (100.0%)"));
   assert.ok(after.includes("500 (76.9%)"));

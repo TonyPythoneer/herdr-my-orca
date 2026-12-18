@@ -1,6 +1,6 @@
 import { MAIN_LAYOUT } from "@/settings/layouts/main";
 import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
-import type { AotTree } from "@/vite-plus/inject/devtools/aot-tree";
+import type { AotTree } from "@/devtools/ui/aot-tree";
 
 export function aotFixture(
   layout: LayoutConfigNode = MAIN_LAYOUT,

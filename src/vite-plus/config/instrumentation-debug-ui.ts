@@ -15,8 +15,8 @@ import {
 } from "@/vite-plus/config/instrumentation";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
-export const DEBUG_RUNTIME = "@/vite-plus/inject/entries/debug";
-export const RECORDER_RUNTIME = "@/vite-plus/inject/observability/recorder";
+export const DEBUG_RUNTIME = "@/devtools/entries/debug";
+export const RECORDER_RUNTIME = "@/devtools/observability/recorder";
 const KIT_FACTORIES = new Set(["div", "svg", "image", "list", "uniform_list"]);
 const BASE_FACTORIES = new Set(["h_flex", "v_flex", "v_virtual_list"]);
 const BASE_COMPONENTS = new Set([
@@ -51,7 +51,7 @@ type LogpointSite = Readonly<{ offset: number; id: string; expression: string }>
 export type DebugUiOptions = Readonly<{ logpoints: readonly Logpoint[]; components: boolean }>;
 type ComponentSite = Readonly<{ start: number; end: number; name: string; sourceId: string }>;
 
-export const COMPONENT_MARKED_PREFIXES = ["src/app/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_MARKED_PREFIXES = ["src/app/", "src/devtools/ui/"];
 export const COMPONENT_EXCLUDED_PREFIXES = ["src/app/runtime/"];
 const NESTED_FUNCTIONS = new Set([
   "FunctionDeclaration",
@@ -621,7 +621,7 @@ export function componentTreeBuildOptions(root: string): {
   staticIds: string[];
   idPrefixes: string[];
 } {
-  const sourceFiles = ["src/app", "src/vite-plus/inject/devtools"]
+  const sourceFiles = ["src/app", "src/devtools/ui"]
     .flatMap((directory) =>
       readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && /(?:\.[cm]?tsx?|\.herdr)$/.test(entry.name))

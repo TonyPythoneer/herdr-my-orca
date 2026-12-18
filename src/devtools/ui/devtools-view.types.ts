@@ -1,0 +1,160 @@
+import type { Context, NativeElement } from "gpui-kit";
+import type { ComponentTreeNodeReference } from "@/devtools/observability/component-tree";
+
+export const DEVTOOLS_MODES = [
+  "components",
+  "builders",
+  "events",
+  "console",
+  "state",
+  "timeline",
+  "registry",
+] as const;
+
+export type DevtoolsMode = (typeof DEVTOOLS_MODES)[number];
+
+export type DevtoolsEditTarget = Readonly<{ kind: "jsx" | "builder"; sourceId: string }>;
+
+export type DevtoolsConsoleRow = Readonly<{ sequence: number; level: string; text: string }>;
+
+type ObservedTarget = ComponentTreeNodeReference & {
+  builderSourceId?: string;
+  semanticId?: string;
+};
+
+export type DevtoolsSelection =
+  | (ObservedTarget & { kind: "jsx"; instanceId: number; jsxSourceId?: string })
+  | (ObservedTarget & { kind: "builder" })
+  | (ComponentTreeNodeReference & { kind: "layout"; layoutId: string });
+
+export type DevtoolsRow = Readonly<{
+  id: string;
+  selection: DevtoolsSelection;
+  group: string;
+  label: string;
+  description: string;
+  depth: number;
+  coverage: string;
+  sourceId?: string;
+  semanticId?: string;
+  nodeId: number;
+  treeKey?: string;
+  expandable?: boolean;
+  expanded?: boolean;
+  toggleOnly?: boolean;
+  revealsNativeTerminal?: boolean;
+  viewIds?: readonly number[];
+}>;
+
+export type DevtoolsDetails = Readonly<{
+  title: string;
+  sourceId?: string;
+  builderSourceId?: string;
+  semanticId?: string;
+  nodeId: number;
+  coverage: string;
+  bounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
+  childIds: readonly number[];
+  linkedRows: readonly DevtoolsRow[];
+  builder?: DevtoolsRow;
+  style?: string;
+  props?: readonly string[];
+  state?: readonly string[];
+  styles?: readonly string[];
+  items?: readonly string[];
+  slots?: readonly string[];
+  form?: readonly string[];
+  editTarget?: DevtoolsEditTarget;
+}>;
+
+export type DevtoolsStateRow = Readonly<{
+  key: string;
+  value: string;
+  parsed: boolean;
+  writtenBy?: string;
+  expandable?: boolean;
+  expanded?: boolean;
+}>;
+
+export type DevtoolsTimelineWrite = Readonly<{
+  sequence: number;
+  key: string;
+  changes: string;
+}>;
+
+export type DevtoolsTimelineGroup = Readonly<{
+  id: string;
+  time: string;
+  cause: string;
+  writes: readonly DevtoolsTimelineWrite[];
+}>;
+
+export type DevtoolsRegistryRow = Readonly<{
+  name: string;
+  file: string;
+  uses: number;
+  variants: string;
+}>;
+
+export type DevtoolsEventRow = Readonly<{
+  sequence: number;
+  title: string;
+  detail: string;
+  durationMs: number;
+  outcome: string;
+}>;
+
+export type DevtoolsCandidate = Readonly<{
+  reference: ComponentTreeNodeReference;
+  pinned: boolean;
+  label: string;
+  sourceId?: string;
+  bounds?: Readonly<{ x: number; y: number; width: number; height: number }>;
+}>;
+
+export type DevtoolsViewModel = Readonly<{
+  mode: DevtoolsMode;
+  query: string;
+  collecting?: boolean;
+  rows: readonly DevtoolsRow[];
+  selectedRow?: DevtoolsRow;
+  details?: DevtoolsDetails;
+  events: readonly DevtoolsEventRow[];
+  picker: Readonly<{ enabled: boolean; candidates: readonly DevtoolsCandidate[] }>;
+  console: readonly DevtoolsConsoleRow[];
+  stateRows: readonly DevtoolsStateRow[];
+  timeline: readonly DevtoolsTimelineGroup[];
+  registry: readonly DevtoolsRegistryRow[];
+  dropped: Readonly<{
+    views: number;
+    nodes: number;
+    attachments: number;
+    jsxCallsites: number;
+    pickCandidates: number;
+    events: number;
+  }>;
+}>;
+
+export type DevtoolsViewProps = {
+  model: DevtoolsViewModel;
+  pagination: TreePagination;
+  searchInput: NativeElement;
+  timelineSearchInput: NativeElement;
+  editInput: NativeElement;
+  onApplyEdit(cx: Context): void;
+  onClearEdits(cx: Context): void;
+  onToggleStateExpanded(key: string, cx: Context): void;
+  onModeChange(mode: DevtoolsMode, cx: Context): void;
+  onSelect(selection: DevtoolsSelection, cx: Context): void;
+  onToggleExpanded(treeKey: string, cx: Context): void;
+  onPickToggle(cx: Context): void;
+  onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
+  onCopySource(sourceId: string, cx: Context): void;
+  onOpenInEditor(sourceId: string, cx: Context): void;
+  onClose(cx: Context): void;
+};
+
+export type TreePagination = Readonly<{
+  page: number;
+  selectPage(page: number, cx: Context): void;
+}>;

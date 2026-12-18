@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import {
+  v_flex,
+} from "gpui-base";
+import {
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__ROOT_ID,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsViewModel,
+  DevtoolsViewProps,
+} from "@/devtools/ui/devtools-view.types";
+
+import TabBar from "@/devtools/ui/DevtoolsTabBar.herdr";
+import TreeToolbar from "@/devtools/ui/DevtoolsTreeToolbar.herdr";
+import StatusBar from "@/devtools/ui/DevtoolsStatusBar.herdr";
+import PickCandidates from "@/devtools/ui/DevtoolsPickCandidates.herdr";
+import ProfilerPane from "@/devtools/ui/DevtoolsProfilerPane.herdr";
+import ConsolePane from "@/devtools/ui/DevtoolsConsolePane.herdr";
+import StatePane from "@/devtools/ui/DevtoolsStatePane.herdr";
+import TimelinePane from "@/devtools/ui/DevtoolsTimelinePane.herdr";
+import RegistryPane from "@/devtools/ui/DevtoolsRegistryPane.herdr";
+import TreeBody from "@/devtools/ui/DevtoolsTreeBody.herdr";
+import {
+  palette,
+  TREE_ROWS_PER_PAGE,
+  escapeHtml,
+} from "@/devtools/ui/devtools-widgets";
+
+export { escapeHtml, TREE_ROWS_PER_PAGE };
+
+const props = defineProps<DevtoolsViewProps>();
+
+function sidePane(
+  model: DevtoolsViewModel,
+  colors: Palette,
+  timelineSearchInput: NativeElement,
+  editInput: NativeElement,
+  onApplyEdit: DevtoolsViewProps["onApplyEdit"],
+  onToggleStateExpanded: DevtoolsViewProps["onToggleStateExpanded"],
+): NativeElement {
+  if (model.mode === "events") return ProfilerPane({ model, colors });
+  if (model.mode === "registry") return RegistryPane({ model, colors });
+  if (model.mode === "state")
+    return StatePane({ model, colors, editInput, onApplyEdit, onToggleStateExpanded });
+  if (model.mode === "timeline") return TimelinePane({ model, colors, searchInput: timelineSearchInput });
+  return ConsolePane({ model, colors });
+}
+
+function devtoolsRoot({
+  model,
+  pagination,
+  searchInput,
+  timelineSearchInput,
+  editInput,
+  onApplyEdit,
+  onClearEdits,
+  onToggleStateExpanded,
+  onModeChange,
+  onSelect,
+  onToggleExpanded,
+  onPickToggle,
+  onConfirmPick,
+  onCopySource,
+  onOpenInEditor,
+  onClose,
+}: DevtoolsViewProps): NativeElement {
+  const colors = palette();
+  const tree = model.mode === "components" || model.mode === "builders";
+  const root = v_flex()
+    .id(DEVTOOLS__ROOT_ID)
+    .accessibility_label("Orca DevTools inspector")
+    .size_full()
+    .bg(colors.background)
+    .text_color(colors.foreground)
+    .child(TabBar({ model, colors, onModeChange, onRequestClose: onClose }));
+  if (!tree)
+    return root
+      .child(
+        sidePane(model, colors, timelineSearchInput, editInput, onApplyEdit, onToggleStateExpanded),
+      )
+      .child(StatusBar({ model, colors }));
+  return root
+    .child(TreeToolbar({ model, colors, searchInput, onPickToggle }))
+    .child(
+      TreeBody({
+        model,
+        pagination,
+        colors,
+        editInput,
+        onApplyEdit,
+        onClearEdits,
+        onSelect,
+        onToggleExpanded,
+        onCopySource,
+        onOpenInEditor,
+      }),
+    )
+    .child(PickCandidates({ model, colors, onConfirmPick }))
+    .child(StatusBar({ model, colors }));
+}
+</script>
+<template>
+{{ devtoolsRoot(props) }}
+</template>

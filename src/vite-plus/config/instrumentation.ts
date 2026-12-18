@@ -22,6 +22,8 @@ export {
 } from "@/vite-plus/config/instrumentation-debug-ui";
 import { TELEMETRY_POINTS, type TelemetryPoint } from "@/vite-plus/config/telemetry-points";
 
+const STATE_WRITES_RUNTIME = "@/devtools/observability/state-writes";
+
 export type AstRecord = Record<string, unknown> & {
   type: string;
   start: number;
@@ -40,7 +42,7 @@ type CallSite = {
 type TaskCallSite = CallSite & { callback: AstRecord };
 
 type ApiImportBinding = {
-  imported: "exec" | "run";
+  imported: "exec" | "run" | "setShared";
   importedName: string;
   shorthand: boolean;
   local: IdentifierNode;
@@ -149,7 +151,7 @@ function apiImportBinding(value: unknown): ApiImportBinding | undefined {
   if (value.importKind === "type" || !isIdentifier(value.local)) return;
   const importedNode = value.imported;
   const imported = importedName(importedNode);
-  if (imported !== "exec" && imported !== "run") return;
+  if (imported !== "exec" && imported !== "run" && imported !== "setShared") return;
   return {
     imported,
     importedName: imported,
@@ -238,7 +240,8 @@ function relativeSourcePath(root: string, id: string): string | null {
   const path = relative(root, absolutePath).split(sep).join("/");
   if (path === "" || path === ".." || path.startsWith("../")) return null;
   if (!path.startsWith("src/") || path.startsWith("src/test/")) return null;
-  if (path === "src/vite-plus/inject/observability/recorder.ts") return null;
+  if (path === "src/devtools/observability/recorder.ts") return null;
+  if (path === "src/app/apis/agents/pi-model-provider-injection.ts") return null;
   return path;
 }
 
@@ -277,7 +280,7 @@ function importText(
   source: string,
   index: number,
   bindings: readonly [string, string][],
-  module = "@/vite-plus/inject/observability/recorder",
+  module = "@/devtools/observability/recorder",
 ): string {
   if (bindings.length === 0) return "";
   const names = bindings.map(([name, alias]) => `${name} as ${alias}`).join(", ");
@@ -288,6 +291,7 @@ function importText(
 type WrappedApiImport = ApiImportBinding & { rawName: string; observeApiAlias: string };
 type InstrumentationPlan = {
   importBindings: [string, string][];
+  stateWriteBindings: [string, string][];
   invalidationAlias?: string;
   taskSpawnAlias?: string;
   taskCallbackAlias?: string;
@@ -470,7 +474,7 @@ export function addAlias(
 function instrumentationPlan(scan: ReturnType<typeof scanAst>): InstrumentationPlan {
   const importBindings: [string, string][] = [];
   const { identifiers } = scan;
-  const plan: InstrumentationPlan = { importBindings, apiBindings: [] };
+  const plan: InstrumentationPlan = { importBindings, stateWriteBindings: [], apiBindings: [] };
   if (scan.invalidations.length)
     plan.invalidationAlias = addAlias(
       "observeInvalidationRequest",
@@ -506,12 +510,15 @@ function instrumentationPlan(scan: ReturnType<typeof scanAst>): InstrumentationP
   for (const binding of scan.apiBindings) {
     const rawName = uniqueAlias(`__orcaRaw_${binding.imported}`, identifiers);
     identifiers.add(rawName);
-    const observeApiAlias = addAlias(
-      "observeApiCall",
-      "__orcaObserveApiCall",
-      identifiers,
-      importBindings,
-    );
+    const observeApiAlias =
+      binding.imported === "setShared"
+        ? addAlias(
+            "observeSharedWrite",
+            "__orcaObserveSharedWrite",
+            identifiers,
+            plan.stateWriteBindings,
+          )
+        : addAlias("observeApiCall", "__orcaObserveApiCall", identifiers, importBindings);
     plan.apiBindings.push({ ...binding, rawName, observeApiAlias });
   }
   return plan;
@@ -637,6 +644,8 @@ function addApiWrappers(
       }) => {
         if (shorthand) magicString.appendLeft(local.start, `${importedSourceName} as `);
         magicString.overwrite(local.start, local.end, rawName);
+        if (imported === "setShared")
+          return `const ${local.name} = (...args) => ${observeApiAlias}(${JSON.stringify(path)}, ${rawName}, ...args);`;
         const apiId = `herdr.${imported}` as const;
         const moduleId = `${path}#${apiId}`;
         return `const ${local.name} = (...args) => ${observeApiAlias}(${JSON.stringify(apiId)}, ${JSON.stringify(moduleId)}, () => ${rawName}(...args));`;
@@ -728,7 +737,13 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
   if (!isAstRecord(parsed) || parsed.type !== "Program")
     return context.error(`invalid Oxc AST for ${path}`);
   if (debugUi && hasDebugUiInstrumentation(parsed)) return null;
-  const scan = scanAst(parsed);
+  const scanned = scanAst(parsed);
+  const scan = {
+    ...scanned,
+    apiBindings: scanned.apiBindings.filter(
+      ({ imported }) => imported !== "setShared" || profile === "debug",
+    ),
+  };
   const points = telemetrySites(parsed, path);
   const missingPoint = missingTelemetryPoint(points, path);
   if (missingPoint)
@@ -756,7 +771,13 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
   const declarations = addApiWrappers(magicString, path, plan.apiBindings);
   const observerImports = importText(code, importIndex, plan.importBindings);
   const debugImports = importText(code, importIndex, debug.bindings, DEBUG_RUNTIME);
-  const generated = `${observerImports}${debugImports}${declarations ? `${declarations}\n` : ""}`;
+  const stateWriteImports = importText(
+    code,
+    importIndex,
+    plan.stateWriteBindings,
+    STATE_WRITES_RUNTIME,
+  );
+  const generated = `${observerImports}${debugImports}${stateWriteImports}${declarations ? `${declarations}\n` : ""}`;
   if (generated) magicString.appendLeft(importIndex, generated);
   insertLogpoints(magicString, logpointSites, debug.logpointAlias);
   openComponents(magicString, components, debug.componentAlias);

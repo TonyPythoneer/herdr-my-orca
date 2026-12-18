@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import {
+  h_flex,
+  v_flex,
+} from "gpui-base";
+import {
+  div,
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__ROOT_ID,
+  DEVTOOLS__TIMELINE_GROUP_ID_PREFIX,
+  DEVTOOLS__TIMELINE_WRITE_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsTimelineGroup,
+  DevtoolsTimelineWrite,
+  DevtoolsViewModel,
+} from "@/devtools/ui/devtools-view.types";
+
+import {
+  MONO_FONT,
+  codeBlock,
+  label,
+  selectableText,
+  type Palette,
+} from "@/devtools/ui/devtools-widgets";
+
+const props = defineProps<Parameters<typeof TimelinePane>[0]>();
+
+function TimelineColumns({
+  key,
+  changes,
+}: {
+  key: NativeElement;
+  changes: NativeElement;
+}): NativeElement[] {
+  return [
+    div().w_1_4().flex_shrink_0().min_w_0().child(key),
+    div().flex_1().min_w_0().child(changes),
+  ];
+}
+
+function TimelineHeader({ colors }: { colors: Palette }): NativeElement {
+  return h_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-timeline-header`)
+    .px(8)
+    .py(4)
+    .gap(12)
+    .bg(colors.surface)
+    .border_b_1()
+    .border_color(colors.border)
+    .children(
+      TimelineColumns({
+        key: label("Key", colors.muted, 11),
+        changes: label("What changed (path: old → new)", colors.muted, 11),
+      }),
+    );
+}
+
+function TimelineWrite({
+  write,
+  colors,
+}: {
+  write: DevtoolsTimelineWrite;
+  colors: Palette;
+}): NativeElement {
+  const id = `${DEVTOOLS__TIMELINE_WRITE_ID_PREFIX}${write.sequence}`;
+  return h_flex()
+    .id(id)
+    .px(8)
+    .py(6)
+    .gap(12)
+    .items_start()
+    .text_size(12)
+    .border_b_1()
+    .border_color(colors.border)
+    .children(
+      TimelineColumns({
+        key: selectableText(`${id}-key`, write.key),
+        changes: codeBlock(`${id}-changes`, write.changes, ""),
+      }),
+    );
+}
+
+function TimelineGroup({
+  group,
+  colors,
+}: {
+  group: DevtoolsTimelineGroup;
+  colors: Palette;
+}): NativeElement {
+  return v_flex()
+    .id(`${DEVTOOLS__TIMELINE_GROUP_ID_PREFIX}${group.id}`)
+    .child(
+      div()
+        .px(8)
+        .py(4)
+        .bg(colors.surface)
+        .border_b_1()
+        .border_color(colors.border)
+        .child(label(`${group.time} · caused by ${group.cause}`, colors.primary, 11)),
+    )
+    .children(group.writes.map((write) => TimelineWrite({ write, colors })));
+}
+
+function TimelinePane({
+  model,
+  colors,
+  searchInput,
+}: {
+  model: DevtoolsViewModel;
+  colors: Palette;
+  searchInput: NativeElement;
+}): NativeElement {
+  return v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-timeline`)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scroll()
+    .font_family(MONO_FONT)
+    .accessibility_label("Shared state timeline")
+    .child(h_flex().p(6).gap(6).child(searchInput))
+    .child(TimelineHeader({ colors }))
+    .children(model.timeline.map((group) => TimelineGroup({ group, colors })))
+    .children(
+      model.timeline.length === 0
+        ? [div().p(12).child(label("No shared state writes recorded yet.", colors.muted))]
+        : [],
+    );
+}
+
+const element = TimelinePane(props);
+</script>
+<template>
+{{ element }}
+</template>
