@@ -16,7 +16,7 @@ import {
   getObservationRecording,
   observeComponentRender,
   subscribeObservationRecording,
-} from "@/devtools/observability/recorder";
+} from "@/devtools/services/recorder";
 import {
   HEADER__TAB_ACTIVE_ID_PREFIX,
   HEADER__TAB_BAR_LIST_ID,
@@ -30,13 +30,13 @@ import DebugOrca, {
   observeNativeBuilderMethod,
   overrideJsxProps,
   refreshDevtoolsTargets,
-} from "@/devtools/entries/debug";
-import { createComponentTreeCollector } from "@/devtools/observability/component-tree";
-import { createDevtoolsModel } from "@/devtools/ui/devtools-model";
-import NativeDevtools from "@/devtools/ui/native-devtools";
+} from "@/devtools/runtime/debug";
+import { createComponentTreeCollector } from "@/devtools/services/component-tree";
+import { createDevtoolsModel } from "@/devtools/models/devtools-model";
+import NativeDevtools from "@/devtools/runtime/native-devtools";
 import type { CoreRoleView } from "@/app/runtime/native-orca";
 
-vi.mock("@/devtools/store/heap-sampler", () => ({
+vi.mock("@/devtools/services/heap-sampler", () => ({
   startHeapSampler: () => ({ cancel: () => undefined }),
 }));
 
@@ -584,7 +584,7 @@ test.each([
     protected initRole() {
       this.role = {
         render: () =>
-          observeComponentRender("src/devtools/ui/native-devtools.tsx#L1:C1", () =>
+          observeComponentRender("src/devtools/runtime/native-devtools.tsx#L1:C1", () =>
             observeNativeBuilder(root, "div", sourceId),
           ),
       };
@@ -795,7 +795,7 @@ function instrumentedRender(source: string): (...args: unknown[]) => unknown {
     arity: new Map(),
   });
   const bindings =
-    output.match(/import \{ ([^}]+) \} from "@\/devtools\/entries\/debug";/)?.[1] ?? "";
+    output.match(/import \{ ([^}]+) \} from "@\/devtools\/runtime\/debug";/)?.[1] ?? "";
   const helpers = Object.fromEntries(
     bindings.split(", ").map((binding) => binding.split(" as ").reverse()),
   );

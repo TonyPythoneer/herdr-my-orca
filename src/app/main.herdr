@@ -145,7 +145,6 @@ import {
     <Diff :role="MOD_IDS.MOD__DIFF_ID" lazy />
   </overlays>
 
-  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/devtools/ui/native-devtools.ts" />
   <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-model-provider-injection.ts" />
   <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />
 </app>

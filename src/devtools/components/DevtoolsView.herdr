@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import {
+  h_flex,
+  v_flex,
+} from "gpui-base";
+import {
+  div,
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__ROOT_ID,
+  DEVTOOLS__STATE_TAB_BUTTON_ID,
+  DEVTOOLS__TIMELINE_TAB_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsViewModel,
+  DevtoolsViewProps,
+} from "@/devtools/models/devtools-view.types";
+
+import SideNav from "@/devtools/components/DevtoolsTabBar.herdr";
+import TreeToolbar from "@/devtools/components/DevtoolsTreeToolbar.herdr";
+import StatusBar from "@/devtools/components/DevtoolsStatusBar.herdr";
+import PickCandidates from "@/devtools/components/DevtoolsPickCandidates.herdr";
+import ProfilerPane from "@/devtools/components/DevtoolsProfilerPane.herdr";
+import ConsolePane from "@/devtools/components/DevtoolsConsolePane.herdr";
+import StatePane from "@/devtools/components/DevtoolsStatePane.herdr";
+import TimelinePane from "@/devtools/components/DevtoolsTimelinePane.herdr";
+import RegistryPane from "@/devtools/components/DevtoolsRegistryPane.herdr";
+import TreeBody from "@/devtools/components/DevtoolsTreeBody.herdr";
+import {
+  NUXT,
+  TabButton,
+  palette,
+  escapeHtml,
+  type Palette,
+} from "@/devtools/components/devtools-widgets";
+
+export { escapeHtml };
+
+const props = defineProps<DevtoolsViewProps>();
+
+function PiniaTabs({
+  model,
+  colors,
+  onModeChange,
+}: Pick<DevtoolsViewProps, "model" | "onModeChange"> & {
+  colors: Palette;
+}): NativeElement {
+  return h_flex()
+    .h(50)
+    .flex_shrink_0()
+    .items_stretch()
+    .bg(NUXT.panel)
+    .border_b_1()
+    .border_color(NUXT.border)
+    .child(
+      TabButton({
+        id: DEVTOOLS__STATE_TAB_BUTTON_ID,
+        title: "Store",
+        active: model.mode === "state",
+        colors,
+        onClick: (cx) => onModeChange("state", cx),
+      }),
+    )
+    .child(
+      TabButton({
+        id: DEVTOOLS__TIMELINE_TAB_BUTTON_ID,
+        title: "Timeline",
+        active: model.mode === "timeline",
+        colors,
+        onClick: (cx) => onModeChange("timeline", cx),
+      }),
+    )
+    .child(div().flex_1());
+}
+
+function sidePane(viewProps: DevtoolsViewProps, colors: Palette): NativeElement {
+  const { model } = viewProps;
+  if (model.mode === "events") return ProfilerPane({ model, colors });
+  if (model.mode === "registry") return RegistryPane({ model, colors });
+  if (model.mode === "state")
+    return StatePane({
+      model,
+      colors,
+      stateStoreSearchInput: viewProps.stateStoreSearchInput,
+      stateSearchInput: viewProps.stateSearchInput,
+      stateEditInput: viewProps.stateEditInput,
+      onSelectStateStore: viewProps.onSelectStateStore,
+      onClearStateStoreSearch: viewProps.onClearStateStoreSearch,
+      onToggleStateTreeNode: viewProps.onToggleStateTreeNode,
+      copiedId: viewProps.copiedId,
+      onCopyText: viewProps.onCopyText,
+      onStartStateEdit: viewProps.onStartStateEdit,
+      onConfirmStateEdit: viewProps.onConfirmStateEdit,
+      onCancelStateEdit: viewProps.onCancelStateEdit,
+    });
+  if (model.mode === "timeline")
+    return TimelinePane({
+      model,
+      colors,
+      searchInput: viewProps.timelineSearchInput,
+      onSelectTimelineEvent: viewProps.onSelectTimelineEvent,
+    });
+  return ConsolePane({ model, colors });
+}
+
+function contentPane(viewProps: DevtoolsViewProps, colors: Palette): NativeElement {
+  const { model } = viewProps;
+  const tree = model.mode === "components" || model.mode === "builders";
+  const pinia = model.mode === "state" || model.mode === "timeline";
+  const content = v_flex()
+    .flex_1()
+    .min_w(0)
+    .min_h(0)
+    .h_full()
+    .bg(NUXT.panel);
+  if (pinia)
+    content.child(
+      PiniaTabs({ model, colors, onModeChange: viewProps.onModeChange }),
+    );
+  if (!tree)
+    return content.child(sidePane(viewProps, colors)).child(StatusBar({ model, colors }));
+  return content
+    .child(
+      TreeToolbar({
+        model,
+        colors,
+        searchInput: viewProps.searchInput,
+        onPickToggle: viewProps.onPickToggle,
+        onToggleExpandAll: viewProps.onToggleExpandAll,
+      }),
+    )
+    .child(
+      TreeBody({
+        model,
+        treeScroll: viewProps.treeScroll,
+        colors,
+        copiedId: viewProps.copiedId,
+        editInput: viewProps.editInput,
+        onApplyEdit: viewProps.onApplyEdit,
+        onClearEdits: viewProps.onClearEdits,
+        onSelect: viewProps.onSelect,
+        onRevealSelection: viewProps.onRevealSelection,
+        onToggleExpanded: viewProps.onToggleExpanded,
+        onCopySource: viewProps.onCopySource,
+        onCopyText: viewProps.onCopyText,
+        onOpenInEditor: viewProps.onOpenInEditor,
+      }),
+    )
+    .child(PickCandidates({ model, colors, onConfirmPick: viewProps.onConfirmPick }))
+    .child(StatusBar({ model, colors }));
+}
+
+function devtoolsRoot(viewProps: DevtoolsViewProps): NativeElement {
+  const colors = palette();
+  return h_flex()
+    .id(DEVTOOLS__ROOT_ID)
+    .accessibility_label("Orca DevTools inspector")
+    .size_full()
+    .bg(NUXT.background)
+    .text_color(NUXT.foreground)
+    .child(
+      SideNav({
+        model: viewProps.model,
+        colors,
+        onModeChange: viewProps.onModeChange,
+        onRequestClose: viewProps.onClose,
+      }),
+    )
+    .child(contentPane(viewProps, colors));
+}
+</script>
+<template>
+{{ devtoolsRoot(props) }}
+</template>

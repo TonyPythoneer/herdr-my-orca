@@ -135,7 +135,7 @@ test.for([
 
 test.each([
   { file: "src/app/runtime/native-orca.ts", expected: [] },
-  { file: "src/devtools/ui/pick-highlight.ts", expected: ["box"] },
+  { file: "src/devtools/components/pick-highlight.ts", expected: ["box"] },
 ])("component markers for $file", ({ file, expected }) => {
   const id = join("/repo", file);
   const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';
@@ -156,14 +156,14 @@ test.each([
 });
 
 test("debug builds of a real DevTools file import the builder hooks without the recorder", async () => {
-  const file = "src/devtools/ui/native-devtools.ts";
+  const file = "src/devtools/runtime/native-devtools.ts";
   const source = await readFile(file, "utf8");
   const { code } = compileSfc(source, file, {
     profile: "debug",
     layout: false,
     arity: new Map(),
   });
-  assert.ok(code.includes('from "@/devtools/entries/debug";'));
+  assert.ok(code.includes('from "@/devtools/runtime/debug";'));
   assert.ok(code.includes(`__orcaObserveNativeBuilder(`));
-  assert.ok(!code.includes("@/devtools/observability/recorder"));
+  assert.ok(!code.includes("@/devtools/services/recorder"));
 });

@@ -249,10 +249,7 @@ test("does not instrument tests or the recorder module", () => {
       throw new Error(message);
     },
   };
-  for (const id of [
-    "/repo/src/test/example.test.ts",
-    "/repo/src/devtools/observability/recorder.ts",
-  ]) {
+  for (const id of ["/repo/src/test/example.test.ts", "/repo/src/devtools/services/recorder.ts"]) {
     const magicString = new FakeMagicString(source);
     const result = plugin.transform.handler.call(context, source, id, {
       ast: program,
@@ -455,7 +452,7 @@ test("preserves receiver, argument order, method return, and thrown value in tra
     "const result = box().child(arg()).children([arg(), arg()]);",
   ].join("\n");
   const { output } = transformBuilders(source);
-  const from = output.match(/import \{ ([^}]+) \} from "@\/devtools\/entries\/debug";/);
+  const from = output.match(/import \{ ([^}]+) \} from "@\/devtools\/runtime\/debug";/);
   assert.ok(from);
   const helpers = Object.fromEntries(
     (from[1] ?? "").split(", ").map((binding) => binding.split(" as ").reverse()),
@@ -555,7 +552,7 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
   );
   assert.match(output, /__orcaObserveNativeBuilderMethod\([^\n]+, "child"\)\.child\(/);
 
-  const importLine = output.split("\n").find((line) => line.includes("@/devtools/entries/debug"));
+  const importLine = output.split("\n").find((line) => line.includes("@/devtools/runtime/debug"));
   assert.ok(importLine);
   const helpers = Object.fromEntries(
     (importLine?.match(/\{ (.+) \}/)?.[1] ?? "")
@@ -673,7 +670,7 @@ test("records shared-state writes through the state-writes runtime in debug buil
   assert.match(output, /import \{ setShared as __orcaRaw_setShared, shared \} from "herdr"/);
   assert.match(
     output,
-    /import \{ observeSharedWrite as __orcaObserveSharedWrite \} from "@\/devtools\/observability\/state-writes";/,
+    /import \{ observeSharedWrite as __orcaObserveSharedWrite \} from "@\/devtools\/services\/state-writes";/,
   );
   assert.match(
     output,

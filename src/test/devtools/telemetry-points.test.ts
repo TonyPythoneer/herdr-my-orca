@@ -7,7 +7,7 @@ import {
   getObservationRecording,
   observeStorageOperation,
   observeUserAction,
-} from "@/devtools/observability/recorder";
+} from "@/devtools/services/recorder";
 import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
 import { TELEMETRY_POINTS } from "@/vite-plus/config/telemetry-points";
 
@@ -96,7 +96,7 @@ test.each(FIXTURES)(
       const output = transform(profile, module, source);
       assert.ok(output.includes(marker), `${profile} is missing ${marker}`);
       assert.ok(output.includes(target), `${profile} is missing ${target}`);
-      assert.ok(output.includes("@/devtools/observability/recorder"));
+      assert.ok(output.includes("@/devtools/services/recorder"));
     }
   },
 );
@@ -121,7 +121,7 @@ test("the generated action carries one trace through awaited storage operations"
     "}",
   ].join("\n");
   const output = transform("debug", "src/app/pages/agent-settings/AgentSettings.herdr", source);
-  const recorder = await import("@/devtools/observability/recorder");
+  const recorder = await import("@/devtools/services/recorder");
   const helpers = new Map<string, unknown>([
     ["observeUserAction", observeUserAction],
     ["observeStorageOperation", observeStorageOperation],

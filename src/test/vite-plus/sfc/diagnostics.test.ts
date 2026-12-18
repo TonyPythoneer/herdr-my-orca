@@ -182,7 +182,7 @@ describe("sfc diagnostics channel", () => {
 describe("observation scope", () => {
   test.for([
     ["src/app/view.tsx", true],
-    ["src/devtools/ui/view.tsx", true],
+    ["src/devtools/components/view.tsx", true],
     ["src/app/runtime/view.tsx", false],
   ] as const)("debug observation of %s is %s", ([file, observed]) => {
     const source =

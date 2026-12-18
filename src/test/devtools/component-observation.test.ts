@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
-import { getConsoleEntries } from "@/devtools/observability/console-capture";
+import { getConsoleEntries } from "@/devtools/services/console-capture";
 import { defineStyles, resolveStyles } from "@/app/runtime/styles";
 import DebugOrca, {
   clearDevtoolsOverrides,
@@ -11,7 +11,7 @@ import DebugOrca, {
   observeComponent,
   observeNativeBuilder,
   setDevtoolsOverride,
-} from "@/devtools/entries/debug";
+} from "@/devtools/runtime/debug";
 
 vi.hoisted(() => {
   vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", { sourceFiles: ["src/app/example.tsx"] });

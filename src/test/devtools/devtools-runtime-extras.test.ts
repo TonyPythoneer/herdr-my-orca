@@ -3,7 +3,7 @@ import { callsOf } from "@/test/stubs/gpui-kit";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
-import { getConsoleEntries } from "@/devtools/observability/console-capture";
+import { getConsoleEntries } from "@/devtools/services/console-capture";
 import DebugOrca, {
   clearDevtoolsHighlights,
   clearDevtoolsOverrides,
@@ -21,17 +21,17 @@ import DebugOrca, {
   refreshDevtoolsTargets,
   rescueStuckViews,
   setDevtoolsOverride,
-} from "@/devtools/entries/debug";
+} from "@/devtools/runtime/debug";
 
 const outline = vi.hoisted(() => ({ current: undefined as unknown }));
-vi.mock("@/devtools/ui/native-devtools", async (importOriginal) => {
+vi.mock("@/devtools/runtime/native-devtools", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, layoutOutline: () => outline.current };
 });
-vi.mock("@/devtools/store/heap-sampler", () => ({
+vi.mock("@/devtools/services/heap-sampler", () => ({
   startHeapSampler: () => ({ cancel: () => undefined }),
 }));
-vi.mock("@/devtools/ui/pick-highlight", async (importOriginal) => {
+vi.mock("@/devtools/components/pick-highlight", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, windowOutline: () => ({ named: "windowOutline" }) };
 });
@@ -1305,11 +1305,14 @@ test("pick guard survives a plain render and mutes the underlying click", () => 
 test("pick overlay ships only in the debug entry, never production", async () => {
   const { readFileSync } = await import("node:fs");
   const config = readFileSync("vite.config.ts", "utf8");
-  expect(config).toContain('production: "src/app/runtime/native-orca.ts"');
-  expect(config).toContain('debug: "src/devtools/entries/debug.ts"');
+  expect(config).toContain("NATIVE_ORCA_ENTRIES[buildProfile]");
+  expect(config).not.toContain("src/devtools/");
+  const profile = readFileSync("src/vite-plus/config/build-profile.ts", "utf8");
+  expect(profile).toContain('production: "src/app/runtime/native-orca.ts"');
+  expect(profile).toContain('debug: "src/devtools/runtime/debug.ts"');
   const productionEntry = readFileSync("src/app/runtime/native-orca.ts", "utf8");
   expect(productionEntry).not.toContain("pick-highlight");
   expect(productionEntry).not.toContain("pinPickOverlay");
-  const debugEntry = readFileSync("src/devtools/entries/debug.ts", "utf8");
+  const debugEntry = readFileSync("src/devtools/runtime/debug.ts", "utf8");
   expect(debugEntry).toContain("pinPickOverlay");
 });

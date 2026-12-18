@@ -1,5 +1,9 @@
 import { isAbsolute, join, relative, sep } from "node:path";
-import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import {
+  includesDevtools,
+  includesInstrumentation,
+  type BuildProfile,
+} from "@/vite-plus/config/build-profile";
 import {
   COMPONENT_MARKED_PREFIXES,
   DEBUG_RUNTIME,
@@ -22,7 +26,7 @@ export {
 } from "@/vite-plus/config/instrumentation-debug-ui";
 import { TELEMETRY_POINTS, type TelemetryPoint } from "@/vite-plus/config/telemetry-points";
 
-const STATE_WRITES_RUNTIME = "@/devtools/observability/state-writes";
+const STATE_WRITES_RUNTIME = "@/devtools/services/state-writes";
 
 export type AstRecord = Record<string, unknown> & {
   type: string;
@@ -240,7 +244,7 @@ function relativeSourcePath(root: string, id: string): string | null {
   const path = relative(root, absolutePath).split(sep).join("/");
   if (path === "" || path === ".." || path.startsWith("../")) return null;
   if (!path.startsWith("src/") || path.startsWith("src/test/")) return null;
-  if (path === "src/devtools/observability/recorder.ts") return null;
+  if (path === "src/devtools/services/recorder.ts") return null;
   if (path === "src/app/apis/agents/pi-model-provider-injection.ts") return null;
   return path;
 }
@@ -280,7 +284,7 @@ function importText(
   source: string,
   index: number,
   bindings: readonly [string, string][],
-  module = "@/devtools/observability/recorder",
+  module = "@/devtools/services/recorder",
 ): string {
   if (bindings.length === 0) return "";
   const names = bindings.map(([name, alias]) => `${name} as ${alias}`).join(", ");
@@ -802,7 +806,7 @@ export function createDevtoolsInstrumentationPlugin(
       handler(this: TransformContext, code: string, id: string, meta: TransformMeta) {
         const path = relativeSourcePath(root, id);
         if (!path) return null;
-        if (profile === "production") return null;
+        if (!includesInstrumentation(profile)) return null;
         return transformDevelopment({
           path,
           code,
@@ -810,7 +814,7 @@ export function createDevtoolsInstrumentationPlugin(
           context: this,
           profile,
           debugUi:
-            profile === "debug" &&
+            includesDevtools(profile) &&
             COMPONENT_MARKED_PREFIXES.some((prefix) => path.startsWith(prefix))
               ? {
                   logpoints: logpoints.filter((logpoint) => logpoint.file === path),

@@ -199,7 +199,9 @@ test("componentTreeBuildOptions collects marked sources and exported UI id liter
       "src/app/alpha.ts": "export const a = 1;",
       "src/app/nested/beta.tsx": "export const b = 2;",
       "src/app/notes.md": "ignored",
-      "src/devtools/ui/tools.mts": "export const c = 3;",
+      "src/devtools/components/tools.mts": "export const c = 3;",
+      "src/devtools/models/model.ts": "export const d = 4;",
+      "src/devtools/runtime/native-devtools.ts": "export const e = 5;",
       "src/settings/definitions/ui-ids/ids.ts": [
         'export const ALPHA_ID = "alpha";',
         'export const BETA_ID_PREFIX = "beta-";',
@@ -216,7 +218,13 @@ test("componentTreeBuildOptions collects marked sources and exported UI id liter
     assert.deepEqual(options, {
       root,
       editor: "code",
-      sourceFiles: ["src/app/alpha.ts", "src/app/nested/beta.tsx", "src/devtools/ui/tools.mts"],
+      sourceFiles: [
+        "src/app/alpha.ts",
+        "src/app/nested/beta.tsx",
+        "src/devtools/components/tools.mts",
+        "src/devtools/models/model.ts",
+        "src/devtools/runtime/native-devtools.ts",
+      ],
       staticIds: ["alpha"],
       idPrefixes: ["beta-"],
     });

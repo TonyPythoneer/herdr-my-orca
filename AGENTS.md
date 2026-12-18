@@ -14,7 +14,8 @@ This file holds rules only. Do not record migration progress or status here; the
 - Product UI lives in `src/app`, by surface (`pages`, `overlays`, `layouts`). Business-independent controls live in `src/app/components`; reuse them.
 - Authoritative product state lives in domain-specific stores, persistence mechanics in storage, native and external integrations in APIs, and substantive internal workflows in services.
 - Config stays static. Runtime stays independent of tooling.
-- Debug and profiling runtime lives in `src/devtools`. Product source must not import it.
+- Debug and profiling runtime lives in `src/devtools`, layered like `src/app` (`components`, `models`, `runtime`, `services`, `stores`). Product source must not import it, and `src/app/main.herdr` must not register its entry; build tooling registers the devtools entry.
+- Build profile is the single compile-time switch. Parse it and derive devtools and instrumentation inclusion only in `src/vite-plus/config/build-profile.ts`; product code must not branch on profile.
 - CI-only scripts live in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`.
 
 ## Imports and naming

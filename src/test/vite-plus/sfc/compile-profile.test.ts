@@ -4,7 +4,7 @@ import {
   clearDevtoolsOverrides,
   overrideJsxProps,
   setDevtoolsOverride,
-} from "@/devtools/entries/debug";
+} from "@/devtools/runtime/debug";
 import { compile } from "@/test/support/sfc-compile";
 
 describe("sfc profile instrumentation", () => {
@@ -73,7 +73,7 @@ describe("sfc profile instrumentation", () => {
           'observeComponentRender("src/app/example.tsx#L1:C12", () => div().px(2))',
         );
         expect(code).toContain(
-          'import { observeComponentRender } from "@/devtools/observability/recorder"',
+          'import { observeComponentRender } from "@/devtools/services/recorder"',
         );
         expect(code).not.toContain("observeNativeBuilder");
         expect(code).not.toContain("applyNativeProps");
@@ -90,11 +90,11 @@ describe("sfc profile instrumentation", () => {
           'observeNativeBuilder(applyNativeProps(div(), overrideJsxProps("src/app/example.tsx#L1:C12", [["px", 2]])), "div", "src/app/example.tsx#L1:C12", "px=2")',
         );
         expect(code).toContain(
-          'import { observeNativeBuilder, overrideJsxProps } from "@/devtools/entries/debug"',
+          'import { observeNativeBuilder, overrideJsxProps } from "@/devtools/runtime/debug"',
         );
         expect(code).toContain('import { applyNativeProps } from "@/app/runtime/elements"');
         expect(code).toContain(
-          'import { observeComponentRender } from "@/devtools/observability/recorder"',
+          'import { observeComponentRender } from "@/devtools/services/recorder"',
         );
       },
     },
