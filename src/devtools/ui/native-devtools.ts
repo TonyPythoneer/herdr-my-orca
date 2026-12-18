@@ -350,9 +350,15 @@ export default class NativeDevtools {
     this.focusHandle = undefined;
   }
 
+  private layoutCache?: { input: unknown; layout: ReturnType<typeof aotLayoutTree>; key: string };
+
   private rowsFor(snapshot: ComponentTreeSnapshot): DevtoolsRows {
-    const layout = aotLayoutTree(this.aot, this.source.layout());
-    const layoutKey = JSON.stringify(layout);
+    const input = this.source.layout();
+    if (!this.layoutCache || this.layoutCache.input !== input) {
+      const layout = aotLayoutTree(this.aot, input);
+      this.layoutCache = { input, layout, key: JSON.stringify(layout) };
+    }
+    const { layout, key: layoutKey } = this.layoutCache;
     const cached = this.treeCache;
     if (cached?.snapshot === snapshot && cached.layoutKey === layoutKey) return cached.rows;
     const rows = new DevtoolsRows(snapshot, layout, this.aot?.callsites ?? {});
@@ -380,7 +386,7 @@ export default class NativeDevtools {
         ...(this.selection ? { selection: this.selection } : {}),
         ...(this.pickedRowId ? { pickedRowId: this.pickedRowId } : {}),
         pickedPulse: this.pickedPulse,
-        console: this.source.consoleEntries(),
+        console: this.mode === "console" ? this.source.consoleEntries() : [],
         expanded: this.expanded,
         ...(layoutBounds ? { layoutBounds } : {}),
         collecting: Date.now() < this.collectingUntil,
@@ -397,15 +403,22 @@ export default class NativeDevtools {
   }
 
   private stateModelInput() {
+    const needsState = this.mode === "state" || this.mode === "timeline";
     return {
-      state: this.source.sharedState(),
-      stateWrites: this.source.stateWrites(),
+      state: needsState ? this.source.sharedState() : undefined,
+      stateWrites: needsState ? this.source.stateWrites() : [],
       expandedState: this.expandedState,
-      ...(this.selectedStateKey ? { selectedStateKey: this.selectedStateKey } : {}),
       stateStoreQuery: this.stateStoreSearch?.value() ?? "",
       stateQuery: this.stateSearch?.value() ?? "",
       toggledStatePaths: this.toggledStatePaths,
       timelineQuery: this.timelineSearch?.value() ?? "",
+      ...this.stateSelectionInput(),
+    };
+  }
+
+  private stateSelectionInput() {
+    return {
+      ...(this.selectedStateKey ? { selectedStateKey: this.selectedStateKey } : {}),
       ...(this.editingState ? { editingStatePath: this.editingState.path } : {}),
       ...(this.selectedTimelineSequence !== undefined
         ? { selectedTimelineSequence: this.selectedTimelineSequence }

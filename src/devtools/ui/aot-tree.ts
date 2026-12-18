@@ -38,6 +38,13 @@ export function parseAotTree(text: string): AotTree | undefined {
   return { buildId, layout: parsedLayout, callsites, ...(components ? { components } : {}) };
 }
 
+let bundled: AotTree | undefined;
+let bundledParsed = false;
+
 export function bundledAotTree(): AotTree | undefined {
-  return parseAotTree(EMBEDDED);
+  if (!bundledParsed) {
+    bundledParsed = true;
+    bundled = parseAotTree(EMBEDDED);
+  }
+  return bundled;
 }

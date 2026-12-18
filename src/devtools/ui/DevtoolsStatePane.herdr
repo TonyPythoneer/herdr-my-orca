@@ -110,12 +110,13 @@ function storeListRows(
   onSelectStateStore: StatePaneProps["onSelectStateStore"],
 ): NativeElement[] {
   const rows: NativeElement[] = [];
+  const counts = new Map<string, number>();
+  for (const store of model.stateStores) counts.set(store.group, (counts.get(store.group) ?? 0) + 1);
   let previousGroup = "";
   for (const store of model.stateStores) {
     if (store.group !== previousGroup) {
       previousGroup = store.group;
-      const count = model.stateStores.filter((entry) => entry.group === store.group).length;
-      rows.push(GroupHeader({ group: store.group, count }));
+      rows.push(GroupHeader({ group: store.group, count: counts.get(store.group) ?? 0 }));
     }
     rows.push(StoreRow({ store, onSelectStateStore }));
   }
@@ -370,8 +371,9 @@ function TreeValueCell({
     .text_size(14)
     .text_color(nodeValueColor(node))
     .child(node.value);
+  if (node.expandable || !node.editable) return [colon, value];
   const editText = node.editText;
-  if (node.expandable || !node.editable || editText === undefined) return [colon, value];
+  if (editText === undefined) return [colon, value];
   return [
     colon,
     clickable(

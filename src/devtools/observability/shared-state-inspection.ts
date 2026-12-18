@@ -10,6 +10,7 @@ export type StateInspection = {
   group?: string;
   source?: string;
   registered?: boolean;
+  summary?: string;
 }[];
 
 export type KnownSharedKey = { key: string; group: string; source: string };
@@ -139,15 +140,31 @@ export function prettyStateValue(value: unknown): string {
   return truncateStateValue(prettyText(value));
 }
 
+function stateSummaryText(raw: unknown, parsed: boolean): string {
+  if (!parsed) return "invalid";
+  const display = embeddedJson(raw) ?? raw;
+  if (display === undefined) return "not set";
+  if (Array.isArray(display)) return `Array[${display.length}]`;
+  if (typeof display === "object" && display !== null) return "Object";
+  return String(display);
+}
+
+const entryCache = new Map<
+  string,
+  { raw: unknown; parsed: boolean; entry: StateInspection[number] }
+>();
+
 function inspectionEntry(
   key: string,
   raw: unknown,
   parsed: boolean,
   registered: boolean,
 ): StateInspection[number] {
+  const cached = entryCache.get(key);
+  if (cached && cached.raw === raw && cached.parsed === parsed) return cached.entry;
   const text = prettyText(raw);
   const preview = truncateStateValue(text);
-  return {
+  const entry: StateInspection[number] = {
     key,
     value: Object.freeze({ value: preview }),
     parsed,
@@ -155,7 +172,10 @@ function inspectionEntry(
     group: stateGroupForKey(key),
     source: stateSourceForKey(key, registered),
     registered,
+    summary: stateSummaryText(raw, parsed),
   };
+  entryCache.set(key, { raw, parsed, entry });
+  return entry;
 }
 
 export function inspectSharedStates(): StateInspection {

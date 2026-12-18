@@ -35,10 +35,16 @@ afterEach(() => {
 
 describe("inspectSharedStates", () => {
   test.each([
-    { name: "a valid value", raw: 3, value: "3", parsed: true },
-    { name: "a corrupt value", raw: "oops", value: '"oops"', parsed: false },
-    { name: "a missing value", raw: undefined, value: "undefined", parsed: false },
-  ])("reports $name", ({ raw, value, parsed }) => {
+    { name: "a valid value", raw: 3, value: "3", parsed: true, summary: "3" },
+    { name: "a corrupt value", raw: "oops", value: '"oops"', parsed: false, summary: "invalid" },
+    {
+      name: "a missing value",
+      raw: undefined,
+      value: "undefined",
+      parsed: false,
+      summary: "invalid",
+    },
+  ])("reports $name", ({ raw, value, parsed, summary }) => {
     installHost(raw);
     const row = inspectSharedStates().find((entry) => entry.key === counter.key);
     expect(row).toEqual({
@@ -48,6 +54,7 @@ describe("inspectSharedStates", () => {
       group: "Workspace",
       source: "defineState registry",
       registered: true,
+      summary,
     });
   });
 

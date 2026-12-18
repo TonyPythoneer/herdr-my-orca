@@ -132,9 +132,14 @@ export function exportRecording(): Promise<void> {
   return exportQueue;
 }
 
+let recordingCache: { sequence: number; value: ObservationRecordingSnapshot } | undefined;
+
 export function getObservationRecording(): ObservationRecordingSnapshot {
+  if (recordingCache?.sequence === nextSequence) return recordingCache.value;
   const current = snapshot();
-  return Object.freeze({ ...current, events: Object.freeze([...current.events]) });
+  const value = Object.freeze({ ...current, events: Object.freeze(current.events) });
+  recordingCache = { sequence: nextSequence, value };
+  return value;
 }
 
 export function subscribeObservationRecording(listener: () => void): () => void {

@@ -85,10 +85,6 @@ export function escapeHtml(text: string): string {
   };
   return text.replace(/[&<>"]/g, (character) => htmlEscapes[character] ?? character);
 }
-export function codeBlock(id: string, text: string, language = "json"): NativeElement {
-  const fence = text.includes("```") ? "````" : "```";
-  return TextView.markdown(id, `${fence}${language}\n${text}\n${fence}`).selectable(true);
-}
 export function selectableText(id: string, text: string): NativeElement {
   return TextView.html(id, `<span>${escapeHtml(text)}</span>`).selectable(true);
 }

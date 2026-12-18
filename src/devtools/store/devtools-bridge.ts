@@ -121,10 +121,20 @@ export async function readJson(path: string): Promise<unknown> {
 export function jsonWriter(path: string): (build: () => unknown) => Promise<void> {
   let expected: string | null | undefined;
   let queue: Promise<void> = Promise.resolve();
+  let latestBuild: (() => unknown) | undefined;
+  let scheduled = false;
   return (build) => {
+    latestBuild = build;
+    if (scheduled) return queue;
+    scheduled = true;
     const write = queue.then(async () => {
-      const text = `${JSON.stringify(build())}\n`;
+      scheduled = false;
+      const next = latestBuild;
+      latestBuild = undefined;
+      if (!next) return;
+      const text = `${JSON.stringify(next())}\n`;
       expected ??= await readTextFile(path);
+      if (text === expected) return;
       try {
         await writeTextFile(path, text, expected);
         expected = text;

@@ -167,8 +167,10 @@ export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStor
   }
 
   const pickChanged = pickChangeTracker(store);
+  let dirty = true;
   function pushSnapshot(): void {
     if (stopped) return;
+    dirty = false;
     if (pickChanged()) snapshots.pushPick();
     snapshots.push();
   }
@@ -188,7 +190,7 @@ export async function startDevtoolsPublisher(bridge: string, store: DevtoolsStor
 
   function beat(): void {
     writeMain(() => ({ open: true, at: Date.now() })).catch(reportError("Orca DevTools heartbeat"));
-    pushSnapshot();
+    if (dirty) pushSnapshot();
     checkBridge().catch(reportError("Orca DevTools bridge check"));
     applyNewActions().catch(reportError("Orca DevTools actions"));
   }

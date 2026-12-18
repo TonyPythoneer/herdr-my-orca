@@ -160,6 +160,7 @@ type Capture = ApprovedViewIdentity & {
   droppedAttachments: number;
   droppedJsxCallsites: number;
   jsxProps: Map<string, ValuePreview>;
+  jsxCounts: Map<string, number>;
   startedAtMs: number;
   operations: number;
   overBudget: boolean;
@@ -463,6 +464,7 @@ class ComponentTreeCollector {
       droppedAttachments: 0,
       droppedJsxCallsites: 0,
       jsxProps: new Map(),
+      jsxCounts: new Map(),
       startedAtMs: Date.now(),
       operations: 0,
       overBudget: false,
@@ -524,8 +526,8 @@ class ComponentTreeCollector {
   private jsxPropsPreview(capture: Capture, sourceId: string, props: unknown) {
     if (props === undefined) return {};
     const preview = previewFields(props, jsxPropsSkip);
-    let occurrence = 0;
-    while (capture.jsxProps.has(`${sourceId}|${occurrence}`)) occurrence++;
+    const occurrence = capture.jsxCounts.get(sourceId) ?? 0;
+    capture.jsxCounts.set(sourceId, occurrence + 1);
     const key = `${sourceId}|${occurrence}`;
     capture.jsxProps.set(key, preview);
     const previous = this.lastJsxProps.get(capture.runtimeInstanceId)?.get(key);
