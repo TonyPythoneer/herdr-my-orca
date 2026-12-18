@@ -110,7 +110,10 @@ test("changed props are starred in the inspected values", () => {
       jsxSourceId: "src/app/x.tsx#L1:C9",
     },
   });
-  expect(model.details?.props).toEqual(["* label = one", "count = 2"]);
+  expect(model.details?.props).toEqual([
+    { key: "label", text: "one", kind: "other", changed: true, copyText: "one" },
+    { key: "count", text: "2", kind: "number", copyText: "2" },
+  ]);
   expect(model.details?.editTarget).toEqual({ kind: "jsx", sourceId: "src/app/x.tsx#L1:C9" });
 });
 
@@ -330,4 +333,50 @@ test("collecting outside the components mode hides the rows", () => {
   });
   expect(model.rows).toEqual([]);
   expect(model.collecting).toBe(true);
+});
+
+test("details state rows carry pretty JSON, kinds and whole-state copy text", () => {
+  const model = createDevtoolsModel({
+    snapshot: snapshot([
+      view({
+        state: {
+          closed: "false",
+          timers: "[\n  1\n]",
+          visibilityControllers: '{\n  "sidebar": {\n    "open": true\n  }\n}',
+          stop: "[function stop — not JSON-serializable]",
+          navAsked: "[undefined — not JSON-serializable]",
+          activeTabId: '"tb2"',
+          nativeHeaderWidth: "811",
+          pressedTabIndex: "null",
+        },
+        changedState: ["closed"],
+      }),
+    ]),
+    recording: recording([]),
+    mode: "builders",
+    query: "",
+    selection: { kind: "builder", runtimeInstanceId: 1, renderId: 1, nodeId: 10 },
+  });
+  expect(model.details?.state?.map(({ key, kind, changed }) => ({ key, kind, changed }))).toEqual([
+    { key: "closed", kind: "boolean", changed: true },
+    { key: "timers", kind: "array", changed: undefined },
+    { key: "visibilityControllers", kind: "object", changed: undefined },
+    { key: "stop", kind: "function", changed: undefined },
+    { key: "navAsked", kind: "undefined", changed: undefined },
+    { key: "activeTabId", kind: "string", changed: undefined },
+    { key: "nativeHeaderWidth", kind: "number", changed: undefined },
+    { key: "pressedTabIndex", kind: "null", changed: undefined },
+  ]);
+  expect(model.details?.state?.[2]?.text).toContain('"sidebar"');
+  expect(model.details?.state?.[2]?.copyText).toBe(model.details?.state?.[2]?.text);
+  expect(JSON.parse(model.details?.stateCopyText ?? "{}")).toEqual({
+    closed: false,
+    timers: [1],
+    visibilityControllers: { sidebar: { open: true } },
+    stop: "[function stop — not JSON-serializable]",
+    navAsked: "[undefined — not JSON-serializable]",
+    activeTabId: "tb2",
+    nativeHeaderWidth: 811,
+    pressedTabIndex: null,
+  });
 });

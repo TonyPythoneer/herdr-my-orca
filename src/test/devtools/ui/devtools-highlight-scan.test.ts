@@ -234,7 +234,7 @@ function scanRows(
           failures.push({ element, reason: "layout contains title missing" });
         if (model.details.linkedRows.length !== (row.childCount ?? 0))
           failures.push({ element, reason: "layout children mismatch" });
-        if (!model.details.props?.includes("outline = shown in the app window"))
+        if (!model.details.props?.some((row) => row.key === "outline"))
           failures.push({ element, reason: "layout outline note missing" });
       }
       continue;

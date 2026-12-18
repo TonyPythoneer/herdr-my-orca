@@ -1,7 +1,11 @@
 import { appConfig } from "@/app/app.config";
 import type { Style } from "@/app/runtime/style-properties";
 import { compoundMatches, type AnyStyles } from "@/app/runtime/styles";
-import { previewDeep, previewDeepFields, type ValuePreview } from "@/devtools/store/value-preview";
+import {
+  jsonValueText,
+  previewDeepFields,
+  type ValuePreview,
+} from "@/devtools/store/value-preview";
 
 export type StyleLayer = "component" | "app.config" | "variant" | "compound" | "ui";
 export type Provenance = "passed" | "default" | "app.config" | "ui";
@@ -173,7 +177,7 @@ function inspectItems(items: unknown): ValuePreview | undefined {
   if (!Array.isArray(items)) return undefined;
   const shown: Record<string, string> = {};
   items.slice(0, maxItems).forEach((item, index) => {
-    shown[String(index)] = previewDeep(item);
+    shown[String(index)] = jsonValueText(item);
   });
   if (items.length > maxItems) shown.total = String(items.length);
   return Object.freeze(shown);
@@ -183,10 +187,7 @@ function inspectSlots(slots: unknown): Record<string, string> | undefined {
   const table = record(slots);
   if (!table) return undefined;
   return Object.fromEntries(
-    Object.entries(table).map(([name, slot]) => [
-      name,
-      typeof slot === "function" ? slot.name || "fn" : previewDeep(slot),
-    ]),
+    Object.entries(table).map(([name, slot]) => [name, jsonValueText(slot)]),
   );
 }
 

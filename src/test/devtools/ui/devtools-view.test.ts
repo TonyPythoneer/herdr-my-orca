@@ -34,12 +34,29 @@ test("renders accessible native DevTools controls and routes inspector actions",
     pickedRowId: linkedRow.id,
     pickedPulse: true,
     details: {
-      title: "Component #1",
+      title: "Header",
       sourceId,
       nodeId: 2,
       coverage: "observed",
       childIds: [],
       linkedRows: [linkedRow],
+      state: [
+        { key: "closed", text: "false", kind: "boolean", copyText: "false" },
+        {
+          key: "visibilityControllers",
+          text: '{\n  "sidebar": {\n    "open": true\n  }\n}',
+          kind: "object",
+          copyText: '{\n  "sidebar": {\n    "open": true\n  }\n}',
+        },
+        {
+          key: "stop",
+          text: "[function stop — not JSON-serializable]",
+          kind: "function",
+          copyText: "[function stop — not JSON-serializable]",
+        },
+      ],
+      stateCopyText:
+        '{\n  "closed": false,\n  "visibilityControllers": {\n    "sidebar": {\n      "open": true\n    }\n  },\n  "stop": "[function stop — not JSON-serializable]"\n}',
     },
     events: [
       {
@@ -81,8 +98,28 @@ test("renders accessible native DevTools controls and routes inspector actions",
         expandable: true,
         expanded: true,
         editable: false,
+        copyText: '{\n  "count": 1\n}',
+      },
+      {
+        path: '["count"]',
+        label: "count",
+        depth: 1,
+        kind: "number",
+        value: "1",
+        expandable: false,
+        expanded: false,
+        editable: true,
+        editText: 'workspace.tabs["count"]=1',
+        copyText: "1",
       },
     ],
+    selectedStateInfo: {
+      key: "workspace.tabs",
+      group: "Workspace",
+      source: "shared",
+      summary: "Object (1 keys)",
+      registered: true,
+    },
     timeline: [
       {
         id: "g1",
@@ -115,6 +152,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
     onPickToggle: () => actions.push(["pick"]),
     onConfirmPick: (value: unknown) => actions.push(["confirm", value]),
     onCopySource: (value: string) => actions.push(["copy", value]),
+    onCopyText: (copyId: string, text: string) => actions.push(["copyText", copyId, text]),
     onClose: () => actions.push(["close"]),
     stateStoreSearchInput: Input.new(InputState.new({ placeholder: "Search stores" })),
     stateSearchInput: Input.new(InputState.new({ placeholder: "Search state..." })),
@@ -136,6 +174,16 @@ test("renders accessible native DevTools controls and routes inspector actions",
   try {
     const tree = JSON.stringify(nodeOf(view));
     expect(tree).toContain("Component #1");
+    expect(tree).toContain("devtools--details-title");
+    expect(tree).toContain("&lt;Header&gt;");
+    expect(tree).toContain("devtools--copy-title-button");
+    expect(tree).toContain("Copy component name <Header>");
+    expect(tree).toContain("devtools--copy-state-button");
+    expect(tree).toContain("Copy state");
+    expect(tree).toContain("devtools--value-text-state-visibilityControllers");
+    expect(tree).toContain("sidebar");
+    expect(tree).toContain("[function stop — not JSON-serializable]");
+    expect(tree).toContain("devtools--value-copy-button-state-closed");
     expect(tree).toContain("⌖ picked");
     expect(tree).toContain("· 12");
     expect(tree).toContain("1 rows · ▸ expand · scroll ↕ for all");
@@ -198,6 +246,10 @@ test("renders accessible native DevTools controls and routes inspector actions",
     expect(state).toContain("Columns: Store, Value");
     expect(state).toContain("devtools--state-tree-header");
     expect(state).toContain("Columns: Key, Value");
+    expect(state).toContain("devtools--state-copy-button");
+    expect(state).toContain("devtools--state-node-copy-button-root");
+    expect(state).toContain('devtools--state-node-value-[\\"count\\"]');
+    expect(state).toContain("Copy count as JSON");
     const timeline = renderMode("timeline");
     expect(timeline).toContain("devtools--timeline-header");
     expect(timeline).toContain("Columns: Event, Store, Time");
@@ -234,6 +286,33 @@ test("renders accessible native DevTools controls and routes inspector actions",
       ["confirm", { runtimeInstanceId: 11, renderId: 3, nodeId: 2 }],
       ["close"],
     ]);
+
+    for (const id of [
+      "devtools--copy-title-button",
+      "devtools--copy-state-button",
+      "devtools--value-copy-button-state-visibilityControllers",
+      "devtools--value-copy-button-state-stop",
+    ]) {
+      const handler = byId(id);
+      expect(handler).toBeDefined();
+      handler?.({}, {});
+    }
+    expect(actions.slice(-4)).toEqual([
+      ["copyText", "details-title", "<Header>"],
+      ["copyText", "state-whole", model.details.stateCopyText],
+      ["copyText", "state-visibilityControllers", '{\n  "sidebar": {\n    "open": true\n  }\n}'],
+      ["copyText", "state-stop", "[function stop — not JSON-serializable]"],
+    ]);
+    const copied = JSON.stringify(
+      nodeOf(DevtoolsView({ ...props, copiedId: "details-title" } as never)),
+    );
+    expect(copied).toContain("Copied");
+    const stateView = DevtoolsView({ ...props, model: { ...model, mode: "state" } } as never);
+    const stateCopy = byId("devtools--state-copy-button");
+    expect(stateCopy).toBeDefined();
+    stateCopy?.({}, {});
+    expect(actions.at(-1)).toEqual(["copyText", "state-store-whole", '{\n  "count": 1\n}']);
+    expect(JSON.stringify(nodeOf(stateView))).toContain("Copy state");
 
     const rows = Array.from({ length: 350 }, (_, index) => ({
       ...linkedRow,

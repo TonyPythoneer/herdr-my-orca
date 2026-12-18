@@ -37,6 +37,8 @@ import type {
   DevtoolsStateTreeNode,
   DevtoolsTimelineGroup,
   DevtoolsTimelineWrite,
+  DevtoolsValueKind,
+  DevtoolsValueRow,
   DevtoolsViewModel,
 } from "@/devtools/ui/devtools-view.types";
 
@@ -67,65 +69,110 @@ type DevtoolsModelInput = {
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
-function valueLines(
+export function valueKind(text: string): DevtoolsValueKind {
+  if (text.startsWith("[function ")) return "function";
+  if (text.startsWith("[undefined")) return "undefined";
+  if (text.startsWith('"')) return "string";
+  if (text === "true" || text === "false") return "boolean";
+  if (text === "null") return "null";
+  if (text.startsWith("{")) return "object";
+  if (text.startsWith("[")) return "array";
+  if (/^-?\d/.test(text)) return "number";
+  return "other";
+}
+
+function valueRow(key: string, text: string, changed = false, note?: string): DevtoolsValueRow {
+  return {
+    key,
+    text,
+    kind: valueKind(text),
+    ...(changed ? { changed: true } : {}),
+    ...(note ? { note } : {}),
+    copyText: text,
+  };
+}
+
+function valueRows(
   preview: ValuePreview | undefined,
   changed: readonly string[] | undefined,
   provenance: Readonly<Record<string, string>> = {},
-): string[] | undefined {
+): DevtoolsValueRow[] | undefined {
   if (!preview) return;
   const changedKeys = new Set(changed);
-  return Object.entries(preview).map(
-    ([key, value]) =>
-      `${changedKeys.has(key) ? "* " : ""}${key} = ${value}${provenance[key] ? `  ‹${provenance[key]}›` : ""}`,
+  return Object.entries(preview).map(([key, value]) =>
+    valueRow(
+      key,
+      typeof value === "string" ? value : String(value),
+      changedKeys.has(key),
+      provenance[key],
+    ),
   );
 }
 
-function styleInspectionLines(styles: ComponentInspection["styles"]): string[] | undefined {
+export function rowsCopyText(rows: readonly DevtoolsValueRow[]): string {
+  const whole: Record<string, unknown> = {};
+  for (const row of rows) {
+    try {
+      whole[row.key] = JSON.parse(row.text);
+    } catch {
+      whole[row.key] = row.text;
+    }
+  }
+  return JSON.stringify(whole, null, 2);
+}
+
+function styleInspectionRows(
+  styles: ComponentInspection["styles"],
+): DevtoolsValueRow[] | undefined {
   if (!styles) return undefined;
   const selection = Object.entries(styles.selection)
     .map(([group, value]) => `${group}=${value}`)
     .join(" ");
-  const slotLines = Object.entries(styles.slots).flatMap(([slot, { value, layers }]) =>
-    Object.entries(value).map(
-      ([property, text]) => `${slot}.${property} = ${text}  ‹${layers[property] ?? "component"}›`,
+  const slotRows = Object.entries(styles.slots).flatMap(([slot, { value, layers }]) =>
+    Object.entries(value).map(([property, text]) =>
+      valueRow(`${slot}.${property}`, text, false, layers[property] ?? "component"),
     ),
   );
   return [
-    `selection ${selection}`,
-    ...(styles.compounds.length > 0 ? [`compounds ${styles.compounds.join(", ")}`] : []),
-    ...slotLines,
+    valueRow("selection", selection),
+    ...(styles.compounds.length > 0
+      ? [valueRow("compounds", JSON.stringify(styles.compounds))]
+      : []),
+    ...slotRows,
   ];
 }
 
-function formInspectionLines(form: ComponentInspection["form"]): string[] | undefined {
+function formInspectionRows(form: ComponentInspection["form"]): DevtoolsValueRow[] | undefined {
   if (!form) return undefined;
   return [
-    ...(valueLines(form.state, undefined) ?? []),
-    ...Object.entries(form.errors).map(([name, found]) => `error ${name}: ${found.join("; ")}`),
-    `submitting = ${form.submitting}`,
+    ...(valueRows(form.state, undefined) ?? []),
+    ...Object.entries(form.errors).map(([name, found]) =>
+      valueRow(`error ${name}`, found.join("; ")),
+    ),
+    valueRow("submitting", String(form.submitting)),
   ];
 }
 
-function propInspectionLines(inspection: ComponentInspection): string[] {
+function propInspectionRows(inspection: ComponentInspection): DevtoolsValueRow[] {
   const defaulted = Object.entries(inspection.styles?.selection ?? {})
     .filter(([group]) => inspection.provenance[group] === "default")
-    .map(([group, value]) => `${group} = ${JSON.stringify(value)}  ‹default›`);
-  return [...(valueLines(inspection.props, undefined, inspection.provenance) ?? []), ...defaulted];
+    .map(([group, value]) => valueRow(group, JSON.stringify(value), false, "default"));
+  return [...(valueRows(inspection.props, undefined, inspection.provenance) ?? []), ...defaulted];
 }
 
 function inspectionLines(
   inspection: ComponentInspection | undefined,
 ): Pick<DevtoolsDetails, "props" | "styles" | "items" | "slots" | "form"> {
   if (!inspection) return {};
-  const props = propInspectionLines(inspection);
-  const styles = styleInspectionLines(inspection.styles);
-  const form = formInspectionLines(inspection.form);
+  const props = propInspectionRows(inspection);
+  const styles = styleInspectionRows(inspection.styles);
+  const form = formInspectionRows(inspection.form);
   const { items, slots } = inspection;
   return {
     ...(props.length > 0 ? { props } : {}),
     ...(styles ? { styles } : {}),
-    ...(items ? { items: valueLines(items, undefined) ?? [] } : {}),
-    ...(slots ? { slots: Object.entries(slots).map(([name, fn]) => `${name} = ${fn}`) } : {}),
+    ...(items ? { items: valueRows(items, undefined) ?? [] } : {}),
+    ...(slots ? { slots: Object.entries(slots).map(([name, text]) => valueRow(name, text)) } : {}),
     ...(form ? { form } : {}),
   };
 }
@@ -552,18 +599,26 @@ function inspectedValues(
 ): Partial<
   Pick<
     DevtoolsDetails,
-    "style" | "props" | "state" | "styles" | "items" | "slots" | "form" | "editTarget"
+    | "style"
+    | "props"
+    | "state"
+    | "stateCopyText"
+    | "styles"
+    | "items"
+    | "slots"
+    | "form"
+    | "editTarget"
   >
 > {
-  const propLines = valueLines(callsite?.props, callsite?.changedProps);
+  const propLines = valueRows(callsite?.props, callsite?.changedProps);
   const inspected = inspectionLines(callsite?.inspection);
-  const stateLines = valueLines(view.state, view.changedState);
+  const stateLines = valueRows(view.state, view.changedState);
   const editTarget = editTargetFor(node, callsite);
   return {
     ...(node.kind !== "unobserved" && node.style ? { style: node.style } : {}),
     ...(propLines ? { props: propLines } : {}),
     ...inspected,
-    ...(stateLines ? { state: stateLines } : {}),
+    ...(stateLines ? { state: stateLines, stateCopyText: rowsCopyText(stateLines) } : {}),
     ...(editTarget ? { editTarget } : {}),
   };
 }
@@ -623,10 +678,13 @@ function layoutDetails(
     linkedRows: children,
     linkedTitle: "contains",
     props: [
-      `region = ${row.selection.layoutId}`,
-      `children = ${children.length}`,
-      `views inside = ${viewIds.length > 0 ? viewIds.join(", ") : "none yet"}`,
-      "outline = shown in the app window",
+      valueRow("region", JSON.stringify(row.selection.layoutId)),
+      valueRow("children", String(children.length)),
+      valueRow(
+        "views inside",
+        viewIds.length > 0 ? JSON.stringify(viewIds) : JSON.stringify("none yet"),
+      ),
+      valueRow("outline", JSON.stringify("shown in the app window")),
     ],
   };
 }
@@ -914,9 +972,10 @@ function stateKind(value: unknown): DevtoolsStateTreeNode["kind"] {
 }
 
 function stateValueText(value: unknown): string {
-  if (Array.isArray(value)) return `Array[${value.length}]`;
-  if (typeof value === "object" && value !== null) return "Object";
-  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return `Array (${value.length} items)`;
+  if (typeof value === "object" && value !== null)
+    return `Object (${Object.keys(value).length} keys)`;
+  if (typeof value === "string") return JSON.stringify(value);
   return String(value);
 }
 
@@ -949,6 +1008,7 @@ function stateTreeNode(
     expandable,
     expanded: expandable && depth < 2 !== context.toggled.has(path),
     editable: true,
+    copyText: expandable ? "" : (JSON.stringify(value) ?? String(value)),
     ...(expandable
       ? {}
       : {
@@ -962,6 +1022,11 @@ function stateTreeNode(
     Object.defineProperty(node, "editText", {
       enumerable: true,
       get: () => (editText ??= `${context.storeKey}${path}=${JSON.stringify(value)}`),
+    });
+    let copyText: string | undefined;
+    Object.defineProperty(node, "copyText", {
+      enumerable: true,
+      get: () => (copyText ??= JSON.stringify(value, null, 2) ?? String(value)),
     });
   }
   return node;
@@ -1127,6 +1192,7 @@ function stateInspector(input: StateInspectorInput): StateInspectorResult {
           expandable: false,
           expanded: false,
           editable: false,
+          copyText: stateJsonText(selected),
         },
       ];
   return {

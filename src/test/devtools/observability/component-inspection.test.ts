@@ -97,20 +97,20 @@ describe("inspectComponent", () => {
       color: "default",
       size: "default",
     });
-    expect(inspection.props).toEqual({ id: '"a"', label: '"A"', ui: "{base: {}}" });
+    expect(inspection.props).toEqual({ id: '"a"', label: '"A"', ui: '{\n  "base": {}\n}' });
   });
 
   test.each([
     {
       name: "a function",
       props: { onClick: () => undefined },
-      expected: { onClick: "fn" },
+      expected: { onClick: "[function onClick — not JSON-serializable]" },
     },
     {
       name: "a long array",
       props: { rows: Array.from({ length: 200 }, (_, index) => index) },
       expected: {
-        rows: `[${Array.from({ length: 50 }, (_, index) => index).join(", ")}, … (50 of 200)]`,
+        rows: `[\n${Array.from({ length: 24 }, (_, index) => `  ${index}`).join(",\n")},\n  "… 176 more items"\n]`,
       },
     },
   ])("previews $name", ({ props, expected }) => {
@@ -144,10 +144,13 @@ describe("inspectComponent", () => {
       calls: [],
     });
     expect(inspection.items).toEqual({
-      "0": '{id: "one", label: "One"}',
-      "1": '{id: "two", label: "Two"}',
+      "0": '{\n  "id": "one",\n  "label": "One"\n}',
+      "1": '{\n  "id": "two",\n  "label": "Two"\n}',
     });
-    expect(inspection.slots).toEqual({ item: "itemSlot", empty: "empty" });
+    expect(inspection.slots).toEqual({
+      item: "[function itemSlot — not JSON-serializable]",
+      empty: "[function empty — not JSON-serializable]",
+    });
     expect(inspection.form).toEqual({
       state: { branch: '"x"', name: '""' },
       errors: { name: ["Name is required"] },

@@ -14,6 +14,7 @@ import {
 } from "@/devtools/ui/devtools-model";
 import { aotLayoutTree } from "@/devtools/ui/layout-tree";
 import { aotFixture } from "@/test/support/aot-tree-fixture";
+import { previewFields } from "@/devtools/store/value-preview";
 
 const SOURCE = "src/app/Perf.tsx#L1:C1";
 const layout: LayoutConfigNode = {
@@ -193,6 +194,21 @@ test("devtools model perf budgets", () => {
   console.log(
     `PERF cold=${cold.toFixed(2)}ms warm=${warm.toFixed(2)}ms expanded=${expanded.toFixed(2)}ms builders=${builders.toFixed(2)}ms state=${state.toFixed(2)}ms empty=${empty.toFixed(2)}ms payloadKB=${(payload.length / 1024).toFixed(0)} stringify=${stringify.toFixed(2)}ms parse=${parse.toFixed(2)}ms`,
   );
+  const componentState = Object.fromEntries(
+    Array.from({ length: 40 }, (_, index) => [
+      `field${index}`,
+      index % 4 === 0
+        ? { nested: { items: Array.from({ length: 30 }, (_, item) => ({ item })) } }
+        : index % 4 === 1
+          ? Array.from({ length: 50 }, (_, item) => item)
+          : index % 4 === 2
+            ? `value-${index}`
+            : index,
+    ]),
+  );
+  const capture = medianMs(() => previewFields(componentState, new Set()));
+  console.log(`PERF capturePreview=${capture.toFixed(2)}ms`);
+  expect(capture).toBeLessThan(10);
   expect(cold).toBeLessThan(100);
   expect(warm).toBeLessThan(50);
   expect(state).toBeLessThan(100);

@@ -11,9 +11,13 @@ import {
 
 import {
   DEVTOOLS__ROOT_ID,
+  DEVTOOLS__STATE_COPY_BUTTON_ID,
   DEVTOOLS__STATE_EDIT_CANCEL_BUTTON_ID,
   DEVTOOLS__STATE_EDIT_CONFIRM_BUTTON_ID,
+  DEVTOOLS__STATE_INFO_ID,
+  DEVTOOLS__STATE_NODE_COPY_BUTTON_ID_PREFIX,
   DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX,
+  DEVTOOLS__STATE_NODE_VALUE_ID_PREFIX,
   DEVTOOLS__STATE_STORE_HEADER_ID,
   DEVTOOLS__STATE_STORE_SEARCH_CLEAR_BUTTON_ID,
   DEVTOOLS__STATE_STORE_ROW_ID_PREFIX,
@@ -34,8 +38,10 @@ import {
   TREE_INDENT_PX,
   label,
   clickable,
+  copyButton,
   listHeader,
   searchBox,
+  selectableLabel,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
 
@@ -44,6 +50,8 @@ const props = defineProps<Parameters<typeof StatePane>[0]>();
 type StatePaneProps = Pick<
   DevtoolsViewProps,
   | "model"
+  | "copiedId"
+  | "onCopyText"
   | "stateStoreSearchInput"
   | "stateSearchInput"
   | "stateEditInput"
@@ -344,6 +352,9 @@ function TreeDisclosure({
 function TreeValueCell({
   node,
   editing,
+  colors,
+  copiedId,
+  onCopyText,
   stateEditInput,
   onStartStateEdit,
   onConfirmStateEdit,
@@ -351,45 +362,73 @@ function TreeValueCell({
 }: {
   node: DevtoolsStateTreeNode;
   editing: boolean;
+  colors: Palette;
+  copiedId?: string;
+  onCopyText: StatePaneProps["onCopyText"];
   stateEditInput: NativeElement;
   onStartStateEdit: StatePaneProps["onStartStateEdit"];
   onConfirmStateEdit: StatePaneProps["onConfirmStateEdit"];
   onCancelStateEdit: StatePaneProps["onCancelStateEdit"];
 }): NativeElement[] {
   const showValue = node.depth > 0 || !node.expandable;
-  if (!showValue) return [];
   const colon = label(" : ", SYNTAX.colon, 14);
   if (editing)
     return [
       colon,
       InlineEditor({ stateEditInput, onConfirmStateEdit, onCancelStateEdit }),
     ];
+  const copyId = `state-node-${node.path || "root"}`;
+  const copy = copyButton({
+    id: `${DEVTOOLS__STATE_NODE_COPY_BUTTON_ID_PREFIX}${node.path || "root"}`,
+    title: "Copy",
+    accessibleLabel: `Copy ${node.label} as JSON`,
+    copied: copiedId === copyId,
+    colors,
+    onCopy: (cx) => onCopyText(copyId, node.copyText, cx),
+  });
+  if (!showValue) return [div().flex_1(), copy];
   const value = div()
     .flex_1()
     .min_w(0)
     .truncate()
-    .text_size(14)
-    .text_color(nodeValueColor(node))
-    .child(node.value);
-  if (node.expandable || !node.editable) return [colon, value];
+    .child(
+      selectableLabel(
+        `${DEVTOOLS__STATE_NODE_VALUE_ID_PREFIX}${node.path || "root"}`,
+        node.value,
+        nodeValueColor(node),
+        14,
+      ),
+    );
   const editText = node.editText;
-  if (editText === undefined) return [colon, value];
+  if (node.expandable || !node.editable || editText === undefined)
+    return [colon, value, copy];
   return [
     colon,
+    value,
     clickable(
       `${DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX}${node.path || "root"}`,
       `Edit ${node.label}`,
       (cx) => onStartStateEdit(node.path, editText, node.kind, cx),
     )
-      .flex_1()
-      .min_w(0)
-      .child(value),
+      .w(22)
+      .h(20)
+      .flex_shrink_0()
+      .rounded_sm()
+      .flex()
+      .items_center()
+      .justify_center()
+      .hover((style) => style.bg(NUXT.hover))
+      .child(label("✎", NUXT.muted, 12)),
+    copy,
   ];
 }
 
 function TreeNodeRow({
   node,
   editing,
+  colors,
+  copiedId,
+  onCopyText,
   stateEditInput,
   onToggleStateTreeNode,
   onStartStateEdit,
@@ -398,6 +437,9 @@ function TreeNodeRow({
 }: {
   node: DevtoolsStateTreeNode;
   editing: boolean;
+  colors: Palette;
+  copiedId?: string;
+  onCopyText: StatePaneProps["onCopyText"];
   stateEditInput: NativeElement;
   onToggleStateTreeNode: StatePaneProps["onToggleStateTreeNode"];
   onStartStateEdit: StatePaneProps["onStartStateEdit"];
@@ -420,6 +462,9 @@ function TreeNodeRow({
       TreeValueCell({
         node,
         editing,
+        colors,
+        copiedId,
+        onCopyText,
         stateEditInput,
         onStartStateEdit,
         onConfirmStateEdit,
@@ -430,6 +475,9 @@ function TreeNodeRow({
 
 function StateTree({
   model,
+  colors,
+  copiedId,
+  onCopyText,
   stateSearchInput,
   stateEditInput,
   onToggleStateTreeNode,
@@ -439,6 +487,9 @@ function StateTree({
 }: Pick<
   StatePaneProps,
   | "model"
+  | "colors"
+  | "copiedId"
+  | "onCopyText"
   | "stateSearchInput"
   | "stateEditInput"
   | "onToggleStateTreeNode"
@@ -465,16 +516,39 @@ function StateTree({
               .px(12)
               .pb(8)
               .flex_shrink_0()
+              .items_center()
+              .gap(6)
               .child(
                 div()
                   .flex_1()
                   .min_w(0)
                   .truncate()
-                  .text_size(12)
-                  .text_color(NUXT.muted)
                   .child(
-                    `${model.selectedStateInfo.group} · ${model.selectedStateInfo.key} · ${model.selectedStateInfo.summary} · ${model.selectedStateInfo.source}`,
+                    selectableLabel(
+                      DEVTOOLS__STATE_INFO_ID,
+                      `${model.selectedStateInfo.group} · ${model.selectedStateInfo.key} · ${model.selectedStateInfo.summary} · ${model.selectedStateInfo.source}`,
+                      NUXT.muted,
+                    ),
                   ),
+              )
+              .children(
+                model.stateTree[0]
+                  ? [
+                      copyButton({
+                        id: DEVTOOLS__STATE_COPY_BUTTON_ID,
+                        title: "Copy state",
+                        accessibleLabel: `Copy whole ${model.selectedStateInfo.key} state as JSON`,
+                        copied: copiedId === "state-store-whole",
+                        colors,
+                        onCopy: (cx) =>
+                          onCopyText(
+                            "state-store-whole",
+                            model.stateTree[0]?.copyText ?? "",
+                            cx,
+                          ),
+                      }),
+                    ]
+                  : [],
               ),
           ]
         : [],
@@ -497,6 +571,9 @@ function StateTree({
             TreeNodeRow({
               node,
               editing: model.editingStatePath === node.path,
+              colors,
+              copiedId,
+              onCopyText,
               stateEditInput,
               onToggleStateTreeNode,
               onStartStateEdit,
@@ -515,6 +592,9 @@ function StateTree({
 
 function StatePane({
   model,
+  colors,
+  copiedId,
+  onCopyText,
   stateStoreSearchInput,
   stateSearchInput,
   stateEditInput,
@@ -539,6 +619,9 @@ function StatePane({
     .child(
       StateTree({
         model,
+        colors,
+        copiedId,
+        onCopyText,
         stateSearchInput,
         stateEditInput,
         onToggleStateTreeNode,

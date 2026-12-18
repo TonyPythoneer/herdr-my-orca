@@ -144,8 +144,10 @@ function stateSummaryText(raw: unknown, parsed: boolean): string {
   if (!parsed) return "invalid";
   const display = embeddedJson(raw) ?? raw;
   if (display === undefined) return "not set";
-  if (Array.isArray(display)) return `Array[${display.length}]`;
-  if (typeof display === "object" && display !== null) return "Object";
+  if (Array.isArray(display)) return `Array (${display.length} items)`;
+  if (typeof display === "object" && display !== null)
+    return `Object (${Object.keys(display).length} keys)`;
+  if (typeof display === "string") return JSON.stringify(display);
   return String(display);
 }
 

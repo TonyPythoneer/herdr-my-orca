@@ -48,6 +48,26 @@ export type DevtoolsRow = Readonly<{
   viewIds?: readonly number[];
 }>;
 
+export type DevtoolsValueKind =
+  | "string"
+  | "number"
+  | "boolean"
+  | "null"
+  | "object"
+  | "array"
+  | "function"
+  | "undefined"
+  | "other";
+
+export type DevtoolsValueRow = Readonly<{
+  key: string;
+  text: string;
+  kind: DevtoolsValueKind;
+  changed?: boolean;
+  note?: string;
+  copyText: string;
+}>;
+
 export type DevtoolsDetails = Readonly<{
   title: string;
   sourceId?: string;
@@ -61,12 +81,13 @@ export type DevtoolsDetails = Readonly<{
   linkedTitle?: string;
   builder?: DevtoolsRow;
   style?: string;
-  props?: readonly string[];
-  state?: readonly string[];
-  styles?: readonly string[];
-  items?: readonly string[];
-  slots?: readonly string[];
-  form?: readonly string[];
+  props?: readonly DevtoolsValueRow[];
+  state?: readonly DevtoolsValueRow[];
+  stateCopyText?: string;
+  styles?: readonly DevtoolsValueRow[];
+  items?: readonly DevtoolsValueRow[];
+  slots?: readonly DevtoolsValueRow[];
+  form?: readonly DevtoolsValueRow[];
   editTarget?: DevtoolsEditTarget;
 }>;
 
@@ -109,6 +130,7 @@ export type DevtoolsStateTreeNode = Readonly<{
   expanded: boolean;
   editable: boolean;
   editText?: string;
+  copyText: string;
 }>;
 
 export type DevtoolsTimelineWrite = Readonly<{
@@ -183,6 +205,7 @@ export type DevtoolsViewModel = Readonly<{
 
 export type DevtoolsViewProps = {
   model: DevtoolsViewModel;
+  copiedId?: string;
   treeScroll?: VirtualListScrollHandle;
   searchInput: NativeElement;
   timelineSearchInput: NativeElement;
@@ -214,6 +237,7 @@ export type DevtoolsViewProps = {
   onPickToggle(cx: Context): void;
   onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
   onCopySource(sourceId: string, cx: Context): void;
+  onCopyText(copyId: string, text: string, cx: Context): void;
   onOpenInEditor(sourceId: string, cx: Context): void;
   onClose(cx: Context): void;
 };

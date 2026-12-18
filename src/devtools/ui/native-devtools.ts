@@ -67,6 +67,7 @@ const devtoolsModeState = defineState<DevtoolsMode>("devtools.mode", {
 
 const REFRESH_DELAY_MS = 150;
 const PICK_PULSE_MS = 180;
+const COPIED_FEEDBACK_MS = 1200;
 const PICK_PULSE_STEPS = 6;
 const OUTLINE_REFRESH_MS = 250;
 const POPUP_WINDOW_MARGIN_PX = 8;
@@ -211,6 +212,8 @@ export default class NativeDevtools {
   private confirmedPickReference?: ComponentTreeNodeReference;
   private pickedPulse = false;
   private pickPulseTask?: Task;
+  private copiedId?: string;
+  private copiedTask?: Task;
   private readonly treeScroll = VirtualListScrollHandle.new();
   private closed = false;
   private treeCache?: { snapshot: ComponentTreeSnapshot; layoutKey: string; rows: DevtoolsRows };
@@ -320,6 +323,9 @@ export default class NativeDevtools {
     this.closed = true;
     this.treeCache = undefined;
     this.stopPickPulse();
+    this.copiedTask?.cancel();
+    this.copiedTask = undefined;
+    this.copiedId = undefined;
     this.refreshTask?.cancel();
     this.refreshTask = undefined;
     this.stopOutlineWatch();
@@ -798,6 +804,21 @@ export default class NativeDevtools {
     this.notifyInspector(cx);
   }
 
+  private copyDetailsText(copyId: string, text: string, cx: Context): void {
+    this.source.untracked(() => copyText(text, cx));
+    this.copiedId = copyId;
+    this.copiedTask?.cancel();
+    this.copiedTask = cx.timer
+      ? cx.timer.after(COPIED_FEEDBACK_MS, (timerCx) => {
+          this.copiedTask = undefined;
+          if (this.closed || this.copiedId !== copyId) return;
+          this.copiedId = undefined;
+          this.notifyInspector(timerCx);
+        })
+      : undefined;
+    this.notifyInspector(cx);
+  }
+
   private closeWindow(cx: Context): void {
     this.stopPicking();
     this.source.close(this.currentOverlay);
@@ -906,6 +927,7 @@ export default class NativeDevtools {
   ) {
     return DevtoolsView({
       model,
+      ...(this.copiedId ? { copiedId: this.copiedId } : {}),
       treeScroll: this.treeScroll,
       searchInput: inputs.searchInput,
       timelineSearchInput: inputs.timelineSearchInput,
@@ -932,6 +954,7 @@ export default class NativeDevtools {
       onPickToggle: (cx) => this.togglePicking(cx),
       onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
       onCopySource: (sourceId, cx) => this.source.untracked(() => copyText(sourceId, cx)),
+      onCopyText: (copyId, text, cx) => this.copyDetailsText(copyId, text, cx),
       onOpenInEditor: (sourceId) => this.actions.openInEditor?.(sourceId),
       onClose: (cx) => this.closeWindow(cx),
     })

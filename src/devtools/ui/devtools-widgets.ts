@@ -1,11 +1,17 @@
-import { Button, h_flex, TextView } from "gpui-base";
+import { Button, h_flex, TextView, v_flex } from "gpui-base";
 import { div, type Color, type Context, type NativeElement } from "gpui-kit";
 import { readTheme } from "@/app/runtime/theme-color";
-import { DEVTOOLS__LINKED_COMPONENT_ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/devtools-ids";
+import {
+  DEVTOOLS__LINKED_COMPONENT_ROW_ID_PREFIX,
+  DEVTOOLS__VALUE_COPY_BUTTON_ID_PREFIX,
+  DEVTOOLS__VALUE_TEXT_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
   DevtoolsDetails,
   DevtoolsRow,
   DevtoolsSelection,
+  DevtoolsValueKind,
+  DevtoolsValueRow,
   DevtoolsViewProps,
 } from "@/devtools/ui/devtools-view.types";
 
@@ -86,7 +92,45 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"]/g, (character) => htmlEscapes[character] ?? character);
 }
 export function selectableText(id: string, text: string): NativeElement {
-  return TextView.html(id, `<span>${escapeHtml(text)}</span>`).selectable(true);
+  const html = escapeHtml(text)
+    .split("\n")
+    .map((line) => line.replace(/^ +/, (indent) => "&nbsp;".repeat(indent.length)))
+    .join("<br>");
+  return TextView.html(id, `<span>${html}</span>`).selectable(true);
+}
+export function selectableLabel(id: string, text: string, color: Color, size = 12): NativeElement {
+  return div()
+    .min_w_0()
+    .text_size(size)
+    .text_color(color)
+    .font_family(MONO_FONT)
+    .child(selectableText(id, text));
+}
+export function copyButton({
+  id,
+  title,
+  accessibleLabel,
+  copied,
+  colors,
+  onCopy,
+}: {
+  id: string;
+  title: string;
+  accessibleLabel: string;
+  copied: boolean;
+  colors: Palette;
+  onCopy: (cx: Context) => void;
+}): NativeElement {
+  return clickable(id, accessibleLabel, onCopy)
+    .px(6)
+    .h(20)
+    .flex_shrink_0()
+    .rounded_sm()
+    .flex()
+    .items_center()
+    .bg(colors.surface)
+    .hover((style) => style.bg(NUXT.hover))
+    .child(label(copied ? "Copied" : title, copied ? NUXT.activeTab : colors.primary, 11));
 }
 export function label(text: string, color: Color, size = 12): NativeElement {
   return div().text_size(size).text_color(color).whitespace_nowrap().child(text);
@@ -166,19 +210,58 @@ export function valueColor(value: string): Color {
   if (/^-?\d/.test(value)) return SYNTAX.number;
   return SYNTAX.other;
 }
-export function valueRow({ line }: { line: string }): NativeElement {
-  const changed = line.startsWith("* ");
-  const text = changed ? line.slice(2) : line;
-  const separator = text.indexOf(" = ");
-  const key = separator < 0 ? text : text.slice(0, separator);
-  const value = separator < 0 ? "" : text.slice(separator + 3);
-  return h_flex()
+export function kindColor(kind: DevtoolsValueKind, colors: Palette): Color {
+  if (kind === "string") return SYNTAX.string;
+  if (kind === "number") return SYNTAX.number;
+  if (kind === "boolean" || kind === "null") return SYNTAX.other;
+  if (kind === "function" || kind === "undefined") return SYNTAX.typeLabel;
+  return colors.foreground;
+}
+export function valueRow({
+  row,
+  section,
+  colors,
+  copiedId,
+  onCopyText,
+}: {
+  row: DevtoolsValueRow;
+  section: string;
+  colors: Palette;
+  copiedId?: string;
+  onCopyText: DevtoolsViewProps["onCopyText"];
+}): NativeElement {
+  const copyId = `${section}-${row.key}`;
+  const multiline = row.text.includes("\n");
+  const value = selectableLabel(
+    `${DEVTOOLS__VALUE_TEXT_ID_PREFIX}${copyId}`,
+    row.text,
+    kindColor(row.kind, colors),
+  );
+  const header = h_flex()
     .gap(4)
+    .items_center()
+    .child(label(row.changed ? "●" : " ", SYNTAX.changed, 10))
+    .child(label(`${row.key}:`, SYNTAX.key))
+    .when(row.note !== undefined, (el) => el.child(label(`‹${row.note ?? ""}›`, colors.muted, 11)))
+    .when(!multiline, (el) => el.child(div().flex_1().min_w_0().child(value)))
+    .when(multiline, (el) => el.child(div().flex_1()))
+    .child(
+      copyButton({
+        id: `${DEVTOOLS__VALUE_COPY_BUTTON_ID_PREFIX}${copyId}`,
+        title: "Copy",
+        accessibleLabel: `Copy ${section} ${row.key} as JSON`,
+        copied: copiedId === copyId,
+        colors,
+        onCopy: (cx) => onCopyText(copyId, row.copyText, cx),
+      }),
+    );
+  if (!multiline) return header.pl(12).font_family(MONO_FONT);
+  return v_flex()
+    .gap(2)
     .pl(12)
     .font_family(MONO_FONT)
-    .child(label(changed ? "●" : " ", SYNTAX.changed, 10))
-    .child(label(`${key}:`, SYNTAX.key))
-    .child(div().min_w_0().truncate().text_size(12).text_color(valueColor(value)).child(value));
+    .child(header)
+    .child(div().pl(16).min_w_0().child(value));
 }
 export function sectionChildren(
   children: NativeElement | NativeElement[] | undefined,
@@ -216,7 +299,7 @@ export function listRow(id: string, columns: readonly string[], colors: Palette)
       ),
     );
 }
-export function styleLines(style: string | undefined): string[] | undefined {
+export function styleRows(style: string | undefined): DevtoolsValueRow[] | undefined {
   if (!style) return;
   return style
     .split(/(?=\.[a-z_][\w]*\()/)
@@ -225,7 +308,13 @@ export function styleLines(style: string | undefined): string[] | undefined {
       const open = step.indexOf("(");
       const name = step.slice(1, open);
       const value = step.slice(open + 1, -1);
-      return `${name} = ${value || "true"}`;
+      const text = value || "true";
+      return {
+        key: name,
+        text,
+        kind: "other" as const,
+        copyText: text,
+      };
     });
 }
 

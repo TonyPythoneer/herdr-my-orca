@@ -102,24 +102,46 @@ describe("selected component details", () => {
   test.each([
     {
       panel: "props",
-      expected: ['id = "a"  ‹passed›', 'size = "sm"  ‹passed›', 'variant = "ghost"  ‹default›'],
+      expected: [
+        { key: "id", text: '"a"', kind: "string", note: "passed", copyText: '"a"' },
+        { key: "size", text: '"sm"', kind: "string", note: "passed", copyText: '"sm"' },
+        { key: "variant", text: '"ghost"', kind: "string", note: "default", copyText: '"ghost"' },
+      ],
     },
     {
       panel: "styles",
       expected: [
-        "selection size=sm variant=ghost",
-        "compounds 1",
-        "base.radius = 6  ‹app.config›",
-        "base.height = 20  ‹variant›",
+        {
+          key: "selection",
+          text: "size=sm variant=ghost",
+          kind: "other",
+          copyText: "size=sm variant=ghost",
+        },
+        { key: "compounds", text: "[1]", kind: "array", copyText: "[1]" },
+        { key: "base.radius", text: "6", kind: "number", note: "app.config", copyText: "6" },
+        { key: "base.height", text: "20", kind: "number", note: "variant", copyText: "20" },
       ],
     },
-    { panel: "items", expected: ['0 = {id: "one"}', "total = 80"] },
-    { panel: "slots", expected: ["item = itemSlot"] },
+    {
+      panel: "items",
+      expected: [
+        { key: "0", text: '{id: "one"}', kind: "object", copyText: '{id: "one"}' },
+        { key: "total", text: "80", kind: "number", copyText: "80" },
+      ],
+    },
+    {
+      panel: "slots",
+      expected: [{ key: "item", text: "itemSlot", kind: "other", copyText: "itemSlot" }],
+    },
     {
       panel: "form",
-      expected: ['branch = "x"', "error branch: Required", "submitting = false"],
+      expected: [
+        { key: "branch", text: '"x"', kind: "string", copyText: '"x"' },
+        { key: "error branch", text: "Required", kind: "other", copyText: "Required" },
+        { key: "submitting", text: "false", kind: "boolean", copyText: "false" },
+      ],
     },
-  ] as const)("the $panel panel lists $expected", ({ panel, expected }) => {
+  ] as const)("the $panel panel lists copyable value rows", ({ panel, expected }) => {
     expect(model.details?.[panel]).toEqual(expected);
   });
 });
@@ -429,35 +451,64 @@ describe("pinia-style state inspector", () => {
   test("tree nodes carry kind, value and edit text", () => {
     const model = inspectorModel();
     expect(
-      model.stateTree.map(({ label, kind, value, editText }) => ({ label, kind, value, editText })),
+      model.stateTree.map(({ label, kind, value, editText, copyText }) => ({
+        label,
+        kind,
+        value,
+        editText,
+        copyText,
+      })),
     ).toEqual([
       {
         label: "state",
         kind: "object",
-        value: "Object",
+        value: "Object (3 keys)",
         editText: 'app.counter={"count":3,"nested":{"label":"hi"},"items":[true,null]}',
+        copyText:
+          '{\n  "count": 3,\n  "nested": {\n    "label": "hi"\n  },\n  "items": [\n    true,\n    null\n  ]\n}',
       },
-      { label: "count", kind: "number", value: "3", editText: 'app.counter["count"]=3' },
+      {
+        label: "count",
+        kind: "number",
+        value: "3",
+        editText: 'app.counter["count"]=3',
+        copyText: "3",
+      },
       {
         label: "nested",
         kind: "object",
-        value: "Object",
+        value: "Object (1 keys)",
         editText: 'app.counter["nested"]={"label":"hi"}',
+        copyText: '{\n  "label": "hi"\n}',
       },
       {
         label: "label",
         kind: "string",
-        value: "hi",
+        value: '"hi"',
         editText: 'app.counter["nested"]["label"]="hi"',
+        copyText: '"hi"',
       },
       {
         label: "items",
         kind: "array",
-        value: "Array[2]",
+        value: "Array (2 items)",
         editText: 'app.counter["items"]=[true,null]',
+        copyText: "[\n  true,\n  null\n]",
       },
-      { label: "0", kind: "boolean", value: "true", editText: 'app.counter["items"][0]=true' },
-      { label: "1", kind: "null", value: "null", editText: 'app.counter["items"][1]=null' },
+      {
+        label: "0",
+        kind: "boolean",
+        value: "true",
+        editText: 'app.counter["items"][0]=true',
+        copyText: "true",
+      },
+      {
+        label: "1",
+        kind: "null",
+        value: "null",
+        editText: 'app.counter["items"][1]=null',
+        copyText: "null",
+      },
     ]);
   });
 

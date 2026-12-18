@@ -74,7 +74,8 @@ test("details show style, props, state and the edit target; console mode shows e
   });
   expect(builderModel.details).toMatchObject({
     style: ".p(16)",
-    state: ["open = true"],
+    state: [{ key: "open", text: "true", kind: "boolean", copyText: "true" }],
+    stateCopyText: '{\n  "open": true\n}',
     editTarget: { kind: "builder", sourceId },
   });
   const componentModel = createDevtoolsModel({
@@ -91,7 +92,7 @@ test("details show style, props, state and the edit target; console mode shows e
     },
   });
   expect(componentModel.details).toMatchObject({
-    props: ['title = "Tabs"'],
+    props: [{ key: "title", text: '"Tabs"', kind: "string", copyText: '"Tabs"' }],
     editTarget: { kind: "jsx", sourceId },
   });
   const consoleModel = createDevtoolsModel({
