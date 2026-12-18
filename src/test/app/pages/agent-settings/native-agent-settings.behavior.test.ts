@@ -164,8 +164,10 @@ vi.mock("@/app/stores/agent/settings.js", () => ({
   removeSettingsFile: async (path: string) => {
     store.removed.push(path);
   },
-  writeSettingsText: async () => {
+  writeSettingsText: async (path: string, text: string) => {
     if (store.writeError) throw store.writeError;
+    if (path.includes("programs")) store.programs = text;
+    else store.text = text;
   },
   MANAGER_PATH: "agent-manager.json",
   PROGRAMS_PATH: "programs.json",
@@ -310,6 +312,13 @@ function manager() {
   const instance = new AgentManager();
   instance.init({}, cx);
   return { manager: instance, cx, timers, pending, afters };
+}
+
+async function flush(pending: Promise<unknown>[]): Promise<void> {
+  await Promise.resolve();
+  await Promise.all(pending);
+  await Promise.resolve();
+  await Promise.all(pending);
 }
 
 const validManager = (disabled: string[] = [], herdrEnv = true) =>
@@ -730,13 +739,18 @@ test("toggleEnabled adds and removes a disabled agent", async () => {
   m.managerText = store.text;
   m.agents = [known("claude")] as never;
   m.toggleEnabled({ key: "claude", installed: true }, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.deepEqual([...m.disabled], ["claude"]);
+  assert.deepEqual(JSON.parse(String(store.text)).disabled, ["claude"]);
   assert.equal(m.managerError, null);
-  store.text = validManager(["claude"], true);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
   m.toggleEnabled({ key: "claude", installed: true }, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.deepEqual([...m.disabled], []);
+  assert.deepEqual(JSON.parse(String(store.text)).disabled, []);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
 });
 
 test("toggleEnabled reports parse and write failures", async () => {
@@ -744,13 +758,18 @@ test("toggleEnabled reports parse and write failures", async () => {
   store.text = "bad";
   m.managerText = "bad";
   m.toggleEnabled({ key: "claude", installed: true }, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.notEqual(m.managerError, null);
+  assert.equal(m.disabled.has("claude"), false);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
   store.text = validManager([], true);
   m.managerText = store.text;
   store.writeError = new Error("disk");
   m.setHerdrEnv(false, cx);
-  await Promise.all(pending);
+  await flush(pending);
+  assert.match(String(m.writeError), /Could not save agent-manager/);
+  assert.equal(m.herdrEnvSaving, false);
   store.writeError = null;
   m.toggleEnabled({ key: "claude", installed: false }, cx);
   assert.equal(m.disabled.has("claude"), false);
@@ -763,7 +782,8 @@ test("toggleEnabled flips the switch before the manager save finishes", async ()
   m.agents = [known("claude")] as never;
   m.toggleEnabled({ key: "claude", installed: true }, cx);
   assert.equal(m.disabled.has("claude"), true);
-  await Promise.all(pending);
+  assert.equal(m.toggleSaving, true);
+  await flush(pending);
   assert.equal(m.disabled.has("claude"), true);
   assert.equal(m.toggleSaving, false);
   assert.equal(m.persisting, 0);
@@ -777,9 +797,13 @@ test("toggleEnabled ignores a repeat click while the save is in flight", async (
   const before = pending.length;
   m.toggleEnabled({ key: "claude", installed: true }, cx);
   m.toggleEnabled({ key: "claude", installed: true }, cx);
+  assert.equal(m.toggleSaving, true);
+  await Promise.resolve();
   assert.equal(pending.length, before + 1);
-  await Promise.all(pending);
+  await flush(pending);
   assert.deepEqual([...m.disabled], ["claude"]);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
 });
 
 test("toggleEnabled restores the switch when the manager save fails", async () => {
@@ -790,10 +814,16 @@ test("toggleEnabled restores the switch when the manager save fails", async () =
   store.writeError = new Error("disk");
   m.toggleEnabled({ key: "claude", installed: true }, cx);
   assert.equal(m.disabled.has("claude"), true);
-  await Promise.all(pending);
+  await flush(pending);
   assert.equal(m.disabled.has("claude"), false);
   assert.match(String(m.writeError), /Could not save agent-manager/);
   assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
+  store.writeError = null;
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  await flush(pending);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  assert.deepEqual(JSON.parse(String(store.text)).disabled, ["claude"]);
 });
 
 test("setHerdrEnv saves the manager file and guards repeats", async () => {
@@ -801,15 +831,69 @@ test("setHerdrEnv saves the manager file and guards repeats", async () => {
   store.text = validManager([], true);
   m.managerText = store.text;
   m.setHerdrEnv(true, cx);
-  await Promise.all(pending);
+  await flush(pending);
   m.setHerdrEnv(false, cx);
-  await Promise.all(pending);
+  assert.equal(m.herdrEnvSaving, true);
+  await flush(pending);
   assert.equal(m.herdrEnv, false);
+  assert.equal(JSON.parse(String(store.text)).herdrEnv, false);
   assert.equal(m.herdrEnvSaving, false);
   store.text = "bad";
   m.setHerdrEnv(true, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.notEqual(m.managerError, null);
+  assert.equal(m.herdrEnv, false);
+  assert.equal(m.herdrEnvSaving, false);
+});
+
+test("shared toggle requests cycle off on off, persist, and leave the env switch usable", async () => {
+  const { manager: m, cx, pending } = manager();
+  await flush(pending);
+  store.text = validManager([], true);
+  store.writeError = null;
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  m.disabled = new Set();
+  m.herdrEnv = true;
+  m.managerError = null;
+  m.writeError = null;
+  const steps = [
+    { staleManagerError: null as string | null, expectedDisabled: ["claude"] },
+    { staleManagerError: "stale", expectedDisabled: [] as string[] },
+    { staleManagerError: null as string | null, expectedDisabled: ["claude"] },
+  ];
+  for (const step of steps) {
+    m.managerError = step.staleManagerError;
+    sharedState.current = { key: "claude" };
+    assert.equal(m.render(cx).name, "settingsPageView");
+    sharedState.current = null;
+    assert.deepEqual([...m.disabled], step.expectedDisabled);
+    assert.equal(m.toggleSaving, true);
+    await flush(pending);
+    assert.deepEqual([...m.disabled], step.expectedDisabled);
+    assert.deepEqual(JSON.parse(String(store.text)).disabled, step.expectedDisabled);
+    assert.equal(m.managerError, null);
+    assert.equal(m.writeError, null);
+    assert.equal(m.toggleSaving, false);
+    assert.equal(m.persisting, 0);
+    assert.equal(m.herdrEnvSaving, false);
+  }
+  const envSteps = [
+    { enabled: false, expectedDisabled: ["claude"] },
+    { enabled: true, expectedDisabled: ["claude"] },
+  ];
+  for (const step of envSteps) {
+    m.setHerdrEnv(step.enabled, cx);
+    assert.equal(m.herdrEnvSaving, true);
+    await flush(pending);
+    assert.equal(m.herdrEnv, step.enabled);
+    assert.equal(JSON.parse(String(store.text)).herdrEnv ?? true, step.enabled);
+    assert.deepEqual(JSON.parse(String(store.text)).disabled, step.expectedDisabled);
+    assert.deepEqual([...m.disabled], step.expectedDisabled);
+    assert.equal(m.herdrEnvSaving, false);
+    assert.equal(m.toggleSaving, false);
+    assert.equal(m.persisting, 0);
+  }
 });
 
 test("refresh reads the disk once and resets loading", async () => {
@@ -1678,19 +1762,26 @@ test("a successful npm run reports a failed recheck", async () => {
   assert.match(String(m.action?.message), /could not be rechecked/);
 });
 
-test("toggling an agent stops on a broken manager file and on write errors", async () => {
+test("toggling an agent re-reads past a stale manager error and reports write errors", async () => {
   const { manager: m, cx, pending } = manager();
-  const before = pending.length;
-  m.managerError = "bad";
-  m.toggleEnabled(settingsRow(), cx);
-  assert.equal(pending.length, before);
-  m.managerError = null;
   store.text = validManager([], true);
   m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  m.managerError = "bad";
+  m.toggleEnabled(settingsRow(), cx);
+  await flush(pending);
+  assert.equal(m.managerError, null);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  assert.deepEqual(JSON.parse(String(store.text)).disabled, ["claude"]);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
   store.writeError = new Error("disk");
   m.toggleEnabled(settingsRow(), cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.match(String(m.writeError), /Could not save agent-manager/);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  assert.equal(m.toggleSaving, false);
+  assert.equal(m.persisting, 0);
 });
 
 test("a failed environment save keeps the switch unset and reports the file error", async () => {
@@ -1700,9 +1791,15 @@ test("a failed environment save keeps the switch unset and reports the file erro
   m.managerText = store.text;
   store.writeError = new Error("disk");
   m.setHerdrEnv(false, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.match(String(m.writeError), /Could not save agent-manager/);
   assert.equal(m.herdrEnv, true);
+  assert.equal(m.herdrEnvSaving, false);
+  store.writeError = null;
+  m.setHerdrEnv(false, cx);
+  await flush(pending);
+  assert.equal(m.herdrEnv, false);
+  assert.equal(JSON.parse(String(store.text)).herdrEnv, false);
 });
 
 test("permission changes explain every blocked state", () => {
@@ -1978,8 +2075,9 @@ test("file writes fall back to the last known text when the file is missing", as
   store.text = undefined;
   m.managerText = undefined;
   m.setHerdrEnv(false, cx);
-  await Promise.all(pending);
+  await flush(pending);
   assert.equal(m.herdrEnv, false);
+  assert.equal(m.herdrEnvSaving, false);
 });
 
 test("the permission menu wraps upward from the last entry", () => {
