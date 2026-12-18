@@ -627,7 +627,7 @@ test("the DevTools view is listed outside the layout in the Components tab", () 
       snapshot: debugComponentTree.snapshot(),
       recording: getObservationRecording(),
       mode: "components",
-      query: "",
+      query: "Devtools",
     });
     expect(model.rows.slice(-2).map(({ label, depth }) => ({ label, depth }))).toEqual([
       { label: "OutsideLayout", depth: 0 },
@@ -666,7 +666,7 @@ test("the DevTools Builders tab lists its own native tags with their nesting", (
       snapshot: debugComponentTree.snapshot(),
       recording: getObservationRecording(),
       mode: "builders",
-      query: "",
+      query: "span",
     });
     expect(model.rows.map(({ label, depth }) => ({ label, depth }))).toEqual([
       { label: "div #1", depth: 0 },

@@ -51,6 +51,7 @@ import {
   applyStateEdit,
   buildDevtoolsModel,
   DevtoolsRows,
+  expandableTreeKeys,
   matchesQuery,
   parseEdit,
   sameSelection,
@@ -198,6 +199,7 @@ export default class NativeDevtools {
   private mode: DevtoolsMode = "components";
   private selection?: DevtoolsSelection;
   private readonly expanded = new Set<string>();
+  private suppressSearchCollapse = false;
   private readonly expandedState = new Set<string>();
   private readonly toggledStatePaths = new Set<string>();
   private selectedStateKey?: string;
@@ -226,12 +228,15 @@ export default class NativeDevtools {
 
   init(_input: unknown, cx: AsyncContext): void {
     this.closed = false;
+    this.expanded.clear();
     this.mode = devtoolsModeState.get();
     this.currentOverlay = overlayId();
     this.focusHandle = cx.focus_handle();
     this.focusHandle.focus();
     this.search = InputState.new({ placeholder: "Search components and builders" });
     this.search.on("change", (_event, eventCx) => {
+      if (!this.search?.value().trim() && !this.suppressSearchCollapse) this.expanded.clear();
+      this.suppressSearchCollapse = false;
       this.notifyInspector(eventCx);
       this.scrollSearchIntoView();
     });
@@ -417,6 +422,25 @@ export default class NativeDevtools {
     this.notifyInspector(cx);
   }
 
+  private clearSearchForReveal(): void {
+    this.suppressSearchCollapse = true;
+    this.search?.set_value("");
+    this.suppressSearchCollapse = false;
+  }
+
+  private toggleExpandAll(cx: Context): void {
+    const tree = this.rowsFor(this.collector.snapshot());
+    const rows =
+      this.mode === "builders"
+        ? tree.builderRows()
+        : tree.componentRows(Date.now() < this.collectingUntil);
+    const keys = expandableTreeKeys(rows);
+    if (keys.length > 0 && keys.every((key) => this.expanded.has(key))) this.expanded.clear();
+    else for (const key of keys) this.expanded.add(key);
+    this.notifyInspector(cx);
+    this.treeScroll.scroll_to_item(0, "top");
+  }
+
   private toggleStateExpanded(key: string, cx: Context): void {
     if (!this.expandedState.delete(key)) this.expandedState.add(key);
     this.notifyInspector(cx);
@@ -553,12 +577,18 @@ export default class NativeDevtools {
     if (this.pickedRowId) this.pickedRowId = row.id;
   }
 
-  private setMode(mode: DevtoolsMode, cx: Context): void {
-    if (this.mode === mode) return;
+  private resetForMode(mode: DevtoolsMode): void {
+    this.expanded.clear();
+    if (mode === "components" || mode === "builders") this.search?.set_value("");
     if (mode === "state") {
       this.stateStoreSearch?.set_value("");
       this.stateSearch?.set_value("");
     }
+  }
+
+  private setMode(mode: DevtoolsMode, cx: Context): void {
+    if (this.mode === mode) return;
+    this.resetForMode(mode);
     devtoolsModeState.set(mode);
     if (
       mode === "console" ||
@@ -581,7 +611,9 @@ export default class NativeDevtools {
   }
 
   private scrollTreeToSelectionOrTop(): void {
-    if (this.selection && this.model().selectedRow) this.scrollSelectedIntoView();
+    const model = this.model();
+    if (model.selectedRow && model.rows.some((row) => row.id === model.selectedRow?.id))
+      this.scrollSelectedIntoView();
     else this.treeScroll.scroll_to_item(0, "top");
   }
 
@@ -605,10 +637,14 @@ export default class NativeDevtools {
     const row = rows.find((candidate) => sameSelection(candidate.selection, selection));
     if (!row) return;
     const query = this.search?.value();
-    if (query && !matchesQuery(row, query)) this.search?.set_value("");
+    if (query && !matchesQuery(row, query)) this.clearSearchForReveal();
     this.expandAncestors(row, rows);
+    if (
+      !this.selection ||
+      (!sameSelection(row.selection, this.selection) && this.pickedRowId !== row.id)
+    )
+      this.pickedRowId = undefined;
     this.selection = row.selection;
-    this.pickedRowId = undefined;
     this.stopPickPulse();
     const shouldReveal = reveal || this.mode !== mode;
     this.mode = mode;
@@ -709,7 +745,7 @@ export default class NativeDevtools {
     this.pickingOverride = false;
     this.collector.setPicking(false);
     const query = this.search?.value();
-    if (query && !matchesQuery(row, query)) this.search?.set_value("");
+    if (query && !matchesQuery(row, query)) this.clearSearchForReveal();
     this.expandAncestors(row, rows);
     this.mode = "components";
     this.selection = row.selection;
@@ -879,6 +915,7 @@ export default class NativeDevtools {
       onSelect: (selection, cx) => this.select(selection, cx),
       onRevealSelection: (selection, cx) => this.select(selection, cx, true),
       onToggleExpanded: (treeKey, cx) => this.toggleExpanded(treeKey, cx),
+      onToggleExpandAll: (cx) => this.toggleExpandAll(cx),
       onPickToggle: (cx) => this.togglePicking(cx),
       onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
       onCopySource: (sourceId, cx) => this.source.untracked(() => copyText(sourceId, cx)),

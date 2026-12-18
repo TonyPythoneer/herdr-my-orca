@@ -152,6 +152,7 @@ export type DevtoolsViewModel = Readonly<{
   query: string;
   collecting?: boolean;
   rows: readonly DevtoolsRow[];
+  treeAllExpanded?: boolean;
   selectedRow?: DevtoolsRow;
   pickedRowId?: string;
   pickedPulse?: boolean;
@@ -209,6 +210,7 @@ export type DevtoolsViewProps = {
   onSelect(selection: DevtoolsSelection, cx: Context): void;
   onRevealSelection?(selection: DevtoolsSelection, cx: Context): void;
   onToggleExpanded(treeKey: string, cx: Context): void;
+  onToggleExpandAll(cx: Context): void;
   onPickToggle(cx: Context): void;
   onConfirmPick(reference: ComponentTreeNodeReference, cx: Context): void;
   onCopySource(sourceId: string, cx: Context): void;

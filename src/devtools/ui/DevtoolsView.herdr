@@ -126,6 +126,7 @@ function contentPane(viewProps: DevtoolsViewProps, colors: Palette): NativeEleme
         colors,
         searchInput: viewProps.searchInput,
         onPickToggle: viewProps.onPickToggle,
+        onToggleExpandAll: viewProps.onToggleExpandAll,
       }),
     )
     .child(

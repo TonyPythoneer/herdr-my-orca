@@ -457,7 +457,7 @@ test("details survive a render change", () => {
   expect(model.details?.title).toBe("Middle");
 });
 
-test.for(["components", "builders"] as const)("%s opens only the top level by default", (mode) => {
+test.for(["components", "builders"] as const)("%s starts fully collapsed by default", (mode) => {
   const snapshot = scanSnapshot();
   const model = createDevtoolsModel({
     snapshot,
@@ -468,12 +468,27 @@ test.for(["components", "builders"] as const)("%s opens only the top level by de
     layout,
   });
   expect(model.rows.length).toBeGreaterThan(0);
-  expect(Math.max(...model.rows.map((row) => row.depth))).toBeLessThanOrEqual(1);
+  expect(Math.max(...model.rows.map((row) => row.depth))).toBe(0);
+  expect(model.treeAllExpanded).toBe(false);
   for (const row of model.rows) {
-    if (row.depth === 0 && row.expandable) expect(row.expanded).toBe(true);
-    if (row.depth === 1 && row.expandable) expect(row.expanded).toBe(false);
+    if (row.expandable) expect(row.expanded).toBe(false);
     if (row.expandable) expect(row.childCount).toBeGreaterThan(0);
   }
+});
+
+test.for(["components", "builders"] as const)("%s expand all then collapse all", (mode) => {
+  const snapshot = scanSnapshot();
+  const { components, builders } = rowsOf(snapshot);
+  const allRows = mode === "components" ? components : builders;
+  const expanded = new Set(allRows.flatMap((r) => (r.expandable && r.treeKey ? [r.treeKey] : [])));
+  const base = { snapshot, recording: getObservationRecording(), mode, query: "" };
+  const aot = aotFixture(layout, { [SOURCE]: "Scan" });
+  const open = createDevtoolsModel({ ...base, expanded, aot, layout });
+  expect(open.treeAllExpanded).toBe(true);
+  expect(open.rows.length).toBe(allRows.length);
+  const closed = createDevtoolsModel({ ...base, expanded: new Set(), aot, layout });
+  expect(closed.treeAllExpanded).toBe(false);
+  expect(closed.rows.every((row) => row.depth === 0)).toBe(true);
 });
 
 test.for([

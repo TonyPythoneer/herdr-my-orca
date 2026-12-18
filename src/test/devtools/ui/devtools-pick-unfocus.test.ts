@@ -183,6 +183,9 @@ test.for([{ button: "left" }, { button: "right" }])(
       expect(Reflect.get(fx.inspector, "selection")).toBeDefined();
       fx.call("setMode", ["components", fx.cx]);
       fx.inspector.render(fx.cx as never);
+      expect(fx.model().details?.title).toBe("Target");
+      expect(fx.model().rows.some((row) => row.id === fx.model().selectedRow?.id)).toBe(false);
+      fx.call("select", [fx.model().selectedRow?.selection, fx.cx, true]);
       expectLocked(fx);
 
       fx.call("togglePicking", [fx.cx]);

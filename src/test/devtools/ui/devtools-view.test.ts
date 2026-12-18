@@ -50,6 +50,47 @@ test("renders accessible native DevTools controls and routes inspector actions",
         outcome: "success",
       },
     ],
+    registry: [{ name: "Header", file: "src/app/header.tsx", uses: 3, variants: "color: string" }],
+    console: [
+      { sequence: 1, level: "info", text: "recording saved" },
+      { sequence: 2, level: "info", text: "recording saved" },
+      { sequence: 3, level: "info", text: "recording saved" },
+      { sequence: 4, level: "warn", text: "slow render" },
+    ],
+    stateStores: [
+      {
+        key: "workspace.tabs",
+        label: "tabs",
+        group: "workspace",
+        source: "shared",
+        summary: "Array[2]",
+        registered: true,
+        parsed: true,
+        selected: true,
+      },
+    ],
+    stateStoreTotal: 1,
+    stateStoreQuery: "",
+    stateTree: [
+      {
+        path: "",
+        label: "root",
+        depth: 0,
+        kind: "object",
+        value: "Object",
+        expandable: true,
+        expanded: true,
+        editable: false,
+      },
+    ],
+    timeline: [
+      {
+        id: "g1",
+        time: "12:00:01",
+        cause: "setTabs",
+        writes: [{ sequence: 1, key: "workspace.tabs", changes: "tabs: []" }],
+      },
+    ],
     picker: {
       enabled: true,
       candidates: [
@@ -70,10 +111,25 @@ test("renders accessible native DevTools controls and routes inspector actions",
     onModeChange: (mode: string) => actions.push(["mode", mode]),
     onSelect: (value: unknown) => actions.push(["select", value]),
     onToggleExpanded: (key: string) => actions.push(["toggle", key]),
+    onToggleExpandAll: () => actions.push(["expandAll"]),
     onPickToggle: () => actions.push(["pick"]),
     onConfirmPick: (value: unknown) => actions.push(["confirm", value]),
     onCopySource: (value: string) => actions.push(["copy", value]),
     onClose: () => actions.push(["close"]),
+    stateStoreSearchInput: Input.new(InputState.new({ placeholder: "Search stores" })),
+    stateSearchInput: Input.new(InputState.new({ placeholder: "Search state..." })),
+    stateEditInput: Input.new(InputState.new({ placeholder: "value" })),
+    editInput: Input.new(InputState.new({ placeholder: "override" })),
+    onSelectStateStore: () => {},
+    onClearStateStoreSearch: () => {},
+    onToggleStateTreeNode: () => {},
+    onStartStateEdit: () => {},
+    onConfirmStateEdit: () => {},
+    onCancelStateEdit: () => {},
+    onSelectTimelineEvent: () => {},
+    onApplyEdit: () => {},
+    onClearEdits: () => {},
+    onOpenInEditor: () => {},
   };
   const props = renderProps as never;
   const view = DevtoolsView(props);
@@ -89,6 +145,8 @@ test("renders accessible native DevTools controls and routes inspector actions",
     expect(tree).toContain(sourceId);
     expect(tree).not.toContain("component.render");
     expect(tree).toContain("Show Builders");
+    expect(tree).toContain("Expand all");
+    expect(tree).toContain("devtools--expand-all-button");
     const layoutSelection = {
       kind: "layout",
       layoutId: "terminal-page",
@@ -118,6 +176,33 @@ test("renders accessible native DevTools controls and routes inspector actions",
     );
     expect(profiler).toContain("component.render");
     expect(profiler).toContain("4 ms");
+    expect(tree).toContain("devtools--tree-header");
+    expect(tree).toContain("Columns: Component");
+    expect(profiler).toContain("devtools--profiler-header");
+    expect(profiler).toContain("Columns: #, Event, Duration, Source");
+    const renderMode = (mode: string) =>
+      JSON.stringify(nodeOf(DevtoolsView({ ...props, model: { ...model, mode } } as never)));
+    const registry = renderMode("registry");
+    expect(registry).toContain("devtools--registry-header");
+    expect(registry).toContain("Columns: Component, File, Used, Props");
+    expect(registry).toContain("3 used");
+    expect(registry).toContain("color: string");
+    const consolePane = renderMode("console");
+    expect(consolePane).toContain("devtools--console-header");
+    expect(consolePane).toContain("Columns: #, Message, Repeats");
+    expect(consolePane.split("recording saved").length - 1).toBe(1);
+    expect(consolePane).toContain("\u00d73");
+    expect(consolePane).toContain("slow render");
+    const state = renderMode("state");
+    expect(state).toContain("devtools--state-store-header");
+    expect(state).toContain("Columns: Store, Value");
+    expect(state).toContain("devtools--state-tree-header");
+    expect(state).toContain("Columns: Key, Value");
+    const timeline = renderMode("timeline");
+    expect(timeline).toContain("devtools--timeline-header");
+    expect(timeline).toContain("Columns: Event, Store, Time");
+    const builders = renderMode("builders");
+    expect(builders).toContain("Columns: Builder");
 
     const byId = (id: string) =>
       runtime.handlers.find(([name, , targetId]) => name === "on_click" && targetId === id)?.[1];
@@ -128,6 +213,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       linkedRow.id,
       "devtools--builders-tab-button",
       "devtools--pick-button",
+      "devtools--expand-all-button",
       "devtools--copy-source-button",
       "devtools--pick-candidate-row-11-3-2",
       "devtools--close-button",
@@ -143,6 +229,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       ["select", selection],
       ["mode", "builders"],
       ["pick"],
+      ["expandAll"],
       ["copy", sourceId],
       ["confirm", { runtimeInstanceId: 11, renderId: 3, nodeId: 2 }],
       ["close"],

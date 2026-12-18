@@ -11,6 +11,7 @@ import {
 import {
   DEVTOOLS__ROOT_ID,
   DEVTOOLS__TIMELINE_EVENT_ROW_ID_PREFIX,
+  DEVTOOLS__TIMELINE_HEADER_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
   DevtoolsTimelineGroup,
@@ -25,6 +26,7 @@ import {
   SYNTAX,
   label,
   clickable,
+  listHeader,
   searchBox,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
@@ -157,6 +159,18 @@ function EventList({
         .pb(8)
         .flex_shrink_0()
         .child(searchBox(searchInput)),
+    )
+    .child(
+      listHeader({
+        id: DEVTOOLS__TIMELINE_HEADER_ID,
+        padPx: 16,
+        gapPx: 12,
+        columns: [
+          { title: "Event", widthPx: 96 },
+          { title: "Store" },
+          { title: "Time", widthPx: 64, alignRight: true },
+        ],
+      }),
     )
     .child(
       v_flex()

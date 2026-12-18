@@ -16,6 +16,7 @@ import {
   DEVTOOLS__EDIT_APPLY_BUTTON_ID,
   DEVTOOLS__EDIT_CLEAR_BUTTON_ID,
   DEVTOOLS__ROOT_ID,
+  DEVTOOLS__TREE_HEADER_ID,
   DEVTOOLS__TREE_SCROLL_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
@@ -187,11 +188,22 @@ function TreePane({
       el
         .child(
           h_flex()
+            .id(DEVTOOLS__TREE_HEADER_ID)
+            .accessibility_label(
+              `Columns: ${model.mode === "builders" ? "Builder" : "Component"}`,
+            )
+            .flex_shrink_0()
             .px(8)
             .py(4)
             .gap(8)
+            .items_center()
             .border_b_1()
             .border_color(colors.border)
+            .bg(NUXT.surface)
+            .child(
+              label(model.mode === "builders" ? "Builder" : "Component", NUXT.activeTab, 11),
+            )
+            .child(div().flex_1())
             .child(
               label(
                 `${model.rows.length} rows · ▸ expand · scroll ↕ for all`,

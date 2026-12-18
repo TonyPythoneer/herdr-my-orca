@@ -232,3 +232,41 @@ export function styleLines(style: string | undefined): string[] | undefined {
       return `${name} = ${value || "true"}`;
     });
 }
+
+export type ListHeaderColumn = Readonly<{
+  title: string;
+  widthPx?: number;
+  alignRight?: boolean;
+}>;
+export function listHeader({
+  id,
+  columns,
+  gapPx = 8,
+  padPx = 8,
+}: {
+  id: string;
+  columns: readonly ListHeaderColumn[];
+  gapPx?: number;
+  padPx?: number;
+}): NativeElement {
+  return h_flex()
+    .id(id)
+    .accessibility_label(`Columns: ${columns.map((column) => column.title).join(", ")}`)
+    .flex_shrink_0()
+    .px(padPx)
+    .py(4)
+    .gap(gapPx)
+    .items_center()
+    .border_b_1()
+    .border_color(NUXT.border)
+    .bg(NUXT.surface)
+    .children(
+      columns.map((column) => {
+        const cell = div().min_w_0();
+        const sized =
+          column.widthPx === undefined ? cell.flex_1() : cell.w(column.widthPx).flex_shrink_0();
+        const aligned = column.alignRight ? sized.flex().justify_end() : sized;
+        return aligned.child(label(column.title, NUXT.activeTab, 11));
+      }),
+    );
+}

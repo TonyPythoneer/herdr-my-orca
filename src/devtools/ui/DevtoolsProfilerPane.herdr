@@ -9,6 +9,7 @@ import {
 } from "gpui-kit";
 
 import {
+  DEVTOOLS__PROFILER_HEADER_ID,
   DEVTOOLS__ROOT_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
@@ -22,6 +23,7 @@ import {
   selectableText,
   label,
   eventColor,
+  listHeader,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
 
@@ -93,12 +95,29 @@ function ProfilerPane({
     .id(`${DEVTOOLS__ROOT_ID}-profiler`)
     .flex_1()
     .min_h(0)
-    .overflow_y_scroll()
     .font_family(MONO_FONT)
     .accessibility_label("Recent recorder events")
-    .children([...model.events].reverse().map((event) => profilerRow({ event, colors })))
-    .when(model.events.length === 0, (el) =>
-      el.child(div().p(12).child(label("No matching recorder events.", colors.muted))),
+    .child(
+      listHeader({
+        id: DEVTOOLS__PROFILER_HEADER_ID,
+        gapPx: 10,
+        columns: [
+          { title: "#", widthPx: 56 },
+          { title: "Event", widthPx: 150 },
+          { title: "Duration", widthPx: 60, alignRight: true },
+          { title: "Source" },
+        ],
+      }),
+    )
+    .child(
+      v_flex()
+        .flex_1()
+        .min_h(0)
+        .overflow_y_scroll()
+        .children([...model.events].reverse().map((event) => profilerRow({ event, colors })))
+        .when(model.events.length === 0, (el) =>
+          el.child(div().p(12).child(label("No matching recorder events.", colors.muted))),
+        ),
     );
 }
 

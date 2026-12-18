@@ -14,8 +14,10 @@ import {
   DEVTOOLS__STATE_EDIT_CANCEL_BUTTON_ID,
   DEVTOOLS__STATE_EDIT_CONFIRM_BUTTON_ID,
   DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX,
+  DEVTOOLS__STATE_STORE_HEADER_ID,
   DEVTOOLS__STATE_STORE_SEARCH_CLEAR_BUTTON_ID,
   DEVTOOLS__STATE_STORE_ROW_ID_PREFIX,
+  DEVTOOLS__STATE_TREE_HEADER_ID,
   DEVTOOLS__STATE_TREE_NODE_ID_PREFIX,
   DEVTOOLS__STATE_TREE_TOGGLE_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/devtools-ids";
@@ -32,6 +34,7 @@ import {
   TREE_INDENT_PX,
   label,
   clickable,
+  listHeader,
   searchBox,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
@@ -213,6 +216,13 @@ function StoreList({
         .child(searchBox(stateStoreSearchInput)),
     )
     .child(StoreCountBar({ model, onClearStateStoreSearch }))
+    .child(
+      listHeader({
+        id: DEVTOOLS__STATE_STORE_HEADER_ID,
+        padPx: 16,
+        columns: [{ title: "Store" }, { title: "Value", widthPx: 90, alignRight: true }],
+      }),
+    )
     .child(
       v_flex()
         .flex_1()
@@ -466,6 +476,13 @@ function StateTree({
               ),
           ]
         : [],
+    )
+    .child(
+      listHeader({
+        id: DEVTOOLS__STATE_TREE_HEADER_ID,
+        padPx: 12,
+        columns: [{ title: "Key" }, { title: "Value" }],
+      }),
     )
     .child(
       v_flex()

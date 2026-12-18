@@ -161,6 +161,7 @@ test("a cyclic child list is walked once", () => {
     recording: recording([]),
     mode: "builders",
     query: "",
+    expanded: new Set(["div #10@0"]),
   });
   const builderRows = model.rows;
   expect(builderRows).toHaveLength(2);
@@ -179,6 +180,7 @@ test("undefined child references are skipped", () => {
     recording: recording([]),
     mode: "builders",
     query: "",
+    expanded: new Set(["div #10@0"]),
   });
   expect(model.rows).toHaveLength(2);
 });
@@ -194,7 +196,7 @@ test("a root outside the node list still shows its callsites", () => {
     ]),
     recording: recording([]),
     mode: "components",
-    query: "",
+    query: "x.tsx",
   });
   expect(model.rows.some((row) => row.selection.kind === "jsx")).toBe(true);
 });

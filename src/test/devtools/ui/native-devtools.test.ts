@@ -180,18 +180,14 @@ test("the Components tab starts from the real layout rows", () => {
       expanded,
       childCount,
     ]),
-  ).toEqual([
-    ["Root", 0, true, 3],
-    ["HeaderTabBar", 1, false, 1],
-    ["Body", 1, false, 4],
-    ["Footer", 1, false, 2],
-  ]);
+  ).toEqual([["Root", 0, false, 3]]);
+  expect(model.treeAllExpanded).toBe(false);
   const bodyOpen = createDevtoolsModel({
     snapshot: collector.snapshot(),
     recording: getObservationRecording(),
     mode: "components",
     query: "",
-    expanded: new Set(["Root@0/Body@0"]),
+    expanded: new Set(["Root@0", "Root@0/Body@0"]),
     aot: aotFixture(),
   });
   expect(bodyOpen.rows.map(({ label, depth, expanded }) => [label, depth, expanded])).toEqual([
@@ -263,6 +259,7 @@ test("builder mode follows observed edges and filters recorder events to the own
     recording,
     mode: "builders",
     query: "",
+    expanded: new Set(["v_flex #1@0"]),
     selection: { kind: "builder", runtimeInstanceId: 11, renderId: 3, nodeId: 1 },
   });
   expect(model).toBeDefined();
@@ -573,7 +570,7 @@ test("a selection survives a snapshot that briefly misses its view", () => {
   expect(Reflect.get(fixture.inspector, "selection")).toBeDefined();
 });
 
-test("cross-view navigation keeps the selection visible and clears a search only for an explicit target", () => {
+test("cross-view navigation keeps the selection and entering a tree list clears the search", () => {
   const navigationSnapshot = {
     ...snapshot,
     picker: { enabled: false, candidates: [], droppedCandidates: 0 },
@@ -616,7 +613,7 @@ test("cross-view navigation keeps the selection visible and clears a search only
     renderId: 3,
     nodeId: 2,
   });
-  expect(switching.search.set_value).not.toHaveBeenCalled();
+  expect(switching.search.set_value).toHaveBeenCalledWith("");
 
   const followingLink = createInspector("tree.ts");
   Reflect.set(followingLink.inspector, "mode", "builders");
@@ -729,6 +726,7 @@ test.each([
     ],
   }));
   try {
+    (Reflect.get(inspector, "expanded") as Set<string>).add("Root@0");
     const initial = Reflect.apply(model, inspector, []) as DevtoolsViewModel;
     expect(initial.rows.find((row) => row.label === "Sidebar")?.description).toBe(
       "layout region · sidebar · block",

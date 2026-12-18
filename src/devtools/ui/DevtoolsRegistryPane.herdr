@@ -1,25 +1,12 @@
 <script setup lang="ts">
+import { v_flex } from "gpui-base";
+import { div, type NativeElement } from "gpui-kit";
 import {
-  v_flex,
-} from "gpui-base";
-import {
-  div,
-  type NativeElement,
-} from "gpui-kit";
-
-import {
+  DEVTOOLS__REGISTRY_HEADER_ID,
   DEVTOOLS__ROOT_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
-import type {
-  DevtoolsViewModel,
-} from "@/devtools/ui/devtools-view.types";
-
-import {
-  MONO_FONT,
-  label,
-  listRow,
-  type Palette,
-} from "@/devtools/ui/devtools-widgets";
+import type { DevtoolsViewModel } from "@/devtools/ui/devtools-view.types";
+import { MONO_FONT, label, listHeader, listRow, type Palette } from "@/devtools/ui/devtools-widgets";
 
 const props = defineProps<Parameters<typeof RegistryPane>[0]>();
 
@@ -34,20 +21,36 @@ function RegistryPane({
     .id(`${DEVTOOLS__ROOT_ID}-registry`)
     .flex_1()
     .min_h(0)
-    .overflow_y_scroll()
     .font_family(MONO_FONT)
     .accessibility_label("Component registry")
-    .children(
-      model.registry.map((row) =>
-        listRow(
-          `${DEVTOOLS__ROOT_ID}-registry-${row.name}`,
-          [row.name, row.file, `${row.uses} used`, row.variants],
-          colors,
-        ),
-      ),
+    .child(
+      listHeader({
+        id: DEVTOOLS__REGISTRY_HEADER_ID,
+        columns: [
+          { title: "Component" },
+          { title: "File" },
+          { title: "Used" },
+          { title: "Props" },
+        ],
+      }),
     )
-    .when(model.registry.length === 0, (el) =>
-      el.child(div().p(12).child(label("No components observed.", colors.muted))),
+    .child(
+      v_flex()
+        .flex_1()
+        .min_h(0)
+        .overflow_y_scroll()
+        .children(
+          model.registry.map((row) =>
+            listRow(
+              `${DEVTOOLS__ROOT_ID}-registry-${row.name}`,
+              [row.name, row.file, `${row.uses} used`, row.variants],
+              colors,
+            ),
+          ),
+        )
+        .when(model.registry.length === 0, (el) =>
+          el.child(div().p(12).child(label("No components observed.", colors.muted))),
+        ),
     );
 }
 

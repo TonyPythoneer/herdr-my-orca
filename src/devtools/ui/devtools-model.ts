@@ -342,12 +342,12 @@ export class DevtoolsRows {
   }
 }
 
-const DEFAULT_OPEN_DEPTH = 1;
+export function treeRowOpen(row: DevtoolsRow, expanded: ReadonlySet<string>): boolean {
+  return row.treeKey !== undefined && expanded.has(row.treeKey);
+}
 
-export function treeRowOpen(row: DevtoolsRow, flipped: ReadonlySet<string>): boolean {
-  if (row.treeKey === undefined) return false;
-  const defaultOpen = row.depth < DEFAULT_OPEN_DEPTH;
-  return defaultOpen !== flipped.has(row.treeKey);
+export function expandableTreeKeys(rows: readonly DevtoolsRow[]): string[] {
+  return rows.flatMap((row) => (row.expandable && row.treeKey ? [row.treeKey] : []));
 }
 
 export function ancestorKeys(key: string | undefined) {
@@ -1255,24 +1255,6 @@ function pickedFields(
   };
 }
 
-function expandedWithSelected(
-  allRows: readonly DevtoolsRow[],
-  selectedRow: DevtoolsRow | undefined,
-  expanded: ReadonlySet<string>,
-): ReadonlySet<string> {
-  if (!selectedRow?.treeKey) return expanded;
-  const ancestors = ancestorKeys(selectedRow.treeKey);
-  if (ancestors.size === 0) return expanded;
-  const forced = new Set(expanded);
-  for (const row of allRows) {
-    if (row === selectedRow) break;
-    if (!row.treeKey || !ancestors.has(row.treeKey)) continue;
-    if (row.depth < DEFAULT_OPEN_DEPTH) forced.delete(row.treeKey);
-    else forced.add(row.treeKey);
-  }
-  return forced;
-}
-
 function treeDetails({
   input,
   snapshot,
@@ -1302,7 +1284,7 @@ function treeModelPart(
   treeRows: DevtoolsRows,
 ): Pick<
   DevtoolsViewModel,
-  "rows" | "selectedRow" | "pickedRowId" | "pickedPulse" | "details" | "picker"
+  "rows" | "treeAllExpanded" | "selectedRow" | "pickedRowId" | "pickedPulse" | "details" | "picker"
 > {
   const { snapshot, mode, query, selection, expanded = new Set(), collecting = false } = input;
   const { views } = treeRows;
@@ -1315,7 +1297,7 @@ function treeModelPart(
         allRows,
         selectedRow && !matching.includes(selectedRow) ? [...matching, selectedRow] : matching,
       )
-    : collapsedRows(matching, expandedWithSelected(allRows, selectedRow, expanded));
+    : collapsedRows(matching, expanded);
   const selectedView = selectedRow
     ? (views.find(
         (view) =>
@@ -1338,8 +1320,10 @@ function treeModelPart(
     selectedRow,
     allComponents,
   });
+  const expandableKeys = expandableTreeKeys(allRows);
   return {
     rows: visibleRows(rows, mode, collecting),
+    treeAllExpanded: expandableKeys.length > 0 && expandableKeys.every((key) => expanded.has(key)),
     ...(selectedRow ? { selectedRow } : {}),
     ...pickedFields(input, selectedRow),
     ...(details ? { details } : {}),
