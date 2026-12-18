@@ -12,6 +12,7 @@ import {
   MOD__TASKS_ID,
   MOD__WORKTREE_ID,
 } from "@/settings/definitions/mod-ids";
+import { NEW_TAB_MENU__IDLE_PREFETCH_DELAY_MS } from "@/settings/system-settings/new-tab-menu-policy";
 
 const fakeMain = vi.hoisted(() => ({
   lazyRoles: {} as Record<string, RoleLoader | undefined>,
@@ -20,19 +21,32 @@ const fakeMain = vi.hoisted(() => ({
 
 vi.mock("@/app/main.herdr", () => fakeMain);
 
+const prefetchMock = vi.hoisted(() => ({ prefetchNewTabMenu: vi.fn() }));
+
+vi.mock("@/app/overlays/new-tab-menu/new-tab-menu-prefetch", () => prefetchMock);
+
 type Job = (cx: FakeCx) => unknown;
 
 type FakeCx = {
   notify: ReturnType<typeof vi.fn>;
   spawn: (job: Job) => number;
   focus_handle: () => { focus: () => void };
+  timers: { ms: number; cb: Job }[];
+  timer: { after: (ms: number, cb: Job) => void };
 };
 
 function fakeCx(jobs: Job[]): FakeCx {
+  const timers: { ms: number; cb: Job }[] = [];
   return {
     notify: vi.fn(),
     spawn: (job) => jobs.push(job),
     focus_handle: () => ({ focus() {} }),
+    timers,
+    timer: {
+      after: (ms, cb) => {
+        timers.push({ ms, cb });
+      },
+    },
   };
 }
 
@@ -383,3 +397,28 @@ test("a loader that throws synchronously does not throw or poison later prefetch
   await flushPrefetch();
   expect(calls).toBe(2);
 });
+
+test.each([
+  { name: "header", role: MOD__HEADER_ID, timers: 1, prefetches: 1 },
+  { name: "non-header", role: MOD__CONFIRM_ID, timers: 0, prefetches: 0 },
+])(
+  "idle new tab menu prefetch is scheduled only for the $name role",
+  ({ role, timers, prefetches }) => {
+    prefetchMock.prefetchNewTabMenu.mockClear();
+    class RoleOrca extends TestOrca {
+      protected override resolveRole(): CoreRole {
+        return role;
+      }
+    }
+    const cx = fakeCx([]);
+    const view = new RoleOrca([], undefined);
+    view.init({ role }, cx as unknown as AsyncContext);
+    expect(cx.timers).toHaveLength(timers);
+    expect(prefetchMock.prefetchNewTabMenu).not.toHaveBeenCalled();
+    for (const timer of cx.timers) {
+      expect(timer.ms).toBe(NEW_TAB_MENU__IDLE_PREFETCH_DELAY_MS);
+      timer.cb(cx);
+    }
+    expect(prefetchMock.prefetchNewTabMenu).toHaveBeenCalledTimes(prefetches);
+  },
+);
