@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { enqueueSettingsWrite } from "@/app/services/agent/agent-configuration";
 import { readManagerSettings } from "@/app/services/agent/manager-config";
-import { prepareGatewayRoute, providerLaunchArgv } from "@/app/services/provider/model-gateway";
+import { providerLaunchArgv } from "@/app/services/provider/model-gateway";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element } from "@/test/stubs/gpui-kit";
@@ -183,19 +183,6 @@ it.concurrent("omits effort when switching to a model that has no supported effo
 
     assert.equal(subject.effort, undefined);
     assert.equal(JSON.parse(writes[0]).codex.effort, undefined);
-  });
-});
-
-it.concurrent("returns a clear gateway error when the route command returns invalid data", async () => {
-  await withAgentConfigRuntime(async () => {
-    const subject = subjectFor();
-    assert.deepEqual(
-      await prepareGatewayRoute(subject.key, "model-a", {
-        host: "http://localhost:8000",
-        models: [],
-      }),
-      { error: "Selected model is not in the saved provider catalog." },
-    );
   });
 });
 
@@ -840,7 +827,6 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
       },
       remote: { name: "Remote", host: "http://127.0.0.1:8000/v1", iconPath: "/outside/remote.png" },
     };
-    harness.menu.litellmEnabled = true;
     harness.menu.hidden = new Set(["model-1"]);
     harness.menu.open = "model";
     viewOf(harness);
@@ -872,7 +858,6 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
       ProviderList({
         providers: harness.menu.providers,
         providerId: harness.menu.providerId,
-        litellmEnabled: true,
         setProvider: () => {},
         openProviders: () => {},
       }),
@@ -883,10 +868,9 @@ it.concurrent("renders long model lists with scroll handling, hover tips, and pr
     );
     const providerText = JSON.stringify(plain(providerTree));
     const providerIconText = JSON.stringify(
-      plain(nodeOf(ProviderIcon({ record: harness.menu.providers.local, litellmEnabled: true }))),
+      plain(nodeOf(ProviderIcon({ record: harness.menu.providers.local }))),
     );
     assert.match(providerText, /Add More/);
-    assert.match(providerIconText, /litellm_favicon_light_32/);
   });
 });
 
@@ -1003,7 +987,7 @@ it.concurrent.each([
   { index: 12, label: "Model with a long vendor prefix 12" },
   { index: 15, label: "Model with a long vendor prefix 14" },
 ])(
-  "model row $index shows $label in the shared hover card beside the list, never over the next row",
+  "model row $index shows $label in the shared hover card left of the list, never over the next row or its buttons",
   async ({ index, label }) => {
     await withAgentConfigRuntime(async () => {
       const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
@@ -1020,7 +1004,7 @@ it.concurrent.each([
       const [row] = virtualRowsOf(harness, { start: index, end: index + 1 });
       const text = JSON.stringify(plain(nodeOf(row as Element)));
       assert.ok(text.includes('"n":"HoverCard"'));
-      assert.ok(text.includes(JSON.stringify(["anchor", ["left_center"]])));
+      assert.ok(text.includes(JSON.stringify(["anchor", ["right_center"]])));
       assert.ok(text.includes(JSON.stringify(["open_delay", [0]])));
       assert.ok(text.includes(JSON.stringify(["max_w", [260]])));
       assert.ok(text.includes(JSON.stringify(label)));
@@ -1732,7 +1716,6 @@ it.concurrent("selects a provider from the source list and opens provider settin
     ProviderList({
       providers: menu.providers,
       providerId: menu.providerId,
-      litellmEnabled: menu.litellmEnabled,
       setProvider: (id, cx) => menu.setProvider(id, cx),
       openProviders: () => menu.openProviders(),
     });
@@ -2264,6 +2247,7 @@ it.concurrent("saves the same codex selection and launch arguments from the popu
       model: "m1",
       effort: "high",
       hidden: ["m1"],
+      favorites: [],
       preset: { codexOff: ["apps", "mcp"] },
     });
   });

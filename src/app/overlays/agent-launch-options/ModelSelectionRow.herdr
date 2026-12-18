@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import { AGENT_LAUNCH_OPTIONS__MODEL_TOOLTIP_MAX_WIDTH_PX } from "@/settings/ui-settings/agent-launch-options";
@@ -26,10 +28,13 @@ const itemIdPrefix = options.isSettingsSurface
 const visibilityIdPrefix = options.isSettingsSurface
   ? AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX
   : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX;
+const favoriteIdPrefix = options.isSettingsSurface
+  ? AGENT_SETTINGS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX
+  : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX;
 const tooltipOptions: HoverTooltipOptions = {
   id: ids.popup,
   arrow: true,
-  side: "right",
+  side: "left",
   maxWidth: AGENT_LAUNCH_OPTIONS__MODEL_TOOLTIP_MAX_WIDTH_PX,
 };
 </script>
@@ -40,9 +45,11 @@ const tooltipOptions: HoverTooltipOptions = {
       <ModelSelectionItem
         :itemIdPrefix="itemIdPrefix"
         :visibilityIdPrefix="visibilityIdPrefix"
+        :favoriteIdPrefix="favoriteIdPrefix"
         :model="model"
         :isSelected="options.selectedModel === model.id"
         :isHidden="options.hidden.has(model.id)"
+        :isFavorite="options.favorites.has(model.id)"
       />
     </div>
   </HoverTooltip>

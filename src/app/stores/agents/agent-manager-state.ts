@@ -37,14 +37,6 @@ export const agentToggleState: SharedState<AgentKeySelection | null> = defineSta
   { init: () => null, parse: parseAgentKey },
 );
 
-export const agentLitellmEnabledState: SharedState<boolean> = defineState(
-  "agent-manager.litellm-enabled",
-  {
-    init: () => false,
-    parse: (raw) => (typeof raw === "boolean" ? raw : undefined),
-  },
-);
-
 export { agentInventoryState } from "@/app/stores/agent/inventory-state";
 
 export const agentProvidersState: SharedState<unknown> = defineState("agent-manager.providers", {

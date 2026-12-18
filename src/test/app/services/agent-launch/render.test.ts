@@ -105,6 +105,7 @@ function view(key: AgentLaunchOptionsKey, state: ViewState = {}) {
     editors,
     models: MODELS,
     hidden: new Set(["m2"]),
+    favorites: new Set<string>(),
     showHidden: false,
     error: "",
     providerId: "none",

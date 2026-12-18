@@ -10,6 +10,7 @@ import {
   modelListClick,
   modelListRowKey,
   modelListRows,
+  pressOnFavoriteToggle,
   pressOnVisibilityToggle,
   resolvedModelGroup,
 } from "@/app/overlays/agent-launch-options/model-list";
@@ -97,6 +98,7 @@ function agentLaunchOptions(key: AgentLaunchOptionsKey, over: Record<string, unk
     editors: {},
     models: [],
     hidden: new Set(),
+    favorites: new Set<string>(),
     providerId: "none",
     providers: {},
     open: null,
@@ -136,7 +138,6 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
   ProviderList({
     providers: view.providers,
     providerId: view.providerId,
-    litellmEnabled: view.litellmEnabled,
     setProvider: () => {},
     openProviders: () => {},
   });
@@ -208,12 +209,13 @@ test.each([
 );
 
 test.each([
-  { widthPx: 300, xPx: 299, zoom: 1, expected: true },
-  { widthPx: 300, xPx: 276, zoom: 1, expected: true },
-  { widthPx: 300, xPx: 275, zoom: 1, expected: false },
+  { widthPx: 300, xPx: 299, zoom: 1, expected: false },
+  { widthPx: 300, xPx: 275, zoom: 1, expected: true },
+  { widthPx: 300, xPx: 252, zoom: 1, expected: true },
+  { widthPx: 300, xPx: 251, zoom: 1, expected: false },
   { widthPx: 300, xPx: 10, zoom: 1, expected: false },
-  { widthPx: 600, xPx: 552, zoom: 2, expected: true },
-  { widthPx: 600, xPx: 551, zoom: 2, expected: false },
+  { widthPx: 600, xPx: 551, zoom: 2, expected: true },
+  { widthPx: 600, xPx: 503, zoom: 2, expected: false },
 ])(
   "a press $xPx of $widthPx window px at zoom $zoom is on the visibility toggle: $expected",
   ({ widthPx, xPx, zoom, expected }) => {
@@ -228,6 +230,68 @@ test.each([
     assert.equal(pressOnVisibilityToggle(event, zoom), expected);
   },
 );
+
+test.each([
+  {
+    favorites: ["c"],
+    hidden: [],
+    showHidden: false,
+    expected: ["model-c", "model-a", "model-b", "model-d"],
+  },
+  {
+    favorites: ["d", "b"],
+    hidden: [],
+    showHidden: false,
+    expected: ["model-b", "model-d", "model-a", "model-c"],
+  },
+  {
+    favorites: ["d"],
+    hidden: ["b", "d"],
+    showHidden: true,
+    expected: ["model-a", "model-c", "hidden", "model-d", "model-b"],
+  },
+  {
+    favorites: ["zzz"],
+    hidden: [],
+    showHidden: false,
+    expected: ["model-a", "model-b", "model-c", "model-d"],
+  },
+])(
+  "favorites $favorites float to the top in catalog order with hidden $hidden",
+  ({ favorites, hidden, showHidden, expected }) => {
+    const rows = modelListRows(
+      ["a", "b", "c", "d"].map((id) => ({ id, label: id, efforts: [] })),
+      new Set(hidden),
+      showHidden,
+      new Set(favorites),
+    );
+    assert.deepEqual(
+      rows.map((row, index) => modelListRowKey(row, index)),
+      expected,
+    );
+  },
+);
+
+test("a click with the favorite star pressed toggles the favorite", () => {
+  const click = modelListClick(ROWS_WITH_HIDDEN, "model-m0", false, true);
+  assert.deepEqual(click && { kind: click.kind }, { kind: "toggleFavorite" });
+});
+
+test.each([
+  { widthPx: 300, xPx: 299, expected: true },
+  { widthPx: 300, xPx: 276, expected: true },
+  { widthPx: 300, xPx: 275, expected: false },
+])("a press $xPx of $widthPx is on the favorite star: $expected", ({ widthPx, xPx, expected }) => {
+  const event = {
+    button: "left",
+    click_count: 1,
+    position: { x: xPx, y: 5 },
+    local_position: { x: xPx, y: 5 },
+    bounds: { x: 0, y: 0, width: widthPx, height: 175 },
+    modifiers: {},
+  } as never;
+  assert.equal(pressOnFavoriteToggle(event, 1), expected);
+});
 
 test("a press without a local position is never on the visibility toggle", () => {
   const event = { button: "left", click_count: 1, position: { x: 299, y: 5 } } as never;
@@ -294,6 +358,7 @@ test("every model row, hidden header included, is a plain definite-height div ro
   const view = agentLaunchOptions("codex", {
     models,
     hidden: new Set(["m1"]),
+    favorites: new Set<string>(),
     showHidden: true,
   });
   const rows = modelRowsOf(view) as Rec[];

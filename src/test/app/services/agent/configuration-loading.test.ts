@@ -25,10 +25,10 @@ function recordingSteps(overrides: Partial<ConfigurationLoadSteps> = {}) {
   const steps: ConfigurationLoadSteps = {
     read: async () => {
       calls.push("read");
-      return { snapshot: "{}", litellmEnabled: true };
+      return "{}";
     },
-    store: (stored) => {
-      calls.push(`store:${stored.litellmEnabled}`);
+    store: (snapshot) => {
+      calls.push(`store:${snapshot}`);
     },
     parse: () => {
       calls.push("parse");
@@ -73,7 +73,7 @@ it("applies stored choices and skips the CLI when the cached catalog is fresh", 
   await loadAgentConfiguration(steps, notify.cx);
   assert.deepEqual(calls, [
     "read",
-    "store:true",
+    "store:{}",
     "parse",
     "applyCached:1",
     "applySaved",
@@ -83,7 +83,7 @@ it("applies stored choices and skips the CLI when the cached catalog is fresh", 
 });
 
 it("shows cached models before saved choices finish applying", async () => {
-  let resolveRead: (value: { snapshot: string; litellmEnabled: boolean }) => void = () => {};
+  let resolveRead: (value: string) => void = () => {};
   let resolveSaved: () => void = () => {};
   const savedGate = new Promise<void>((resolve) => {
     resolveSaved = resolve;
@@ -105,14 +105,14 @@ it("shows cached models before saved choices finish applying", async () => {
     },
   });
   const pending = loadAgentConfiguration(steps, notifyCounter().cx);
-  resolveRead({ snapshot: "{}", litellmEnabled: true });
+  resolveRead("{}");
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(calls, ["read", "store:true", "parse", "applyCached:1", "applySaved:start"]);
+  assert.deepEqual(calls, ["read", "store:{}", "parse", "applyCached:1", "applySaved:start"]);
   resolveSaved();
   await pending;
   assert.deepEqual(calls, [
     "read",
-    "store:true",
+    "store:{}",
     "parse",
     "applyCached:1",
     "applySaved:start",
@@ -132,7 +132,7 @@ it("checks the CLI catalog with the loaded configuration when the cache is stale
   await loadAgentConfiguration(steps, notifyCounter().cx);
   assert.deepEqual(calls, [
     "read",
-    "store:true",
+    "store:{}",
     "parse",
     "checkCatalog",
     "applySaved",
@@ -164,7 +164,7 @@ it("reports a failed catalog check after the saved choices are applied", async (
   await loadAgentConfiguration(steps, notifyCounter().cx);
   assert.deepEqual(calls, [
     "read",
-    "store:true",
+    "store:{}",
     "parse",
     "checkCatalog",
     "applySaved",

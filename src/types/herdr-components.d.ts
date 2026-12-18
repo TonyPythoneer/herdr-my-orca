@@ -145,7 +145,6 @@ declare const herdrComponents: {
   ContentSearchSummary: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchSummary.herdr"))["default"];
   ContentSearchToggle: (typeof import("@/app/components/right-sidebar/file-explorer/ContentSearchToggle.herdr"))["default"];
   CopyLaunchCommandButton: (typeof import("@/app/overlays/agent-launch-options/CopyLaunchCommandButton.herdr"))["default"];
-  CornerBadge: (typeof import("@/app/components/CornerBadge.herdr"))["default"];
   CreatePrButtons: (typeof import("@/app/components/right-sidebar/CreatePrButtons.herdr"))["default"];
   CreatePrDialog: (typeof import("@/app/components/right-sidebar/CreatePrDialog.herdr"))["default"];
   DetailsHeading: (typeof import("@/app/components/left-sidebar/DetailsHeading.herdr"))["default"];
@@ -263,7 +262,6 @@ declare const herdrComponents: {
   LaunchProviderLogo: (typeof import("@/app/overlays/agent-launch-options/LaunchProviderLogo.herdr"))["default"];
   LaunchSectionHeading: (typeof import("@/app/overlays/agent-launch-options/LaunchSectionHeading.herdr"))["default"];
   LeftSidebarDriver: (typeof import("@/app/components/header/LeftSidebarDriver.herdr"))["default"];
-  LitellmBadge: (typeof import("@/app/components/left-sidebar/LitellmBadge.herdr"))["default"];
   LoadingRow: (typeof import("@/app/components/LoadingRow.herdr"))["default"];
   LogoIcon: (typeof import("@/app/components/LogoIcon.herdr"))["default"];
   Menu: (typeof import("@/app/overlays/context-menu/Menu.herdr"))["default"];
@@ -457,15 +455,6 @@ declare const herdrComponents: {
   SettingsEnvironmentCard: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentCard.herdr"))["default"];
   SettingsEnvironmentDescription: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentDescription.herdr"))["default"];
   SettingsEnvironmentSwitch: (typeof import("@/app/pages/agent-settings/SettingsEnvironmentSwitch.herdr"))["default"];
-  SettingsGatewayCard: (typeof import("@/app/pages/agent-settings/SettingsGatewayCard.herdr"))["default"];
-  SettingsGatewayDescription: (typeof import("@/app/pages/agent-settings/SettingsGatewayDescription.herdr"))["default"];
-  SettingsGatewayField: (typeof import("@/app/pages/agent-settings/SettingsGatewayField.herdr"))["default"];
-  SettingsGatewayHeader: (typeof import("@/app/pages/agent-settings/SettingsGatewayHeader.herdr"))["default"];
-  SettingsGatewayKeyField: (typeof import("@/app/pages/agent-settings/SettingsGatewayKeyField.herdr"))["default"];
-  SettingsGatewayModeButtons: (typeof import("@/app/pages/agent-settings/SettingsGatewayModeButtons.herdr"))["default"];
-  SettingsGatewayQuickstart: (typeof import("@/app/pages/agent-settings/SettingsGatewayQuickstart.herdr"))["default"];
-  SettingsGatewayRemote: (typeof import("@/app/pages/agent-settings/SettingsGatewayRemote.herdr"))["default"];
-  SettingsGatewayToggle: (typeof import("@/app/pages/agent-settings/SettingsGatewayToggle.herdr"))["default"];
   SettingsGlobalBody: (typeof import("@/app/pages/agent-settings/SettingsGlobalBody.herdr"))["default"];
   SettingsGroup: (typeof import("@/app/pages/agent-settings/SettingsGroup.herdr"))["default"];
   SettingsHeader: (typeof import("@/app/components/header/SettingsHeader.herdr"))["default"];

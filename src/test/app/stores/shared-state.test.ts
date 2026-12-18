@@ -36,7 +36,6 @@ const PERSISTED_KEYS = [
   "agent-manager.selected",
   "agent-manager.open-agent",
   "agent-manager.toggle-agent",
-  "agent-manager.litellm-enabled",
   "agent-manager.inventory",
   "agent-manager.providers",
   "agent-manager.model-seeds",

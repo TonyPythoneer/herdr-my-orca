@@ -3,7 +3,6 @@ import type { Model, TextareaModel } from "@/app/runtime/model";
 import type { Context, NativeElement } from "gpui-kit";
 import type { NpmStatus } from "@/app/stores/agent/install-status";
 import type { KnownAgent } from "@/app/stores/agent/inventory";
-import type { LiteLLMStatus } from "@/app/apis/providers/litellm";
 import type {
   Permissions,
   PermissionChoice,
@@ -149,18 +148,6 @@ export type AgentSettingsState = {
   providers: ProviderSettings;
   providersStarted: boolean;
   providersError: string | null;
-  litellmEnabled: boolean;
-  litellmMode: "remote" | "quickstart";
-  litellmBusy: boolean;
-  litellmError: string | null;
-  litellmStatus: LiteLLMStatus | null;
-  litellmCheckedAt: number | null;
-  litellmHasApiKey: boolean;
-  litellmReplaceKey: boolean;
-  litellmRemoteDirty: boolean;
-  litellmHost: Model;
-  litellmApiKey: Model;
-  litellmLoadingHost: boolean;
   cards: Map<string, ProviderCard>;
   providerDeleteConfirmId: string | null;
   selectedProviderId: string | null;
@@ -232,12 +219,9 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[]): NativeElement;
   refresh(cx: Context): void;
-  refreshLiteLLMStatus(cx: Context): Promise<void>;
   reloadAllFromDisk(rows: AgentSettingRow[], cx: Context): void;
-  saveRemoteLiteLLM(cx: Context): void;
   setDefaultPermission(choice: PermissionChoice, cx: Context): Promise<boolean>;
   setHerdrEnv(enabled: boolean, cx: Context): void;
-  setLiteLLMMode(mode: AgentSettingsState["litellmMode"], cx: Context): void;
   setPermissionMenu(id: string, open: boolean, cx: Context): void;
   showCardStatus(
     card: ProviderCard,
@@ -246,7 +230,6 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     text: string,
   ): void;
   showTerminals(): void;
-  toggleLiteLLM(cx: Context): void;
   toggle(row: AgentToggleRow): NativeElement;
   unofficialRow(installed: boolean): NativeElement;
   unofficialRows(): UnofficialAgentRow[];

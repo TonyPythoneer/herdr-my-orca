@@ -1,21 +1,12 @@
 <script setup lang="ts">
-import CornerBadge from "@/app/components/CornerBadge.herdr";
 import LaunchProviderLogo from "@/app/overlays/agent-launch-options/LaunchProviderLogo.herdr";
 import type { ProviderIconRecord } from "@/app/overlays/agent-launch-options/provider-list";
 
 const props = defineProps<{
   record: ProviderIconRecord;
-  litellmEnabled: boolean;
   boxSizePx?: number;
-  badgeSizePx?: number;
-  badgeIconSizePx?: number;
-  badgeOffsetPx?: number;
 }>();
 const boxSizePx = props.boxSizePx ?? 24;
-const badgeSizePx = props.badgeSizePx ?? 13;
-const badgeIconSizePx = props.badgeIconSizePx ?? 9;
-const badgeOffsetPx = props.badgeOffsetPx ?? -3;
-const showBadge = Boolean(props.record) && props.litellmEnabled;
 </script>
 <template>
 <div
@@ -29,11 +20,5 @@ const showBadge = Boolean(props.record) && props.litellmEnabled;
   :bg="$theme.raised"
 >
   <LaunchProviderLogo :record="props.record" />
-  <CornerBadge
-    h-if="showBadge"
-    :sizePx="badgeSizePx"
-    :offsetPx="badgeOffsetPx"
-    :iconSizePx="badgeIconSizePx"
-  />
 </div>
 </template>

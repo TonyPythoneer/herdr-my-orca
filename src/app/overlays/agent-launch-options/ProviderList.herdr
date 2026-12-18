@@ -11,7 +11,6 @@ import type { ProviderListRecord } from "@/app/overlays/agent-launch-options/pro
 const props = defineProps<{
   providers: Record<string, ProviderListRecord> | null | undefined;
   providerId: string;
-  litellmEnabled: boolean;
   setProvider: (id: string, cx: Context) => void;
   openProviders: () => void;
   boxPx?: number;
@@ -32,7 +31,6 @@ const rows = [
       option,
       providers: props.providers,
       providerId: props.providerId,
-      litellmEnabled: props.litellmEnabled,
       setProvider: props.setProvider,
     }),
   ),

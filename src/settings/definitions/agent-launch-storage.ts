@@ -15,7 +15,6 @@ export const BUILTIN_STYLES = ["default", "Explanatory", "Learning"];
 export const NEW_STYLE = "+ New style…";
 export const MODEL_CATALOG__SCHEMA_VERSION = 4;
 export const AGENT_CONFIGURATION_FILE = "agent-config.json";
-export const MODEL_GATEWAY_FILE = "model-gateway.json";
 export const AGENT_MANAGER_FILE = "agent-manager.json";
 export const PI_PROVIDER_SCRIPT = PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT;
 export const AGENT_LOGO_ICON_FILES: Record<string, string> = {

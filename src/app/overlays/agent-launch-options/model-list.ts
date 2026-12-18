@@ -1,7 +1,10 @@
 import type { Context, MouseButtonEvent } from "gpui-kit";
 import type { VirtualListScrollHandle } from "gpui-base";
 import { LIST_ITEM, viewportHeight } from "@/app/components/list-viewport";
-import { AGENT_LAUNCH_OPTIONS__MODEL_VISIBILITY_TOGGLE_HIT_WIDTH_PX } from "@/settings/ui-settings/agent-launch-options";
+import {
+  AGENT_LAUNCH_OPTIONS__MODEL_FAVORITE_TOGGLE_HIT_WIDTH_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_VISIBILITY_TOGGLE_HIT_WIDTH_PX,
+} from "@/settings/ui-settings/agent-launch-options";
 import type { Model } from "@/app/runtime/model";
 import type { CatalogModel } from "@/app/stores/provider/model-catalog";
 
@@ -9,6 +12,7 @@ export type ModelListOptions = {
   models: CatalogModel[];
   selectedModel: string | null;
   hidden: Set<string>;
+  favorites: Set<string>;
   showHidden: boolean;
   hotTip: string | null;
   refreshing: boolean;
@@ -84,11 +88,16 @@ export function modelListRows(
   models: readonly CatalogModel[],
   hidden: ReadonlySet<string>,
   showHidden: boolean,
+  favorites: ReadonlySet<string> = new Set(),
 ): ModelListRow[] {
   const seen = new Set<string>();
   const unique = models.filter((model) => !seen.has(model.id) && seen.add(model.id));
-  const visible = unique.filter((model) => !hidden.has(model.id));
-  const hiddenModels = unique.filter((model) => hidden.has(model.id));
+  const favoritesFirst = [
+    ...unique.filter((model) => favorites.has(model.id)),
+    ...unique.filter((model) => !favorites.has(model.id)),
+  ];
+  const visible = favoritesFirst.filter((model) => !hidden.has(model.id));
+  const hiddenModels = favoritesFirst.filter((model) => hidden.has(model.id));
   return [
     ...visible.map((model): ModelListRow => ({ kind: "model", model })),
     ...(hiddenModels.length ? [{ kind: "hiddenHeader" } as ModelListRow] : []),
@@ -116,21 +125,41 @@ export function modelListRowKey(row: ModelListRow | undefined, index: number): s
 export type ModelListClick =
   | { kind: "select"; model: CatalogModel }
   | { kind: "toggleVisibility"; model: CatalogModel }
+  | { kind: "toggleFavorite"; model: CatalogModel }
   | { kind: "toggleHidden" };
 
 export function modelListClick(
   rows: readonly ModelListRow[],
   key: string,
   onVisibilityToggle: boolean,
+  onFavoriteToggle = false,
 ): ModelListClick | null {
   const row = rows.find((candidate, index) => modelListRowKey(candidate, index) === key);
   if (!row) return null;
   if (row.kind === "hiddenHeader") return { kind: "toggleHidden" };
+  if (onFavoriteToggle) return { kind: "toggleFavorite", model: row.model };
   return { kind: onVisibilityToggle ? "toggleVisibility" : "select", model: row.model };
 }
 
+function pressFromRightPx(event: MouseButtonEvent): number | null {
+  if (!event.local_position || !event.bounds) return null;
+  return event.bounds.width - event.local_position.x;
+}
+
+export function pressOnFavoriteToggle(event: MouseButtonEvent, zoom: number): boolean {
+  const fromRightPx = pressFromRightPx(event);
+  return (
+    fromRightPx !== null &&
+    fromRightPx <= AGENT_LAUNCH_OPTIONS__MODEL_FAVORITE_TOGGLE_HIT_WIDTH_PX * zoom
+  );
+}
+
 export function pressOnVisibilityToggle(event: MouseButtonEvent, zoom: number): boolean {
-  if (!event.local_position || !event.bounds) return false;
-  const fromRightPx = event.bounds.width - event.local_position.x;
-  return fromRightPx <= AGENT_LAUNCH_OPTIONS__MODEL_VISIBILITY_TOGGLE_HIT_WIDTH_PX * zoom;
+  const fromRightPx = pressFromRightPx(event);
+  if (fromRightPx === null) return false;
+  const favoritePx = AGENT_LAUNCH_OPTIONS__MODEL_FAVORITE_TOGGLE_HIT_WIDTH_PX * zoom;
+  return (
+    fromRightPx > favoritePx &&
+    fromRightPx <= favoritePx + AGENT_LAUNCH_OPTIONS__MODEL_VISIBILITY_TOGGLE_HIT_WIDTH_PX * zoom
+  );
 }

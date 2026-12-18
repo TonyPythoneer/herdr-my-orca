@@ -31,7 +31,7 @@ const heightPx = props.heightPx ?? LIST_ITEM.height;
 const listHeightPx =
   props.listHeightPx ?? viewportHeight(VISIBLE_ITEM_COUNT, LIST_ITEM.height, LIST_ITEM.gap);
 const rowStridePx = props.rowStridePx ?? LIST_ITEM.height + LIST_ITEM.gap;
-const rows = modelListRows(options.models, options.hidden, options.showHidden);
+const rows = modelListRows(options.models, options.hidden, options.showHidden, options.favorites);
 const listId = options.isSettingsSurface ? AGENT_SETTINGS__MODEL_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID;
 const separator = Separator({ fullWidth: true, heightPx: MODEL_LIST_SEPARATOR_HEIGHT_PX });
 

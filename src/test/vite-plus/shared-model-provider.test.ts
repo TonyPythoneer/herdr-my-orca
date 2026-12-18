@@ -111,10 +111,8 @@ it("canonical providers launch local models safely and clean up provider writes"
   );
 });
 
-it("provider wrappers follow the config file type", () => {
-  assert.match(api.wrapperFor(null, "KEY"), /cat -- "\$1"/);
-  assert.match(api.wrapperFor({ configPath: "/app/.env" }, "KEY"), /LITELLM_MASTER_KEY/);
-  assert.match(api.wrapperFor({ configPath: "/app/model-providers.json" }, "KEY"), /cat -- "\$1"/);
+it("provider wrappers read the launch key file", () => {
+  assert.match(api.wrapperFor("KEY"), /cat -- "\$1"/);
 });
 
 it.each([

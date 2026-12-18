@@ -17,7 +17,7 @@ import {
   slugId,
   validateHost,
 } from "@/app/apis/providers/model-provider";
-const omlxWrapper = wrapperFor(null, "OMLX_API_KEY");
+const omlxWrapper = wrapperFor("OMLX_API_KEY");
 
 test("validateHost accepts base URLs and trims them", () => {
   assert.deepEqual(validateHost("http://127.0.0.1:8000/v1"), { host: "http://127.0.0.1:8000/v1" });

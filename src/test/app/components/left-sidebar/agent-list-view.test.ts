@@ -52,7 +52,6 @@ const cx = () => ({
 const owner = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
   hoveredAgentId: null,
   agentListSelection: "global",
-  litellmEnabled: false,
   officialAgentListScroll: ScrollHandle.new(),
   unofficialAgentListScroll: ScrollHandle.new(),
   providerAgentListScroll: ScrollHandle.new(),
@@ -199,7 +198,7 @@ it("a provider group lists each provider with its icon and an add button", () =>
     { id: "p3" },
   ];
   const view = AgentListView({
-    owner: owner({ litellmEnabled: true }),
+    owner: owner(),
     official: [],
     unofficial: [],
     providers,
@@ -332,24 +331,6 @@ it("an installed row with a tint draws its icon as an svg and an uninstalled one
     row: { key: "plain", name: "plain", installed: true },
   });
   assert.ok(hasCall(plain, "child", "P"));
-});
-
-it("the Global row never shows the LiteLLM badge; non-global rows show it when enabled", () => {
-  const off = AgentListItem({ owner: owner(), row: { key: "global" } });
-  assert.ok(!hasCall(off, "tooltip", "LiteLLM enabled"));
-  const on = AgentListItem({ owner: owner({ litellmEnabled: true }), row: { key: "global" } });
-  assert.ok(!hasCall(on, "tooltip", "LiteLLM enabled"));
-  const agentOff = AgentListItem({ owner: owner(), row: { key: "codex", name: "Codex" } });
-  assert.ok(!hasCall(agentOff, "tooltip", "LiteLLM enabled"));
-  const agentOn = AgentListItem({
-    owner: owner({ litellmEnabled: true }),
-    row: { key: "codex", name: "Codex" },
-  });
-  assert.ok(
-    nodesIn(agentOn).some((n) =>
-      n.c.some(([name, args]) => name === "tooltip" && args[0] === "LiteLLM enabled"),
-    ),
-  );
 });
 
 it("the agent availability switch hit target matches the rendered track", () => {

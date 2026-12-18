@@ -7,7 +7,6 @@ import type {
   AgentListOwner,
   AgentListState,
 } from "@/app/components/left-sidebar/agent-list-view";
-import LitellmBadge from "@/app/components/left-sidebar/LitellmBadge.herdr";
 
 const props = defineProps<{ owner: AgentListOwner; row: AgentListRow; s: AgentListState }>();
 const globalIconSizePx = SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX;
@@ -22,6 +21,5 @@ const logoOpacity = props.row.installed ? undefined : SidebarUI.AGENT_LOGO__MISS
       :text_color="$theme.foreground"
     />
     <div h-else :opacity="logoOpacity">{{ logoIcon(props.row, SidebarUI.AGENT_LOGO__SIZE_PX) }}</div>
-    <LitellmBadge h-if="!props.s.global && props.owner.litellmEnabled" />
   </div>
 </template>

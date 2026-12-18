@@ -54,6 +54,8 @@ export const AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX =
   "agent-launch-options--model-selection-item-";
 export const AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-launch-options--toggle-model-visibility-button-";
+export const AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX =
+  "agent-launch-options--toggle-model-favorite-button-";
 export const AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX =
   "agent-launch-options--save-option-editor-button-";
 export const AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID = "agent-launch-options--fast-mode-toggle";

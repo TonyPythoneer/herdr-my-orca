@@ -62,16 +62,9 @@ export const LAUNCH_KEY_DIR = "launch-keys";
 const LAUNCH_KEY_ERROR = "Provider key is not available for this launch.";
 
 const KEY_FROM_LAUNCH_FILE = `key="$(cat -- "$1" 2>/dev/null)"; rm -f -- "$1"; [ -n "$key" ] || exit 1;`;
-const KEY_FROM_ENV = `port="$(sed -n -e 's/^[[:space:]]*LITELLM_PORT=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$port" ] || port=4000; case "$port" in ''|*[!0-9]*) exit 1;; esac; host="$(printf %s "$3" | sed -e 's:/*$::')"; [ "$host" = "http://127.0.0.1:$port" ] || [ "$host" = "http://127.0.0.1:$port/v1" ] || exit 1; key="$(sed -n -e 's/^[[:space:]]*LITELLM_MASTER_KEY=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$key" ] || exit 1;`;
 
-export function wrapperFor(
-  provider: Pick<Provider, "configPath"> | null | undefined,
-  name: string,
-): string {
-  const source = String(provider?.configPath ?? "").endsWith(".env")
-    ? KEY_FROM_ENV
-    : KEY_FROM_LAUNCH_FILE;
-  return `${source} export ${name}="$key"; unset key; shift 3; exec "$@"`;
+export function wrapperFor(name: string): string {
+  return `${KEY_FROM_LAUNCH_FILE} export ${name}="$key"; unset key; shift 3; exec "$@"`;
 }
 
 const HOST_ERROR = "Enter a host like http://127.0.0.1:8000/v1";
@@ -155,7 +148,7 @@ export function launchPiArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "MODEL_PROVIDER_API_KEY"),
+    wrapperFor("MODEL_PROVIDER_API_KEY"),
     "--",
     provider.configPath,
     provider.id,
@@ -187,7 +180,7 @@ export function launchClaudeArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "ANTHROPIC_AUTH_TOKEN"),
+    wrapperFor("ANTHROPIC_AUTH_TOKEN"),
     "--",
     provider.configPath,
     provider.id!,
@@ -269,7 +262,7 @@ export function launchOpenCodeArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "MODEL_PROVIDER_API_KEY"),
+    wrapperFor("MODEL_PROVIDER_API_KEY"),
     "--",
     provider.configPath,
     provider.id!,
@@ -536,7 +529,7 @@ export function launchArgv(
   return [
     "/bin/sh",
     "-c",
-    wrapperFor(provider, "OMLX_API_KEY"),
+    wrapperFor("OMLX_API_KEY"),
     "--",
     provider.configPath,
     provider.id ?? OMLX,
