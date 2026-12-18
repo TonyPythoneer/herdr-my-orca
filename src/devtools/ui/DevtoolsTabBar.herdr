@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  h_flex,
+  v_flex,
 } from "gpui-base";
 import {
+  div,
   type NativeElement,
 } from "gpui-kit";
 
@@ -12,76 +13,157 @@ import {
   DEVTOOLS__COMPONENTS_TAB_BUTTON_ID,
   DEVTOOLS__CONSOLE_TAB_BUTTON_ID,
   DEVTOOLS__REGISTRY_TAB_BUTTON_ID,
-  DEVTOOLS__STATE_TAB_BUTTON_ID,
-  DEVTOOLS__TIMELINE_TAB_BUTTON_ID,
+  DEVTOOLS__STATE_SIDEBAR_BUTTON_ID,
   DEVTOOLS__EVENTS_TAB_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
+  PRODUCT_ASSET__LIST_CHECKS_RIGHT_SIDEBAR_HEADER_SVG,
+  PRODUCT_ASSET__PANELS_TOP_LEFT_SVG,
+  PRODUCT_ASSET__SERVER_SVG,
+  PRODUCT_ASSET__TERMINAL_SVG,
+  PRODUCT_ASSET__WORKFLOW_PANE_HEADER_SVG,
+} from "@/settings/definitions/product-assets";
 import type {
   DevtoolsMode,
   DevtoolsViewProps,
 } from "@/devtools/ui/devtools-view.types";
+import SvgIcon from "@/app/components/SvgIcon.herdr";
 
 import {
-  TOOLBAR_HEIGHT_PX,
+  NUXT,
   label,
   clickable,
-  TabButton,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
 
-const props = defineProps<Parameters<typeof TabBar>[0]>();
+const props = defineProps<Parameters<typeof SideNav>[0]>();
 
-function TabBar({
+type SideNavItem = {
+  id: string;
+  title: string;
+  mode: DevtoolsMode;
+  iconPath?: string;
+  glyph?: string;
+};
+
+const ITEMS: SideNavItem[] = [
+  {
+    id: DEVTOOLS__COMPONENTS_TAB_BUTTON_ID,
+    title: "Components",
+    mode: "components",
+    iconPath: PRODUCT_ASSET__WORKFLOW_PANE_HEADER_SVG,
+  },
+  {
+    id: DEVTOOLS__BUILDERS_TAB_BUTTON_ID,
+    title: "Builders",
+    mode: "builders",
+    iconPath: PRODUCT_ASSET__PANELS_TOP_LEFT_SVG,
+  },
+  {
+    id: DEVTOOLS__EVENTS_TAB_BUTTON_ID,
+    title: "Profiler",
+    mode: "events",
+    iconPath: PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
+  },
+  {
+    id: DEVTOOLS__CONSOLE_TAB_BUTTON_ID,
+    title: "Console",
+    mode: "console",
+    iconPath: PRODUCT_ASSET__TERMINAL_SVG,
+  },
+  {
+    id: DEVTOOLS__STATE_SIDEBAR_BUTTON_ID,
+    title: "State",
+    mode: "state",
+    iconPath: PRODUCT_ASSET__SERVER_SVG,
+  },
+  {
+    id: DEVTOOLS__REGISTRY_TAB_BUTTON_ID,
+    title: "Registry",
+    mode: "registry",
+    iconPath: PRODUCT_ASSET__LIST_CHECKS_RIGHT_SIDEBAR_HEADER_SVG,
+  },
+];
+
+function itemActive(item: SideNavItem, mode: DevtoolsMode): boolean {
+  if (item.mode === "state") return mode === "state" || mode === "timeline";
+  return mode === item.mode;
+}
+
+function SideNavItemView({
+  item,
+  active,
+  onModeChange,
+}: {
+  item: SideNavItem;
+  active: boolean;
+  onModeChange: DevtoolsViewProps["onModeChange"];
+}): NativeElement {
+  const color = active ? NUXT.primary : NUXT.muted;
+  return clickable(item.id, `Show ${item.title}`, (cx) => onModeChange(item.mode, cx))
+    .w(56)
+    .h(48)
+    .flex_shrink_0()
+    .rounded(12)
+    .bg(active ? NUXT.hover : NUXT.background)
+    .hover((style) => style.bg(NUXT.hover))
+    .child(
+      v_flex()
+        .w_full()
+        .h_full()
+        .items_center()
+        .justify_center()
+        .gap(2)
+        .child(
+          item.iconPath
+            ? SvgIcon({ path: item.iconPath, sizePx: 20, color })
+            : label(item.glyph ?? "", color, 18),
+        )
+        .child(label(item.title, color, 9)),
+    );
+}
+
+function SideNav({
   model,
-  colors,
   onModeChange,
   onRequestClose,
 }: Pick<DevtoolsViewProps, "model" | "onModeChange"> & {
   onRequestClose: DevtoolsViewProps["onClose"];
   colors: Palette;
 }): NativeElement {
-  const tabs: [string, string, DevtoolsMode][] = [
-    [DEVTOOLS__COMPONENTS_TAB_BUTTON_ID, "Components", "components"],
-    [DEVTOOLS__BUILDERS_TAB_BUTTON_ID, "Builders", "builders"],
-    [DEVTOOLS__EVENTS_TAB_BUTTON_ID, "Profiler", "events"],
-    [DEVTOOLS__CONSOLE_TAB_BUTTON_ID, "Console", "console"],
-    [DEVTOOLS__STATE_TAB_BUTTON_ID, "State", "state"],
-    [DEVTOOLS__TIMELINE_TAB_BUTTON_ID, "Timeline", "timeline"],
-    [DEVTOOLS__REGISTRY_TAB_BUTTON_ID, "Registry", "registry"],
-  ];
-  return h_flex()
-    .h(TOOLBAR_HEIGHT_PX)
+  return v_flex()
+    .w(64)
+    .h_full()
     .flex_shrink_0()
-    .bg(colors.surface)
-    .border_b_1()
-    .border_color(colors.border)
-    .child(
-      h_flex()
-        .h_full()
-        .flex_1()
-        .children(
-          tabs.map(([id, title, mode]) => (
-            <TabButton
-              id={id}
-              title={title}
-              active={model.mode === mode}
-              colors={colors}
-              onClick={(cx) => onModeChange(mode, cx)}
-            />
-          )),
-        ),
+    .items_center()
+    .gap(4)
+    .py(8)
+    .bg(NUXT.background)
+    .border_r_1()
+    .border_color(NUXT.border)
+    .accessibility_label("DevTools navigation")
+    .children(
+      ITEMS.map((item) =>
+        SideNavItemView({ item, active: itemActive(item, model.mode), onModeChange }),
+      ),
     )
+    .child(div().flex_1())
     .child(
       clickable(DEVTOOLS__CLOSE_BUTTON_ID, "Close Orca DevTools", (cx) => onRequestClose(cx))
-        .px(12)
-        .h_full()
+        .w(40)
+        .h(40)
+        .flex_shrink_0()
+        .rounded(12)
         .flex()
         .items_center()
-        .child(label("✕", colors.muted)),
+        .justify_center()
+        .hover((style) => style.bg(NUXT.hover))
+        .child(label("✕", NUXT.muted, 14)),
     );
 }
 
-const element = TabBar(props);
+const element = SideNav(props);
 </script>
 <template>
 {{ element }}

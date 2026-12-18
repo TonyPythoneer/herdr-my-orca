@@ -76,6 +76,38 @@ export type DevtoolsStateRow = Readonly<{
   expanded?: boolean;
 }>;
 
+export type DevtoolsStateStore = Readonly<{
+  key: string;
+  label: string;
+  group: string;
+  source: string;
+  summary: string;
+  registered: boolean;
+  parsed: boolean;
+  writtenBy?: string;
+  selected: boolean;
+}>;
+
+export type DevtoolsSelectedStateInfo = Readonly<{
+  key: string;
+  group: string;
+  source: string;
+  summary: string;
+  registered: boolean;
+}>;
+
+export type DevtoolsStateTreeNode = Readonly<{
+  path: string;
+  label: string;
+  depth: number;
+  kind: "object" | "array" | "string" | "number" | "boolean" | "null" | "other";
+  value: string;
+  expandable: boolean;
+  expanded: boolean;
+  editable: boolean;
+  editText?: string;
+}>;
+
 export type DevtoolsTimelineWrite = Readonly<{
   sequence: number;
   key: string;
@@ -123,7 +155,15 @@ export type DevtoolsViewModel = Readonly<{
   picker: Readonly<{ enabled: boolean; candidates: readonly DevtoolsCandidate[] }>;
   console: readonly DevtoolsConsoleRow[];
   stateRows: readonly DevtoolsStateRow[];
+  stateStores: readonly DevtoolsStateStore[];
+  stateStoreTotal?: number;
+  stateStoreQuery?: string;
+  selectedStateInfo?: DevtoolsSelectedStateInfo;
+  selectedStateKey?: string;
+  stateTree: readonly DevtoolsStateTreeNode[];
+  editingStatePath?: string;
   timeline: readonly DevtoolsTimelineGroup[];
+  selectedTimelineSequence?: number;
   registry: readonly DevtoolsRegistryRow[];
   dropped: Readonly<{
     views: number;
@@ -140,10 +180,26 @@ export type DevtoolsViewProps = {
   pagination: TreePagination;
   searchInput: NativeElement;
   timelineSearchInput: NativeElement;
+  stateStoreSearchInput: NativeElement;
+  stateSearchInput: NativeElement;
+  stateEditInput: NativeElement;
   editInput: NativeElement;
   onApplyEdit(cx: Context): void;
   onClearEdits(cx: Context): void;
   onToggleStateExpanded(key: string, cx: Context): void;
+  onSelectStateStore(key: string, cx: Context): void;
+  onClearStateStoreSearch(cx: Context): void;
+  onToggleStateTreeNode(path: string, cx: Context): void;
+  onEditStateNode(editText: string, cx: Context): void;
+  onStartStateEdit(
+    path: string,
+    editText: string,
+    kind: DevtoolsStateTreeNode["kind"],
+    cx: Context,
+  ): void;
+  onConfirmStateEdit(cx: Context): void;
+  onCancelStateEdit(cx: Context): void;
+  onSelectTimelineEvent(sequence: number, cx: Context): void;
   onModeChange(mode: DevtoolsMode, cx: Context): void;
   onSelect(selection: DevtoolsSelection, cx: Context): void;
   onToggleExpanded(treeKey: string, cx: Context): void;

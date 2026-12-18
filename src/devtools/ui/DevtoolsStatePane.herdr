@@ -5,154 +5,528 @@ import {
 } from "gpui-base";
 import {
   div,
+  type Color,
   type NativeElement,
 } from "gpui-kit";
 
 import {
-  DEVTOOLS__EDIT_APPLY_BUTTON_ID,
   DEVTOOLS__ROOT_ID,
-  DEVTOOLS__STATE_ROW_TOGGLE_ID_PREFIX,
+  DEVTOOLS__STATE_EDIT_CANCEL_BUTTON_ID,
+  DEVTOOLS__STATE_EDIT_CONFIRM_BUTTON_ID,
+  DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX,
+  DEVTOOLS__STATE_STORE_SEARCH_CLEAR_BUTTON_ID,
+  DEVTOOLS__STATE_STORE_ROW_ID_PREFIX,
+  DEVTOOLS__STATE_TREE_NODE_ID_PREFIX,
+  DEVTOOLS__STATE_TREE_TOGGLE_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import type {
-  DevtoolsStateRow,
+  DevtoolsStateStore,
+  DevtoolsStateTreeNode,
   DevtoolsViewProps,
 } from "@/devtools/ui/devtools-view.types";
 
 import {
   MONO_FONT,
+  NUXT,
+  SYNTAX,
+  TREE_INDENT_PX,
   label,
   clickable,
-  codeBlock,
-  selectableText,
+  searchBox,
   type Palette,
 } from "@/devtools/ui/devtools-widgets";
 
 const props = defineProps<Parameters<typeof StatePane>[0]>();
 
-function StateColumns({
-  key,
-  value,
-  status,
+type StatePaneProps = Pick<
+  DevtoolsViewProps,
+  | "model"
+  | "stateStoreSearchInput"
+  | "stateSearchInput"
+  | "stateEditInput"
+  | "onSelectStateStore"
+  | "onClearStateStoreSearch"
+  | "onToggleStateTreeNode"
+  | "onStartStateEdit"
+  | "onConfirmStateEdit"
+  | "onCancelStateEdit"
+> & {
+  colors: Palette;
+};
+
+function StoreRow({
+  store,
+  onSelectStateStore,
 }: {
-  key: NativeElement;
-  value: NativeElement;
-  status: NativeElement;
+  store: DevtoolsStateStore;
+  onSelectStateStore: StatePaneProps["onSelectStateStore"];
+}): NativeElement {
+  const id = `${DEVTOOLS__STATE_STORE_ROW_ID_PREFIX}${store.key}`;
+  return clickable(id, `Inspect store ${store.key}`, (cx) => onSelectStateStore(store.key, cx))
+    .mx(8)
+    .px(8)
+    .h(28)
+    .flex_shrink_0()
+    .rounded(4)
+    .bg(store.selected ? NUXT.selectedStore : NUXT.panel)
+    .hover((style) => style.bg(store.selected ? NUXT.selectedStore : NUXT.hover))
+    .child(
+      h_flex()
+        .h_full()
+        .items_center()
+        .gap(6)
+        .pl(16)
+        .child(
+          div()
+            .flex_1()
+            .min_w(0)
+            .truncate()
+            .text_size(14)
+            .text_color(store.selected ? NUXT.white : NUXT.foreground)
+            .child(store.label),
+        )
+        .child(label(store.summary, store.selected ? NUXT.white : NUXT.muted, 11))
+        .children(store.parsed ? [] : [label("⚠", NUXT.white, 12)]),
+    );
+}
+
+function GroupHeader({ group, count }: { group: string; count: number }): NativeElement {
+  return h_flex()
+    .mx(8)
+    .px(8)
+    .h(24)
+    .flex_shrink_0()
+    .items_center()
+    .gap(6)
+    .child(label(group.toUpperCase(), NUXT.muted, 11))
+    .child(label(String(count), NUXT.muted, 11));
+}
+
+function storeListRows(
+  model: StatePaneProps["model"],
+  onSelectStateStore: StatePaneProps["onSelectStateStore"],
+): NativeElement[] {
+  const rows: NativeElement[] = [];
+  let previousGroup = "";
+  for (const store of model.stateStores) {
+    if (store.group !== previousGroup) {
+      previousGroup = store.group;
+      const count = model.stateStores.filter((entry) => entry.group === store.group).length;
+      rows.push(GroupHeader({ group: store.group, count }));
+    }
+    rows.push(StoreRow({ store, onSelectStateStore }));
+  }
+  return rows;
+}
+
+function ClearSearchButton({
+  onClearStateStoreSearch,
+}: Pick<StatePaneProps, "onClearStateStoreSearch">): NativeElement {
+  return clickable(
+    DEVTOOLS__STATE_STORE_SEARCH_CLEAR_BUTTON_ID,
+    "Clear store search and show all stores",
+    (cx) => onClearStateStoreSearch(cx),
+  )
+    .h(28)
+    .px(10)
+    .flex_shrink_0()
+    .rounded(6)
+    .flex()
+    .items_center()
+    .justify_center()
+    .bg(NUXT.selectedStore)
+    .hover((style) => style.bg(NUXT.brand))
+    .child(label("清除搜尋 ✕", NUXT.white, 12));
+}
+
+function StoreCountBar({
+  model,
+  onClearStateStoreSearch,
+}: Pick<StatePaneProps, "model" | "onClearStateStoreSearch">): NativeElement {
+  const total = model.stateStoreTotal ?? model.stateStores.length;
+  const filtering = (model.stateStoreQuery ?? "").trim().length > 0;
+  return h_flex()
+    .px(12)
+    .pb(8)
+    .flex_shrink_0()
+    .items_center()
+    .gap(8)
+    .child(
+      div()
+        .flex_1()
+        .min_w(0)
+        .truncate()
+        .text_size(12)
+        .text_color(filtering ? NUXT.activeTab : NUXT.muted)
+        .child(
+          filtering
+            ? `顯示 ${model.stateStores.length} / ${total} 個 store`
+            : `全部 ${total} 個 store · 依分組排列`,
+        ),
+    )
+    .children(filtering ? [ClearSearchButton({ onClearStateStoreSearch })] : []);
+}
+
+function StoreListFooter({ model }: Pick<StatePaneProps, "model">): NativeElement {
+  const total = model.stateStoreTotal ?? model.stateStores.length;
+  const filtering = (model.stateStoreQuery ?? "").trim().length > 0;
+  return h_flex()
+    .h(30)
+    .flex_shrink_0()
+    .items_center()
+    .justify_center()
+    .border_t_1()
+    .border_color(NUXT.border)
+    .bg(NUXT.surface)
+    .child(
+      label(
+        filtering ? `↕ 捲動查看 · 已過濾 ${model.stateStores.length} / ${total}` : `↕ 捲動查看全部 ${total} 個 store`,
+        NUXT.activeTab,
+        12,
+      ),
+    );
+}
+
+function StoreList({
+  model,
+  stateStoreSearchInput,
+  onSelectStateStore,
+  onClearStateStoreSearch,
+}: Pick<
+  StatePaneProps,
+  "model" | "stateStoreSearchInput" | "onSelectStateStore" | "onClearStateStoreSearch"
+>): NativeElement {
+  const total = model.stateStoreTotal ?? model.stateStores.length;
+  return v_flex()
+    .w(340)
+    .h_full()
+    .flex_shrink_0()
+    .min_w(0)
+    .min_h(0)
+    .border_r_1()
+    .border_color(NUXT.border)
+    .child(
+      h_flex()
+        .p(12)
+        .pb(8)
+        .flex_shrink_0()
+        .child(searchBox(stateStoreSearchInput)),
+    )
+    .child(StoreCountBar({ model, onClearStateStoreSearch }))
+    .child(
+      v_flex()
+        .flex_1()
+        .min_h(0)
+        .overflow_y_scroll()
+        .pb(12)
+        .child(
+          h_flex()
+            .mx(8)
+            .px(8)
+            .h(28)
+            .flex_shrink_0()
+            .items_center()
+            .gap(6)
+            .child(label("◉", NUXT.activeTab, 14))
+            .child(label(`Orca stores · ${total}`, NUXT.foreground, 14)),
+        )
+        .children(storeListRows(model, onSelectStateStore))
+        .children(
+          model.stateStores.length === 0
+            ? [
+                v_flex()
+                  .p(12)
+                  .gap(10)
+                  .child(label("No stores match.", NUXT.muted, 13))
+                  .child(ClearSearchButton({ onClearStateStoreSearch })),
+              ]
+            : [],
+        ),
+    )
+    .child(StoreListFooter({ model }));
+}
+
+function nodeValueColor(node: DevtoolsStateTreeNode): Color {
+  if (node.kind === "string") return SYNTAX.string;
+  if (node.kind === "number") return SYNTAX.number;
+  if (node.kind === "boolean") return SYNTAX.other;
+  if (node.kind === "null" || node.kind === "other") return NUXT.muted;
+  return SYNTAX.typeLabel;
+}
+
+function nodeKeyColor(node: DevtoolsStateTreeNode): Color {
+  return node.depth === 0 ? NUXT.muted : SYNTAX.key;
+}
+
+function InlineEditor({
+  stateEditInput,
+  onConfirmStateEdit,
+  onCancelStateEdit,
+}: Pick<
+  StatePaneProps,
+  "stateEditInput" | "onConfirmStateEdit" | "onCancelStateEdit"
+>): NativeElement {
+  return h_flex()
+    .flex_1()
+    .min_w(0)
+    .items_center()
+    .gap(6)
+    .child(
+      h_flex()
+        .w(220)
+        .h(26)
+        .px(8)
+        .items_center()
+        .rounded(4)
+        .border_1()
+        .border_color(NUXT.brand)
+        .border_b_2()
+        .bg(NUXT.surface)
+        .child(stateEditInput),
+    )
+    .child(
+      clickable(DEVTOOLS__STATE_EDIT_CANCEL_BUTTON_ID, "Cancel editing state value", (cx) =>
+        onCancelStateEdit(cx),
+      )
+        .w(22)
+        .h(22)
+        .rounded(11)
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(NUXT.foreground)
+        .child(label("✕", NUXT.panel, 11)),
+    )
+    .child(
+      clickable(DEVTOOLS__STATE_EDIT_CONFIRM_BUTTON_ID, "Confirm editing state value", (cx) =>
+        onConfirmStateEdit(cx),
+      )
+        .w(22)
+        .h(22)
+        .rounded(4)
+        .flex()
+        .items_center()
+        .justify_center()
+        .hover((style) => style.bg(NUXT.hover))
+        .child(label("💾", NUXT.foreground, 12)),
+    );
+}
+
+function TreeDisclosure({
+  node,
+  onToggleStateTreeNode,
+}: {
+  node: DevtoolsStateTreeNode;
+  onToggleStateTreeNode: StatePaneProps["onToggleStateTreeNode"];
+}): NativeElement {
+  if (!node.expandable) return div().w(16).flex_shrink_0();
+  return clickable(
+    `${DEVTOOLS__STATE_TREE_TOGGLE_ID_PREFIX}${node.path || "root"}`,
+    `${node.expanded ? "Collapse" : "Expand"} ${node.label}`,
+    (cx) => onToggleStateTreeNode(node.path, cx),
+  )
+    .w(16)
+    .flex_shrink_0()
+    .child(label(node.expanded ? "▾" : "▸", NUXT.muted, 12));
+}
+
+function TreeValueCell({
+  node,
+  editing,
+  stateEditInput,
+  onStartStateEdit,
+  onConfirmStateEdit,
+  onCancelStateEdit,
+}: {
+  node: DevtoolsStateTreeNode;
+  editing: boolean;
+  stateEditInput: NativeElement;
+  onStartStateEdit: StatePaneProps["onStartStateEdit"];
+  onConfirmStateEdit: StatePaneProps["onConfirmStateEdit"];
+  onCancelStateEdit: StatePaneProps["onCancelStateEdit"];
 }): NativeElement[] {
+  const showValue = node.depth > 0 || !node.expandable;
+  if (!showValue) return [];
+  const colon = label(" : ", SYNTAX.colon, 14);
+  if (editing)
+    return [
+      colon,
+      InlineEditor({ stateEditInput, onConfirmStateEdit, onCancelStateEdit }),
+    ];
+  const value = div()
+    .flex_1()
+    .min_w(0)
+    .truncate()
+    .text_size(14)
+    .text_color(nodeValueColor(node))
+    .child(node.value);
+  const editText = node.editText;
+  if (node.expandable || !node.editable || editText === undefined) return [colon, value];
   return [
-    div().w_1_4().flex_shrink_0().min_w_0().child(key),
-    div().flex_1().min_w_0().child(value),
-    div().w_1_5().flex_shrink_0().min_w_0().child(status),
+    colon,
+    clickable(
+      `${DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX}${node.path || "root"}`,
+      `Edit ${node.label}`,
+      (cx) => onStartStateEdit(node.path, editText, node.kind, cx),
+    )
+      .flex_1()
+      .min_w(0)
+      .child(value),
   ];
 }
 
-function StateHeader({ colors }: { colors: Palette }): NativeElement {
+function TreeNodeRow({
+  node,
+  editing,
+  stateEditInput,
+  onToggleStateTreeNode,
+  onStartStateEdit,
+  onConfirmStateEdit,
+  onCancelStateEdit,
+}: {
+  node: DevtoolsStateTreeNode;
+  editing: boolean;
+  stateEditInput: NativeElement;
+  onToggleStateTreeNode: StatePaneProps["onToggleStateTreeNode"];
+  onStartStateEdit: StatePaneProps["onStartStateEdit"];
+  onConfirmStateEdit: StatePaneProps["onConfirmStateEdit"];
+  onCancelStateEdit: StatePaneProps["onCancelStateEdit"];
+}): NativeElement {
+  const id = `${DEVTOOLS__STATE_TREE_NODE_ID_PREFIX}${node.path || "root"}`;
   return h_flex()
-    .id(`${DEVTOOLS__ROOT_ID}-state-header`)
-    .px(8)
-    .py(4)
-    .gap(12)
-    .bg(colors.surface)
-    .border_b_1()
-    .border_color(colors.border)
+    .id(id)
+    .px(12)
+    .h(26)
+    .flex_shrink_0()
+    .items_center()
+    .text_size(14)
+    .hover((style) => style.bg(NUXT.hover))
+    .child(div().w(node.depth * TREE_INDENT_PX + 4).flex_shrink_0())
+    .child(TreeDisclosure({ node, onToggleStateTreeNode }))
+    .child(label(node.label, nodeKeyColor(node), 14))
     .children(
-      StateColumns({
-        key: label("Key", colors.muted, 11),
-        value: label("Value", colors.muted, 11),
-        status: label("Status", colors.muted, 11),
+      TreeValueCell({
+        node,
+        editing,
+        stateEditInput,
+        onStartStateEdit,
+        onConfirmStateEdit,
+        onCancelStateEdit,
       }),
     );
 }
 
-function StateRow({
-  row,
-  colors,
-  onToggleStateExpanded,
-}: {
-  row: DevtoolsStateRow;
-  colors: Palette;
-  onToggleStateExpanded: DevtoolsViewProps["onToggleStateExpanded"];
-}): NativeElement {
-  const id = `${DEVTOOLS__ROOT_ID}-state-${row.key}`;
-  return h_flex()
-    .id(id)
-    .px(8)
-    .py(6)
-    .gap(12)
-    .items_start()
-    .text_size(12)
-    .border_b_1()
-    .border_color(colors.border)
+function StateTree({
+  model,
+  stateSearchInput,
+  stateEditInput,
+  onToggleStateTreeNode,
+  onStartStateEdit,
+  onConfirmStateEdit,
+  onCancelStateEdit,
+}: Pick<
+  StatePaneProps,
+  | "model"
+  | "stateSearchInput"
+  | "stateEditInput"
+  | "onToggleStateTreeNode"
+  | "onStartStateEdit"
+  | "onConfirmStateEdit"
+  | "onCancelStateEdit"
+>): NativeElement {
+  return v_flex()
+    .flex_1()
+    .h_full()
+    .min_w(0)
+    .min_h(0)
+    .child(
+      h_flex()
+        .p(12)
+        .pb(8)
+        .flex_shrink_0()
+        .child(searchBox(stateSearchInput)),
+    )
     .children(
-      StateColumns({
-        key: selectableText(`${id}-key`, row.key),
-        value: row.value.includes("\n")
-          ? codeBlock(`${id}-value`, row.value)
-          : selectableText(`${id}-value`, row.value),
-        status: v_flex()
-          .gap(4)
-          .child(
-            div()
-              .text_color(row.parsed ? colors.muted : colors.warning)
-              .child(row.parsed ? "✓ valid" : "⚠ invalid, the app uses its default"),
-          )
-          .child(
-            div()
-              .text_color(row.writtenBy ? colors.foreground : colors.muted)
-              .child(row.writtenBy ? `written by ${row.writtenBy}` : "no write seen yet"),
-          )
-          .children(
-            row.expandable
-              ? [
-                  clickable(
-                    `${DEVTOOLS__STATE_ROW_TOGGLE_ID_PREFIX}${row.key}`,
-                    `${row.expanded ? "Collapse" : "Show all"} value of ${row.key}`,
-                    (cx) => onToggleStateExpanded(row.key, cx),
-                  ).child(label(row.expanded ? "Collapse" : "Show all", colors.primary, 11)),
-                ]
-              : [],
+      model.selectedStateInfo
+        ? [
+            h_flex()
+              .px(12)
+              .pb(8)
+              .flex_shrink_0()
+              .child(
+                div()
+                  .flex_1()
+                  .min_w(0)
+                  .truncate()
+                  .text_size(12)
+                  .text_color(NUXT.muted)
+                  .child(
+                    `${model.selectedStateInfo.group} · ${model.selectedStateInfo.key} · ${model.selectedStateInfo.summary} · ${model.selectedStateInfo.source}`,
+                  ),
+              ),
+          ]
+        : [],
+    )
+    .child(
+      v_flex()
+        .flex_1()
+        .min_h(0)
+        .overflow_y_scroll()
+        .pb(12)
+        .children(
+          model.stateTree.map((node) =>
+            TreeNodeRow({
+              node,
+              editing: model.editingStatePath === node.path,
+              stateEditInput,
+              onToggleStateTreeNode,
+              onStartStateEdit,
+              onConfirmStateEdit,
+              onCancelStateEdit,
+            }),
           ),
-      }),
+        )
+        .children(
+          model.stateTree.length === 0
+            ? [div().p(12).child(label("No state fields match.", NUXT.muted, 13))]
+            : [],
+        ),
     );
 }
 
 function StatePane({
   model,
-  colors,
-  editInput,
-  onApplyEdit,
-  onToggleStateExpanded,
-}: Pick<
-  DevtoolsViewProps,
-  "model" | "editInput" | "onApplyEdit" | "onToggleStateExpanded"
-> & {
-  colors: Palette;
-}): NativeElement {
-  return v_flex()
+  stateStoreSearchInput,
+  stateSearchInput,
+  stateEditInput,
+  onSelectStateStore,
+  onClearStateStoreSearch,
+  onToggleStateTreeNode,
+  onStartStateEdit,
+  onConfirmStateEdit,
+  onCancelStateEdit,
+}: StatePaneProps): NativeElement {
+  return h_flex()
     .id(`${DEVTOOLS__ROOT_ID}-state`)
     .flex_1()
+    .min_w(0)
     .min_h(0)
-    .overflow_y_scroll()
+    .bg(NUXT.panel)
     .font_family(MONO_FONT)
     .accessibility_label("Shared state")
     .child(
-      h_flex()
-        .p(6)
-        .gap(6)
-        .child(editInput)
-        .child(
-          clickable(DEVTOOLS__EDIT_APPLY_BUTTON_ID, "Write the shared state value", (cx) =>
-            onApplyEdit(cx),
-          ).child(label("Set key = json", colors.primary, 11)),
-        ),
+      StoreList({ model, stateStoreSearchInput, onSelectStateStore, onClearStateStoreSearch }),
     )
-    .child(StateHeader({ colors }))
-    .children(
-      model.stateRows.map((row) => StateRow({ row, colors, onToggleStateExpanded })),
-    )
-    .children(
-      model.stateRows.length === 0
-        ? [div().p(12).child(label("No shared state registered.", colors.muted))]
-        : [],
+    .child(
+      StateTree({
+        model,
+        stateSearchInput,
+        stateEditInput,
+        onToggleStateTreeNode,
+        onStartStateEdit,
+        onConfirmStateEdit,
+        onCancelStateEdit,
+      }),
     );
 }
 

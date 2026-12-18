@@ -8,7 +8,7 @@ import type {
 import type { ComponentInspection } from "@/devtools/observability/component-inspection";
 import type { ObservationRecordingSnapshot } from "@/devtools/observability/recorder";
 import type { ObservationTraceId } from "@/devtools/observability/contracts";
-import { clockTime, createDevtoolsModel } from "@/devtools/ui/devtools-model";
+import { applyStateEdit, clockTime, createDevtoolsModel } from "@/devtools/ui/devtools-model";
 
 const inspection: ComponentInspection = {
   name: "Button",
@@ -363,5 +363,132 @@ describe("state timeline", () => {
       { key: "b.key", value: "2", parsed: true, writtenBy: click.cause },
       { key: "c.key", value: "0", parsed: true },
     ]);
+  });
+});
+
+describe("pinia-style state inspector", () => {
+  const state = [
+    {
+      key: "app.counter",
+      value: { value: '{"count":3,"nested":{"label":"hi"},"items":[true,null]}' },
+      parsed: true,
+    },
+    { key: "app.user", value: { value: '{"name":"Tony"}' }, parsed: true },
+    { key: "devtools.mode", value: { value: '"state"' }, parsed: true },
+  ];
+  const inspectorModel = (overrides: Record<string, unknown> = {}) =>
+    createDevtoolsModel({
+      snapshot: snapshot([]),
+      recording,
+      mode: "state",
+      query: "",
+      state,
+      ...overrides,
+    } as never);
+
+  test.each([
+    {
+      name: "default selection",
+      overrides: {},
+      stores: ["app.counter", "devtools.mode", "app.user"],
+      selected: "app.counter",
+      tree: ["state", "count", "nested", "label", "items", "0", "1"],
+    },
+    {
+      name: "store search",
+      overrides: { stateStoreQuery: "user", selectedStateKey: "app.user" },
+      stores: ["app.user"],
+      selected: "app.user",
+      tree: ["state", "name"],
+    },
+    {
+      name: "state search keeps ancestors",
+      overrides: { stateQuery: "hi" },
+      stores: ["app.counter", "devtools.mode", "app.user"],
+      selected: "app.counter",
+      tree: ["state", "nested", "label"],
+    },
+    {
+      name: "collapsed subtree",
+      overrides: { toggledStatePaths: new Set(['["nested"]']) },
+      stores: ["app.counter", "devtools.mode", "app.user"],
+      selected: "app.counter",
+      tree: ["state", "count", "nested", "items", "0", "1"],
+    },
+  ])("$name", ({ overrides, stores, selected, tree }) => {
+    const model = inspectorModel(overrides);
+    expect(model.stateStores.map((store) => store.key)).toEqual(stores);
+    expect(model.stateStoreTotal).toBe(state.length);
+    expect(model.stateStoreQuery).toBe(
+      "stateStoreQuery" in overrides ? overrides.stateStoreQuery : "",
+    );
+    expect(model.selectedStateKey).toBe(selected);
+    expect(model.stateTree.map((node) => node.label)).toEqual(tree);
+  });
+
+  test("tree nodes carry kind, value and edit text", () => {
+    const model = inspectorModel();
+    expect(
+      model.stateTree.map(({ label, kind, value, editText }) => ({ label, kind, value, editText })),
+    ).toEqual([
+      {
+        label: "state",
+        kind: "object",
+        value: "Object",
+        editText: 'app.counter={"count":3,"nested":{"label":"hi"},"items":[true,null]}',
+      },
+      { label: "count", kind: "number", value: "3", editText: 'app.counter["count"]=3' },
+      {
+        label: "nested",
+        kind: "object",
+        value: "Object",
+        editText: 'app.counter["nested"]={"label":"hi"}',
+      },
+      {
+        label: "label",
+        kind: "string",
+        value: "hi",
+        editText: 'app.counter["nested"]["label"]="hi"',
+      },
+      {
+        label: "items",
+        kind: "array",
+        value: "Array[2]",
+        editText: 'app.counter["items"]=[true,null]',
+      },
+      { label: "0", kind: "boolean", value: "true", editText: 'app.counter["items"][0]=true' },
+      { label: "1", kind: "null", value: "null", editText: 'app.counter["items"][1]=null' },
+    ]);
+  });
+
+  test.each([
+    {
+      name: "whole store",
+      text: "app.counter=9",
+      expected: { key: "app.counter", value: 9 },
+    },
+    {
+      name: "nested field",
+      text: 'app.counter["nested"]["label"]="bye"',
+      expected: {
+        key: "app.counter",
+        value: { count: 3, nested: { label: "bye" }, items: [true, null] },
+      },
+    },
+    {
+      name: "array item",
+      text: 'app.counter["items"][0]=false',
+      expected: {
+        key: "app.counter",
+        value: { count: 3, nested: { label: "hi" }, items: [false, null] },
+      },
+    },
+    {
+      name: "unknown store passes through",
+      text: "other.key=1",
+      expected: { key: "other.key", value: 1 },
+    },
+  ])("applyStateEdit $name", ({ text, expected }) => {
+    expect(applyStateEdit(state, text)).toEqual(expected);
   });
 });

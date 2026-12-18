@@ -41,7 +41,14 @@ describe("inspectSharedStates", () => {
   ])("reports $name", ({ raw, value, parsed }) => {
     installHost(raw);
     const row = inspectSharedStates().find((entry) => entry.key === counter.key);
-    expect(row).toEqual({ key: counter.key, value: { value }, parsed });
+    expect(row).toEqual({
+      key: counter.key,
+      value: { value },
+      parsed,
+      group: "Workspace",
+      source: "defineState registry",
+      registered: true,
+    });
   });
 
   test("keeps the full text when the preview is truncated", () => {
@@ -64,10 +71,11 @@ describe("setSharedStateFromJson", () => {
     },
     { name: "rejects text that is not JSON", key: counter.key, json: "{", written: undefined },
     { name: "rejects an unknown key", key: "inspection.unknown", json: "1", written: undefined },
+    { name: "accepts a catalog key", key: "tasks.state", json: "{}", written: {} },
   ])("$name", ({ key, json, written }) => {
     const writes: unknown[][] = [];
     const reason = setSharedStateFromJson(key, json, (...args) => writes.push(args));
-    expect(writes).toEqual(written === undefined ? [] : [[counter.key, written]]);
+    expect(writes).toEqual(written === undefined ? [] : [[key, written]]);
     expect(reason === undefined).toBe(written !== undefined);
   });
 });

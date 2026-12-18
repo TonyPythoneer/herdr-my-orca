@@ -26,3 +26,16 @@ export const DEVTOOLS__TIMELINE_GROUP_ID_PREFIX = "devtools--timeline-group-";
 export const DEVTOOLS__TIMELINE_WRITE_ID_PREFIX = "devtools--timeline-write-";
 export const DEVTOOLS__REGISTRY_TAB_BUTTON_ID = "devtools--registry-tab-button";
 export const DEVTOOLS__OPEN_EDITOR_BUTTON_ID = "devtools--open-editor-button";
+export const DEVTOOLS__STATE_STORE_SEARCH_INPUT_ID = "devtools--state-store-search-input";
+export const DEVTOOLS__STATE_SEARCH_INPUT_ID = "devtools--state-search-input";
+export const DEVTOOLS__STATE_STORE_ROW_ID_PREFIX = "devtools--state-store-row-";
+export const DEVTOOLS__STATE_TREE_NODE_ID_PREFIX = "devtools--state-tree-node-";
+export const DEVTOOLS__STATE_TREE_TOGGLE_ID_PREFIX = "devtools--state-tree-toggle-";
+export const DEVTOOLS__STATE_NODE_EDIT_ID_PREFIX = "devtools--state-node-edit-";
+export const DEVTOOLS__STATE_SIDEBAR_BUTTON_ID = "devtools--state-sidebar-button";
+export const DEVTOOLS__STATE_EDIT_CONFIRM_BUTTON_ID = "devtools--state-edit-confirm-button";
+export const DEVTOOLS__STATE_EDIT_CANCEL_BUTTON_ID = "devtools--state-edit-cancel-button";
+export const DEVTOOLS__STATE_INLINE_EDIT_INPUT_ID = "devtools--state-inline-edit-input";
+export const DEVTOOLS__TIMELINE_EVENT_ROW_ID_PREFIX = "devtools--timeline-event-row-";
+export const DEVTOOLS__STATE_STORE_SEARCH_CLEAR_BUTTON_ID =
+  "devtools--state-store-search-clear-button";

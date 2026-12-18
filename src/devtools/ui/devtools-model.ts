@@ -31,6 +31,8 @@ import type {
   DevtoolsRow,
   DevtoolsSelection,
   DevtoolsStateRow,
+  DevtoolsStateStore,
+  DevtoolsStateTreeNode,
   DevtoolsTimelineGroup,
   DevtoolsTimelineWrite,
   DevtoolsViewModel,
@@ -50,7 +52,13 @@ type DevtoolsModelInput = {
   state?: StateInspection;
   stateWrites?: readonly StateWrite[];
   expandedState?: ReadonlySet<string>;
+  selectedStateKey?: string;
+  stateStoreQuery?: string;
+  stateQuery?: string;
+  toggledStatePaths?: ReadonlySet<string>;
   timelineQuery?: string;
+  editingStatePath?: string;
+  selectedTimelineSequence?: number;
 };
 const EVENT_LIMIT = 40;
 const CONSOLE_LIMIT = 100;
@@ -619,6 +627,269 @@ function stateRows(
   });
 }
 
+function stateJsonText(entry: StateInspection[number]): string {
+  return entry.full ?? entry.value.value ?? "";
+}
+
+function parseStateJson(entry: StateInspection[number]): { value: unknown; ok: boolean } {
+  try {
+    return { value: JSON.parse(stateJsonText(entry)), ok: true };
+  } catch {
+    return { value: undefined, ok: false };
+  }
+}
+
+function stateKind(value: unknown): DevtoolsStateTreeNode["kind"] {
+  if (Array.isArray(value)) return "array";
+  if (value === null) return "null";
+  if (typeof value === "object") return "object";
+  if (typeof value === "string") return "string";
+  if (typeof value === "number") return "number";
+  if (typeof value === "boolean") return "boolean";
+  return "other";
+}
+
+function stateValueText(value: unknown): string {
+  if (Array.isArray(value)) return `Array[${value.length}]`;
+  if (typeof value === "object" && value !== null) return "Object";
+  if (typeof value === "string") return value;
+  return String(value);
+}
+
+function statePathSegment(segment: string | number): string {
+  return `[${JSON.stringify(segment)}]`;
+}
+
+type StateTreeInput = {
+  storeKey: string;
+  value: unknown;
+  label: string;
+  path: string;
+  depth: number;
+  toggled: ReadonlySet<string>;
+  query: string;
+};
+
+function stateEntries(
+  value: unknown,
+  kind: DevtoolsStateTreeNode["kind"],
+): [string | number, unknown][] {
+  if (Array.isArray(value)) return value.map((item, index) => [index, item]);
+  if (kind === "object") return Object.entries(value as Record<string, unknown>);
+  return [];
+}
+
+function flattenStateTree(input: StateTreeInput): DevtoolsStateTreeNode[] {
+  const { storeKey, value, label, path, depth, toggled, query } = input;
+  const kind = stateKind(value);
+  const expandable = kind === "object" || kind === "array";
+  const expanded = expandable && depth < 2 !== toggled.has(path);
+  const node: DevtoolsStateTreeNode = {
+    path,
+    label,
+    depth,
+    kind,
+    value: stateValueText(value),
+    expandable,
+    expanded,
+    editable: true,
+    editText: `${storeKey}${path}=${JSON.stringify(value)}`,
+  };
+  const children = stateEntries(value, kind).flatMap(([segment, child]) =>
+    flattenStateTree({
+      ...input,
+      value: child,
+      label: String(segment),
+      path: `${path}${statePathSegment(segment)}`,
+      depth: depth + 1,
+    }),
+  );
+  const needle = query.trim().toLowerCase();
+  const matches =
+    !needle ||
+    `${label} ${node.value} ${path}`.toLowerCase().includes(needle) ||
+    children.length > 0;
+  if (!matches) return [];
+  if (!expanded && !needle) return [node];
+  return [node, ...children];
+}
+
+type StateInspectorInput = {
+  state: StateInspection | undefined;
+  writes: readonly StateWrite[];
+  selectedStateKey: string | undefined;
+  storeQuery: string;
+  stateQuery: string;
+  toggled: ReadonlySet<string>;
+};
+
+const STATE_GROUP_ORDER = ["Workspace", "Agents", "Usage", "Tasks", "Files", "Ports", "Review"];
+
+function stateGroupRank(group: string): number {
+  const rank = STATE_GROUP_ORDER.indexOf(group);
+  return rank < 0 ? STATE_GROUP_ORDER.length : rank;
+}
+
+function stateSummary(entry: StateInspection[number]): string {
+  if (!entry.parsed) return "invalid";
+  const parsed = parseStateJson(entry);
+  if (!parsed.ok) return "invalid";
+  if (parsed.value === undefined) return "not set";
+  return stateValueText(parsed.value);
+}
+
+function stateStoreRows(
+  entries: StateInspection,
+  lastWriter: ReadonlyMap<string, string>,
+  needle: string,
+  selectedKey: string | undefined,
+): DevtoolsStateStore[] {
+  return entries
+    .filter(
+      (entry) =>
+        !needle ||
+        entry.key.toLowerCase().includes(needle) ||
+        (entry.group ?? "").toLowerCase().includes(needle) ||
+        (entry.source ?? "").toLowerCase().includes(needle),
+    )
+    .map((entry) => {
+      const writtenBy = lastWriter.get(entry.key);
+      const dot = entry.key.indexOf(".");
+      return {
+        key: entry.key,
+        label: dot < 0 ? entry.key : entry.key.slice(dot + 1),
+        group: entry.group ?? "Workspace",
+        source: entry.source ?? "defineState registry",
+        summary: stateSummary(entry),
+        registered: entry.registered ?? true,
+        parsed: entry.parsed,
+        ...(writtenBy ? { writtenBy } : {}),
+        selected: entry.key === selectedKey,
+      };
+    })
+    .sort(
+      (left, right) =>
+        stateGroupRank(left.group) - stateGroupRank(right.group) ||
+        left.group.localeCompare(right.group) ||
+        left.label.localeCompare(right.label),
+    );
+}
+
+type StateInspectorResult = Pick<
+  DevtoolsViewModel,
+  | "stateStores"
+  | "stateStoreTotal"
+  | "stateStoreQuery"
+  | "selectedStateInfo"
+  | "selectedStateKey"
+  | "stateTree"
+>;
+
+function stateInspector(input: StateInspectorInput): StateInspectorResult {
+  const { state, writes, selectedStateKey, storeQuery, stateQuery, toggled } = input;
+  const entries = state ?? [];
+  const lastWriter = new Map(writes.map((write) => [write.key, stateWriter(write)]));
+  const needle = storeQuery.trim().toLowerCase();
+  const unmarked = stateStoreRows(entries, lastWriter, needle, undefined);
+  const selectedKey =
+    unmarked.find((store) => store.key === selectedStateKey)?.key ?? unmarked[0]?.key;
+  const selected = entries.find((entry) => entry.key === selectedKey);
+  const stateStores = unmarked.map((store) => ({ ...store, selected: store.key === selectedKey }));
+  if (!selected)
+    return {
+      stateStores,
+      stateStoreTotal: entries.length,
+      stateStoreQuery: storeQuery,
+      stateTree: [],
+    };
+  const parsed = parseStateJson(selected);
+  const stateTree = parsed.ok
+    ? flattenStateTree({
+        storeKey: selected.key,
+        value: parsed.value,
+        label: "state",
+        path: "",
+        depth: 0,
+        toggled,
+        query: stateQuery,
+      })
+    : [
+        {
+          path: "",
+          label: "state",
+          depth: 0,
+          kind: "other" as const,
+          value: stateJsonText(selected),
+          expandable: false,
+          expanded: false,
+          editable: false,
+        },
+      ];
+  return {
+    stateStores,
+    stateStoreTotal: entries.length,
+    stateStoreQuery: storeQuery,
+    selectedStateInfo: {
+      key: selected.key,
+      group: selected.group ?? "Workspace",
+      source: selected.source ?? "defineState registry",
+      summary: stateSummary(selected),
+      registered: selected.registered ?? true,
+    },
+    selectedStateKey: selected.key,
+    stateTree,
+  };
+}
+
+function stateEditEntry(
+  state: StateInspection | undefined,
+  editKey: string,
+): StateInspection[number] | undefined {
+  return [...(state ?? [])]
+    .sort((left, right) => right.key.length - left.key.length)
+    .find((candidate) => editKey === candidate.key || editKey.startsWith(`${candidate.key}[`));
+}
+
+function stateEditSegments(pathText: string): (string | number)[] {
+  return [...pathText.matchAll(/\[("(?:[^"\\]|\\.)*"|\d+)\]/g)].map(
+    (match) => JSON.parse(match[1] ?? '""') as string | number,
+  );
+}
+
+function assignStatePath(
+  root: unknown,
+  segments: readonly (string | number)[],
+  value: unknown,
+): boolean {
+  let target: unknown = root;
+  for (const segment of segments.slice(0, -1)) {
+    if (typeof target !== "object" || target === null) return false;
+    target = (target as Record<string | number, unknown>)[segment];
+  }
+  if (typeof target !== "object" || target === null) return false;
+  const last = segments.at(-1);
+  if (last === undefined) return false;
+  (target as Record<string | number, unknown>)[last] = value;
+  return true;
+}
+
+export function applyStateEdit(
+  state: StateInspection | undefined,
+  text: string,
+): { key: string; value: unknown } | undefined {
+  const edit = parseEdit(text);
+  if (!edit) return;
+  const entry = stateEditEntry(state, edit.key);
+  if (!entry || edit.key === entry.key) return edit;
+  const parsed = parseStateJson(entry);
+  if (!parsed.ok) return;
+  const segments = stateEditSegments(edit.key.slice(entry.key.length));
+  if (segments.length === 0) return;
+  const root: unknown = JSON.parse(JSON.stringify(parsed.value));
+  if (!assignStatePath(root, segments, edit.value)) return;
+  return { key: entry.key, value: root };
+}
+
 export function clockTime(timestampMs: number): string {
   const date = new Date(timestampMs);
   return [date.getHours(), date.getMinutes(), date.getSeconds()]
@@ -690,10 +961,26 @@ function inspectorTabs(
     state,
     stateWrites = [],
     expandedState,
+    selectedStateKey,
+    stateStoreQuery = "",
+    stateQuery = "",
+    toggledStatePaths = new Set(),
     timelineQuery = "",
+    editingStatePath,
+    selectedTimelineSequence,
   }: Pick<
     DevtoolsModelInput,
-    "console" | "state" | "stateWrites" | "expandedState" | "timelineQuery"
+    | "console"
+    | "state"
+    | "stateWrites"
+    | "expandedState"
+    | "selectedStateKey"
+    | "stateStoreQuery"
+    | "stateQuery"
+    | "toggledStatePaths"
+    | "timelineQuery"
+    | "editingStatePath"
+    | "selectedTimelineSequence"
   >,
   views: readonly ComponentTreeView[],
   aot: AotTree | undefined,
@@ -703,7 +990,17 @@ function inspectorTabs(
       .slice(-CONSOLE_LIMIT)
       .map(({ sequence, level, text }) => ({ sequence, level, text })),
     stateRows: stateRows(state, stateWrites, expandedState),
+    ...stateInspector({
+      state,
+      writes: stateWrites,
+      selectedStateKey,
+      storeQuery: stateStoreQuery,
+      stateQuery,
+      toggled: toggledStatePaths,
+    }),
+    ...(editingStatePath !== undefined ? { editingStatePath } : {}),
     timeline: timelineGroups(stateWrites, timelineQuery),
+    ...(selectedTimelineSequence !== undefined ? { selectedTimelineSequence } : {}),
     registry: registryRows(views, aot),
   };
 }
@@ -716,24 +1013,11 @@ export function createDevtoolsModel(input: DevtoolsModelInput): DevtoolsViewMode
   );
 }
 
-export function buildDevtoolsModel(
-  {
-    snapshot,
-    recording,
-    mode,
-    query,
-    selection,
-    console,
-    expanded = new Set(),
-    collecting = false,
-    state,
-    stateWrites,
-    expandedState,
-    timelineQuery,
-    aot,
-  }: DevtoolsModelInput,
+function treeModelPart(
+  input: DevtoolsModelInput,
   treeRows: DevtoolsRows,
-): DevtoolsViewModel {
+): Pick<DevtoolsViewModel, "rows" | "selectedRow" | "details" | "picker"> {
+  const { snapshot, mode, query, selection, expanded = new Set(), collecting = false } = input;
   const { views } = treeRows;
   const allComponents = treeRows.componentRows(collecting);
   const allRows = modeRows(mode, allComponents, treeRows);
@@ -750,24 +1034,66 @@ export function buildDevtoolsModel(
           view.renderId === selectedRow.selection.renderId,
       )
     : undefined;
-  const dropped = droppedTotals(views);
   const candidates = pickerCandidates(snapshot, views);
   const details =
     pickerPreviewDetails(snapshot, candidates, views, allComponents) ??
     selectedDetails(selectedView, selectedRow, allComponents);
   return {
-    mode,
-    query,
-    collecting,
     rows: visibleRows(rows, mode, collecting),
     ...(selectedRow ? { selectedRow } : {}),
     ...(details ? { details } : {}),
-    events: eventRows(recording, selectedRow),
-    picker: {
-      enabled: snapshot.picker.enabled,
-      candidates,
-    },
-    ...inspectorTabs({ console, state, stateWrites, expandedState, timelineQuery }, views, aot),
+    picker: { enabled: snapshot.picker.enabled, candidates },
+  };
+}
+
+export function buildDevtoolsModel(
+  input: DevtoolsModelInput,
+  treeRows: DevtoolsRows,
+): DevtoolsViewModel {
+  const {
+    snapshot,
+    recording,
+    mode,
+    query,
+    collecting = false,
+    console,
+    state,
+    stateWrites,
+    expandedState,
+    selectedStateKey,
+    stateStoreQuery,
+    stateQuery,
+    toggledStatePaths,
+    timelineQuery,
+    editingStatePath,
+    selectedTimelineSequence,
+    aot,
+  } = input;
+  const tree = treeModelPart(input, treeRows);
+  const dropped = droppedTotals(treeRows.views);
+  return {
+    mode,
+    query,
+    collecting,
+    ...tree,
+    events: eventRows(recording, tree.selectedRow),
+    ...inspectorTabs(
+      {
+        console,
+        state,
+        stateWrites,
+        expandedState,
+        selectedStateKey,
+        stateStoreQuery,
+        stateQuery,
+        toggledStatePaths,
+        timelineQuery,
+        editingStatePath,
+        selectedTimelineSequence,
+      },
+      treeRows.views,
+      aot,
+    ),
     dropped: {
       views: snapshot.droppedViews,
       ...dropped,

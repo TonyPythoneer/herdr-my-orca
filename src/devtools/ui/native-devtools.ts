@@ -15,6 +15,9 @@ import {
   DEVTOOLS__EDIT_INPUT_ID,
   DEVTOOLS__LAYOUT_OUTLINE_ID,
   DEVTOOLS__SEARCH_INPUT_ID,
+  DEVTOOLS__STATE_INLINE_EDIT_INPUT_ID,
+  DEVTOOLS__STATE_SEARCH_INPUT_ID,
+  DEVTOOLS__STATE_STORE_SEARCH_INPUT_ID,
   DEVTOOLS__TIMELINE_SEARCH_INPUT_ID,
 } from "@/settings/definitions/ui-ids/devtools-ids";
 import {
@@ -27,7 +30,7 @@ import type {
   DevtoolsSource,
   DevtoolsStore,
 } from "@/devtools/store/types";
-import { KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
 import { parseLayoutConfig } from "@/settings/layouts/layout-schema";
 import { type AotTree, bundledAotTree } from "@/devtools/ui/aot-tree";
 import { type LayoutRect, windowLayoutBounds, windowZoom } from "@/devtools/ui/layout-bounds";
@@ -38,12 +41,14 @@ import {
   DEVTOOLS_MODES,
   type DevtoolsMode,
   type DevtoolsRow,
+  type DevtoolsStateTreeNode,
   type DevtoolsSelection,
   type DevtoolsViewModel,
 } from "@/devtools/ui/devtools-view.types";
 import { defineState } from "@/app/stores/shared-state";
 import {
   ancestorKeys,
+  applyStateEdit,
   buildDevtoolsModel,
   DevtoolsRows,
   matchesQuery,
@@ -166,6 +171,9 @@ export default class NativeDevtools {
   private readonly aot: AotTree | undefined;
   private search?: InputState;
   private timelineSearch?: InputState;
+  private stateStoreSearch?: InputState;
+  private stateSearch?: InputState;
+  private stateEdit?: InputState;
   private edit?: InputState;
   private stopConsoleSubscription?: () => void;
   private stopStateWritesSubscription?: () => void;
@@ -180,6 +188,10 @@ export default class NativeDevtools {
   private selection?: DevtoolsSelection;
   private readonly expanded = new Set<string>();
   private readonly expandedState = new Set<string>();
+  private readonly toggledStatePaths = new Set<string>();
+  private selectedStateKey?: string;
+  private editingState?: { path: string; editKey: string; kind: DevtoolsStateTreeNode["kind"] };
+  private selectedTimelineSequence?: number;
   private collectingUntil = 0;
   private treePage = 0;
   private closed = false;
@@ -210,6 +222,11 @@ export default class NativeDevtools {
     this.search.focus();
     this.timelineSearch = InputState.new({ placeholder: "Filter by key or caller" });
     this.timelineSearch.on("change", (_event, eventCx) => this.notifyInspector(eventCx));
+    this.stateStoreSearch = InputState.new({ placeholder: "Search stores" });
+    this.stateStoreSearch.on("change", (_event, eventCx) => this.notifyInspector(eventCx));
+    this.stateSearch = InputState.new({ placeholder: "Search state..." });
+    this.stateSearch.on("change", (_event, eventCx) => this.notifyInspector(eventCx));
+    this.stateEdit = InputState.new({ placeholder: "" });
     this.edit = InputState.new({ placeholder: "key=value" });
     this.startRecording(cx);
     this.collector.setPicking(false);
@@ -287,12 +304,22 @@ export default class NativeDevtools {
     this.stopStateWritesSubscription?.();
     this.actions.clearHighlights();
     this.collector.setRecording(false);
+    this.releaseInputs();
+  }
+
+  private releaseInputs(): void {
     this.search?.release();
     this.timelineSearch?.release();
+    this.stateStoreSearch?.release();
+    this.stateSearch?.release();
+    this.stateEdit?.release();
     this.edit?.release();
     this.focusHandle?.release();
     this.search = undefined;
     this.timelineSearch = undefined;
+    this.stateStoreSearch = undefined;
+    this.stateSearch = undefined;
+    this.stateEdit = undefined;
     this.edit = undefined;
     this.focusHandle = undefined;
   }
@@ -319,14 +346,28 @@ export default class NativeDevtools {
         console: this.source.consoleEntries(),
         expanded: this.expanded,
         collecting: Date.now() < this.collectingUntil,
-        state: this.source.sharedState(),
-        stateWrites: this.source.stateWrites(),
-        expandedState: this.expandedState,
-        timelineQuery: this.timelineSearch?.value() ?? "",
+        ...this.stateModelInput(),
         ...(this.aot ? { aot: this.aot } : {}),
       },
       this.rowsFor(snapshot),
     );
+  }
+
+  private stateModelInput() {
+    return {
+      state: this.source.sharedState(),
+      stateWrites: this.source.stateWrites(),
+      expandedState: this.expandedState,
+      ...(this.selectedStateKey ? { selectedStateKey: this.selectedStateKey } : {}),
+      stateStoreQuery: this.stateStoreSearch?.value() ?? "",
+      stateQuery: this.stateSearch?.value() ?? "",
+      toggledStatePaths: this.toggledStatePaths,
+      timelineQuery: this.timelineSearch?.value() ?? "",
+      ...(this.editingState ? { editingStatePath: this.editingState.path } : {}),
+      ...(this.selectedTimelineSequence !== undefined
+        ? { selectedTimelineSequence: this.selectedTimelineSequence }
+        : {}),
+    };
   }
 
   private toggleKey(treeKey: string): void {
@@ -343,6 +384,65 @@ export default class NativeDevtools {
     this.notifyInspector(cx);
   }
 
+  private clearStateStoreSearch(cx: Context): void {
+    this.stateStoreSearch?.set_value("");
+    this.notifyInspector(cx);
+  }
+
+  private selectStateStore(key: string, cx: Context): void {
+    this.selectedStateKey = key;
+    this.toggledStatePaths.clear();
+    this.editingState = undefined;
+    this.notifyInspector(cx);
+  }
+
+  private toggleStateTreeNode(path: string, cx: Context): void {
+    if (!this.toggledStatePaths.delete(path)) this.toggledStatePaths.add(path);
+    this.notifyInspector(cx);
+  }
+
+  private editStateNode(editText: string, cx: Context): void {
+    this.edit?.set_value(editText);
+    this.notifyInspector(cx);
+  }
+
+  private startStateEdit(
+    path: string,
+    editText: string,
+    kind: DevtoolsStateTreeNode["kind"],
+    cx: Context,
+  ): void {
+    const edit = parseEdit(editText);
+    if (!edit) return;
+    this.editingState = { path, editKey: edit.key, kind };
+    this.stateEdit?.set_value(
+      typeof edit.value === "string" ? edit.value : JSON.stringify(edit.value),
+    );
+    this.stateEdit?.focus();
+    this.notifyInspector(cx);
+  }
+
+  private confirmStateEdit(cx: Context): void {
+    const editing = this.editingState;
+    if (!editing) return;
+    const raw = this.stateEdit?.value() ?? "";
+    const value = editing.kind === "string" ? JSON.stringify(raw) : raw;
+    const stateEdit = applyStateEdit(this.source.sharedState(), `${editing.editKey}=${value}`);
+    if (stateEdit) this.actions.setSharedState?.(stateEdit.key, JSON.stringify(stateEdit.value));
+    this.editingState = undefined;
+    this.notifyInspector(cx);
+  }
+
+  private cancelStateEdit(cx: Context): void {
+    this.editingState = undefined;
+    this.notifyInspector(cx);
+  }
+
+  private selectTimelineEvent(sequence: number, cx: Context): void {
+    this.selectedTimelineSequence = sequence;
+    this.notifyInspector(cx);
+  }
+
   private highlightSelection(row: DevtoolsRow): void {
     const selection = row.selection;
     if (selection.kind === "layout") {
@@ -355,19 +455,27 @@ export default class NativeDevtools {
     this.actions.highlight({ runtimeInstanceId, renderId, nodeId });
   }
 
+  private finishEdit(cx: Context): void {
+    this.edit?.set_value("");
+    this.notifyInspector(cx);
+  }
+
+  private applyStateModeEdit(cx: Context): void {
+    const stateEdit = applyStateEdit(this.source.sharedState(), this.edit?.value() ?? "");
+    if (stateEdit) this.actions.setSharedState?.(stateEdit.key, JSON.stringify(stateEdit.value));
+    this.finishEdit(cx);
+  }
+
   private applyEdit(cx: Context): void {
-    const edit = parseEdit(this.edit?.value() ?? "");
     if (this.mode === "state") {
-      if (edit) this.actions.setSharedState?.(edit.key, JSON.stringify(edit.value));
-      this.edit?.set_value("");
-      this.notifyInspector(cx);
+      this.applyStateModeEdit(cx);
       return;
     }
+    const edit = parseEdit(this.edit?.value() ?? "");
     const target = this.model().details?.editTarget;
     if (!edit || !target) return;
     this.actions.setOverride(target, edit.key, edit.value);
-    this.edit?.set_value("");
-    this.notifyInspector(cx);
+    this.finishEdit(cx);
   }
 
   private clearEdits(cx: Context): void {
@@ -388,6 +496,10 @@ export default class NativeDevtools {
 
   private setMode(mode: DevtoolsMode, cx: Context): void {
     if (this.mode === mode) return;
+    if (mode === "state") {
+      this.stateStoreSearch?.set_value("");
+      this.stateSearch?.set_value("");
+    }
     devtoolsModeState.set(mode);
     this.treePage = 0;
     if (
@@ -495,7 +607,8 @@ export default class NativeDevtools {
   }
 
   private handleEscape(cx: Context): void {
-    if (this.collector.snapshot().picker.enabled) this.stopPicking();
+    if (this.editingState) this.cancelStateEdit(cx);
+    else if (this.collector.snapshot().picker.enabled) this.stopPicking();
     else this.closeWindow(cx);
     cx.stop_propagation();
     this.notifyInspector(cx);
@@ -503,6 +616,13 @@ export default class NativeDevtools {
 
   private onKeyDown(event: KeyEvent, cx: Context): void {
     if (event.key === KEYBOARD__ESCAPE_KEY) this.handleEscape(cx);
+  }
+
+  private onStateEditKeyDown(event: KeyEvent, cx: Context): void {
+    if (event.key === KEYBOARD__ENTER_KEY) {
+      cx.stop_propagation();
+      this.confirmStateEdit(cx);
+    }
   }
 
   private selectedOutline(): LayoutOutline | undefined {
@@ -532,60 +652,110 @@ export default class NativeDevtools {
     });
   }
 
+  private makeInput(state: InputState, id: string, label: string) {
+    return withProp(Input.new(state), "id", id).accessibility_label(label).flex_1().min_w(120);
+  }
+
+  private viewInputs() {
+    if (
+      !this.search ||
+      !this.timelineSearch ||
+      !this.stateStoreSearch ||
+      !this.stateSearch ||
+      !this.stateEdit ||
+      !this.edit ||
+      !this.focusHandle
+    )
+      return undefined;
+    return {
+      focusHandle: this.focusHandle,
+      searchInput: this.makeInput(
+        this.search,
+        DEVTOOLS__SEARCH_INPUT_ID,
+        "Search observed components and builders",
+      ).on_key_down((event, cx) => this.onKeyDown(event, cx)),
+      timelineSearchInput: this.makeInput(
+        this.timelineSearch,
+        DEVTOOLS__TIMELINE_SEARCH_INPUT_ID,
+        "Filter state writes by key or caller",
+      ),
+      stateStoreSearchInput: this.makeInput(
+        this.stateStoreSearch,
+        DEVTOOLS__STATE_STORE_SEARCH_INPUT_ID,
+        "Search stores",
+      ),
+      stateSearchInput: this.makeInput(
+        this.stateSearch,
+        DEVTOOLS__STATE_SEARCH_INPUT_ID,
+        "Search state",
+      ),
+      stateEditInput: this.makeInput(
+        this.stateEdit,
+        DEVTOOLS__STATE_INLINE_EDIT_INPUT_ID,
+        "Edit state value",
+      ).on_key_down((event, cx) => this.onStateEditKeyDown(event, cx)),
+      editInput: this.makeInput(
+        this.edit,
+        DEVTOOLS__EDIT_INPUT_ID,
+        "Override for the selected item, as key=value",
+      ),
+    };
+  }
+
+  private inspectorView(
+    model: DevtoolsViewModel,
+    inputs: NonNullable<ReturnType<NativeDevtools["viewInputs"]>>,
+  ) {
+    return DevtoolsView({
+      model,
+      pagination: {
+        page: this.treePage,
+        selectPage: (page, cx) => {
+          this.treePage = page;
+          this.notifyInspector(cx);
+        },
+      },
+      searchInput: inputs.searchInput,
+      timelineSearchInput: inputs.timelineSearchInput,
+      stateStoreSearchInput: inputs.stateStoreSearchInput,
+      stateSearchInput: inputs.stateSearchInput,
+      stateEditInput: inputs.stateEditInput,
+      editInput: inputs.editInput,
+      onApplyEdit: (cx) => this.applyEdit(cx),
+      onClearEdits: (cx) => this.clearEdits(cx),
+      onToggleStateExpanded: (key, cx) => this.toggleStateExpanded(key, cx),
+      onSelectStateStore: (key, cx) => this.selectStateStore(key, cx),
+      onClearStateStoreSearch: (cx) => this.clearStateStoreSearch(cx),
+      onToggleStateTreeNode: (path, cx) => this.toggleStateTreeNode(path, cx),
+      onEditStateNode: (editText, cx) => this.editStateNode(editText, cx),
+      onStartStateEdit: (path, editText, kind, cx) => this.startStateEdit(path, editText, kind, cx),
+      onConfirmStateEdit: (cx) => this.confirmStateEdit(cx),
+      onCancelStateEdit: (cx) => this.cancelStateEdit(cx),
+      onSelectTimelineEvent: (sequence, cx) => this.selectTimelineEvent(sequence, cx),
+      onModeChange: (mode, cx) => this.setMode(mode, cx),
+      onSelect: (selection, cx) => this.select(selection, cx),
+      onToggleExpanded: (treeKey, cx) => this.toggleExpanded(treeKey, cx),
+      onPickToggle: (cx) => this.togglePicking(cx),
+      onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
+      onCopySource: (sourceId, cx) => this.source.untracked(() => copyText(sourceId, cx)),
+      onOpenInEditor: (sourceId) => this.actions.openInEditor?.(sourceId),
+      onClose: (cx) => this.closeWindow(cx),
+    })
+      .track_focus(inputs.focusHandle)
+      .on_key_down((event, cx) => this.onKeyDown(event, cx));
+  }
+
   render(renderCx: Context): ReturnType<View["render"]> {
-    if (!this.search || !this.timelineSearch || !this.edit || !this.focusHandle)
-      return "Orca DevTools is not initialized";
-    const focusHandle = this.focusHandle;
+    const inputs = this.viewInputs();
+    if (!inputs) return "Orca DevTools is not initialized";
     const model = this.model();
     const treeMode = this.mode === "components" || this.mode === "builders";
     if (treeMode && this.selection && !model.selectedRow && this.selectionViewShown())
       this.clearSelection();
     const outline = this.selectedOutline();
     this.watchOutline(outline, renderCx);
-    const searchInput = withProp(Input.new(this.search), "id", DEVTOOLS__SEARCH_INPUT_ID)
-      .accessibility_label("Search observed components and builders")
-      .flex_1()
-      .min_w(120)
-      .on_key_down((event, cx) => this.onKeyDown(event, cx));
-    const timelineSearchInput = withProp(
-      Input.new(this.timelineSearch),
-      "id",
-      DEVTOOLS__TIMELINE_SEARCH_INPUT_ID,
-    )
-      .accessibility_label("Filter state writes by key or caller")
-      .flex_1()
-      .min_w(120);
-    const editInput = withProp(Input.new(this.edit), "id", DEVTOOLS__EDIT_INPUT_ID)
-      .accessibility_label("Override for the selected item, as key=value")
-      .flex_1()
-      .min_w(120);
     return this.source.untracked(() => {
-      const view = DevtoolsView({
-        model,
-        pagination: {
-          page: this.treePage,
-          selectPage: (page, cx) => {
-            this.treePage = page;
-            this.notifyInspector(cx);
-          },
-        },
-        searchInput,
-        timelineSearchInput,
-        editInput,
-        onApplyEdit: (cx) => this.applyEdit(cx),
-        onClearEdits: (cx) => this.clearEdits(cx),
-        onToggleStateExpanded: (key, cx) => this.toggleStateExpanded(key, cx),
-        onModeChange: (mode, cx) => this.setMode(mode, cx),
-        onSelect: (selection, cx) => this.select(selection, cx),
-        onToggleExpanded: (treeKey, cx) => this.toggleExpanded(treeKey, cx),
-        onPickToggle: (cx) => this.togglePicking(cx),
-        onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
-        onCopySource: (sourceId, cx) => this.source.untracked(() => copyText(sourceId, cx)),
-        onOpenInEditor: (sourceId) => this.actions.openInEditor?.(sourceId),
-        onClose: (cx) => this.closeWindow(cx),
-      })
-        .track_focus(focusHandle)
-        .on_key_down((event, cx) => this.onKeyDown(event, cx));
+      const view = this.inspectorView(model, inputs);
       if (!outline) return view;
       return view.child(windowOutline(DEVTOOLS__LAYOUT_OUTLINE_ID, outline.rect, outline.origin));
     });

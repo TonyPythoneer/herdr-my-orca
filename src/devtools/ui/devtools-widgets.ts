@@ -22,14 +22,31 @@ export type Palette = Readonly<{
 }>;
 export const SYNTAX = Object.freeze({
   tag: "#61afef" as Color,
-  key: "#c678dd" as Color,
-  string: "#98c379" as Color,
-  number: "#d19a66" as Color,
-  other: "#56b6c2" as Color,
+  key: "#c792ea" as Color,
+  string: "#ff8a66" as Color,
+  number: "#7aa2ff" as Color,
+  other: "#997fff" as Color,
   changed: "#e5c07b" as Color,
+  typeLabel: "#809fae" as Color,
+  colon: "#bdc6cf" as Color,
+});
+export const NUXT = Object.freeze({
+  background: "#151515" as Color,
+  panel: "#121212" as Color,
+  surface: "#1c1c1c" as Color,
+  hover: "#232323" as Color,
+  border: "#2e2e2e" as Color,
+  foreground: "#dfe0e2" as Color,
+  muted: "#8a8a8a" as Color,
+  primary: "#60a5fa" as Color,
+  brand: "#3b82f6" as Color,
+  activeTab: "#60a5fa" as Color,
+  selectedStore: "#2563eb" as Color,
+  focusBorder: "#33507e" as Color,
+  white: "#ffffff" as Color,
 });
 export const MONO_FONT = "JetBrains Mono";
-export const TREE_INDENT_PX = 12;
+export const TREE_INDENT_PX = 15;
 export const ROW_HEIGHT_PX = 22;
 export const TOOLBAR_HEIGHT_PX = 32;
 export const TREE_ROWS_PER_PAGE = 100;
@@ -104,12 +121,26 @@ export function TabButton({
 }): NativeElement {
   return clickable(id, `Show ${title}`, onClick)
     .h_full()
-    .px(12)
+    .px(16)
     .flex()
     .items_center()
     .border_b_2()
-    .border_color(active ? colors.primary : colors.surface)
-    .child(label(title, active ? colors.foreground : colors.muted));
+    .border_color(active ? NUXT.activeTab : NUXT.panel)
+    .hover((style) => style.bg(NUXT.hover))
+    .child(label(title, active ? NUXT.activeTab : colors.foreground, 15));
+}
+export function searchBox(input: NativeElement): NativeElement {
+  return h_flex()
+    .h(36)
+    .flex_1()
+    .min_w(0)
+    .px(12)
+    .items_center()
+    .rounded(6)
+    .border_1()
+    .border_color(NUXT.focusBorder)
+    .bg(NUXT.panel)
+    .child(input);
 }
 export function disclosure(
   row: DevtoolsRow,
