@@ -252,7 +252,7 @@ function createInput() {
 
 function fakeContext() {
   const timers: Array<{ cancel: () => void; tick: (tickCx: never) => void }> = [];
-  const afters: Array<() => void> = [];
+  const afters: Array<(value: never) => void> = [];
   const pending: Promise<unknown>[] = [];
   const cx = {
     focus_handle: () => ({ focus: () => undefined }),
@@ -277,7 +277,7 @@ function fakeContext() {
         timers.push(handle);
         return handle;
       },
-      after: (_delay: number, callback: () => void) => {
+      after: (_delay: number, callback: (value: never) => void) => {
         afters.push(callback);
         return { cancel: () => undefined };
       },
@@ -847,7 +847,8 @@ test("setHerdrEnv saves the manager file and guards repeats", async () => {
 });
 
 test("shared toggle requests cycle off on off, persist, and leave the env switch usable", async () => {
-  const { manager: m, cx, pending } = manager();
+  const { manager: m, cx, pending, afters } = manager();
+  m.detectionStarted = true;
   await flush(pending);
   store.text = validManager([], true);
   store.writeError = null;
@@ -865,8 +866,12 @@ test("shared toggle requests cycle off on off, persist, and leave the env switch
   for (const step of steps) {
     m.managerError = step.staleManagerError;
     sharedState.current = { key: "claude" };
+    const before = afters.length;
     assert.equal(m.render(cx).name, "settingsPageView");
     sharedState.current = null;
+    assert.equal(m.toggleSaving, false);
+    assert.equal(afters.length, before + 1);
+    afters.at(-1)!(cx);
     assert.deepEqual([...m.disabled], step.expectedDisabled);
     assert.equal(m.toggleSaving, true);
     await flush(pending);

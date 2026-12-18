@@ -387,10 +387,10 @@ function close(): void {
   this.closeImpl();
 }
 
-function after(cx: Context, delay: number, callback: () => void): void {
-  const timer = cx.timer.after(delay, () => {
+function after(cx: Context, delay: number, callback: (timerCx: Context) => void): void {
+  const timer = cx.timer.after(delay, (timerCx) => {
     this.timers = this.timers.filter((active) => active !== timer);
-    if (!this.closed) callback();
+    if (!this.closed) callback(timerCx);
   });
   this.timers.push(timer);
 }
@@ -1035,42 +1035,40 @@ function toggleEnabled(row: ToggleRowArg, cx: Context): void {
   this.persisting = (this.persisting ?? 0) + 1;
   this.shareInventory();
   cx.notify();
-  queueMicrotask(() => {
-    cx.spawn(async (taskCx) => {
-      try {
-        const latest = await readSettingsText(MANAGER_PATH, this.managerText);
-        const base = latest === undefined ? this.managerText : latest;
-        const parsed = parseManagerConfig(base);
-        if ("error" in parsed) {
-          this.managerError = parsed.error;
-          this.disabled = previous;
-          this.shareInventory();
-          return;
-        }
-        const next = new Set(parsed.disabled);
-        if (next.has(row.key)) next.delete(row.key);
-        else next.add(row.key);
-        const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
-        await writeSettingsText(MANAGER_PATH, text, base ?? null);
-        this.managerText = text;
-        this.managerError = null;
-        this.permissions = parsed.permissions;
-        this.herdrEnv = parsed.herdrEnv;
-        this.writeError = null;
-        if (next.size !== this.disabled.size || [...next].some((key) => !this.disabled.has(key))) {
-          this.disabled = next;
-          this.shareInventory();
-        }
-      } catch (error) {
-        this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+  cx.spawn(async (taskCx) => {
+    try {
+      const latest = await readSettingsText(MANAGER_PATH, this.managerText);
+      const base = latest === undefined ? this.managerText : latest;
+      const parsed = parseManagerConfig(base);
+      if ("error" in parsed) {
+        this.managerError = parsed.error;
         this.disabled = previous;
         this.shareInventory();
-      } finally {
-        this.toggleSaving = false;
-        this.persisting -= 1;
-        taskCx.notify();
+        return;
       }
-    });
+      const next = new Set(parsed.disabled);
+      if (next.has(row.key)) next.delete(row.key);
+      else next.add(row.key);
+      const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
+      await writeSettingsText(MANAGER_PATH, text, base ?? null);
+      this.managerText = text;
+      this.managerError = null;
+      this.permissions = parsed.permissions;
+      this.herdrEnv = parsed.herdrEnv;
+      this.writeError = null;
+      if (next.size !== this.disabled.size || [...next].some((key) => !this.disabled.has(key))) {
+        this.disabled = next;
+        this.shareInventory();
+      }
+    } catch (error) {
+      this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+      this.disabled = previous;
+      this.shareInventory();
+    } finally {
+      this.toggleSaving = false;
+      this.persisting -= 1;
+      taskCx.notify();
+    }
   });
 }
 
@@ -1078,32 +1076,30 @@ function setHerdrEnv(enabled: boolean, cx: Context): void {
   if (this.herdrEnvSaving || this.persisting || this.herdrEnv === enabled) return;
   this.herdrEnvSaving = true;
   cx.notify();
-  queueMicrotask(() => {
-    cx.spawn(async (taskCx) => {
-      try {
-        const latest = await readSettingsText(MANAGER_PATH, this.managerText);
-        const base = latest === undefined ? this.managerText : latest;
-        const parsed = parseManagerConfig(base);
-        if ("error" in parsed) {
-          this.managerError = parsed.error;
-          return;
-        }
-        const text = serializeManagerConfig(parsed.disabled, parsed.permissions, enabled);
-        await writeSettingsText(MANAGER_PATH, text, base ?? null);
-        this.managerText = text;
-        this.disabled = parsed.disabled;
-        this.permissions = parsed.permissions;
-        this.herdrEnv = enabled;
-        this.managerError = null;
-        this.writeError = null;
-        this.shareInventory();
-      } catch (error) {
-        this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
-      } finally {
-        this.herdrEnvSaving = false;
-        taskCx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
+      const latest = await readSettingsText(MANAGER_PATH, this.managerText);
+      const base = latest === undefined ? this.managerText : latest;
+      const parsed = parseManagerConfig(base);
+      if ("error" in parsed) {
+        this.managerError = parsed.error;
+        return;
       }
-    });
+      const text = serializeManagerConfig(parsed.disabled, parsed.permissions, enabled);
+      await writeSettingsText(MANAGER_PATH, text, base ?? null);
+      this.managerText = text;
+      this.disabled = parsed.disabled;
+      this.permissions = parsed.permissions;
+      this.herdrEnv = enabled;
+      this.managerError = null;
+      this.writeError = null;
+      this.shareInventory();
+    } catch (error) {
+      this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+    } finally {
+      this.herdrEnvSaving = false;
+      taskCx.notify();
+    }
   });
 }
 
@@ -2012,7 +2008,11 @@ function renderMain(cx: Context): NativeElement {
   const requestedAgent = agentOpenState.get();
   if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
   const toggle = agentToggleState.get();
-  if (toggle) this.toggleRequestedAgent(toggle.key, cx);
+  if (toggle) {
+    agentToggleState.set(null);
+    const key = toggle.key;
+    this.after(cx, 0, (timerCx) => this.toggleRequestedAgent(key, timerCx));
+  }
   this.syncSharedState();
   return SettingsPageView({ owner: this, cx });
 }
