@@ -24,6 +24,8 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
   const { herdr, world } = await import("@/test/app/components/footer/status-bar/host");
   return herdr({
     writeTextFile: (path: string, text: string) => {
+      if ((world as { writeFails?: boolean }).writeFails)
+        return Promise.reject(new Error("write exploded"));
       world.runs.push(["writeTextFile", { path, text }]);
       return Promise.resolve(null);
     },
@@ -206,4 +208,43 @@ test("the footer applies a mode selected in the menu after the menu closes", asy
   await footer.close();
   assert.deepEqual(world.shared[KEEP_AWAKE__STATUS_KEY], { mode: "on", active: false });
   assert.equal(subprocesses.at(-1), "kill 900");
+});
+
+test("a failed mode request notifies, clears updating and can retry", async () => {
+  resetHost();
+  (world as { writeFails?: boolean }).writeFails = true;
+  world.exec = async (command, args) => {
+    if (command === "sh" && args[1]?.includes("caffeinate")) {
+      return { code: 0, stdout: "901", stderr: "" };
+    }
+    if (command === "ps") return { code: 0, stdout: "/usr/bin/caffeinate", stderr: "" };
+    return { code: 1, stdout: "", stderr: "" };
+  };
+  const jobs: Array<() => Promise<void>> = [];
+  const ticks: Array<() => Promise<void>> = [];
+  const cx = {
+    spawn: (job: () => Promise<void>) => jobs.push(job),
+    timer: {
+      every: (_ms: number, tick: () => Promise<void>) => {
+        ticks.push(tick);
+        return { cancel() {} };
+      },
+    },
+  } as unknown as Context;
+  const footer = new KeepComputerAwakeButton();
+  footer.init(null, cx);
+  await jobs[0]();
+  world.shared[KEEP_AWAKE__MODE_REQUEST_KEY] = "on";
+  await ticks[0]();
+  assert.equal(world.shared[KEEP_AWAKE__MODE_REQUEST_KEY], null);
+  assert.deepEqual(world.notices.at(-1), {
+    title: "Keep computer awake failed",
+    body: "write exploded",
+    level: "warning",
+  });
+  (world as { writeFails?: boolean }).writeFails = false;
+  world.shared[KEEP_AWAKE__MODE_REQUEST_KEY] = "on";
+  await ticks[0]();
+  assert.deepEqual(world.shared[KEEP_AWAKE__STATUS_KEY], { mode: "on", active: true });
+  await footer.close();
 });

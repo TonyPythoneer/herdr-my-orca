@@ -651,7 +651,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
       mod: `${APP_PREFIX}-agent-launch-options`,
       key: "claude",
       kind: "window",
-      width: 288,
+      width: 306,
       at: { x: 302, y: 39 },
       props: {
         menu: undefined,
@@ -1059,7 +1059,7 @@ test("popup shows beside the menu on the right, flips left when it does not fit,
   for (const [width, left, right, top, x, y] of [
     [1200, 400, 600, 60, 606, 60],
     [900, 100, 200, 80, 206, 80],
-    [700, 380, 480, 90, 86, 90],
+    [700, 380, 480, 90, 68, 90],
     [350, 30, 140, 100, 8, 100],
   ]) {
     vi.stubGlobal("window", { viewport_size: () => ({ width, height: 600 }) });
@@ -1069,7 +1069,7 @@ test("popup shows beside the menu on the right, flips left when it does not fit,
   vi.stubGlobal("window", { viewport_size: () => ({ width: 700, height: 600 }) });
   const unofficial: AgentRow = { key: "freebuff" };
   menu.rowEdge = { key: "freebuff", left: 380, right: 480, top: 90, bottom: 90 };
-  assert.deepEqual(menu.agentLaunchOptionsAt(unofficial), { x: 404, y: 90 });
+  assert.deepEqual(menu.agentLaunchOptionsAt(unofficial), { x: 386, y: 90 });
 });
 
 test("local inventory is ready after probes, managed commands launch only while enabled", async () => {
@@ -1849,7 +1849,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1883,7 +1883,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -1980,7 +1980,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "opencode",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2059,7 +2059,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2189,7 +2189,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2223,7 +2223,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2330,7 +2330,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2387,7 +2387,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2421,7 +2421,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2495,7 +2495,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2528,7 +2528,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -2584,7 +2584,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3076,7 +3076,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3134,7 +3134,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3320,7 +3320,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3363,7 +3363,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "codex",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3444,7 +3444,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -3502,7 +3502,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
           mod: "orca-agent-launch-options",
           kind: "window",
           key: "claude",
-          width: 288,
+          width: 306,
           at: "pointer",
           props: {
             menu: "menu",
@@ -4639,7 +4639,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         mod: "orca-agent-launch-options",
         kind: "window",
         key: "claude",
-        width: 288,
+        width: 306,
         at: "pointer",
         props: {
           menu: "menu",
@@ -4690,7 +4690,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         mod: "orca-agent-launch-options",
         kind: "window",
         key: "codex",
-        width: 288,
+        width: 306,
         at: "pointer",
         props: {
           menu: "menu",
@@ -4720,7 +4720,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
         mod: "orca-agent-launch-options",
         kind: "window",
         key: "claude",
-        width: 288,
+        width: 306,
         at: "pointer",
         props: {
           menu: "menu",

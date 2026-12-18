@@ -77,6 +77,8 @@ export const AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX =
   "agent-settings--model-selection-item-";
 export const AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-settings--toggle-model-visibility-button-";
+export const AGENT_SETTINGS__TOGGLE_MODEL_FAVORITE_BUTTON_ID_PREFIX =
+  "agent-settings--toggle-model-favorite-button-";
 export const AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX =
   "agent-settings--save-option-editor-button-";
 export const AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID =

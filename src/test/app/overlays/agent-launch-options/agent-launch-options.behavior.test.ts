@@ -670,7 +670,7 @@ describe("fast mode on both consuming surfaces", () => {
         await press[1](
           {
             button: "left",
-            local_position: { x: 299, y: 1 },
+            local_position: { x: 275, y: 1 },
             bounds: { x: 0, y: 0, width: 300, height: 175 },
           },
           h.cx,

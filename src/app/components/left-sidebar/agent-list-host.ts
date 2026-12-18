@@ -3,7 +3,6 @@ import { type Context } from "gpui-kit";
 import { layout } from "herdr";
 import {
   agentInventoryState,
-  agentLitellmEnabledState,
   agentOpenState,
   agentProvidersState,
   agentSelectedState,
@@ -82,9 +81,6 @@ export function agentListOwner(): AgentListOwner {
     officialAgentListScroll: ScrollHandle.new(),
     unofficialAgentListScroll: ScrollHandle.new(),
     providerAgentListScroll: ScrollHandle.new(),
-    get litellmEnabled() {
-      return agentLitellmEnabledState.get();
-    },
     selectAgentList(key: string, _cx: Context) {
       agentOpenState.set({ key });
     },

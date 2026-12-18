@@ -619,6 +619,50 @@ test("gated active tabs fall back asynchronously, and visible tabs do not", asyn
   );
 });
 
+test("a throwing repo check clears pending and retries after the TTL", async () => {
+  arrange({
+    spaces: [folderOf("s1", "/retry-repo")],
+    focus: { pane: "p1", cwd: "/retry-repo" },
+  });
+  harness.state.exec.mockRejectedValueOnce(new Error("git exploded"));
+  harness.state.spawned.length = 0;
+  render();
+  const first = harness.state.spawned.shift();
+  assert.ok(first);
+  await drain(first!);
+  harness.state.spawned.length = 0;
+  render();
+  assert.equal(harness.state.spawned.length, 0);
+  now = now + CHECK_TTL + 1;
+  harness.state.exec.mockResolvedValue(REPO);
+  render();
+  const retry = harness.state.spawned.shift();
+  assert.ok(retry);
+  await drain(retry!);
+  assert.ok(buttonIds(record(render())).includes("changes"));
+});
+
+test("the default tool fallback is requested only once across renders", async () => {
+  arrange({
+    spaces: [folderOf("s1", "/fallback-once")],
+    focus: { pane: "p1", cwd: "/fallback-once" },
+    active: "right-sidebar-source-control",
+  });
+  harness.state.exec.mockResolvedValue(NOT_REPO);
+  const header = new RightSidebarHeader();
+  harness.state.spawned.length = 0;
+  header.render(context());
+  const check = harness.state.spawned.shift();
+  assert.ok(check);
+  await drain(check!);
+  harness.state.spawned.length = 0;
+  header.render(context());
+  header.render(context());
+  header.render(context());
+  const fallbacks = harness.state.spawned.filter((job) => job.length === 0);
+  assert.equal(fallbacks.length, 1);
+});
+
 test("view commands run in order, unknown commands repaint, and empty commands are ignored", async () => {
   harness.state.commandQueue.push("search", "agents", null, "ports");
   harness.state.spawned.length = 0;

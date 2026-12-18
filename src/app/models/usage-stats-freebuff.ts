@@ -72,27 +72,45 @@ export function parseFreebuffUsage(text: string | null | undefined): UsageRow[] 
   return [...byDay(parseDocument(text)?.rows ?? []).values()];
 }
 
+export function parseFreebuffLedgerValue(value: unknown): FreebuffLedger | undefined {
+  const ledger = value as Partial<FreebuffLedger> | null;
+  if (
+    !ledger ||
+    ledger.version !== 1 ||
+    ledger.agent !== FREEBUFF__AGENT_KEY ||
+    !Array.isArray(ledger.rows)
+  )
+    return undefined;
+  return {
+    version: 1,
+    agent: FREEBUFF__AGENT_KEY,
+    exportedAt:
+      typeof ledger.exportedAt === "number" && Number.isFinite(ledger.exportedAt)
+        ? ledger.exportedAt
+        : 0,
+    importSig: typeof ledger.importSig === "string" ? ledger.importSig : "",
+    rows: ledger.rows.flatMap((row) => {
+      const parsed = parseRow(row);
+      return parsed ? [parsed] : [];
+    }),
+  };
+}
+
 export function parseFreebuffLedger(text: string | null | undefined): FreebuffLedger {
   try {
-    const value = JSON.parse(text ?? "") as Partial<FreebuffLedger> | null;
-    if (value?.version !== 1 || value.agent !== FREEBUFF__AGENT_KEY || !Array.isArray(value.rows))
-      return emptyFreebuffLedger();
-    return {
-      version: 1,
-      agent: FREEBUFF__AGENT_KEY,
-      exportedAt:
-        typeof value.exportedAt === "number" && Number.isFinite(value.exportedAt)
-          ? value.exportedAt
-          : 0,
-      importSig: typeof value.importSig === "string" ? value.importSig : "",
-      rows: value.rows.flatMap((row) => {
-        const parsed = parseRow(row);
-        return parsed ? [parsed] : [];
-      }),
-    };
+    return parseFreebuffLedgerValue(JSON.parse(text ?? "")) ?? emptyFreebuffLedger();
   } catch {
     return emptyFreebuffLedger();
   }
+}
+
+export function sameFreebuffLedger(
+  left: FreebuffLedger | null | undefined,
+  right: FreebuffLedger | null | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 const byDay = (rows: readonly UsageRow[]): Map<number, UsageRow> => {

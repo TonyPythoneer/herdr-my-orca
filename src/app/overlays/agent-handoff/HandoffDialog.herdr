@@ -207,15 +207,21 @@ async function executeHandoff(cx: Context): Promise<void> {
   if (!targetAgent) return;
   this.busy = true;
   cx.notify();
-  const prompt = this.getContinuationPrompt();
-
-  run(HERDR__COMMAND_ID.tabNew, {
-    name: `${targetAgent.name} (Handoff)`,
-    ...(this.sourceSpaceId ? { space: this.sourceSpaceId } : {}),
-    folder: this.cwd || undefined,
-    argv: targetAgent.run,
-    task: prompt || undefined,
-  });
+  try {
+    const prompt = this.getContinuationPrompt();
+    run(HERDR__COMMAND_ID.tabNew, {
+      name: `${targetAgent.name} (Handoff)`,
+      ...(this.sourceSpaceId ? { space: this.sourceSpaceId } : {}),
+      folder: this.cwd || undefined,
+      argv: targetAgent.run,
+      task: prompt || undefined,
+    });
+  } catch (error) {
+    this.busy = false;
+    this.statusMessage = error instanceof Error ? error.message : String(error);
+    cx.notify();
+    return;
+  }
 
   closeOverlay(overlayId());
 }
@@ -224,16 +230,20 @@ async function executeFork(cx: Context): Promise<void> {
   if (this.busy) return;
   this.busy = true;
   cx.notify();
-
-  const prompt = this.getForkPrompt();
-  const name = await forkTabName(this.cwd);
-
-  run(HERDR__COMMAND_ID.tabNew, {
-    name,
-    folder: this.cwd || undefined,
-    task: prompt || undefined,
-  });
-
+  try {
+    const prompt = this.getForkPrompt();
+    const name = await forkTabName(this.cwd);
+    run(HERDR__COMMAND_ID.tabNew, {
+      name,
+      folder: this.cwd || undefined,
+      task: prompt || undefined,
+    });
+  } catch (error) {
+    this.busy = false;
+    this.statusMessage = error instanceof Error ? error.message : String(error);
+    cx.notify();
+    return;
+  }
   closeOverlay(overlayId());
 }
 

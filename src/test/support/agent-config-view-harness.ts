@@ -564,10 +564,13 @@ export async function clickModelRow(
   harness: AgentConfigHarness,
   key: string,
   onVisibilityToggle = false,
+  onFavoriteToggle = false,
 ): Promise<void> {
   const { press, click } = modelListHandlers(harness);
   const widthPx = 300;
-  const xPx = onVisibilityToggle ? widthPx - 1 : 1;
+  let xPx = 1;
+  if (onFavoriteToggle) xPx = widthPx - 1;
+  else if (onVisibilityToggle) xPx = widthPx - 25;
   await press(
     {
       button: "left",

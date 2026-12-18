@@ -5,6 +5,7 @@ import { MOD__NEW_TAB_MENU_ID } from "@/settings/definitions/mod-ids";
 import { HEADER__NEW_TAB_MENU_TRIGGER_ID } from "@/settings/definitions/ui-ids/header-ids";
 import { PRODUCT_ASSET__PLUS_HEADER_SVG } from "@/settings/definitions/product-assets";
 import { handleMouseDown } from "@/app/components/header/tab-item";
+import { prefetchNewTabMenu } from "@/app/overlays/new-tab-menu/new-tab-menu-prefetch";
 import { fadeColor } from "@/app/runtime/theme-color";
 import type { Tabs } from "@/app/components/header/types";
 
@@ -20,7 +21,11 @@ function openNewTab(): void {
     at: props.view.newTabMenuAt(),
   });
 }
+function hoverIntent(hovered: boolean): void {
+  if (hovered) prefetchNewTabMenu();
+}
 function rememberPlusBounds(e: MouseButtonEvent, cx: Context): void {
+  prefetchNewTabMenu();
   props.view.plusBounds = e.bounds;
   handleMouseDown(e, cx);
 }
@@ -35,6 +40,7 @@ function rememberPlusBounds(e: MouseButtonEvent, cx: Context): void {
   tooltip="New tab"
   :boxHoverBackground="fadeColor($theme.foreground, 0.1)"
   :onClick="openNewTab"
+  :onHover="hoverIntent"
   :onMouseDownLeft="rememberPlusBounds"
   :marginLeftPx="8"
   :relative="true"

@@ -13,10 +13,5 @@ const owner = props.owner;
     <SettingsPermissionsCard h-if="props.rows.some((row) => row.supports)" :owner="owner" :rows="props.rows" :compact="true" />
     <SettingsEnvironmentCard :owner="owner" />
   </v_flex>
-  <SettingsGroup
-    title="Global model providers"
-    note="Routing for new Model Provider launches. Official and unofficial agents are unaffected."
-  />
-  <SettingsGatewayCard :owner="owner" />
 </div>
 </template>

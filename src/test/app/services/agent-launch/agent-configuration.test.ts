@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   parseSavedAgentSettings,
-  readGatewayEnabledFlag,
   rememberModelVariant,
   rememberSelectedProviderModel,
   resolveLaunchProvider,
@@ -137,17 +136,6 @@ test("a launch provider resolves only when the record exists and its host is val
   assert.equal(found.provider.configPath, `/home/${PROVIDER_FILE}`);
   assert.equal(await resolveLaunchProvider("missing"), null);
   assert.equal(await resolveLaunchProvider("broken"), null);
-});
-
-test("the gateway flag follows the LiteLLM settings parser, including retired local mode", async () => {
-  env.files.set("/home/model-gateway.json", '{"enabled":true,"mode":"remote"}');
-  assert.equal(await readGatewayEnabledFlag(), true);
-  env.files.set("/home/model-gateway.json", '{"enabled":true,"mode":"local"}');
-  assert.equal(await readGatewayEnabledFlag(), false);
-  env.files.set("/home/model-gateway.json", "{nope");
-  assert.equal(await readGatewayEnabledFlag(), false);
-  env.files.delete("/home/model-gateway.json");
-  assert.equal(await readGatewayEnabledFlag(), false);
 });
 
 test("rememberModelVariant sets the model's effort and keeps other keys and models unchanged", async () => {

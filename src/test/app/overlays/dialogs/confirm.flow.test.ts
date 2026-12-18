@@ -75,10 +75,24 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
   const press = (key: string): void => {
     keyDown({ key }, { stop_propagation: () => state.calls.push("stop") });
   };
+  const reopen = (): void => {
+    view.init({}, {
+      focus_handle: () => ({
+        focus: () => {
+          state.calls.push("focus");
+        },
+      }),
+    } as Context);
+    assert.deepEqual(state.calls.splice(0), ["focus"]);
+  };
   press("a");
   assert.deepEqual(state.calls, []);
   press("escape");
   assert.deepEqual(state.calls.splice(0), [["close", "dialog"], "stop"]);
+  press("enter");
+  assert.deepEqual(state.calls.splice(0), ["stop"]);
+  reopen();
+  view.render({} as Context);
   const confirmed = [
     ["publish", "target", "a"],
     ["close", "dialog"],
@@ -86,6 +100,10 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
   ];
   press("enter");
   assert.deepEqual(state.calls.splice(0), [...confirmed, "stop"]);
+  press("enter");
+  assert.deepEqual(state.calls.splice(0), ["stop"]);
+  reopen();
+  view.render({} as Context);
   assert.deepEqual(calls(root, "bg"), []);
   const actions = children(root).at(-1);
   assert.ok(actions);
@@ -96,5 +114,11 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
   clickRecorded(cancelButton);
   assert.deepEqual(state.calls.splice(0), [["close", "dialog"]]);
   clickRecorded(confirmButton);
-  assert.deepEqual(state.calls, confirmed);
+  assert.deepEqual(state.calls, []);
+  reopen();
+  view.render({} as Context);
+  clickRecorded(confirmButton);
+  assert.deepEqual(state.calls.splice(0), confirmed);
+  clickRecorded(confirmButton);
+  assert.deepEqual(state.calls, []);
 });

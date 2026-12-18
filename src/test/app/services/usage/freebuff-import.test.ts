@@ -132,24 +132,24 @@ test.each([
   await run();
 });
 
-test("import from clipboard publishes the imported ledger to shared state", async () => {
+test("import from clipboard publishes the imported ledger object to shared state", async () => {
   sharedValues.values = {};
-  const ledgerText = JSON.stringify({
+  const ledger = {
     version: 1,
     agent: "freebuff",
     exportedAt: 1,
     importSig: "manual-1",
     rows: [dayRow(0, 100)],
-  });
+  };
   imported.returnValue = {
     cache: { version: 1, files: {} },
     text: null,
-    freebuff: { version: 1, agent: "freebuff", exportedAt: 1, importSig: "manual-1", rows: [] },
-    freebuffText: ledgerText,
+    freebuff: ledger,
+    freebuffText: JSON.stringify(ledger),
   };
   try {
     await importFreebuffFromClipboard({ read_from_clipboard: () => validText });
-    assert.equal(sharedValues.values[USAGE_STATS__FREEBUFF_KEY], ledgerText);
+    assert.deepEqual(sharedValues.values[USAGE_STATS__FREEBUFF_KEY], ledger);
   } finally {
     imported.returnValue = undefined;
   }

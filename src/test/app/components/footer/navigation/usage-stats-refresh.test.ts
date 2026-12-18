@@ -49,15 +49,16 @@ test("importFreebuff publishes a changed freebuff ledger to shared state", async
   globals.__herdrSetShared = (key: string, value: unknown) => {
     sharedValues[key] = value;
   };
+  const ledger = { version: 1, agent: "freebuff", exportedAt: 1, importSig: "manual-1", rows: [] };
   host.importedFreebuff = {
     cache: { version: 1, files: {} },
     text: null,
-    freebuff: { version: 1, agent: "freebuff", exportedAt: 1, importSig: "manual-1", rows: [] },
-    freebuffText: "ledger-text",
+    freebuff: ledger,
+    freebuffText: JSON.stringify(ledger),
   };
   try {
     await importFreebuff({} as never);
-    assert.equal(sharedValues[USAGE_STATS__FREEBUFF_KEY], "ledger-text");
+    assert.deepEqual(sharedValues[USAGE_STATS__FREEBUFF_KEY], ledger);
   } finally {
     host.importedFreebuff = null;
     delete globals.__herdrShared;

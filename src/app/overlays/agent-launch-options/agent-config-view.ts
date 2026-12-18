@@ -52,7 +52,7 @@ import {
   mergeAgentFields,
   mergeLaunchPreset,
   parseLoadedAgentConfiguration,
-  readStoredAgentConfiguration,
+  readSavedSettingsText,
   type SavedAgentState,
   rememberModelVariant,
   enqueueSettingsWrite,
@@ -76,6 +76,7 @@ import {
   filterModelsBySearch,
   modelListClick,
   modelListRows,
+  pressOnFavoriteToggle,
   pressOnVisibilityToggle,
   type ModelClassification,
   type ModelListOptions,
@@ -180,6 +181,7 @@ export class AgentConfigCore {
   declare modelsFromSeed: boolean;
   declare error: string;
   declare hidden: Set<string>;
+  declare favorites: Set<string>;
   declare modelSearch: string;
   declare modelSearchInput: Model;
   declare modelGroup: string | null | undefined;
@@ -188,6 +190,7 @@ export class AgentConfigCore {
   declare showHidden: boolean;
   declare modelListScroll: VirtualListScrollHandle;
   declare modelListPressOnVisibility: boolean;
+  declare modelListPressOnFavorite: boolean;
   declare effortTrackWidthPx: number;
   declare effortSlidePx: number | null;
   declare effortSlideToken: number;
@@ -207,7 +210,6 @@ export class AgentConfigCore {
   declare editors: Record<string, EditorState>;
   declare launched: boolean;
   declare launching: boolean;
-  declare litellmEnabled: boolean;
   declare refreshing: boolean;
   declare saving: Promise<void> | null;
   declare savingProvider: Promise<void> | null;
@@ -313,6 +315,7 @@ export class AgentConfigCore {
     this.modelsFromSeed = false;
     this.error = "";
     this.hidden = new Set();
+    this.favorites = new Set();
     this.modelSearch = "";
     this.modelListScroll ??= VirtualListScrollHandle.new();
     this.setupModelSearchInput();
@@ -323,6 +326,7 @@ export class AgentConfigCore {
     this.modelGroupBeforeProvider = undefined;
     this.showHidden = false;
     this.modelListPressOnVisibility = false;
+    this.modelListPressOnFavorite = false;
     this.scrollModelListToTop();
     this.effortTrackWidthPx = 0;
     this.effortSlidePx = null;
@@ -333,7 +337,6 @@ export class AgentConfigCore {
     this.launched = false;
     this.launching = false;
     this.refreshing = false;
-    this.litellmEnabled = false;
     this.settingsLoaded = false;
     this.settingsSaveError = null;
     this.previewKey = null;
@@ -435,19 +438,28 @@ export class AgentConfigCore {
   }
 
   pressModelList(event: MouseButtonEvent): void {
-    this.modelListPressOnVisibility = pressOnVisibilityToggle(event, Number(settings()?.zoom) || 1);
+    const zoom = Number(settings()?.zoom) || 1;
+    this.modelListPressOnVisibility = pressOnVisibilityToggle(event, zoom);
+    this.modelListPressOnFavorite = pressOnFavoriteToggle(event, zoom);
   }
 
   clickModelListItem(key: string, cx: Context): void {
-    const rows = modelListRows(this.allShownModels(), this.hidden, this.showHidden);
-    const click = modelListClick(rows, key, this.modelListPressOnVisibility);
+    const rows = modelListRows(this.allShownModels(), this.hidden, this.showHidden, this.favorites);
+    const click = modelListClick(
+      rows,
+      key,
+      this.modelListPressOnVisibility,
+      this.modelListPressOnFavorite,
+    );
     this.modelListPressOnVisibility = false;
+    this.modelListPressOnFavorite = false;
     if (click?.kind === "select") {
       this.choose(click.model, this.effort);
       this.open = null;
       this.persistModelSelectionAndVisibility();
     }
     if (click?.kind === "toggleVisibility") this.toggleModelVisibility(click.model.id);
+    if (click?.kind === "toggleFavorite") this.toggleModelFavorite(click.model.id);
     if (click?.kind === "toggleHidden") this.showHidden = !this.showHidden;
     cx.notify();
   }
@@ -565,11 +577,10 @@ export class AgentConfigCore {
   ): ConfigurationLoadSteps {
     const active = () => generation === this.loadGeneration && !this.closed;
     return {
-      read: readStoredAgentConfiguration,
-      store: (stored) => {
+      read: readSavedSettingsText,
+      store: (snapshot) => {
         if (!active()) return;
-        this.snapshot = stored.snapshot;
-        this.litellmEnabled = stored.litellmEnabled;
+        this.snapshot = snapshot;
       },
       parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
       applySaved: async (saved, cx) => {
@@ -607,6 +618,7 @@ export class AgentConfigCore {
     }
     if (this.hasSource("claudeOutputStyles")) this.loadOutputStyles(cx);
     this.hidden = new Set(saved.hidden ?? []);
+    this.favorites = new Set(saved.favorites ?? []);
     await this.loadProvidersForSaved(cx, providers);
     if (this.cliGroupOption()) {
       this.modelGroupStashed = false;
@@ -823,22 +835,29 @@ export class AgentConfigCore {
     const id = this.providerId;
     const key = this.key;
     const model = this.model;
-    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
-      this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
-        string,
-        ProviderRecord
-      >;
-    });
+    this.savingProvider = (this.savingProvider ?? Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        try {
+          this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
+            string,
+            ProviderRecord
+          >;
+        } catch (error) {
+          this.error = errorText(error);
+        }
+      });
   }
 
   persistModelSelectionAndVisibility(): void {
     const key = this.key;
     const { model, effort } = this;
     const hidden = [...this.hidden];
+    const favorites = [...this.favorites];
 
     const viaProvider = Boolean(this.spec.options.provider) && this.providerId !== "none";
     enqueueSettingsWrite(this, (all) =>
-      mergeAgentFields(all, key, { hidden, ...(viaProvider ? {} : { model, effort }) }),
+      mergeAgentFields(all, key, { hidden, favorites, ...(viaProvider ? {} : { model, effort }) }),
     );
     if (viaProvider) this.rememberProviderModel();
   }
@@ -1014,6 +1033,12 @@ export class AgentConfigCore {
     this.persistModelSelectionAndVisibility();
   }
 
+  toggleModelFavorite(id: string): void {
+    if (this.favorites.has(id)) this.favorites.delete(id);
+    else this.favorites.add(id);
+    this.persistModelSelectionAndVisibility();
+  }
+
   async buildAgentLaunchCommand(
     p: AgentSettingsContext,
     { preview = false }: { preview?: boolean } = {},
@@ -1063,29 +1088,33 @@ export class AgentConfigCore {
     const p = this.context();
     if (!this.current() || this.launching) return;
     this.launching = true;
-    const space = launchSpace(p);
-    if (this.settingsContext && (!space || space.machine)) {
-      this.failLaunch(null, cx);
-      return;
+    try {
+      const space = launchSpace(p);
+      if (this.settingsContext && (!space || space.machine)) {
+        this.failLaunch(null, cx);
+        return;
+      }
+      const manager = await readManagerSettings();
+      const disabledMessage = agentDisabledMessage({
+        key: p.key as string,
+        name: (p.name ?? p.key) as string,
+        remote: Boolean(space?.machine),
+        disabled: manager.disabled,
+      });
+      if (disabledMessage) {
+        this.failLaunch(disabledMessage, cx);
+        return;
+      }
+      const built = await this.buildAgentLaunchCommand(p);
+      if (!built.argv) {
+        this.failLaunch(built.error, cx);
+        return;
+      }
+      const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
+      await this.startTerminal(p, space, argv, cx);
+    } catch (error) {
+      this.failLaunch(errorText(error), cx);
     }
-    const manager = await readManagerSettings();
-    const disabledMessage = agentDisabledMessage({
-      key: p.key as string,
-      name: (p.name ?? p.key) as string,
-      remote: Boolean(space?.machine),
-      disabled: manager.disabled,
-    });
-    if (disabledMessage) {
-      this.failLaunch(disabledMessage, cx);
-      return;
-    }
-    const built = await this.buildAgentLaunchCommand(p);
-    if (!built.argv) {
-      this.failLaunch(built.error, cx);
-      return;
-    }
-    const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
-    await this.startTerminal(p, space, argv, cx);
   }
 
   async startTerminal(
@@ -1144,6 +1173,7 @@ export class AgentConfigCore {
       models: this.allShownModels(),
       selectedModel: this.model,
       hidden: this.hidden,
+      favorites: this.favorites,
       showHidden: this.showHidden,
       hotTip: this.hotTip,
       refreshing: this.refreshing,

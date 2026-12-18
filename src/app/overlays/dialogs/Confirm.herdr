@@ -9,15 +9,20 @@ import * as UI from "@/settings/ui-settings/confirm-dialog-layout";
 import { DEFAULT_TITLE, ROOT_ID, type ConfirmProps } from "@/app/overlays/dialogs/confirm-dialog";
 
 let handle: FocusHandle | undefined;
+let confirmed = false;
 
 export const readConfirm = (): ConfirmProps => hostProps() as ConfirmProps;
 export const readDialog = (): Partial<ConfirmProps> =>
   (hostProps() ?? {}) as Partial<ConfirmProps>;
-export const dismiss = (): void => {
+function dismiss(): void {
+  if (this.confirmed) return;
+  this.confirmed = true;
   closeOverlay(readConfirm().overlay);
-};
+}
 
 function yes(): void {
+  if (this.confirmed) return;
+  this.confirmed = true;
   const p = readConfirm();
   if (p.confirmShared) sharedStateByKey(p.confirmShared.stateKey)?.set(p.confirmShared.value);
   closeOverlay(p.overlay);
@@ -25,6 +30,7 @@ function yes(): void {
 }
 
 onInit((cx) => {
+  this.confirmed = false;
   this.handle = cx.focus_handle();
   this.handle?.focus();
 });
@@ -33,7 +39,7 @@ onInit((cx) => {
 <v_flex
   :id="ROOT_ID"
   :track_focus="this.handle"
-  @key_down="(e, cx) => { if (e.key === KEYBOARD__ENTER_KEY) this.yes(); else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss(); else return; cx.stop_propagation(); }"
+  @key_down="(e, cx) => { if (e.key === KEYBOARD__ENTER_KEY) this.yes(); else if (e.key === KEYBOARD__ESCAPE_KEY) this.dismiss(); else return; cx.stop_propagation(); }"
   size_full
   min_h={0}
   :p="UI.CONFIRM_DIALOG__ROOT_PADDING_PX"
@@ -44,6 +50,6 @@ onInit((cx) => {
 >
   <ConfirmHeader :title="readDialog().title ?? DEFAULT_TITLE" />
   <ConfirmDescription :detail="readDialog().detail ?? ''" />
-  <ConfirmActions :onCancel="dismiss" :onConfirm="() => this.yes()" />
+  <ConfirmActions :onCancel="() => this.dismiss()" :onConfirm="() => this.yes()" />
 </v_flex>
 </template>
