@@ -173,6 +173,9 @@ function initImpl(cx: AsyncContext): void {
   this.selectedItemId = null;
   this.hoveredItemId = null;
   this.tipHot = null;
+  this.hoverAgent = null;
+  this.menuEdge = null;
+  this.rowEdge = null;
   this.modelSelection.reset();
   this.handle = cx.focus_handle();
   this.focusedTarget = "menu";
