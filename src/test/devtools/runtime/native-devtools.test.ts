@@ -923,6 +923,41 @@ test("closing the inspector disables picking and releases both subscriptions", (
   expect(focus.release).toHaveBeenCalledOnce();
 });
 
+test.each([{ advanceMs: 2_001 }, { advanceMs: 10_000 }])(
+  "an unacknowledged picking override falls back to the snapshot after $advanceMs ms",
+  ({ advanceMs }) => {
+    const collector = createComponentTreeCollector({ sourceFiles: [] });
+    const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;
+    const notify = vi.fn();
+    const cx = {
+      focus_handle: () => focus,
+      notify,
+      timer: immediateTimer(notify),
+      spawn: (run: (owner: unknown) => void) => run(cx),
+    } as unknown as AsyncContext;
+    const inspector = new NativeDevtools(storeOf(collector));
+    inspector.init({}, cx);
+    const picking = () =>
+      Reflect.apply(Reflect.get(inspector, "picking") as () => boolean, inspector, []);
+    const toggle = () =>
+      Reflect.apply(Reflect.get(inspector, "togglePicking") as (c: unknown) => void, inspector, [
+        cx,
+      ]);
+    let now = Date.now();
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    collector.setPicking = () => undefined;
+    try {
+      toggle();
+      expect(picking()).toBe(true);
+      now = now + advanceMs;
+      expect(picking()).toBe(false);
+    } finally {
+      spy.mockRestore();
+      inspector.close(cx);
+    }
+  },
+);
+
 test("inspector refresh does not recursively record its instrumented notify", () => {
   const collector = createComponentTreeCollector({ sourceFiles: [] });
   const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;

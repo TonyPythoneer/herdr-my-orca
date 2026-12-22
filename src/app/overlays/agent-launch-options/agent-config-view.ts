@@ -835,12 +835,18 @@ export class AgentConfigCore {
     const id = this.providerId;
     const key = this.key;
     const model = this.model;
-    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
-      this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
-        string,
-        ProviderRecord
-      >;
-    });
+    this.savingProvider = (this.savingProvider ?? Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        try {
+          this.providers = (await rememberProviderSelectedModel(id, key, model)) as Record<
+            string,
+            ProviderRecord
+          >;
+        } catch (error) {
+          this.error = errorText(error);
+        }
+      });
   }
 
   persistModelSelectionAndVisibility(): void {
@@ -1082,29 +1088,33 @@ export class AgentConfigCore {
     const p = this.context();
     if (!this.current() || this.launching) return;
     this.launching = true;
-    const space = launchSpace(p);
-    if (this.settingsContext && (!space || space.machine)) {
-      this.failLaunch(null, cx);
-      return;
+    try {
+      const space = launchSpace(p);
+      if (this.settingsContext && (!space || space.machine)) {
+        this.failLaunch(null, cx);
+        return;
+      }
+      const manager = await readManagerSettings();
+      const disabledMessage = agentDisabledMessage({
+        key: p.key as string,
+        name: (p.name ?? p.key) as string,
+        remote: Boolean(space?.machine),
+        disabled: manager.disabled,
+      });
+      if (disabledMessage) {
+        this.failLaunch(disabledMessage, cx);
+        return;
+      }
+      const built = await this.buildAgentLaunchCommand(p);
+      if (!built.argv) {
+        this.failLaunch(built.error, cx);
+        return;
+      }
+      const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
+      await this.startTerminal(p, space, argv, cx);
+    } catch (error) {
+      this.failLaunch(errorText(error), cx);
     }
-    const manager = await readManagerSettings();
-    const disabledMessage = agentDisabledMessage({
-      key: p.key as string,
-      name: (p.name ?? p.key) as string,
-      remote: Boolean(space?.machine),
-      disabled: manager.disabled,
-    });
-    if (disabledMessage) {
-      this.failLaunch(disabledMessage, cx);
-      return;
-    }
-    const built = await this.buildAgentLaunchCommand(p);
-    if (!built.argv) {
-      this.failLaunch(built.error, cx);
-      return;
-    }
-    const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
-    await this.startTerminal(p, space, argv, cx);
   }
 
   async startTerminal(

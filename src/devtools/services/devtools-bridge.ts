@@ -7,6 +7,7 @@ export const DEVTOOLS_HOME_SUFFIX = "-devtools";
 export const BRIDGE_TICK_MS = 1000;
 export const BRIDGE_ALIVE_MS = 3000;
 export const BRIDGE_STALE_MS = 5000;
+export const BRIDGE_START_GRACE_MS = 30000;
 export const SNAPSHOT_THROTTLE_MS = 300;
 export const ACTION_HISTORY = 50;
 export const BRIDGE_EVENT_LIMIT = 512;
@@ -80,8 +81,13 @@ export function bridgeEvery(ms: number, run: () => void): BridgeTask {
   const arm = (): void => {
     current = bridgeAfter(ms, () => {
       if (cancelled) return;
-      run();
-      arm();
+      try {
+        run();
+      } catch (error) {
+        reportError("Orca DevTools bridge tick")(error);
+      } finally {
+        if (!cancelled) arm();
+      }
     });
   };
   arm();
@@ -167,12 +173,25 @@ export function highestSeq(actions: readonly BridgeAction[]): number {
 export function watchFolderLoop(folder: string, onChange: () => Promise<void>): { cancel(): void } {
   let cancelled = false;
   let watch: FolderWatch | undefined;
-  const wait = () => new Promise<void>((resolve) => bridgeAfter(BRIDGE_TICK_MS, resolve));
+  const wait = (ms: number) => new Promise<void>((resolve) => bridgeAfter(ms, resolve));
   void (async () => {
     while (!cancelled) {
-      watch = watchFolder(folder);
-      await watch.catch(wait);
-      if (!cancelled) await onChange().catch(reportError("Orca DevTools bridge"));
+      try {
+        const current = watchFolder(folder);
+        watch = current;
+        const settled = await Promise.race([
+          current.then(
+            () => true,
+            () => false,
+          ),
+          wait(BRIDGE_STALE_MS).then(() => false),
+        ]);
+        if (!settled) current.cancel();
+        if (!cancelled) await onChange();
+      } catch (error) {
+        reportError("Orca DevTools bridge")(error);
+        if (!cancelled) await wait(BRIDGE_TICK_MS);
+      }
     }
   })();
   return {

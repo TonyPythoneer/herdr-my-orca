@@ -109,6 +109,16 @@ test("running the command while DevTools is open asks it to close", async () => 
   expect(JSON.parse(writes.get(`${BRIDGE}/main.json`) ?? "{}")).toMatchObject({ open: false });
 });
 
+test.each([{ calls: 2 }, { calls: 3 }])(
+  "concurrent open requests share one in-flight launch ($calls calls)",
+  async ({ calls }) => {
+    const { execs, store } = fixture({});
+    await Promise.all(Array.from({ length: calls }, () => openDevtoolsWindow(store)));
+    expect(execs.filter(([command]) => command === "/usr/bin/open")).toHaveLength(1);
+    expect(execs.filter(([command]) => command === "/bin/mkdir")).toHaveLength(1);
+  },
+);
+
 test.for([
   {
     name: "an open DevTools window",

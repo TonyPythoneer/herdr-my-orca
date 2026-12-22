@@ -46,6 +46,8 @@ export type MoveOptions = {
 
 type Sample = { ms: number; px: number };
 
+type MovePlan = { open: number; target: number; wasHidden: boolean; before?: () => void };
+
 export type SteppedPlan = { open: number; target: number; from: number };
 
 type SteppedMotion = SteppedPlan & {
@@ -111,7 +113,18 @@ export class SidebarVisibilityController {
     this.holdPx = pin;
     this.start = Date.now();
     this.samples = env.props()?.[this.measure] ? [] : null;
-    cx.spawn(async (taskCx) => {
+    cx.spawn((taskCx) => this.runMove(taskCx, env, token, { open, target, wasHidden, before }));
+  }
+
+  private async runMove(
+    taskCx: AsyncContext,
+    env: SidebarVisibilityEnv,
+    moveToken: number,
+    plan: MovePlan,
+  ): Promise<void> {
+    const { open, target, wasHidden, before } = plan;
+    const token = moveToken;
+    try {
       await taskCx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
       if (token !== this.token) return;
       if (!(await this.prepare(taskCx, env, { token, target, open, wasHidden, before }))) return;
@@ -124,7 +137,16 @@ export class SidebarVisibilityController {
       await taskCx.sleep(SIDEBAR_VISIBILITY__MEASURE_FALLBACK_DELAY_MS);
       if (token === this.token && this.busy && !this.finishing)
         this.size({ width: this.clockPx }, taskCx, env);
-    });
+    } catch {
+      this.failMove(taskCx, token);
+    }
+  }
+
+  private failMove(taskCx: AsyncContext, token: number): void {
+    if (token !== this.token || this.finishing) return;
+    this.busy = false;
+    this.active = false;
+    taskCx.notify();
   }
 
   nextGoal(node: LayoutNode | null | undefined): number {
@@ -182,14 +204,21 @@ export class SidebarVisibilityController {
       Math.round(SIDEBAR_ANIMATION__DURATION_MS / SIDEBAR_VISIBILITY__STEP_MS),
     );
     cx.spawn(async (stepCx) => {
-      for (let i = 1; i <= ticks; i++) {
-        const k = i / ticks;
-        const eased = k * k * (3 - 2 * k);
-        const px = i === ticks ? to : from + (to - from) * eased;
-        this.size({ width: px / env.zoom() }, stepCx, env);
-        if (this.finishing) return;
-        await stepCx.sleep(SIDEBAR_VISIBILITY__STEP_MS);
-        if (token !== this.token) return;
+      try {
+        for (let i = 1; i <= ticks; i++) {
+          const k = i / ticks;
+          const eased = k * k * (3 - 2 * k);
+          const px = i === ticks ? to : from + (to - from) * eased;
+          this.size({ width: px / env.zoom() }, stepCx, env);
+          if (this.finishing) return;
+          await stepCx.sleep(SIDEBAR_VISIBILITY__STEP_MS);
+          if (token !== this.token) return;
+        }
+      } catch {
+        if (token === this.token && this.busy && !this.finishing) {
+          this.finishing = true;
+          this.finish(stepCx, env, open);
+        }
       }
     });
   }
@@ -222,28 +251,37 @@ export class SidebarVisibilityController {
     const start = this.start;
     const samples = this.samples;
     cx.spawn(async (finishCx) => {
-      await finishCx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
-      if (token !== this.token) return;
-      if (samples)
-        env
-          .write(`/tmp/${this.id}-native-${start}.json`, JSON.stringify({ target, open, samples }))
-          .catch(() => {});
-      if (target === 0) {
-        env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
-        await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
+      try {
+        await finishCx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
         if (token !== this.token) return;
+        if (samples)
+          env
+            .write(
+              `/tmp/${this.id}-native-${start}.json`,
+              JSON.stringify({ target, open, samples }),
+            )
+            .catch(() => {});
+        if (target === 0) {
+          env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
+          await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
+          if (token !== this.token) return;
+        }
+        if (target === 0 || target === 1)
+          env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
+        this.after(target);
+      } catch {
+      } finally {
+        if (token === this.token) {
+          this.busy = false;
+          env.release();
+          this.active = false;
+          this.lastPx = undefined;
+          const afterMove = this.afterMove;
+          this.afterMove = undefined;
+          afterMove?.();
+          finishCx.notify();
+        }
       }
-      if (target === 0 || target === 1)
-        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
-      this.after(target);
-      this.busy = false;
-      env.release();
-      this.active = false;
-      this.lastPx = undefined;
-      const afterMove = this.afterMove;
-      this.afterMove = undefined;
-      afterMove?.();
-      finishCx.notify();
     });
   }
   moveStepped(
@@ -266,26 +304,32 @@ export class SidebarVisibilityController {
     onFinish?: () => void,
   ): Promise<void> {
     const { open, target } = plan;
-    await cx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
-    if (token !== this.token) return;
-    if (!(await this.showWhenHidden(cx, env, token, target))) return;
-    const motion = this.steppedMotionOf(env, plan);
-    if (!(await this.stepThrough(cx, env, token, motion))) return;
-    this.writeSteppedSamples(env, motion);
-    if (target === 0) {
-      env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
-      await cx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
+    try {
+      await cx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
       if (token !== this.token) return;
-      if (onFinish) env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
+      if (!(await this.showWhenHidden(cx, env, token, target))) return;
+      const motion = this.steppedMotionOf(env, plan);
+      if (!(await this.stepThrough(cx, env, token, motion))) return;
+      this.writeSteppedSamples(env, motion);
+      if (target === 0) {
+        env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
+        await cx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
+        if (token !== this.token) return;
+        if (onFinish) env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
+      }
+      if (onFinish) onFinish();
+      else {
+        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
+        this.after(target);
+      }
+    } catch {
+    } finally {
+      if (token === this.token) {
+        this.busy = false;
+        this.goal = undefined;
+        cx.notify();
+      }
     }
-    if (onFinish) onFinish();
-    else {
-      env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
-      this.after(target);
-    }
-    this.busy = false;
-    this.goal = undefined;
-    cx.notify();
   }
 
   private async showWhenHidden(

@@ -286,6 +286,11 @@ function initImpl(cx: Context) {
     publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
     cachedAgentBar(null)?.freebuff;
   this.refreshGen = 0;
+  this.persisting = 0;
+  this.persistFailed = false;
+  this.writeChain = undefined;
+  this.pendingPermissions = null;
+  this.pendingRuns = undefined;
   this.toggleSaving = false;
   this.action = null;
   this.uninstall = null;
@@ -1277,13 +1282,17 @@ function persistPermissions(cx: Context, retry: (cx: Context) => Promise<boolean
     () => {},
     () => {},
   );
-  return done.then(async (ok) => {
-    this.persisting -= 1;
+  const settle = async (ok: boolean): Promise<boolean> => {
+    this.persisting = Math.max((this.persisting ?? 1) - 1, 0);
     if (!ok) this.persistFailed = true;
     if (this.persisting > 0) return ok;
-    if (this.persistFailed) {
-      this.persistFailed = false;
-      await this.reloadFromDisk(cx);
+    try {
+      if (this.persistFailed) {
+        this.persistFailed = false;
+        await this.reloadFromDisk(cx);
+        if (this.permissionNotice) this.permissionNotice.retry = retry;
+      }
+    } catch {
       if (this.permissionNotice) this.permissionNotice.retry = retry;
     }
     try {
@@ -1292,7 +1301,8 @@ function persistPermissions(cx: Context, retry: (cx: Context) => Promise<boolean
     } catch {}
     cx.notify();
     return ok;
-  });
+  };
+  return done.then(settle, () => settle(false));
 }
 
 async function reloadFromDisk(cx: Context): Promise<void> {
@@ -1595,7 +1605,9 @@ function applyProviderMutation(mutation: Extract<ProviderMutation, { ok: true }>
 
 function refreshIcon(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
   if (card.retired) return Promise.resolve();
-  card.iconWork = card.iconWork.then(() => this.updateIconPreview(card, info));
+  card.iconWork = card.iconWork
+    .catch(() => {})
+    .then(() => this.updateIconPreview(card, info));
   return card.iconWork;
 }
 
@@ -2000,19 +2012,26 @@ function renderMain(cx: Context): NativeElement {
   const livePage = pageFromProps(hostProps());
   if (livePage !== undefined && this.providersPage !== (livePage === "providers"))
     this.applyPage(livePage);
-  if (this.providersPage) {
-    this.loadProviders(cx);
-    return this.providersView();
-  }
-  this.startDetection(cx);
   const requestedAgent = agentOpenState.get();
-  if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
+  if (requestedAgent) {
+    agentOpenState.set(null);
+    const key = requestedAgent.key;
+    this.after(cx, 0, (timerCx) => {
+      this.openRequestedAgent(key, timerCx);
+      timerCx.notify();
+    });
+  }
   const toggle = agentToggleState.get();
   if (toggle) {
     agentToggleState.set(null);
     const key = toggle.key;
     this.after(cx, 0, (timerCx) => this.toggleRequestedAgent(key, timerCx));
   }
+  if (this.providersPage) {
+    this.loadProviders(cx);
+    return this.providersView();
+  }
+  this.startDetection(cx);
   this.syncSharedState();
   return SettingsPageView({ owner: this, cx });
 }

@@ -707,6 +707,26 @@ test("render serves the providers page and the settings page", () => {
   assert.equal(m.render(cx).name, "settingsPageView");
 });
 
+test("the providers page consumes open and toggle requests via timers", async () => {
+  const { manager: m, cx, pending, afters } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  m.providersPage = true;
+  const base = afters.length;
+  sharedState.current = { key: "claude" };
+  assert.equal(m.render(cx).name, "providersPageView");
+  sharedState.current = null;
+  assert.notEqual(m.sidebarSelection, "claude");
+  assert.equal(afters.length, base + 2);
+  for (const callback of afters.slice(base)) callback(cx);
+  assert.equal(m.sidebarSelection, "claude");
+  await flush(pending);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  m.render(cx);
+  assert.equal(afters.length, base + 2);
+});
+
 test("unofficialRows reports configured, installed and default runs", () => {
   const { manager: m } = manager();
   const fallback = m.unofficialRows();
@@ -870,8 +890,8 @@ test("shared toggle requests cycle off on off, persist, and leave the env switch
     assert.equal(m.render(cx).name, "settingsPageView");
     sharedState.current = null;
     assert.equal(m.toggleSaving, false);
-    assert.equal(afters.length, before + 1);
-    afters.at(-1)!(cx);
+    assert.equal(afters.length, before + 2);
+    for (const callback of afters.slice(before)) callback(cx);
     assert.deepEqual([...m.disabled], step.expectedDisabled);
     assert.equal(m.toggleSaving, true);
     await flush(pending);
@@ -1164,6 +1184,23 @@ test("applyPermissionChange stores pending runs and permissions", async () => {
   assert.equal(m.pendingPermissions, null);
 });
 
+test("a throwing permission flush resets persisting and a retry succeeds", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.applyPermissionChange(new Map(), { default: "own", overrides: {} }, cx);
+  const original = m.writePermissions;
+  m.writePermissions = async () => {
+    throw new Error("read exploded");
+  };
+  assert.equal(await m.persistPermissions(cx, async () => true), false);
+  assert.equal(m.persisting, 0);
+  m.writePermissions = original;
+  m.applyPermissionChange(new Map(), { default: "own", overrides: {} }, cx);
+  assert.equal(await m.persistPermissions(cx, async () => true), true);
+  assert.equal(m.persisting, 0);
+});
+
 test("reloadFromDisk reapplies programs and manager files", async () => {
   const { manager: m, cx } = manager();
   store.programs = '{"programs":{}}';
@@ -1340,6 +1377,20 @@ test("icon previews handle retired cards, fallbacks and cleanup", async () => {
   card.retired = true;
   await m.updateIconPreview(card, info);
 });
+test("a failed icon update does not poison the card icon chain", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  const info = linkInfo("https://github.com/owner/repo");
+  prov.iconUrl = "https://example.com/i.png";
+  prov.iconPath = "/recovered.png";
+  card.iconWork = Promise.reject(new Error("icon exploded"));
+  await m.refreshIcon(card, info);
+  assert.equal(card.fetched?.path, "/recovered.png");
+  prov.iconPath = "/again.png";
+  card.fetched = { link: "old", path: "/old.png" };
+  await m.refreshIcon(card, info);
+  assert.equal(card.fetched?.path, "/again.png");
+});
 test("cancelNewCard handles testing and current drafts", async () => {
   const { manager: m, cx, pending } = manager();
   const testing = m.makeCard(null, null);
@@ -1385,12 +1436,16 @@ test("showTerminals selects the terminal layout", () => {
 });
 
 test("render honours shared open and toggle requests", () => {
-  const { manager: m, cx } = manager();
+  const { manager: m, cx, afters } = manager();
   sharedState.current = { key: "claude" };
   assert.equal(m.render(cx).name, "settingsPageView");
+  assert.notEqual(m.sidebarSelection, "claude");
+  for (const callback of afters.splice(0)) callback(cx);
+  assert.equal(m.sidebarSelection, "claude");
   sharedState.current = { key: "codex" };
   m.render(cx);
   sharedState.current = null;
+  for (const callback of afters.splice(0)) callback(cx);
   assert.equal(m.sidebarSelection, "codex");
 });
 

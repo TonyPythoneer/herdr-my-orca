@@ -49,6 +49,7 @@ const scheduler = vi.hoisted(() => ({ starts: 0 }));
 const usage = vi.hoisted(() => ({
   scans: [] as string[],
   checking: false,
+  readFails: false,
   freebuff: true,
   peekStored: undefined as
     | { cache: unknown; text: string | null; freebuff: unknown; freebuffText: string | null }
@@ -87,12 +88,15 @@ vi.mock("@/app/apis/system/usage-stats-scan.js", () => {
     },
   };
   return {
-    readUsageCache: async () => ({
-      cache,
-      text: "saved",
-      freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
-      freebuffText: null,
-    }),
+    readUsageCache: async () => {
+      if (usage.readFails) throw new Error("cache exploded");
+      return {
+        cache,
+        text: "saved",
+        freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
+        freebuffText: null,
+      };
+    },
     USAGE_STATS_HOME_PATH: "/home/app",
   };
 });
@@ -206,6 +210,7 @@ beforeEach(() => {
   scheduler.starts = 0;
   usage.scans = [];
   usage.checking = false;
+  usage.readFails = false;
   usage.freebuff = true;
   usage.peekStored = undefined;
   shared = {};
@@ -242,6 +247,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   clearAgentConfigRuntime();
   resetHostState();
+});
+
+test("a throwing cache read still finishes loading and attempts a refresh", async () => {
+  usage.peekStored = undefined;
+  usage.readFails = true;
+  const view = await openDialog();
+  const rendered = texts(view.render() as never).join(" ");
+  assert.ok(!rendered.includes("Reading saved usage"), rendered);
+  assert.ok(usage.scans.includes("dialog"), usage.scans.join(","));
 });
 
 test("the Stats button sits between Agents and Tasks and opens the Usage page", () => {

@@ -95,6 +95,35 @@ function stubReads(): { resolve(text: string | null): void }[] {
   return reads;
 }
 
+test("a throwing name search clears the spinner and a retry finds matches", async () => {
+  let query = "app";
+  let failing = true;
+  const view = Object.assign(explorerAt(), {
+    name: { value: () => query },
+    ignored: new Set<string>(),
+    git: false,
+    statusCodes: {},
+    nfMap: null,
+    nfCollapsed: new Set<string>(),
+    nfLoading: false,
+    fileList: async () => {
+      if (failing) throw new Error("list exploded");
+      return ["src/app.ts", "src/other.ts"];
+    },
+  });
+  const cx = { notify: () => undefined } as unknown as AsyncContext;
+  await view.nameMatches(cx);
+  expect(view.nfLoading).toBe(false);
+  expect(view.nfMap?.size).toBe(0);
+  failing = false;
+  await view.nameMatches(cx);
+  expect(view.nfLoading).toBe(false);
+  expect([...(view.nfMap?.keys() ?? [])]).toContain("");
+  query = "other";
+  await view.nameMatches(cx);
+  expect(view.nfLoading).toBe(false);
+});
+
 test("stopping the explorer watch cancels the live folder watch and invalidates its loop", () => {
   const view = Object.assign(new Files(), { watchGeneration: 0, folderWatch: null, watched: null });
   let job: ((cx: AsyncContext) => unknown) | undefined;

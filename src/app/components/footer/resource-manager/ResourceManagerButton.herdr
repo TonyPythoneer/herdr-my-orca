@@ -70,6 +70,7 @@ let focusedTerminalRowId: string | null = null;
 let hoveredGroupId: string | null = null;
 let focusedGroupRowId: string | null = null;
 let closed = false;
+let running = false;
 let error: string | null = null;
 let width = RESOURCE_MANAGER__POPOVER_WIDTH_PX;
 let height = RESOURCE_MANAGER__POPOVER_HEIGHT_PX;
@@ -334,12 +335,19 @@ function askEndAll(terminals: readonly ResourceTerminal[] = this.snapshot?.termi
 }
 
 async function chooseAction(action: ResourceManagerAction): Promise<void> {
+  if (this.running) return;
   actionErrorRef.current = null;
-  closeActionsMenu();
   if (action === "kill-all") {
-    await this.runAction(action);
+    this.running = true;
+    try {
+      await this.runAction(action);
+    } finally {
+      this.running = false;
+      closeActionsMenu();
+    }
     return;
   }
+  closeActionsMenu();
   pendingActionRef.current = action;
   openOverlay({
     mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
@@ -353,11 +361,17 @@ async function chooseAction(action: ResourceManagerAction): Promise<void> {
 }
 
 async function confirmAction(): Promise<void> {
+  if (this.running) return;
+  this.running = true;
   const action = pendingActionRef.current;
-  pendingActionRef.current = null;
-  closeOverlayApi(this.overlayId());
-  if (!action) return;
-  await this.runAction(action);
+  const overlay = this.overlayId();
+  try {
+    if (action) await this.runAction(action);
+  } finally {
+    this.running = false;
+    pendingActionRef.current = null;
+    closeOverlayApi(overlay);
+  }
 }
 
 async function runAction(action: ResourceManagerAction): Promise<void> {
@@ -392,10 +406,17 @@ async function endMany(
 }
 
 async function confirmEndAll(): Promise<void> {
+  if (this.running) return;
+  this.running = true;
   const terminals = pendingEndAllRef.current;
-  pendingEndAllRef.current = [];
-  closeOverlayApi(this.overlayId());
-  await this.endMany(terminals);
+  const overlay = this.overlayId();
+  try {
+    if (terminals.length) await this.endMany(terminals);
+  } finally {
+    this.running = false;
+    pendingEndAllRef.current = [];
+    closeOverlayApi(overlay);
+  }
 }
 
 async function endTerminal(terminal: ResourceTerminal): Promise<void> {

@@ -60,6 +60,7 @@ export const ITEMS: Tool[] = [
 ];
 
 let closed = false;
+let defaultToolRequest: string | null = null;
 
 function findNode(node: LayoutNode | null | undefined, id: string): LayoutNode | null {
   if (!node) return null;
@@ -110,27 +111,36 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     pending: true,
   };
   cx.spawn(async (spawnCx) => {
-    const ok = await isGitWorkTree({ cwd, on });
-    if (gitCache.cwd !== cwd || gitCache.on !== on) return;
-    gitCache.pending = false;
-    const changed = !gitCache.resolved || gitCache.ok !== ok;
-    gitCache.ok = ok;
-    gitCache.resolved = true;
-    if (changed) spawnCx.notify();
+    try {
+      const ok = await isGitWorkTree({ cwd, on });
+      if (gitCache.cwd !== cwd || gitCache.on !== on) return;
+      const changed = !gitCache.resolved || gitCache.ok !== ok;
+      gitCache.ok = ok;
+      gitCache.resolved = true;
+      if (changed) spawnCx.notify();
+    } catch {
+    } finally {
+      if (gitCache.cwd === cwd && gitCache.on === on) gitCache.pending = false;
+    }
   });
 }
 
 function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): void {
   const target = defaultVisibleTool(tools, active);
   const child = target ? layoutChildForView(target) : null;
-  if (target && child && target !== active) {
-    cx.spawn(() => {
-      run(HERDR__COMMAND_ID.layoutSelect, {
-        stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
-        child,
-      });
-    });
+  if (!target || !child || target === active) {
+    this.defaultToolRequest = null;
+    return;
   }
+  const request = `${active}->${target}`;
+  if (this.defaultToolRequest === request) return;
+  this.defaultToolRequest = request;
+  cx.spawn(() => {
+    run(HERDR__COMMAND_ID.layoutSelect, {
+      stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
+      child,
+    });
+  });
 }
 
 function initImpl(cx: AsyncContext): void {

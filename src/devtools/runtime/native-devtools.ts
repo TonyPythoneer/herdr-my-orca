@@ -70,6 +70,7 @@ const PICK_PULSE_MS = 180;
 const COPIED_FEEDBACK_MS = 1200;
 const PICK_PULSE_STEPS = 6;
 const OUTLINE_REFRESH_MS = 250;
+const PICKING_OVERRIDE_TIMEOUT_MS = 2000;
 const POPUP_WINDOW_MARGIN_PX = 8;
 
 export type LayoutOutline = Readonly<{
@@ -208,6 +209,7 @@ export default class NativeDevtools {
   private selectedTimelineSequence?: number;
   private collectingUntil = 0;
   private pickingOverride?: boolean;
+  private pickingOverrideAt = 0;
   private pickedRowId?: string;
   private confirmedPickReference?: ComponentTreeNodeReference;
   private pickedPulse = false;
@@ -261,10 +263,10 @@ export default class NativeDevtools {
     this.stopTreeSubscription = this.collector.subscribe(() => {
       if (this.closed) return;
       const picker = this.collector.snapshot().picker;
-      if (this.pickingOverride === picker.enabled) this.pickingOverride = undefined;
+      if (this.livePickingOverride() === picker.enabled) this.setPickingOverride(undefined);
       const pinned = picker.candidates.find((item) => item.pinned);
       if (pinned) this.confirmPick(pinned.reference, cx);
-      else if (this.pickingOverride !== undefined) this.notifyInspector(cx);
+      else if (this.livePickingOverride() !== undefined) this.notifyInspector(cx);
       else this.scheduleRefresh(cx);
     });
     this.stopConsoleSubscription = this.source.subscribeConsole(() => {
@@ -372,16 +374,31 @@ export default class NativeDevtools {
     return rows;
   }
 
+  private setPickingOverride(value: boolean | undefined): void {
+    this.pickingOverride = value;
+    this.pickingOverrideAt = Date.now();
+  }
+
+  private livePickingOverride(): boolean | undefined {
+    if (
+      this.pickingOverride !== undefined &&
+      Date.now() - this.pickingOverrideAt > PICKING_OVERRIDE_TIMEOUT_MS
+    )
+      this.pickingOverride = undefined;
+    return this.pickingOverride;
+  }
+
   private picking(): boolean {
-    return this.pickingOverride ?? this.collector.snapshot().picker.enabled;
+    return this.livePickingOverride() ?? this.collector.snapshot().picker.enabled;
   }
 
   private model(): DevtoolsViewModel {
     const raw = this.collector.snapshot();
+    const override = this.livePickingOverride();
     const snapshot =
-      this.pickingOverride === undefined || this.pickingOverride === raw.picker.enabled
+      override === undefined || override === raw.picker.enabled
         ? raw
-        : { ...raw, picker: { ...raw.picker, enabled: this.pickingOverride } };
+        : { ...raw, picker: { ...raw.picker, enabled: override } };
     const layoutBounds = this.selectedLayoutBounds();
     return buildDevtoolsModel(
       {
@@ -743,7 +760,7 @@ export default class NativeDevtools {
       this.pickedRowId
     ) {
       this.collector.clearPickCandidates();
-      this.pickingOverride = false;
+      this.setPickingOverride(false);
       this.collector.setPicking(false);
       this.focusInspector();
       this.scrollSelectedIntoView();
@@ -754,14 +771,14 @@ export default class NativeDevtools {
     const row = owningComponentRow(components, current, reference);
     if (!row) {
       this.collector.clearPickCandidates();
-      this.pickingOverride = false;
+      this.setPickingOverride(false);
       this.collector.setPicking(false);
       return;
     }
     const rows = components;
     this.confirmedPickReference = reference;
     this.collector.clearPickCandidates();
-    this.pickingOverride = false;
+    this.setPickingOverride(false);
     this.collector.setPicking(false);
     const query = this.search?.value();
     if (query && !matchesQuery(row, query)) this.clearSearchForReveal();
@@ -785,7 +802,7 @@ export default class NativeDevtools {
   }
 
   private stopPicking(): void {
-    this.pickingOverride = false;
+    this.setPickingOverride(false);
     this.collector.setPicking(false);
     this.collector.clearPickCandidates();
     if (this.selection) this.actions.clearPickHighlight?.();
@@ -796,7 +813,7 @@ export default class NativeDevtools {
     if (this.picking()) this.stopPicking();
     else {
       this.confirmedPickReference = undefined;
-      this.pickingOverride = true;
+      this.setPickingOverride(true);
       this.collector.setPicking(true);
     }
     if (this.actions.refreshPickTargets) this.actions.refreshPickTargets();

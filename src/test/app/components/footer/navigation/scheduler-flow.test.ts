@@ -329,6 +329,30 @@ test("a broken tasks.json is published as an error and nothing runs", async () =
   assert.deepEqual(run.notices, []);
 });
 
+test("a queued Run now with a broken config is cleared with a warning and never fires later", async () => {
+  const files = new Map<string, string | null>();
+  const run = await startRunner({
+    text: "{ nope",
+    exec: () => assert.fail("no task may run"),
+    files,
+    request: { id: "a", at: Date.now() },
+  });
+  assert.equal(run.published[TASK_KEYS.request], null);
+  assert.deepEqual(run.notices, [
+    {
+      title: "Queued task could not run",
+      body: "tasks.json is not valid JSON.",
+      level: "warning",
+    },
+  ]);
+  files.set(TASKS_PATH, configText([daily("a", { enabled: false })]));
+  await run.tick();
+  assert.deepEqual(
+    run.execs.filter((cmd) => cmd === TASK_COMMAND),
+    [],
+  );
+});
+
 test("a due task runs once, a failure warns with its exit code and a thrown start reports its note", async () => {
   const run = await startRunner({
     text: configText([daily("a"), daily("off", { enabled: false }), daily("b")]),

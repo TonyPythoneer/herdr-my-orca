@@ -227,6 +227,32 @@ test("a stale bridge heartbeat stops the publisher", async () => {
   }
 });
 
+test.each([{ advanceMs: 6_000 }, { advanceMs: 29_000 }])(
+  "no heartbeat within the start grace does not stop the publisher at $advanceMs ms",
+  async ({ advanceMs }) => {
+    const state = fixture();
+    let now = Date.now();
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const { harness, calls } = await start({}, state);
+      now = now + advanceMs;
+      harness.fire(2);
+      await harness.flush();
+      expect(calls).not.toContain("clearHighlights");
+      harness.store.set(`${BRIDGE}/devtools.json`, JSON.stringify({ at: now }));
+      harness.fire(2);
+      await harness.flush();
+      expect(calls).not.toContain("clearHighlights");
+      now = now + 6_000;
+      harness.fire(2);
+      await harness.flush();
+      expect(calls).toContain("clearHighlights");
+    } finally {
+      spy.mockRestore();
+    }
+  },
+);
+
 test("actions apply once each in sequence order", async () => {
   const state = fixture();
   const { harness, calls } = await start({}, state);

@@ -63,7 +63,16 @@ async function devtoolsAlive(bridge: string): Promise<boolean> {
   return at > Date.now() - BRIDGE_ALIVE_MS;
 }
 
-export async function openDevtoolsWindow(store: DevtoolsStore): Promise<void> {
+let opening: Promise<void> | undefined;
+
+export function openDevtoolsWindow(store: DevtoolsStore): Promise<void> {
+  opening ??= openDevtoolsWindowOnce(store).finally(() => {
+    opening = undefined;
+  });
+  return opening;
+}
+
+async function openDevtoolsWindowOnce(store: DevtoolsStore): Promise<void> {
   try {
     const main = appHome();
     const bridge = `${main}/${BRIDGE_FOLDER}`;

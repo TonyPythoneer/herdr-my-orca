@@ -151,6 +151,53 @@ it.concurrent("rejects a concurrent settings write when this agent changed on di
   });
 });
 
+it.concurrent("a throwing settings write does not poison later writes", async () => {
+  await withAgentConfigRuntime(async () => {
+    const subject = subjectFor();
+    subject.settingsContext = { key: "claude" };
+    subject.snapshot = JSON.stringify({ claude: { model: "old" } });
+    const writes: string[] = [];
+    setAgentConfigHerdrGlobal("__herdrReadTextFile", async () => subject.snapshot);
+    setAgentConfigHerdrGlobal("__herdrWriteTextFile", async (_path, text) => {
+      writes.push(text);
+      return null;
+    });
+    enqueueSettingsWrite(subject, () => {
+      throw new Error("mutate exploded");
+    });
+    await subject.saving;
+    assert.match(subject.settingsSaveError ?? "", /mutate exploded/);
+    enqueueSettingsWrite(subject, (all) => {
+      all.claude = { model: "recovered" };
+    });
+    await subject.saving;
+    assert.equal(subject.settingsSaveError, null);
+    assert.equal(JSON.parse(writes.at(-1) ?? "{}").claude.model, "recovered");
+  });
+});
+
+it.concurrent("a launch dependency throw resets launching and allows retry", async () => {
+  await withAgentConfigRuntime(async () => {
+    const subject = subjectFor();
+    subject.models = [{ id: "m", label: "M", efforts: [], fallbackEffort: "" }];
+    subject.values.model = "m";
+    subject.settingsContext = undefined;
+    let attempts = 0;
+    subject.buildAgentLaunchCommand = async () => {
+      attempts++;
+      if (attempts === 1) throw new Error("build exploded");
+      return { argv: null, error: "retry reached" };
+    };
+    await subject.launch(context);
+    assert.equal(subject.launching, false);
+    assert.match(subject.error, /build exploded/);
+    await subject.launch(context);
+    assert.equal(attempts, 2);
+    assert.equal(subject.launching, false);
+    assert.equal(subject.error, "retry reached");
+  });
+});
+
 it.concurrent("clears a selected provider when its persisted provider file is malformed", async () => {
   await withAgentConfigRuntime(async () => {
     const subject = subjectFor();

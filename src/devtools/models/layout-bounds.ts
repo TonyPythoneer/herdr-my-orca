@@ -18,13 +18,19 @@ const MAX_ZOOM = 3;
 function numberField(value: unknown, key: string): number | undefined {
   if (typeof value !== "object" || value === null) return;
   const field: unknown = Reflect.get(value, key);
-  return typeof field === "number" ? field : undefined;
+  return typeof field === "number" && Number.isFinite(field) ? field : undefined;
 }
 
 function padding(node: LayoutConfigNode): { x: number; y: number } {
   const value: unknown = node.padding;
-  if (typeof value === "number") return { x: value, y: value };
-  if (Array.isArray(value) && typeof value[0] === "number" && typeof value[1] === "number")
+  if (typeof value === "number" && Number.isFinite(value)) return { x: value, y: value };
+  if (
+    Array.isArray(value) &&
+    typeof value[0] === "number" &&
+    Number.isFinite(value[0]) &&
+    typeof value[1] === "number" &&
+    Number.isFinite(value[1])
+  )
     return { x: value[1], y: value[0] };
   return { x: 0, y: 0 };
 }
@@ -40,7 +46,7 @@ function inset(rect: LayoutRect, x: number, y: number): LayoutRect {
 
 function weight(node: LayoutConfigNode): number {
   if (numberField(node.size, "px") !== undefined) return 0;
-  return numberField(node.size, "weight") ?? 1;
+  return Math.max(numberField(node.size, "weight") ?? 1, 0);
 }
 
 function clampSize(node: LayoutConfigNode, size: number): number {
@@ -53,7 +59,7 @@ function clampSize(node: LayoutConfigNode, size: number): number {
 function shares(children: readonly LayoutConfigNode[], available: number): number[] {
   const sizes = children.map(() => 0);
   let pending: number[] = [];
-  let left = available;
+  let left = Number.isFinite(available) ? available : 0;
   children.forEach((child, index) => {
     const fixed = numberField(child.size, "px");
     if (fixed === undefined) {
@@ -83,6 +89,7 @@ function shares(children: readonly LayoutConfigNode[], available: number): numbe
     const frozen = violations
       .filter(({ violation }) => (totalViolation > 0 ? violation > 0 : violation < 0))
       .map(({ index }) => index);
+    if (frozen.length === 0) break;
     for (const index of frozen) left -= sizes[index]!;
     pending = pending.filter((index) => !frozen.includes(index));
   }

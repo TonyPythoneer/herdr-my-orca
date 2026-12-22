@@ -101,6 +101,7 @@ import {
   sameProjectFolder,
   type ProjectGitScope,
   type ProjectRuntimeSnapshot,
+  removeUserProject,
 } from "@/app/stores/workspace/project-catalog";
 import { stored, workspaceOptions } from "@/app/stores/workspace/persistence";
 import {
@@ -1046,7 +1047,19 @@ function forgetProject(cx: Context): void {
   if (!repo) return;
   const live = this.projectRuntime().spaces.map((s) => where(s));
   const candidates = Object.keys(this.git).filter((key) => this.git[key]?.repo === repo);
-  if (!forgetProjectCache(this.git, repo, live)) return;
+  const [machine] = readPair(repo);
+  const owned = new Set(
+    candidates.flatMap((key) => [
+      key,
+      ...(this.git[key]?.worktrees ?? []).map(({ path }) => where({ folder: path, machine })),
+    ]),
+  );
+  if (!live.some((key) => owned.has(key)))
+    for (const { folder, machine } of readUserProjects().filter((project) =>
+      candidates.includes(where(project)),
+    ))
+      removeUserProject(folder, machine);
+  forgetProjectCache(this.git, repo, live);
   const [on, commonDir] = readPair(repo);
   if (!on && commonDir && !Object.values(this.git).some((entry) => entry?.repo === repo))
     this.stopWatch(commonDir);

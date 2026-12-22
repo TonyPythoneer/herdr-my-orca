@@ -145,3 +145,29 @@ test.each([
     expect(windowLayoutBounds(spacedLayout, target, MAC)).toEqual(expected);
   },
 );
+
+test.each([
+  { name: "NaN weight", first: { size: { weight: Number.NaN } } },
+  { name: "infinite weight", first: { size: { weight: Number.POSITIVE_INFINITY } } },
+  { name: "NaN px", first: { size: { px: Number.NaN } } },
+  { name: "infinite px", first: { size: { px: Number.POSITIVE_INFINITY } } },
+  {
+    name: "NaN min and infinite max",
+    first: { size: { weight: 1 }, min: Number.NaN, max: Number.POSITIVE_INFINITY },
+  },
+  { name: "negative weight", first: { size: { weight: -2 } } },
+])("terminates with finite bounds for $name", ({ first }) => {
+  const layout = {
+    id: "root",
+    type: "row",
+    gap: Number.NaN,
+    padding: Number.POSITIVE_INFINITY,
+    children: [
+      { id: "first", type: "block", content: { mod: "a" }, ...first },
+      { id: "second", type: "block", size: { weight: 1 }, content: { mod: "b" } },
+    ],
+  } as unknown as LayoutConfigNode;
+  const rect = windowLayoutBounds(layout, "first", MAC);
+  expect(rect).toBeDefined();
+  expect(Object.values(rect ?? {}).every(Number.isFinite)).toBe(true);
+});
