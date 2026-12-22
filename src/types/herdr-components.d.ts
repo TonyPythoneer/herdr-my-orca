@@ -195,7 +195,6 @@ declare const herdrComponents: {
   FilesExplorer: (typeof import("@/app/components/right-sidebar/file-explorer/FilesExplorer.herdr"))["default"];
   FilesFileHeader: (typeof import("@/app/components/right-sidebar/file-explorer/FilesFileHeader.herdr"))["default"];
   FilesFileMessage: (typeof import("@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr"))["default"];
-  FilesMoreToggle: (typeof import("@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr"))["default"];
   FilesPromptActions: (typeof import("@/app/components/right-sidebar/file-explorer/FilesPromptActions.herdr"))["default"];
   FilesPromptFrame: (typeof import("@/app/components/right-sidebar/file-explorer/FilesPromptFrame.herdr"))["default"];
   FilesQueryModeButton: (typeof import("@/app/components/right-sidebar/file-explorer/FilesQueryModeButton.herdr"))["default"];

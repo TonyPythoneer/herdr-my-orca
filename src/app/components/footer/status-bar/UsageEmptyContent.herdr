@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from "@/app/components/Button.herdr";
 import { openAgentSettings } from "@/app/components/footer/status-bar/open-agent-settings";
 import { BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import {
@@ -9,6 +10,19 @@ import {
 const props = defineProps<{ widthPx?: number; connectButtonHeightPx?: number }>();
 const widthPx = props.widthPx ?? 260;
 const connectButtonHeightPx = props.connectButtonHeightPx ?? 28;
+const connectButton = Button({
+  shape: "dialog",
+  id: `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`,
+  label: USAGE_LINE_COPY.connect,
+  boxWidthPx: null,
+  boxHeightPx: connectButtonHeightPx,
+  boxPaddingXPx: null,
+  boxPaddingYPx: 0,
+  boxRadiusPx: null,
+  boxFontSizePx: null,
+  boxBackground: null,
+  onClick: () => openAgentSettings(),
+}).w_full();
 </script>
 <template>
 <v_flex :w="widthPx" p={10} text_size={12}>
@@ -18,15 +32,6 @@ const connectButtonHeightPx = props.connectButtonHeightPx ?? 28;
   </h_flex>
   <div mb={8} text_color={$theme.muted} line_height="17.4px">{{ USAGE_LINE_COPY.description }}</div>
   <UsageEmptySupportMarks :muted="$theme.muted" />
-  <GpuiBaseButton
-    :id="`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${USAGE_EMPTY_CONNECT_ID}`"
-    :h="connectButtonHeightPx"
-    w_full
-    role="button"
-    :accessibility_label="USAGE_LINE_COPY.connect"
-    @click="() => openAgentSettings()"
-  >
-    {{ USAGE_LINE_COPY.connect }}
-  </GpuiBaseButton>
+  {{ connectButton }}
 </v_flex>
 </template>

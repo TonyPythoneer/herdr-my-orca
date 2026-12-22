@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { svg } from "gpui-kit";
+import Button from "@/app/components/Button.herdr";
 import { PRODUCT_ASSET__SETTINGS_SVG } from "@/settings/definitions/product-assets";
 import { AGENT_SETTINGS__OPEN_GLOBAL_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
@@ -10,26 +12,22 @@ const props = defineProps<{ owner: AgentListOwner; label: string }>();
 const topPx = 39;
 const buttonSizePx = 20;
 const iconSizePx = 12;
+const button = Button({
+  shape: "icon",
+  id: AGENT_SETTINGS__OPEN_GLOBAL_SETTINGS_BUTTON_ID,
+  label: props.label,
+  icon: svg(PRODUCT_ASSET__SETTINGS_SVG).size(iconSizePx).text_color($theme.muted),
+  boxSizePx: buttonSizePx,
+  square: true,
+  boxBackground: $theme.raised,
+  boxBorderColor: $theme.border,
+  boxHover: false,
+  onClick: (_e, cx) => props.owner.selectAgentList("global", cx),
+})
+  .absolute()
+  .left(LOGO_BUTTON_RIGHT - 20)
+  .top(topPx);
 </script>
 <template>
-  <div
-    :id="AGENT_SETTINGS__OPEN_GLOBAL_SETTINGS_BUTTON_ID"
-    role="button"
-    :accessibility_label="props.label"
-    absolute
-    :left="LOGO_BUTTON_RIGHT - 20"
-    :top="topPx"
-    :size="buttonSizePx"
-    rounded_full
-    :bg="$theme.raised"
-    border_1
-    :border_color="$theme.border"
-    flex
-    items_center
-    justify_center
-    cursor_pointer
-    @click="(_e, cx) => props.owner.selectAgentList('global', cx)"
-  >
-    <svg :path="PRODUCT_ASSET__SETTINGS_SVG" :size="iconSizePx" :text_color="$theme.muted" />
-  </div>
+  {{ button }}
 </template>
