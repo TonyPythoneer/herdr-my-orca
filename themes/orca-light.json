@@ -38,6 +38,7 @@
     "accent": "#e5e5e5",
     "accent_foreground": "#171717",
     "ring": "#a1a1a1",
+    "selection": "#accef7",
     "working": "#3465a4",
     "blocked": "#b45309",
     "done": "#1b7a1b",

@@ -1,0 +1,1 @@
+import{d as e}from"./lazy-mod-ids-5e6409a0.js";import{Bn as t}from"./lazy-product-assets-c7d5bc50.js";const n=`freebuff`,r=`FreeBuff CLI`,i=`freebuff`,a=`https://github.com/CodebuffAI/freebuff#quick-start`,o=t,s=[`zsh`,`-lic`,`exec freebuff`];`${e}`,`${e}`;export{s as a,o as i,n,i as o,a as r,r as t};

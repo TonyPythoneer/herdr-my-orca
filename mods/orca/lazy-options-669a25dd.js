@@ -1,0 +1,1 @@
+const e=`--no-optional-locks`,t=[`-c`,`core.fsmonitor=false`,`-c`,`diff.autoRefreshIndex=false`],n=[e,...t],r=[e,`--literal-pathspecs`,...t];function i(e){let t=[],n=[],r=0;for(let i of e){let e=i.length*3+1;n.length&&(n.length===200||r+e>16e3)&&(t.push(n),n=[],r=0),n.push(i),r+=e}return n.length&&t.push(n),t}export{n,i as r,r as t};

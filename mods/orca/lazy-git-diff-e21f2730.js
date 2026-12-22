@@ -1,1 +1,0 @@
-const e=16e3,t=5e3,n=16e3;export{n,t as r,e as t};

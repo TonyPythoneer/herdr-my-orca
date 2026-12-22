@@ -1,0 +1,1 @@
+const e=6e5,t=12e4,n=1500;function r(){return[`-lic`,`command -v -- freebuff >/dev/null 2>&1`]}async function i(e,t=null){try{return(await e(`zsh`,r(),{timeout:1e4,...t?{on:t}:{}})).code===0}catch{return!1}}export{e as i,n,t as r,i as t};

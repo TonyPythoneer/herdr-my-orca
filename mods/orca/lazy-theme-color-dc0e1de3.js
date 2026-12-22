@@ -1,1 +1,0 @@
-import{theme as e}from"herdr";function t(){return e()}function n(e,t){let n=String(e??``);return/^#[0-9a-f]{6}$/i.test(n)?`${n}${Math.round(Math.max(0,Math.min(1,t))*255).toString(16).padStart(2,`0`)}`:n}export{t as n,n as t};

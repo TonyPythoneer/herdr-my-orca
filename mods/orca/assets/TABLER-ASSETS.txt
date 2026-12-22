@@ -28,14 +28,13 @@ and are not provided by Tabler Icons:
 - grok.svg
 - hermes.svg
 - kilo.svg
-- litellm_favicon_light_32.svg
 - omp.svg
 - opencode.svg
 - qoder.svg
 - split-down.svg
 - split-right.svg
 - spinner.svg
-- tip-arrow--tab-dropdown.svg
+- star-filled.svg
 - win-close.svg
 - win-max.svg
 - win-min.svg

@@ -1,0 +1,1 @@
+const e={blocked:`blocked`,working:`working`,done:`done`,idle:`idle`},t=[e.blocked,e.working,e.done,e.idle],n={blocked:4,done:3,working:2,idle:1};export{t as n,n as r,e as t};

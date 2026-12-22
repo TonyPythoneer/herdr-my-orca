@@ -342,7 +342,7 @@
           "type": "row",
           "id": "right-region",
           "size": {
-            "px": 170
+            "px": 168
           },
           "gap": 0,
           "resizable": false,
@@ -383,32 +383,6 @@
                 "mod": "orca",
                 "props": {
                   "role": "orca-status-ports"
-                }
-              }
-            },
-            {
-              "type": "block",
-              "id": "bottom-workspace-cleanup",
-              "size": {
-                "px": 1
-              },
-              "content": {
-                "mod": "orca",
-                "props": {
-                  "role": "orca-bottom-workspace-cleanup"
-                }
-              }
-            },
-            {
-              "type": "block",
-              "id": "bottom-attention",
-              "size": {
-                "px": 1
-              },
-              "content": {
-                "mod": "orca",
-                "props": {
-                  "role": "orca-bottom-attention"
                 }
               }
             },

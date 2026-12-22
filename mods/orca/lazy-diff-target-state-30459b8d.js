@@ -1,0 +1,1 @@
+import{f as e}from"./lazy-mod-ids-5e6409a0.js";import{t}from"./lazy-shared-state-7a58d980.js";const n=t(`${e}.target`,{init:()=>null,parse:e=>{if(e===null)return null;if(e!==void 0)return e}});export{n as t};
