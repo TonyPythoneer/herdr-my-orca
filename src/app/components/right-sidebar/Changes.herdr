@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { visibleSectionGroups } from "@/app/components/right-sidebar/change-list-view";
+import { flattenChangeList } from "@/app/components/right-sidebar/change-list-view";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { MOD__DIFF_ID, MOD__FILES_ID, MOD__CHANGES_ID } from "@/settings/definitions/mod-ids";
@@ -76,12 +76,11 @@ import ChangesDialogButton from "@/app/components/right-sidebar/ChangesDialogBut
 import ChangesDialogDetail from "@/app/components/right-sidebar/ChangesDialogDetail.herdr";
 import ChangesNote from "@/app/components/right-sidebar/ChangesNote.herdr";
 import ChangesRoot from "@/app/components/right-sidebar/ChangesRoot.herdr";
-import ChangesViewport from "@/app/components/right-sidebar/ChangesViewport.herdr";
+import ChangesList from "@/app/components/right-sidebar/ChangesList.herdr";
 import { windowHandle } from "@/app/components/right-sidebar/dialog-shell";
 import { relPath } from "@/app/components/right-sidebar/change-presentation";
 import CommitForm from "@/app/components/right-sidebar/CommitForm.herdr";
-import SourceControlChangeGroup from "@/app/components/right-sidebar/SourceControlChangeGroup.herdr";
-import EmptyState from "@/app/components/right-sidebar/EmptyState.herdr";
+import ChangesEmptyState from "@/app/components/right-sidebar/ChangesEmptyState.herdr";
 import TooManyBanner from "@/app/components/right-sidebar/TooManyBanner.herdr";
 import EntryMenuView from "@/app/components/right-sidebar/EntryMenuView.herdr";
 import CreatePrDialog from "@/app/components/right-sidebar/CreatePrDialog.herdr";
@@ -893,14 +892,9 @@ function renderBody(cx: Context): NativeElement {
     children: [
       CommitForm({ host: this, action }),
       this.limited ? TooManyBanner({ host: this }) : null,
-      ChangesViewport({
-        children: [
-          ...visibleSectionGroups(this).map((group) =>
-            SourceControlChangeGroup({ host: this, cx, ...group }),
-          ),
-          this.files.length ? null : EmptyState({ host: this }),
-        ],
-      }),
+      this.files.length
+        ? ChangesList({ host: this, cx, rows: flattenChangeList(this) })
+        : ChangesEmptyState({ host: this }),
       this.note ? ChangesNote({ note: this.note }) : null,
     ],
   });

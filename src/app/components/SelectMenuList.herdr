@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import type { MenuSlots } from "@/app/components/dropdown-menu";
+import type { SelectMenuItem } from "@/app/components/select-menu.types";
+
+const props = defineProps<{
+  listId: string;
+  options: SelectMenuItem[];
+  current: string;
+  onPick: (value: string, cx: Context) => void;
+  fixedHeight?: boolean;
+  slots?: MenuSlots<SelectMenuItem>;
+}>();
+</script>
+<template>
+<SelectMenu
+  :id="props.listId"
+  label=""
+  :items="props.options"
+  :value="props.current"
+  :onUpdateValue="(value, cx) => props.onPick(value, cx)"
+  :listId="props.listId"
+  :fixedHeight="props.fixedHeight"
+  :slots="props.slots"
+/>
+</template>

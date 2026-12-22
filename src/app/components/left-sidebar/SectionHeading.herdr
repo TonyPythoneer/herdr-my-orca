@@ -1,10 +1,31 @@
 <script setup lang="ts">
-const props = defineProps<{ label: string; icon: string; iconSizePx?: number }>();
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{
+  label: string;
+  icon?: string;
+  iconSizePx?: number;
+  heightPx?: number;
+  paddingXPx?: number;
+  textSizePx?: number;
+  color?: Color;
+  semibold?: boolean;
+  truncate?: boolean;
+}>();
 const iconSizePx = props.iconSizePx ?? 12;
 </script>
 <template>
-  <h_flex items_center :gap="6" :text_size="11" font_semibold :text_color="$theme.muted">
-    <svg :path="props.icon" :size="iconSizePx" flex_none />
-    <div>{{ props.label }}</div>
+  <h_flex
+    :h="props.heightPx"
+    :px="props.paddingXPx"
+    items_center
+    :gap="props.icon ? 6 : undefined"
+    :text_size="props.textSizePx ?? 11"
+    :font_semibold="props.semibold ?? true"
+    :text_color="props.color ?? $theme.muted"
+  >
+    <svg h-if="props.icon" :path="props.icon" :size="iconSizePx" flex_none />
+    <div h-if="props.truncate" :min_w="0" truncate>{{ props.label }}</div>
+    <div h-else>{{ props.label }}</div>
   </h_flex>
 </template>

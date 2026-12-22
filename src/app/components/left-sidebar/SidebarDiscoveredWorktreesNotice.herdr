@@ -35,7 +35,7 @@ const chevron = expanded ? PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG : PRODUCT_ASSET
 <template>
 <v_flex :ml="offsetPx" pr={12} text_color={$theme.muted}>
   <h_flex :h="rowHeightPx" items_center gap={4}>
-    <Button
+    <GpuiBaseButton
       :id="id"
       flex_1
       min_w={0}
@@ -52,7 +52,7 @@ const chevron = expanded ? PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG : PRODUCT_ASSET
     >
       <svg :path="chevron" :size="iconSizePx" flex_none />
       <div truncate text_size={11}>{{ label }}</div>
-    </Button>
+    </GpuiBaseButton>
     <SidebarDiscoveredDismissButton :notice="notice" :noticeKey="key" :buttonSizePx="dismissButtonSizePx" :iconSizePx="iconSizePx" />
   </h_flex>
   <SidebarDiscoveredWorktreesPreview h-if="expanded" :notice="notice" :noticeKey="key" />

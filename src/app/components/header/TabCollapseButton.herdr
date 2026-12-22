@@ -1,27 +1,25 @@
 <script setup lang="ts">
 import { panes, type TabInfo } from "herdr";
-import { svg, type Context } from "gpui-kit";
 import { PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG } from "@/settings/definitions/product-assets";
 import { PANE__COMMAND_ID } from "@/settings/definitions/pane-commands";
 import { HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/header-ids";
-import OButton from "@/app/components/OButton.herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_ICON_SIZE_PX } from "@/settings/ui-settings/header/tab-bar";
 import { TAB_ITEM_BUTTON_RADIUS_PX } from "@/app/components/header/tab-item.styles";
-import { handleMouseDown, tint } from "@/app/components/header/tab-item";
-import type { Tabs } from "@/app/components/header/types";
-
+import { handleMouseDown } from "@/app/components/header/tab-item";
+import { fadeColor } from "@/app/runtime/theme-color";
+import type { Context } from "gpui-kit";
 const props = defineProps<{
-  view: Tabs;
   tab: TabInfo;
   sticky: boolean;
+  hovered: boolean;
   buttonSizePx?: number;
   iconSizePx?: number;
 }>();
 const buttonSizePx = props.buttonSizePx ?? TAB_BAR__TAB_BUTTON_SIZE_PX;
 const iconSizePx = props.iconSizePx ?? TAB_BAR__TAB_ICON_SIZE_PX;
 const id = `${props.sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${props.tab.id}`;
-const boxColor = props.tab.active || props.view.hoveredTabId === props.tab.id ? $theme.muted : $theme.dim;
+const boxColor = props.tab.active || props.hovered ? $theme.muted : $theme.dim;
 function collapsePane(_e: unknown, cx: Context): void {
   cx.stop_propagation();
   const zoomed = (panes() ?? []).find((p) => p.tab === props.tab.id && p.zoomed);
@@ -29,16 +27,20 @@ function collapsePane(_e: unknown, cx: Context): void {
 }
 </script>
 <template>
-{{ OButton({
-  shape: "icon",
-  id,
-  label: "Collapse pane",
-  icon: svg(PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG).size(iconSizePx),
-  boxSizePx: buttonSizePx,
-  boxRadiusPx: TAB_ITEM_BUTTON_RADIUS_PX,
-  tooltip: "Collapse pane",
-  boxColor,
-  boxHoverBackground: tint($theme.foreground, 0.14),
-  onClick: collapsePane,
-}).on_mouse_down("left", handleMouseDown) }}
+<Button
+  shape="icon"
+  :id="id"
+  label="Collapse pane"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="TAB_ITEM_BUTTON_RADIUS_PX"
+  tooltip="Collapse pane"
+  :boxColor="boxColor"
+  :boxHoverBackground="fadeColor($theme.foreground, 0.14)"
+  :onClick="collapsePane"
+  :onMouseDownLeft="handleMouseDown"
+>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

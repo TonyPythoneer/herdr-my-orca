@@ -218,13 +218,13 @@ it("builder ids passed as the first argument of a popover, hover card or icon bu
     new Map([
       [
         "src/app/x/main.ts",
-        "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = OButton(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
+        "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = Button(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
     "src/app/x/main.ts: Popover.new(`am-perm-pop-${spec.id}`)",
-    "src/app/x/main.ts: OButton(`tab-scroll-${direction}`",
+    "src/app/x/main.ts: Button(`tab-scroll-${direction}`",
   ]);
 });
 
@@ -249,8 +249,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
           'import { CONTROL__BUTTON_ID, CONTROL__LINK_ID, CONTROL__ICON_ID, CONTROL__DIALOG_ID, CONTROL__OWNER_ID, CONTROL__FIELD_ID, CONTROL__ROW_ID_PREFIX } from "@/settings/definitions/ui-ids/controls";',
           "Button.new(CONTROL__BUTTON_ID);",
           "Link.new(CONTROL__LINK_ID);",
-          'OButton(CONTROL__ICON_ID, "Delete", "×");',
-          'OButton(CONTROL__DIALOG_ID, "Cancel", options);',
+          'Button(CONTROL__ICON_ID, "Delete", "×");',
+          'Button(CONTROL__DIALOG_ID, "Cancel", options);',
           'owner.button(CONTROL__OWNER_ID, "Retry");',
           'gatewayField(CONTROL__FIELD_ID, "Host", state);',
           "Link.new(`${CONTROL__ROW_ID_PREFIX}${row.id}`);",
@@ -268,8 +268,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
         [
           'Button.new("header--refresh");',
           'Link.new("settings--repository");',
-          'OButton("header--close", "Close", "×");',
-          'OButton("dialog--cancel", "Cancel", options);',
+          'Button("header--close", "Close", "×");',
+          'Button("dialog--cancel", "Cancel", options);',
           'owner.button("settings--retry", "Retry");',
           'gatewayField("provider--api-key", "API key", state);',
           'Input.new("Search");',
@@ -280,8 +280,8 @@ it("checks first-argument ids for the repository's native builders and UI helper
   assert.deepEqual(invalid.hardcodedSites, [
     'src/app/x/main.ts: Button.new("header--refresh")',
     'src/app/x/main.ts: Link.new("settings--repository")',
-    'src/app/x/main.ts: OButton("header--close")',
-    'src/app/x/main.ts: OButton("dialog--cancel")',
+    'src/app/x/main.ts: Button("header--close")',
+    'src/app/x/main.ts: Button("dialog--cancel")',
     'src/app/x/main.ts: owner.button("settings--retry")',
     'src/app/x/main.ts: gatewayField("provider--api-key")',
   ]);
@@ -428,7 +428,7 @@ it("applies the same rules to herdr script and template ids", () => {
         [
           'import { FOOTER__X_ID } from "@/settings/definitions/ui-ids/footer-ids";',
           '<script setup lang="ts">const props = defineProps<{ label: string }>();</script>',
-          '<template><Button :id="FOOTER__X_ID" @click="f" tooltip="X" /></template>',
+          '<template><GpuiBaseButton :id="FOOTER__X_ID" @click="f" tooltip="X" /></template>',
         ].join("\n"),
       ],
     ]),
@@ -437,7 +437,9 @@ it("applies the same rules to herdr script and template ids", () => {
   assert.deepEqual(valid.hardcodedSites, []);
 
   const missing = checkContract(
-    new Map([["src/app/components/footer/A.herdr", '<template><Button @click="f" /></template>']]),
+    new Map([
+      ["src/app/components/footer/A.herdr", '<template><GpuiBaseButton @click="f" /></template>'],
+    ]),
   );
   assert.deepEqual(missing.errors, []);
   assert.deepEqual(missing.hardcodedSites, []);

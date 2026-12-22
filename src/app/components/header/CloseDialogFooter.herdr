@@ -3,32 +3,32 @@ import {
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
   HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/header-ids";
-import OButton from "@/app/components/OButton.herdr";
 
 const props = defineProps<{ confirmLabel: string; cancel: () => void; confirm: () => void }>();
 const { confirmLabel, cancel, confirm } = props;
 </script>
 <template>
 <h_flex justify_end gap={8}>
-  {{ OButton({
-    shape: "dialog",
-    id: HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
-    label: "Cancel",
-    boxMedium: true,
-    boxBackground: $theme.raised,
-    boxColor: $theme.foreground,
-    boxBorderColor: $theme.border,
-    boxHoverBackground: $theme.hover,
-    onClick: () => cancel(),
-  }) }}{{ OButton({
-    shape: "dialog",
-    id: HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID,
-    label: confirmLabel,
-    boxMedium: true,
-    boxBackground: "#dc2626",
-    boxColor: "#ffffff",
-    boxHoverBackground: "#b91c1c",
-    onClick: () => confirm(),
-  }) }}
+  <Button
+    shape="dialog"
+    :id="HEADER__CLOSE_TAB_CANCEL_BUTTON_ID"
+    label="Cancel"
+    :boxMedium="true"
+    :boxBackground="$theme.raised"
+    :boxColor="$theme.foreground"
+    :boxBorderColor="$theme.border"
+    :boxHoverBackground="$theme.hover"
+    :onClick="() => cancel()"
+  />
+  <Button
+    shape="dialog"
+    :id="HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID"
+    :label="confirmLabel"
+    :boxMedium="true"
+    boxBackground="#dc2626"
+    boxColor="#ffffff"
+    boxHoverBackground="#b91c1c"
+    :onClick="() => confirm()"
+  />
 </h_flex>
 </template>

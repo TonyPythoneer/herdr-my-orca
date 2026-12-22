@@ -34,6 +34,27 @@ export const isFresh = (
 export const modelListErrorMessage = (error: unknown): string =>
   `Could not list models: ${errorMessage(error)}`;
 
+export function catalogModelsEqual(
+  current: readonly CatalogModel[] | null | undefined,
+  next: readonly CatalogModel[] | null | undefined,
+): boolean {
+  if (current == null || next == null) return current == null && next == null;
+  if (current.length !== next.length) return false;
+  return current.every((model, index) => {
+    const other = next[index];
+    return (
+      model.id === other.id &&
+      model.label === other.label &&
+      (model.fallbackEffort ?? "") === (other.fallbackEffort ?? "") &&
+      model.efforts.length === other.efforts.length &&
+      model.efforts.every((effort, effortIndex) => effort === other.efforts[effortIndex]) &&
+      Boolean(model.fast) === Boolean(other.fast) &&
+      model.group === other.group &&
+      Boolean(model.free) === Boolean(other.free)
+    );
+  });
+}
+
 export async function fetchAgentCLIVersion(command: string): Promise<string> {
   const { stdout } = await exec("zsh", ["-lic", `${command} --version`], {
     timeout: AGENT_CLI__TIMEOUT_MS,

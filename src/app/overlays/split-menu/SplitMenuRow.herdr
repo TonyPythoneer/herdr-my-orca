@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 import type { Color, Context } from "gpui-kit";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SPLIT_MENU } from "@/settings/definitions/product-assets";
 import { SPLIT_MENU__SHARED_ASSET_PATHS } from "@/settings/definitions/split-menu-assets";
@@ -29,20 +30,16 @@ const iconSizePx = props.iconSizePx ?? UI.SPLIT_MENU__ICON_SIZE_PX;
 const selectedBg = props.item.destructive ? (`${props.item.bad}1a` as Color) : "";
 
 function sharedAsset(path: string): string {
-  return (
-    SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, SPLIT_MENU__SHARED_ASSET_PATHS, path);
 }
 </script>
 <template>
 <v_flex>
-  <div
+  <Separator
     h-if="props.item.hasSeparator"
-    :mx="UI.SPLIT_MENU__SEPARATOR_MARGIN_X_PX"
-    :my="UI.SPLIT_MENU__SEPARATOR_MARGIN_Y_PX"
-    :h="separatorHeightPx"
-    :bg="$theme.border"
+    :marginXPx="UI.SPLIT_MENU__SEPARATOR_MARGIN_X_PX"
+    :marginYPx="UI.SPLIT_MENU__SEPARATOR_MARGIN_Y_PX"
+    :heightPx="separatorHeightPx"
   />
   <h_flex
     :id="props.item.uiId"

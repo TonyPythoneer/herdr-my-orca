@@ -1,7 +1,6 @@
 import { type Color, type Context, type MouseMoveEvent } from "gpui-kit";
 import type { ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
-import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/settings/definitions/product-assets";
 import { PROVIDER_SELECTION_KEY_PREFIX } from "@/settings/definitions/agent-settings-selection";
 import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import {
@@ -33,7 +32,6 @@ export type AgentListTheme = {
 export type ProviderRow = {
   id: string;
   name?: string;
-  health?: string | null;
   iconPath?: string | null;
 };
 
@@ -49,7 +47,6 @@ export type AgentListOwner = {
   } | null;
   agentListDisplayed?: { unofficial?: string[]; providers?: string[] };
   agentListSelection: string;
-  readonly litellmEnabled: boolean;
   officialAgentListOpen?: boolean;
   unofficialAgentListOpen?: boolean;
   providerAgentListOpen?: boolean;
@@ -73,7 +70,6 @@ export type ProviderState = {
   id: string;
   key: string;
   label: string;
-  health: string;
   src: string;
   geometry: AgentListGeometry;
   selected: boolean;
@@ -83,16 +79,8 @@ export type ProviderState = {
 export type AgentListSwapGroup = "unofficial" | "providers";
 
 export const MOTION = { duration: 200, easing: "ease-out" } as const;
-export const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG;
 export const LOGO_BUTTON_RIGHT =
   (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
-export const HEALTH_LABEL: Record<string, string | undefined> = {
-  healthy: "Healthy",
-  checking: "Checking",
-  unhealthy: "Unhealthy",
-  unknown: "Not checked",
-};
-
 export const stopScrollWheel = (_event: unknown, cx: Context) => cx.stop_propagation();
 
 export function hoverTracker(owner: AgentListOwner, key: string) {
@@ -123,7 +111,6 @@ export function providerState(owner: AgentListOwner, provider: ProviderRow): Pro
   const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
   const selected = owner.agentListSelection === key;
   const hovered = owner.hoveredAgentId === key;
-  const health = provider.health ?? "unknown";
   const home = `${appHome()}/`;
   const iconPath = provider.iconPath ?? "";
   return {
@@ -131,9 +118,8 @@ export function providerState(owner: AgentListOwner, provider: ProviderRow): Pro
     key,
     selected,
     hovered,
-    health,
     geometry: agentListGeometry(selected, hovered),
-    label: `${provider.name || "Model provider"} · ${HEALTH_LABEL[health] ?? "Not checked"}`,
+    label: provider.name || "Model provider",
     src: iconPath.startsWith(home) ? iconPath.slice(home.length) : iconPath,
   };
 }

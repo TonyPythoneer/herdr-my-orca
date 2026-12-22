@@ -15,22 +15,22 @@ const dialogWidthPx = props.dialogWidthPx ?? UI.PROVIDER_USAGE_DETAIL__RESET_DIA
 const skip = skipCodexResetConfirmState.get() === true;
 </script>
 <template>
-<v_flex
+<DialogShell
   :id="PROVIDER_USAGE_DETAIL__PANEL_ID"
-  :w="props.framed ? undefined : dialogWidthPx"
-  :w_full="props.framed"
-  :max_h="props.framed ? props.frameHeightPx : undefined"
-  p={16}
-  gap={12}
-  :bg="$theme.popover"
-  :text_color="$theme.foreground"
-  :border_1="props.framed"
-  :border_color="props.framed ? $theme.border : undefined"
-  :rounded_md="props.framed"
+  :widthPx="props.framed ? undefined : dialogWidthPx"
+  :widthFull="props.framed"
+  :maxHeightPx="props.framed ? props.frameHeightPx : undefined"
+  :frameless="!props.framed"
+  :roundedMd="props.framed"
+  :title="PROVIDER_USAGE_DETAIL_COPY.resetTitle"
+  :titleSizePx="16"
+  :titleWeight="600"
+  :textColor="$theme.foreground"
 >
-  <div font_semibold text_size={16}>{{ PROVIDER_USAGE_DETAIL_COPY.resetTitle }}</div>
   <div text_size={12} :text_color="$theme.muted">{{ PROVIDER_USAGE_DETAIL_COPY.resetDescription }}</div>
   <ResetSkipOption :skip="skip" />
-  <ResetConfirmationActions :reading="props.reading" :foreground="$theme.foreground" :accent="$theme.accent" />
-</v_flex>
+  <template #footer>
+    <ResetConfirmationActions :reading="props.reading" :foreground="$theme.foreground" :accent="$theme.accent" />
+  </template>
+</DialogShell>
 </template>

@@ -6,7 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { HoverTooltipArrow, hoverTooltip } from "@/app/components/hover-tooltip";
+import { HoverTooltipArrow, hoverTooltip, tooltipBoxElement } from "@/app/components/hover-tooltip";
 
 const host = vi.hoisted(() => ({ dark: true, zoom: 1, platform: "macos" }));
 vi.mock("@/test/stubs/herdr.ts", () => ({
@@ -16,6 +16,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
     surface: "#171717",
     foreground: "#f0f0f0",
     border: "#222222",
+    muted: "#888888",
   }),
   window: () => ({ platform: host.platform }),
 }));
@@ -41,14 +42,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("uses Orca timing, top placement and palette", () => {
+test("opens and closes instantly, with top placement and palette", () => {
   setup();
   const card = node(
     hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data"),
   );
   assert.equal(card.n, "HoverCard");
   assert.deepEqual(arg(card, "anchor"), "bottom_center");
-  assert.deepEqual(arg(card, "open_delay"), 600);
+  assert.deepEqual(arg(card, "open_delay"), 0);
   assert.deepEqual(arg(card, "close_delay"), 0);
   const box = node(arg(card, "content"));
   assert.deepEqual(calls(box, "bg"), [["#f0f0f0"]]);
@@ -140,13 +141,13 @@ test("uses the light inverted palette and can remain closed with its popover", (
   clearAgentConfigRuntime();
 });
 
-test("repeated tooltips keep the hover delay and receive distinct surface-scoped ids", () => {
+test("repeated tooltips open instantly and receive distinct surface-scoped ids", () => {
   setup();
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const first = node(hoverTooltip(trigger, "first"));
   const repeated = node(hoverTooltip(trigger, "repeated"));
-  assert.deepEqual(arg(first, "open_delay"), 600);
-  assert.deepEqual(arg(repeated, "open_delay"), 600);
+  assert.deepEqual(arg(first, "open_delay"), 0);
+  assert.deepEqual(arg(repeated, "open_delay"), 0);
   assert.notEqual(first.a[0], repeated.a[0]);
   clearAgentConfigRuntime();
 });
@@ -234,6 +235,41 @@ test.for([
   },
 );
 
+test.for([
+  { dark: true, color: "#f0f0f0" },
+  { dark: false, color: "#0a0a0a" },
+] as const)(
+  "a left-side tooltip sits before the trigger with a right-pointing $color arrow",
+  (row) => {
+    setup();
+    host.dark = row.dark;
+    vi.stubGlobal("window", {
+      paint_path: (points: unknown, color: unknown) => recordedElement("path", points, color),
+    });
+    const trigger = recordedElement("trigger") as unknown as NativeElement;
+    const card = node(hoverTooltip(trigger, "Codex", { side: "left", arrow: true }));
+    assert.equal(arg(card, "anchor"), "right_center");
+    const popup = node(arg(card, "content"));
+    assert.equal(popup.n, "h_flex");
+    assert.equal(arg(popup, "mr"), 6);
+    assert.deepEqual(calls(popup, "items_center"), [[]]);
+    const [box, arrowColumn] = calls(popup, "child").map(([el]) => node(el));
+    const arrow = node(arg(arrowColumn, "child"));
+    assert.deepEqual(arrow.a, [
+      [
+        ["0%", "0%"],
+        ["0%", "100%"],
+        ["100%", "50%"],
+      ],
+      row.color,
+    ]);
+    assert.deepEqual([arg(arrow, "w"), arg(arrow, "h")], [5, 10]);
+    assert.equal(arg(box, "bg"), row.color);
+    const plain = node(arg(node(hoverTooltip(trigger, "Codex", { side: "left" })), "content"));
+    assert.equal(arg(plain, "mr"), 6);
+  },
+);
+
 test("a suppressed arrowed tooltip renders empty content without painting", () => {
   setup();
   const paintPath = vi.fn();
@@ -278,6 +314,124 @@ test.for([
     assert.equal(row.popupLeft + Number.parseFloat(points[2][0]) * 2, row.x + 10 * row.zoom);
   },
 );
+
+test("pre-formatted shortcutCaps render as-is without double formatting", () => {
+  setup();
+  const trigger = recordedElement("trigger") as unknown as NativeElement;
+  const card = node(
+    hoverTooltip(trigger, "New Terminal", {
+      shortcut: "ctrl-shift-t",
+      shortcutCaps: ["⌘", "T"],
+    }),
+  );
+  const row = calls(node(arg(card, "content")), "child")[0][0] as Rec;
+  const [, caps] = calls(row, "child").map(([el]) => node(el));
+  const keys = calls(caps, "children")[0][0] as Rec[];
+  assert.deepEqual(
+    keys.map((key) => arg(key, "child")),
+    ["⌘", "T"],
+  );
+  clearAgentConfigRuntime();
+});
+
+test("custom surface colours, shadow, height and typography reach the box", () => {
+  setup();
+  const trigger = recordedElement("trigger") as unknown as NativeElement;
+  const card = node(
+    hoverTooltip(trigger, "New Terminal", {
+      background: "#f4f4f5" as never,
+      foreground: "#18181b" as never,
+      borderColor: "#e4e4e7" as never,
+      shadow: true,
+      heightPx: 34,
+      fontSizePx: 13,
+      fontMedium: true,
+      paddingXPx: 10,
+      radiusPx: 8,
+      shortcutCaps: ["⌘", "T"],
+      keyBackground: "#a1a1aa" as never,
+      keyForeground: "#18181b" as never,
+      keySizePx: 20,
+      keyTextSizePx: 12,
+    }),
+  );
+  const box = node(arg(card, "content"));
+  assert.deepEqual(calls(box, "bg"), [["#f4f4f5"]]);
+  assert.deepEqual(calls(box, "text_color"), [["#18181b"]]);
+  assert.deepEqual(calls(box, "border_color"), [["#e4e4e7"]]);
+  assert.deepEqual(calls(box, "border_1"), [[]]);
+  assert.deepEqual(calls(box, "shadow_md"), [[]]);
+  assert.deepEqual(calls(box, "h"), [[34]]);
+  assert.deepEqual(calls(box, "text_size"), [[13]]);
+  assert.deepEqual(calls(box, "px"), [[10]]);
+  assert.deepEqual(calls(box, "rounded"), [[8]]);
+  const row = calls(box, "child")[0][0] as Rec;
+  const [text, caps] = calls(row, "child").map(([el]) => node(el));
+  const label = (calls(text, "children")[0][0] as Rec[])[0];
+  assert.deepEqual(calls(label, "font_medium"), [[]]);
+  const keys = calls(caps, "children")[0][0] as Rec[];
+  assert.deepEqual(calls(keys[0], "bg"), [["#a1a1aa"]]);
+  assert.deepEqual(calls(keys[0], "text_color"), [["#18181b"]]);
+  assert.deepEqual(calls(keys[0], "size"), [[20]]);
+  assert.deepEqual(calls(keys[0], "text_size"), [[12]]);
+  clearAgentConfigRuntime();
+});
+
+test("a muted line paints with the theme muted colour", () => {
+  setup();
+  const trigger = recordedElement("trigger") as unknown as NativeElement;
+  const card = node(hoverTooltip(trigger, [{ text: "Label" }, { text: "Hint", muted: true }]));
+  const box = node(arg(card, "content"));
+  const rows = calls(box, "children")[0][0] as Rec[];
+  assert.equal(rows.length, 2);
+  assert.deepEqual(calls(rows[1], "child"), [["Hint"]]);
+  assert.deepEqual(calls(rows[1], "text_color"), [["#888888"]]);
+  assert.deepEqual(calls(rows[0], "text_color"), []);
+  clearAgentConfigRuntime();
+});
+
+test("shared tooltip box element carries min height and surface options", () => {
+  setup();
+  const box = node(
+    tooltipBoxElement("Loading", {
+      background: "#f4f4f5" as never,
+      foreground: "#18181b" as never,
+      borderColor: "#e4e4e7" as never,
+      shadow: true,
+      paddingXPx: 10,
+      paddingYPx: 4,
+      radiusPx: 8,
+      fontSizePx: 12,
+      fontMedium: true,
+      maxWidth: 260,
+      minHeightPx: 30,
+    }),
+  );
+  assert.deepEqual(calls(box, "min_h"), [[30]]);
+  assert.deepEqual(calls(box, "justify_center"), [[]]);
+  assert.deepEqual(calls(box, "bg"), [["#f4f4f5"]]);
+  assert.deepEqual(calls(box, "max_w"), [[260]]);
+  clearAgentConfigRuntime();
+});
+
+test("element content passes through as-is with placement and no delay", () => {
+  setup();
+  const trigger = recordedElement("trigger") as unknown as NativeElement;
+  const content = recordedElement("card") as unknown as NativeElement;
+  const card = node(
+    hoverTooltip(trigger, content, {
+      id: "element-card",
+      side: "right",
+    }),
+  );
+  assert.equal(arg(card, "anchor"), "left_center");
+  assert.deepEqual(arg(card, "open_delay"), 0);
+  assert.deepEqual(arg(card, "close_delay"), 0);
+  assert.equal(node(arg(card, "content")), node(content));
+  const closed = node(hoverTooltip(trigger, content, { open: false }));
+  assert.notEqual(node(arg(closed, "content")), node(content));
+  clearAgentConfigRuntime();
+});
 
 test("paints the native surface palette when asked", () => {
   setup();

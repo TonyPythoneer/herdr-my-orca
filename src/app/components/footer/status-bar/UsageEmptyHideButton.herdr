@@ -5,11 +5,16 @@ const id = usageEmptyHideId();
 </script>
 <template>
 <Button
+  shape="dialog"
   :id="id"
-  role="button"
-  :accessibility_label="USAGE_LINE_COPY.hide"
-  @click="() => dismissUsageEmptyState()"
->
-  {{ USAGE_LINE_COPY.hide }}
-</Button>
+  :label="USAGE_LINE_COPY.hide"
+  :boxWidthPx="null"
+  :boxHeightPx="null"
+  :boxPaddingXPx="null"
+  :boxPaddingYPx="0"
+  :boxRadiusPx="null"
+  :boxFontSizePx="null"
+  :boxBackground="null"
+  :onClick="() => dismissUsageEmptyState()"
+/>
 </template>

@@ -20,25 +20,23 @@ function toggleReveal(cx: Context) {
 </script>
 <template>
 <Button
+  shape="icon"
   :id="`${AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX}${props.card.id ?? 'new'}`"
-  :disabled="false"
-  :size="buttonSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  :rounded="5"
-  cursor_pointer
-  :hover="(s) => s.bg($theme.hover)"
-  role="button"
-  :accessibility_label="label"
+  :label="label"
   :tooltip="label"
-  @click="(_e, cx) => toggleReveal(cx)"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="5"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.muted"
+  :onClick="(_e, cx) => toggleReveal(cx)"
 >
-  <svg
-    :path="props.card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG"
-    :size="iconSizePx"
-    :text_color="$theme.muted"
-  />
+  <template #icon>
+    <svg
+      :path="props.card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG"
+      :size="iconSizePx"
+      :text_color="$theme.muted"
+    />
+  </template>
 </Button>
 </template>

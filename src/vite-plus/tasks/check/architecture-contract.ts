@@ -1,4 +1,9 @@
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  isNode,
+  parseOrThrow,
+  walk,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
@@ -10,7 +15,7 @@ import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/par
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
 const runtimeLayers = ["app", "ui", "models", "stores", "storage", "services", "apis", "config"];
-const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
+const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus", "devtools"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
 const nativeElementFactories = new Set(
   Object.values(NATIVE_TAGS).map(({ factory }) => factory.split(".")[0]!),
@@ -62,7 +67,6 @@ const valueImportRules = [
 ];
 
 type Module = { specifier: string; typeOnly: boolean; importedValues?: string[] };
-type AstNode = { type: string } & Record<string, unknown>;
 type Visit = { index: number; low: number };
 type ArchitectureDependencies = {
   runtimeGraph: Map<string, string[]>;
@@ -81,11 +85,6 @@ export type CachedHerdrScript =
   | { source: string; error: HerdrCompileError };
 
 export type ContractParseCache = Map<string, CachedHerdrScript>;
-
-const isNode = (value: unknown): value is AstNode =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as { type?: unknown }).type === "string";
 
 const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
@@ -130,7 +129,7 @@ const sourced = (value: unknown, typeOnly: boolean): Module | undefined => {
   return specifier === undefined ? undefined : { specifier, typeOnly };
 };
 
-function importModule(node: AstNode): Module | undefined {
+function importModule(node: OxcNode): Module | undefined {
   const module = sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
   if (!module || !Array.isArray(node.specifiers)) return module;
   module.importedValues = node.specifiers.flatMap((specifier) => {
@@ -152,7 +151,7 @@ function importedName(value: unknown): string | undefined {
   if (typeof value.value === "string") return value.value;
 }
 
-function moduleOf(node: AstNode): Module | undefined {
+function moduleOf(node: OxcNode): Module | undefined {
   switch (node.type) {
     case "ImportDeclaration":
       return importModule(node);
@@ -169,22 +168,13 @@ function moduleOf(node: AstNode): Module | undefined {
   }
 }
 
-function collectModules(node: unknown, found: Module[]): void {
-  if (Array.isArray(node)) {
-    for (const child of node) collectModules(child, found);
-    return;
-  }
-  if (!isNode(node)) return;
-  const module = moduleOf(node);
-  if (module) found.push(module);
-  for (const child of Object.values(node)) collectModules(child, found);
-}
-
 function modulesOf(text: string, typescript: boolean): Module[] {
-  const parsed = parseOxc(text, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(text, "ts");
   const found: Module[] = [];
-  collectModules(parsed.program, found);
+  walk(parsed.program, (node) => {
+    const module = moduleOf(node);
+    if (module) found.push(module);
+  });
   return found;
 }
 
@@ -260,7 +250,7 @@ function checkExternalImport(
 
 const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/OSwitch.herdr",
+  "src/app/components/Switch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);
@@ -273,8 +263,23 @@ function isUiPrimitiveProductImport(path: string, target: string, targetLayer: s
 }
 
 function checkProductImport(path: string, layer: string, target: string, errors: string[]): void {
-  if (runtimeLayers.includes(layer) && target.startsWith("src/vite-plus/inject/"))
+  if (runtimeLayers.includes(layer) && target.startsWith("src/devtools/"))
     errors.push(`product-imports-inject: ${path}: imports ${target}`);
+}
+
+const devtoolsComponentForbiddenTargets = [
+  "src/devtools/services/",
+  "src/devtools/runtime/",
+  "src/app/stores/",
+  "src/app/services/",
+  "src/app/storage/",
+];
+
+function checkDevtoolsComponentImport(path: string, target: string, errors: string[]): void {
+  if (!path.startsWith("src/devtools/components/")) return;
+  if (target === "src/app/stores/shared-state.ts") return;
+  if (devtoolsComponentForbiddenTargets.some((prefix) => target.startsWith(prefix)))
+    errors.push(`devtools-components-imports-host: ${path}: imports ${target}`);
 }
 
 const STYLES_RUNTIME = ["src/app/runtime/styles.ts", "src/app/runtime/style-properties.ts"];
@@ -297,6 +302,7 @@ function checkResolvedImport(
   if (!layer || !targetLayer) return 0;
   checkStylesPurity(path, target, errors);
   checkProductImport(path, layer, target, errors);
+  checkDevtoolsComponentImport(path, target, errors);
   if (isUiPrimitiveProductImport(path, target, targetLayer))
     errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);
   for (const { rule, from, to } of valueImportRules)

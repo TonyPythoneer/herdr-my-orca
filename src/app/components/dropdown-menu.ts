@@ -38,13 +38,15 @@ export type MenuItem = {
   onSelect?: (event: ClickEvent, cx: Context) => void;
 };
 
-export type ODropdownMenuProps = {
+export type DropdownMenuProps = {
   id: string;
   label: string;
   items: MenuItem[] | MenuItem[][];
   open: boolean;
   onUpdateOpen: (open: boolean, cx: Context) => void;
   trigger: NativeElement;
+  anchor?: string;
+  richContent?: NativeElement;
   size?: "sm" | "md";
   slots?: MenuSlots;
   ui?: Partial<Record<MenuItemSlot | "content" | "group" | "separator", Style>>;
@@ -134,7 +136,7 @@ export type RenderMenuItemOptions<T extends MenuItem = MenuItem> = {
   boxJustifyStart?: boolean;
   boxOpacity?: number;
   boxItemHeightPx?: number;
-  ui?: ODropdownMenuProps["ui"];
+  ui?: DropdownMenuProps["ui"];
   onFallbackSelect?: (item: T, event: ClickEvent, cx: Context) => void;
 };
 

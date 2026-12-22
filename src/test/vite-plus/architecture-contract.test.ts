@@ -112,18 +112,105 @@ it("rejects product imports from injected runtime", () => {
   assert.deepEqual(
     ruleErrors(
       [
-        [
-          "src/app/components/x.ts",
-          'import { record } from "@/vite-plus/inject/observability/recorder";',
-        ],
-        ["src/vite-plus/inject/observability/recorder.ts", "export const record = () => {};"],
+        ["src/app/components/x.ts", 'import { record } from "@/devtools/services/recorder";'],
+        ["src/devtools/services/recorder.ts", "export const record = () => {};"],
       ],
       "product-imports-inject",
     ),
-    [
-      "product-imports-inject: src/app/components/x.ts: imports src/vite-plus/inject/observability/recorder.ts",
-    ],
+    ["product-imports-inject: src/app/components/x.ts: imports src/devtools/services/recorder.ts"],
   );
+});
+
+it.each([
+  {
+    name: "devtools UI value-imports observability",
+    files: [
+      [
+        "src/devtools/components/a.ts",
+        'import { getStateWrites } from "@/devtools/services/state-writes";',
+      ] as [string, string],
+      ["src/devtools/services/state-writes.ts", "export const getStateWrites = () => [];"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [
+      "devtools-components-imports-host: src/devtools/components/a.ts: imports src/devtools/services/state-writes.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools UI type-imports observability",
+    files: [
+      [
+        "src/devtools/components/a.ts",
+        'import type { StateWrite } from "@/devtools/services/state-writes";',
+      ] as [string, string],
+      ["src/devtools/services/state-writes.ts", "export type StateWrite = unknown;"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+  {
+    name: "devtools UI value-imports entries",
+    files: [
+      [
+        "src/devtools/components/a.ts",
+        'import { debugComponentTree } from "@/devtools/runtime/debug";',
+      ] as [string, string],
+      ["src/devtools/runtime/debug.ts", "export const debugComponentTree = () => {};"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [
+      "devtools-components-imports-host: src/devtools/components/a.ts: imports src/devtools/runtime/debug.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools UI value-imports the shared-state exception",
+    files: [
+      [
+        "src/devtools/components/a.ts",
+        'import { defineState } from "@/app/stores/shared-state";',
+      ] as [string, string],
+      ["src/app/stores/shared-state.ts", "export const defineState = () => {};"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+  {
+    name: "devtools UI value-imports product stores",
+    files: [
+      ["src/devtools/components/a.ts", 'import { usage } from "@/app/stores/usage/usage";'] as [
+        string,
+        string,
+      ],
+      ["src/app/stores/usage/usage.ts", "export const usage = 1;"] as [string, string],
+    ],
+    expected: [
+      "devtools-components-imports-host: src/devtools/components/a.ts: imports src/app/stores/usage/usage.ts",
+    ] as string[],
+  },
+  {
+    name: "devtools store value-imports observability",
+    files: [
+      [
+        "src/devtools/services/a.ts",
+        'import { getStateWrites } from "@/devtools/services/state-writes";',
+      ] as [string, string],
+      ["src/devtools/services/state-writes.ts", "export const getStateWrites = () => [];"] as [
+        string,
+        string,
+      ],
+    ],
+    expected: [] as string[],
+  },
+])("enforces devtools UI host imports: $name", ({ files, expected }) => {
+  assert.deepEqual(ruleErrors(files, "devtools-components-imports-host"), expected);
 });
 
 it("rejects runtime value imports from tests and type declarations", () => {
@@ -449,9 +536,9 @@ it("resolves internal JSON modules through the src alias", () => {
     errorsFor([
       [
         "src/vite-plus/runtime.ts",
-        'import methods from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json";',
+        'import methods from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/methods.json";',
       ],
-      ["src/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/methods.json", "{}"],
+      ["src/vite-plus/plugins/herdr-app-framework-compiler/sfc/methods.json", "{}"],
     ]),
     [],
   );

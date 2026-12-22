@@ -3,7 +3,7 @@ import { SourceMap } from "node:module";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   createDevtoolsInstrumentationPlugin,
   planNativeBuilderInstrumentation,
@@ -249,10 +249,7 @@ test("does not instrument tests or the recorder module", () => {
       throw new Error(message);
     },
   };
-  for (const id of [
-    "/repo/src/test/example.test.ts",
-    "/repo/src/vite-plus/inject/observability/recorder.ts",
-  ]) {
+  for (const id of ["/repo/src/test/example.test.ts", "/repo/src/devtools/services/recorder.ts"]) {
     const magicString = new FakeMagicString(source);
     const result = plugin.transform.handler.call(context, source, id, {
       ast: program,
@@ -332,7 +329,7 @@ function transformBuilders(
   source: string,
   profile: "production" | "profiling" | "debug" = "debug",
 ) {
-  const { code: output, map } = compileNativeJsx(source, builderFixture, {
+  const { code: output, map } = compileSfc(source, builderFixture, {
     profile,
     layout: false,
     arity: new Map(),
@@ -355,7 +352,7 @@ test("resolves aliased host factories across functions and excludes shadowed bin
 
   const { output } = transformBuilders(source);
   const factoryLocations = [
-    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/app\/builders\.tsx#L\d+:C\d+)"/g),
+    ...output.matchAll(/, "(?:div|GpuiBaseButton|h_flex)", "(src\/app\/builders\.tsx#L\d+:C\d+)"/g),
   ].map((match) => match[1]);
   assert.deepEqual(factoryLocations, [
     "src/app/builders.tsx#L4:C1",
@@ -455,7 +452,7 @@ test("preserves receiver, argument order, method return, and thrown value in tra
     "const result = box().child(arg()).children([arg(), arg()]);",
   ].join("\n");
   const { output } = transformBuilders(source);
-  const from = output.match(/import \{ ([^}]+) \} from "@\/vite-plus\/inject\/entries\/debug";/);
+  const from = output.match(/import \{ ([^}]+) \} from "@\/devtools\/runtime\/debug";/);
   assert.ok(from);
   const helpers = Object.fromEntries(
     (from[1] ?? "").split(", ").map((binding) => binding.split(" as ").reverse()),
@@ -555,9 +552,7 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
   );
   assert.match(output, /__orcaObserveNativeBuilderMethod\([^\n]+, "child"\)\.child\(/);
 
-  const importLine = output
-    .split("\n")
-    .find((line) => line.includes("@/vite-plus/inject/entries/debug"));
+  const importLine = output.split("\n").find((line) => line.includes("@/devtools/runtime/debug"));
   assert.ok(importLine);
   const helpers = Object.fromEntries(
     (importLine?.match(/\{ (.+) \}/)?.[1] ?? "")
@@ -640,4 +635,61 @@ test("keeps debug builder wrapping nested inside existing profiling instrumentat
     /__orcaObserveTaskCallback\([^\n]+\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/app\/builders\.tsx#L2:C10"\)\)\)/,
   );
   assert.equal(transformBuilders(output).output, output);
+});
+
+function transformForProfile(source: string, profile: "debug" | "profiling"): string | null {
+  const path = "src/app/stores/demo.ts";
+  const { program } = parseSync(path, source);
+  const magicString = new FakeMagicString(source);
+  const result = createDevtoolsInstrumentationPlugin("/repo", profile).transform.handler.call(
+    {
+      parse: () => program,
+      error: (message: string): never => {
+        throw new Error(message);
+      },
+    },
+    source,
+    `/repo/${path}`,
+    { ast: program, magicString },
+  );
+  if (!result) return null;
+  const output = magicString.toString();
+  assert.deepEqual(parseSync(path, output).errors, []);
+  return output;
+}
+
+const sharedWriteSource = [
+  'import { setShared, shared } from "herdr";',
+  'export const save = (value) => setShared("demo.key", value);',
+  'export const read = () => shared("demo.key");',
+].join("\n");
+
+test("records shared-state writes through the state-writes runtime in debug builds", () => {
+  const output = transformForProfile(sharedWriteSource, "debug");
+  assert.ok(output);
+  assert.match(output, /import \{ setShared as __orcaRaw_setShared, shared \} from "herdr"/);
+  assert.match(
+    output,
+    /import \{ observeSharedWrite as __orcaObserveSharedWrite \} from "@\/devtools\/services\/state-writes";/,
+  );
+  assert.match(
+    output,
+    /const setShared = \(\.\.\.args\) => __orcaObserveSharedWrite\("src\/app\/stores\/demo\.ts", __orcaRaw_setShared, \.\.\.args\);/,
+  );
+  assert.match(output, /setShared\("demo\.key", value\)/);
+  assert.doesNotMatch(output, /observeApiCall/);
+});
+
+test("leaves shared-state writes unwrapped in profiling builds", () => {
+  assert.equal(transformForProfile(sharedWriteSource, "profiling"), null);
+});
+
+test("wraps exec and setShared from one import with their own observers", () => {
+  const output = transformForProfile(
+    ['import { exec, setShared } from "herdr";', 'exec("git");', 'setShared("k", 1);'].join("\n"),
+    "debug",
+  );
+  assert.ok(output);
+  assert.match(output, /const exec = \(\.\.\.args\) => __orcaObserveApiCall\("herdr\.exec"/);
+  assert.match(output, /const setShared = \(\.\.\.args\) => __orcaObserveSharedWrite\(/);
 });

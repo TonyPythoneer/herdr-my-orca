@@ -9,32 +9,26 @@ const props = defineProps<{
   options?: AgentButtonOptions;
 }>();
 const options = props.options ?? {};
+const disabled = Boolean(options.disabled);
+const primary = Boolean(options.primary);
 </script>
 <template>
 <Button
+  shape="dialog"
   :id="props.id"
-  :disabled="Boolean(options.disabled)"
-  :h="options.height ?? 28"
-  :px="options.px ?? 10"
-  :gap="6"
-  flex_none
-  items_center
-  justify_center
-  :rounded="6"
-  border_1
-  :border_color="options.primary ? $theme.accent : $theme.border"
-  :bg="options.primary ? $theme.solid : '#00000000'"
-  :text_size="options.size ?? 12"
-  font_medium
-  :text_color="options.primary ? $theme.solid_foreground : (options.color ?? $theme.foreground)"
-  :cursor_pointer="!options.disabled"
-  :hover="options.disabled ? undefined : (s) => s.bg(options.primary ? $theme.solid : $theme.hover)"
-  :opacity="options.disabled ? 0.45 : undefined"
-  role="button"
-  :accessibility_label="props.label"
+  :label="props.label"
   :tooltip="props.label"
-  @click="options.disabled ? undefined : (event, cx) => props.onActivate(event, cx)"
->
-  {{ props.label }}
-</Button>
+  :disabled="disabled"
+  :boxHeightPx="options.height ?? 28"
+  :boxPaddingXPx="options.px ?? 10"
+  :boxRadiusPx="6"
+  :boxFontSizePx="options.size ?? 12"
+  :boxMedium="true"
+  :boxBackground="primary ? $theme.solid : 'transparent'"
+  :boxColor="primary ? $theme.solid_foreground : (options.color ?? $theme.foreground)"
+  :boxBorderColor="primary ? $theme.accent : $theme.border"
+  :boxHoverBackground="primary ? $theme.solid : $theme.hover"
+  :boxDisabledOpacity="0.45"
+  :onClick="(event, cx) => props.onActivate(event, cx)"
+/>
 </template>

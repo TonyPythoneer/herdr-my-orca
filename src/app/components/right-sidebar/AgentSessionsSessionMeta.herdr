@@ -15,11 +15,11 @@ const props = defineProps<{ session: Session }>();
   :text_color="$theme.muted"
 >
   <div flex_none>{{ OMP_LABEL }}</div>
-  <AgentSessionsSeparator />
+  <TextSeparator />
   <div flex_none>{{ ago(props.session.updatedAt) }}</div>
-  <AgentSessionsSeparator h-if="props.session.model" />
+  <TextSeparator h-if="props.session.model" />
   <div h-if="props.session.model" min_w={0} truncate>{{ props.session.model }}</div>
-  <AgentSessionsSeparator />
+  <TextSeparator />
   <div min_w={0} truncate>{{ props.session.cwd || UNKNOWN_FOLDER }}</div>
 </h_flex>
 </template>

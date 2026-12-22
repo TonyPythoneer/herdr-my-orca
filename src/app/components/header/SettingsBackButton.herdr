@@ -9,7 +9,6 @@ import {
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
   TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
 } from "@/settings/ui-settings/header/tab-bar";
-import { headerControlsStyles } from "@/app/components/header/header-controls.styles";
 import { handleMouseDown } from "@/app/components/header/tab-item";
 
 const props = defineProps<{
@@ -26,21 +25,25 @@ function back(_e: ClickEvent, cx: Context): void {
 }
 </script>
 <template>
-<h_flex
+<Button
+  shape="dialog"
   :id="AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID"
-  :h="buttonHeightPx"
-  :w="buttonWidthPx"
-  flex_none
-  items_center
-  justify_center
-  :gap="TAB_BAR__SETTINGS_BACK_GAP_PX"
-  :style="dynamic(headerControlsStyles.slots.settingsBack)"
-  role="button"
-  accessibility_label="Back to app"
-  @mouse_down="['left', handleMouseDown]"
-  @click="back"
+  label="Back to app"
+  :boxWidthPx="buttonWidthPx"
+  :boxHeightPx="buttonHeightPx"
+  :boxPaddingYPx="0"
+  boxRadiusPx="full"
+  :boxFontSizePx="TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX"
+  :iconGapPx="TAB_BAR__SETTINGS_BACK_GAP_PX"
+  :boxBackground="$theme.raised"
+  :boxColor="$theme.foreground"
+  :boxBorderColor="$theme.border"
+  :boxHoverBackground="$theme.hover"
+  :onClick="back"
+  :onMouseDownLeft="handleMouseDown"
 >
-  <svg :path="PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG" :size="iconSizePx" />
-  <div :text_size="TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX">Back to app</div>
-</h_flex>
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG" :size="iconSizePx" />
+  </template>
+</Button>
 </template>

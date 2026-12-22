@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import type { Entry } from "@/app/models/source-control/change-status";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { plain } from "@/test/support/recording";
-import { FILES, ready, recFrom } from "@/test/support/right-sidebar-behavior";
+import { ready } from "@/test/support/right-sidebar-drivers";
+import { FILES, recFrom } from "@/test/support/right-sidebar-host-fake";
 
 const renderScenarios = [
   ["full", {}, undefined],

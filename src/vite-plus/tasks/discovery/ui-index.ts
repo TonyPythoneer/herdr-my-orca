@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import { parseOrThrow } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "@/vite-plus/config/main-layout";
 import {
@@ -133,23 +133,23 @@ const DECL =
   /^(export\s+)?(?:(?:default|async)\s+)*(function|class|const|let|var)\s+([A-Za-z_$][\w$]*)?/;
 const METHOD = /^  (?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]*)\s*\(/;
 const UI_CALL =
-  /\b(?:div|h_flex|v_flex|svg|image|Button|OButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
+  /\b(?:div|h_flex|v_flex|svg|image|Button|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
 const COMPONENT_TAG = /<\s*[A-Z][A-Za-z0-9_$]*\b/;
 const CLICK = /(?:\.on_click\s*\(|\bon_click\s*=)/;
 const NATIVE_EVENT = /(?:\.on_([a-z][a-z0-9_]*)\s*\(|\bon_([a-z][a-z0-9_]*)\s*=)/g;
 
-export const SHARED_CONTROLS = ["OButton", "OSwitch", "ODropdownMenu", "OSelectMenu"];
+export const SHARED_CONTROLS = ["Button", "Switch", "DropdownMenu", "SelectMenu"];
 
 export const SHARED_CONTROL_FILES = new Set([
   "src/app/components/button.tsx",
-  "src/app/components/OSwitch.herdr",
+  "src/app/components/Switch.herdr",
   "src/app/components/dropdown-menu.tsx",
   "src/app/components/select-menu.tsx",
 ]);
 function sharedControlRoles(body: string, controlCall: boolean, sharedTag: boolean): string[] {
   if (!controlCall && !sharedTag) return [];
-  if (/<\s*OSwitch\b|\bOSwitch\s*\(/.test(body)) return ["switch"];
-  if (/<\s*(?:ODropdownMenu|OSelectMenu)\b|\b(?:ODropdownMenu|OSelectMenu)\s*\(/.test(body))
+  if (/<\s*Switch\b|\bSwitch\s*\(/.test(body)) return ["switch"];
+  if (/<\s*(?:DropdownMenu|SelectMenu)\b|\b(?:DropdownMenu|SelectMenu)\s*\(/.test(body))
     return ["menu"];
   return ["button"];
 }
@@ -157,7 +157,7 @@ function sharedControlRoles(body: string, controlCall: boolean, sharedTag: boole
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
 const SHARED_CONTROL_TAG = new RegExp(`<\\s*(?:${SHARED_CONTROLS.join("|")})\\b`);
 const NATIVE_CONTROL_TAG =
-  /<\s*(?:Button|Checkbox|HoverCard|Link|Popover|Switch|Tab|Tabs|Input|Textarea|Editor|TextView)\b/;
+  /<\s*(?:GpuiBaseButton|GpuiBaseCheckbox|GpuiBaseHoverCard|GpuiBaseLink|GpuiBasePopover|GpuiBaseSwitch|GpuiBaseTab|GpuiBaseTabs|GpuiBaseInput|GpuiBaseTextarea|GpuiBaseEditor|GpuiBaseTextView)\b/;
 const patternCache = new Map<string, RegExp>();
 
 function cachedPattern(key: string, build: () => RegExp): RegExp {
@@ -713,8 +713,7 @@ function mayHaveDynamicImport(source: string): boolean {
 }
 
 function moduleSpecifiers(source: string): ModuleSpecifiers {
-  const parsed = parseOxc(source, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(source, "ts");
   const ast = parsed.program;
   const values = ast.body.flatMap((statement) => {
     const node = statement as unknown as { type: string; source?: { value?: unknown } | null };

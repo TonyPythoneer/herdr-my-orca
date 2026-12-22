@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 import type { Context } from "gpui-kit";
 import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "@/settings/definitions/product-assets";
@@ -25,7 +26,7 @@ const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
 
 function sharedAsset(path: string): string {
-  return `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
+  return sharedAssetPath(SHARED_ASSET_DIR, {}, path);
 }
 
 const iconPath = sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${props.button.icon}.svg`);
@@ -36,7 +37,7 @@ function hoverIntent(hovered: boolean, _cx: Context): void {
 </script>
 <template>
 <HoverTooltip :label="props.button.label" :options="{ id: props.button.tooltipId, arrow: props.arrow }">
-  <OButton
+  <Button
     shape="icon"
     :id="props.button.id"
     :label="props.button.label"
@@ -49,6 +50,6 @@ function hoverIntent(hovered: boolean, _cx: Context): void {
     <template #icon>
       <svg :path="iconPath" :size="iconSizePx" />
     </template>
-  </OButton>
+  </Button>
 </HoverTooltip>
 </template>

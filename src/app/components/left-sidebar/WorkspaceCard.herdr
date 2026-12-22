@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PaneInfo, AgentInfo } from "herdr";
+import { home, type PaneInfo, type AgentInfo } from "herdr";
 import { stop } from "@/app/components/left-sidebar/focus";
 import { SIDEBAR_PROJECTS__SPACE_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
 import { WORKSPACE_CARD__CORNER_RADIUS_PX } from "@/settings/ui-settings/left-sidebar-workspace-card";
@@ -10,6 +10,7 @@ import type {
 import {
   activateCard,
   workspaceCardData,
+  workspacePathLabel,
   type WorkspaceCardRow,
 } from "@/app/components/left-sidebar/workspace-card";
 import WorkspaceCardSurface from "@/app/components/left-sidebar/WorkspaceCardSurface.herdr";
@@ -32,6 +33,7 @@ const details = {
   id: data.w.id,
   title: data.title ?? data.w.name ?? "Workspace",
   branch: data.branch,
+  path: workspacePathLabel(data.w.folder ?? data.g?.top, home()),
   repository: data.g?.base,
   review: props.owner.reviewOf(data.g),
   openReview: (review: Review) => props.owner.openPR(review, data.g),
@@ -39,5 +41,5 @@ const details = {
 };
 </script>
 <template>
-{{ WorkspaceDetailsHoverCard({ trigger, details }) }}
+<WorkspaceDetailsHoverCard :trigger="trigger" :details="details" />
 </template>

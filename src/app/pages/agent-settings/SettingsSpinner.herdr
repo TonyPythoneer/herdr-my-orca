@@ -7,10 +7,11 @@ import {
 const props = defineProps<{ size: number }>();
 </script>
 <template>
-<div
-  flex_none
-  :text_size="props.size"
-  :text_color="$theme.muted"
-  :frames="[AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS]"
+<Spinner
+  variant="frames"
+  :sizePx="props.size"
+  :color="$theme.muted"
+  :frames="AGENT_SETTINGS__SPINNER_FRAMES"
+  :frameMs="AGENT_SETTINGS__SPINNER_FRAME_MS"
 />
 </template>

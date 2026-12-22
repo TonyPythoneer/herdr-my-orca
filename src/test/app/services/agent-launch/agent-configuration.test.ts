@@ -8,7 +8,7 @@ import {
   saveSettingsMutation,
   settingsFilePath,
 } from "@/app/services/agent/agent-configuration";
-import { PROVIDER_FILE } from "@/app/apis/agents/codex-provider";
+import { PROVIDER_FILE } from "@/app/storage/disk/provider-file";
 
 const env = vi.hoisted(() => ({
   files: new Map<string, string>(),

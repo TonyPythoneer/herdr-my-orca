@@ -10,6 +10,7 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
+import { labels } from "@/test/support/recording";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type TestSearch = ContentSearch & {
@@ -44,27 +45,12 @@ function searchState(query = ""): TestSearch {
   });
 }
 
-function nodes(value: unknown): RecordedNode[] {
-  if (Array.isArray(value)) return value.flatMap(nodes);
-  if (!value || typeof value !== "object") return [];
-  const node = value as Partial<RecordedNode>;
-  if (typeof node.n === "string" && Array.isArray(node.c))
-    return [node as RecordedNode, ...node.c.flatMap(([, args]) => nodes(args))];
-  return Object.values(value).flatMap(nodes);
-}
-
 function node(element: Element): RecordedNode {
   return Reflect.get(element, "__node") as RecordedNode;
 }
 
 function nodeText(element: Element): string | undefined {
   return node(element).c.find(([method]) => method === "child")?.[1][0] as string | undefined;
-}
-
-function labels(element: Element): string[] {
-  return nodes(node(element))
-    .flatMap((item) => item.c.filter(([method]) => method === "accessibility_label"))
-    .map(([, args]) => args[0] as string);
 }
 
 test.each([
@@ -103,11 +89,11 @@ test("content Search exposes an accessible input and keyboard-operable controls"
     ([event, , id]) => event === "on_key_down" && id === "files-case",
   )?.[1];
 
-  assert.ok(labels(row).includes("Search file contents"));
-  assert.ok(labels(row).includes("Match Case"));
-  assert.ok(labels(row).includes("Match Whole Word"));
-  assert.ok(labels(row).includes("Use Regular Expression"));
-  assert.ok(labels(row).includes("Clear content search"));
+  assert.ok(labels(node(row)).includes("Search file contents"));
+  assert.ok(labels(node(row)).includes("Match Case"));
+  assert.ok(labels(node(row)).includes("Match Whole Word"));
+  assert.ok(labels(node(row)).includes("Use Regular Expression"));
+  assert.ok(labels(node(row)).includes("Clear content search"));
   assert.ok(clear);
   assert.ok(caseToggle);
   caseToggle({ key: "enter" }, context);
@@ -129,6 +115,6 @@ test("search details toggle reveals labeled include and exclude fields", () => {
   toggle({}, { notify() {} });
 
   const fields = ContentSearchFiltersRow({ search, active: true });
-  assert.ok(labels(fields).includes("files to include"));
-  assert.ok(labels(fields).includes("files to exclude"));
+  assert.ok(labels(node(fields)).includes("files to include"));
+  assert.ok(labels(node(fields)).includes("files to exclude"));
 });

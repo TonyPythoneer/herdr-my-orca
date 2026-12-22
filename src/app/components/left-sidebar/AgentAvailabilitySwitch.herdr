@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import OSwitch from "@/app/components/OSwitch.herdr";
 import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import { TOGGLE_SWITCH__WIDTH_PX } from "@/settings/ui-settings/primitives/toggle-switch-geometry";
 import { AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
@@ -11,26 +10,27 @@ import {
   type AgentListOwner,
 } from "@/app/components/left-sidebar/agent-list-view";
 
-const props = defineProps<{ owner: AgentListOwner; row: AgentListRow; checked: boolean }>();
+const props = defineProps<{ owner: AgentListOwner; row: AgentListRow; checked: boolean; topPx?: number }>();
+const topPx = props.topPx ?? SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX;
 const onHoverChange = (hovered: boolean, cx: Context) =>
   controlHover(props.owner, props.row.key, hovered, cx);
 const onClick = (_e: unknown, cx: Context) => {
   cx.stop_propagation();
   props.owner.toggleEnabled(props.row, cx);
 };
-const switchElement = OSwitch({
-  id: `${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${props.row.key}`,
-  label: "Enable " + props.row.name,
-  size: "sm",
-  checked: props.checked,
-  onHoverChange,
-  onUpdateChecked: () => undefined,
-  onClick,
-})
-  .absolute()
-  .left(LOGO_BUTTON_RIGHT - TOGGLE_SWITCH__WIDTH_PX)
-  .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX);
+const leftPx = LOGO_BUTTON_RIGHT - TOGGLE_SWITCH__WIDTH_PX;
 </script>
 <template>
-  {{ switchElement }}
+<Switch
+  :id="`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${props.row.key}`"
+  :label="'Enable ' + props.row.name"
+  size="sm"
+  :checked="props.checked"
+  :onHoverChange="onHoverChange"
+  :onUpdateChecked="() => undefined"
+  :onClick="onClick"
+  :absolute="true"
+  :topPx="topPx"
+  :leftPx="leftPx"
+/>
 </template>

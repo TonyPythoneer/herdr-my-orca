@@ -4,7 +4,7 @@ import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-
 const props = defineProps<{ id: string; text: string; row: AgentSettingRow }>();
 </script>
 <template>
-<Link
+<GpuiBaseLink
   :id="props.id"
   :href="props.row.homepage ?? ''"
   :text_size="11"
@@ -13,5 +13,5 @@ const props = defineProps<{ id: string; text: string; row: AgentSettingRow }>();
   :tooltip="props.row.homepage ?? ''"
 >
   {{ props.text }}
-</Link>
+</GpuiBaseLink>
 </template>

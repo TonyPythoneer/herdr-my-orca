@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { compileNativeJsx } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/compile";
+import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
 
 function transform(root: string, source: string): string {
@@ -47,7 +47,7 @@ test.each([
 ] as const)(
   "keeps fluent style capture scoped to source builders: %s",
   (_name, statement, expected) => {
-    const { code: output } = compileNativeJsx(
+    const { code: output } = compileSfc(
       `import { div } from "gpui-kit";\n${statement}`,
       "src/app/builders.tsx",
       { profile: "debug", layout: false, arity: new Map() },
@@ -135,7 +135,7 @@ test.for([
 
 test.each([
   { file: "src/app/runtime/native-orca.ts", expected: [] },
-  { file: "src/vite-plus/inject/devtools/pick-highlight.ts", expected: ["box"] },
+  { file: "src/devtools/components/pick-highlight.ts", expected: ["box"] },
 ])("component markers for $file", ({ file, expected }) => {
   const id = join("/repo", file);
   const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';
@@ -155,15 +155,15 @@ test.each([
   assert.deepEqual(componentNames(magicString.toString()), expected);
 });
 
-test("debug builds of a real DevTools file import the recorder and builder hooks", async () => {
-  const file = "src/vite-plus/inject/devtools/native-devtools.ts";
+test("debug builds of a real DevTools file import the builder hooks without the recorder", async () => {
+  const file = "src/devtools/runtime/native-devtools.ts";
   const source = await readFile(file, "utf8");
-  const { code } = compileNativeJsx(source, file, {
+  const { code } = compileSfc(source, file, {
     profile: "debug",
     layout: false,
     arity: new Map(),
   });
-  assert.ok(code.includes('from "@/vite-plus/inject/observability/recorder";'));
-  assert.ok(code.includes('from "@/vite-plus/inject/entries/debug";'));
+  assert.ok(code.includes('from "@/devtools/runtime/debug";'));
   assert.ok(code.includes(`__orcaObserveNativeBuilder(`));
+  assert.ok(!code.includes("@/devtools/services/recorder"));
 });

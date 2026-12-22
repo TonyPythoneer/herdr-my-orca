@@ -27,15 +27,14 @@ const installLabel = "Install " + props.row.name;
     justify_center
     @hover="(hovered, cx) => controlHover(props.owner, props.row.key, hovered, cx)"
   >
-    <Link h-if="props.row.homepage" :id="installId" :href="props.row.homepage" :tooltip="installLabel">
+    <GpuiBaseLink h-if="props.row.homepage" :id="installId" :href="props.row.homepage">
       <InstallHit />
-    </Link>
+    </GpuiBaseLink>
     <div
       h-else
       :id="installId"
       role="button"
       :accessibility_label="installLabel"
-      :tooltip="installLabel"
       cursor_pointer
       @click="(_e, cx) => { cx.stop_propagation(); props.owner.selectAgentList(props.row.key, cx); }"
     >

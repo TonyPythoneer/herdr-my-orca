@@ -17,6 +17,7 @@ import {
   PROJECTS__GIT_SCOPE_KEY,
 } from "@/settings/system-settings/projects-policy";
 import { listDirectories } from "@/app/apis/system/files/directory-listing";
+import { defineState, type SharedState } from "@/app/stores/shared-state";
 
 const PROJECTS__SAVED_STORAGE_KEY = "projects.saved.v1";
 const HERDR_LOCAL_STORAGE_FILE = /^store(?:-[a-f0-9]{16})?\.json$/;
@@ -35,29 +36,49 @@ export type ProjectRuntimeSnapshot = {
 };
 
 type GitCacheEntry = { repo?: unknown; worktrees?: unknown } | null | undefined;
-type ProjectGitScope = Record<
+export type ProjectGitScope = Record<
   string,
   { repo: string; name: string; top: string | null; worktrees: Array<{ path: string }> }
 >;
 
-export function readProjectGitScope(): ProjectGitScope | null {
-  const value = parseJson(shared(PROJECTS__GIT_SCOPE_KEY));
+function parseProjectGitScope(raw: unknown): ProjectGitScope | null | undefined {
+  if (raw === null) return null;
+  const value = typeof raw === "string" ? parseJson(raw) : raw;
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as ProjectGitScope)
-    : null;
+    : undefined;
 }
 
+export const projectsGitScopeState: SharedState<ProjectGitScope | null> = defineState(
+  PROJECTS__GIT_SCOPE_KEY,
+  {
+    init: () => null,
+    parse: parseProjectGitScope,
+  },
+);
+
+export function readProjectGitScope(): ProjectGitScope | null {
+  return projectsGitScopeState.get();
+}
+
+const gitCacheKeyPairs = new Map<string, [string | null, string] | null>();
+
 function folderFromGitCacheKey(key: string): [string | null, string] | null {
+  if (gitCacheKeyPairs.has(key)) return gitCacheKeyPairs.get(key) ?? null;
+  let pair: [string | null, string] | null = null;
   try {
     const value: unknown = JSON.parse(key);
-    return Array.isArray(value) &&
+    if (
+      Array.isArray(value) &&
       (value[0] === null || typeof value[0] === "string") &&
       typeof value[1] === "string"
-      ? [value[0], value[1]]
-      : null;
+    )
+      pair = [value[0], value[1]];
   } catch {
-    return null;
+    pair = null;
   }
+  gitCacheKeyPairs.set(key, pair);
+  return pair;
 }
 
 function isUserProject(value: unknown): value is UserProject {
@@ -137,23 +158,30 @@ export async function initializeSharedProjectCatalog(): Promise<void> {
   const projects = await Promise.all(
     legacyMods.map((mod) => readProjectsFromModStorage(`${dataPath}/${mod}`)),
   );
-  if (!Array.isArray(shared(PROJECTS__CATALOG_SHARED_KEY)))
-    setShared(PROJECTS__CATALOG_SHARED_KEY, uniqueProjects(projects.flat()));
+  if (!Array.isArray(shared(PROJECTS__CATALOG_SHARED_KEY))) {
+    const stored = uniqueProjects(projects.flat());
+    setShared(PROJECTS__CATALOG_SHARED_KEY, stored);
+    catalogCache = { raw: stored, value: stored };
+  }
 }
 
+let catalogCache: { raw: unknown; value: UserProject[] } | undefined;
+
 export function readUserProjects(): UserProject[] {
-  const projects = shared(PROJECTS__CATALOG_SHARED_KEY);
-  return Array.isArray(projects) ? projects.filter(isUserProject) : [];
+  const raw = shared(PROJECTS__CATALOG_SHARED_KEY);
+  if (catalogCache && Object.is(catalogCache.raw, raw)) return catalogCache.value;
+  const value = Array.isArray(raw) ? raw.filter(isUserProject) : [];
+  catalogCache = { raw, value };
+  return value;
 }
 
 export function registerUserProjects(folders: readonly string[], machine: string | null): void {
-  const projects = readUserProjects();
-  projects.push(
-    ...folders
-      .filter((folder) => typeof folder === "string" && folder.length > 0)
-      .map((folder) => ({ folder, machine })),
-  );
-  setShared(PROJECTS__CATALOG_SHARED_KEY, uniqueProjects(projects));
+  const additions = folders
+    .filter((folder) => typeof folder === "string" && folder.length > 0)
+    .map((folder) => ({ folder, machine }));
+  const stored = uniqueProjects([...readUserProjects(), ...additions]);
+  setShared(PROJECTS__CATALOG_SHARED_KEY, stored);
+  catalogCache = { raw: stored, value: stored };
 }
 
 export function removeUserProject(folder: string, machine: string | null): void {
@@ -161,6 +189,7 @@ export function removeUserProject(folder: string, machine: string | null): void 
     (project) => project.folder !== folder || project.machine !== machine,
   );
   setShared(PROJECTS__CATALOG_SHARED_KEY, next);
+  catalogCache = { raw: next, value: next };
 }
 
 function isWindowsPath(path: string): boolean {
@@ -184,45 +213,89 @@ export function sameProjectFolder(left: string, right: string): boolean {
   return projectContainsFolder(left, right) && projectContainsFolder(right, left);
 }
 
-function matchesProject(
-  projects: readonly UserProject[],
+function folderIndexKey(folder: string): string {
+  const windows = isWindowsPath(folder);
+  return `${windows ? "w" : "p"}:${normalizedPath(folder, windows)}`;
+}
+
+type ProjectFolderIndex = Map<string | null, Set<string>>;
+
+function projectFolderIndex(projects: readonly UserProject[]): ProjectFolderIndex {
+  const index: ProjectFolderIndex = new Map();
+  for (const project of projects) {
+    const keys = index.get(project.machine) ?? new Set<string>();
+    keys.add(folderIndexKey(project.folder));
+    index.set(project.machine, keys);
+  }
+  return index;
+}
+
+function indexHasFolder(
+  index: ProjectFolderIndex,
   machine: string | null,
   folder: string,
 ): boolean {
-  return projects.some(
-    (project) => project.machine === machine && sameProjectFolder(project.folder, folder),
-  );
+  return index.get(machine)?.has(folderIndexKey(folder)) ?? false;
 }
 
+type ProjectCacheOwnership = {
+  repoIds: Set<string>;
+  worktreeKeys: Map<string | null, Set<string>>;
+};
+
 function projectCacheOwnership(
-  projects: readonly UserProject[],
+  index: ProjectFolderIndex,
   gitCache: Record<string, GitCacheEntry>,
-): { repoIds: Set<string>; worktreeFolders: Map<string | null, Set<string>> } {
+): ProjectCacheOwnership {
   const repoIds = new Set<string>();
-  const worktreeFolders = new Map<string | null, Set<string>>();
+  const worktreeKeys = new Map<string | null, Set<string>>();
   for (const [key, info] of Object.entries(gitCache))
-    addProjectCacheOwnership(key, info, projects, repoIds, worktreeFolders);
-  return { repoIds, worktreeFolders };
+    addProjectCacheOwnership(key, info, index, repoIds, worktreeKeys);
+  return { repoIds, worktreeKeys };
 }
 
 function addProjectCacheOwnership(
   key: string,
   info: GitCacheEntry,
-  projects: readonly UserProject[],
+  index: ProjectFolderIndex,
   repoIds: Set<string>,
-  worktreeFolders: Map<string | null, Set<string>>,
+  worktreeKeys: Map<string | null, Set<string>>,
 ): void {
   if (!info) return;
   const pair = folderFromGitCacheKey(key);
-  if (!pair || !matchesProject(projects, pair[0], pair[1])) return;
+  if (!pair || !indexHasFolder(index, pair[0], pair[1])) return;
   if (typeof info.repo === "string") repoIds.add(info.repo);
   if (!Array.isArray(info.worktrees)) return;
-  const folders = worktreeFolders.get(pair[0]) ?? new Set<string>();
+  const keys = worktreeKeys.get(pair[0]) ?? new Set<string>();
   for (const worktree of info.worktrees) {
     const path = cachedWorktreePath(worktree);
-    if (path !== null) folders.add(path);
+    if (path !== null) keys.add(folderIndexKey(path));
   }
-  worktreeFolders.set(pair[0], folders);
+  worktreeKeys.set(pair[0], keys);
+}
+
+let ownershipCache:
+  | {
+      gitScope: ProjectGitScope;
+      projects: readonly UserProject[];
+      ownership: ProjectCacheOwnership;
+    }
+  | undefined;
+
+function ownershipFor(
+  projects: readonly UserProject[],
+  gitCache: Record<string, GitCacheEntry>,
+  index: ProjectFolderIndex,
+): ProjectCacheOwnership {
+  const scope = readProjectGitScope();
+  if (scope && gitCache === scope) {
+    if (ownershipCache?.gitScope === scope && ownershipCache.projects === projects)
+      return ownershipCache.ownership;
+    const ownership = projectCacheOwnership(index, gitCache);
+    ownershipCache = { gitScope: scope, projects, ownership };
+    return ownership;
+  }
+  return projectCacheOwnership(index, gitCache);
 }
 
 function cachedWorktreePath(value: unknown): string | null {
@@ -232,20 +305,15 @@ function cachedWorktreePath(value: unknown): string | null {
 
 function belongsToProject(
   space: SpaceInfo,
-  projects: readonly UserProject[],
+  index: ProjectFolderIndex,
   gitCache: Record<string, GitCacheEntry>,
-  ownership: ReturnType<typeof projectCacheOwnership>,
+  ownership: ProjectCacheOwnership,
 ): boolean {
   const machine = space.machine ?? null;
   const folder = typeof space.folder === "string" ? space.folder : null;
   if (!folder) return false;
-  if (matchesProject(projects, machine, folder)) return true;
-  if (
-    [...(ownership.worktreeFolders.get(machine) ?? [])].some((path) =>
-      sameProjectFolder(path, folder),
-    )
-  )
-    return true;
+  if (indexHasFolder(index, machine, folder)) return true;
+  if (ownership.worktreeKeys.get(machine)?.has(folderIndexKey(folder))) return true;
   const cachedRepo = gitCache[JSON.stringify([machine, folder])]?.repo;
   return typeof cachedRepo === "string" && ownership.repoIds.has(cachedRepo);
 }
@@ -257,9 +325,10 @@ export function projectRuntimeSnapshot(
   agents: readonly AgentInfo[] = [],
   gitCache: Record<string, GitCacheEntry> = readProjectGitScope() ?? {},
 ): ProjectRuntimeSnapshot {
-  const ownership = projectCacheOwnership(projects, gitCache);
+  const index = projectFolderIndex(projects);
+  const ownership = ownershipFor(projects, gitCache, index);
   const projectSpaces = spaces.filter((space) =>
-    belongsToProject(space, projects, gitCache, ownership),
+    belongsToProject(space, index, gitCache, ownership),
   );
   const projectIds = new Set(projectSpaces.map((space) => space.id));
   const projectTabs = new Set(

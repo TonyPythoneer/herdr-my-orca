@@ -18,20 +18,20 @@ const opacity = enabled ? undefined : SOURCE_CONTROL__DISABLED_OPACITY;
 const iconPath = sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`);
 </script>
 <template>
-<h_flex
+<MenuListItem
   :id="`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`"
-  :h="itemHeightPx"
-  flex_none
-  px={8}
-  gap={8}
-  items_center
-  rounded={6}
+  :heightPx="itemHeightPx"
+  :flexNone="true"
+  :paddingXPx="8"
+  :gapPx="8"
+  :radiusPx="6"
   :opacity="opacity"
-  :cursor_pointer="enabled"
-  :hover="enabled ? (x) => x.bg($theme.hover) : undefined"
-  @click="enabled ? (_e, clickCx) => { item.onActivate(clickCx); close(); } : undefined"
+  :disabled="!enabled"
+  :label="item.label"
+  :onClick="enabled ? (_e, clickCx) => { item.onActivate(clickCx); close(); } : undefined"
 >
-  <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="$theme.muted" />
-  <div>{{ item.label }}</div>
-</h_flex>
+  <template #icon>
+    <svg :path="iconPath" :size="iconSizePx" flex_none :text_color="$theme.muted" />
+  </template>
+</MenuListItem>
 </template>

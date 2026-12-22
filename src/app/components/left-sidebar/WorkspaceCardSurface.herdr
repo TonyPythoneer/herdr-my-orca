@@ -18,13 +18,11 @@ import {
   type WorkspaceCardData,
   type WorkspaceCardRow,
 } from "@/app/components/left-sidebar/workspace-card";
-import WorkspaceCardContent from "@/app/components/left-sidebar/WorkspaceCardContent.herdr";
 import SidebarDropIndicator from "@/app/components/left-sidebar/SidebarDropIndicator.herdr";
 
 const props = defineProps<{ owner: SidebarCardOwner; row: WorkspaceCardRow; data: WorkspaceCardData }>();
 const quietRowHeightPx = WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX;
 const activity = props.row.activity === true;
-const content = WorkspaceCardContent({ owner: props.owner, row: props.row, data: props.data });
 const onClick = () => activateCard(props.data.w, props.data.g, props.data.unopened);
 const onMouseDown = () => pressCard(props.owner, props.data.w, props.data.unopened);
 const onMouseMove = (_e: unknown, cx: Context) => dragOverCard(props.owner, props.data.w, cx);
@@ -54,7 +52,7 @@ const onMouseUp = (e: { click_count: number }, cx: Context) =>
     :opacity="props.data.isPressed ? 0.5 : undefined"
     @click="onClick"
   >
-    {{ content }}
+    <WorkspaceCardContent :owner="props.owner" :row="props.row" :data="props.data" />
     <SidebarDropIndicator h-if="props.data.isDrop" :owner="props.owner" :pos="props.row.pos ?? 0" />
   </v_flex>
   <v_flex
@@ -81,7 +79,7 @@ const onMouseUp = (e: { click_count: number }, cx: Context) =>
     @mouse_move="onMouseMove"
     @mouse_up="['left', onMouseUp]"
   >
-    {{ content }}
+    <WorkspaceCardContent :owner="props.owner" :row="props.row" :data="props.data" />
     <SidebarDropIndicator h-if="props.data.isDrop" :owner="props.owner" :pos="props.row.pos ?? 0" />
   </v_flex>
 </template>

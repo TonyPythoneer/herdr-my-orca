@@ -13,10 +13,9 @@ import * as UI from "@/settings/ui-settings/bottom-floating-workspace-layout";
 import { FLOATING_WORKSPACE_MENU_COPY as COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
 import { find, layoutTree } from "@/app/components/header/header-layout";
 import {
-  floatingWorkspaceHiddenState,
   floatingWorkspaceLayoutState,
   floatingWorkspaceLocationChangedState,
-  floatingWorkspaceOpenState,
+  floatingWorkspaceVisibilityState,
 } from "@/app/stores/workspace/floating-workspace-state";
 import {
   hideFooterSegment,
@@ -49,8 +48,9 @@ function chooseReset(): void {
 }
 
 function chooseHide(): void {
-  floatingWorkspaceHiddenState.set(true);
-  if (floatingWorkspaceOpenState.get() === true) run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+  const wasOpen = floatingWorkspaceVisibilityState.get().kind === "open";
+  floatingWorkspaceVisibilityState.set({ kind: "hidden" });
+  if (wasOpen) run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
   closeMenu();
 }
 
@@ -69,56 +69,41 @@ const locationLabel = slot?.hidden ? COPY.moveToStatus : COPY.moveToFloating;
   :bg="$theme.raised"
   shadow_md
 >
-  <Button
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="locationLabel"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseLocation"
-  >
-    {{ locationLabel }}
-  </Button>
-  <Button
+    :tabIndex="0"
+    :accessibilityLabel="locationLabel"
+    :textColor="$theme.foreground"
+    :label="locationLabel"
+    :onClick="chooseLocation"
+  />
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="COPY.reset"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseReset"
-  >
-    {{ COPY.reset }}
-  </Button>
-  <Button
+    :tabIndex="0"
+    :accessibilityLabel="COPY.reset"
+    :textColor="$theme.foreground"
+    :label="COPY.reset"
+    :onClick="chooseReset"
+  />
+  <MenuListItem
     :id="FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID"
-    :h="heightPx"
-    :px="12"
-    flex
-    items_center
-    :rounded="4"
-    cursor_pointer
+    :heightPx="heightPx"
+    :paddingXPx="12"
+    :radiusPx="4"
     role="menu_item"
-    tab_index={0}
-    :accessibility_label="COPY.hide"
-    :text_color="$theme.foreground"
-    :hover="(style) => style.bg($theme.hover)"
-    @click="chooseHide"
-  >
-    {{ COPY.hide }}
-  </Button>
+    :tabIndex="0"
+    :accessibilityLabel="COPY.hide"
+    :textColor="$theme.foreground"
+    :label="COPY.hide"
+    :onClick="chooseHide"
+  />
 </v_flex>
 </template>

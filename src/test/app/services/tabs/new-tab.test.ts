@@ -49,16 +49,16 @@ test.each([
   assert.deepEqual(herdr.calls, expected);
 });
 
-test("a new terminal uses the focused pane's space and current directory", () => {
+test("a new terminal uses the active workspace path and ignores the focused pane's directory", () => {
   herdr.calls = [];
   herdr.spaces = [
-    { id: "s1", active: true, folder: "/deleted-worktree", tabs: [{}, {}] },
+    { id: "s1", active: true, folder: "/repo/worktree", tabs: [{}, {}] },
     { id: "s2", active: false, folder: "/other", tabs: [{}] },
   ];
   herdr.focus = { space: "s2", cwd: "/repo/worktree/src" };
   openNewTabInActiveSpace();
   assert.deepEqual(herdr.calls, [
-    ["tab.new", { space: "s2", folder: "/repo/worktree/src" }],
-    ["tab.move", { index: 2 }],
+    ["tab.new", { space: "s1", folder: "/repo/worktree" }],
+    ["tab.move", { index: 3 }],
   ]);
 });

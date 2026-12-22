@@ -5,11 +5,11 @@
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
     "jsx": "react-jsx",
-    "jsxImportSource": "orca-native",
+    "jsxImportSource": "orca-sfc",
     "paths": {
       "@/*": ["./src/*"],
-      "orca-native/jsx-runtime": ["./src/types/herdr/native-jsx.d.ts"],
-      "orca-native/jsx-dev-runtime": ["./src/types/herdr/native-jsx.d.ts"]
+      "orca-sfc/jsx-runtime": ["./src/types/herdr/sfc.d.ts"],
+      "orca-sfc/jsx-dev-runtime": ["./src/types/herdr/sfc.d.ts"]
     },
     "strict": true,
     "noEmit": true,

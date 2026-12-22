@@ -29,7 +29,7 @@ function jsonValidationBadge(): { text: string; color: Color; bg: Color; border:
 const badge = jsonValidationBadge();
 </script>
 <template>
-<h_flex :mx="6" :mt="2" :gap="8" items_center>
+<h_flex :mt="2" :gap="8" items_center>
   <div :text_size="12" font_medium :text_color="$theme.foreground">
     {{ props.label }}
   </div>

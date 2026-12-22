@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
@@ -15,7 +14,7 @@ import {
 } from "@/settings/definitions/layout-ids";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "@/settings/system-settings/agent-settings-timeouts";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/settings/system-settings/keyboard";
-import OSwitch from "@/app/components/OSwitch.herdr";
+import Switch from "@/app/components/Switch.herdr";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
@@ -27,7 +26,6 @@ import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import { checking, props as hostProps, terminals } from "herdr";
 import {
   agentInventoryState,
-  agentLitellmEnabledState,
   agentOpenState,
   agentProvidersState,
   agentSelectedState,
@@ -80,9 +78,13 @@ import {
   type ProviderSaveInput,
   type SavedProvider,
 } from "@/app/services/provider/operations";
+import {
+  commitProviderRecords,
+  refreshProviderRecords,
+} from "@/app/stores/provider/provider-records";
 import { activeSessions, runNpmUninstall, uninstallCommand } from "@/app/services/agent/install";
 import { errorText, sameRun, tail } from "@/app/models/agent-settings";
-import { rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
+import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
 import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
 import SettingsPageView from "@/app/pages/agent-settings/SettingsPageView.herdr";
 import SettingsPermissionsCard from "@/app/pages/agent-settings/SettingsPermissionsCard.herdr";
@@ -106,7 +108,7 @@ import {
   parseProviderFile,
   recordLink,
   validateHost,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import { agentListRows } from "@/app/pages/agent-settings/agent-settings-sidebar";
 import { loadHarnessClass } from "@/app/pages/agent-settings/harness-loader";
 import { copyText } from "@/app/apis/system/clipboard";
@@ -121,7 +123,6 @@ import type {
   ProviderInput,
   ProviderCard,
   ProviderLinkInfo,
-  ProviderHealth,
   ProviderRecord,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
@@ -131,26 +132,18 @@ import type {
 import {
   applyFreshInstalled,
   checkFreshlyInstalled,
+  publishedUnofficialInstalled,
   readDiskInventory,
   splitInventory,
   type DiskRead,
   type KnownAgent,
 } from "@/app/stores/agent/inventory";
 import { readAgentInventoryCache, writeAgentInventoryCache } from "@/app/stores/agent/inventory-cache";
-import {
-  LITELLM_MODES,
-  readLiteLLMGatewayStatus,
-  saveRemoteLiteLLMSettings,
-  setLiteLLMGatewayMode,
-  toggleLiteLLMGateway,
-} from "@/app/pages/agent-settings/agent-settings-litellm";
-import type { LiteLLMMode, LiteLLMStatus } from "@/app/apis/providers/litellm";
 import { downloadProviderIcon, resolveProviderIconUrl } from "@/app/components/provider-icon";
 import { loginShellPath, npmInstallStatus, type NpmStatus } from "@/app/stores/agent/install-status";
 import {
   MANAGER_PATH,
   PROGRAMS_PATH,
-  PROVIDERS_PATH,
   ownedProviderIcon,
   readSettingsFile,
   removeSettingsFile,
@@ -214,24 +207,10 @@ let uninstall: AgentSettingsState["uninstall"];
 let providers: AgentSettingsState["providers"];
 let providersStarted: AgentSettingsState["providersStarted"];
 let providersError: AgentSettingsState["providersError"];
-let litellmEnabled: AgentSettingsState["litellmEnabled"];
-let litellmMode: AgentSettingsState["litellmMode"];
-let litellmBusy: AgentSettingsState["litellmBusy"];
-let litellmError: AgentSettingsState["litellmError"];
-let litellmStatus: AgentSettingsState["litellmStatus"];
-let litellmCheckedAt: AgentSettingsState["litellmCheckedAt"];
-let litellmHasApiKey: AgentSettingsState["litellmHasApiKey"];
-let litellmReplaceKey: AgentSettingsState["litellmReplaceKey"];
-let litellmRemoteDirty: AgentSettingsState["litellmRemoteDirty"];
-let litellmHost: AgentSettingsState["litellmHost"];
-let litellmApiKey: AgentSettingsState["litellmApiKey"];
-let litellmLoadingHost: AgentSettingsState["litellmLoadingHost"];
 let cards: AgentSettingsState["cards"];
 let providerDeleteConfirmId: AgentSettingsState["providerDeleteConfirmId"];
 let selectedProviderId: AgentSettingsState["selectedProviderId"];
 let selectedProviderBeforeAdd: AgentSettingsState["selectedProviderBeforeAdd"];
-let providerHealth: AgentSettingsState["providerHealth"];
-let providerChecks: AgentSettingsState["providerChecks"];
 let adding: AgentSettingsState["adding"];
 let addRequested: AgentSettingsState["addRequested"];
 let providerText: AgentSettingsState["providerText"];
@@ -245,6 +224,7 @@ let pendingRuns: AgentSettingsState["pendingRuns"] | undefined;
 let permissionActive: AgentSettingsState["permissionActive"];
 let persistFailed: AgentSettingsState["persistFailed"];
 let persisting: AgentSettingsState["persisting"];
+let toggleSaving: AgentSettingsState["toggleSaving"];
 let writeChain: AgentSettingsState["writeChain"] | undefined;
 let body = (cx: Context) => this.renderMain(cx);
 
@@ -302,7 +282,16 @@ function initImpl(cx: Context) {
   this.externalConflict = false;
   this.savedKey = null;
   this.shell = null;
+  this.freebuffInstalled =
+    publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
+    cachedAgentBar(null)?.freebuff;
   this.refreshGen = 0;
+  this.persisting = 0;
+  this.persistFailed = false;
+  this.writeChain = undefined;
+  this.pendingPermissions = null;
+  this.pendingRuns = undefined;
+  this.toggleSaving = false;
   this.action = null;
   this.uninstall = null;
   this.initProviders(hostProps, cx);
@@ -317,39 +306,6 @@ function initProviderInputs(cx: Context): void {
   this.providers = {};
   this.providersStarted = false;
   this.providersError = null;
-  this.litellmEnabled = false;
-  this.litellmMode = "quickstart";
-  this.litellmBusy = false;
-  this.litellmError = null;
-  this.litellmStatus = null;
-  this.litellmCheckedAt = null;
-  this.litellmHasApiKey = false;
-  this.litellmReplaceKey = false;
-  this.litellmRemoteDirty = false;
-  const litellmChange = () => {
-    if (this.litellmLoadingHost) return;
-    this.litellmRemoteDirty = true;
-    this.litellmError = null;
-  };
-  const typingHandlers = {
-    onFocus: () => {
-      this.typing = true;
-    },
-    onBlur: () => {
-      this.typing = false;
-    },
-  };
-  this.litellmHost = defineModel({
-    placeholder: "https://litellm.example.com",
-    onUpdateValue: litellmChange,
-    ...typingHandlers,
-  });
-  this.litellmApiKey = defineModel({
-    placeholder: "LiteLLM API key",
-    onUpdateValue: litellmChange,
-    ...typingHandlers,
-  });
-  this.litellmApiKey.state.set_masked(true);
 }
 
 function initProviderState(routeProps: typeof hostProps, cx: Context): void {
@@ -357,8 +313,6 @@ function initProviderState(routeProps: typeof hostProps, cx: Context): void {
   this.providerDeleteConfirmId = null;
   this.selectedProviderId = null;
   this.selectedProviderBeforeAdd = null;
-  this.providerHealth = new Map();
-  this.providerChecks = new Set();
   this.adding = null;
   this.addRequested = false;
   this.providerText = undefined;
@@ -392,11 +346,7 @@ function loadProviders(cx: Context): void {
   this.providersStarted = true;
   this.newProviderCard ??= this.makeCard(null, null);
   cx.spawn(async (taskCx) => {
-    const readAt = Date.now();
-    const statusReady = this.readLiteLLMStatus();
-    const providers = await readSettingsFile(PROVIDERS_PATH);
-    this.applyProviders(providers, readAt);
-    await statusReady;
+    this.applyProviderRecords(await refreshProviderRecords());
     taskCx.notify();
   });
 }
@@ -442,10 +392,10 @@ function close(): void {
   this.closeImpl();
 }
 
-function after(cx: Context, delay: number, callback: () => void): void {
-  const timer = cx.timer.after(delay, () => {
+function after(cx: Context, delay: number, callback: (timerCx: Context) => void): void {
+  const timer = cx.timer.after(delay, (timerCx) => {
     this.timers = this.timers.filter((active) => active !== timer);
-    if (!this.closed) callback();
+    if (!this.closed) callback(timerCx);
   });
   this.timers.push(timer);
 }
@@ -683,7 +633,6 @@ function shareInventory(): void {
       herdrEnv: this.herdrEnv,
       freebuff: this.freebuffInstalled,
     });
-    void syncFreebuffPalette().catch(() => {});
   } catch {}
 }
 
@@ -1081,45 +1030,57 @@ function finishUninstall(
 type ToggleRowArg = Pick<AgentToggleRow, "key"> & { installed?: boolean };
 
 function toggleEnabled(row: ToggleRowArg, cx: Context): void {
-  if (!row.installed || this.herdrEnvSaving) return;
-  if (this.managerError) return;
-  const saveEnabledToggle = () =>
-    cx.spawn(async (taskCx) => {
+  if (!row.installed || this.herdrEnvSaving || this.toggleSaving) return;
+  const previous = this.disabled;
+  const optimistic = new Set(previous);
+  if (optimistic.has(row.key)) optimistic.delete(row.key);
+  else optimistic.add(row.key);
+  this.disabled = optimistic;
+  this.toggleSaving = true;
+  this.persisting = (this.persisting ?? 0) + 1;
+  this.shareInventory();
+  cx.notify();
+  cx.spawn(async (taskCx) => {
+    try {
       const latest = await readSettingsText(MANAGER_PATH, this.managerText);
       const base = latest === undefined ? this.managerText : latest;
       const parsed = parseManagerConfig(base);
       if ("error" in parsed) {
         this.managerError = parsed.error;
-        taskCx.notify();
+        this.disabled = previous;
+        this.shareInventory();
         return;
       }
       const next = new Set(parsed.disabled);
       if (next.has(row.key)) next.delete(row.key);
       else next.add(row.key);
       const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
-      try {
-        await writeSettingsText(MANAGER_PATH, text, base ?? null);
-      } catch (error) {
-        this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
-        taskCx.notify();
-        return;
-      }
+      await writeSettingsText(MANAGER_PATH, text, base ?? null);
       this.managerText = text;
       this.managerError = null;
-      this.disabled = next;
       this.permissions = parsed.permissions;
       this.herdrEnv = parsed.herdrEnv;
       this.writeError = null;
+      if (next.size !== this.disabled.size || [...next].some((key) => !this.disabled.has(key))) {
+        this.disabled = next;
+        this.shareInventory();
+      }
+    } catch (error) {
+      this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+      this.disabled = previous;
       this.shareInventory();
+    } finally {
+      this.toggleSaving = false;
+      this.persisting -= 1;
       taskCx.notify();
-    });
-  saveEnabledToggle();
+    }
+  });
 }
 
 function setHerdrEnv(enabled: boolean, cx: Context): void {
-  if (this.herdrEnvSaving || this.persisting || this.managerError || this.herdrEnv === enabled)
-    return;
+  if (this.herdrEnvSaving || this.persisting || this.herdrEnv === enabled) return;
   this.herdrEnvSaving = true;
+  cx.notify();
   cx.spawn(async (taskCx) => {
     try {
       const latest = await readSettingsText(MANAGER_PATH, this.managerText);
@@ -1321,13 +1282,17 @@ function persistPermissions(cx: Context, retry: (cx: Context) => Promise<boolean
     () => {},
     () => {},
   );
-  return done.then(async (ok) => {
-    this.persisting -= 1;
+  const settle = async (ok: boolean): Promise<boolean> => {
+    this.persisting = Math.max((this.persisting ?? 1) - 1, 0);
     if (!ok) this.persistFailed = true;
     if (this.persisting > 0) return ok;
-    if (this.persistFailed) {
-      this.persistFailed = false;
-      await this.reloadFromDisk(cx);
+    try {
+      if (this.persistFailed) {
+        this.persistFailed = false;
+        await this.reloadFromDisk(cx);
+        if (this.permissionNotice) this.permissionNotice.retry = retry;
+      }
+    } catch {
       if (this.permissionNotice) this.permissionNotice.retry = retry;
     }
     try {
@@ -1336,7 +1301,8 @@ function persistPermissions(cx: Context, retry: (cx: Context) => Promise<boolean
     } catch {}
     cx.notify();
     return ok;
-  });
+  };
+  return done.then(settle, () => settle(false));
 }
 
 async function reloadFromDisk(cx: Context): Promise<void> {
@@ -1464,12 +1430,15 @@ function applyProviders(text: string | null | undefined, readAt = Date.now()): b
   return true;
 }
 
+function applyProviderRecords(records: AgentSettingsState["providers"]): void {
+  this.providers = records;
+  this.providersError = null;
+  this.reconcileProviderCards();
+}
+
 function reconcileProviderCards(): void {
   for (const id of [...this.cards.keys()]) {
-    if (!Object.hasOwn(this.providers, id)) {
-      this.cards.delete(id);
-      this.providerHealth.delete(id);
-    }
+    if (!Object.hasOwn(this.providers, id)) this.cards.delete(id);
   }
   if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId))
     this.selectedProviderId = null;
@@ -1487,46 +1456,8 @@ function reconcileProviderCards(): void {
     this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
 }
 
-function providerHealthState(id: string): ProviderHealth {
-  return (
-    this.providerHealth.get(id) ??
-    (this.providers[id]?.verifiedAt
-      ? {
-          state: "healthy",
-          checkedAt: this.providers[id].verifiedAt,
-          models: this.providers[id].models,
-        }
-      : { state: "unknown", models: this.providers[id]?.models ?? [] })
-  );
-}
-
 function selectProvider(id: string | null, cx?: Context): void {
   this.selectedProviderId = id;
-  if (id) this.refreshProviderHealth(id, cx);
-  cx?.notify();
-}
-
-async function refreshProviderHealth(id: string, cx?: Context): Promise<void> {
-  const record = this.providers[id];
-  if (!record || this.providerChecks.has(id)) return;
-  this.providerChecks.add(id);
-  const previous = this.providerHealthState(id);
-  this.providerHealth.set(id, { ...previous, state: "checking" });
-  cx?.notify();
-  const result = await testProviderModels(record.host, record.apiKey);
-  this.providerChecks.delete(id);
-  if (this.providers[id] !== record) return;
-  this.providerHealth.set(
-    id,
-    result.ok
-      ? { state: "healthy", checkedAt: new Date().toISOString(), models: result.models }
-      : {
-          state: "unhealthy",
-          checkedAt: new Date().toISOString(),
-          models: previous.models ?? record.models ?? [],
-          error: result.error,
-        },
-  );
   cx?.notify();
 }
 
@@ -1606,11 +1537,6 @@ function adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
       this.selectedProviderBeforeAdd = null;
     }
   }
-  this.providerHealth.set(card.id, {
-    state: "healthy",
-    checkedAt: saved.record.verifiedAt,
-    models: saved.record.models,
-  });
   card.touched = false;
   card.replacing = false;
   card.reveal = false;
@@ -1664,7 +1590,6 @@ async function deleteProvider(card: ProviderCard, cx: Context): Promise<void> {
   if (!removed.ok) return this.showCardStatus(card, cx, "blocked", removed.error);
   if (this.providerDeleteConfirmId === id) this.providerDeleteConfirmId = null;
   this.applyProviderMutation(removed);
-  this.providerHealth.delete(id);
   if (this.selectedProviderId === id)
     this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
   this.cards.delete(id);
@@ -1675,11 +1600,14 @@ function applyProviderMutation(mutation: Extract<ProviderMutation, { ok: true }>
   this.providerText = mutation.text;
   this.providerWrittenAt = Date.now();
   this.providers = mutation.providers;
+  commitProviderRecords(mutation.providers, mutation.text);
 }
 
 function refreshIcon(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
   if (card.retired) return Promise.resolve();
-  card.iconWork = card.iconWork.then(() => this.updateIconPreview(card, info));
+  card.iconWork = card.iconWork
+    .catch(() => {})
+    .then(() => this.updateIconPreview(card, info));
   return card.iconWork;
 }
 
@@ -1787,7 +1715,7 @@ function toggle(row: AgentToggleRow): NativeElement {
   const installed = Boolean(row.installed);
   const on = installed && row.enabled;
   const verb = on ? "Disable" : "Enable";
-  return OSwitch({
+  return Switch({
     id: `${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`,
     label: installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
     ...{
@@ -1843,150 +1771,6 @@ function providerCard(card: ProviderCard): NativeElement {
 
 function modelProvidersCard(): NativeElement {
   return ModelProvidersView({ owner: this });
-}
-
-async function readLiteLLMStatus(): Promise<void> {
-  try {
-    const status = await readLiteLLMGatewayStatus();
-    this.litellmStatus = status;
-    this.litellmEnabled = status.enabled === true;
-    this.litellmMode =
-      status.mode === "remote" || status.mode === "quickstart" ? status.mode : "quickstart";
-
-    this.litellmHasApiKey = status.mode === "remote" && status.hasApiKey === true;
-    if (!this.litellmRemoteDirty && status.mode === "remote") {
-      this.litellmLoadingHost = true;
-      this.litellmHost.set(status.host ?? "");
-      this.litellmLoadingHost = false;
-    }
-  } catch {
-    this.litellmStatus = { error: "Could not read LiteLLM status." };
-  } finally {
-    this.litellmCheckedAt = Date.now();
-  }
-}
-
-async function refreshLiteLLMStatus(cx: Context): Promise<void> {
-  if (this.litellmBusy) return;
-  this.litellmBusy = true;
-  this.litellmError = null;
-  cx.notify();
-  await this.readLiteLLMStatus();
-  this.litellmBusy = false;
-  cx.notify();
-}
-
-async function setLiteLLMMode(mode: LiteLLMMode, cx: Context): Promise<void> {
-  if (
-    this.litellmBusy ||
-    this.litellmEnabled ||
-    !LITELLM_MODES.includes(mode) ||
-    mode === this.litellmMode
-  )
-    return;
-  this.litellmBusy = true;
-  this.litellmError = null;
-  cx.notify();
-  try {
-    await setLiteLLMGatewayMode(mode);
-    this.litellmMode = mode;
-    await this.readLiteLLMStatus();
-  } catch (error) {
-    this.litellmError = errorText(error) || "Could not save LiteLLM mode.";
-  } finally {
-    this.litellmBusy = false;
-    cx.notify();
-  }
-}
-
-async function saveRemoteLiteLLM(cx: Context): Promise<void> {
-  if (this.litellmBusy) return;
-  const { host, apiKey, problem } = this.remoteInputs();
-  if (problem) {
-    this.litellmError = problem;
-    cx.notify();
-    return;
-  }
-  this.litellmBusy = true;
-  this.litellmError = null;
-  cx.notify();
-  try {
-    this.applyRemoteStatus(await saveRemoteLiteLLMSettings(host, apiKey));
-  } catch (error) {
-    this.litellmError = errorText(error) || "Could not save existing LiteLLM settings.";
-  } finally {
-    this.litellmBusy = false;
-    cx.notify();
-  }
-}
-
-function remoteInputs(): RemoteInputs {
-  const host = this.litellmHost.value().trim();
-  const apiKey = this.litellmApiKey.value();
-  const error =
-    !host || (this.litellmReplaceKey && !apiKey) || (!this.litellmHasApiKey && !apiKey)
-      ? "Enter the existing LiteLLM host and API key."
-      : null;
-  return { host, apiKey, problem: error };
-}
-
-function applyRemoteStatus(status: LiteLLMStatus): void {
-  this.litellmMode = "remote";
-  this.litellmEnabled = status.enabled === true;
-  this.litellmStatus = status;
-  this.litellmHasApiKey = status.hasApiKey === true;
-  this.litellmReplaceKey = false;
-  this.litellmApiKey.set("");
-  this.litellmRemoteDirty = false;
-}
-async function toggleLiteLLM(cx: Context): Promise<void> {
-  if (this.litellmBusy) return;
-  const problem = this.litellmEnableError();
-  if (problem) {
-    this.litellmError = problem;
-    cx.notify();
-    return;
-  }
-  this.litellmBusy = true;
-  this.litellmError = null;
-  cx.notify();
-  try {
-    const saved = await toggleLiteLLMGateway(!this.litellmEnabled);
-    this.litellmEnabled = saved.enabled === true;
-    this.litellmMode =
-      saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "quickstart";
-  } catch (error) {
-    this.litellmError = errorText(error) || "Could not save LiteLLM setting.";
-  } finally {
-    this.litellmBusy = false;
-    cx.notify();
-  }
-}
-
-function litellmEnableError(): string | null {
-  if (this.litellmEnabled) return null;
-  if (this.litellmMode === "remote") return this.remoteEnableError();
-  if (this.litellmMode === "quickstart") return this.quickstartEnableError();
-  return null;
-}
-
-function remoteEnableError(): string | null {
-  if (this.litellmRemoteDirty)
-    return "Save and check the existing server before enabling LiteLLM.";
-  const remote = this.litellmStatus?.remote;
-  if (!remote?.healthy) return "Save and check a reachable existing server before enabling it.";
-  if (remote.models.length === 0)
-    return "The existing server advertises no models. Add one before enabling it.";
-  return null;
-}
-
-function quickstartEnableError(): string | null {
-  const remote = this.litellmStatus?.remote;
-  if (!remote?.healthy)
-    return remote?.error ?? "Start the LiteLLM quickstart on this Mac, then check it again.";
-  if (remote.models.length === 0)
-    return "The quickstart advertises no models. Add one in its Admin UI before enabling it.";
-  return null;
 }
 
 function cancelNewCard(card: ProviderCard, cx: Context): boolean {
@@ -2053,7 +1837,11 @@ function unofficialRows(): UnofficialAgentRow[] {
     this.programsText === undefined ? null : readRunOverride(this.programsText, FREEBUFF__APP_ID);
   const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
   const installed =
-    typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
+    typeof this.freebuffInstalled === "boolean"
+      ? this.freebuffInstalled
+      : (publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
+        cachedAgentBar(null)?.freebuff ??
+        agent?.installed);
   return [
     {
       key: FREEBUFF__APP_ID,
@@ -2211,13 +1999,10 @@ function syncSharedState(): void {
   }
   const selected = agentSelectedState.get();
   if (selected?.key !== selectedKey) agentSelectedState.set({ key: selectedKey });
-  if (agentLitellmEnabledState.get() !== this.litellmEnabled)
-    agentLitellmEnabledState.set(this.litellmEnabled);
   const providerRows = Object.entries(this.providers).map(([id, record]) => ({
     id,
     name: record.name,
     iconPath: record.iconPath,
-    health: this.providerHealthState(id).state,
   }));
   if (JSON.stringify(agentProvidersState.get() ?? []) !== JSON.stringify(providerRows))
     agentProvidersState.set(providerRows);
@@ -2227,15 +2012,26 @@ function renderMain(cx: Context): NativeElement {
   const livePage = pageFromProps(hostProps());
   if (livePage !== undefined && this.providersPage !== (livePage === "providers"))
     this.applyPage(livePage);
+  const requestedAgent = agentOpenState.get();
+  if (requestedAgent) {
+    agentOpenState.set(null);
+    const key = requestedAgent.key;
+    this.after(cx, 0, (timerCx) => {
+      this.openRequestedAgent(key, timerCx);
+      timerCx.notify();
+    });
+  }
+  const toggle = agentToggleState.get();
+  if (toggle) {
+    agentToggleState.set(null);
+    const key = toggle.key;
+    this.after(cx, 0, (timerCx) => this.toggleRequestedAgent(key, timerCx));
+  }
   if (this.providersPage) {
     this.loadProviders(cx);
     return this.providersView();
   }
   this.startDetection(cx);
-  const requestedAgent = agentOpenState.get();
-  if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
-  const toggle = agentToggleState.get();
-  if (toggle) this.toggleRequestedAgent(toggle.key, cx);
   this.syncSharedState();
   return SettingsPageView({ owner: this, cx });
 }

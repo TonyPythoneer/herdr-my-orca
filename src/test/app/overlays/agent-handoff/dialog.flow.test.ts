@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asRecorder, theme, type Rec } from "@/test/support/recording";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import HandoffDialog from "@/app/overlays/agent-handoff/HandoffDialog.herdr";
 import HandoffAgentPicker from "@/app/overlays/agent-handoff/HandoffAgentPicker.herdr";
@@ -58,6 +59,33 @@ function recOf(value: unknown): Rec {
   return rec;
 }
 
+test.each([{ action: "executeHandoff" }, { action: "executeFork" }] as const)(
+  "$action clears busy and reports when launching throws, then retries",
+  async ({ action }) => {
+    const closed: unknown[] = [];
+    let failing = true;
+    host.run = () => {
+      if (failing) throw new Error("launch exploded");
+    };
+    host.closeOverlay = (id) => closed.push(id);
+    host.exec = () => ({ code: 1, stdout: "", stderr: "" });
+    const view = new HandoffDialog() as never as {
+      busy: boolean;
+      statusMessage: string;
+      executeHandoff(cx: Context): Promise<void>;
+      executeFork(cx: Context): Promise<void>;
+    };
+    const cx = { notify() {} } as Context;
+    await view[action](cx);
+    assert.equal(view.busy, false);
+    assert.equal(view.statusMessage, "launch exploded");
+    assert.deepEqual(closed, []);
+    failing = false;
+    await view[action](cx);
+    assert.equal(closed.length, 1);
+  },
+);
+
 test("fork launches once after Git probes, with the original folder and prompt", async () => {
   for (const [cwd, top, branch, name] of [
     ["/repo", 0, "topic\n", "Fork: topic-fork"],
@@ -71,8 +99,9 @@ test("fork launches once after Git probes, with the original folder and prompt",
     host.exec = (cmd, args, opts) => {
       assert.equal(cmd, "git");
       assert.equal(opts?.cwd, cwd);
-      events.push(args[0]);
-      if (args[0] === "rev-parse") return { code: top, stdout: cwd };
+      const subcommand = args.slice(GIT_OPTIONS.length)[0];
+      events.push(subcommand);
+      if (subcommand === "rev-parse") return { code: top, stdout: cwd };
       if (branch === null) throw Error("unavailable");
       return { code: 0, stdout: branch };
     };

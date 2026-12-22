@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import { parseOrThrow } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { type BuildEntry, HOST_MODULES } from "@/vite-plus/tasks/deploy/build-manifests";
 import { entryChunks, importSpecifiers } from "@/vite-plus/tasks/deploy/entry-chunks";
 
@@ -17,8 +17,7 @@ export function assertModLocalImports(candidate: string, output: string, modDir:
   const file = join(candidate, output);
   const resolvedModDir = isAbsolute(modDir) ? resolve(modDir) : resolve(join(candidate, modDir));
   const source = readFileSync(file, "utf8");
-  const parsed = parseOxc(source, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(source, "ts");
   const ast = parsed.program;
   for (const specifier of importSpecifiers(ast)) {
     if (specifier.startsWith(".")) {

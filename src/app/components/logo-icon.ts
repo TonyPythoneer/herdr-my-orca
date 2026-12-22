@@ -4,7 +4,6 @@ import { appendChild } from "@/app/runtime/elements";
 import { AGENT_SETTINGS__ICON_BORDER_RADIUS_PX } from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
 
 export type LogoRecord = { icon?: string | null; tint?: boolean; name?: string };
-export type LogoTheme = { muted: Color; raised: Color };
 
 function token(key: string): Color {
   return theme()[key] as Color;

@@ -5,18 +5,15 @@ const props = defineProps<{ heightPx?: number }>();
 const heightPx = props.heightPx ?? UI.TASKS__BADGE_HEIGHT_PX;
 </script>
 <template>
-<div
-  :h="heightPx"
-  :px="UI.TASKS__BADGE_PX_PX"
-  flex_none
-  flex
-  items_center
-  :rounded="UI.TASKS__BADGE_BORDER_RADIUS_PX"
-  border_1
-  :border_color="$theme.border"
-  :text_size="UI.TASKS__BADGE_TEXT_SIZE_PX"
-  :text_color="$theme.dim"
->
-  Disabled
-</div>
+<Badge
+  text="Disabled"
+  :color="$theme.dim"
+  :bg="null"
+  :border="true"
+  :heightPx="heightPx"
+  :paddingXPx="UI.TASKS__BADGE_PX_PX"
+  :radiusPx="UI.TASKS__BADGE_BORDER_RADIUS_PX"
+  :textSizePx="UI.TASKS__BADGE_TEXT_SIZE_PX"
+  :medium="false"
+/>
 </template>

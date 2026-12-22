@@ -1,11 +1,23 @@
 <script setup lang="ts">
+import { LIST_ITEM } from "@/app/components/list-viewport";
+import FlexSpacer from "@/app/overlays/agent-launch-options/FlexSpacer.herdr";
+import ModelGroupTabs from "@/app/overlays/agent-launch-options/ModelGroupTabs.herdr";
+import ModelListRefreshButton from "@/app/overlays/agent-launch-options/ModelListRefreshButton.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
-const props = defineProps<{ view: AgentConfigCore }>();
+const props = defineProps<{ view: AgentConfigCore; heightPx?: number }>();
+const heightPx = props.heightPx ?? LIST_ITEM.height;
+const options = props.view.modelListOptions();
+const headIcon = props.view.fieldLabelIcon("model-head", "bot.svg", "Model");
 </script>
 <template>
 <v_flex :gap="2" :min_w="0">
-  {{ props.view.fieldLabelIcon("model-head", "bot.svg", "Model") }}
-  {{ props.view.selectionListContainer(props.view.modelList()) }}
+  <h_flex items_center :h="heightPx" :gap="2">
+    {{ headIcon }}
+    <ModelListRefreshButton :options="options" :heightPx="heightPx" />
+    <FlexSpacer />
+    <ModelGroupTabs :view="props.view" />
+  </h_flex>
+  {{ props.view.selectionListContainer(props.view.modelList(options)) }}
 </v_flex>
 </template>

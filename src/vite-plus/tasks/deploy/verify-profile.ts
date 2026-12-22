@@ -204,7 +204,7 @@ function checkStyleLowering(profile: BuildProfile, outputs: readonly CandidateOu
 function checkDebugComponentTree(main: CandidateOutput): void {
   assert.match(
     main.content,
-    /observeNativeBuilder\(applyNativeProps\((?:div|h_flex|v_flex)(?:\$\d+)?\(\), overrideJsxProps\("[^"]+", \{/,
+    /observeNativeBuilder\(applyNativeProps\((?:div|h_flex|v_flex)(?:\$\d+)?\(\), overrideJsxProps\("[^"]+", \[/,
     "debug output does not observe compiled JSX builders",
   );
 }

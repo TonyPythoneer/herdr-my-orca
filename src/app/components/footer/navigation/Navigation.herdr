@@ -25,7 +25,7 @@ import { settingsReturnPage } from "@/app/pages/agent-settings/agent-settings-ro
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID, BOTTOM_NAVIGATION__HELP_TOOLTIP_ID, BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID, BOTTOM_NAVIGATION__STATS_TOOLTIP_ID, BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID } from "@/settings/definitions/ui-ids/bottom-navigation-ids";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__USAGE_STATS_PAGE_ID } from "@/settings/definitions/layout-ids";
-import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
+import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX } from "@/settings/ui-settings/bottom-navigation-layout";
 import { MOD__AGENT_SETTINGS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { LayoutNode } from "@/app/models/layout";
 
@@ -164,15 +164,13 @@ export const NAV_BUTTONS: readonly NavButton[] = [
 </script>
 <template>
 <FooterSegment :fit="this.fit">
-  <h_flex items_center :text_size="BOTTOM_NAVIGATION__TEXT_PX">
-    <h_flex flex_1 items_center justify_end :gap="FOOTER_SEGMENTS__ITEM_GAP_PX">
+  <h_flex flex_1 items_center justify_end :gap="FOOTER_SEGMENTS__ITEM_GAP_PX" :text_size="BOTTOM_NAVIGATION__TEXT_PX">
       <NavigationButton :button="NAV_BUTTONS[0]" :arrow="this.arrowFor(NAV_BUTTONS[0].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[1]" :arrow="this.arrowFor(NAV_BUTTONS[1].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[2]" :arrow="this.arrowFor(NAV_BUTTONS[2].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[3]" :arrow="this.arrowFor(NAV_BUTTONS[3].id)" :page="this.page()" />
       <NavigationButton :button="NAV_BUTTONS[4]" :arrow="this.arrowFor(NAV_BUTTONS[4].id)" :page="this.page()" />
-      <NavigationDivider />
-    </h_flex>
+      <VerticalSeparator :widthPx="BOTTOM_NAVIGATION__DIVIDER_WIDTH_PX" :heightPx="BOTTOM_NAVIGATION__DIVIDER_PX" :color="$theme.muted" :alpha="0.5" />
   </h_flex>
 </FooterSegment>
 </template>

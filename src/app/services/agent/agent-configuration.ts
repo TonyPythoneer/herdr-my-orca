@@ -1,16 +1,17 @@
-import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
+import { appHome, home, readTextFile, writeTextFile } from "herdr";
+import { AGENT_CONFIGURATION_FILE } from "@/settings/definitions/agent-launch-storage";
 import {
-  AGENT_CONFIGURATION_FILE,
-  MODEL_GATEWAY_FILE,
-} from "@/settings/definitions/agent-launch-storage";
-import {
-  PROVIDER_FILE,
   parseProviderFile,
   serializeProviderFile,
   validateHost,
-  writeProviderFile,
+  type ModelInfo,
   type Provider,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
+import {
+  PROVIDERS_PATH,
+  readProvidersText,
+  writeProvidersText,
+} from "@/app/storage/disk/agent-settings";
 import { errorMessage } from "@/app/services/agent/option-json";
 import {
   catalogEntry,
@@ -24,6 +25,7 @@ export type SavedAgentState = Record<string, unknown> & {
   model?: string | null;
   effort?: string | null;
   hidden?: string[];
+  favorites?: string[];
   advancedArgumentsCollapsed?: boolean;
   preset?: Record<string, unknown>;
 };
@@ -34,14 +36,6 @@ export const parseSavedAgentSettings = (
   const all = JSON.parse(snapshot ?? "{}") as SettingsFile;
   return { all, saved: (all[agentKey] ?? {}) as SavedAgentState };
 };
-export const gatewayEnabled = (text: string | null): boolean => {
-  try {
-    return (JSON.parse(text as string) as { enabled?: unknown }).enabled === true;
-  } catch {
-    return false;
-  }
-};
-
 export async function readConfigurationWriteBase(
   file: string,
   snapshot: string | null,
@@ -59,16 +53,10 @@ export async function readConfigurationWriteBase(
 }
 
 export const settingsFilePath = (): string => `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
-export const gatewayFilePath = (): string => `${appHome()}/${MODEL_GATEWAY_FILE}`;
 
 export const readSavedSettingsText = (): Promise<string | null> =>
   readTextFile(settingsFilePath()).catch(() => null);
 
-export async function readGatewayEnabledFlag(): Promise<boolean> {
-  return gatewayEnabled(await readTextFile(gatewayFilePath()).catch(() => null));
-}
-
-export type StoredAgentConfiguration = { snapshot: string | null; litellmEnabled: boolean };
 export type LoadedAgentConfiguration = {
   snapshot: string | null;
   all: SettingsFile;
@@ -76,14 +64,6 @@ export type LoadedAgentConfiguration = {
   cached: CatalogEntry | undefined;
   cachedModels: CatalogModel[] | null | undefined;
 };
-
-export async function readStoredAgentConfiguration(): Promise<StoredAgentConfiguration> {
-  const [snapshot, litellmEnabled] = await Promise.all([
-    readSavedSettingsText(),
-    readGatewayEnabledFlag(),
-  ]);
-  return { snapshot, litellmEnabled };
-}
 
 export function parseLoadedAgentConfiguration(
   snapshot: string | null,
@@ -161,8 +141,9 @@ export function setCatalogEntry(
 }
 
 export async function readProviderRecords(): Promise<Record<string, unknown>> {
-  const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
-  return (parseProviderFile(text) as { providers?: Record<string, unknown> }).providers ?? {};
+  const text = await readProvidersText();
+  const parsed = parseProviderFile(text);
+  return "providers" in parsed ? parsed.providers : {};
 }
 
 export async function rememberSelectedProviderModel(
@@ -170,20 +151,14 @@ export async function rememberSelectedProviderModel(
   agentKey: string,
   model: unknown,
 ): Promise<void> {
-  const file = `${appHome()}/${PROVIDER_FILE}`;
-  const text = await readTextFile(file).catch(() => null);
-  const parsed = parseProviderFile(text) as {
-    providers?: Record<string, { selectedModel?: Record<string, unknown> }>;
-  };
-  const record = parsed.providers?.[providerId];
+  const text = await readProvidersText();
+  const parsed = parseProviderFile(text);
+  if (!("providers" in parsed)) return;
+  const record = parsed.providers[providerId];
   if (!record) return;
   record.selectedModel = { ...(record.selectedModel ?? {}), [agentKey]: model };
   try {
-    await writeProviderFile(
-      { appHome, exec, writeTextFile },
-      serializeProviderFile(parsed.providers),
-      text,
-    );
+    await writeProvidersText(serializeProviderFile(parsed.providers), text);
   } catch {}
 }
 
@@ -203,21 +178,40 @@ export async function rememberModelVariant(
   } catch {}
 }
 
-export const providerFilePath = (): string => `${appHome()}/${PROVIDER_FILE}`;
+export const providerFilePath = (): string => PROVIDERS_PATH;
+
+const isModelInfo = (value: unknown): value is ModelInfo =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
 
 export async function resolveLaunchProvider(
   providerId: string,
 ): Promise<{ provider: Provider; record: Provider } | null> {
   const file = providerFilePath();
-  const providers =
-    (
-      parseProviderFile(await readTextFile(file).catch(() => null)) as {
-        providers?: Record<string, Provider>;
-      }
-    ).providers ?? {};
-  const record = providers[providerId];
-  if (!record || "error" in validateHost(record.host)) return null;
-  return { provider: { ...record, id: providerId, configPath: file }, record };
+  const parsed = parseProviderFile(await readProvidersText());
+  if (!("providers" in parsed)) return null;
+  const record = parsed.providers[providerId];
+  if (!record) return null;
+  const checked = validateHost(record.host);
+  if ("error" in checked) return null;
+  const provider: Provider = {
+    configPath: file,
+    host: checked.host,
+    id: providerId,
+    ...(typeof record.name === "string" ? { name: record.name } : {}),
+    ...(Array.isArray(record.models)
+      ? { models: record.models.filter((model): model is string => typeof model === "string") }
+      : {}),
+    ...(record.modelInfo && typeof record.modelInfo === "object"
+      ? {
+          modelInfo: Object.fromEntries(
+            Object.entries(record.modelInfo).flatMap(([id, info]): [string, ModelInfo][] =>
+              isModelInfo(info) ? [[id, info]] : [],
+            ),
+          ),
+        }
+      : {}),
+  };
+  return { provider, record: provider };
 }
 
 export type SettingsWriteOwner = {
@@ -244,15 +238,21 @@ export function enqueueSettingsWrite(
   owner: SettingsWriteOwner,
   mutate: (all: SettingsFile) => void,
 ): void {
-  owner.saving = (owner.saving ?? Promise.resolve()).then(async () => {
-    applySettingsSaveOutcome(
-      owner,
-      await saveSettingsMutation({
-        scoped: Boolean(owner.settingsContext),
-        snapshot: owner.snapshot,
-        agentKey: owner.key,
-        mutate,
-      }),
-    );
-  });
+  owner.saving = (owner.saving ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      try {
+        applySettingsSaveOutcome(
+          owner,
+          await saveSettingsMutation({
+            scoped: Boolean(owner.settingsContext),
+            snapshot: owner.snapshot,
+            agentKey: owner.key,
+            mutate,
+          }),
+        );
+      } catch (error) {
+        owner.settingsSaveError = error instanceof Error ? error.message : String(error);
+      }
+    });
 }

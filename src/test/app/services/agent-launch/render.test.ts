@@ -6,20 +6,38 @@ import {
   agentLaunchOptionsView,
   input,
   installHost,
+  nodeOf,
   resetHost,
   textOf,
   type AgentLaunchOptionsKey,
 } from "@/test/app/overlays/agent-launch-options/host";
 
-vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+vi.mock("@/test/stubs/gpui-kit.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-kit.ts")>();
   const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
+    ...actual,
     View: class {},
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
   };
 });
+const capturedVirtual = vi.hoisted(
+  () =>
+    ({
+      current: null as {
+        count: number;
+        render: (range: { start: number; end: number }) => unknown[];
+      } | null,
+    }) as {
+      current: {
+        count: number;
+        render: (range: { start: number; end: number }) => unknown[];
+      } | null;
+    },
+);
+
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/test/stubs/gpui-base")>();
   const { recordedElement } = await import("@/test/stubs/gpui-recording");
@@ -32,6 +50,16 @@ vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
     HoverCard: { new: (...args: unknown[]) => recordedElement("HoverCard.new", ...args) },
     Textarea: { new: (...args: unknown[]) => recordedElement("Textarea.new", ...args) },
     Input: { new: (...args: unknown[]) => recordedElement("Input.new", ...args) },
+    v_virtual_list: (
+      id: string,
+      count: number,
+      sizes: number[],
+      key: (index: number) => string,
+      render: (range: { start: number; end: number }) => unknown[],
+    ) => {
+      capturedVirtual.current = { count, render };
+      return recordedElement("v_virtual_list", id, count, sizes, key, render);
+    },
   };
 });
 
@@ -72,12 +100,12 @@ function view(key: AgentLaunchOptionsKey, state: ViewState = {}) {
       ...defaultValues(spec),
       model: "m1",
       effort: "high",
-      codexOff: key === "codex" ? ["apps"] : [],
       advisorModel: "opus",
     },
     editors,
     models: MODELS,
     hidden: new Set(["m2"]),
+    favorites: new Set<string>(),
     showHidden: false,
     error: "",
     providerId: "none",
@@ -88,7 +116,6 @@ function view(key: AgentLaunchOptionsKey, state: ViewState = {}) {
     nameError: false,
     styleInput: input(),
     modelGroup: groupOf(spec.options.model),
-    groupOpen: false,
     ...rest,
   });
 }
@@ -112,7 +139,7 @@ const CASES: Record<string, () => ReturnType<typeof view>> = {
   "opencode, model list open": () => view("opencode", { open: "model" }),
   "opencode, paid model list open": () =>
     view("opencode", { open: "model", modelGroup: "paid", showHidden: true }),
-  "opencode, group list open": () => view("opencode", { open: "model", groupOpen: true }),
+  "opencode, all models list open": () => view("opencode", { open: "model", modelGroup: "all" }),
 };
 
 type Json = unknown;
@@ -160,7 +187,11 @@ test("each popup renders its model controls and settings shortcut", () => {
     stripRobot(recorded, found);
     assert.equal(found.count, 1, name + " has exactly one robot shortcut");
     assert.ok(found.icons[0]?.includes(`mods/${APP_PREFIX}/assets/bot.svg`), name + " robot icon");
-    const text = JSON.stringify(recorded);
+    const virtual = capturedVirtual.current;
+    const rowsText = virtual
+      ? JSON.stringify(virtual.render({ start: 0, end: virtual.count }).map((row) => nodeOf(row)))
+      : "";
+    const text = JSON.stringify(recorded) + rowsText;
     assert.ok(text.includes('"Model"'), name + " renders its model control");
     if (name === "codex, model list open") {
       assert.ok(

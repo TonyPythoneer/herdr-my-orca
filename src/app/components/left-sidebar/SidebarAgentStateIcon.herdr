@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import {
-  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
-  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
-  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
-} from "@/settings/definitions/product-assets";
-import { AGENT_STATUS } from "@/settings/definitions/agent-status";
-import {
-  DEFAULT_COLORS,
+  defaultStatusColors,
   type StatusColors,
-} from "@/app/components/left-sidebar/status";
+} from "@/app/runtime/theme-color";
 
 const props = defineProps<{
   status: string;
@@ -19,21 +13,19 @@ const props = defineProps<{
 const sizePx = props.sizePx ?? 10;
 const innerPx = props.innerPx ?? 6;
 const status = props.status;
-const c = props.colors ?? DEFAULT_COLORS;
-const blocked = status === AGENT_STATUS.blocked;
-const working = status === AGENT_STATUS.working;
-const done = status === AGENT_STATUS.done;
-const dotColor = c[status] ?? c.idle ?? DEFAULT_COLORS[status] ?? DEFAULT_COLORS.idle;
+const defaults = defaultStatusColors();
+const c = props.colors ?? defaults;
+const dotColor = c[status] ?? c.idle ?? defaults[status] ?? defaults.idle;
 </script>
 <template>
-<SidebarStatusBox h-if="blocked" :sizePx="sizePx">
-  <svg :path="PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG" :size="sizePx" flex_none :text_color="c.blocked ?? DEFAULT_COLORS.blocked" />
-</SidebarStatusBox>
-<SidebarStatusBox h-else-if="working" :sizePx="sizePx">
-  <svg :path="PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG" :size="innerPx" flex_none :text_color="c.working ?? DEFAULT_COLORS.working" spin={1000} />
-</SidebarStatusBox>
-<SidebarStatusBox h-else-if="done" :sizePx="sizePx">
-  <svg :path="PRODUCT_ASSET__CIRCLE_CHECK_SVG" :size="sizePx" flex_none :text_color="c.done ?? DEFAULT_COLORS.done" />
-</SidebarStatusBox>
-<SidebarStatusDot h-else :sizePx="sizePx" :innerPx="innerPx" :color="dotColor" />
+<AgentStatusIndicator
+  :status="props.status"
+  :colors="props.colors"
+  :sizePx="sizePx"
+  :spinnerSizePx="innerPx"
+  :spinMs="1000"
+  :dotSizePx="innerPx"
+  :dotColor="dotColor"
+  :boxSizePx="sizePx"
+/>
 </template>

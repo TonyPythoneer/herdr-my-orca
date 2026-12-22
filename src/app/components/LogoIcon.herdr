@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import type { Color } from "gpui-kit";
+
+const props = defineProps<{
+  path: string;
+  tinted: boolean;
+  sizePx?: number;
+  color?: Color;
+  opacity?: number;
+  flexNone?: boolean;
+}>();
+const sizePx = props.sizePx ?? 14;
+</script>
+<template>
+<svg
+  h-if="props.tinted"
+  :path="props.path"
+  :size="sizePx"
+  :flex_none="props.flexNone ?? true"
+  :text_color="props.color ?? $theme.muted"
+  :opacity="props.opacity"
+/>
+<img
+  h-else
+  :path="props.path"
+  :w="sizePx"
+  :h="sizePx"
+  :flex_none="props.flexNone ?? true"
+  :opacity="props.opacity"
+/>
+</template>

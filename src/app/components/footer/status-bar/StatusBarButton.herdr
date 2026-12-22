@@ -20,7 +20,7 @@ import {
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import type { Color, NativeElement } from "gpui-kit";
-import { Popover } from "gpui-base";
+import DropdownMenu from "@/app/components/DropdownMenu.herdr";
 import { machines, props as hostProps, updates } from "herdr";
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { USAGE_ROSTER_COPY } from "@/app/components/footer/status-bar/usage-roster-copy";
@@ -501,21 +501,23 @@ function usageCluster(
   const compactDensity = usageDensityState.get() === "compact";
   const trigger = this.usageControl(readings, drawn, remaining, compactDensity);
   const control = drawn.length
-    ? Popover.new(USAGE_ROSTER__ANCHOR_ID)
-        .anchor("bottom_left")
-        .open(this.roster !== null)
-        .on_open_change((open, cx) => this.setUsageOpen(open, cx))
-        .trigger(trigger)
-        .content(
-          this.roster
-            ? StatusBarPopoverContent({
-                children: this.roster.render({
-                  active: this.usage.isUsageRefreshPending,
-                  request: (cx) => this.usage.refreshUsage(cx, true),
-                }),
-              })
-            : BlankDiv({}),
-        )
+    ? DropdownMenu({
+        id: USAGE_ROSTER__ANCHOR_ID,
+        label: USAGE_ROSTER_COPY.title,
+        items: [],
+        open: this.roster !== null,
+        onUpdateOpen: (open, cx) => this.setUsageOpen(open, cx),
+        trigger,
+        anchor: "bottom_left",
+        richContent: this.roster
+          ? StatusBarPopoverContent({
+              children: this.roster.render({
+                active: this.usage.isUsageRefreshPending,
+                request: (cx) => this.usage.refreshUsage(cx, true),
+              }),
+            })
+          : BlankDiv({}),
+      })
     : trigger;
   return StatusBarUsageClusterFrame({
     onSizeChange: ({ width }, cx) => this.measureUsageWidth(width, cx),
@@ -580,5 +582,5 @@ onInit((cx) => {
 });
 </script>
 <template>
-<div>{{ this.body() }}</div>
+{{ this.body() }}
 </template>

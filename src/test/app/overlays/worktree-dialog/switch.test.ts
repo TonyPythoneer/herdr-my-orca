@@ -63,6 +63,26 @@ const git = (cwd: string, ...args: string[]) =>
 
 test.afterAll(() => cleanupGitTemplates());
 
+test("a throwing blocker check clears busy, shows the error and allows retry", async () => {
+  const view = new Worktree() as never as {
+    busy: boolean;
+    error: string;
+    switchTo(row: unknown, cx: unknown): Promise<void>;
+  };
+  const cx = asContext({ notify() {} });
+  host.agents = () => {
+    throw new Error("agents exploded");
+  };
+  await view.switchTo({ branch: "topic" }, cx);
+  assert.equal(view.busy, false);
+  assert.equal(view.error, "agents exploded");
+  host.agents = () => [];
+  host.exec = async () => ({ code: 1, stdout: "", stderr: "checkout refused" });
+  await view.switchTo({ branch: "topic" }, cx);
+  assert.equal(view.busy, false);
+  assert.match(view.error, /safe switch|checkout refused/);
+});
+
 const repoTemplate = gitTemplate("wt-switch-template-", (repo) => {
   runGitSync(repo, "init", "-b", "main");
   writeFileSync(join(repo, "a.txt"), "one\n");

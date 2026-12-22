@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ title: string; branch: string | null }>();
+const props = defineProps<{ title: string; branch: string | null; path: string | null }>();
 </script>
 <template>
   <v_flex :gap="4">
@@ -11,6 +11,16 @@ const props = defineProps<{ title: string; branch: string | null }>();
       truncate
     >
       {{ props.branch ?? "" }}
+    </div>
+    <div
+      h-if="Boolean(props.path)"
+      font_family="JetBrains Mono"
+      :text_size="11"
+      :text_color="$theme.muted"
+      truncate
+      :tooltip="props.path ?? undefined"
+    >
+      {{ props.path ?? "" }}
     </div>
   </v_flex>
 </template>

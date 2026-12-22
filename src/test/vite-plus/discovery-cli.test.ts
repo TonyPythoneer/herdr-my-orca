@@ -53,9 +53,14 @@ test.for([
     name: "no command prints usage",
     args: [] as string[],
     code: 0,
-    match: /usage: vp run discovery/,
+    match: /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
   },
-  { name: "help prints usage", args: ["help"], code: 0, match: /usage: vp run discovery/ },
+  {
+    name: "help prints usage",
+    args: ["help"],
+    code: 0,
+    match: /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
+  },
   {
     name: "config list prints config declarations",
     args: ["config", "list"],
@@ -127,7 +132,10 @@ test("an unknown command fails with usage via the CLI entrypoint", async () => {
   assert.equal(result.code, 1);
   const output = `${result.stdout}\n${result.stderr}`;
   assert.match(output, /unknown command "nope"/);
-  assert.match(output, /usage: vp run discovery/);
+  assert.match(
+    output,
+    /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
+  );
 }, 180_000);
 
 test("index writes the whole index to --out", async () => {

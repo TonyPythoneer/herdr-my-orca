@@ -1,8 +1,6 @@
 export const FILES__TREE_ROW_ID_PREFIX = "files--tree-row-";
 export const FILES__CONTEXT_MENU_ITEM_ID_PREFIX = "files--context-menu-item-";
 export const FILES__OPEN_IN_APP_ITEM_ID_PREFIX = "files--open-in-app-item-";
-export const FILES__MORE_FILTER_TOGGLE_ID_PREFIX = "files--more-filter-toggle-";
-export const FILES__MORE_ACTION_ID_PREFIX = "files--more-action-";
 export const FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX = "files--search-clear-button-";
 export const FILES__SEARCH_FILE_RESULT_ID_PREFIX = "files--search-file-result-";
 export const FILES__SEARCH_MATCH_RESULT_ID_PREFIX = "files--search-match-result-";
@@ -15,8 +13,6 @@ export const FILES__OPEN_IN_MENU_ID = "files--open-in-menu";
 export const FILES__TOOLBAR_ID = "files--toolbar";
 export const FILES__COLLAPSE_ALL_BUTTON_ID = "files--collapse-all-button";
 export const FILES__REFRESH_BUTTON_ID = "files--refresh-button";
-export const FILES__MORE_BUTTON_ID = "files--more-button";
-export const FILES__MORE_MENU_ID = "files--more-menu";
 export const FILES__QUERY_PANEL_ID = "files--query-panel";
 export const FILES__NAME_SEARCH_BUTTON_ID = "files--name-search-button";
 export const FILES__CONTENT_SEARCH_BUTTON_ID = "files--content-search-button";

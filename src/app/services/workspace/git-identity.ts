@@ -1,4 +1,5 @@
 import { exec } from "herdr";
+import { runGh, runGit } from "@/app/apis/system/git/commands";
 import { avatarUrlFor, parseRemote, type RemoteRepo } from "@/app/models/project";
 import { base, parseWorktreeList, type GitInfo } from "@/app/services/worktrees/worktree-plan";
 import { PROJECTS__GIT_CHECK_TIMEOUT_MS } from "@/settings/system-settings/projects-policy";
@@ -32,7 +33,7 @@ export type PullRequest = {
 };
 
 async function readGitIdentity(cwd: string, on: string | null): Promise<GitIdentity> {
-  const paths = await exec("git", ["rev-parse", "--show-toplevel", "--git-common-dir"], {
+  const paths = await runGit(["rev-parse", "--show-toplevel", "--git-common-dir"], {
     cwd,
     on,
     timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
@@ -52,8 +53,7 @@ async function forkParent(
   origin: RemoteRepo,
   cwd: string,
 ): Promise<{ owner: string; repo: string } | null> {
-  const q = await exec(
-    "gh",
+  const q = await runGh(
     ["repo", "view", `${origin.owner}/${origin.repo}`, "--json", "isFork,parent"],
     { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ).catch(() => null);
@@ -101,7 +101,7 @@ export function parseRemotes(stdout: string): Map<string, string> {
 }
 
 async function readRemotes(cwd: string, on: string | null): Promise<Map<string, string>> {
-  const list = await exec("git", ["remote", "-v"], {
+  const list = await runGit(["remote", "-v"], {
     cwd,
     on,
     timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
@@ -143,7 +143,7 @@ export async function readGitInfo(
     linked: commonDir !== `${topDir}/.git`,
   };
 
-  const wt = await exec("git", ["worktree", "list", "--porcelain"], {
+  const wt = await runGit(["worktree", "list", "--porcelain"], {
     cwd,
     on,
     timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
@@ -218,8 +218,7 @@ export async function readPullRequestChecks(
 
   const query =
     "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){statusCheckRollup{state}}}}";
-  const result = await exec(
-    "gh",
+  const result = await runGh(
     [
       "api",
       "graphql",
@@ -252,19 +251,11 @@ export async function isFolderMissing(folder: string): Promise<boolean> {
 }
 
 export const readBranchStatus = (cwd: string | undefined, on: string | null) =>
-  exec(
-    "git",
-    [
-      "--no-optional-locks",
-      "-c",
-      "core.fsmonitor=false",
-      "status",
-      "--porcelain=v2",
-      "--branch",
-      "--untracked-files=no",
-    ],
-    { cwd, on, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
-  );
+  runGit(["status", "--porcelain=v2", "--branch", "--untracked-files=no"], {
+    cwd,
+    on,
+    timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
+  });
 
 const worktreeListFlights = new Map<string, ReturnType<typeof exec>>();
 
@@ -272,7 +263,7 @@ export const listRepositoryWorktrees = (gitDir: string, on: string | null) => {
   const flightKey = JSON.stringify([on, gitDir]);
   const existing = worktreeListFlights.get(flightKey);
   if (existing) return existing;
-  const flight = exec("git", ["--git-dir", gitDir, "worktree", "list", "--porcelain"], {
+  const flight = runGit(["--git-dir", gitDir, "worktree", "list", "--porcelain"], {
     on,
     timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS,
   }).finally(() => {
@@ -286,7 +277,7 @@ export async function listPullRequests(
   query: string,
   cwd: string | undefined,
 ): Promise<PullRequest[]> {
-  const result = await exec("gh", ["api", query], { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS });
+  const result = await runGh(["api", query], { cwd, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS });
   return (result.code === 0 ? JSON.parse(result.stdout || "[]") : []) as PullRequest[];
 }
 

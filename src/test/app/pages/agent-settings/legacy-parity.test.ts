@@ -13,7 +13,7 @@ import { find, scaledWidth, toggleLeft, visibleSize } from "@/app/components/hea
 import { newTabArgs } from "@/app/services/tabs/new-tab";
 import { matchUnofficialApp, unofficialByTerminal } from "@/settings/definitions/unofficial-apps";
 import { stripLeadingAgentTitleDecoration } from "@/app/services/tabs/tab-title";
-import { tint } from "@/app/components/header/tab-item";
+import { fadeColor as tint } from "@/app/runtime/theme-color";
 import { headerTheme } from "@/app/components/header/theme";
 import { hostState, resetHostState } from "@/test/support/header-test-host";
 

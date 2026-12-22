@@ -19,12 +19,11 @@ const separatorHeightPx = props.separatorHeightPx ?? NEW_TAB_MENU__ROW_SEPARATOR
 </script>
 <template>
 <v_flex>
-  <div
+  <Separator
     h-if="props.row.sep"
-    :mx="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX"
-    :my="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX"
-    :h="separatorHeightPx"
-    :bg="$theme.border"
+    :marginXPx="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX"
+    :marginYPx="NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX"
+    :heightPx="separatorHeightPx"
   />
   <MenuItemLine :menu="props.menu" :row="props.row" :index="props.index" :onActivate="props.onActivate" />
 </v_flex>

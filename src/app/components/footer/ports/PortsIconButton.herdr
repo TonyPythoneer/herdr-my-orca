@@ -20,7 +20,7 @@ const buttonSizePx = props.buttonSizePx ?? BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_
 </script>
 <template>
 <HoverTooltip :label="props.label" :options="{ offset: 4 }">
-  <OButton
+  <Button
     shape="icon"
     :id="props.id"
     :label="props.label"
@@ -31,6 +31,6 @@ const buttonSizePx = props.buttonSizePx ?? BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_
     <template #icon>
       <svg :path="`${ICON}${props.icon}.svg`" :size="iconSizePx" flex_none />
     </template>
-  </OButton>
+  </Button>
 </HoverTooltip>
 </template>

@@ -25,7 +25,7 @@ const selectionMaxHeightPx = props.selectionMaxHeightPx ?? WORKSPACE_SETTINGS__P
   :max_h="selectionMaxHeightPx"
   overflow_y_scroll
 >
-  <OButton
+  <Button
     h-for="({ id, label }) in props.selected"
     shape="icon"
     :id="`${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`"
@@ -43,6 +43,6 @@ const selectionMaxHeightPx = props.selectionMaxHeightPx ?? WORKSPACE_SETTINGS__P
         <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="removeIconSizePx" flex_none />
       </h_flex>
     </template>
-  </OButton>
+  </Button>
 </h_flex>
 </template>

@@ -36,7 +36,3 @@ export function freebuffRun(agents: AgentRow[] | null | undefined): string[] {
     return [...run];
   return [...FREEBUFF__RUN];
 }
-
-export function emptyAgentState(officialCount: number, freebuff: boolean): boolean {
-  return officialCount === 0 && !freebuff;
-}

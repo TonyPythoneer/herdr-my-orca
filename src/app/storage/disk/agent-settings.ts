@@ -1,6 +1,6 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { AGENT_MANAGER_FILE } from "@/settings/definitions/agent-launch-storage";
-import { PROVIDER_FILE, writeProviderFile } from "@/app/apis/agents/codex-provider";
+import { PROVIDER_FILE, writeProviderFile } from "@/app/storage/disk/provider-file";
 
 export const PROGRAMS_PATH = `${appHome()}/programs.json`;
 export const MANAGER_PATH = `${appHome()}/${AGENT_MANAGER_FILE}`;

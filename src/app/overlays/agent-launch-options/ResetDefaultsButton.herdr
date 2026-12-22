@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG } from "@/settings/definitions/product-assets";
 import { AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
 import type { Context } from "gpui-kit";
@@ -18,19 +17,24 @@ const id = props.settingsContext
   : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID;
 </script>
 <template>
-<h_flex
+<Button
+  shape="dialog"
   :id="id"
-  :h="heightPx"
-  :px="6"
-  :gap="6"
-  items_center
-  :rounded="6"
-  cursor_pointer
-  accessibility_label="Reset defaults"
-  :hover="(s) => s.bg($theme.hover)"
-  @click="(e, cx) => props.onReset(e, cx)"
+  label="Reset defaults"
+  :iconAfter="true"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="6"
+  :boxPaddingYPx="0"
+  :boxRadiusPx="6"
+  :boxFontSizePx="10"
+  :iconGapPx="6"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.muted"
+  :onClick="(e, cx) => props.onReset(e, cx)"
 >
-  <div :text_size="10" :text_color="$theme.muted">Reset defaults</div>
-  <svg :path="PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG" :size="iconSizePx" :text_color="$theme.muted" />
-</h_flex>
+  <template #icon>
+    <RefreshIcon :sizePx="iconSizePx" :color="$theme.muted" />
+  </template>
+</Button>
 </template>

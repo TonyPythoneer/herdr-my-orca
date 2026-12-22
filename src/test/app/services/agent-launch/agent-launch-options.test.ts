@@ -15,9 +15,9 @@ import {
   sectionsOf,
 } from "@/app/services/agent/agent-launch";
 
-test("defaultValues: checklists start empty, selects and editors at their default, models and effort unset", () => {
-  assert.deepEqual(defaultValues(SPECS.codex), { codexOff: [], fast: false });
-  assert.deepEqual(defaultValues(SPECS.pi), { off: [], systemPrompt: "" });
+test("defaultValues: toggles start off, selects and editors at their default, models and effort unset", () => {
+  assert.deepEqual(defaultValues(SPECS.codex), { fast: false });
+  assert.deepEqual(defaultValues(SPECS.pi), { systemPrompt: "" });
   const claude = defaultValues(SPECS.claude);
   assert.deepEqual(Object.keys(claude), [
     "fast",
@@ -35,30 +35,21 @@ test("readValues: model and effort come from the top of the record, strings only
   assert.deepEqual(readValues(SPECS.codex, { model: "m", effort: "low" }), {
     model: "m",
     effort: "low",
-    codexOff: [],
     fast: false,
   });
-  assert.deepEqual(readValues(SPECS.codex, { model: 5, effort: null }), {
-    codexOff: [],
-    fast: false,
-  });
+  assert.deepEqual(readValues(SPECS.codex, { model: 5, effort: null }), { fast: false });
   assert.deepEqual(readValues(SPECS.codex, { preset: { model: "ignored", effort: "ignored" } }), {
-    codexOff: [],
     fast: false,
   });
-  assert.deepEqual(readValues(SPECS.codex), { codexOff: [], fast: false });
+  assert.deepEqual(readValues(SPECS.codex), { fast: false });
 });
 
-test("readValues: a checklist keeps known ids in the saved order and drops the rest", () => {
-  assert.deepEqual(
-    readValues(SPECS.codex, { preset: { codexOff: ["mcp", "apps", "nope", 7] } }).codexOff,
-    ["mcp", "apps"],
-  );
-  assert.deepEqual(readValues(SPECS.codex, { preset: { codexOff: "apps" } }).codexOff, []);
-  assert.deepEqual(readValues(SPECS.pi, { preset: { off: ["offline", "session", "x"] } }).off, [
-    "offline",
-    "session",
-  ]);
+test.each([
+  { agent: "codex" as const, preset: { codexOff: ["mcp", "apps"] }, expected: { fast: false } },
+  { agent: "codex" as const, preset: { codexOff: "apps" }, expected: { fast: false } },
+  { agent: "pi" as const, preset: { off: ["offline", "session"] }, expected: { systemPrompt: "" } },
+])("readValues: a legacy $preset preset is not read for $agent", ({ agent, preset, expected }) => {
+  assert.deepEqual(readValues(SPECS[agent], { preset }), expected);
 });
 
 test("readValues: a select keeps a listed choice or any string from a hooked list, else its default", () => {
@@ -165,7 +156,7 @@ test("spec lookup and generated sections preserve explicit and inferred layouts"
   );
 });
 
-test("option arguments handle toggles, omitted values, checklist expansions and nested templates", () => {
+test("option arguments handle toggles, omitted values and nested templates", () => {
   assert.deepEqual(optionArgs(SPECS.claude.options.fast, false), []);
   assert.deepEqual(optionArgs(SPECS.claude.options.fast, true), ["--fast-mode"]);
   assert.deepEqual(optionArgs(SPECS.claude.options.effort, "  "), []);
@@ -180,13 +171,6 @@ test("option arguments handle toggles, omitted values, checklist expansions and 
     "--settings",
     '{"outputStyle":"compact"}',
   ]);
-  assert.deepEqual(
-    optionArgs(SPECS.codex.options.codexOff, ["mcp", "apps"], {
-      codexMcp: ["--disable", "mcp-server"],
-    }),
-    ["--disable", "apps", "--disable", "mcp-server"],
-  );
-  assert.deepEqual(optionArgs(SPECS.codex.options.codexOff, ["unknown"]), []);
   assert.throws(
     () => optionArgs({ type: "editor", label: "Invalid", argv: [{ invalid: true }] }, "value"),
     /argument templates must produce strings/,
@@ -209,12 +193,8 @@ test("buildArgv applies launch order, skips selected options and wraps OpenCode 
   );
   assert.deepEqual(
     presetOf(SPECS.codex, { model: "m", effort: "high", fast: true, codexOff: ["apps"] }),
-    { fast: true, codexOff: ["apps"] },
+    { fast: true },
   );
-  const checklist = ["apps"];
-  const saved = presetOf(SPECS.codex, { codexOff: checklist });
-  checklist.push("mcp");
-  assert.deepEqual(saved.codexOff, ["apps"]);
 });
 
 test("OpenCode model groups honor saved groups and migrated free-only preferences", () => {

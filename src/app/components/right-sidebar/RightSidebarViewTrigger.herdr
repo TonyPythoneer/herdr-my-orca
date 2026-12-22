@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { run } from "@/app/apis/native/herdr/core-routing";
 import { layoutChildForView } from "@/app/components/right-sidebar/right-sidebar-tool-views";
-import { INACTIVE_ICON, sharedAsset, tint, type Tool } from "@/app/components/right-sidebar/right-sidebar-header-view";
+import { INACTIVE_ICON, sharedAsset, type Tool } from "@/app/components/right-sidebar/right-sidebar-header-view";
+import { fadeColor } from "@/app/runtime/theme-color";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER } from "@/settings/definitions/product-assets";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "@/settings/definitions/ui-ids/right-sidebar-header-ids";
@@ -16,7 +17,7 @@ const heightPx = props.heightPx ?? 24;
 const iconSizePx = props.iconSizePx ?? 16;
 </script>
 <template>
-<Button
+<GpuiBaseButton
   :id="`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${props.tool.id}`"
   :selected="props.isActive"
   :h="heightPx"
@@ -28,8 +29,8 @@ const iconSizePx = props.iconSizePx ?? 16;
   relative
   rounded={6}
   :text_color="props.isActive ? $theme.foreground : INACTIVE_ICON"
-  :bg="props.isActive ? tint($theme.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY) : undefined"
-  :hover="props.isActive ? undefined : (style) => style.bg(tint($theme.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color($theme.muted)"
+  :bg="props.isActive ? fadeColor($theme.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY) : undefined"
+  :hover="props.isActive ? undefined : (style) => style.bg(fadeColor($theme.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color($theme.muted)"
   role="button"
   :accessibility_label="props.tool.title"
   :tooltip="props.tool.title"
@@ -37,5 +38,5 @@ const iconSizePx = props.iconSizePx ?? 16;
   @click="() => { const child = layoutChildForView(props.tool.id); if (child) run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, child }); }"
 >
   <svg :path="sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${props.tool.icon}.svg`)" :size="iconSizePx" />
-</Button>
+</GpuiBaseButton>
 </template>

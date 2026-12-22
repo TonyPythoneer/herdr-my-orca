@@ -70,7 +70,7 @@ test.for(menuCopyRows)("floating workspace menu copy %s is exact", ([key, expect
 
 test("floating workspace toggle preserves open, attention and shortcut labels", () => {
   resetHost();
-  world.shared = { [`${APP_PREFIX}-floating-workspace.attention`]: true };
+  world.shared = { [`${APP_PREFIX}-floating-workspace.state`]: { kind: "attention" } };
   world.keys = [
     { section: "", action: `${APP_PREFIX}-floating-workspace.toggle`, keys: "ctrl-alt-a" },
   ];
@@ -87,7 +87,7 @@ test("floating workspace toggle preserves open, attention and shortcut labels", 
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__BUTTON_ID)?.();
   assert.deepEqual(world.runs.at(-1), [`${APP_PREFIX}-floating-workspace.toggle`, undefined]);
 
-  world.shared = { [`${APP_PREFIX}-floating-workspace.open`]: true };
+  world.shared = { [`${APP_PREFIX}-floating-workspace.state`]: { kind: "open" } };
   world.keys = [];
   assert.ok(treeOf(view.render()).includes("Minimize Floating Workspace"));
 });
@@ -95,6 +95,7 @@ test("floating workspace toggle preserves open, attention and shortcut labels", 
 test("idle floating workspace toggle omits the shortcut key caps", () => {
   resetHost();
   const bar = treeOf(new FloatingWorkspaceButton().render());
+  assert.ok(bar.startsWith('{"n":"h_flex","a":[],"c":[["size_full",[]],["items_center",[]],'));
   assert.ok(bar.includes("Show Floating Workspace"));
   assert.ok(!bar.includes("#a1a1aa"));
 });
@@ -218,9 +219,9 @@ test("reset clears saved workspace geometry and hide closes the panel", () => {
   view.render();
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID)?.();
   assert.equal(world.shared[`${APP_PREFIX}-floating-workspace.layout`], null);
-  world.shared[`${APP_PREFIX}-floating-workspace.open`] = true;
+  world.shared[`${APP_PREFIX}-floating-workspace.state`] = { kind: "open" };
   handler("on_click", FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID)?.();
-  assert.equal(world.shared[`${APP_PREFIX}-floating-workspace.hidden`], true);
+  assert.deepEqual(world.shared[`${APP_PREFIX}-floating-workspace.state`], { kind: "hidden" });
   assert.ok(world.runs.some(([name]) => name === `${APP_PREFIX}-floating-workspace.toggle`));
 });
 
@@ -247,7 +248,7 @@ test("floating-button location renders the same accessible toggle only while the
 
 test("hiding the status-bar toggle keeps a painted slot that still carries the edge padding", () => {
   resetHost();
-  world.shared = { [`${APP_PREFIX}-floating-workspace.hidden`]: true };
+  world.shared = { [`${APP_PREFIX}-floating-workspace.state`]: { kind: "hidden" } };
   const bar = treeOf(new FloatingWorkspaceButton().render());
   assert.ok(!bar.includes(FLOATING_WORKSPACE_TOGGLE__BUTTON_ID));
   assert.ok(bar.includes('["border_t",[1]]'));
@@ -255,7 +256,33 @@ test("hiding the status-bar toggle keeps a painted slot that still carries the e
     world.runs.filter(([command]) => command === "layout.resize"),
     [
       ["layout.resize", { id: "bottom-floating-workspace", px: 12 }],
-      ["layout.resize", { id: "right-region", px: 150 }],
+      ["layout.resize", { id: "right-region", px: 148 }],
     ],
   );
+});
+
+test.for([
+  [{ [`${APP_PREFIX}-floating-workspace.hidden`]: true }, false],
+  [
+    {
+      [`${APP_PREFIX}-floating-workspace.hidden`]: true,
+      [`${APP_PREFIX}-floating-workspace.open`]: true,
+      [`${APP_PREFIX}-floating-workspace.attention`]: true,
+    },
+    false,
+  ],
+  [
+    {
+      [`${APP_PREFIX}-floating-workspace.open`]: true,
+      [`${APP_PREFIX}-floating-workspace.attention`]: true,
+    },
+    true,
+  ],
+  [{ [`${APP_PREFIX}-floating-workspace.attention`]: true }, true],
+  [{ [`${APP_PREFIX}-floating-workspace.open`]: false }, true],
+] as const)("legacy floating-workspace keys seed the toggle button %j", ([sharedSeed, visible]) => {
+  resetHost();
+  world.shared = { ...sharedSeed };
+  const bar = treeOf(new FloatingWorkspaceButton().render());
+  assert.equal(bar.includes(FLOATING_WORKSPACE_TOGGLE__BUTTON_ID), visible);
 });

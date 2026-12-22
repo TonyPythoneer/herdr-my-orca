@@ -29,7 +29,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 type Flags = { _?: string[]; [key: string]: string | boolean | string[] | undefined };
 
-const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
+const USAGE = `usage: vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts <command> [terms] [--json] [--out path]
 
   discover (works offline)
     find <term>            components, stable ids, labels, mods
@@ -366,13 +366,16 @@ export function printWhere(hit: Found, used: string[], report: WhereReport): voi
 export function cmdMod(indexed: Indexed, flags: Flags): void {
   const name = (flags._ as string[])[0];
   const mod = indexed.mods[name];
-  if (!mod) return console.log(`unknown mod "${name}". Run: vp run discovery find <term>`);
+  if (!mod)
+    return console.log(
+      `unknown mod "${name}". Run: vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts find <term>`,
+    );
   if (flags.json) return emit(mod, true);
   const extras = [
     [
       "pages",
       mod.pageNodes?.length
-        ? `${mod.pageNodes.join(", ")}   (vp run discovery open ${mod.pageNodes[0]})`
+        ? `${mod.pageNodes.join(", ")}   (vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts open ${mod.pageNodes[0]})`
         : "",
     ],
     ["tests", (mod.tests ?? []).join(", ")],
@@ -384,7 +387,7 @@ export function cmdMod(indexed: Indexed, flags: Flags): void {
     mod.description,
     `  files:   ${(mod.files ?? []).length}`,
     ...extras.map(([label, value]) => `  ${label}${" ".repeat(7 - label.length)}${value}`),
-    `  -> vp run discovery outline ${name}`,
+    `  -> vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts outline ${name}`,
   ].filter(Boolean);
   console.log(lines.join("\n"));
 }
@@ -417,8 +420,8 @@ export function cmdPages(indexed: Indexed, flags: Flags): void {
     const role = readCoreRole(page.props);
     const owner = role ? `${page.mod} / ${role}` : (page.mod ?? "(native)");
     const open = page.stack
-      ? `vp run discovery open ${page.node}`
-      : `vp run discovery mod ${role ?? page.mod}`;
+      ? `vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts open ${page.node}`
+      : `vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/discovery/ui.ts mod ${role ?? page.mod}`;
     console.log(`${page.layout}  ${String(page.node).padEnd(16)} ${owner.padEnd(42)} ${open}`);
   }
 }

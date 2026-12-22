@@ -20,7 +20,7 @@ const radiusPx = props.radiusPx ?? PANE_HEADER__CLOSE_BUTTON_RADIUS_PX;
 const iconSizePx = props.iconSizePx ?? PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX;
 </script>
 <template>
-<OButton
+<Button
   shape="icon"
   :id="props.id"
   :label="props.label"
@@ -35,5 +35,5 @@ const iconSizePx = props.iconSizePx ?? PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX;
   <template #icon>
     <svg :path="ICON.close" :size="iconSizePx" />
   </template>
-</OButton>
+</Button>
 </template>

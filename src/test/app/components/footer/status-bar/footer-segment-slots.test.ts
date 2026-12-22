@@ -26,9 +26,9 @@ test("segment helpers address the named layout slot and ignore invalid sizes", (
   resizeFooterSegment("bottom-ports", -1);
   assert.deepEqual(calls, [
     ["layout.hide", { id: "bottom-ports" }],
-    ["layout.resize", { id: "right-region", px: 125 }],
+    ["layout.resize", { id: "right-region", px: 123 }],
     ["layout.show", { id: "bottom-ports" }],
-    ["layout.resize", { id: "right-region", px: 170 }],
+    ["layout.resize", { id: "right-region", px: 168 }],
     ["layout.resize", { id: "bottom-ports", px: 44 }],
   ]);
 });
@@ -43,8 +43,8 @@ test("hiding and showing a right slot resyncs the right region exactly once each
   assert.deepEqual(
     calls.filter(([, args]) => (args as { id?: string }).id === "right-region"),
     [
-      ["layout.resize", { id: "right-region", px: 125 }],
-      ["layout.resize", { id: "right-region", px: 170 }],
+      ["layout.resize", { id: "right-region", px: 123 }],
+      ["layout.resize", { id: "right-region", px: 168 }],
     ],
   );
 });

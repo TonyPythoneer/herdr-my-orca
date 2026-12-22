@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import type { Context } from "gpui-kit";
+import { AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX } from "@/settings/definitions/ui-ids/agent-settings-ids";
+import {
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_ICON_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_WIDTH_PX,
+} from "@/settings/ui-settings/agent-launch-options";
+import type { ModelGroupTabData } from "@/app/overlays/agent-launch-options/model-group-tabs";
+import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
+
+const props = defineProps<{
+  view: AgentConfigCore;
+  tab: ModelGroupTabData;
+  widthPx?: number;
+  heightPx?: number;
+  iconSizePx?: number;
+}>();
+const widthPx = props.widthPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_WIDTH_PX;
+const heightPx = props.heightPx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_HEIGHT_PX;
+const iconSizePx = props.iconSizePx ?? AGENT_LAUNCH_OPTIONS__MODEL_GROUP_TAB_ICON_SIZE_PX;
+const tab = props.tab;
+const id = `${
+  props.view.settingsContext !== undefined
+    ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX
+    : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX
+}${tab.id}`;
+
+function select(cx: Context): void {
+  props.view.modelGroup = tab.id;
+  props.view.scrollModelListToTop();
+  props.view.persistModelGroupSelection();
+  cx.notify();
+}
+</script>
+<template>
+<div
+  :id="id"
+  :w="widthPx"
+  :h="heightPx"
+  flex
+  items_center
+  justify_center
+  role="button"
+  :accessibility_label="tab.selected ? `${tab.tooltip}, selected` : tab.tooltip"
+  cursor_pointer
+  @click="(_e, cx) => select(cx)"
+>
+  <svg
+    :path="tab.iconPath"
+    :size="iconSizePx"
+    flex_none
+    :text_color="tab.selected ? $theme.foreground : $theme.muted"
+  />
+</div>
+</template>

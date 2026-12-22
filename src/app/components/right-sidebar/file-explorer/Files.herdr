@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { clamp } from "@/app/runtime/placement";
 import { coreModRef } from "@/settings/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,
-  PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
   PRODUCT_ASSET__LIST_COLLAPSE_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
 } from "@/settings/definitions/product-assets";
@@ -19,7 +19,6 @@ import {
   FILES__MAX_LISTED_PATH_COUNT,
   FILES__MAX_NAME_QUERY_CHARACTER_COUNT,
   FILES__MAX_PREVIEW_CHARACTER_COUNT,
-  FILES__MAX_TREE_DEPTH_COUNT,
   FILES__REFRESH_INTERVAL_MS,
 } from "@/settings/system-settings/files-policy";
 import type {
@@ -58,7 +57,20 @@ import { queueSave } from "@/app/stores/files/save-queue";
 import { canEditPath, writeEditorFile } from "@/app/apis/system/files/editor-path";
 import { type ShellExec, type WorkspaceTarget } from "@/app/apis/system/files/workspace-path";
 import { resolveTreeKey } from "@/app/components/right-sidebar/file-explorer/tree-nav";
-import { fadeColor } from "@/app/runtime/theme-color";
+import {
+  compareEntries,
+  nameProjection,
+} from "@/app/components/right-sidebar/file-explorer/entry-filter";
+import {
+  flat,
+  type FileRow,
+} from "@/app/components/right-sidebar/file-explorer/visible-entries";
+import {
+  gitStatusColor,
+  rowBackground,
+  rowIcon,
+  type RowPresentationContext,
+} from "@/app/components/right-sidebar/file-explorer/row-presentation";
 import { fileIcon } from "@/app/components/right-sidebar/file-explorer/file-icons";
 import {
   copyFileToClipboard,
@@ -76,9 +88,6 @@ import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
   FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
-  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
-  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
-  FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
@@ -92,8 +101,6 @@ import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-setting
 import {
   FILES__COLLAPSE_ALL_BUTTON_ID,
   FILES__CONTENT_SEARCH_BUTTON_ID,
-  FILES__MORE_ACTION_ID_PREFIX,
-  FILES__MORE_BUTTON_ID,
   FILES__NAME_SEARCH_BUTTON_ID,
   FILES__REFRESH_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/files-ids";
@@ -115,11 +122,10 @@ import FilesTreeRow from "@/app/components/right-sidebar/file-explorer/FilesTree
 import FilesPromptFrame from "@/app/components/right-sidebar/file-explorer/FilesPromptFrame.herdr";
 import FilesPromptActions from "@/app/components/right-sidebar/file-explorer/FilesPromptActions.herdr";
 import FilesToolbarButton from "@/app/components/right-sidebar/file-explorer/FilesToolbarButton.herdr";
-import FilesToolbarIcon from "@/app/components/right-sidebar/file-explorer/FilesToolbarIcon.herdr";
+import SvgIcon from "@/app/components/SvgIcon.herdr";
 import FilesToolbar from "@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr";
-import FilesMoreToggle from "@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr";
-import FilesMoreDivider from "@/app/components/right-sidebar/file-explorer/FilesMoreDivider.herdr";
-import FilesMoreMenu from "@/app/components/right-sidebar/file-explorer/FilesMoreMenu.herdr";
+import Separator from "@/app/components/Separator.herdr";
+import MenuPanel from "@/app/components/MenuPanel.herdr";
 import FilesQueryPanel from "@/app/components/right-sidebar/file-explorer/FilesQueryPanel.herdr";
 import FilesQueryRow from "@/app/components/right-sidebar/file-explorer/FilesQueryRow.herdr";
 import FilesExplorer from "@/app/components/right-sidebar/file-explorer/FilesExplorer.herdr";
@@ -127,7 +133,7 @@ import FilesFileHeader from "@/app/components/right-sidebar/file-explorer/FilesF
 import FilesEditorViewport from "@/app/components/right-sidebar/file-explorer/FilesEditorViewport.herdr";
 import FilesFileMessage from "@/app/components/right-sidebar/file-explorer/FilesFileMessage.herdr";
 import FilesTreePane from "@/app/components/right-sidebar/file-explorer/FilesTreePane.herdr";
-import OInput from "@/app/components/OInput.herdr";
+import Input from "@/app/components/Input.herdr";
 import FileActionRow from "@/app/components/right-sidebar/file-explorer/FileActionRow.herdr";
 import FileContextMenu from "@/app/components/right-sidebar/file-explorer/FileContextMenu.herdr";
 import FileContextMenuRow from "@/app/components/right-sidebar/file-explorer/FileContextMenuRow.herdr";
@@ -135,7 +141,6 @@ import FileOpenInMenu from "@/app/components/right-sidebar/file-explorer/FileOpe
 
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };
-type FileRow = FileEntry & { path: string; entry: FileEntry; depth: number; open: boolean };
 type FileDraft = { text: string; disk: string | undefined; error: string };
 type FileDocument = {
   full: string;
@@ -181,20 +186,12 @@ export type FileRequestTarget = {
   dir: boolean;
 };
 type FileContextMenuAction = { target: FileRequestTarget; full: string; close: () => void };
-type FileTreeFilterSource = "name" | undefined;
 type FileToolbarButton = {
   id: string;
   label: string;
   icon: NativeElement;
   action: (event: import("gpui-kit").ClickEvent, cx: UiContext) => void;
   enabled: boolean;
-};
-type MoreActions = {
-  root: string | null;
-  git: boolean;
-  currentFilters: ReturnType<typeof filters>;
-  fileManager: string;
-  close: () => void;
 };
 type SwitchWorkspaceTarget = Pick<FileLocation, "cwd" | "on"> & { key: string };
 type PreviewLocation = { context: FileContext; root: string | null; on: string | null };
@@ -216,7 +213,6 @@ export const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
   return exec(command, [...args], { on: typeof on === "string" || on === null ? on : undefined });
 };
-
 export let mainFilesView: Files | null = null;
 export const LANG: Record<string, string> = {
   ts: "js",
@@ -297,19 +293,6 @@ function globalViewport(): ViewportSize | null {
     : null;
 }
 
-function compareNames(a: string, b: string): number {
-  if (a < b) return -1;
-  return a > b ? 1 : 0;
-}
-
-function compareEntries(a: FileEntry, b: FileEntry): number {
-  return (
-    Number(b.dir) - Number(a.dir) ||
-    this.compareNames(a.name.toLowerCase(), b.name.toLowerCase()) ||
-    this.compareNames(a.name, b.name)
-  );
-}
-
 function location(): FileLocation {
   const space = (spaces() ?? []).find((s) => s.active);
   return { cwd: space?.folder ?? null, on: space?.machine ?? null, space: space?.id };
@@ -323,44 +306,11 @@ function sameFileLocation(target: FileRequestTarget["location"]): boolean {
   return JSON.stringify(target) === this.workspaceKey();
 }
 
-function rowBackground(selectedFile: boolean, selectedRow: boolean): Color | undefined {
-  if (selectedFile) return fadeColor($theme.accent, 0.7);
-  if (selectedRow) return fadeColor($theme.accent, 0.55);
-  return undefined;
-}
-
-function gitStatusColor(statusCode: string): Color {
-  switch (statusCode) {
-    case "A":
-      return "#81b88b";
-    case "D":
-      return "#c74e39";
-    case "M":
-      return "#e2c08d";
-    case "R":
-    case "U":
-    case "C":
-      return "#73c991";
-    case "!":
-      return "#808080";
-    default:
-      return $theme.dim;
-  }
-}
-
 function filters(root: string | null): FileFilter {
   const all = fileFiltersState.get();
   const filter = all[String(root)];
   return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
 }
-function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
-  const key = String(root);
-  fileFiltersState.update((all) => ({
-    ...all,
-    [key]: { ...(all[key] ?? {}), [name]: value },
-  }));
-}
-
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
@@ -525,7 +475,7 @@ function updateFolderEntries(path: string, entries: FileEntry[]): void {
     FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
     FILES__LIST_ENTRIES_TOTAL_COUNT - used,
   );
-  const visible = entries.slice(0, Math.max(0, capacity)).sort((a, b) => this.compareEntries(a, b));
+  const visible = entries.slice(0, Math.max(0, capacity)).sort((a, b) => compareEntries(a, b));
   this.entries.set(path, visible);
   this.entryCount = used + visible.length;
   if (visible.length < entries.length) this.limited = true;
@@ -649,16 +599,6 @@ function collapseAll(cx: UiContext): void {
   cx.notify();
 }
 
-function isGitIgnored(path: string): boolean {
-  if (!this.git || !this.ignored.size) return false;
-  for (let p = path; ;) {
-    if (this.ignored.has(p)) return true;
-    const i = p.lastIndexOf("/");
-    if (i < 0) return false;
-    p = p.slice(0, i);
-  }
-}
-
 function scheduleName(cx: UiContext): void {
   this.nfTimer?.cancel();
   const query = this.name.value().trim();
@@ -708,49 +648,23 @@ async function nameMatches(cx: UiContext): Promise<void> {
     return;
   }
 
-  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean),
-    paths = await this.fileList();
-  if (!this.current(activeContext) || this.name.value().trim() !== query) return;
-  this.nfMap = this.nameProjection(paths, f, tokens);
-  this.nfLoading = false;
-  cx.notify();
-}
-
-function matchesName(rel: string, f: FileFilter, tokens: string[]): boolean {
-  if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
-  if (!f.ignored && this.isGitIgnored(rel)) return false;
-  if (this.statusCodes[rel] === "D") return false;
-  const hay = rel.toLowerCase();
-  return tokens.every((token) => hay.includes(token));
-}
-
-function nameProjection(paths: string[], f: FileFilter, tokens: string[]): Map<string, FileEntry[]> {
-  const map = new Map<string, FileEntry[]>(),
-    seen = new Set<string>(),
-    add = (prefix: string, name: string, dir: boolean) => {
-      const id = `${prefix}\0${name}`;
-      if (seen.has(id)) return;
-      seen.add(id);
-      const list = map.get(prefix) ?? [];
-      list.push({ name, dir });
-      map.set(prefix, list);
-    };
-  let count = 0;
-  for (const rel of paths) {
-    if (count >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
-    if (!this.matchesName(rel, f, tokens)) continue;
-    count++;
-    const parts = rel.split("/");
-    let prefix = "";
-    for (let i = 0; i < parts.length - 1; i++) {
-      add(prefix, parts[i], true);
-      prefix = prefix ? `${prefix}/${parts[i]}` : parts[i];
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  try {
+    const paths = await this.fileList();
+    if (!this.current(activeContext) || this.name.value().trim() !== query) return;
+    this.nfMap = nameProjection(paths, f, tokens, {
+      ignored: this.ignored,
+      git: this.git,
+      statusCodes: this.statusCodes,
+    });
+  } catch {
+    if (this.current(activeContext) && this.name.value().trim() === query) this.nfMap = new Map();
+  } finally {
+    if (this.current(activeContext) && this.name.value().trim() === query) {
+      this.nfLoading = false;
+      cx.notify();
     }
-    add(prefix, parts[parts.length - 1], false);
   }
-
-  for (const list of map.values()) list.sort((a, b) => this.compareEntries(a, b));
-  return map;
 }
 
 function nameToggle(path: string, cx: UiContext): void {
@@ -1170,8 +1084,6 @@ function command(c: string, cx: AsyncContext): unknown {
     }
     return this.refresh(cx);
   }
-
-  if (c === "filters") return this.scheduleName(cx);
   if (c === "view") {
     const file = fileViewFileState.get();
     fileViewFileState.set(null);
@@ -1186,35 +1098,6 @@ function rerun(cx: UiContext): void {
     on: this.on,
     isCurrent: () => this.current(activeContext),
   });
-}
-
-function flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
-  if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT || depth > FILES__MAX_TREE_DEPTH_COUNT)
-    return out;
-  const named = source === "name",
-    f = this.filters(this.root);
-  for (const entry of this.listed(prefix, named)) {
-    if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-
-    if (!named && this.hiddenByFilter(entry, path, f)) continue;
-
-    const open = named ? !this.nfCollapsed.has(path) : this.folders.has(path);
-    out.push({ path, name: entry.name, entry, dir: entry.dir, link: entry.link, depth, open });
-    if (entry.dir && open) this.flat(path, depth + 1, out, source);
-  }
-  return out;
-}
-
-function listed(prefix: string, named: boolean): FileEntry[] {
-  return (named ? this.nfMap?.get(prefix) : this.entries.get(prefix)) ?? [];
-}
-
-function hiddenByFilter(entry: FileEntry, path: string, f: FileFilter): boolean {
-  if (!f.dotfiles && entry.name.length > 1 && entry.name !== ".." && entry.name.startsWith("."))
-    return true;
-
-  return !f.ignored && this.isGitIgnored(path);
 }
 
 function treeKey(e: KeyEvent, cx: UiContext): void {
@@ -1329,7 +1212,18 @@ function requestDelete(path: string, dir: boolean, cx: UiContext): void {
 }
 
 function treeList(): NativeElement {
-  const list = this.flat("", 0, [], this.name.value().trim() ? "name" : undefined);
+  const list = flat("", 0, [], this.name.value().trim() ? "name" : undefined, {
+    entries: this.entries,
+    nfMap: this.nfMap,
+    folders: this.folders,
+    nfCollapsed: this.nfCollapsed,
+    filter: this.filters(this.root),
+    entryFilter: {
+      ignored: this.ignored,
+      git: this.git,
+      statusCodes: this.statusCodes,
+    },
+  });
   const named = Boolean(this.name.value().trim());
   const findRow = (key: string): FileRow | undefined => list.find((r) => r.path === key);
   this.visible = list;
@@ -1360,27 +1254,20 @@ function treeList(): NativeElement {
   });
 }
 
-function rowIcon(
-  { path, name, dir, link, open }: FileRow,
-  failed: string | null | undefined,
-): { path: string; color: Color; spin?: number } {
-  const treeIcon = (file: string, color: Color, spin?: number) => ({
-    path: sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`),
-    color,
-    spin,
-  });
-  if (!dir) return link ? treeIcon("link", $theme.muted) : treeIcon(fileIcon(name), $theme.muted);
-  if (this.pending.has(path)) return treeIcon("loader-circle", $theme.muted, SPINNER__PERIOD_MS);
-  if (failed) return treeIcon("circle-alert", $theme.blocked);
-  return treeIcon(open ? "folder-open" : "folder", $theme.muted);
-}
-
 function row(r: FileRow): NativeElement {
   const { path, name, dir, depth, open } = r;
 
   const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
   const failed = dir ? this.folderErrors[path] : null;
-  const icon = this.rowIcon(r, failed);
+  const presentation: RowPresentationContext = {
+    accent: $theme.accent,
+    dim: $theme.dim,
+    muted: $theme.muted,
+    blocked: $theme.blocked,
+    pending: this.pending,
+    sharedAsset,
+  };
+  const icon = rowIcon(r, failed, presentation);
   const selectedFile = this.file === path;
   const selectedRow = this.selected === path && !selectedFile;
   return FilesTreeRow({
@@ -1393,9 +1280,9 @@ function row(r: FileRow): NativeElement {
     iconColor: icon.color,
     iconSpin: icon.spin,
     selectedFile,
-    background: rowBackground(selectedFile, selectedRow),
+    background: rowBackground(selectedFile, selectedRow, presentation),
     statusCode,
-    statusColor: statusCode ? this.gitStatusColor(statusCode) : undefined,
+    statusColor: statusCode ? gitStatusColor(statusCode, presentation) : undefined,
     failed,
   });
 }
@@ -1421,7 +1308,7 @@ function promptView(): NativeElement {
 }
 
 function promptInput(): NativeElement {
-  return OInput({
+  return Input({
     model: this.input,
     boxHeightPx: FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
     boxPaddingXPx: FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
@@ -1471,8 +1358,7 @@ function openIn(): void {
     const left = r.left - 4 - gap - width,
       right = r.right + gap;
     at = { x: left >= margin ? left : right, y: r.y };
-    if (vp && at.x + width > vp.width - margin)
-      at.x = Math.max(margin, vp.width - width - margin);
+    if (vp) at.x = clamp(at.x, margin, vp.width - width - margin);
   }
   fileOpenInState.set(
     openOverlay({
@@ -1529,35 +1415,20 @@ function toolbarActions(files: boolean, collapse: boolean): NativeElement[] {
     button(
       FILES__COLLAPSE_ALL_BUTTON_ID,
       "Collapse All",
-      FilesToolbarIcon({ path: PRODUCT_ASSET__LIST_COLLAPSE_SVG }),
+      SvgIcon({ path: PRODUCT_ASSET__LIST_COLLAPSE_SVG, flexNone: true }),
       (_e, cx) => this.collapseAll(cx),
       collapse,
     ),
     button(
       FILES__REFRESH_BUTTON_ID,
       "Refresh Explorer",
-      FilesToolbarIcon({
+      SvgIcon({
         path: PRODUCT_ASSET__REFRESH_CW_SVG,
+        flexNone: true,
         spin: this.loading ? SPINNER__PERIOD_MS : undefined,
       }),
       (_e, cx) => this.refresh(cx),
       files && !this.loading,
-    ),
-    button(
-      FILES__MORE_BUTTON_ID,
-      "More Explorer Actions",
-      FilesToolbarIcon({ path: PRODUCT_ASSET__ELLIPSIS_FILES_SVG }),
-      () =>
-        openOverlay({
-          mod: MOD__FILES_ID,
-          kind: "popup",
-          width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
-          height: this.git
-            ? FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX
-            : FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
-          props: { tab: "more", root: this.root, git: this.git },
-        }),
-      true,
     ),
   ];
 }
@@ -1567,79 +1438,6 @@ function toolbar(): NativeElement {
     files = this.view === "files";
   const collapse = files && !this.name.value().trim() && this.folders.size > 0;
   return FilesToolbar({ repoName, children: this.toolbarActions(files, collapse) });
-}
-
-function moreFilterToggle(
-  identity: string,
-  label: string,
-  on: boolean,
-  action: () => void,
-): NativeElement {
-  return FilesMoreToggle({ identity, label, on, onToggle: action });
-}
-
-function moreActions({ root, git, currentFilters, fileManager, close: closeMenu }: MoreActions): NativeElement[] {
-  return [
-    this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
-      setFilter(root, "dotfiles", !currentFilters.dotfiles);
-      run(`${MOD__FILES_ID}.filters`);
-    }),
-    ...(git
-      ? [
-          this.moreFilterToggle(
-            "show-git-ignored",
-            "Show Git Ignored Files",
-            currentFilters.ignored,
-            () => {
-              setFilter(root, "ignored", !currentFilters.ignored);
-              run(`${MOD__FILES_ID}.filters`);
-            },
-          ),
-        ]
-      : []),
-    FilesMoreDivider({}),
-    FileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
-      label: "Open in Terminal",
-      icon: "terminal",
-      heightPx: 30,
-      onActivate: () => {
-        if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
-        closeMenu();
-      },
-    }),
-    FileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
-      label: `Open in ${fileManager}`,
-      icon: "folder-open",
-      heightPx: 30,
-      onActivate: () => {
-        if (root) void reveal(root);
-        closeMenu();
-      },
-    }),
-  ];
-}
-
-function moreView(): NativeElement {
-  const data: unknown = hostProps() ?? {};
-  const menuRoot = isRecord(data) && typeof data.root === "string" ? data.root : null;
-  const menuGit = isRecord(data) && data.git === true;
-  const currentFilters = this.filters(menuRoot);
-  const closeMenu = () => {
-    const overlay: unknown = hostProps()?.overlay;
-    if (typeof overlay === "string") closeOverlay(overlay);
-  };
-  const fm = byPlatform({ windows: "File Explorer", macos: "Finder" }, "File Manager");
-  return FilesMoreMenu({
-    children: this.moreActions({
-      root: menuRoot,
-      git: menuGit,
-      currentFilters,
-      fileManager: fm,
-      close: closeMenu,
-    }),
-  });
 }
 
 function queryInputRow(): NativeElement {
@@ -1719,7 +1517,6 @@ function popupView(cx: UiContext): NativeElement | null {
   const tab = hostProps()?.tab;
   if (tab === "file") return this.menuView();
   if (tab === "open-in") return this.openInView(cx);
-  if (tab === "more") return this.moreView();
   return null;
 }
 

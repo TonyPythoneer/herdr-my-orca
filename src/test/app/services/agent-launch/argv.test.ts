@@ -94,6 +94,7 @@ function agentLaunchOptions(
     models: [{ id: model, label: "M", efforts: [], fallbackEffort: "high" }],
     editors,
     hidden: new Set(),
+    favorites: new Set<string>(),
     providerId: "none",
     providers: {},
     launching: false,
@@ -187,7 +188,7 @@ test("claude: invalid agents JSON blocks the launch and names the line", async (
   assert.equal(view.launching, false);
 });
 
-test("codex: --disable per ticked flag in catalog order, then one -c per config.toml MCP server", async () => {
+test("codex: a legacy codexOff selection and a config.toml with MCP servers add no arguments", async () => {
   const toml =
     '[mcp_servers.foo]\ncommand = "x"\n[mcp_servers."bar baz"]\ncommand = "y"\n[other]\nk = 1\n';
   const { view, runs } = agentLaunchOptions("codex", ["codex", "--no-daemon"], {
@@ -206,19 +207,11 @@ test("codex: --disable per ticked flag in catalog order, then one -c per config.
       "gpt-5.6-sol",
       "-c",
       "model_reasoning_effort=high",
-      "--disable",
-      "plugins",
-      "--disable",
-      "apps",
-      "-c",
-      "mcp_servers.foo.enabled=false",
-      "-c",
-      'mcp_servers."bar baz".enabled=false',
     ]),
   );
 });
 
-test("codex: nothing ticked adds nothing, and a missing config.toml disables no server", async () => {
+test("codex: a legacy codexOff selection without a config.toml adds no arguments", async () => {
   const { view, runs } = agentLaunchOptions("codex", ["codex"], {
     model: "gpt-5.6-sol",
     effort: "low",
@@ -252,7 +245,7 @@ test("opencode: the model rides in the environment and the TUI runs its own serv
   });
 });
 
-test("pi: --model, --thinking, the ticked --no-* switches and the appended prompt, in spec order", async () => {
+test("pi: --model, --thinking and the appended prompt, in spec order, ignoring a legacy off selection", async () => {
   const { view, runs } = agentLaunchOptions("pi", ["pi"], {
     model: "radius/balanced",
     effort: "high",
@@ -268,8 +261,6 @@ test("pi: --model, --thinking, the ticked --no-* switches and the appended promp
       "radius/balanced",
       "--thinking",
       "high",
-      "--no-extensions",
-      "--no-session",
       "--append-system-prompt",
       "Be brief.",
     ]),

@@ -2,9 +2,9 @@
 import type { KeepAwakeStatus } from "@/app/services/workspace/keep-awake";
 import type { MouseButtonEvent } from "gpui-kit";
 import { footerPanelIsOpen } from "@/app/components/footer/status-bar/footer-panel-state";
-import { footerControlHover } from "@/app/components/footer/status-bar/footer-segment-fit";
 import type { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { openVisibilityMenu } from "@/app/components/footer/status-bar/footer-visibility-menu";
+import { fadeColor } from "@/app/runtime/theme-color";
 import {
   KEEP_AWAKE_COPY as COPY,
   modeLabel,
@@ -18,6 +18,7 @@ import {
 } from "@/settings/definitions/ui-ids/bottom-keep-awake-ids";
 import * as UI from "@/settings/ui-settings/bottom-keep-awake-layout";
 import {
+  FOOTER_CONTROL__HOVER_ALPHA,
   FOOTER_SEGMENTS__CONTROL_HEIGHT_PX,
   FOOTER_SEGMENTS__CONTROL_RADIUS_PX,
 } from "@/settings/ui-settings/bottom-footer-segments-layout";
@@ -34,28 +35,31 @@ const heightPx = props.heightPx ?? FOOTER_SEGMENTS__CONTROL_HEIGHT_PX;
 const iconSizePx = props.iconSizePx ?? UI.KEEP_AWAKE__ICON_SIZE_PX;
 const expanded = footerPanelIsOpen(MOD__BOTTOM_KEEP_AWAKE_ID);
 const accessibilityLabel = `${COPY.title}, ${modeLabel(props.status.mode)} · ${props.status.active ? COPY.active : COPY.inactive}`;
+function pointer(event: Pick<MouseButtonEvent, "bounds" | "position">): void {
+  props.onPointer(event);
+}
 </script>
 <template>
 <h_flex items_center @mouse_down="['right', (event) => openVisibilityMenu(event.position)]">
   <HoverTooltip :label="tooltipLabel(props.status)" :options="{ id: BOTTOM_KEEP_AWAKE__TOOLTIP_ID, arrow: props.arrow }">
     <Button
+      shape="icon"
       :id="BOTTOM_KEEP_AWAKE__SEGMENT_ID"
-      flex
-      :h="heightPx"
-      items_center
-      justify_center
-      :px="UI.KEEP_AWAKE__TRIGGER_PADDING_X_PX"
-      :rounded="FOOTER_SEGMENTS__CONTROL_RADIUS_PX"
-      role="button"
-      :accessibility_label="accessibilityLabel"
-      cursor_pointer
-      :bg="expanded ? $theme.foreground : undefined"
-      :text_color="expanded ? $theme.background : props.status.active ? $theme.foreground : $theme.muted"
-      :hover="expanded ? undefined : (style) => footerControlHover(style, $theme.hover, $theme.foreground)"
-      @mouse_down="['left', (event) => props.onPointer(event)]"
-      @click="() => props.onOpen()"
+      :label="accessibilityLabel"
+      :active="expanded"
+      boxWidthPx="auto"
+      :boxHeightPx="heightPx"
+      :boxPaddingXPx="UI.KEEP_AWAKE__TRIGGER_PADDING_X_PX"
+      :boxRadiusPx="FOOTER_SEGMENTS__CONTROL_RADIUS_PX"
+      :boxColor="props.status.active ? $theme.foreground : $theme.muted"
+      :boxHoverBackground="fadeColor($theme.hover, FOOTER_CONTROL__HOVER_ALPHA)"
+      :boxHoverColor="$theme.foreground"
+      :onClick="() => props.onOpen()"
+      :onMouseDownLeft="pointer"
     >
-      <svg :path="PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG" :size="iconSizePx" flex_none />
+      <template #icon>
+        <svg :path="PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG" :size="iconSizePx" flex_none />
+      </template>
     </Button>
   </HoverTooltip>
 </h_flex>

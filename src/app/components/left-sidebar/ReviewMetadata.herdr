@@ -4,7 +4,7 @@ import type {
   ChecksState,
   ReviewState,
 } from "@/app/components/left-sidebar/workspace-details-hover-card";
-import MetadataSeparator from "@/app/components/left-sidebar/MetadataSeparator.herdr";
+import TextSeparator from "@/app/components/TextSeparator.herdr";
 import ChecksIndicator from "@/app/components/left-sidebar/ChecksIndicator.herdr";
 
 const props = defineProps<{
@@ -17,10 +17,10 @@ const props = defineProps<{
 <template>
   <h_flex :min_w="0" items_center :gap="4" :text_size="11" :text_color="$theme.muted">
     <div flex_none>{{ `PR #${props.review.number}` }}</div>
-    <MetadataSeparator />
+    <TextSeparator />
     <div flex_none>{{ props.state.label }}</div>
     <ChecksIndicator h-if="props.checks" :checks="props.checks" />
-    <MetadataSeparator h-if="props.repository" />
+    <TextSeparator h-if="props.repository" />
     <div h-if="props.repository" :min_w="0" flex_1 truncate>{{ props.repository }}</div>
   </h_flex>
 </template>

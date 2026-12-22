@@ -1,6 +1,10 @@
 import { discoverAgents } from "@/app/apis/agents/catalog";
 import { withLocalProgramRuns } from "@/app/services/agent/manager-config";
-import type { AgentInventory, DiscoveredAgent } from "@/app/models/agent";
+import type { DiscoveredAgent } from "@/app/models/agent";
+import {
+  parseAgentInventory,
+  type AgentInventorySnapshot,
+} from "@/app/stores/agent/inventory-state";
 import { NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS } from "@/settings/system-settings/new-tab-menu-policy";
 
 export type AgentCatalogSnapshot = { agents: DiscoveredAgent[] | null; failed: boolean };
@@ -46,12 +50,14 @@ export function refreshAgentCatalog(machine: string | null): Promise<AgentCatalo
   return request;
 }
 
-export function currentInventory(inventory: unknown, now = Date.now()): AgentInventory | null {
-  const value = inventory as AgentInventory | null | undefined;
-  return value &&
-    Array.isArray(value.agents) &&
-    now - Number(value.at) < NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS
-    ? value
+export function currentInventory(
+  inventory: unknown,
+  now = Date.now(),
+): AgentInventorySnapshot | null {
+  const parsed = parseAgentInventory(inventory);
+  if (!parsed || !parsed.agents || parsed.at === undefined) return null;
+  return now - parsed.at < NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS
+    ? (inventory as AgentInventorySnapshot)
     : null;
 }
 

@@ -43,11 +43,13 @@ import {
   type AgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
+import { byId, nodes, texts, type Rec } from "@/test/support/recording";
 
 const scheduler = vi.hoisted(() => ({ starts: 0 }));
 const usage = vi.hoisted(() => ({
   scans: [] as string[],
   checking: false,
+  readFails: false,
   freebuff: true,
   peekStored: undefined as
     | { cache: unknown; text: string | null; freebuff: unknown; freebuffText: string | null }
@@ -86,12 +88,15 @@ vi.mock("@/app/apis/system/usage-stats-scan.js", () => {
     },
   };
   return {
-    readUsageCache: async () => ({
-      cache,
-      text: "saved",
-      freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
-      freebuffText: null,
-    }),
+    readUsageCache: async () => {
+      if (usage.readFails) throw new Error("cache exploded");
+      return {
+        cache,
+        text: "saved",
+        freebuff: { version: 1, agent: "freebuff", exportedAt: 0, importSig: "", rows: [] },
+        freebuffText: null,
+      };
+    },
     USAGE_STATS_HOME_PATH: "/home/app",
   };
 });
@@ -117,7 +122,7 @@ vi.mock("@/app/components/footer/navigation/usage-stats-refresh.js", () => ({
   },
 }));
 
-type Node = ReturnType<typeof nodeOf>;
+type Node = Rec;
 
 let runtime: AgentConfigRuntime;
 let shared: Record<string, unknown>;
@@ -128,13 +133,6 @@ const ids = (root: Node): string[] =>
   nodes(root).flatMap((node) =>
     node.c.filter(([method]) => method === "id").map(([, args]) => String(args[0])),
   );
-
-function nodes(value: unknown): Node[] {
-  if (Array.isArray(value)) return value.flatMap(nodes);
-  if (!value || typeof value !== "object" || !("c" in value)) return [];
-  const node = value as Node;
-  return [node, ...node.c.flatMap(([, args]) => nodes(args))];
-}
 
 const railRows = (): { key: string; label: string }[] =>
   (shared[USAGE_STATS__RAIL_KEY] ?? []) as { key: string; label: string }[];
@@ -154,15 +152,6 @@ const callArg = (node: Node | undefined, method: string): unknown =>
   node?.c.find(([name]) => name === method)?.[1][0];
 const hasCall = (node: Node | undefined, method: string): boolean =>
   Boolean(node?.c.some(([name]) => name === method));
-const byId = (tree: Node[], id: string): Node | undefined =>
-  tree.find((node) => callArg(node, "id") === id);
-const texts = (node: Node | undefined): string[] =>
-  nodes(node).flatMap((item) =>
-    item.c.flatMap(([method, args]) =>
-      method === "child" && typeof args[0] === "string" ? [args[0]] : [],
-    ),
-  );
-
 function asDialog(): void {
   hostState.props = () => ({ overlay: "ov-1" });
 }
@@ -221,6 +210,7 @@ beforeEach(() => {
   scheduler.starts = 0;
   usage.scans = [];
   usage.checking = false;
+  usage.readFails = false;
   usage.freebuff = true;
   usage.peekStored = undefined;
   shared = {};
@@ -257,6 +247,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   clearAgentConfigRuntime();
   resetHostState();
+});
+
+test("a throwing cache read still finishes loading and attempts a refresh", async () => {
+  usage.peekStored = undefined;
+  usage.readFails = true;
+  const view = await openDialog();
+  const rendered = texts(view.render() as never).join(" ");
+  assert.ok(!rendered.includes("Reading saved usage"), rendered);
+  assert.ok(usage.scans.includes("dialog"), usage.scans.join(","));
 });
 
 test("the Stats button sits between Agents and Tasks and opens the Usage page", () => {
@@ -424,7 +423,7 @@ test("a freebuff ledger published to shared state updates the open chart and rai
     date.setHours(0, 0, 0, 0);
     return Math.floor(date.getTime() / 3_600_000);
   };
-  shared[USAGE_STATS__FREEBUFF_KEY] = JSON.stringify({
+  shared[USAGE_STATS__FREEBUFF_KEY] = {
     version: 1,
     agent: "freebuff",
     exportedAt: Date.now(),
@@ -433,7 +432,7 @@ test("a freebuff ledger published to shared state updates the open chart and rai
       [day(0), "freebuff", "freebuff-today", 0, 0, 0, 300],
       [day(1), "freebuff", "freebuff-yesterday", 0, 0, 0, 200],
     ],
-  });
+  };
   const after = JSON.stringify(nodeOf(dialog.render()));
   assert.ok(after.includes("650 (100.0%)"));
   assert.ok(after.includes("500 (76.9%)"));

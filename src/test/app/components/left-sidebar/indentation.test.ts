@@ -1,8 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP,
-  PROJECT_GROUP_HEADER_BASE_PADDING,
   getEdgeAlignedWorktreeCardPaddingLeft,
   getFolderWorkspaceCardContentIndent,
   getFolderWorkspaceCardSurfaceOffset,
@@ -11,11 +9,6 @@ import {
   getWorktreeCardContentIndent,
   getWorktreeCardSurfaceOffset,
 } from "@/app/components/left-sidebar/indentation";
-
-test("worktree hierarchy constants derive from the tree indent and card surface offset", () => {
-  assert.equal(WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP, 20);
-  assert.equal(PROJECT_GROUP_HEADER_BASE_PADDING, 10);
-});
 
 test("project group header padding steps per depth and clamps to six levels", () => {
   assert.equal(getProjectGroupHeaderPaddingLeft(0), 10);

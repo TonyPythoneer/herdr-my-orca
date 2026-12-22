@@ -29,14 +29,10 @@ function customize(): void {
 }
 </script>
 <template>
-<v_flex
+<MenuPanel
   :id="FILES__OPEN_IN_MENU_ID"
-  w_full
-  :min_h="0"
-  :p="4"
-  :bg="$theme.popover"
-  :text_size="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
-  :text_color="$theme.foreground"
+  :paddingPx="4"
+  :textSizePx="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
 >
   <FileActionRow
     h-for="app in props.apps"
@@ -46,7 +42,7 @@ function customize(): void {
     :heightPx="rowHeightPx"
     :onActivate="() => openApp(app.app)"
   />
-  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <Separator :heightPx="separatorHeightPx" :marginXPx="4" :marginYPx="3" />
   <FileActionRow
     :id="`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`"
     label="Customize apps…"
@@ -54,5 +50,5 @@ function customize(): void {
     :heightPx="rowHeightPx"
     :onActivate="customize"
   />
-</v_flex>
+</MenuPanel>
 </template>

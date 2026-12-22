@@ -18,7 +18,7 @@ import AgentSessionsScopeToggle from "@/app/components/right-sidebar/AgentSessio
 import AgentSessionsSearchBar from "@/app/components/right-sidebar/AgentSessionsSearchBar.herdr";
 import { title } from "@/app/components/right-sidebar/agent-sessions-view";
 import { resumeOmpSession, type Session } from "@/app/apis/agents/omp-session-history";
-import { discoverLiveAgents, discoverSpaces, focusLiveAgent, liveAgents } from "@/app/services/agent/live-agent-discovery";
+import { discoverRuntime, focusLiveAgent, liveAgents } from "@/app/services/agent/live-agent-discovery";
 import {
   SCOPE,
   effectiveScopeOf,
@@ -79,14 +79,15 @@ function renderMain(): NativeElement {
 }
 
 function renderBody(): NativeElement {
-  const sp = discoverSpaces();
+  const runtime = discoverRuntime();
+  const sp = runtime.spaces;
   const activeSpace = sp.find((s) => s.active);
   const workspaceAvailable = Boolean(activeSpace);
   const { projectFolder, projectPaths, isSameProject } = resolveProjectScope(activeSpace, sp);
   const projectAvailable = Boolean(projectFolder);
   const effectiveScope = effectiveScopeOf(this.scope, workspaceAvailable, projectAvailable);
   const filtered = liveAgents(
-    discoverLiveAgents(),
+    runtime.agents,
     effectiveScope,
     activeSpace,
     sp,

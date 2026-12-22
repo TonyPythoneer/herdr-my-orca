@@ -27,6 +27,4 @@ export const LAYOUT__BOTTOM_PORTS_ID = "bottom-ports";
 export const LAYOUT__BOTTOM_KEEP_AWAKE_ID = "bottom-keep-awake";
 export const LAYOUT__BOTTOM_RESOURCE_MANAGER_ID = "bottom-resource-manager";
 export const LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID = "bottom-floating-workspace";
-export const LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID = "bottom-workspace-cleanup";
-export const LAYOUT__BOTTOM_ATTENTION_ID = "bottom-attention";
 export const LAYOUT__FLOATING_WORKSPACE_ID = "floating-workspace";

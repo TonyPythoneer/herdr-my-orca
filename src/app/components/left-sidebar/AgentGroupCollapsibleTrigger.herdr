@@ -22,7 +22,6 @@ const rowHeightPx = SidebarUI.ROW__HEIGHT_PX;
     cursor_pointer
     role="button"
     :accessibility_label="props.action"
-    :tooltip="props.action"
     @click="(_e, cx) => props.toggle(cx)"
   >
     <div relative :size="folderBoxSizePx" flex items_center justify_center>

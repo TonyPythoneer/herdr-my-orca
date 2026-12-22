@@ -1,3 +1,0 @@
-<template>
-  <div flex_none :text_color="$theme.dim">·</div>
-</template>

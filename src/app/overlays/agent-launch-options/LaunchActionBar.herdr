@@ -15,7 +15,6 @@ const barId = props.view.settingsContext
 <h_flex
   :id="barId"
   :h="heightPx"
-  :mx="6"
   :mt="14"
   :px="12"
   :gap="8"

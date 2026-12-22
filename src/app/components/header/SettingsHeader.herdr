@@ -2,6 +2,11 @@
 import type { Context } from "gpui-kit";
 import { props as hostProps, window as herdrWindow } from "herdr";
 import { TAB_BAR__SETTINGS_BUTTON_OFFSET_PX } from "@/settings/ui-settings/header/tab-bar";
+import {
+  HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
+  HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
+  HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
+} from "@/settings/definitions/ui-ids/header-ids";
 import type { WindowState } from "@/app/models/layout";
 import type { Tabs } from "@/app/components/header/types";
 
@@ -35,6 +40,20 @@ function backToApp(cx: Context): void {
     <SettingsBackButton :onBack="backToApp" />
   </div>
   <SettingsBackButton h-else :onBack="backToApp" />
-  <SettingsWindowControls h-if="showWindowControls" :w="w" />
+  <div h-if="showWindowControls" absolute right={0} top={0} bottom={0} flex items_center>
+    <WindowControls
+      :w="w"
+      :ids="{
+        minimize: HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
+        maximize: HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
+        close: HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
+      }"
+      closeLabel="Close window"
+      :hoverBackground="$theme.hover"
+      :hoverColor="$theme.muted"
+      :closeHoverBackground="$theme.hover"
+      :closeHoverColor="$theme.muted"
+    />
+  </div>
 </h_flex>
 </template>

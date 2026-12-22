@@ -3,10 +3,11 @@ import type { Style } from "@/app/runtime/style-properties";
 import type { InputSlot } from "@/app/components/input.styles";
 import type { Model, TextareaModel } from "@/app/runtime/model";
 
-export type OInputProps = {
+export type InputProps = {
   id?: string;
   label?: string;
-  model: Model;
+  model: Model | TextareaModel;
+  multiline?: boolean;
   size?: "sm" | "md";
   color?: "neutral" | "error";
   disabled?: boolean;
@@ -30,5 +31,3 @@ export type OInputProps = {
   boxCursorText?: boolean;
   onKeyDown?: (event: { key: string }, cx: Context) => void;
 };
-
-export type OTextareaProps = Omit<OInputProps, "model"> & { model: TextareaModel };

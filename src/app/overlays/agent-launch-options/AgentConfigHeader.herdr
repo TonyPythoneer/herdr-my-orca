@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import OButton from "@/app/components/OButton.herdr";
+import Button from "@/app/components/Button.herdr";
 import BotIcon from "@/app/overlays/agent-launch-options/BotIcon.herdr";
 import { AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-launch-options-ids";
 import { AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";
@@ -11,7 +11,7 @@ const settingsButtonId = props.view.settingsContext
   ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
   : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID;
 const settingsButton = props.view.showSettingsShortcut()
-  ? OButton({
+  ? Button({
       shape: "icon",
       id: settingsButtonId,
       label: "Open " + props.view.spec.label + " settings",
@@ -28,7 +28,7 @@ const settingsButton = props.view.showSettingsShortcut()
   : null;
 </script>
 <template>
-<h_flex :h="heightPx" :mx="6" :mb="2" :gap="8" items_center>
+<h_flex :h="heightPx" :mb="2" :gap="8" items_center>
   <div :text_size="13" font_medium :text_color="$theme.foreground">
     {{ props.view.settingsContext ? "Harness CLI arguments" : props.view.spec.label }}
   </div>

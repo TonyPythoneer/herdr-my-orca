@@ -10,7 +10,7 @@ import {
   type BottomBarSlot,
 } from "@/settings/layouts/bottom-bar-regions";
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
-import { layoutBounds, type LayoutRect } from "@/vite-plus/inject/devtools/layout-bounds";
+import { layoutBounds, type LayoutRect } from "@/devtools/models/layout-bounds";
 
 const VIEWPORT: LayoutRect = { x: 0, y: 0, width: 1280, height: 24 };
 const SLOTS = [
@@ -88,12 +88,12 @@ test.for(SLOTS.map((id) => ({ id })) as { id: string }[])(
   },
 );
 
-test("a wider attention slot keeps every rectangle equal", () => {
-  const width = (slot: BottomBarSlot) => (slot.id === "bottom-attention" ? 45 : slot.px);
+test("a wider floating-workspace slot keeps every rectangle equal", () => {
+  const width = (slot: BottomBarSlot) => (slot.id === "bottom-floating-workspace" ? 45 : slot.px);
   const old = oldFlatLayout(width);
-  const attention = BOTTOM_BAR__RIGHT_REGION.find((slot) => slot.id === "bottom-attention");
-  assert.ok(attention, "missing the attention slot");
-  const rightRegionPx = BOTTOM_BAR__RIGHT_REGION_PX - attention.px + 45;
-  const next = withSlotPx(newFooterLayout(rightRegionPx), "bottom-attention", 45);
+  const floating = BOTTOM_BAR__RIGHT_REGION.find((slot) => slot.id === "bottom-floating-workspace");
+  assert.ok(floating, "missing the floating-workspace slot");
+  const rightRegionPx = BOTTOM_BAR__RIGHT_REGION_PX - floating.px + 45;
+  const next = withSlotPx(newFooterLayout(rightRegionPx), "bottom-floating-workspace", 45);
   for (const id of SLOTS) assert.deepEqual(boundsOf(next, id), boundsOf(old, id), id);
 });

@@ -81,21 +81,14 @@ it("keeps each agent's option order, launch order, sections, rows and defaults",
   assert.equal(SPECS.claude.options.outputStyle.default, "default");
   assert.equal(SPECS.claude.options.systemPrompt.default, CLAUDE_DEFAULT_PROMPT);
 
-  assert.deepEqual(Object.keys(SPECS.codex.options), [
-    "provider",
-    "model",
-    "effort",
-    "fast",
-    "codexOff",
-  ]);
-  assert.deepEqual(SPECS.codex.launch, ["model", "effort", "fast", "codexOff"]);
+  assert.deepEqual(Object.keys(SPECS.codex.options), ["provider", "model", "effort", "fast"]);
+  assert.deepEqual(SPECS.codex.launch, ["model", "effort", "fast"]);
   assert.deepEqual(SPECS.codex.ui?.sections, [
     {
       title: "HARNESS CLI ARGUMENTS",
       options: ["provider", "model", "effort", "fast"],
       gap: 4,
     },
-    { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["codexOff"] },
   ]);
   assert.deepEqual(SPECS.codex.ui?.rows, [["effort", "fast"]]);
   assert.equal(SPECS.codex.options.fast.default, false);
@@ -111,21 +104,15 @@ it("keeps each agent's option order, launch order, sections, rows and defaults",
   ]);
   assert.equal(SPECS.opencode.ui?.rows, undefined);
 
-  assert.deepEqual(Object.keys(SPECS.pi.options), [
-    "provider",
-    "model",
-    "effort",
-    "off",
-    "systemPrompt",
-  ]);
-  assert.deepEqual(SPECS.pi.launch, ["model", "effort", "off", "systemPrompt"]);
+  assert.deepEqual(Object.keys(SPECS.pi.options), ["provider", "model", "effort", "systemPrompt"]);
+  assert.deepEqual(SPECS.pi.launch, ["model", "effort", "systemPrompt"]);
   assert.deepEqual(SPECS.pi.ui?.sections, [
     {
       title: "HARNESS CLI ARGUMENTS",
       options: ["provider", "model", "effort"],
       gap: 4,
     },
-    { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["off", "systemPrompt"] },
+    { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["systemPrompt"] },
   ]);
   assert.equal(SPECS.pi.options.systemPrompt.default, "");
 });
@@ -155,13 +142,13 @@ it("names the agent, the position and the foreign option when a reference is not
     ownReferenceProblems("pi", {
       ...pi,
       ui: {
-        sections: [{ title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["off", "fast"] }],
+        sections: [{ title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["systemPrompt", "fast"] }],
       },
     }),
     ['pi section "HARNESS CLI ADVANCED ARGUMENTS": fast'],
   );
   assert.deepEqual(
-    ownReferenceProblems("codex", { ...codex, launch: [...codex.launch, "codexOff"] }),
+    ownReferenceProblems("codex", { ...codex, launch: [...codex.launch, "provider"] }),
     [],
   );
 });

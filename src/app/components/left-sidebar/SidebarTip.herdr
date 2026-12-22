@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // Derived from Herdr App's defaults/mods/new-menu/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
-import type { Element } from "gpui-kit";
+import type { Color, Element, NativeElement } from "gpui-kit";
+import { theme } from "herdr";
 import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "@/settings/definitions/ui-ids/sidebar-projects-ids";
-import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "@/settings/ui-settings/left-sidebar-tip";
 import { keyOf } from "@/app/components/left-sidebar/tip";
-import SidebarTipCard from "@/app/components/left-sidebar/SidebarTipCard.herdr";
+import {
+  hoverTooltip,
+  type HoverTooltipLine,
+  type HoverTooltipOptions,
+} from "@/app/components/hover-tooltip";
 
 const props = defineProps<{
   hoveredTipId: string | null;
@@ -15,20 +19,29 @@ const props = defineProps<{
   action?: string | null;
   hint?: string;
   below?: boolean;
-  delay?: number;
 }>();
 const tipId = `${SIDEBAR_PROJECTS__TIP_ID_PREFIX}${props.id}`;
-const delay = props.delay ?? SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS;
-const anchor = props.below ? "top_center" : "bottom_center";
-const trigger = props.trigger;
-const card = SidebarTipCard({
-  lit: props.hoveredTipId === props.id,
-  label: props.label,
-  keyText: props.action ? keyOf(props.action) : "",
-  hint: props.hint,
-  below: props.below,
-});
+const keyText = props.action ? keyOf(props.action) : "";
+const lines: HoverTooltipLine[] = [
+  { text: keyText ? `${props.label} (${keyText})` : props.label },
+  ...(props.hint ? [{ text: props.hint, muted: true } as HoverTooltipLine] : []),
+];
+const colors = theme() as Record<string, Color>;
+const options: HoverTooltipOptions = {
+  id: tipId,
+  side: props.below ? "bottom" : "top",
+  offset: 4,
+  open: props.hoveredTipId === props.id,
+  background: colors.chrome,
+  foreground: colors.foreground,
+  borderColor: colors.border,
+  shadow: true,
+  paddingXPx: 8,
+  paddingYPx: 4,
+  radiusPx: 6,
+  fontSizePx: 12,
+};
 </script>
 <template>
-<HoverCard :id="tipId" :anchor="anchor" :open_delay="delay" :close_delay="0" :trigger="trigger" :content="card" />
+{{ hoverTooltip(props.trigger as unknown as NativeElement, lines, options) }}
 </template>

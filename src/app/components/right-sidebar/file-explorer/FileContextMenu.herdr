@@ -32,18 +32,14 @@ const openIn: FileContextMenuItem = {
 };
 </script>
 <template>
-<v_flex
+<MenuPanel
   :id="FILES__MENU_ID"
-  w_full
-  :min_h="0"
-  :p="4"
-  :bg="$theme.popover"
-  :text_size="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
-  :text_color="$theme.foreground"
+  :paddingPx="4"
+  :textSizePx="FILE_EXPLORER__MENU_TEXT_SIZE_PX"
 >
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'new-file', label: 'New File', icon: 'file-plus', name: 'new-file' }" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'new-folder', label: 'New Folder', icon: 'folder-plus', name: 'new-folder' }" />
-  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <Separator :heightPx="separatorHeightPx" :marginXPx="4" :marginYPx="3" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-file', label: 'Copy', icon: 'copy', name: 'copy-file' }" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-path', label: 'Copy Path', icon: 'copy', name: 'copy-path' }" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'copy-relative-path', label: 'Copy Relative Path', icon: 'copy', name: 'copy-rel' }" />
@@ -52,8 +48,8 @@ const openIn: FileContextMenuItem = {
   <FileContextMenuRow h-if="!dir" :owner="props.owner" :item="{ identity: 'view-file', label: 'View File', icon: 'file', name: 'view-file' }" />
   <FileContextMenuRow :owner="props.owner" :item="openIn" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'reveal', label: revealLabel, icon: 'external-link', name: 'reveal' }" />
-  <div :h="separatorHeightPx" :my="3" :mx="4" :bg="$theme.border" />
+  <Separator :heightPx="separatorHeightPx" :marginXPx="4" :marginYPx="3" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'rename', label: 'Rename', icon: 'pencil', name: 'rename' }" />
   <FileContextMenuRow :owner="props.owner" :item="{ identity: 'delete', label: 'Delete', icon: 'trash', name: 'delete', destructive: true }" />
-</v_flex>
+</MenuPanel>
 </template>

@@ -1,0 +1,588 @@
+<script setup lang="ts">
+import {
+  Button,
+  h_flex,
+  v_flex,
+} from "gpui-base";
+import {
+  div,
+  type Context,
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__COPY_SOURCE_BUTTON_ID,
+  DEVTOOLS__COPY_STATE_BUTTON_ID,
+  DEVTOOLS__COPY_TITLE_BUTTON_ID,
+  DEVTOOLS__DETAILS_TITLE_ID,
+  DEVTOOLS__OPEN_EDITOR_BUTTON_ID,
+  DEVTOOLS__EDIT_APPLY_BUTTON_ID,
+  DEVTOOLS__EDIT_CLEAR_BUTTON_ID,
+  DEVTOOLS__ROOT_ID,
+  DEVTOOLS__TREE_HEADER_ID,
+  DEVTOOLS__TREE_SCROLL_ID,
+  DEVTOOLS__VALUE_TEXT_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsDetails,
+  DevtoolsRow,
+  DevtoolsSelection,
+  DevtoolsValueRow,
+  DevtoolsViewProps,
+} from "@/devtools/models/devtools-view.types";
+
+import {
+  NUXT,
+  SYNTAX,
+  MONO_FONT,
+  TREE_INDENT_PX,
+  ROW_HEIGHT_PX,
+  rowButtonId,
+  label,
+  clickable,
+  copyButton,
+  disclosure,
+  selectableLabel,
+  valueRow,
+  boundsText,
+  styleRows,
+  type Palette,
+} from "@/devtools/components/devtools-widgets";
+import Section from "@/devtools/components/DevtoolsSection.herdr";
+
+const props = defineProps<Parameters<typeof TreeBody>[0]>();
+
+function treeRow({
+  row,
+  selected,
+  picked,
+  pickedPulse,
+  colors,
+  onSelect,
+  onToggleExpanded,
+}: {
+  row: DevtoolsRow;
+  selected: boolean;
+  picked: boolean;
+  pickedPulse: boolean;
+  colors: Palette;
+  onSelect(selection: DevtoolsSelection, cx: Context): void;
+  onToggleExpanded: DevtoolsViewProps["onToggleExpanded"];
+}): NativeElement {
+  const treeKey = row.treeKey;
+  const highlighted = selected || picked;
+  const rowBackground = picked
+    ? pickedPulse
+      ? NUXT.pickedPulse
+      : NUXT.pickedRow
+    : selected
+      ? NUXT.selectedStore
+      : colors.background;
+  const tag = Button.new(row.id)
+    .accessibility_label(
+      `${row.group}: ${row.label}, ${row.description}${row.expandable ? `, ${row.expanded ? "expanded" : "collapsed"}, ${row.childCount ?? 0} children` : ""}${row.highlightNote ? `, ${row.highlightNote}` : ""}`,
+    )
+    .cursor_pointer()
+    .on_click((_event, cx) =>
+      row.toggleOnly && treeKey !== undefined
+        ? onToggleExpanded(treeKey, cx)
+        : onSelect(row.selection, cx),
+    )
+    .h_full()
+    .flex_1()
+    .min_w_0()
+    .flex()
+    .items_center()
+    .justify_start()
+    .gap(6)
+    .pr(8)
+    .child(
+      label(
+        `<${row.label}>`,
+        highlighted ? NUXT.white : row.highlightNote ? colors.muted : SYNTAX.tag,
+      ),
+    )
+    .when(row.coverage === "layout", (el) =>
+      el.child(label("region", highlighted ? NUXT.white : colors.muted, 11)),
+    )
+    .when(row.expandable === true, (el) =>
+      el.child(
+        label(`· ${row.childCount ?? 0}`, highlighted ? NUXT.white : colors.muted, 11),
+      ),
+    )
+    .when(row.semanticId !== undefined, (el) =>
+      el.child(
+        label(`id="${row.semanticId ?? ""}"`, highlighted ? NUXT.white : colors.muted, 11),
+      ),
+    )
+    .when(picked, (el) => el.child(label("⌖ picked", NUXT.white, 11)))
+    .when(row.highlightNote !== undefined && !picked, (el) =>
+      el.child(label(row.highlightNote ?? "", highlighted ? NUXT.white : colors.muted, 11)),
+    ); 
+  return h_flex()
+    .h(ROW_HEIGHT_PX)
+    .flex_shrink_0()
+    .items_center()
+    .gap(6)
+    .pl(8 + row.depth * TREE_INDENT_PX)
+    .bg(rowBackground)
+    .border_l_2()
+    .border_color(picked ? NUXT.white : rowBackground)
+    .hover((style) => style.bg(highlighted ? rowBackground : NUXT.hover))
+    .font_family(MONO_FONT)
+    .child(disclosure(row, colors, onToggleExpanded, highlighted ? NUXT.white : undefined))
+    .child(tag);
+}
+
+function treeRows(
+  rows: readonly DevtoolsRow[],
+  render: (row: DevtoolsRow) => NativeElement,
+  colors: Palette,
+): NativeElement[] {
+  const items: NativeElement[] = [];
+  let group = "";
+  for (const row of rows) {
+    if (row.group && row.group !== group)
+      items.push(
+        div()
+          .h(ROW_HEIGHT_PX)
+          .px(8)
+          .pt(6)
+          .pb(2)
+          .child(label(row.group, colors.muted, 11)),
+      );
+    group = row.group;
+    items.push(render(row));
+  }
+  return items;
+}
+
+function TreePane({
+  model,
+  treeScroll,
+  colors,
+  onSelect,
+  onToggleExpanded,
+}: Pick<DevtoolsViewProps, "model" | "treeScroll" | "onSelect" | "onToggleExpanded"> & {
+  colors: Palette;
+}): NativeElement {
+  const selectedId = model.selectedRow?.id;
+  const items = treeRows(
+    model.rows,
+    (row) =>
+      treeRow({
+        row,
+        selected: row.id === selectedId,
+        picked: row.id === model.pickedRowId,
+        pickedPulse: model.pickedPulse === true,
+        colors,
+        onSelect,
+        onToggleExpanded,
+      }),
+    colors,
+  );
+  return v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-tree`)
+    .w_1_2()
+    .min_w_0()
+    .h_full()
+    .border_r_1()
+    .border_color(colors.border)
+    .when(model.collecting, (el) =>
+      el.child(div().px(8).py(6).child(label("Collecting rendered components…", colors.muted))),
+    )
+    .when(items.length > 0, (el) =>
+      el
+        .child(
+          h_flex()
+            .id(DEVTOOLS__TREE_HEADER_ID)
+            .accessibility_label(
+              `Columns: ${model.mode === "builders" ? "Builder" : "Component"}`,
+            )
+            .flex_shrink_0()
+            .px(8)
+            .py(4)
+            .gap(8)
+            .items_center()
+            .border_b_1()
+            .border_color(colors.border)
+            .bg(NUXT.surface)
+            .child(
+              label(model.mode === "builders" ? "Builder" : "Component", NUXT.activeTab, 11),
+            )
+            .child(div().flex_1())
+            .child(
+              label(
+                `${model.rows.length} rows · ▸ expand · scroll ↕ for all`,
+                colors.muted,
+                11,
+              ),
+            ),
+        )
+        .child(
+          v_flex()
+            .id(DEVTOOLS__TREE_SCROLL_ID)
+            .accessibility_label("Component tree, scroll for all rows")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .when(treeScroll !== undefined, (el) => (treeScroll ? el.track_scroll(treeScroll) : el))
+            .children(items),
+        ),
+    )
+    .when(!model.collecting && items.length === 0, (el) =>
+      el.child(div().p(12).child(label("No observed items match this search.", colors.muted))),
+    );
+}
+
+function EditControls({
+  colors,
+  editInput,
+  onApplyEdit,
+  onClearEdits,
+}: Pick<DevtoolsViewProps, "editInput" | "onApplyEdit" | "onClearEdits"> & {
+  colors: Palette;
+}): NativeElement {
+  const action = (id: string, title: string, description: string, run: (cx: Context) => void) =>
+    clickable(id, description, run)
+      .px(8)
+      .h(22)
+      .rounded_sm()
+      .flex()
+      .items_center()
+      .bg(colors.surface)
+      .child(label(title, colors.foreground));
+  return h_flex()
+    .gap(6)
+    .items_center()
+    .child(editInput)
+    .child(
+      action(
+        DEVTOOLS__EDIT_APPLY_BUTTON_ID,
+        "Apply",
+        "Apply the override to the selected item",
+        onApplyEdit,
+      ),
+    )
+    .child(
+      action(DEVTOOLS__EDIT_CLEAR_BUTTON_ID, "Clear", "Clear all DevTools overrides", onClearEdits),
+    );
+}
+
+function SourceSection({
+  details,
+  colors,
+  onCopySource,
+  onOpenInEditor,
+}: Pick<DevtoolsViewProps, "onCopySource" | "onOpenInEditor"> & {
+  details: DevtoolsDetails;
+  colors: Palette;
+}): NativeElement {
+  const copySourceId = details.sourceId ?? details.builderSourceId;
+  const bounds = boundsText(details.bounds);
+  return Section({
+    title: "source",
+    colors,
+    children: [
+        ...(details.sourceId
+          ? [
+              selectableLabel(
+                `${DEVTOOLS__VALUE_TEXT_ID_PREFIX}source-jsx`,
+                `JSX ${details.sourceId}`,
+                colors.foreground,
+              ),
+            ]
+          : []),
+        ...(details.builderSourceId
+          ? [
+              selectableLabel(
+                `${DEVTOOLS__VALUE_TEXT_ID_PREFIX}source-builder`,
+                `Builder ${details.builderSourceId}`,
+                colors.foreground,
+              ),
+            ]
+          : []),
+        ...(copySourceId
+          ? [
+              clickable(
+                DEVTOOLS__COPY_SOURCE_BUTTON_ID,
+                "Copy the repo-relative source location",
+                (cx) => onCopySource(copySourceId, cx),
+              ).child(label("Copy source location", colors.primary, 11)),
+              clickable(
+                DEVTOOLS__OPEN_EDITOR_BUTTON_ID,
+                "Open the source location in the editor",
+                (cx) => onOpenInEditor(copySourceId, cx),
+              ).child(label("Open in editor", colors.primary, 11)),
+            ]
+          : []),
+        label(
+          details.coverage === "layout"
+            ? `layout region${bounds ? ` · ${bounds}` : ""}`
+            : `#${details.nodeId} · ${details.coverage}${bounds ? ` · ${bounds}` : ""}${details.semanticId ? ` · id ${details.semanticId}` : ""}`,
+          colors.muted,
+          11,
+        ),
+      ],
+  });
+}
+
+type CopyProps = Pick<DevtoolsViewProps, "copiedId" | "onCopyText">;
+
+function valueSection(
+  title: string,
+  rows: readonly DevtoolsValueRow[] | undefined,
+  colors: Palette,
+  copy: CopyProps,
+  action?: NativeElement,
+) {
+  if (!rows || rows.length === 0) return [];
+  return [
+    Section({
+      title,
+      colors,
+      ...(action ? { action } : {}),
+      children: rows.map((row) =>
+        valueRow({ row, section: title, colors, copiedId: copy.copiedId, onCopyText: copy.onCopyText }),
+      ),
+    }),
+  ];
+}
+
+function valueSections(
+  details: DevtoolsDetails,
+  colors: Palette,
+  copy: CopyProps,
+): NativeElement[] {
+  const stateCopyText = details.stateCopyText;
+  const copyState = stateCopyText
+    ? copyButton({
+        id: DEVTOOLS__COPY_STATE_BUTTON_ID,
+        title: "Copy state",
+        accessibleLabel: "Copy whole state as JSON",
+        copied: copy.copiedId === "state-whole",
+        colors,
+        onCopy: (cx) => copy.onCopyText("state-whole", stateCopyText, cx),
+      })
+    : undefined;
+  return [
+    valueSection("props", details.props, colors, copy),
+    valueSection("styles", details.styles, colors, copy),
+    valueSection("items", details.items, colors, copy),
+    valueSection("slots", details.slots, colors, copy),
+    valueSection("form", details.form, colors, copy),
+    valueSection("state", details.state, colors, copy, copyState),
+    valueSection("style", styleRows(details.style), colors, copy),
+  ].flat();
+}
+
+function titleRow(
+  title: string,
+  colors: Palette,
+  copy: CopyProps,
+): NativeElement {
+  const text = `<${title}>`;
+  return h_flex()
+    .gap(6)
+    .items_center()
+    .font_family(MONO_FONT)
+    .child(selectableLabel(DEVTOOLS__DETAILS_TITLE_ID, text, SYNTAX.tag, 14))
+    .child(
+      copyButton({
+        id: DEVTOOLS__COPY_TITLE_BUTTON_ID,
+        title: "Copy",
+        accessibleLabel: `Copy component name ${text}`,
+        copied: copy.copiedId === "details-title",
+        colors,
+        onCopy: (cx) => copy.onCopyText("details-title", text, cx),
+      }),
+    );
+}
+
+function builderSection(
+  details: DevtoolsDetails,
+  colors: Palette,
+  onSelect: DevtoolsViewProps["onSelect"],
+): NativeElement[] {
+  const row = details.builder;
+  if (!row) return [];
+  return [
+    Section({
+      title: "builder",
+      colors,
+      children: clickable(`${rowButtonId(row.selection)}-builder`, `Show builder ${row.label}`, (cx) =>
+        onSelect(row.selection, cx),
+      )
+        .pl(12)
+        .font_family(MONO_FONT)
+        .child(label(`<${row.label}> ${row.description}`, SYNTAX.tag)),
+    }),
+  ];
+}
+
+function renderedBySection(
+  details: DevtoolsDetails,
+  colors: Palette,
+  onSelect: DevtoolsViewProps["onSelect"],
+): NativeElement[] {
+  if (details.linkedRows.length === 0) return [];
+  return [
+    Section({
+      title: details.linkedTitle ?? "rendered by",
+      colors,
+      children: details.linkedRows.map((row) =>
+        clickable(rowButtonId(row.selection), `${row.group}: ${row.label}`, (cx) =>
+          onSelect(row.selection, cx),
+        )
+          .pl(12)
+          .font_family(MONO_FONT)
+          .child(label(`<${row.label}> ${row.description}`, SYNTAX.tag)),
+      ),
+    }),
+  ];
+}
+
+function emptyDetails(
+  pane: NativeElement,
+  selected: DevtoolsRow | undefined,
+  colors: Palette,
+  copy: CopyProps,
+): NativeElement {
+  if (selected?.selection.kind === "layout" || selected?.toggleOnly || selected?.highlightNote)
+    return pane
+      .child(titleRow(selected.label, colors, copy))
+      .child(label(selected.description, colors.muted, 11))
+      .when(selected.highlightNote !== undefined, (el) =>
+        el.child(label(selected.highlightNote ?? "", colors.muted, 11)),
+      );
+  return pane.child(
+    label("Select an element in the tree, or use ⌖ to pick one in the app.", colors.muted),
+  );
+}
+
+function DetailsPane({
+  model,
+  colors,
+  copiedId,
+  editInput,
+  onApplyEdit,
+  onClearEdits,
+  onSelect,
+  onRevealSelection,
+  onCopySource,
+  onCopyText,
+  onOpenInEditor,
+}: Pick<
+  DevtoolsViewProps,
+  | "model"
+  | "copiedId"
+  | "editInput"
+  | "onApplyEdit"
+  | "onClearEdits"
+  | "onSelect"
+  | "onRevealSelection"
+  | "onCopySource"
+  | "onCopyText"
+  | "onOpenInEditor"
+> & { colors: Palette }): NativeElement {
+  const reveal = onRevealSelection ?? onSelect;
+  const details = model.details;
+  const pane = v_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-details`)
+    .flex_1()
+    .min_w_0()
+    .h_full()
+    .overflow_y_scroll()
+    .p(10)
+    .gap(10)
+    .accessibility_label("Selection details");
+  const copy = { copiedId, onCopyText };
+  if (!details) return emptyDetails(pane, model.selectedRow, colors, copy);
+  return pane
+    .child(titleRow(details.title, colors, copy))
+    .when(details.editTarget !== undefined, (el) =>
+      el.child(
+        <EditControls
+          colors={colors}
+          editInput={editInput}
+          onApplyEdit={onApplyEdit}
+          onClearEdits={onClearEdits}
+        />,
+      ),
+    )
+    .children(valueSections(details, colors, copy))
+    .children(builderSection(details, colors, reveal))
+    .children(renderedBySection(details, colors, reveal))
+    .child(
+      <SourceSection
+        details={details}
+        colors={colors}
+        onCopySource={onCopySource}
+        onOpenInEditor={onOpenInEditor}
+      />,
+    );
+}
+
+function TreeBody({
+  model,
+  treeScroll,
+  colors,
+  copiedId,
+  editInput,
+  onApplyEdit,
+  onClearEdits,
+  onSelect,
+  onRevealSelection,
+  onToggleExpanded,
+  onCopySource,
+  onCopyText,
+  onOpenInEditor,
+}: Pick<
+  DevtoolsViewProps,
+  | "model"
+  | "treeScroll"
+  | "copiedId"
+  | "editInput"
+  | "onApplyEdit"
+  | "onClearEdits"
+  | "onSelect"
+  | "onRevealSelection"
+  | "onToggleExpanded"
+  | "onCopySource"
+  | "onCopyText"
+  | "onOpenInEditor"
+> & { colors: Palette }): NativeElement {
+  return h_flex()
+    .flex_1()
+    .min_h(0)
+    .child(
+      <TreePane
+        model={model}
+        treeScroll={treeScroll}
+        colors={colors}
+        onSelect={onSelect}
+        onToggleExpanded={onToggleExpanded}
+      />,
+    )
+    .child(
+      <DetailsPane
+        model={model}
+        colors={colors}
+        copiedId={copiedId}
+        editInput={editInput}
+        onApplyEdit={onApplyEdit}
+        onClearEdits={onClearEdits}
+        onSelect={onSelect}
+        onRevealSelection={onRevealSelection}
+        onCopySource={onCopySource}
+        onCopyText={onCopyText}
+        onOpenInEditor={onOpenInEditor}
+      />,
+    );
+}
+
+const element = TreeBody(props);
+</script>
+<template>
+{{ element }}
+</template>

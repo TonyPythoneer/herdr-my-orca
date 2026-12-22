@@ -4,7 +4,9 @@ import {
   emptyFreebuffLedger,
   mergeFreebuffImport,
   parseFreebuffLedger,
+  parseFreebuffLedgerValue,
   parseFreebuffUsage,
+  sameFreebuffLedger,
   type FreebuffLedger,
 } from "@/app/models/usage-stats-freebuff";
 import type { UsageRow } from "@/app/models/usage-stats";
@@ -151,4 +153,12 @@ test("an empty ledger parses from garbage and from a stored ledger", () => {
   assert.deepEqual(parseFreebuffLedger("broken"), emptyFreebuffLedger());
   const stored = ledger([row(-1, 200)]);
   assert.deepEqual(parseFreebuffLedger(JSON.stringify(stored)), stored);
+});
+
+test("a ledger object parses directly and compares structurally", () => {
+  const stored = ledger([row(-1, 200)]);
+  assert.deepEqual(parseFreebuffLedgerValue(stored), stored);
+  assert.equal(parseFreebuffLedgerValue({ ...stored, version: 2 }), undefined);
+  assert.equal(sameFreebuffLedger(stored, { ...stored }), true);
+  assert.equal(sameFreebuffLedger(stored, null), false);
 });

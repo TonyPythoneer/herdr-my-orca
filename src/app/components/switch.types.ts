@@ -1,8 +1,6 @@
 import type { ClickEvent, Context } from "gpui-kit";
-import type { Style } from "@/app/runtime/style-properties";
-import type { SwitchSlot } from "@/app/components/switch.styles";
 
-export type OSwitchProps = {
+export type SwitchProps = {
   id: string;
   label: string;
   checked: boolean;
@@ -13,5 +11,11 @@ export type OSwitchProps = {
   tooltip?: string;
   onHoverChange?: (hovered: boolean, cx: Context) => void;
   onClick?: (event: ClickEvent, cx: Context) => void;
-  ui?: Partial<Record<SwitchSlot, Style>>;
+  absolute?: boolean;
+  topPx?: number;
+  leftPx?: number;
+  widthPx?: number;
+  heightPx?: number;
+  thumbSizePx?: number;
+  thumbInsetPx?: number;
 };

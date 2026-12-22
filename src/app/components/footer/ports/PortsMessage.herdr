@@ -1,27 +1,15 @@
 <script setup lang="ts">
-import { BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX } from "@/settings/ui-settings/bottom-ports-layout";
+import { BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX } from "@/settings/ui-settings/bottom-ports-layout";
 
 const props = defineProps<{ text: string; paddingYPx: number; centered?: boolean }>();
 </script>
 <template>
-<div
-  h-if="props.centered"
-  px={BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX}
-  :py="props.paddingYPx"
-  w_full
-  :text_size="BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX"
-  text_center
-  :text_color="$theme.muted"
->
-  {{ props.text }}
-</div>
-<div
-  h-else
-  px={BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX}
-  :py="props.paddingYPx"
-  :text_size="BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX"
-  :text_color="$theme.muted"
->
-  {{ props.text }}
-</div>
+<EmptyState
+  :text="props.text"
+  :centered="props.centered"
+  :widthFull="props.centered"
+  :paddingXPx="BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX"
+  :paddingYPx="props.paddingYPx"
+  :textSizePx="BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX"
+/>
 </template>

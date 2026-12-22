@@ -12,7 +12,7 @@ const props = defineProps<{ model: PortsPanelModel }>();
     {{ fillPortsCopy(COPY.panelCount, { value0: props.model.workspaceCount, value1: props.model.externalCount }) }}
   </div>
   <HoverTooltip :label="COPY.close" :options="{ offset: 4 }">
-    <OButton
+    <Button
       shape="icon"
       :id="BOTTOM_PORTS__CLOSE_BUTTON_ID"
       :label="COPY.close"

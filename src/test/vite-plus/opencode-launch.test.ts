@@ -33,6 +33,7 @@ it("OpenCode waits for its variant before opening the tab", async () => {
     models: [{ id: "m" }],
     editors: {},
     hidden: new Set<string>(),
+    favorites: new Set<string>(),
     launching: false,
     rememberVariant: () =>
       new Promise<void>((resolve) => {

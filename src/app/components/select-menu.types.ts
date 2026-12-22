@@ -18,7 +18,7 @@ export type SelectMenuTriggerProps = {
 
 export type SelectMenuItem<T = string> = MenuItem & { value: T };
 
-export type OSelectMenuProps<T = string> = {
+export type SelectMenuProps<T = string> = {
   id: string;
   label: string;
   items: SelectMenuItem<T>[];

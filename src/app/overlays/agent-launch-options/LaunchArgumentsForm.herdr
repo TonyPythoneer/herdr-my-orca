@@ -1,18 +1,26 @@
 <script setup lang="ts">
 import type { NativeElement } from "gpui-kit";
+import { AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_COLUMN_WIDTH_PX } from "@/settings/ui-settings/agent-launch-options";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
-const props = defineProps<{ view: AgentConfigCore }>();
+const props = defineProps<{ view: AgentConfigCore; sourceWidthPx?: number }>();
+const sourceWidthPx = props.sourceWidthPx ?? AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_COLUMN_WIDTH_PX;
 
 function gridColumn(element: NativeElement, span: number, minWidth = 0): NativeElement {
   return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
 }
 </script>
 <template>
-<h_flex w_full :min_w="0" :mx="6" :gap="10" items_start>
-  {{ gridColumn(props.view.providerRow(true), 3, 120) }}
-  {{ gridColumn(props.view.modelSelectionField(), 6) }}
-  {{ gridColumn(props.view.effortRadioGroup(), 3, 78) }}
-  {{ props.view.spec.options.fast ? gridColumn(props.view.fastModeToggle(), 1, 30) : null }}
-</h_flex>
+<v_flex w_full :min_w="0" :gap="10">
+  <h_flex w_full :min_w="0" :gap="10" items_start>
+    <div :w="sourceWidthPx" flex_none :min_w="0">
+      {{ props.view.providerRow(true) }}
+    </div>
+    {{ gridColumn(props.view.modelSelectionField(), 1) }}
+  </h_flex>
+  <h_flex w_full :min_w="0" :gap="14" items_start>
+    {{ gridColumn(props.view.effortRadioGroup(), 1, 78) }}
+    {{ props.view.fastModeToggle() }}
+  </h_flex>
+</v_flex>
 </template>

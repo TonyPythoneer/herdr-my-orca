@@ -21,23 +21,26 @@ const heightPx = props.heightPx ?? PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX;
 const labelColor = props.focused ? PALETTE.white : PALETTE.muted;
 </script>
 <template>
-<h_flex
+<Button
+  shape="dialog"
   :id="`${PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX}${props.paneId}`"
-  :h="heightPx"
-  :px="PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX"
-  :gap="PANE_HEADER__COMMAND_BUTTON_GAP_PX"
-  items_center
-  :rounded="PANE_HEADER__COMMAND_BUTTON_RADIUS_PX"
-  border_1
-  :border_color="PALETTE.ghost"
-  :text_color="labelColor"
-  :hover="(s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)"
+  label="Command"
+  accessibilityName="Open pane commands"
   tooltip="Open pane commands"
-  role="button"
-  accessibility_label="Open pane commands"
-  @click="(_e, cx) => { cx.stop_propagation(); props.onOpen(cx); }"
+  :boxHeightPx="heightPx"
+  :boxPaddingXPx="PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX"
+  :boxRadiusPx="PANE_HEADER__COMMAND_BUTTON_RADIUS_PX"
+  :boxFontSizePx="PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX"
+  :boxMedium="true"
+  :iconGapPx="PANE_HEADER__COMMAND_BUTTON_GAP_PX"
+  :boxColor="labelColor"
+  :boxBorderColor="PALETTE.ghost"
+  :boxHoverBackground="PALETTE.ghost"
+  :boxHoverColor="PALETTE.white"
+  :onClick="(_e, cx) => { cx.stop_propagation(); props.onOpen(cx); }"
 >
-  <div :text_size="PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX" :text_color="PALETTE.muted">▷</div>
-  <div :text_size="PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX" font_medium>Command</div>
-</h_flex>
+  <template #icon>
+    <div :text_size="PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX" :text_color="PALETTE.muted">▷</div>
+  </template>
+</Button>
 </template>

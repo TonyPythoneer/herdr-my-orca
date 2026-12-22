@@ -1,5 +1,30 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 
+export type ThemeColors = {
+  canvas: string;
+  chrome: string;
+  background: string;
+  surface: string;
+  popover: string;
+  raised: string;
+  hover: string;
+  selected: string;
+  border: string;
+  input: string;
+  foreground: string;
+  muted: string;
+  dim: string;
+  accent: string;
+  accent_foreground: string;
+  ring: string;
+  selection: string;
+  working: string;
+  blocked: string;
+  done: string;
+  idle: string;
+  unknown: string;
+};
+
 export const THEMES = {
   "atom-one-dark": {
     background: "#21252b",
@@ -51,6 +76,7 @@ export const THEMES = {
     colors: {
       canvas: "#0a0a0a",
       chrome: "#2a2a2a",
+      background: "#282c34",
       surface: "#171717",
       popover: "#171717",
       raised: "#262626",
@@ -70,7 +96,7 @@ export const THEMES = {
       done: "#10b981",
       idle: "#737373",
       unknown: "#acacac",
-    },
+    } satisfies ThemeColors,
   },
   [`${APP_PREFIX}-light`]: {
     background: "#ffffff",
@@ -112,11 +138,12 @@ export const THEMES = {
       accent: "#e5e5e5",
       accent_foreground: "#171717",
       ring: "#a1a1a1",
+      selection: "#accef7",
       working: "#3465a4",
       blocked: "#b45309",
       done: "#1b7a1b",
       idle: "#696969",
       unknown: "#8a8a8a",
-    },
+    } satisfies ThemeColors,
   },
 } as const;

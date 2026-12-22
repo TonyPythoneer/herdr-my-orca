@@ -1,5 +1,6 @@
-import type { ClickEvent, Color, Context } from "gpui-kit";
-import type { TabInfo } from "herdr";
+import type { ClickEvent, Context, MouseButtonEvent } from "gpui-kit";
+import type { PaneInfo, TabInfo } from "herdr";
+import type { UnofficialApp } from "@/settings/definitions/unofficial-apps";
 import {
   PRODUCT_ASSET__AIDER_SVG,
   PRODUCT_ASSET__CODEX_HEADER_SVG,
@@ -16,13 +17,6 @@ import {
 } from "@/settings/definitions/product-assets";
 import { AGENT } from "@/settings/definitions/agent-catalog";
 import type { Tabs } from "@/app/components/header/types";
-
-export function tint(hex: Color, alpha: number): Color {
-  const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
-}
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
@@ -41,20 +35,46 @@ export const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
   freebuff: PRODUCT_ASSET__FREEBUFF_HEADER_SVG,
 };
 
-export type TabMode = {
-  hidden?: boolean;
-  overlay?: { visualLeft: number; width: number };
-  sliding?: boolean;
+export type TabPressState = {
+  index: number;
+  tabId: string;
+  bounds: MouseButtonEvent["bounds"];
+  position: MouseButtonEvent["position"];
+  terminal: string | null;
+  pane: string | null;
 };
 
-export function showsDivider(
-  view: Tabs,
-  shown: TabInfo[],
+export type TabPresentation = {
+  label: string;
+  agentApp: string | null | undefined;
+  program: PaneInfo["program"] | undefined;
+  dragTerminal: string | null;
+  dragPane: string | null;
+};
+
+export function tabPresentation(
   tab: TabInfo,
-  index: number,
-  mode: TabMode,
+  pane: PaneInfo | null,
+  unofficialPanes: Map<unknown, UnofficialApp>,
+  view: Pick<Tabs, "getTabLabel" | "unofficialApp">,
+): TabPresentation {
+  const unofficial = view.unofficialApp(pane, unofficialPanes);
+  return {
+    label: view.getTabLabel(tab, pane, unofficial),
+    agentApp: unofficial?.key ?? pane?.app,
+    program: pane?.program,
+    dragTerminal: pane?.terminal ?? null,
+    dragPane: pane?.pane ?? null,
+  };
+}
+
+export function showsDivider(
+  tab: TabInfo,
+  nextTabId: string | undefined,
+  nextTabActive: boolean | undefined,
+  hoveredTabId: string | null | undefined,
+  hasOverlay: boolean,
 ): boolean {
-  if (tab.active || mode.overlay || index >= shown.length - 1) return false;
-  const next = shown[index + 1];
-  return !next.active && view.hoveredTabId !== tab.id && view.hoveredTabId !== next.id;
+  if (tab.active || hasOverlay || nextTabId === undefined) return false;
+  return !nextTabActive && hoveredTabId !== tab.id && hoveredTabId !== nextTabId;
 }

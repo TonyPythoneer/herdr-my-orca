@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import type { Context, NativeElement } from "gpui-kit";
+import { Scrollbar } from "gpui-base";
+import type { ChangesHost } from "@/app/components/right-sidebar/changes-host";
+import {
+  changeListRowKey,
+  changeListRowSizes,
+  type ChangeListRow,
+} from "@/app/components/right-sidebar/change-list-view";
+import {
+  SOURCE_CONTROL__CHANGE_LIST_ID,
+  SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
+} from "@/settings/definitions/ui-ids/source-control-ids";
+import SourceControlSectionHeader from "@/app/components/right-sidebar/SourceControlSectionHeader.herdr";
+import FileRow from "@/app/components/right-sidebar/FileRow.herdr";
+
+const props = defineProps<{ host: ChangesHost; cx: Context; rows: ChangeListRow[] }>();
+const { host, cx, rows } = props;
+const sizes = changeListRowSizes(rows);
+
+function renderRows(range: { start: number; end: number }): NativeElement[] {
+  return rows.slice(range.start, range.end).map((row) =>
+    row.kind === "header"
+      ? SourceControlSectionHeader({
+          host,
+          sectionKey: row.sectionKey,
+          label: row.label,
+          items: row.items,
+          cx,
+        })
+      : FileRow({ host, f: row.entry, cx }),
+  );
+}
+</script>
+<template>
+<div :id="SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID" flex_1 :min_h="0" relative w_full>
+  <v_virtual_list
+    :id="SOURCE_CONTROL__CHANGE_LIST_ID"
+    :item_count="rows.length"
+    :item_sizes="sizes"
+    :get_key="(i) => (rows[i] ? changeListRowKey(rows[i]) : String(i))"
+    :render="renderRows"
+    size_full
+  />
+  {{ Scrollbar.vertical(SOURCE_CONTROL__CHANGE_LIST_ID).viewport_from_layout().absolute().inset_0() }}
+</div>
+</template>

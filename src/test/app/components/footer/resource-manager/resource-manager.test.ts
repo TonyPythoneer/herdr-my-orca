@@ -5,12 +5,16 @@ import {
   terminalCountLabel,
   triggerTooltip,
 } from "@/app/components/footer/resource-manager/resource-manager-copy";
-import ResourceManagerButton from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
+import ResourceManagerButton, {
+  pendingActionRef,
+  pendingEndAllRef,
+} from "@/app/components/footer/resource-manager/ResourceManagerButton.herdr";
 import ResourceManagerEndTerminalsDialog from "@/app/components/footer/resource-manager/ResourceManagerEndTerminalsDialog.herdr";
 import ResourceManagerDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerDropdownMenu.herdr";
 import {
   ACTIONS_MENU_WIDTH_PX,
   actionsMenuPlacement,
+  openResourceManagerActionsMenu,
 } from "@/app/components/footer/resource-manager/resource-manager-actions-menu";
 import ResourceManagerActionsDropdownMenu from "@/app/components/footer/resource-manager/ResourceManagerActionsDropdownMenu.herdr";
 import { resourceManager, type ResourceSnapshot } from "@/app/services/workspace/resource-manager";
@@ -19,7 +23,6 @@ import {
   PRODUCT_ASSET__TERMINAL_SVG,
 } from "@/settings/definitions/product-assets";
 import { recordedElement } from "@/test/stubs/gpui-recording";
-import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "@/settings/definitions/workspace-cleanup-state";
 import {
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
   RESOURCE_MANAGER__CONFIRM_END_BUTTON_ID,
@@ -107,7 +110,6 @@ const copyRows = [
   ["noSessions", "No terminal sessions yet."],
   ["groupedSessions", "Terminal sessions are grouped by workspace."],
   ["openToObserve", "Open Resources to observe terminal sessions."],
-  ["spaceScanReady", "Space scan ready"],
   ["stale", "Stale"],
   ["agentRunning", "Agent running"],
   ["present", "Present"],
@@ -140,17 +142,9 @@ test.each([
   [3, "3 terminal sessions", "Terminal sessions are grouped by workspace."],
   [null, "terminal count unavailable", "Open Resources to observe terminal sessions."],
 ] as const)("trigger tooltip for count %s", (count, summary, hint) => {
-  const lines = triggerTooltip(count, false);
+  const lines = triggerTooltip(count);
   assert.equal(terminalCountLabel(count), summary);
   assert.deepEqual(lines, [`Resource Manager, ${summary}`, hint]);
-});
-
-test("finished space scan is emphasized and included in accessible copy", () => {
-  assert.deepEqual(triggerTooltip(1, true), [
-    "Resource Manager, 1 terminal session",
-    "Space scan ready",
-    "Terminal sessions are grouped by workspace.",
-  ]);
 });
 
 test.each([
@@ -200,9 +194,11 @@ test.each([
   );
 });
 
-test("resource trigger root fills the footer bar like the sibling segments", () => {
+test("resource trigger root is the shared segment frame like the sibling segments", () => {
   resetHost();
-  assert.ok(renderTrigger().startsWith('{"n":"div","a":[],"c":[["size_full",[]],'));
+  assert.ok(
+    renderTrigger().startsWith('{"n":"h_flex","a":[],"c":[["size_full",[]],["items_center",[]],'),
+  );
 });
 
 test("resource trigger is highlighted only while the panel is mounted", () => {
@@ -220,13 +216,11 @@ test("resource trigger is highlighted only while the panel is mounted", () => {
   assert.ok(!renderTrigger().includes(activeColor));
 });
 
-test("segment trigger includes scan status and an unknown session count", () => {
+test("segment trigger handles an unknown session count", () => {
   resetHost({
     spaces: [{ id: "space", folder: "/repo/project", machine: null, tabs: [{ id: "tab" }] }],
     panes: [{ terminal: "term-1", tab: "tab", cwd: null, app: null, program: null }],
   });
-  world.shared[WORKSPACE_CLEANUP__SCAN_READY_KEY] = true;
-  assert.ok(renderTrigger().includes("Space scan ready"));
   resetHost();
   world.panes = (() => {
     throw new Error("host unavailable");
@@ -370,6 +364,96 @@ test.each([
     resetHost();
   }
 });
+test.each([
+  { action: "kill-all", route: "actions-menu", start: "chooseAction" },
+  { action: "kill-non-agents", route: "action-confirm", start: "confirmAction" },
+  { action: "end-all", route: "end-terminals-confirm", start: "confirmEndAll" },
+] as const)("$action finishes ending terminals before closing its overlay", async (row) => {
+  resetHost();
+  const terminal = {
+    id: "shell",
+    pane: "pane-shell",
+    address: "term-shell",
+    tab: "tab-shell",
+    space: "space-shell",
+    workspace: "Project",
+    name: "shell",
+    processId: 300,
+    agent: false,
+    app: null,
+    program: null,
+  };
+  const overlayClosed = () => world.runs.some(([command]) => command === "closeOverlay");
+  const whileMounted = <T>(value: T) =>
+    overlayClosed() ? new Promise<T>(() => {}) : Promise.resolve(value);
+  const ended: string[] = [];
+  const refresh = vi
+    .spyOn(resourceManager, "refresh")
+    .mockImplementation(() => whileMounted({ ...emptySnapshot, terminals: [terminal] }));
+  const end = vi.spyOn(resourceManager, "end").mockImplementation(async (target) => {
+    await whileMounted(null);
+    ended.push(target.id);
+    return null;
+  });
+  openResourceManagerActionsMenu();
+  world.props = { route: row.route, overlay: "overlay-1" };
+  pendingActionRef.current = row.action === "kill-non-agents" ? row.action : null;
+  pendingEndAllRef.current = row.action === "end-all" ? [terminal] : [];
+  const panel = new ResourceManagerButton() as unknown as Record<
+    "chooseAction" | "confirmAction" | "confirmEndAll",
+    (action: string) => Promise<void>
+  >;
+
+  try {
+    void panel[row.start](row.action);
+    await vi.waitFor(() => assert.ok(overlayClosed()));
+    assert.deepEqual(ended, ["shell"]);
+  } finally {
+    end.mockRestore();
+    refresh.mockRestore();
+    resetHost();
+  }
+});
+
+test.each([
+  { route: "action-confirm", start: "confirmAction" },
+  { route: "end-terminals-confirm", start: "confirmEndAll" },
+] as const)("$start with nothing pending still closes its dialog", async (row) => {
+  resetHost();
+  world.props = { route: row.route, overlay: "overlay-1" };
+  pendingActionRef.current = null;
+  pendingEndAllRef.current = [];
+  const panel = new ResourceManagerButton() as unknown as Record<
+    typeof row.start,
+    () => Promise<void>
+  >;
+  await panel[row.start]();
+  assert.deepEqual(world.runs, [["closeOverlay", { id: "overlay-1" }]]);
+  resetHost();
+});
+
+test("confirm dialog keeps its copy and runs once while the work is pending", async () => {
+  resetHost();
+  const refresh = vi
+    .spyOn(resourceManager, "refresh")
+    .mockImplementation(() => new Promise(() => {}));
+  world.props = { route: "action-confirm", overlay: "overlay-1" };
+  pendingActionRef.current = "kill-non-agents";
+  const panel = new ResourceManagerButton();
+  const internals = panel as unknown as { confirmAction(): Promise<void> };
+  try {
+    void internals.confirmAction();
+    void internals.confirmAction();
+    assert.ok(treeOf(panel.render()).includes("Kill all terminals except agents?"));
+    assert.equal(refresh.mock.calls.length, 1);
+    assert.deepEqual(world.runs, []);
+  } finally {
+    refresh.mockRestore();
+    pendingActionRef.current = null;
+    resetHost();
+  }
+});
+
 test("popover without terminals shows only the app row", () => {
   resetHost();
   const tree = treeOf(
@@ -797,7 +881,6 @@ test("actions menu offers daemon restart and both kill scopes", () => {
     "Kill all terminals (except agents)…",
   ])
     assert.ok(tree.includes(label), label);
-  assert.equal(ACTIONS_MENU_WIDTH_PX, 320);
   assert.ok(tree.includes(`["w",[${ACTIONS_MENU_WIDTH_PX}]]`));
   for (const [id, action] of [
     [RESOURCE_MANAGER__RESTART_DAEMON_ITEM_ID, "restart-daemon"],

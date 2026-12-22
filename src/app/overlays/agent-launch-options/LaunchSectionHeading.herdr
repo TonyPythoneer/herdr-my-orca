@@ -11,8 +11,7 @@ const advancedToggleId = props.view.settingsContext
 </script>
 <template>
 <h_flex
-  :mx="8"
-  :mt="props.first ? 6 : 12"
+  :mt="props.first ? 0 : 12"
   :mb="8"
   items_center
   :gap="6"

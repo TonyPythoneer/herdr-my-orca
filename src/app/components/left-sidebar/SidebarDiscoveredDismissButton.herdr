@@ -17,19 +17,19 @@ const id = `${SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX}${key}`;
 </script>
 <template>
 <Button
+  shape="icon"
   :id="id"
-  :size="buttonSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  rounded={6}
-  role="button"
-  accessibility_label="Keep discovered worktrees hidden"
+  label="Keep discovered worktrees hidden"
   tooltip="Keep hidden · recover from the project menu"
-  :hover="(style) => style.bg($theme.hover)"
-  @click="(_e, cx) => notice.keepHidden(cx)"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="6"
+  :boxColor="$theme.foreground"
+  :boxHoverBackground="$theme.hover"
+  :boxHoverColor="$theme.foreground"
+  :onClick="(_e, cx) => notice.keepHidden(cx)"
 >
-  <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="iconSizePx" />
+  <template #icon>
+    <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="iconSizePx" />
+  </template>
 </Button>
 </template>

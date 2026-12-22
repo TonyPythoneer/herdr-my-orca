@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/settings/definitions/product-assets";
+import { AGENT_LAUNCH_OPTIONS__UNSUPPORTED_MARK_SIZE_PX } from "@/settings/ui-settings/agent-launch-option-toggles";
+
+const props = defineProps<{ label: string; sizePx?: number }>();
+const sizePx = props.sizePx ?? AGENT_LAUNCH_OPTIONS__UNSUPPORTED_MARK_SIZE_PX;
+</script>
+<template>
+<div absolute inset_0 flex items_center justify_center :accessibility_label="props.label">
+  <svg :path="PRODUCT_ASSET__X_CONTEXT_MENU_SVG" :size="sizePx" flex_none :text_color="$theme.ansi1" />
+</div>
+</template>

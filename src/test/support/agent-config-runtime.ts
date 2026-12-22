@@ -21,6 +21,14 @@ export type AgentConfigContext = {
 };
 
 export type AgentConfigHandler = [string, (...args: unknown[]) => unknown, string?];
+export type AgentConfigVirtualList = {
+  id: string | number;
+  count: number;
+  sizes: number | number[];
+  key: (index: number) => string;
+  render: (range: { start: number; end: number }) => unknown[];
+};
+
 export type AgentConfigRuntime = {
   world: AgentConfigWorld;
   log: unknown[][];
@@ -28,6 +36,7 @@ export type AgentConfigRuntime = {
   handlers: AgentConfigHandler[];
   jobs: Array<(cx: AgentConfigContext) => unknown>;
   timers: Array<[number, () => void]>;
+  virtual: AgentConfigVirtualList | null;
 };
 
 type AgentConfigStore = {
@@ -60,6 +69,7 @@ export function setAgentConfigRuntime(
     handlers: [],
     jobs: [],
     timers: [],
+    virtual: null,
   };
   currentStore().runtime = runtime;
   return runtime;

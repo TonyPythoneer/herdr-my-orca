@@ -5,7 +5,6 @@ import { defineState, type SharedState } from "@/app/stores/shared-state";
 export type AgentKeySelection = { key: string };
 export type AgentLaunchOptionsOpen = { id?: string; key?: string };
 export type MenuBounds = { left: number; top: number; right: number; bottom: number };
-export type RailOrder = { unofficial?: unknown };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -38,18 +37,7 @@ export const agentToggleState: SharedState<AgentKeySelection | null> = defineSta
   { init: () => null, parse: parseAgentKey },
 );
 
-export const agentLitellmEnabledState: SharedState<boolean> = defineState(
-  "agent-manager.litellm-enabled",
-  {
-    init: () => false,
-    parse: (raw) => (typeof raw === "boolean" ? raw : undefined),
-  },
-);
-
-export const agentInventoryState: SharedState<Record<string, unknown> | null> = defineState(
-  "agent-manager.inventory",
-  { init: () => null, parse: (raw) => parseRecordOrNull<Record<string, unknown>>(raw) },
-);
+export { agentInventoryState } from "@/app/stores/agent/inventory-state";
 
 export const agentProvidersState: SharedState<unknown> = defineState("agent-manager.providers", {
   init: () => undefined,
@@ -114,8 +102,3 @@ export const newTabMenuBoundsState: SharedState<MenuBounds | null> = defineState
     },
   },
 );
-
-export const railOrderState: SharedState<RailOrder | null> = defineState("rail.order", {
-  init: () => null,
-  parse: (raw) => parseRecordOrNull<RailOrder>(raw),
-});

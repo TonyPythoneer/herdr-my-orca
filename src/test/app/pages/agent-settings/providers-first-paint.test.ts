@@ -40,8 +40,8 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   readTextFile: async (path: string) => diskText(path),
   writeTextFile: async () => null,
 }));
-vi.mock("@/app/components/OSwitch.herdr", () => ({
-  default: () => recordedElement("OSwitch"),
+vi.mock("@/app/components/Switch.herdr", () => ({
+  default: () => recordedElement("Switch"),
 }));
 vi.mock("@/app/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () =>
@@ -109,6 +109,7 @@ vi.mock("@/app/stores/agent/settings.js", () => ({
   ownedProviderIcon: () => null,
 }));
 vi.mock("@/app/services/provider/operations.js", () => ({
+  testProviderHealth: async () => ({ ok: true }),
   testProviderModels: async () => ({ ok: true, models: ["m"], modelInfo: {} }),
   addProviderRecord: async () => null,
   updateProviderRecord: async () => null,
@@ -122,13 +123,6 @@ vi.mock("@/app/stores/agent/inventory-cache.js", () => ({
   readAgentInventoryCache: () => cache.rows,
   writeAgentInventoryCache: () => undefined,
 }));
-vi.mock("@/app/apis/providers/litellm.js", () => ({
-  LITELLM_MODES: ["quickstart", "remote"],
-  readLiteLLMGatewayStatus: async () => status.current,
-  saveRemoteLiteLLMSettings: async () => status.saved,
-  setLiteLLMGatewayMode: async () => undefined,
-  toggleLiteLLMGateway: async () => status.toggled,
-}));
 
 const host = vi.hoisted(() => ({
   checking: false,
@@ -141,11 +135,6 @@ const store = vi.hoisted(() => ({
   programs: null as string | null | undefined,
   managerText: null as string | null | undefined,
   providersText: null as string | null | undefined,
-}));
-const status = vi.hoisted(() => ({
-  current: null as unknown,
-  saved: null as unknown,
-  toggled: null as unknown,
 }));
 
 function diskText(path: string): string | null | undefined {
@@ -250,9 +239,6 @@ afterEach(() => {
   store.programs = null;
   store.managerText = null;
   store.providersText = null;
-  status.current = null;
-  status.saved = null;
-  status.toggled = null;
 });
 
 function seedDisk() {

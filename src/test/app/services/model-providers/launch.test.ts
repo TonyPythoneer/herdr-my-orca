@@ -3,7 +3,7 @@ import { afterEach, test, vi } from "vite-plus/test";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
-import { wrapperFor } from "@/app/apis/agents/codex-provider";
+import { wrapperFor } from "@/app/apis/providers/model-provider";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";
 import {
   cx,
@@ -24,6 +24,8 @@ vi.mock("@/test/stubs/gpui-kit.ts", async () => {
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
+    PathBuilder: { fill: () => recordedElement("PathBuilder.fill") },
+    Background: { linear_gradient: () => recordedElement("Background.linear_gradient") },
   };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
@@ -104,6 +106,7 @@ function agentLaunchOptions({
     editors: {},
     models: MODELS,
     hidden: new Set(),
+    favorites: new Set<string>(),
     providerId,
     providers,
     open: null,
@@ -129,12 +132,11 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
   ProviderList({
     providers: view.providers,
     providerId: view.providerId,
-    litellmEnabled: view.litellmEnabled,
     setProvider: () => {},
     openProviders: () => {},
   });
 
-const omlxWrapper = wrapperFor(null, "OMLX_API_KEY");
+const omlxWrapper = wrapperFor("OMLX_API_KEY");
 
 test("None launches Codex with exactly today's argv", async () => {
   const { view, runs } = agentLaunchOptions();
@@ -260,6 +262,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
   const { view } = agentLaunchOptions({ providers: {} });
   const row = text(view.providerRow());
   assert.ok(row.includes("Model source: Codex"));
+  assert.ok(row.includes('["p",[4]]'), "model source list is padded inside its border");
   assert.ok(row.includes('"Codex"'));
   assert.equal(row.includes('["opacity",[0.5]]'), false);
   assert.ok(row.includes("on_click"));
@@ -300,14 +303,10 @@ test("a saved provider is selectable, and a model without efforts shows no effor
 
 test("the popup shows model source on the same layer as model and effort", () => {
   const codex = text(agentLaunchOptions({ providers: {} }).view.render());
-  for (const head of [
-    "Model source: Codex",
-    "HARNESS CLI ARGUMENTS",
-    "HARNESS CLI ADVANCED ARGUMENTS",
-  ])
+  for (const head of ["Model source: Codex", "HARNESS CLI ARGUMENTS"])
     assert.ok(codex.includes(head), head);
   assert.ok(codex.indexOf("HARNESS CLI ARGUMENTS") < codex.indexOf("Model source: Codex"));
-  assert.ok(codex.indexOf("Model source: Codex") < codex.indexOf("HARNESS CLI ADVANCED ARGUMENTS"));
+  assert.equal(codex.includes("HARNESS CLI ADVANCED ARGUMENTS"), false);
   const view = agentLaunchOptions({ providers: {} }).view;
   const field = input();
   Object.assign(view, {
@@ -399,78 +398,4 @@ test("stale asynchronous previews cannot replace a newer draft, even after A-B-A
   pending[1]({ argv: ["middle"] });
   await Promise.all(tasks);
   assert.deepEqual(view.previewResult, { argv: ["latest"] });
-});
-
-test("managed model provider launches use the gateway route; native and failed launches never bypass policy", async () => {
-  const file = providersFile({ omlx: record() });
-  const settings =
-    '{"enabled":true,"mode":"remote","host":"http://127.0.0.1:12345","apiKey":"sk-test"}';
-  const files = () =>
-    new Map([
-      [PROVIDERS, file],
-      ["/home/model-gateway.json", settings],
-      [
-        "/home/litellm-gateway/credentials.json",
-        JSON.stringify({
-          openai: { host: "http://127.0.0.1:12345/v1", apiKey: "sk-test" },
-          claude: { host: "http://127.0.0.1:12345", apiKey: "sk-test" },
-        }),
-      ],
-    ]);
-  let checks = 0;
-  const gateway = async (command: string) => {
-    if (command === "mktemp") return { code: 0, stdout: "/home/.litellm-check.1\n", stderr: "" };
-    if (command === "curl") {
-      checks++;
-      return {
-        code: 0,
-        stdout: `${JSON.stringify({ data: [{ id: OMLX_MODEL }] })}\n200`,
-        stderr: "",
-      };
-    }
-    return { code: 0, stdout: "", stderr: "" };
-  };
-  const managed = agentLaunchOptions({
-    providerId: "omlx",
-    providers: { omlx: record() },
-    model: OMLX_MODEL,
-    files: files(),
-    exec: gateway,
-  });
-  await managed.view.launch(cx);
-  const argv = argvOf(managed.runs) ?? [];
-  assert.ok(argv.includes('model_providers.omlx.base_url="http://127.0.0.1:12345/v1"'));
-  assert.ok(argv.includes(OMLX_MODEL));
-  assert.match(argv[6] ?? "", /^\/home\/launch-keys\/.+\.key$/);
-  assert.equal(
-    argv.some((part) => part.includes("sk-test")),
-    false,
-  );
-  assert.equal(managed.view.providerId, "omlx");
-  assert.equal(managed.view.model, OMLX_MODEL);
-  assert.equal(checks, 1);
-
-  const native = agentLaunchOptions({ files: files(), exec: gateway });
-  await native.view.launch(cx);
-  assert.deepEqual(
-    argvOf(native.runs),
-    withManagerEnvironment([...CODEX, "-m", "gpt-5.6-sol", "-c", "model_reasoning_effort=high"]),
-  );
-  assert.equal(checks, 1);
-
-  const failed = agentLaunchOptions({
-    providerId: "omlx",
-    providers: { omlx: record() },
-    model: OMLX_MODEL,
-    files: files(),
-    exec: async (command) =>
-      command === "curl"
-        ? { code: 7, stdout: "", stderr: "" }
-        : command === "mktemp"
-          ? { code: 0, stdout: "/home/.litellm-check.2\n", stderr: "" }
-          : { code: 0, stdout: "", stderr: "" },
-  });
-  await failed.view.launch(cx);
-  assert.equal(argvOf(failed.runs), undefined);
-  assert.equal(failed.view.error, "Could not connect to LiteLLM. Check the host and network.");
 });

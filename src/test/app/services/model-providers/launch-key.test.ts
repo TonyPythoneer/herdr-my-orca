@@ -4,9 +4,9 @@ import { MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES } from "@/settings/system-settin
 import {
   launchArgv,
   stageLaunchKey,
-  writeProviderFile,
   type LaunchKeyServices,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
+import { writeProviderFile } from "@/app/storage/disk/provider-file";
 
 const HOME = "/home";
 const PROVIDERS = `${HOME}/model-providers.json`;

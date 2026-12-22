@@ -8,19 +8,19 @@ test.for([
     name: "the source widths before any render",
     steps: [] as [string, number][],
     hidden: [] as string[],
-    expected: [170],
+    expected: [168],
   },
   {
     name: "a slot growing after render",
-    steps: [[RIGHT[1] ?? "", 45]] as [string, number][],
+    steps: [[RIGHT[1] ?? "", 89]] as [string, number][],
     hidden: [] as string[],
-    expected: [214],
+    expected: [212],
   },
   {
     name: "an unchanged total sends nothing twice",
     steps: [[RIGHT[0] ?? "", BOTTOM_BAR__RIGHT_REGION[0]?.px ?? 0]] as [string, number][],
     hidden: [] as string[],
-    expected: [170],
+    expected: [168],
   },
   {
     name: "every slot hidden",
@@ -32,7 +32,7 @@ test.for([
     name: "a non-right slot is ignored",
     steps: [["bottom-navigation", 500]] as [string, number][],
     hidden: [] as string[],
-    expected: [170],
+    expected: [168],
   },
 ])("syncRightRegion with $name", async ({ steps, hidden, expected }) => {
   vi.resetModules();

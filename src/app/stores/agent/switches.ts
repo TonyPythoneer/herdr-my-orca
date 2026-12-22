@@ -1,39 +1,40 @@
-import { knownAgents, shared } from "herdr";
+import { knownAgents } from "herdr";
 import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/settings/definitions/agent-catalog";
 import { USAGE__PROVIDER_AGENT_KEYS } from "@/settings/system-settings/usage-policy";
 import { MANAGER_PATH, readSettingsText } from "@/app/storage/disk/agent-settings";
+import {
+  agentInventoryState,
+  parseAgentInventory,
+  type AgentInventorySnapshot,
+} from "@/app/stores/agent/inventory-state";
 import { parseManagerConfig } from "@/app/stores/agent/state";
 
-const AGENT_INVENTORY_KEY = "agent-manager.inventory";
-let disabledAgents = new Set<string>();
+let polledDisabledAgents = new Set<string>();
 
 export type AgentSwitchState = { disabled: Set<string>; installed: Set<string> | null };
 
 export function isAgentEnabled(agentKey: string): boolean {
-  return !disabledAgents.has(agentKey);
+  const disabled = agentInventoryState.get()?.disabled;
+  return disabled ? !disabled.includes(agentKey) : !polledDisabledAgents.has(agentKey);
 }
 
 export function setAgentSwitches(disabled: ReadonlySet<string>): boolean {
   const changed =
-    disabled.size !== disabledAgents.size || [...disabled].some((key) => !disabledAgents.has(key));
+    disabled.size !== polledDisabledAgents.size ||
+    [...disabled].some((key) => !polledDisabledAgents.has(key));
   if (!changed) return false;
-  disabledAgents = new Set(disabled);
+  polledDisabledAgents = new Set(disabled);
   return true;
 }
 
-function inventoryState(value: unknown): { disabled?: string[]; installed?: string[] } | null {
-  if (typeof value !== "object" || value === null) return null;
-  const record = value as { disabled?: unknown; agents?: unknown };
-  const disabled = Array.isArray(record.disabled)
-    ? record.disabled.filter((item): item is string => typeof item === "string")
-    : undefined;
-  if (!Array.isArray(record.agents)) return { disabled };
-  const installed = record.agents.flatMap((agent) => {
-    if (typeof agent !== "object" || agent === null) return [];
-    const row = agent as { key?: unknown; installed?: unknown };
-    return typeof row.key === "string" && row.installed === true ? [row.key] : [];
-  });
-  return { disabled, installed };
+function publishedInventory(): AgentInventorySnapshot | null {
+  return parseAgentInventory(agentInventoryState.get()) ?? null;
+}
+
+function installedKeys(inventory: AgentInventorySnapshot): Set<string> {
+  return new Set(
+    (inventory.agents ?? []).filter((agent) => agent.installed === true).map((agent) => agent.key),
+  );
 }
 
 async function detectInstalledAgents(): Promise<Set<string> | null> {
@@ -55,22 +56,20 @@ async function detectInstalledAgents(): Promise<Set<string> | null> {
 }
 
 export async function readAgentSwitchState(readPersisted = false): Promise<AgentSwitchState> {
-  const inventory = inventoryState(shared(AGENT_INVENTORY_KEY));
+  const inventory = publishedInventory();
   const text = readPersisted || !inventory ? await readSettingsText(MANAGER_PATH, null) : null;
   const parsed = parseManagerConfig(text);
   const disabled = new Set(inventory?.disabled ?? ("disabled" in parsed ? parsed.disabled : []));
-  const installed = inventory?.installed
-    ? new Set(inventory.installed)
-    : await detectInstalledAgents();
+  const installed = inventory?.agents ? installedKeys(inventory) : await detectInstalledAgents();
   return { disabled, installed };
 }
 
 export function sharedEnabledAgents(): Set<string> | null {
-  const inventory = inventoryState(shared(AGENT_INVENTORY_KEY));
-  if (!inventory?.installed) return null;
+  const inventory = publishedInventory();
+  if (!inventory?.agents) return null;
   return enabledAgents({
     disabled: new Set(inventory.disabled ?? []),
-    installed: new Set(inventory.installed),
+    installed: installedKeys(inventory),
   });
 }
 

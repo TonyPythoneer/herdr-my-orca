@@ -4,7 +4,7 @@ import * as UI from "@/settings/ui-settings/worktree-dialog";
 const props = defineProps<{ model: unknown; focused: boolean }>();
 </script>
 <template>
-<OInput
+<Input
   :model="props.model"
   :boxHeightPx="UI.WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX"
   boxItemsCenter

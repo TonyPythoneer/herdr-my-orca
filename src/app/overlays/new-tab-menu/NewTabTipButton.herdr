@@ -1,30 +1,52 @@
 <script setup lang="ts">
+import type { Color } from "gpui-kit";
 import {
-  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
-  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
+  NEW_TAB_MENU__TIP_BACKGROUND,
+  NEW_TAB_MENU__TIP_BORDER_COLOR,
+  NEW_TAB_MENU__TIP_FOREGROUND,
+  NEW_TAB_MENU__TIP_HEIGHT_PX,
+  NEW_TAB_MENU__TIP_KEY_BACKGROUND,
+  NEW_TAB_MENU__TIP_KEY_FOREGROUND,
+  NEW_TAB_MENU__TIP_KEY_SIZE_PX,
+  NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
+  NEW_TAB_MENU__TIP_PADDING_X_PX,
+  NEW_TAB_MENU__TIP_RADIUS_PX,
 } from "@/settings/ui-settings/new-tab-menu";
 import { NEW_TAB_MENU__TIP_ID_PREFIX } from "@/settings/definitions/ui-ids/new-tab-menu-ids";
+import { shortcutCaps } from "@/app/components/shortcut-caps";
+import type { HoverTooltipOptions } from "@/app/components/hover-tooltip";
 import NewTabIconButton from "@/app/overlays/new-tab-menu/NewTabIconButton.herdr";
-import MenuTipCard from "@/app/overlays/new-tab-menu/MenuTipCard.herdr";
 import type { MenuRow, NewTabMenuOwner } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 
-const props = defineProps<{ menu: NewTabMenuOwner; row: MenuRow; i: number }>();
+const props = defineProps<{ menu: NewTabMenuOwner; row: MenuRow; i: number; popupOnRight?: boolean; popupOnLeft?: boolean }>();
+const side = props.popupOnRight ? "right" : props.popupOnLeft ? "left" : "bottom";
+const options: HoverTooltipOptions = {
+  id: `${NEW_TAB_MENU__TIP_ID_PREFIX}${props.row.tip}`,
+  arrow: true,
+  side,
+  offset: NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
+  open: props.menu.tipHot === props.row.tip,
+  shortcutCaps: shortcutCaps(props.row.hint),
+  background: NEW_TAB_MENU__TIP_BACKGROUND as Color,
+  foreground: NEW_TAB_MENU__TIP_FOREGROUND as Color,
+  borderColor: NEW_TAB_MENU__TIP_BORDER_COLOR as Color,
+  shadow: true,
+  heightPx: NEW_TAB_MENU__TIP_HEIGHT_PX,
+  paddingXPx: NEW_TAB_MENU__TIP_PADDING_X_PX,
+  radiusPx: NEW_TAB_MENU__TIP_RADIUS_PX,
+  fontSizePx: NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX,
+  fontMedium: true,
+  keyBackground: NEW_TAB_MENU__TIP_KEY_BACKGROUND as Color,
+  keyForeground: NEW_TAB_MENU__TIP_KEY_FOREGROUND as Color,
+  keySizePx: NEW_TAB_MENU__TIP_KEY_SIZE_PX,
+  keyTextSizePx: NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX,
+};
 </script>
 <template>
 <NewTabIconButton h-if="!props.row.tip" :menu="props.menu" :row="props.row" :i="props.i" />
-<HoverCard
-  h-else
-  :id="`${NEW_TAB_MENU__TIP_ID_PREFIX}${props.row.tip}`"
-  flex_none
-  anchor="top_center"
-  :open_delay="NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS"
-  :close_delay="NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS"
->
-  <template #trigger>
-    <NewTabIconButton :menu="props.menu" :row="props.row" :i="props.i" />
-  </template>
-  <template #content>
-    <MenuTipCard :row="props.row" :show="props.menu.tipHot === props.row.tip" />
-  </template>
-</HoverCard>
+<HoverTooltip h-else :label="props.row.label" :options="options">
+  <NewTabIconButton :menu="props.menu" :row="props.row" :i="props.i" />
+</HoverTooltip>
 </template>

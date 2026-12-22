@@ -2,7 +2,16 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { afterEach, beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { ScrollHandle } from "@/test/stubs/gpui-base";
-import { nodeOf, resetHost, type RecordedNode } from "@/test/support/agent-config-test-host";
+import {
+  nodeOf,
+  nodeOrValue,
+  resetHost,
+  type RecordedNode,
+} from "@/test/support/agent-config-test-host";
+import {
+  AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX,
+  AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX,
+} from "@/settings/definitions/ui-ids/agent-settings-ids";
 import {
   agentListOwner,
   agentSettingsOpen,
@@ -62,7 +71,6 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
 const agentList = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
   hoveredAgentId: null,
   agentListSelection: "global",
-  litellmEnabled: false,
   officialAgentListScroll: ScrollHandle.new(),
   unofficialAgentListScroll: ScrollHandle.new(),
   providerAgentListScroll: ScrollHandle.new(),
@@ -71,8 +79,18 @@ const agentList = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
   ...over,
 });
 
-const childrenOf = (node: RecordedNode): RecordedNode[] =>
-  node.c.filter(([name]) => name === "child").map(([, args]) => args[0] as RecordedNode);
+const findById = (node: RecordedNode, id: string): RecordedNode | undefined => {
+  if (node.c.some(([name, args]) => name === "id" && args[0] === id)) return node;
+  for (const [, args] of node.c) {
+    for (const arg of args) {
+      const child = nodeOrValue(arg);
+      if (typeof child !== "object" || child === null || !("c" in child)) continue;
+      const found = findById(child as RecordedNode, id);
+      if (found) return found;
+    }
+  }
+  return undefined;
+};
 
 const draw = (values: Record<string, unknown>) => {
   host.__herdrShared = (key) => values[key];
@@ -144,15 +162,13 @@ it("until the agent settings has published, the agent list shows Global alone", 
 });
 
 it("the logo button and indicator keep their transitions across hover and selection", () => {
-  const [row] = inventory.agents;
+  const row = inventory.agents[1];
   for (const over of [{}, { hoveredAgentId: row.key }, { agentListSelection: row.key }]) {
-    const [indicator, logoButton] = childrenOf(
-      nodeOf(AgentListItem({ owner: agentList(over), row })),
-    );
-    const [indicatorBar] = childrenOf(indicator);
-    const [fill] = childrenOf(logoButton);
-    assert.ok(fill.c.some(([name, args]) => name === "transition" && args[0] === "opacity"));
-    assert.ok(indicatorBar.c.some(([name, args]) => name === "transition" && args[0] === "height"));
+    const root = nodeOf(AgentListItem({ owner: agentList(over), row }));
+    const highlight = findById(root, `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`);
+    const bar = findById(root, `${AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX}${row.key}`);
+    assert.ok(highlight?.c.some(([name, args]) => name === "transition" && args[0] === "opacity"));
+    assert.ok(bar?.c.some(([name, args]) => name === "transition" && args[0] === "height"));
   }
 });
 
@@ -181,7 +197,6 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
 
 it("the agent list owner reads the manager's shared values and sends one-shot requests", () => {
   const values: Record<string, unknown> = {
-    "agent-manager.litellm-enabled": true,
     "agent-manager.selected": { key: "claude" },
   };
   const sent: [string, unknown][] = [];
@@ -190,14 +205,11 @@ it("the agent list owner reads the manager's shared values and sends one-shot re
     sent.push([key, value]);
   };
   const owner = agentListOwner();
-  assert.equal(owner.litellmEnabled, true);
   assert.equal(owner.agentListSelection, "claude");
   assert.equal(owner.hoveredAgentId, null);
   assert.equal(owner.providerAgentListOpen, true);
   values["agent-manager.selected"] = undefined;
   assert.equal(owner.agentListSelection, "global");
-  values["agent-manager.litellm-enabled"] = "yes";
-  assert.equal(owner.litellmEnabled, false);
   owner.selectAgentList("codex");
   owner.toggleEnabled({ key: "claude" });
   assert.deepEqual(sent, [

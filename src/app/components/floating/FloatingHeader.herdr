@@ -43,7 +43,7 @@ const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX;
       Live agent sessions
     </div>
   </v_flex>
-  <OButton
+  <Button
     shape="icon"
     :id="FLOAT_WORKSPACE__START_AGENT_BUTTON_ID"
     label="Start an agent"
@@ -57,8 +57,8 @@ const iconSizePx = props.iconSizePx ?? FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX;
     <template #icon>
       <svg :path="PLUS_ICON" :size="iconSizePx" flex_none />
     </template>
-  </OButton>
-  <OButton
+  </Button>
+  <Button
     shape="icon"
     :id="FLOAT_WORKSPACE__HIDE_BUTTON_ID"
     label="Hide floating workspace"

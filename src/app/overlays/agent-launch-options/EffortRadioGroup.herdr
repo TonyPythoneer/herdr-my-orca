@@ -1,23 +1,258 @@
 <script setup lang="ts">
+import {
+  Background,
+  div,
+  PathBuilder,
+  type Color,
+  type Element,
+  type Window as GpuiWindow,
+} from "gpui-kit";
+import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_HOVER_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_TRACK_HEIGHT_PX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_LEFT_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_MID_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR,
+  AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_SPLIT_PCT,
+} from "@/settings/ui-settings/agent-launch-effort-bar";
+import {
+  HOVER_TOOLTIP__ARROW_HEIGHT_PX,
+  HOVER_TOOLTIP__ARROW_WIDTH_PX,
+  HOVER_TOOLTIP__RADIUS_PX,
+} from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
+import {
+  effortBarSegments,
+  effortHotKey,
+  effortPointPx,
+} from "@/app/overlays/agent-launch-options/effort-bar";
+import EffortBarSegment from "@/app/overlays/agent-launch-options/EffortBarSegment.herdr";
+import EffortThumb from "@/app/overlays/agent-launch-options/EffortThumb.herdr";
+import UnsupportedMark from "@/app/overlays/agent-launch-options/UnsupportedMark.herdr";
+import HoverCardPopup from "@/app/overlays/agent-launch-options/HoverCardPopup.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
-const props = defineProps<{ view: AgentConfigCore }>();
-const efforts = props.view.current()?.efforts ?? [];
+const props = defineProps<{
+  view: AgentConfigCore;
+  stageHeightPx?: number;
+  trackHeightPx?: number;
+  dotSizePx?: number;
+  hoverDotSizePx?: number;
+}>();
+const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
+const trackHeightPx = props.trackHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_TRACK_HEIGHT_PX;
+const dotSizePx = props.dotSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_SIZE_PX;
+const hoverDotSizePx = props.hoverDotSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_HOVER_SIZE_PX;
+const trackTopPx = (stageHeightPx - trackHeightPx) / 2;
+const trackRadiusPx = trackHeightPx / 2;
+const segments = effortBarSegments(props.view.current()?.efforts ?? [], props.view.effort);
+const selectedIndex = segments.findIndex((segment) => segment.selected);
+const selected = selectedIndex >= 0 ? segments[selectedIndex] : undefined;
+const pointPct = selected?.pointPct ?? 0;
+const hostWindow = globalThis.window as unknown as GpuiWindow | undefined;
+const rectPath = PathBuilder.fill()
+  .add_polygon([
+    ["0%", "0%"],
+    ["100%", "0%"],
+    ["100%", "100%"],
+    ["0%", "100%"],
+  ])
+  .build();
+
+function gradientInner(from: Color, to: Color): Element {
+  const paint = hostWindow?.paint_path?.(
+    rectPath,
+    Background.linear_gradient(90, from, to),
+  );
+  return (paint ? paint.absolute().inset_0() : div().w_full().h_full().bg(from)) as Element;
+}
+
+const splitPct = AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_SPLIT_PCT;
+const leftCap = div()
+  .absolute()
+  .left(0)
+  .w(trackHeightPx)
+  .top(0)
+  .bottom(0)
+  .rounded_l_full()
+  .bg(AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_LEFT_COLOR as Color) as Element;
+const gradientA = div()
+  .absolute()
+  .left(trackRadiusPx)
+  .right(`${100 - splitPct}%`)
+  .top(0)
+  .bottom(0)
+  .child(
+    gradientInner(
+      AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_LEFT_COLOR as Color,
+      AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_MID_COLOR as Color,
+    ),
+  ) as Element;
+const gradientB = div()
+  .absolute()
+  .left(`${splitPct}%`)
+  .right(trackRadiusPx)
+  .top(0)
+  .bottom(0)
+  .child(
+    gradientInner(
+      AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_MID_COLOR as Color,
+      AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR as Color,
+    ),
+  ) as Element;
+const rightCap = div()
+  .absolute()
+  .right(0)
+  .w(trackHeightPx)
+  .top(0)
+  .bottom(0)
+  .rounded_r_full()
+  .bg(AGENT_LAUNCH_OPTIONS__EFFORT_GRADIENT_RIGHT_COLOR as Color) as Element;
+const pointLeftPx =
+  props.view.effortSlidePx ?? effortPointPx(pointPct, props.view.effortTrackWidthPx ?? 0);
+const coverInner = div()
+  .absolute()
+  .left(pointLeftPx)
+  .right(-trackRadiusPx)
+  .top(0)
+  .bottom(0)
+  .rounded_r_full();
+const grayCoverInner = coverInner.bg($theme.raised) as Element;
+const grayCover =
+  pointPct < 100
+    ? (div()
+        .absolute()
+        .left(trackRadiusPx)
+        .right(trackRadiusPx)
+        .top(0)
+        .bottom(0)
+        .child(grayCoverInner) as Element)
+    : div();
+const dots = segments.map((segment, index) => {
+  const drawnSizePx = props.view.hotTip === effortHotKey(segment.effort) ? hoverDotSizePx : dotSizePx;
+  return div()
+    .absolute()
+    .left(`${segment.pointPct}%`)
+    .ml(-drawnSizePx / 2)
+    .top((stageHeightPx - drawnSizePx) / 2)
+    .w(drawnSizePx)
+    .h(drawnSizePx)
+    .rounded_full()
+    .bg(
+      (selectedIndex >= 0 && index < selectedIndex ? "#ffffff59" : $theme.muted) as Color,
+    ) as Element;
+});
+const thumb =
+  selected && !selected.solo
+    ? (EffortThumb({ view: props.view, segment: selected, stageHeightPx, leftPx: pointLeftPx }) as Element)
+    : div();
+const thumbPopupOffsetPx = -32;
+const thumbPopupWidthPx = 64;
+const thumbPopupGapPx = 6;
+const thumbPopupBoxMinHeightPx = 30;
+const thumbPopupHeightPx = HOVER_TOOLTIP__ARROW_HEIGHT_PX + thumbPopupBoxMinHeightPx;
+const knobTopPx = (stageHeightPx - AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_SIZE_PX) / 2;
+const thumbPopupTopPx = knobTopPx - thumbPopupHeightPx - thumbPopupGapPx;
+const hoveredSegment = segments.find(
+  (segment) => props.view.hotTip === effortHotKey(segment.effort),
+);
+const thumbPopupEdgeInsetPx = -(HOVER_TOOLTIP__RADIUS_PX + HOVER_TOOLTIP__ARROW_WIDTH_PX / 2);
+const thumbPopupAlign =
+  hoveredSegment?.pointPct === 0 ? "start" : hoveredSegment?.pointPct === 100 ? "end" : "center";
+
+function thumbPopupFrame(pointPct: number): Element {
+  const frame = div().absolute().top(thumbPopupTopPx).flex();
+  if (thumbPopupAlign === "start") return frame.left(thumbPopupEdgeInsetPx) as Element;
+  if (thumbPopupAlign === "end") return frame.right(thumbPopupEdgeInsetPx) as Element;
+  return frame
+    .left(`${pointPct}%`)
+    .ml(thumbPopupOffsetPx)
+    .w(thumbPopupWidthPx)
+    .justify_center() as Element;
+}
+
+const thumbPopup =
+  hoveredSegment && !hoveredSegment.solo
+    ? (thumbPopupFrame(hoveredSegment.pointPct).child(
+        HoverCardPopup({
+          label: hoveredSegment.label,
+          show: true,
+          side: "top",
+          align: thumbPopupAlign,
+        }),
+      ) as Element)
+    : div();
+const soloLabel =
+  selected?.solo
+    ? div()
+        .absolute()
+        .inset_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(
+          div()
+            .text_size(12)
+            .font_semibold()
+            .text_color(AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR as Color)
+            .child(selected.label),
+        ) as Element
+    : div();
+const segmentCells = segments.map(
+  (segment) => EffortBarSegment({ view: props.view, segment, stageHeightPx }) as Element,
+);
 </script>
 <template>
-<v_flex :gap="2">
-  {{ props.view.fieldLabelIcon("effort-head", "sliders-horizontal.svg", "Effort") }}
-  {{ efforts.length ? props.view.selectionListContainer(props.view.effortList()) : null }}
-  <div
-    h-if="!efforts.length"
-    :px="4"
-    :py="2"
-    :rounded="4"
-    :bg="$theme.raised"
-    :text_size="10"
-    :text_color="$theme.muted"
-  >
-    —
+<v_flex :gap="2" w_full :min_w="0">
+  {{ props.view.fieldLabelIcon("effort-head", "brain.svg", "Effort") }}
+  <div h-if="segments.length" relative w_full :h="stageHeightPx">
+    <div
+      absolute
+      :left="0"
+      :right="0"
+      :top="trackTopPx"
+      :h="trackHeightPx"
+      rounded_full
+      overflow_hidden
+      :bg="$theme.raised"
+    >
+      {{ leftCap }}
+      {{ rightCap }}
+      {{ gradientA }}
+      {{ gradientB }}
+      {{ grayCover }}
+    </div>
+    <div
+      absolute
+      :left="trackRadiusPx"
+      :right="trackRadiusPx"
+      :top="0"
+      :bottom="0"
+      @size_change="(size, cx) => props.view.measureEffortTrack(size, cx)"
+    >
+      {{ dots }}
+      {{ soloLabel }}
+      {{ segmentCells }}
+      {{ thumb }}
+      {{ thumbPopup }}
+    </div>
+  </div>
+  <div h-else relative w_full :h="stageHeightPx">
+    <div
+      absolute
+      :left="0"
+      :right="0"
+      :top="trackTopPx"
+      :h="trackHeightPx"
+      rounded_full
+      border_1
+      :border_color="$theme.border"
+      :bg="$theme.raised"
+    />
+    <UnsupportedMark label="Effort: not supported" />
   </div>
 </v_flex>
 </template>

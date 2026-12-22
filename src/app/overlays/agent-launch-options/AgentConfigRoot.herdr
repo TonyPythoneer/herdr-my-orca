@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaddingContainer from "@/app/components/PaddingContainer.herdr";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
 
 const props = defineProps<{ view: AgentConfigCore }>();
@@ -10,15 +11,15 @@ const props = defineProps<{ view: AgentConfigCore }>();
   @mouse_down_out="(e, cx) => props.view.handleMouseDownOut(e, cx)"
   @key_down="(e, cx) => props.view.handleKeyDown(e, cx)"
   w_full
-  :p="6"
-  :gap="2"
   :bg="$theme.popover"
   :text_size="12"
 >
-  {{ props.view.pendingProps ? null : props.view.header() }}
-  <StatusLine h-if="!props.view.models && !props.view.error" text="Loading models…" tone="muted" :px="14" :py="6" />
-  <StatusLine h-if="Boolean(props.view.error)" :text="props.view.error" tone="blocked" :px="14" :py="6" />
-  {{ props.view.pendingProps ? null : props.view.sectionElements() }}
-  {{ props.view.launchActionBar() }}
+  <PaddingContainer :gapPx="2">
+    {{ props.view.pendingProps ? null : props.view.header() }}
+    <StatusLine h-if="!props.view.models && !props.view.error" text="Loading models…" tone="muted" :px="0" :py="6" />
+    <StatusLine h-if="Boolean(props.view.error)" :text="props.view.error" tone="blocked" :px="0" :py="6" />
+    {{ props.view.pendingProps ? null : props.view.sectionElements() }}
+    {{ props.view.launchActionBar() }}
+  </PaddingContainer>
 </v_flex>
 </template>

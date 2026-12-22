@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Program } from "herdr";
-import { AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
 import { TAB_BAR__TAB_ICON_SIZE_PX } from "@/settings/ui-settings/header/tab-bar";
 import { TAB_AGENT_LOGO_ICON_PATHS } from "@/app/components/header/tab-item";
+import { resolveAgentLogo } from "@/app/components/agent-logo";
 
 const props = defineProps<{
   app?: string | null;
@@ -11,13 +11,20 @@ const props = defineProps<{
   opacity?: number;
 }>();
 const iconSizePx = props.iconSizePx ?? TAB_BAR__TAB_ICON_SIZE_PX;
-const logoIcon = props.app ? TAB_AGENT_LOGO_ICON_PATHS[props.app] : undefined;
-const iconPath = logoIcon ?? props.program?.icon;
-const tinted = logoIcon
-  ? !AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(props.app ?? "") && logoIcon.endsWith(".svg")
-  : Boolean(props.program?.tint);
+const logo = resolveAgentLogo({
+  app: props.app,
+  programIcon: props.program?.icon,
+  programTinted: Boolean(props.program?.tint),
+  catalog: TAB_AGENT_LOGO_ICON_PATHS,
+});
 </script>
 <template>
-<svg h-if="iconPath && tinted" :path="iconPath" :size="iconSizePx" :text_color="$theme.muted" :opacity="props.opacity" />
-<img h-else-if="iconPath" :path="iconPath" :size="iconSizePx" :opacity="props.opacity" />
+<LogoIcon
+  h-if="logo"
+  :path="logo.path"
+  :tinted="logo.tinted"
+  :sizePx="iconSizePx"
+  :opacity="props.opacity"
+  :flexNone="false"
+/>
 </template>

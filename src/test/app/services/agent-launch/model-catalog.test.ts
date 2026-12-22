@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { SPECS, type AgentSpec } from "@/app/services/agent/agent-launch";
 import {
+  catalogModelsEqual,
   discoverModelCatalog,
   fetchAgentCLIModels,
   modelListErrorMessage,
+  type CatalogModel,
 } from "@/app/stores/provider/model-catalog";
 import {
   MODEL_CATALOG__EMPTY_RETRY_BASE_MS,
@@ -55,6 +57,114 @@ test("discoverModelCatalog prefers the probed version", async () => {
   env.version = "agent 2.3.4\n";
   const found = await discoverModelCatalog(spec, "1.0", async () => [model]);
   assert.equal(found.version, "agent 2.3.4");
+});
+
+test.each([
+  {
+    name: "identical lists including effort order",
+    current: [
+      {
+        id: "a",
+        label: "A",
+        efforts: ["low", "high"],
+        fallbackEffort: "high",
+        fast: true,
+        group: "free",
+        free: true,
+      },
+    ] as CatalogModel[],
+    next: [
+      {
+        id: "a",
+        label: "A",
+        efforts: ["low", "high"],
+        fallbackEffort: "high",
+        fast: true,
+        group: "free",
+        free: true,
+      },
+    ] as CatalogModel[],
+    expected: true,
+  },
+  {
+    name: "both empty lists",
+    current: [] as CatalogModel[],
+    next: [] as CatalogModel[],
+    expected: true,
+  },
+  {
+    name: "differing label",
+    current: [{ id: "a", label: "A", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    next: [{ id: "a", label: "B", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "differing effort order",
+    current: [
+      { id: "a", label: "A", efforts: ["low", "high"], fallbackEffort: "high" },
+    ] as CatalogModel[],
+    next: [
+      { id: "a", label: "A", efforts: ["high", "low"], fallbackEffort: "high" },
+    ] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "differing group",
+    current: [
+      { id: "a", label: "A", efforts: [], fallbackEffort: "", group: "free" },
+    ] as CatalogModel[],
+    next: [
+      { id: "a", label: "A", efforts: [], fallbackEffort: "", group: "paid" },
+    ] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "differing free flag",
+    current: [
+      { id: "a", label: "A", efforts: [], fallbackEffort: "", free: true },
+    ] as CatalogModel[],
+    next: [{ id: "a", label: "A", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "differing fast flag",
+    current: [
+      { id: "a", label: "A", efforts: [], fallbackEffort: "", fast: true },
+    ] as CatalogModel[],
+    next: [{ id: "a", label: "A", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "different model order",
+    current: [
+      { id: "a", label: "A", efforts: [], fallbackEffort: "" },
+      { id: "b", label: "B", efforts: [], fallbackEffort: "" },
+    ] as CatalogModel[],
+    next: [
+      { id: "b", label: "B", efforts: [], fallbackEffort: "" },
+      { id: "a", label: "A", efforts: [], fallbackEffort: "" },
+    ] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "null current models",
+    current: null as CatalogModel[] | null,
+    next: [{ id: "a", label: "A", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    expected: false,
+  },
+  {
+    name: "different lengths",
+    current: [{ id: "a", label: "A", efforts: [], fallbackEffort: "" }] as CatalogModel[],
+    next: [] as CatalogModel[],
+    expected: false,
+  },
+])("catalogModelsEqual: $name", ({ current, next, expected }) => {
+  assert.equal(catalogModelsEqual(current, next), expected);
+});
+
+test("catalogModelsEqual treats two missing catalogs as equal", () => {
+  assert.equal(catalogModelsEqual(null, undefined), true);
+  assert.equal(catalogModelsEqual(undefined, undefined), true);
 });
 
 test("model list failures name the cause", () => {

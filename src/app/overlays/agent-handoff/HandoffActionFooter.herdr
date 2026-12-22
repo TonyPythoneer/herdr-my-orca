@@ -14,7 +14,7 @@ const copyIconSizePx = props.copyIconSizePx ?? 12;
 </script>
 <template>
 <h_flex w_full mt={8} items_center justify_end gap={8}>
-  <OButton
+  <Button
     shape="dialog"
     :id="HANDOFF__COPY_PROMPT_BUTTON_ID"
     :label="props.copied ? 'Copied!' : 'Copy Prompt'"
@@ -28,8 +28,8 @@ const copyIconSizePx = props.copyIconSizePx ?? 12;
     <template #icon>
       <svg :path="PRODUCT_ASSET__COPY_SVG" :size="copyIconSizePx" :text_color="$theme.foreground" />
     </template>
-  </OButton>
-  <OButton
+  </Button>
+  <Button
     shape="dialog"
     :id="HANDOFF__START_ACTION_BUTTON_ID"
     :label="props.startLabel"

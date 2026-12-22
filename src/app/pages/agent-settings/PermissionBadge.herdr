@@ -6,5 +6,5 @@ const label = PERMISSION_SHORT_LABELS[props.choice as StoredPermission] ?? "Cust
 const color = props.choice === "full-access" ? $theme.blocked : $theme.muted;
 </script>
 <template>
-<SettingsBadge :text="label" :color="color" :border="true" />
+<Badge :text="label" :color="color" :border="true" />
 </template>

@@ -1,4 +1,5 @@
 import { exec, type ExecResult } from "herdr";
+import { runGit } from "@/app/apis/system/git/commands";
 import {
   WORKTREE__ADD_TIMEOUT_MS,
   WORKTREE__ROOT_FOLDER,
@@ -151,7 +152,7 @@ export async function git(
   on: string | null,
   timeout?: number,
 ): Promise<GitResult> {
-  const r = await exec("git", args, { cwd, on, ...(timeout === undefined ? {} : { timeout }) });
+  const r = await runGit(args, { cwd, on, ...(timeout === undefined ? {} : { timeout }) });
   return {
     ok: r.code === 0,
     out: (r.stdout ?? "").trim(),

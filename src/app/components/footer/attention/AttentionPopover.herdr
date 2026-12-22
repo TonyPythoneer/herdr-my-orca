@@ -1,8 +1,0 @@
-<script setup lang="ts">
-import type { AppUpdatePopover } from "@/app/components/footer/attention/attention-popover";
-
-const props = defineProps<{ popover: AppUpdatePopover }>();
-</script>
-<template>
-{{ props.popover.render() }}
-</template>

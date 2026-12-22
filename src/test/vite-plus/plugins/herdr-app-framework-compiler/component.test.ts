@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
+import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import {
   compileComponent,
@@ -347,5 +347,5 @@ test("KeepAwake with v-for", () => {
     messageOf(() =>
       compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
     ),
-  ).toBe(`${KEEP_AWAKE}:136:16 v-for is not a Herdr directive; use h-for`);
+  ).toBe(`${KEEP_AWAKE}:143:16 v-for is not a Herdr directive; use h-for`);
 });

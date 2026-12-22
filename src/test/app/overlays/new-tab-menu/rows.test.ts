@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
-  emptyAgentState,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
@@ -39,10 +38,4 @@ test("FreeBuff is conditional and uses the existing launch integration", () => {
   assert.deepEqual(freebuffRun([{ key: "freebuff", installed: true, run: ["/custom/freebuff"] }]), [
     "/custom/freebuff",
   ]);
-});
-
-test("the empty state is one Agent Settings action only when no official agent or FreeBuff is available", () => {
-  assert.equal(emptyAgentState(0, false), true);
-  assert.equal(emptyAgentState(0, true), false);
-  assert.equal(emptyAgentState(2, false), false);
 });

@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import {
+  parseOrThrow,
+  type OxcNode,
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import {
@@ -11,8 +14,7 @@ import {
 type ModuleNamespace = Record<string, unknown>;
 
 function evaluate(code: string, modules: Record<string, ModuleNamespace>): unknown {
-  const parsed = parseOxc(code, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(code, "ts");
   const ast = parsed.program as unknown as { body: OxcNode[] };
   const locals: string[] = [];
   const values: unknown[] = [];

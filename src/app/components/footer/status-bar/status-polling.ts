@@ -1,4 +1,3 @@
-import { syncFreebuffPalette } from "@/app/services/usage/freebuff-palette";
 import { window as appWindow } from "herdr";
 import { nextCommand } from "@/app/apis/native/herdr/core-routing";
 import {
@@ -138,7 +137,6 @@ export class StatusUsageCoordinator {
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
       this.switchState = await readAgentSwitchState(true);
-      void syncFreebuffPalette().catch(() => {});
       if (!this.active || generation !== this.generation) return;
       setAgentSwitches(this.switchState.disabled);
       this.readings = PROVIDER_ORDER.filter((provider) =>
@@ -205,7 +203,7 @@ export class StatusUsageCoordinator {
       cx.notify();
       if (changed.some((provider) => providerEnabled(provider, nextEnabled))) {
         if (nextEnabled?.has("codex") || next.installed === null) {
-          reconcilePendingCodexReset();
+          void reconcilePendingCodexReset();
           this.codexResetReconciled = true;
         }
         this.refreshUsage(cx, true);
@@ -310,7 +308,7 @@ export class StatusUsageCoordinator {
     this.refreshExtendedUsage(cx, now, force);
     const enabled = enabledAgents(this.switchState);
     if (!this.codexResetReconciled && enabled.has("codex")) {
-      reconcilePendingCodexReset();
+      void reconcilePendingCodexReset();
       this.codexResetReconciled = true;
     }
     const epochs = new Map(this.providerEpoch);

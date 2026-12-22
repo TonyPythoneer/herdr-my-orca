@@ -4,7 +4,7 @@ import {
   AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
   AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/agent-settings-ids";
-import { keyHint } from "@/app/apis/agents/codex-provider";
+import { keyHint } from "@/app/apis/providers/model-provider";
 import type {
   AgentSettingsViewOwner,
   ProviderCard,
@@ -12,7 +12,6 @@ import type {
 } from "@/app/pages/agent-settings/agent-settings-types";
 import FieldColumn from "@/app/pages/agent-settings/FieldColumn.herdr";
 import InputField from "@/app/pages/agent-settings/InputField.herdr";
-import ToggleApiKeyVisibilityButton from "@/app/pages/agent-settings/ToggleApiKeyVisibilityButton.herdr";
 
 const props = defineProps<{
   owner: AgentSettingsViewOwner;
@@ -23,7 +22,6 @@ const props = defineProps<{
 const keyRowHeightPx = props.keyRowHeightPx ?? 32;
 const showSaved = Boolean(props.record) && !props.card.replacing;
 const keyText = props.record ? keyHint(props.record.apiKey as string) : "";
-const visibilityButton = ToggleApiKeyVisibilityButton({ card: props.card });
 
 function startReplacing(cx: Context) {
   props.card.replacing = true;
@@ -56,6 +54,9 @@ function startReplacing(cx: Context) {
   :id="`${AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX}${props.card.id ?? 'new'}`"
   label="API KEY"
   :state="props.card.key"
-  :after="visibilityButton"
-/>
+>
+  <template #after>
+    <ToggleApiKeyVisibilityButton :card="props.card" />
+  </template>
+</InputField>
 </template>

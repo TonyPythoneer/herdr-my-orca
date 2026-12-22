@@ -1,20 +1,16 @@
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
-import { NodeTypes, type ElementNode, type SourceLocation } from "@vue/compiler-core";
 import { parse as parseSfc } from "@vue/compiler-sfc";
 import MagicString from "magic-string";
 import { createUnplugin, type UnpluginInstance } from "unplugin";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
-import { LAZY_ATTRIBUTE } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/layout";
 import type { HerdrGraph } from "@/vite-plus/plugins/herdr-app-framework-compiler/contracts/project";
 import { HerdrCompileError } from "@/vite-plus/plugins/herdr-app-framework-compiler/errors";
 import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/sfc";
 import {
-  bindingName,
+  collectFileFacts,
   graphForRoot,
+  type TagUse,
 } from "@/vite-plus/plugins/herdr-app-framework-compiler/project/graph";
 import { componentImportSpecifier } from "@/vite-plus/plugins/unplugin-herdr-components/declarations";
-
-type TagUse = { tag: string; loc: SourceLocation; lazy: boolean };
 
 function normalizePath(file: string): string {
   return file.split("?")[0]!.replace(/\\/g, "/");
@@ -36,97 +32,6 @@ const NOT_COMPONENTS = new Set(["HerdrPage", "TerminalPanel"]);
 
 function isComponentTag(tag: string): boolean {
   return /^[A-Z]/.test(tag) && !(tag in NATIVE_TAGS) && !NOT_COMPONENTS.has(tag);
-}
-
-function collectTags(node: unknown, found: TagUse[]): void {
-  if (Array.isArray(node)) {
-    for (const child of node) collectTags(child, found);
-    return;
-  }
-  if (!node || typeof node !== "object") return;
-  const record = node as Record<string, unknown>;
-  if (record.type === NodeTypes.ELEMENT) {
-    const element = node as unknown as ElementNode;
-    const lazy = element.props.some(
-      (prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === LAZY_ATTRIBUTE,
-    );
-    found.push({ tag: element.tag, loc: element.loc, lazy });
-  }
-  for (const child of Object.values(record)) collectTags(child, found);
-}
-
-function importedNames(content: string | null): Set<string> {
-  const names = new Set<string>();
-  if (!content) return names;
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
-  const body = (parsed.program.body ?? []) as unknown as Array<Record<string, unknown>>;
-  const visit = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      for (const child of node) visit(child);
-      return;
-    }
-    if (!node || typeof node !== "object") return;
-    const record = node as Record<string, unknown>;
-    const name = bindingName(record);
-    if (name) names.add(name);
-    for (const child of Object.values(record)) visit(child);
-  };
-  visit(body);
-  return names;
-}
-
-function hasJsxLazy(attributes: unknown): boolean {
-  if (!Array.isArray(attributes)) return false;
-  return attributes.some((attribute) => {
-    const record = attribute as Record<string, unknown> | undefined;
-    const name = record?.name as Record<string, unknown> | undefined;
-    return (
-      record?.type === "JSXAttribute" &&
-      name?.type === "JSXIdentifier" &&
-      name.name === LAZY_ATTRIBUTE
-    );
-  });
-}
-
-function scriptJsxTags(content: string | null, baseLine = 1): TagUse[] {
-  const found: TagUse[] = [];
-  if (!content) return found;
-  const parsed = parseOxc(content);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
-  const walk = (node: unknown): void => {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    const record = node as Record<string, unknown>;
-    if (record.type === "JSXOpeningElement") {
-      const name = record.name as Record<string, unknown> | undefined;
-      if (name?.type === "JSXIdentifier" && typeof name.name === "string") {
-        const start = typeof name.start === "number" ? name.start : 0;
-        const before = content.slice(0, start);
-        const line = baseLine + before.split("\n").length - 1;
-        const column = start - before.lastIndexOf("\n");
-        found.push({
-          tag: name.name,
-          loc: {
-            source: content,
-            start: { offset: start, line, column },
-            end: {
-              offset: typeof name.end === "number" ? name.end : start,
-              line,
-              column: column + name.name.length,
-            },
-          } as TagUse["loc"],
-          lazy: hasJsxLazy(record.attributes),
-        });
-      }
-    }
-    for (const child of Object.values(record)) walk(child);
-  };
-  walk(parsed.program);
-  return found;
 }
 
 function insertionPoint(source: string, additions: string[]): { offset: number; text: string } {
@@ -179,11 +84,9 @@ export function componentImportInsertion(
 ): { offset: number; text: string } | null {
   if (isLayoutFile(file)) return null;
   const sfc = parseHerdr(source, file);
-  const uses: TagUse[] = [];
-  collectTags(sfc.template.children, uses);
-  uses.push(...scriptJsxTags(sfc.script?.content ?? null, sfc.script?.line ?? 1));
-  const imported = importedNames(sfc.script?.content ?? null);
-  const additions = missingComponentImports(uses, imported, file, graph);
+  const facts = collectFileFacts(sfc);
+  const imported = new Set(facts.imported.keys());
+  const additions = missingComponentImports(facts.tagUses, imported, file, graph);
   return additions.length === 0 ? null : insertionPoint(source, additions);
 }
 

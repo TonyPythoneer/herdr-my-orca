@@ -3,13 +3,12 @@ import type { Model, TextareaModel } from "@/app/runtime/model";
 import type { Context, NativeElement } from "gpui-kit";
 import type { NpmStatus } from "@/app/stores/agent/install-status";
 import type { KnownAgent } from "@/app/stores/agent/inventory";
-import type { LiteLLMStatus } from "@/app/apis/providers/litellm";
 import type {
   Permissions,
   PermissionChoice,
   StoredPermission,
 } from "@/app/services/agent/permissions";
-import type { ProviderConfigRecord } from "@/app/apis/agents/codex-provider";
+import type { ProviderConfigRecord } from "@/app/apis/providers/model-provider";
 
 export type AgentRowInfo = {
   override: string[] | null;
@@ -96,15 +95,9 @@ export type PermissionNotice = {
   tone: "blocked" | "muted" | "done";
   retry?: ((cx: import("gpui-kit").Context) => unknown) | null;
 };
-export type ProviderHealth = {
-  state: "unknown" | "checking" | "healthy" | "unhealthy";
-  checkedAt?: number | string | Date;
-  models?: unknown[];
-  error?: string;
-};
 export type ProviderSettings = Record<string, ProviderRecord>;
 export type ProviderLinkInfo = Extract<
-  ReturnType<typeof import("@/app/apis/agents/codex-provider").linkInfo>,
+  ReturnType<typeof import("@/app/apis/providers/model-provider").linkInfo>,
   { link: string }
 >;
 export type ProviderInput =
@@ -155,24 +148,10 @@ export type AgentSettingsState = {
   providers: ProviderSettings;
   providersStarted: boolean;
   providersError: string | null;
-  litellmEnabled: boolean;
-  litellmMode: "remote" | "quickstart";
-  litellmBusy: boolean;
-  litellmError: string | null;
-  litellmStatus: LiteLLMStatus | null;
-  litellmCheckedAt: number | null;
-  litellmHasApiKey: boolean;
-  litellmReplaceKey: boolean;
-  litellmRemoteDirty: boolean;
-  litellmHost: Model;
-  litellmApiKey: Model;
-  litellmLoadingHost: boolean;
   cards: Map<string, ProviderCard>;
   providerDeleteConfirmId: string | null;
   selectedProviderId: string | null;
   selectedProviderBeforeAdd: string | null;
-  providerHealth: Map<string, ProviderHealth>;
-  providerChecks: Set<string>;
   adding: ProviderCard | null;
   addRequested: boolean;
   providerText: string | null | undefined;
@@ -186,6 +165,7 @@ export type AgentSettingsState = {
   permissionActive: number;
   persistFailed: boolean;
   persisting: number;
+  toggleSaving: boolean;
   writeChain?: Promise<void>;
 };
 
@@ -219,8 +199,6 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   ensureEditor(row: AgentSettingRow): AgentEditor;
   linkChanged(card: ProviderCard, cx: Context): Promise<void>;
   providerCard(card: ProviderCard): NativeElement;
-  providerHealthState(id: string): ProviderHealth;
-  refreshProviderHealth(id: string, cx?: Context): Promise<void>;
   reloadRow(row: AgentSettingRow, cx: Context): void;
   requestProviderDelete(card: ProviderCard, cx: Context): void;
   requestUninstall(row: AgentSettingRow, cx: Context): void;
@@ -241,12 +219,9 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[]): NativeElement;
   refresh(cx: Context): void;
-  refreshLiteLLMStatus(cx: Context): Promise<void>;
   reloadAllFromDisk(rows: AgentSettingRow[], cx: Context): void;
-  saveRemoteLiteLLM(cx: Context): void;
   setDefaultPermission(choice: PermissionChoice, cx: Context): Promise<boolean>;
   setHerdrEnv(enabled: boolean, cx: Context): void;
-  setLiteLLMMode(mode: AgentSettingsState["litellmMode"], cx: Context): void;
   setPermissionMenu(id: string, open: boolean, cx: Context): void;
   showCardStatus(
     card: ProviderCard,
@@ -255,7 +230,6 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     text: string,
   ): void;
   showTerminals(): void;
-  toggleLiteLLM(cx: Context): void;
   toggle(row: AgentToggleRow): NativeElement;
   unofficialRow(installed: boolean): NativeElement;
   unofficialRows(): UnofficialAgentRow[];

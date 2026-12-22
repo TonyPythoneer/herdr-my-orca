@@ -2,15 +2,17 @@ import { appHome, exec, writeTextFile } from "herdr";
 import {
   AGENT_SETTINGS__CURL_MAX_SECONDS,
   AGENT_SETTINGS__CURL_TIMEOUT_MS,
+  AGENT_SETTINGS__PROVIDER_HEALTH_MAX_BYTES,
 } from "@/settings/system-settings/agent-settings-timeouts";
 import {
+  judgeHealth,
   judgeModels,
   parseProviderFile,
   serializeProviderFile,
   slugId,
   type ModelInfo,
   type ProviderConfigRecord,
-} from "@/app/apis/agents/codex-provider";
+} from "@/app/apis/providers/model-provider";
 import {
   ownedProviderIcon,
   readProvidersText,
@@ -129,24 +131,27 @@ export async function deleteProviderRecord(
   return { ok: true, id, record, providers, text: committed.text };
 }
 
-export async function testProviderModels(
+type CurlProbe = { status: number; body: string } | { status: 0; body: "" };
+
+async function curlWithPrivateHeader(
   host: string | undefined,
   key: string | undefined,
-): Promise<ReturnType<typeof judgeModels>> {
-  if (/[\r\n]/.test(String(key))) return judgeModels(0, "");
+  extraArgs: string[],
+): Promise<CurlProbe> {
+  if (/[\r\n]/.test(String(key))) return { status: 0, body: "" };
   const made = await exec("mktemp", ["-d", `${appHome()}/.provider-test.XXXXXX`], {
     timeout: AGENT_SETTINGS__CURL_TIMEOUT_MS,
   }).catch(() => null);
   const dir = String(made?.stdout ?? "").trim();
   if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.provider-test.`))
-    return judgeModels(0, "");
+    return { status: 0, body: "" };
   const headers = `${dir}/headers`;
   try {
     await writeTextFile(headers, `Authorization: Bearer ${key}\n`, null);
     const privateFile = await exec("chmod", ["600", headers], {
       timeout: AGENT_SETTINGS__CURL_TIMEOUT_MS,
     });
-    if (privateFile.code !== 0) return judgeModels(0, "");
+    if (privateFile.code !== 0) return { status: 0, body: "" };
     const result = await exec(
       "curl",
       [
@@ -158,6 +163,7 @@ export async function testProviderModels(
         "\n%{http_code}",
         "-H",
         `@${headers}`,
+        ...extraArgs,
         `${host}/models`,
       ],
       { timeout: AGENT_SETTINGS__CURL_TIMEOUT_MS },
@@ -165,10 +171,32 @@ export async function testProviderModels(
     const text = result.stdout ?? "";
     const cut = text.lastIndexOf("\n");
     const status = Number(text.slice(cut + 1).trim());
-    return judgeModels(Number.isFinite(status) ? status : 0, text.slice(0, cut));
+    return {
+      status: Number.isFinite(status) ? status : 0,
+      body: text.slice(0, cut),
+    };
   } catch {
-    return judgeModels(0, "");
+    return { status: 0, body: "" };
   } finally {
     await exec("rm", ["-rf", dir]).catch(() => {});
   }
+}
+
+export async function testProviderModels(
+  host: string | undefined,
+  key: string | undefined,
+): Promise<ReturnType<typeof judgeModels>> {
+  const probe = await curlWithPrivateHeader(host, key, []);
+  return judgeModels(probe.status, probe.body);
+}
+
+export async function testProviderHealth(
+  host: string | undefined,
+  key: string | undefined,
+): Promise<ReturnType<typeof judgeHealth>> {
+  const probe = await curlWithPrivateHeader(host, key, [
+    "--max-filesize",
+    String(AGENT_SETTINGS__PROVIDER_HEALTH_MAX_BYTES),
+  ]);
+  return judgeHealth(probe.status);
 }

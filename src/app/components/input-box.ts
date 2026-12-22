@@ -1,9 +1,9 @@
 import type { Color } from "gpui-kit";
 import { theme } from "herdr";
 import type { resolveStyles } from "@/app/runtime/styles";
-import type { OInputProps } from "@/app/components/input.types";
+import type { InputProps } from "@/app/components/input.types";
 
-export type InputBoxProps = Omit<OInputProps, "model">;
+export type InputBoxProps = Omit<InputProps, "model">;
 
 export type ResolvedBase = ReturnType<typeof resolveStyles>["base"];
 

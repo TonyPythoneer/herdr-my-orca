@@ -1,18 +1,18 @@
-import { parseOxc } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
+import { parseOrThrow } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import {
-  generateNativeJsxTypes,
+  generateSfcTypes,
   methodArity,
-} from "@/vite-plus/plugins/herdr-app-framework-compiler/native-jsx/generate-types";
-import { NATIVE_TAGS } from "../../config/native-tags";
+} from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
+import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const OUTPUT = join(ROOT, "src/types/herdr/host.d.ts");
-const NATIVE_JSX_OUTPUT = join(ROOT, "src/types/herdr/native-jsx.d.ts");
+const SFC_OUTPUT = join(ROOT, "src/types/herdr/sfc.d.ts");
 const METHOD_ARITY_OUTPUT = join(ROOT, "src/app/runtime/method-arity.json");
 const RELEASE = JSON.parse(readFileSync(join(ROOT, "src/types/herdr/release.json"), "utf8")) as {
   version: string;
@@ -76,8 +76,7 @@ export function buildHostTypes(source: string): string {
     SHELL_MODULE_ANCHOR,
     `${SHELL_MODULE_ANCHOR}\n  import type { Point as GpuiPoint } from "gpui-kit";`,
   );
-  const parsed = parseOxc(withTypeImport, "ts");
-  if (parsed.errors.length > 0) throw new Error(parsed.errors[0]!.message);
+  const parsed = parseOrThrow(withTypeImport, "ts");
   const ast = { program: parsed.program, comments: parsed.comments };
   const modules = new Map<string, { start: number; end: number }>();
   for (const node of ast.program.body) {
@@ -102,10 +101,10 @@ export function buildHostTypes(source: string): string {
   }).join("\n\n")}\n`.replace(/[ \t]+$/gm, "");
 }
 
-export function nativeJsxArtifacts(hostTypes: string): Map<string, string> {
+export function sfcArtifacts(hostTypes: string): Map<string, string> {
   const arity = Object.fromEntries(methodArity(hostTypes));
   return new Map([
-    [NATIVE_JSX_OUTPUT, generateNativeJsxTypes(hostTypes, NATIVE_TAGS)],
+    [SFC_OUTPUT, generateSfcTypes(hostTypes, NATIVE_TAGS)],
     [METHOD_ARITY_OUTPUT, `${JSON.stringify(arity, null, 2)}\n`],
   ]);
 }
@@ -140,7 +139,7 @@ export function writeOrCheckHostTypes(
     if (mode === "write") {
       mkdirSync(dirname(OUTPUT), { recursive: true });
       writeFileSync(OUTPUT, actual);
-      for (const [path, content] of nativeJsxArtifacts(actual)) writeFileSync(path, content);
+      for (const [path, content] of sfcArtifacts(actual)) writeFileSync(path, content);
       return;
     }
     const expected = readFileSync(OUTPUT, "utf8");
@@ -148,10 +147,10 @@ export function writeOrCheckHostTypes(
       throw new Error(
         "Herdr host declaration snapshot is stale; run vpx src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release",
       );
-    for (const [path, content] of nativeJsxArtifacts(actual))
+    for (const [path, content] of sfcArtifacts(actual))
       if (readFileSync(path, "utf8") !== content)
         throw new Error(
-          `Native JSX artifact is stale: ${path}; run vpx src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release`,
+          `Sfc artifact is stale: ${path}; run vpx src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release`,
         );
   } finally {
     rmSync(workspace, { recursive: true, force: true });

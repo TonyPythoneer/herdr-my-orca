@@ -6,6 +6,7 @@ import { fadeColor } from "@/app/runtime/theme-color";
 import { sharedAsset } from "@/app/components/left-sidebar/workspace-card";
 
 const props = defineProps<{
+  id: string;
   owner: Spaces;
   groupKey: string;
   folded: boolean;
@@ -22,19 +23,19 @@ const chevron = sharedAsset(
 );
 </script>
 <template>
-<div
-  :size="buttonSizePx"
-  flex_none
-  flex
-  items_center
-  justify_center
-  rounded={6}
-  role="button"
-  :accessibility_label="folded ? 'Expand group' : 'Collapse group'"
-  text_color={$theme.muted}
-  :hover="(s) => s.bg(fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color($theme.foreground)"
-  @click="(_e, cx) => { cx.stop_propagation(); owner.toggleRepo(groupKey, cx); }"
+<Button
+  shape="icon"
+  :id="props.id"
+  :label="folded ? 'Expand group' : 'Collapse group'"
+  :boxSizePx="buttonSizePx"
+  :boxRadiusPx="6"
+  :boxColor="$theme.muted"
+  :boxHoverBackground="fadeColor($theme.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)"
+  :boxHoverColor="$theme.foreground"
+  :onClick="(_e, cx) => { cx.stop_propagation(); owner.toggleRepo(groupKey, cx); }"
 >
-  <svg :path="chevron" :size="iconSizePx" flex_none />
-</div>
+  <template #icon>
+    <svg :path="chevron" :size="iconSizePx" flex_none />
+  </template>
+</Button>
 </template>

@@ -1,15 +1,16 @@
 <template>
-<h_flex
-  w_full
-  :gap="8"
-  :p="16"
-  :rounded="8"
-  border_1
-  :border_color="$theme.border"
-  border_dashed
-  items_center
+<LoadingRow
+  label="Detecting installed agents…"
+  :gapPx="8"
+  :paddingPx="16"
+  :bordered="true"
+  :roundedPx="8"
+  :widthFull="true"
+  :textSizePx="12"
+  :labelColor="$theme.muted"
 >
-  <SettingsSpinner :size="12" />
-  <div :text_size="12" :text_color="$theme.muted">Detecting installed agents…</div>
-</h_flex>
+  <template #leading>
+    <SettingsSpinner :size="12" />
+  </template>
+</LoadingRow>
 </template>

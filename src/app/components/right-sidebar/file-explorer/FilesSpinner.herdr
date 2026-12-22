@@ -1,16 +1,7 @@
 <script setup lang="ts">
-import { PRODUCT_ASSET__LOADER_CIRCLE_SVG } from "@/settings/definitions/product-assets";
-import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-settings";
-
 const props = defineProps<{ sizePx?: number }>();
 const sizePx = props.sizePx ?? 16;
 </script>
 <template>
-<svg
-  :path="PRODUCT_ASSET__LOADER_CIRCLE_SVG"
-  :size="sizePx"
-  flex_none
-  :text_color="$theme.muted"
-  :spin="SPINNER__PERIOD_MS"
-/>
+<Spinner :sizePx="sizePx" :color="$theme.muted" />
 </template>

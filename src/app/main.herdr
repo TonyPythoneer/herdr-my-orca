@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import {
-  BOTTOM_BAR__ATTENTION_SEGMENT,
   BOTTOM_BAR__FILL,
   BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT,
   BOTTOM_BAR__KEEP_AWAKE_SEGMENT,
@@ -9,7 +8,6 @@ import {
   BOTTOM_BAR__PORTS_SEGMENT,
   BOTTOM_BAR__RESOURCE_MANAGER_SEGMENT,
   BOTTOM_BAR__RIGHT_REGION_PX,
-  BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT,
 } from "@/settings/layouts/bottom-bar-regions";
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/settings/ui-settings/bottom-status-bar-layout";
 import { SIDEBAR__WIDTH_PX } from "@/settings/ui-settings/agent-settings/sidebar";
@@ -129,12 +127,6 @@ import {
         <block :id="BOTTOM_BAR__PORTS_SEGMENT.id" :size="{ px: BOTTOM_BAR__PORTS_SEGMENT.px }">
           <PortsButton :role="MOD_IDS.MOD__STATUS_PORTS_ID" />
         </block>
-        <block :id="BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT.id" :size="{ px: BOTTOM_BAR__WORKSPACE_CLEANUP_SEGMENT.px }">
-          <WorkspaceCleanupButton :role="MOD_IDS.MOD__BOTTOM_WORKSPACE_CLEANUP_ID" />
-        </block>
-        <block :id="BOTTOM_BAR__ATTENTION_SEGMENT.id" :size="{ px: BOTTOM_BAR__ATTENTION_SEGMENT.px }">
-          <AgentsAndUpdatesButton :role="MOD_IDS.MOD__BOTTOM_ATTENTION_ID" />
-        </block>
         <block :id="BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT.id" :size="{ px: BOTTOM_BAR__FLOATING_WORKSPACE_SEGMENT.px }">
           <FloatingWorkspaceButton :role="MOD_IDS.MOD__BOTTOM_FLOATING_WORKSPACE_ID" />
         </block>
@@ -153,8 +145,7 @@ import {
     <Diff :role="MOD_IDS.MOD__DIFF_ID" lazy />
   </overlays>
 
-  <entry mod="MOD__DEVTOOLS_ID" file="main.js" source="src/vite-plus/inject/devtools/native-devtools.ts" />
-  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-provider.ts" />
+  <entry mod="MOD__CORE_ID" file="pi-provider.js" source="src/app/apis/agents/pi-model-provider-injection.ts" />
   <entry mod="MOD__CORE_ID" file="main.js" source="src/app/runtime/native-orca.ts" />
 </app>
 </template>

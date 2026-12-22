@@ -15,6 +15,7 @@ import {
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "@/settings/definitions/ui-ids/header-ids";
 import { hostState, nodeOf } from "@/test/support/header-test-host";
+import { byId, nodes, texts, type Rec } from "@/test/support/recording";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () =>
   (await import("@/test/support/header-test-host")).flowGpuiKit(),
@@ -26,8 +27,7 @@ vi.mock("@/test/stubs/herdr.ts", async () =>
   (await import("@/test/support/header-test-host")).herdr(),
 );
 
-type Entry = [string, unknown];
-type RawNode = { n: string; a: unknown[]; c: Entry[] };
+type RawNode = Rec;
 type Fn = (...args: unknown[]) => unknown;
 type TimerFn = (cx: AsyncContext) => unknown;
 type Timer = {
@@ -109,7 +109,7 @@ const pane = (id: string, tabId: string, extra: Record<string, unknown> = {}) =>
   ...extra,
 });
 
-function valuesOf(entry: Entry): unknown[] {
+function valuesOf(entry: unknown[]): unknown[] {
   return entry[1] as unknown[];
 }
 
@@ -121,21 +121,8 @@ function childNodes(node: RawNode): RawNode[] {
   });
 }
 
-function nodes(root: RawNode): RawNode[] {
-  return [
-    root,
-    ...childNodes(root)
-      .filter((child) => child?.c)
-      .flatMap(nodes),
-  ];
-}
-
 function has(node: RawNode, method: string, value: unknown): boolean {
   return node.c.some(([key, values]) => key === method && (values as unknown[])[0] === value);
-}
-
-function byId(tree: RawNode, id: string): RawNode | undefined {
-  return nodes(tree).find((n) => has(n, "id", id));
 }
 
 function handler(node: RawNode | undefined, method: string, button?: string): Fn {
@@ -594,37 +581,39 @@ test("the close dialog's remembered choice and bulk close follow the dialog kind
 });
 
 test("the dialog copy depends on kind and bulk scope, and bulk hides the checkbox", () => {
-  const texts = (cfg: Record<string, unknown>): unknown[] => {
+  const dialogTexts = (cfg: Record<string, unknown>): unknown[] => {
     const w = setup({
       props: { confirmClose: cfg, overlay: "ov" },
       initProps: { confirmClose: cfg },
     });
-    return nodes(w.render()).flatMap((n) =>
-      n.c
-        .filter(([key, values]) => key === "child" && typeof (values as unknown[])[0] === "string")
-        .map(([, values]) => (values as unknown[])[0]),
-    );
+    return texts(w.render());
   };
-  assert.deepEqual(texts({}).slice(0, 2), [
+  assert.deepEqual(dialogTexts({}).slice(0, 2), [
     "Stop running command?",
     "Closing this terminal will stop the command running inside it.",
   ]);
-  assert.ok(texts({ kind: "agent" }).includes("Stop Agent"));
-  assert.ok(texts({ kind: "pinned" }).includes("Close"));
-  assert.equal(texts({ kind: "bulk", scope: "others", tabIds: ["a"] })[0], "Close other tabs?");
-  assert.equal(texts({ kind: "bulk", scope: "right" })[0], "Close tabs to the right?");
-  assert.equal(texts({ kind: "bulk", scope: "left" })[0], "Close tabs to the left?");
-  assert.equal(texts({ kind: "bulk" })[0], "Close tabs?");
+  assert.ok(dialogTexts({ kind: "agent" }).includes("Stop Agent"));
+  assert.ok(dialogTexts({ kind: "pinned" }).includes("Close"));
   assert.equal(
-    texts({ kind: "bulk", tabIds: ["a", "b"] })[1],
+    dialogTexts({ kind: "bulk", scope: "others", tabIds: ["a"] })[0],
+    "Close other tabs?",
+  );
+  assert.equal(dialogTexts({ kind: "bulk", scope: "right" })[0], "Close tabs to the right?");
+  assert.equal(dialogTexts({ kind: "bulk", scope: "left" })[0], "Close tabs to the left?");
+  assert.equal(dialogTexts({ kind: "bulk" })[0], "Close tabs?");
+  assert.equal(
+    dialogTexts({ kind: "bulk", tabIds: ["a", "b"] })[1],
     "2 tabs will be closed. Pinned tabs will stay open.",
   );
   assert.equal(
-    texts({ kind: "bulk", tabIds: ["a"] })[1],
+    dialogTexts({ kind: "bulk", tabIds: ["a"] })[1],
     "1 tab will be closed. Pinned tabs will stay open.",
   );
-  assert.equal(texts({ kind: "bulk" }).includes("Don't ask again for running terminals"), false);
-  assert.ok(texts({ kind: "pinned" }).includes("Don't ask again for pinned tabs"));
+  assert.equal(
+    dialogTexts({ kind: "bulk" }).includes("Don't ask again for running terminals"),
+    false,
+  );
+  assert.ok(dialogTexts({ kind: "pinned" }).includes("Don't ask again for pinned tabs"));
 });
 
 test("a tab press, move and release reorders along the tabBar and selects on a plain click", () => {
@@ -1343,11 +1332,8 @@ test("the smooth collapse steps the sidebar down, hides it and publishes", async
     ],
   );
   assert.deepEqual(w.calls("layout.hide"), [{ id: "left-sidebar" }]);
-  assert.deepEqual(w.log.filter(([kind]) => kind === "setShared").at(-1), [
-    "setShared",
-    "left-sidebar.collapsed",
-    true,
-  ]);
+  assert.equal((w.layout.children as Layout[])[0].hidden, true);
+  assert.equal(w.shared["left-sidebar.collapsed"], undefined);
   assert.equal(w.view.visibilityControllers.sidebar.busy, false);
   assert.equal(w.view.visibilityControllers.sidebar.goal, undefined);
   assert.equal(notified(w, "handler") > 2, true);
@@ -1360,11 +1346,8 @@ test("the smooth collapse steps the sidebar down, hides it and publishes", async
     ["layout.show", { id: "left-sidebar" }],
   ]);
   assert.deepEqual(w.runLog().at(-1), ["layout.resize", { id: "left-sidebar", px: 259 }]);
-  assert.deepEqual(w.log.filter(([kind]) => kind === "setShared").at(-1), [
-    "setShared",
-    "left-sidebar.collapsed",
-    false,
-  ]);
+  assert.equal((w.layout.children as Layout[])[0].hidden, false);
+  assert.equal(w.shared["left-sidebar.collapsed"], undefined);
 });
 
 test("a second sidebar press reverses the motion and a stale task stops quietly", async () => {

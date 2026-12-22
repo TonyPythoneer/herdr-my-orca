@@ -1,10 +1,30 @@
 <script setup lang="ts">
+import type { Context, MouseMoveEvent } from "gpui-kit";
+import type { TabInfo } from "herdr";
 import { HEADER__TAB_BAR_LIST_ID } from "@/settings/definitions/ui-ids/header-ids";
 import { TAB_BAR__SLIDE_MS } from "@/settings/ui-settings/header/tab-bar";
+import { tabPresentation, type TabPressState } from "@/app/components/header/tab-item";
 import type { TabBarFrame, Tabs } from "@/app/components/header/types";
 
-const props = defineProps<{ view: Tabs; frame: TabBarFrame }>();
+const props = defineProps<{
+  view: Tabs;
+  frame: TabBarFrame;
+  onPressTab: (state: TabPressState) => void;
+  onHoverTab: (tab: TabInfo, hovered: boolean, cx: Context) => void;
+  onMoveOverTab: (tab: TabInfo, index: number, e: MouseMoveEvent, cx: Context) => void;
+  onReleaseTab: (tab: TabInfo, index: number, cx: Context) => void;
+  onMeasureTab: (tabId: string, width: number, cx: Context) => void;
+  onRequestCloseTab: (tab: TabInfo) => void;
+}>();
 const slide = { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const };
+const presentations = props.frame.shown.map((tab) =>
+  tabPresentation(
+    tab,
+    props.frame.tabPanes.get(tab.id) ?? null,
+    props.frame.unofficialPanes,
+    props.view,
+  ),
+);
 </script>
 <template>
 <h_flex
@@ -19,11 +39,29 @@ const slide = { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const };
 >
   <TabItem
     h-for="(tab, index) in props.frame.shown"
-    :view="props.view"
-    :frame="props.frame"
     :tab="tab"
     :index="index"
-    :mode="{ hidden: props.frame.geometry.stickyActiveTab && index === props.frame.geometry.activeIndex }"
+    :label="presentations[index]?.label ?? ''"
+    :agentApp="presentations[index]?.agentApp"
+    :program="presentations[index]?.program"
+    :dragTerminal="presentations[index]?.dragTerminal ?? null"
+    :dragPane="presentations[index]?.dragPane ?? null"
+    :spaceId="props.frame.space.id"
+    :flush="props.frame.flushable(tab, index)"
+    :gapToCard="props.frame.gapToCard"
+    :pressedTabIndex="props.view.pressedTabIndex"
+    :dropTargetTabId="props.view.dropTargetTabId"
+    :dropTargetSide="props.view.dropTargetSide"
+    :hoveredTabId="props.view.hoveredTabId"
+    :nextTabId="props.frame.shown[index + 1]?.id"
+    :nextTabActive="props.frame.shown[index + 1]?.active"
+    :hidden="props.frame.geometry.stickyActiveTab && index === props.frame.geometry.activeIndex"
+    :onPressTab="props.onPressTab"
+    :onHoverTab="props.onHoverTab"
+    :onMoveOverTab="props.onMoveOverTab"
+    :onReleaseTab="props.onReleaseTab"
+    :onMeasureTab="props.onMeasureTab"
+    :onRequestCloseTab="props.onRequestCloseTab"
   />
 </h_flex>
 </template>

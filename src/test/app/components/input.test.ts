@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import OInput from "@/app/components/OInput.herdr";
-import OTextarea from "@/app/components/OTextarea.herdr";
+import Input from "@/app/components/Input.herdr";
 import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import {
   agentConfigRuntime,
@@ -31,10 +30,10 @@ function callsNamed(value: unknown, name: string): unknown[][] {
   return node.c.filter(([method]) => method === name).map(([, args]) => args);
 }
 
-describe("OInput", () => {
+describe("Input", () => {
   it("renders the model state with box properties in old order", () => {
     const model = defineModel({ placeholder: "Search" });
-    const el = OInput({
+    const el = Input({
       model,
       boxFlex1: true,
       boxMinWidthPx: 0,
@@ -51,14 +50,14 @@ describe("OInput", () => {
 
   it("color error draws the error border", () => {
     const model = defineModel({});
-    const el = OInput({ model, color: "error" });
+    const el = Input({ model, color: "error" });
     expect(callsNamed(el, "border_color")[0]).toEqual([theme.blocked]);
     expect(callsNamed(el, "border_1")).toHaveLength(1);
   });
 
-  it("OTextarea renders with w_full and text size", () => {
+  it("multiline Input renders with w_full and text size", () => {
     const model = defineTextareaModel({ rows: 2 });
-    const el = OTextarea({ model, boxWidthFull: true, boxTextSizePx: 11 });
+    const el = Input({ model, multiline: true, boxWidthFull: true, boxTextSizePx: 11 });
     expect(callsNamed(el, "w_full")).toHaveLength(1);
     expect(callsNamed(el, "text_size")[0]).toEqual([11]);
   });

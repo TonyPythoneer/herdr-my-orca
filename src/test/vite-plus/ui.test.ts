@@ -255,7 +255,10 @@ it("cmdMod prints optional pages, tests, shared and next sections", () => {
   const text = output.join("\n");
   assert.match(text, /^ {2}files: {3}\d+$/m);
   assert.match(text, /^ {2}(pages|tests|shared|next) /m);
-  assert.match(text, /^ {2}-> vp run discovery outline /m);
+  assert.match(
+    text,
+    /^ {2}-> vpx --tsconfig tsconfig\.layout\.json src\/vite-plus\/tasks\/discovery\/ui\.ts outline /m,
+  );
 });
 
 it("cmdOutline marks sources consumed through another entry", () => {

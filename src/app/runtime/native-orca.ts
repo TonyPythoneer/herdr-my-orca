@@ -2,8 +2,17 @@ import { View, type AsyncContext, type Context } from "gpui-kit";
 import { props } from "herdr";
 import { enableCoreRouting } from "@/app/apis/native/herdr/core-routing";
 import { readCoreRole, type CoreRole } from "@/settings/definitions/core-mod-roles";
-import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "@/settings/definitions/mod-ids";
+import {
+  MOD__CONTEXT_MENU_ID,
+  MOD__HEADER_ID,
+  MOD__PANE_HEADER_ID,
+} from "@/settings/definitions/mod-ids";
+import { prefetchNewTabMenu } from "@/app/overlays/new-tab-menu/new-tab-menu-prefetch";
+import { NEW_TAB_MENU__IDLE_PREFETCH_DELAY_MS } from "@/settings/system-settings/new-tab-menu-policy";
 import { lazyRoles, roles } from "@/app/main.herdr";
+import { refreshProviderRecords } from "@/app/stores/provider/provider-records";
+
+void refreshProviderRecords().catch(() => {});
 
 export type CoreRoleView = Pick<View, "init" | "render" | "close" | "update">;
 
@@ -74,6 +83,11 @@ export default class Orca extends View {
     input: Parameters<NonNullable<View["init"]>>[0],
     cx: AsyncContext,
   ): void {
+    if (role === MOD__HEADER_ID) {
+      cx.timer.after(NEW_TAB_MENU__IDLE_PREFETCH_DELAY_MS, () => {
+        if (!this.closed) prefetchNewTabMenu();
+      });
+    }
     this.closed = false;
     this.loadFailure = undefined;
     enableCoreRouting();

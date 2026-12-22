@@ -30,6 +30,7 @@ import {
 import type { Context as UiContext, MouseMoveEvent } from "gpui-kit";
 import { window } from "herdr";
 import { fileOpenInState } from "@/app/stores/files/file-explorer-state";
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 
 export type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 export type FileRequestTarget = {
@@ -108,10 +109,7 @@ const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
   [PRODUCT_ASSET_SOURCE__FILES__X_SVG]: PRODUCT_ASSET__X_FILES_SVG,
 });
 export function sharedAsset(path: string): string {
-  return (
-    SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, SHARED_ASSET_PATHS, path);
 }
 
 export function menuItemMouseMove(

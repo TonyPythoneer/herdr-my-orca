@@ -11,7 +11,6 @@ import {
 
 export const ROLE = { user: "user", assistant: "assistant" } as const;
 export const TRANSPARENT: Color = "#00000000";
-export const SEPARATOR = "·";
 export const AGENT_LABEL = "Agent";
 export const OMP_LABEL = "OMP";
 export const UNKNOWN_FOLDER = "unknown folder";
@@ -24,15 +23,6 @@ export const ICON = {
   clear: PRODUCT_ASSET__X_FILES_SVG,
   empty: PRODUCT_ASSET__ARCHIVE_RESTORE_SVG,
 } as const;
-
-export function fade(color: Color | string | null | undefined, factor: number): Color {
-  if (!color || typeof color !== "string") return TRANSPARENT;
-  const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
-  return (color.slice(0, 7) +
-    Math.round(alpha * factor)
-      .toString(16)
-      .padStart(2, "0")) as Color;
-}
 
 export function title(a: Pick<AgentInfo, "title" | "app" | "program">): string {
   return a.title?.trim() || a.app || a.program?.name || AGENT_LABEL;

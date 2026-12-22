@@ -8,11 +8,7 @@ import { MOD__FLOATING_WORKSPACE_ID } from "@/settings/definitions/mod-ids";
 import { find, layoutTree } from "@/app/components/header/header-layout";
 import { HoverTooltipArrow } from "@/app/components/hover-tooltip";
 import { FooterSegmentFit } from "@/app/components/footer/status-bar/footer-segment-fit";
-import {
-  floatingWorkspaceAttentionState,
-  floatingWorkspaceHiddenState,
-  floatingWorkspaceOpenState,
-} from "@/app/stores/workspace/floating-workspace-state";
+import { floatingWorkspaceVisibilityState } from "@/app/stores/workspace/floating-workspace-state";
 import FloatingWorkspaceToggle from "@/app/components/footer/floating-workspace/FloatingWorkspaceToggle.herdr";
 import { openFloatingWorkspaceMenu } from "@/app/components/footer/floating-workspace/floating-workspace-menu";
 import { FLOATING_WORKSPACE_MENU_COPY } from "@/app/components/footer/floating-workspace/floating-workspace-copy";
@@ -37,26 +33,24 @@ function inputOverlay(input: unknown): string | undefined {
   return undefined;
 }
 
-let body: () => NativeElement = () => {
+let body: () => NativeElement | null = () => {
   const slot = find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
-  if (slot?.hidden) return fit.render(null);
-  if (floatingWorkspaceHiddenState.get() === true) return fit.render(null);
-  const labelOpen = floatingWorkspaceOpenState.get() === true;
-  const attention = !labelOpen && floatingWorkspaceAttentionState.get() === true;
+  if (slot?.hidden) return null;
+  const visibility = floatingWorkspaceVisibilityState.get();
+  if (visibility.kind === "hidden") return null;
+  const labelOpen = visibility.kind === "open";
+  const attention = visibility.kind === "attention";
   const chord =
     (keys() ?? []).find((key) =>
       shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
     )?.keys ?? "";
-  return fit.render(
-    FloatingWorkspaceToggle({ open: labelOpen, attention, chord, 
-      onClick: () => {
-        floatingWorkspaceHiddenState.set(false);
-        run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
-      },
-      onContextMenu: openFloatingWorkspaceMenu,
-      arrow: tooltipArrow,
-    }),
-  );
+  return FloatingWorkspaceToggle({ open: labelOpen, attention, chord,
+    onClick: () => {
+      run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`);
+    },
+    onContextMenu: openFloatingWorkspaceMenu,
+    arrow: tooltipArrow,
+  });
 };
 
 const input: unknown = hostProps();
@@ -67,5 +61,7 @@ if (detected) {
 </script>
 <template>
 <FloatingMenu h-if="this.menuOverlay" :overlay="this.menuOverlay" />
-<div h-else>{{ this.body() }}</div>
+<FooterSegment h-else :fit="this.fit">
+  {{ this.body() }}
+</FooterSegment>
 </template>

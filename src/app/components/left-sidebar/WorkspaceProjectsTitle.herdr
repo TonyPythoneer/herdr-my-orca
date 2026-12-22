@@ -25,7 +25,7 @@ const collapseIconSizePx = props.collapseIconSizePx ?? WORKSPACE_SETTINGS__COLLA
 <template>
 <h_flex min_w={0} items_center>
   <div h-if="props.model.activity" :text_size="WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX">Activity</div>
-  <Button
+  <GpuiBaseButton
     h-else
     :id="WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID"
     flex
@@ -45,7 +45,7 @@ const collapseIconSizePx = props.collapseIconSizePx ?? WORKSPACE_SETTINGS__COLLA
       :size="collapseIconSizePx"
     />
     {{ props.model.label }}
-  </Button>
+  </GpuiBaseButton>
   <h_flex
     h-if="!props.model.activity && !props.model.collapsed && props.model.projectCount > 0 && props.hovered && props.model.label === PROJECTS_LABEL"
   >

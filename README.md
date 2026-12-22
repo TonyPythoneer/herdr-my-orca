@@ -28,37 +28,36 @@ Back up your Herdr configuration first. Review the command permissions and any a
 
 Source map, from the UI inward (each layer imports only the ones below it):
 
-| Path                                         | Owns                                                                 |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| `src/ui/{regions,overlays,pages,components}` | Native-tag TSX by surface; `components` holds business-free controls |
-| `src/stores`                                 | Authoritative product state by domain                                |
-| `src/services`                               | Internal workflows                                                   |
-| `src/apis`                                   | Herdr, native and external integrations                              |
-| `src/storage`                                | Persistence mechanics                                                |
-| `src/models`, `src/types`                    | Shared data shapes and host typings                                  |
-| `src/config`                                 | Static ids, layouts, settings and `ui-settings` geometry             |
-| `src/vite-plus`                              | Build, compiler, checks, deploy and the debug/profiling runtime      |
-| `src/test`                                   | Vitest suites mirroring `src`                                        |
+| Path                                          | Owns                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------ |
+| `src/app/{layouts,pages,overlays,components}` | Surfaces and components; `components` holds business-free controls |
+| `src/app/stores`                              | Authoritative product state by domain                              |
+| `src/app/services`                            | Internal workflows                                                 |
+| `src/app/apis`                                | Herdr, native and external integrations                            |
+| `src/app/storage`                             | Persistence mechanics                                              |
+| `src/app/models`, `src/types`                 | Shared data shapes and host typings                                |
+| `src/settings`                                | Static ids, layouts, settings and `ui-settings` geometry           |
+| `src/vite-plus`                               | Build, compiler, checks, deploy and the debug/profiling runtime    |
+| `src/test`                                    | Vitest suites mirroring `src`                                      |
 
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
-`src/`; `vp run build` creates and verifies the production delivery in `dist/`. It does not run the
+`src/`; `vp run build:prod` creates and verifies the production delivery in `dist/`; `vp run build` builds the debug profile under `.vite/debug/dist`. It does not run the
 independent CI checks, install the result into a live Herdr home, or publish it.
 TypeScript imports omit the file extension, and imports inside `src/` use the `@/` alias (see
 `AGENTS.md`). `vp pack` bundles those TypeScript modules before delivery.
 UI TSX tags are Herdr/GPUI builders, not a browser DOM. The registry in
 `src/vite-plus/config/native-tags.ts` lists them: `div`, `svg`, `img`, `h_flex`, `v_flex`, lists, and
-the capitalized controls such as `Button`, `Input`, `HoverCard` and `Popover`. Every attribute is
+the capitalized controls such as `GpuiBaseButton`, `GpuiBaseInput`, `GpuiBaseHoverCard` and `GpuiBasePopover`. Every attribute is
 a builder method (`px={8}`, `flex_1`, `on_click={...}`); there is no `style` prop. Controls take a
-stable `id` and an `accessibility_label`. `src/app.tsx` uses `<column>`, `<row>`, `<block>` and
+stable `id` and an `accessibility_label`. `src/app/main.herdr` uses `<column>`, `<row>`, `<block>` and
 `<stack>`; the host-free layout runtime lowers those tags into the serializable Herdr layout
 consumed by build and discovery tasks. `AGENTS.md` lists the UI composition rules.
 The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
-in `src/config/definitions/app.ts`.
+in `src/settings/definitions/app.ts`.
 
-`vp run build` defaults to the production profile. Build an isolated debug or profiling delivery with
-`vp run build:debug` or `vp run build:profiling`; these write under `.vite/debug/dist` and
-`.vite/profiling/dist` and cannot replace `dist/`. Install with `vp run apply`, or use
-`vp run apply:debug` / `vp run apply:profiling` for the matching profile. `apply` synchronizes the
+`vp run build` defaults to the debug profile and writes under `.vite/debug/dist`; it cannot replace
+`dist/`. Build the production delivery with `vp run build:prod`. Both builds fail when the sfc
+compiler reports diagnostics. Install the debug build into the live Herdr home with `vp run apply`; remove it with `vp run apply --delete`. `apply` synchronizes the
 built files into the live Herdr home, preserves user-edited settings, keys and programs, and removes
 stale files from Orca-owned mods and layouts. Set `HERDR_APP_HOME` to target an isolated app home.
 
@@ -71,8 +70,6 @@ captured; it cannot inspect host-owned terminal internals or arbitrary native hi
 Profiling keeps recording without the
 inspector; production includes neither.
 
-`vp run dev` watches `src/`, rebuilds the debug profile and applies it after each burst of changes; set `HERDR_APP_HOME` to install into an isolated home while iterating.
+Advanced inspection tools (UI index, recordings, render equivalence, watch mode) are not registered tasks; run them directly with `vpx` (see `src/vite-plus/tasks/`).
 
-Use `vp run discovery find <term>` and related commands to inspect the static UI index, source ownership, IDs, tests and delivery impact. Use `vp run discovery where '<UI ID>'` to find the source for a native control without a visual picker.
-
-Profiling and debug builds keep a bounded local recording of View lifecycles, component renders, tasks, `herdr.exec`/`herdr.run` calls, invalidations and named actions. It never stores command arguments or output, settings contents, prompts, tokens or exception messages. Inspect it with `vp run discovery recording <path>`, filtered by `--kind`, `--role`, `--symbol`, `--action` or `--trace`; add `--json` for scripts.
+Profiling and debug builds keep a bounded local recording of View lifecycles, component renders, tasks, `herdr.exec`/`herdr.run` calls, invalidations and named actions. It never stores command arguments or output, settings contents, prompts, tokens or exception messages.

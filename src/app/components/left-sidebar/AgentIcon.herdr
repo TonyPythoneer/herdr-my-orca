@@ -8,12 +8,5 @@ const icon = agentIconSource(props.agent);
 const iconSizePx = WORKSPACE_CARD__AGENT_ICON_SIZE_PX;
 </script>
 <template>
-  <svg
-    h-if="icon?.svg"
-    :path="icon?.path"
-    :size="iconSizePx"
-    flex_none
-    :text_color="$theme.muted"
-  />
-  <img h-else-if="icon" :path="icon?.path" :w="iconSizePx" :h="iconSizePx" flex_none />
+<LogoIcon h-if="icon" :path="icon.path" :tinted="icon.tinted" :sizePx="iconSizePx" />
 </template>

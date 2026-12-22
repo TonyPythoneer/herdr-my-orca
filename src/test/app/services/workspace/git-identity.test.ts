@@ -13,6 +13,7 @@ import {
   reviewFromPullRequests,
   type PullRequest,
 } from "@/app/services/workspace/git-identity";
+import { GIT_OPTIONS } from "@/app/apis/system/git/options";
 import { PROJECTS__GIT_CHECK_TIMEOUT_MS } from "@/settings/system-settings/projects-policy";
 
 type Route = (
@@ -48,7 +49,7 @@ const routeGit = (
 ) => {
   host.exec = async (command, args) => {
     if (command === "gh") return gh;
-    const key = args.join(" ");
+    const key = args.slice(GIT_OPTIONS.length).join(" ");
     if (key.startsWith("rev-parse")) return overrides.paths ?? identity.paths;
     if (key === "remote -v") return overrides.remotes ?? identity.remotes;
     if (key.startsWith("worktree list")) return overrides.worktrees ?? identity.worktrees;
@@ -238,7 +239,13 @@ test("openUrl, readBranchStatus and worktree listing pass the platform and git a
     { timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ]);
   assert.equal(calls[2]?.[0], "git");
-  assert.ok(String(calls[2]?.[1]).includes("--porcelain=v2"));
+  assert.deepEqual(calls[2]?.[1], [
+    ...GIT_OPTIONS,
+    "status",
+    "--porcelain=v2",
+    "--branch",
+    "--untracked-files=no",
+  ]);
   assert.deepEqual(calls[2]?.[2], {
     cwd: "/repo",
     on: "build",
@@ -246,7 +253,7 @@ test("openUrl, readBranchStatus and worktree listing pass the platform and git a
   });
   assert.deepEqual(calls[3], [
     "git",
-    ["--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
+    [...GIT_OPTIONS, "--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
     { on: "build", timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
   ]);
 });
@@ -266,12 +273,12 @@ test("concurrent worktree listings for one repository share a single exec", asyn
   assert.deepEqual(calls, [
     [
       "git",
-      ["--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
+      [...GIT_OPTIONS, "--git-dir", "/repo/.git", "worktree", "list", "--porcelain"],
       { on: null, timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
     ],
     [
       "git",
-      ["--git-dir", "/other/.git", "worktree", "list", "--porcelain"],
+      [...GIT_OPTIONS, "--git-dir", "/other/.git", "worktree", "list", "--porcelain"],
       { on: "build", timeout: PROJECTS__GIT_CHECK_TIMEOUT_MS },
     ],
   ]);

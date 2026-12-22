@@ -3,15 +3,16 @@ import assert from "node:assert/strict";
 type PiHost = { registerProvider: (name: string, config: unknown) => void };
 
 const PI_ENV = {
+  HERDR_PI_PROVIDER_ID: "omlx",
   HERDR_PI_BASE_URL: "https://models.example/v1",
   HERDR_PI_MODELS: '["herdr/model-a"]',
   HERDR_PI_MODEL_INFO: '{"herdr/model-a":{"contextWindow":32768,"maxTokens":8192}}',
-  HERDR_PROVIDER_API_KEY: "test-key",
+  MODEL_PROVIDER_API_KEY: "test-key",
 };
 
 const PI_CONTRACT = [
   [
-    "herdr",
+    "omlx",
     {
       baseUrl: "https://models.example/v1",
       api: "openai-completions",

@@ -1,7 +1,8 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Entry } from "@/app/models/source-control/change-status";
-import { FILES, explore } from "@/test/support/right-sidebar-behavior";
+import { explore } from "@/test/support/right-sidebar-drivers";
+import { FILES } from "@/test/support/right-sidebar-host-fake";
 
 const handlerScenarios = [
   ["panel", {}, {}],

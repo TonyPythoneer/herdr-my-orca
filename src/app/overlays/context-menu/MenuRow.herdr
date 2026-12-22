@@ -9,12 +9,11 @@ const iconSizePx = props.iconSizePx ?? CONTEXT_MENU__ICON_SIZE_PX;
 </script>
 <template>
 <v_flex>
-  <div
+  <Separator
     h-if="props.item.separator"
-    :mx="UI.CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX"
-    :my="UI.CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX"
-    :h="separatorHeightPx"
-    :bg="$theme.border"
+    :marginXPx="UI.CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX"
+    :marginYPx="UI.CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX"
+    :heightPx="separatorHeightPx"
   />
   <h_flex
     :id="props.item.elementId"

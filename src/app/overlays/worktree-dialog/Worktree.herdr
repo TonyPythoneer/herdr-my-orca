@@ -383,18 +383,21 @@ async function switchTo(row: SwitchRow | undefined, cx: Context): Promise<void> 
   this.busy = true;
   this.error = "";
   cx.notify();
-  const blocker = await this.blockerNow();
-  if (blocker) {
+  try {
+    const blocker = await this.blockerNow();
+    if (blocker) {
+      this.blocker = this.error = blocker;
+      return;
+    }
+    const failure = await switchToBranch(this.folder, row.branch, this.on);
+    if (failure) this.error = failure;
+    else this.close();
+  } catch (error) {
+    this.error = error instanceof Error ? error.message : String(error);
+  } finally {
     this.busy = false;
-    this.blocker = this.error = blocker;
     cx.notify();
-    return;
   }
-  const failure = await switchToBranch(this.folder, row.branch, this.on);
-  this.busy = false;
-  if (failure) this.error = failure;
-  else this.close();
-  cx.notify();
 }
 
 function open(c: Checkout | undefined): void {

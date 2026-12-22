@@ -3,7 +3,6 @@ import { type Context } from "gpui-kit";
 import { layout } from "herdr";
 import {
   agentInventoryState,
-  agentLitellmEnabledState,
   agentOpenState,
   agentProvidersState,
   agentSelectedState,
@@ -40,15 +39,6 @@ function isLayoutNode(value: unknown): value is LayoutNode {
     value !== null &&
     ("id" in value || "children" in value || "active" in value || "hidden" in value)
   );
-}
-
-function agentRows(value: unknown): AgentListRow[] {
-  return Array.isArray(value)
-    ? value.filter(
-        (row): row is AgentListRow =>
-          typeof row === "object" && row !== null && "key" in row && typeof row.key === "string",
-      )
-    : [];
 }
 
 function providerRows(value: unknown): ProviderRow[] {
@@ -91,9 +81,6 @@ export function agentListOwner(): AgentListOwner {
     officialAgentListScroll: ScrollHandle.new(),
     unofficialAgentListScroll: ScrollHandle.new(),
     providerAgentListScroll: ScrollHandle.new(),
-    get litellmEnabled() {
-      return agentLitellmEnabledState.get();
-    },
     selectAgentList(key: string, _cx: Context) {
       agentOpenState.set({ key });
     },
@@ -105,11 +92,8 @@ export function agentListOwner(): AgentListOwner {
 
 export function leftSidebarAgentList(host: { agentList: AgentListOwner }) {
   const inventory = agentInventoryState.get();
-  const inventoryRecord = inventory !== null ? inventory : {};
-  const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : undefined);
-  const unofficial = agentRows(
-    "unofficial" in inventoryRecord ? inventoryRecord.unofficial : undefined,
-  );
+  const official = (inventory?.agents ?? []) as AgentListRow[];
+  const unofficial = (inventory?.unofficial ?? []) as AgentListRow[];
   const providerValue: unknown = agentProvidersState.get();
   const providers = providerRows(providerValue);
   return AgentListView({ owner: host.agentList, official, unofficial, providers }).h_full();

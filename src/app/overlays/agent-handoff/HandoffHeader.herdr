@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sharedAsset as sharedAssetPath } from "@/app/runtime/assets";
 import type { NativeElement } from "gpui-kit";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__HANDOFF, PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG, PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/settings/definitions/product-assets";
 import { HANDOFF__DIALOG_CLOSE_BUTTON_ID } from "@/settings/definitions/ui-ids/handoff-ids";
@@ -19,10 +20,7 @@ const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 function sharedAsset(path: string): string {
-  return (
-    SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
+  return sharedAssetPath(PRODUCT_ASSET_PREFIX__ASSETS, SHARED_ASSET_PATHS, path);
 }
 
 const title = props.isFork ? "Fork Agent Session" : "Hand off to another agent";
