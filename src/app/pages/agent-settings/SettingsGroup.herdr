@@ -7,7 +7,7 @@ import {
   AGENT_SETTINGS__GROUP_TOP_PADDING_PX,
 } from "@/settings/ui-settings/agent-settings/agent-settings-parts-layout";
 
-const props = defineProps<{ title: string; note: string }>();
+const props = defineProps<{ title: string; note?: string }>();
 </script>
 <template>
 <v_flex
@@ -23,7 +23,7 @@ const props = defineProps<{ title: string; note: string }>();
   >
     {{ props.title }}
   </div>
-  <div :text_size="AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX" :text_color="$theme.dim">
+  <div h-if="props.note" :text_size="AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX" :text_color="$theme.dim">
     {{ props.note }}
   </div>
 </v_flex>

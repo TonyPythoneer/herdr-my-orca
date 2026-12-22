@@ -39,7 +39,7 @@ import {
   readUsageCache,
   type StoredUsage,
 } from "@/app/apis/system/usage-stats-scan";
-import { emptyFreebuffLedger, parseFreebuffLedger } from "@/app/models/usage-stats-freebuff";
+import { emptyFreebuffLedger, sameFreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import {
   defaultUsageAgents,
   enabledUsageAgents,
@@ -116,13 +116,10 @@ function usageChanged(): void {
 }
 
 function syncFreebuffLedger(): void {
-  const text = usageStatsFreebuffState.get();
-  if (!text || text === stored.freebuffText) return;
-  const ledger = parseFreebuffLedger(text);
-  const canonical = JSON.stringify(ledger);
-  if (canonical === stored.freebuffText) return;
+  const ledger = usageStatsFreebuffState.get();
+  if (!ledger || sameFreebuffLedger(ledger, stored.freebuff)) return;
   if (ledger.rows.length === 0 && (stored.freebuff?.rows.length ?? 0) > 0) return;
-  stored = { ...stored, freebuff: ledger, freebuffText: canonical };
+  stored = { ...stored, freebuff: ledger, freebuffText: JSON.stringify(ledger) };
   invalidateSummary();
   if (typeof hostCx?.spawn === "function") {
     hostCx.spawn(async () => {
@@ -176,12 +173,17 @@ function statusLine(): string {
 
 async function load(cx: Context): Promise<void> {
   if (!loaded) {
-    stored = await readUsageCache();
-    publishUsageStatsFreebuff(stored.freebuffText);
-    agents = defaultUsageAgents();
-    loaded = true;
-    usageChanged();
-    if (!closed) cx.notify();
+    try {
+      stored = await readUsageCache();
+      if (stored.freebuffText) publishUsageStatsFreebuff(stored.freebuff);
+    } catch {
+      scanFailed = true;
+    } finally {
+      agents = defaultUsageAgents();
+      loaded = true;
+      usageChanged();
+      if (!closed) cx.notify();
+    }
   }
   void enabledUsageAgents()
     .then((nextAgents) => {

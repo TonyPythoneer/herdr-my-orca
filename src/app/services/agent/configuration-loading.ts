@@ -2,13 +2,12 @@ import type { Context } from "gpui-kit";
 import type {
   LoadedAgentConfiguration,
   SavedAgentState,
-  StoredAgentConfiguration,
 } from "@/app/services/agent/agent-configuration";
 import { isFresh, type CatalogModel } from "@/app/stores/provider/model-catalog";
 
 export type ConfigurationLoadSteps = {
-  read(): Promise<StoredAgentConfiguration>;
-  store(stored: StoredAgentConfiguration): void;
+  read(): Promise<string | null>;
+  store(snapshot: string | null): void;
   parse(snapshot: string | null): LoadedAgentConfiguration;
   applySaved(saved: SavedAgentState, cx: Context): Promise<void>;
   markLoaded(): void;
@@ -22,10 +21,10 @@ export async function loadAgentConfiguration(
   cx: Context,
 ): Promise<void> {
   try {
-    const stored = await steps.read();
-    steps.store(stored);
+    const snapshot = await steps.read();
+    steps.store(snapshot);
     cx.notify();
-    const loaded = steps.parse(stored.snapshot);
+    const loaded = steps.parse(snapshot);
     if (loaded.cachedModels?.length) steps.applyCachedModels(loaded.cachedModels, loaded.saved, cx);
     const catalogCheck = isFresh(loaded.cached, loaded.cachedModels)
       ? undefined

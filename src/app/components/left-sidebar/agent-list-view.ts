@@ -1,7 +1,6 @@
 import { type Color, type Context, type MouseMoveEvent } from "gpui-kit";
 import type { ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
-import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG } from "@/settings/definitions/product-assets";
 import { PROVIDER_SELECTION_KEY_PREFIX } from "@/settings/definitions/agent-settings-selection";
 import * as SidebarUI from "@/settings/ui-settings/agent-settings/sidebar";
 import {
@@ -48,7 +47,6 @@ export type AgentListOwner = {
   } | null;
   agentListDisplayed?: { unofficial?: string[]; providers?: string[] };
   agentListSelection: string;
-  readonly litellmEnabled: boolean;
   officialAgentListOpen?: boolean;
   unofficialAgentListOpen?: boolean;
   providerAgentListOpen?: boolean;
@@ -81,7 +79,6 @@ export type ProviderState = {
 export type AgentListSwapGroup = "unofficial" | "providers";
 
 export const MOTION = { duration: 200, easing: "ease-out" } as const;
-export const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_SVG;
 export const LOGO_BUTTON_RIGHT =
   (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
 export const stopScrollWheel = (_event: unknown, cx: Context) => cx.stop_propagation();

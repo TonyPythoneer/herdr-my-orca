@@ -94,7 +94,7 @@ describe("sfc diagnostics channel", () => {
   test("reports layout values only for files under src/ui", () => {
     const harnessed = harness("production");
     harnessed.buildStart();
-    harnessed.transform(SOURCES.layoutLiteral, "src/vite-plus/inject/view.tsx");
+    harnessed.transform(SOURCES.layoutLiteral, "src/devtools/view.tsx");
     harnessed.buildEnd();
     expect(read(harnessed.root, "production")).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe("sfc diagnostics channel", () => {
 describe("observation scope", () => {
   test.for([
     ["src/app/view.tsx", true],
-    ["src/vite-plus/inject/devtools/view.tsx", true],
+    ["src/devtools/components/view.tsx", true],
     ["src/app/runtime/view.tsx", false],
   ] as const)("debug observation of %s is %s", ([file, observed]) => {
     const source =

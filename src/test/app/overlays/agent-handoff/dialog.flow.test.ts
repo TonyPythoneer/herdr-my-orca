@@ -59,6 +59,33 @@ function recOf(value: unknown): Rec {
   return rec;
 }
 
+test.each([{ action: "executeHandoff" }, { action: "executeFork" }] as const)(
+  "$action clears busy and reports when launching throws, then retries",
+  async ({ action }) => {
+    const closed: unknown[] = [];
+    let failing = true;
+    host.run = () => {
+      if (failing) throw new Error("launch exploded");
+    };
+    host.closeOverlay = (id) => closed.push(id);
+    host.exec = () => ({ code: 1, stdout: "", stderr: "" });
+    const view = new HandoffDialog() as never as {
+      busy: boolean;
+      statusMessage: string;
+      executeHandoff(cx: Context): Promise<void>;
+      executeFork(cx: Context): Promise<void>;
+    };
+    const cx = { notify() {} } as Context;
+    await view[action](cx);
+    assert.equal(view.busy, false);
+    assert.equal(view.statusMessage, "launch exploded");
+    assert.deepEqual(closed, []);
+    failing = false;
+    await view[action](cx);
+    assert.equal(closed.length, 1);
+  },
+);
+
 test("fork launches once after Git probes, with the original folder and prompt", async () => {
   for (const [cwd, top, branch, name] of [
     ["/repo", 0, "topic\n", "Fork: topic-fork"],

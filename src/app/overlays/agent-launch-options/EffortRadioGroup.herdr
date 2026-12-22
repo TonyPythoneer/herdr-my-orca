@@ -8,6 +8,7 @@ import {
   type Window as GpuiWindow,
 } from "gpui-kit";
 import {
+  AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_HOVER_SIZE_PX,
   AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_SIZE_PX,
   AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX,
   AGENT_LAUNCH_OPTIONS__EFFORT_BAR_KNOB_COLOR,
@@ -39,10 +40,12 @@ const props = defineProps<{
   stageHeightPx?: number;
   trackHeightPx?: number;
   dotSizePx?: number;
+  hoverDotSizePx?: number;
 }>();
 const stageHeightPx = props.stageHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_HEIGHT_PX;
 const trackHeightPx = props.trackHeightPx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_TRACK_HEIGHT_PX;
 const dotSizePx = props.dotSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_SIZE_PX;
+const hoverDotSizePx = props.hoverDotSizePx ?? AGENT_LAUNCH_OPTIONS__EFFORT_BAR_DOT_HOVER_SIZE_PX;
 const trackTopPx = (stageHeightPx - trackHeightPx) / 2;
 const trackRadiusPx = trackHeightPx / 2;
 const segments = effortBarSegments(props.view.current()?.efforts ?? [], props.view.effort);
@@ -128,20 +131,20 @@ const grayCover =
         .bottom(0)
         .child(grayCoverInner) as Element)
     : div();
-const dotTopPx = (stageHeightPx - dotSizePx) / 2;
-const dots = segments.map((segment, index) =>
-  div()
+const dots = segments.map((segment, index) => {
+  const drawnSizePx = props.view.hotTip === effortHotKey(segment.effort) ? hoverDotSizePx : dotSizePx;
+  return div()
     .absolute()
     .left(`${segment.pointPct}%`)
-    .ml(-dotSizePx / 2)
-    .top(dotTopPx)
-    .w(dotSizePx)
-    .h(dotSizePx)
+    .ml(-drawnSizePx / 2)
+    .top((stageHeightPx - drawnSizePx) / 2)
+    .w(drawnSizePx)
+    .h(drawnSizePx)
     .rounded_full()
     .bg(
       (selectedIndex >= 0 && index < selectedIndex ? "#ffffff59" : $theme.muted) as Color,
-    ) as Element,
-);
+    ) as Element;
+});
 const thumb =
   selected && !selected.solo
     ? (EffortThumb({ view: props.view, segment: selected, stageHeightPx, leftPx: pointLeftPx }) as Element)

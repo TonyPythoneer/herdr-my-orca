@@ -71,7 +71,6 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
 const agentList = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
   hoveredAgentId: null,
   agentListSelection: "global",
-  litellmEnabled: false,
   officialAgentListScroll: ScrollHandle.new(),
   unofficialAgentListScroll: ScrollHandle.new(),
   providerAgentListScroll: ScrollHandle.new(),
@@ -198,7 +197,6 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
 
 it("the agent list owner reads the manager's shared values and sends one-shot requests", () => {
   const values: Record<string, unknown> = {
-    "agent-manager.litellm-enabled": true,
     "agent-manager.selected": { key: "claude" },
   };
   const sent: [string, unknown][] = [];
@@ -207,14 +205,11 @@ it("the agent list owner reads the manager's shared values and sends one-shot re
     sent.push([key, value]);
   };
   const owner = agentListOwner();
-  assert.equal(owner.litellmEnabled, true);
   assert.equal(owner.agentListSelection, "claude");
   assert.equal(owner.hoveredAgentId, null);
   assert.equal(owner.providerAgentListOpen, true);
   values["agent-manager.selected"] = undefined;
   assert.equal(owner.agentListSelection, "global");
-  values["agent-manager.litellm-enabled"] = "yes";
-  assert.equal(owner.litellmEnabled, false);
   owner.selectAgentList("codex");
   owner.toggleEnabled({ key: "claude" });
   assert.deepEqual(sent, [

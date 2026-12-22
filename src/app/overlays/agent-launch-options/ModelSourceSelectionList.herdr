@@ -17,7 +17,7 @@ const rows = [
     ([id, record]) => ({
     id,
     label: record?.name ?? id,
-    icon: ProviderIcon({ record, litellmEnabled: props.view.litellmEnabled }),
+    icon: ProviderIcon({ record }),
     }),
   ),
 ];

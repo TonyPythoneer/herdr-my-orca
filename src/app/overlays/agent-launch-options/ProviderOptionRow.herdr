@@ -13,7 +13,6 @@ const props = defineProps<{
   option: { id: string; label: string };
   providers: Record<string, ProviderListRecord> | null | undefined;
   providerId: string;
-  litellmEnabled: boolean;
   setProvider: (id: string, cx: Context) => void;
 }>();
 const record: ProviderIconRecord =
@@ -25,7 +24,7 @@ const record: ProviderIconRecord =
   :label="props.option.label"
   :onSelect="(_e, cx) => props.setProvider(props.option.id, cx)"
 >
-  <ProviderIcon :record="record" :litellmEnabled="props.litellmEnabled" />
+  <ProviderIcon :record="record" />
   <div flex_1 :min_w="0" truncate>
     {{ props.option.label }}
   </div>

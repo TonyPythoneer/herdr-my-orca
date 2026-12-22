@@ -15,7 +15,7 @@ import { parseHerdr } from "@/vite-plus/plugins/herdr-app-framework-compiler/par
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
 const runtimeLayers = ["app", "ui", "models", "stores", "storage", "services", "apis", "config"];
-const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
+const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus", "devtools"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
 const nativeElementFactories = new Set(
   Object.values(NATIVE_TAGS).map(({ factory }) => factory.split(".")[0]!),
@@ -263,8 +263,23 @@ function isUiPrimitiveProductImport(path: string, target: string, targetLayer: s
 }
 
 function checkProductImport(path: string, layer: string, target: string, errors: string[]): void {
-  if (runtimeLayers.includes(layer) && target.startsWith("src/vite-plus/inject/"))
+  if (runtimeLayers.includes(layer) && target.startsWith("src/devtools/"))
     errors.push(`product-imports-inject: ${path}: imports ${target}`);
+}
+
+const devtoolsComponentForbiddenTargets = [
+  "src/devtools/services/",
+  "src/devtools/runtime/",
+  "src/app/stores/",
+  "src/app/services/",
+  "src/app/storage/",
+];
+
+function checkDevtoolsComponentImport(path: string, target: string, errors: string[]): void {
+  if (!path.startsWith("src/devtools/components/")) return;
+  if (target === "src/app/stores/shared-state.ts") return;
+  if (devtoolsComponentForbiddenTargets.some((prefix) => target.startsWith(prefix)))
+    errors.push(`devtools-components-imports-host: ${path}: imports ${target}`);
 }
 
 const STYLES_RUNTIME = ["src/app/runtime/styles.ts", "src/app/runtime/style-properties.ts"];
@@ -287,6 +302,7 @@ function checkResolvedImport(
   if (!layer || !targetLayer) return 0;
   checkStylesPurity(path, target, errors);
   checkProductImport(path, layer, target, errors);
+  checkDevtoolsComponentImport(path, target, errors);
   if (isUiPrimitiveProductImport(path, target, targetLayer))
     errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);
   for (const { rule, from, to } of valueImportRules)

@@ -4,7 +4,8 @@ import "@/app/stores/agent/sidebar-order";
 import "@/app/stores/agents/agent-manager-state";
 import "@/app/stores/files/file-explorer-state";
 import "@/app/stores/usage/bottom-status-bar-state";
-import "@/app/stores/usage/usage-stats-state";
+import { usageStatsFreebuffState } from "@/app/stores/usage/usage-stats-state";
+import type { FreebuffLedger } from "@/app/models/usage-stats-freebuff";
 import "@/app/stores/workspace/diff-target-state";
 import "@/app/stores/workspace/floating-workspace-state";
 import "@/app/stores/workspace/header-state";
@@ -36,7 +37,6 @@ const PERSISTED_KEYS = [
   "agent-manager.selected",
   "agent-manager.open-agent",
   "agent-manager.toggle-agent",
-  "agent-manager.litellm-enabled",
   "agent-manager.inventory",
   "agent-manager.providers",
   "agent-manager.model-seeds",
@@ -120,6 +120,21 @@ describe("defineState", () => {
     state.set(42);
     expect(host.setCalls).toEqual([["test.write", 42]]);
     expect(sharedStateByKey("test.write")?.key).toBe("test.write");
+  });
+
+  it("migrates a legacy freebuff string and reads ledger objects", () => {
+    const host = installHost();
+    const ledger: FreebuffLedger = {
+      version: 1,
+      agent: "freebuff",
+      exportedAt: 1,
+      importSig: "manual-1",
+      rows: [[1, "freebuff", "freebuff-day", 0, 0, 0, 10]],
+    };
+    host.values.set("orca-usage-stats.freebuff", JSON.stringify(ledger));
+    expect(usageStatsFreebuffState.get()).toEqual(ledger);
+    host.values.set("orca-usage-stats.freebuff", ledger);
+    expect(usageStatsFreebuffState.get()).toEqual(ledger);
   });
 
   test.each(PERSISTED_KEYS)("keeps the persisted key %s", (key) => {

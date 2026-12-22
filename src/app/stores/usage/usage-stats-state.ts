@@ -5,6 +5,11 @@ import {
   USAGE_STATS__RAIL_KEY,
   USAGE_STATS__SCOPE_KEY,
 } from "@/settings/definitions/usage-stats-storage";
+import {
+  parseFreebuffLedgerValue,
+  sameFreebuffLedger,
+  type FreebuffLedger,
+} from "@/app/models/usage-stats-freebuff";
 import { defineState, type SharedState } from "@/app/stores/shared-state";
 
 export type UsageStatsRailRow = {
@@ -48,14 +53,26 @@ export const usageStatsRailState: SharedState<UsageStatsRailRow[]> = defineState
   },
 );
 
-export const usageStatsFreebuffState: SharedState<string | null> = defineState(
+function parseFreebuffState(raw: unknown): FreebuffLedger | undefined {
+  if (typeof raw === "string") {
+    try {
+      return parseFreebuffLedgerValue(JSON.parse(raw));
+    } catch {
+      return undefined;
+    }
+  }
+  return parseFreebuffLedgerValue(raw);
+}
+
+export const usageStatsFreebuffState: SharedState<FreebuffLedger | null> = defineState(
   USAGE_STATS__FREEBUFF_KEY,
   {
     init: () => null,
-    parse: (raw) => (typeof raw === "string" && raw ? raw : undefined),
+    parse: parseFreebuffState,
   },
 );
 
-export function publishUsageStatsFreebuff(text: string | null | undefined): void {
-  if (text && usageStatsFreebuffState.get() !== text) usageStatsFreebuffState.set(text);
+export function publishUsageStatsFreebuff(ledger: FreebuffLedger | null | undefined): void {
+  if (!ledger || sameFreebuffLedger(usageStatsFreebuffState.get(), ledger)) return;
+  usageStatsFreebuffState.set(ledger);
 }

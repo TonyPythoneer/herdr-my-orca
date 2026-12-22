@@ -94,6 +94,7 @@ function agentLaunchOptions(
     models: [{ id: model, label: "M", efforts: [], fallbackEffort: "high" }],
     editors,
     hidden: new Set(),
+    favorites: new Set<string>(),
     providerId: "none",
     providers: {},
     launching: false,

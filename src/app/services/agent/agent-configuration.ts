@@ -1,8 +1,5 @@
 import { appHome, home, readTextFile, writeTextFile } from "herdr";
-import {
-  AGENT_CONFIGURATION_FILE,
-  MODEL_GATEWAY_FILE,
-} from "@/settings/definitions/agent-launch-storage";
+import { AGENT_CONFIGURATION_FILE } from "@/settings/definitions/agent-launch-storage";
 import {
   parseProviderFile,
   serializeProviderFile,
@@ -15,7 +12,6 @@ import {
   readProvidersText,
   writeProvidersText,
 } from "@/app/storage/disk/agent-settings";
-import { parseLiteLLMSettings } from "@/app/apis/providers/litellm";
 import { errorMessage } from "@/app/services/agent/option-json";
 import {
   catalogEntry,
@@ -29,6 +25,7 @@ export type SavedAgentState = Record<string, unknown> & {
   model?: string | null;
   effort?: string | null;
   hidden?: string[];
+  favorites?: string[];
   advancedArgumentsCollapsed?: boolean;
   preset?: Record<string, unknown>;
 };
@@ -56,21 +53,10 @@ export async function readConfigurationWriteBase(
 }
 
 export const settingsFilePath = (): string => `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
-export const gatewayFilePath = (): string => `${appHome()}/${MODEL_GATEWAY_FILE}`;
 
 export const readSavedSettingsText = (): Promise<string | null> =>
   readTextFile(settingsFilePath()).catch(() => null);
 
-export async function readGatewayEnabledFlag(): Promise<boolean> {
-  const text = await readTextFile(gatewayFilePath()).catch(() => null);
-  try {
-    return parseLiteLLMSettings(text).enabled;
-  } catch {
-    return false;
-  }
-}
-
-export type StoredAgentConfiguration = { snapshot: string | null; litellmEnabled: boolean };
 export type LoadedAgentConfiguration = {
   snapshot: string | null;
   all: SettingsFile;
@@ -78,14 +64,6 @@ export type LoadedAgentConfiguration = {
   cached: CatalogEntry | undefined;
   cachedModels: CatalogModel[] | null | undefined;
 };
-
-export async function readStoredAgentConfiguration(): Promise<StoredAgentConfiguration> {
-  const [snapshot, litellmEnabled] = await Promise.all([
-    readSavedSettingsText(),
-    readGatewayEnabledFlag(),
-  ]);
-  return { snapshot, litellmEnabled };
-}
 
 export function parseLoadedAgentConfiguration(
   snapshot: string | null,
@@ -260,15 +238,21 @@ export function enqueueSettingsWrite(
   owner: SettingsWriteOwner,
   mutate: (all: SettingsFile) => void,
 ): void {
-  owner.saving = (owner.saving ?? Promise.resolve()).then(async () => {
-    applySettingsSaveOutcome(
-      owner,
-      await saveSettingsMutation({
-        scoped: Boolean(owner.settingsContext),
-        snapshot: owner.snapshot,
-        agentKey: owner.key,
-        mutate,
-      }),
-    );
-  });
+  owner.saving = (owner.saving ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      try {
+        applySettingsSaveOutcome(
+          owner,
+          await saveSettingsMutation({
+            scoped: Boolean(owner.settingsContext),
+            snapshot: owner.snapshot,
+            agentKey: owner.key,
+            mutate,
+          }),
+        );
+      } catch (error) {
+        owner.settingsSaveError = error instanceof Error ? error.message : String(error);
+      }
+    });
 }

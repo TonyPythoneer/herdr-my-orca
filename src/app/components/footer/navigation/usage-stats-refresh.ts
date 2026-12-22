@@ -78,7 +78,7 @@ export function importFreebuff(previous?: StoredUsage): Promise<StoredUsage> {
     const stored = previous ?? (await readUsageCache());
     const next = await importFreebuffUsage(stored);
     lastStoredUsage = next;
-    if (next !== stored) publishUsageStatsFreebuff(next.freebuffText);
+    if (next !== stored) publishUsageStatsFreebuff(next.freebuff);
     return next;
   })().finally(() => {
     importing = null;
@@ -111,7 +111,7 @@ export function refreshUsage(previous?: StoredUsage, force = false): Promise<Sto
     );
     lastScanAt = Date.now();
     lastStoredUsage = scanned;
-    if (scanned !== stored) publishUsageStatsFreebuff(scanned.freebuffText);
+    if (scanned !== stored) publishUsageStatsFreebuff(scanned.freebuff);
     return scanned;
   })().finally(() => {
     running = null;

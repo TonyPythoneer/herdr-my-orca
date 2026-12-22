@@ -1,6 +1,0 @@
-<script setup lang="ts">
-import { LITELLM_ICON } from "@/app/components/left-sidebar/agent-list-view";
-</script>
-<template>
-<CornerBadge :path="LITELLM_ICON" />
-</template>

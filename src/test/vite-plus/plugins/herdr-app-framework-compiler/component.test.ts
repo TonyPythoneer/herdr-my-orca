@@ -347,5 +347,5 @@ test("KeepAwake with v-for", () => {
     messageOf(() =>
       compileComponent(sfc, { kind: "view", profile: "production", arity: methodArity("") }),
     ),
-  ).toBe(`${KEEP_AWAKE}:136:16 v-for is not a Herdr directive; use h-for`);
+  ).toBe(`${KEEP_AWAKE}:143:16 v-for is not a Herdr directive; use h-for`);
 });

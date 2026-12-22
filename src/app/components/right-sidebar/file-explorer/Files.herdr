@@ -3,7 +3,6 @@ import { clamp } from "@/app/runtime/placement";
 import { coreModRef } from "@/settings/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__FILES,
-  PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
   PRODUCT_ASSET__LIST_COLLAPSE_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
 } from "@/settings/definitions/product-assets";
@@ -89,9 +88,6 @@ import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
   FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
-  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
-  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
-  FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX,
   FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
@@ -105,8 +101,6 @@ import { SPINNER__PERIOD_MS } from "@/settings/ui-settings/primitives/ui-setting
 import {
   FILES__COLLAPSE_ALL_BUTTON_ID,
   FILES__CONTENT_SEARCH_BUTTON_ID,
-  FILES__MORE_ACTION_ID_PREFIX,
-  FILES__MORE_BUTTON_ID,
   FILES__NAME_SEARCH_BUTTON_ID,
   FILES__REFRESH_BUTTON_ID,
 } from "@/settings/definitions/ui-ids/files-ids";
@@ -130,7 +124,6 @@ import FilesPromptActions from "@/app/components/right-sidebar/file-explorer/Fil
 import FilesToolbarButton from "@/app/components/right-sidebar/file-explorer/FilesToolbarButton.herdr";
 import SvgIcon from "@/app/components/SvgIcon.herdr";
 import FilesToolbar from "@/app/components/right-sidebar/file-explorer/FilesToolbar.herdr";
-import FilesMoreToggle from "@/app/components/right-sidebar/file-explorer/FilesMoreToggle.herdr";
 import Separator from "@/app/components/Separator.herdr";
 import MenuPanel from "@/app/components/MenuPanel.herdr";
 import FilesQueryPanel from "@/app/components/right-sidebar/file-explorer/FilesQueryPanel.herdr";
@@ -200,13 +193,6 @@ type FileToolbarButton = {
   action: (event: import("gpui-kit").ClickEvent, cx: UiContext) => void;
   enabled: boolean;
 };
-type MoreActions = {
-  root: string | null;
-  git: boolean;
-  currentFilters: ReturnType<typeof filters>;
-  fileManager: string;
-  close: () => void;
-};
 type SwitchWorkspaceTarget = Pick<FileLocation, "cwd" | "on"> & { key: string };
 type PreviewLocation = { context: FileContext; root: string | null; on: string | null };
 type PreviewReadLocation = { context: FileContext; on: string | null };
@@ -227,7 +213,6 @@ export const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
   return exec(command, [...args], { on: typeof on === "string" || on === null ? on : undefined });
 };
-
 export let mainFilesView: Files | null = null;
 export const LANG: Record<string, string> = {
   ts: "js",
@@ -326,14 +311,6 @@ function filters(root: string | null): FileFilter {
   const filter = all[String(root)];
   return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
 }
-function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
-  const key = String(root);
-  fileFiltersState.update((all) => ({
-    ...all,
-    [key]: { ...(all[key] ?? {}), [name]: value },
-  }));
-}
-
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
@@ -671,16 +648,23 @@ async function nameMatches(cx: UiContext): Promise<void> {
     return;
   }
 
-  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean),
-    paths = await this.fileList();
-  if (!this.current(activeContext) || this.name.value().trim() !== query) return;
-  this.nfMap = nameProjection(paths, f, tokens, {
-    ignored: this.ignored,
-    git: this.git,
-    statusCodes: this.statusCodes,
-  });
-  this.nfLoading = false;
-  cx.notify();
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  try {
+    const paths = await this.fileList();
+    if (!this.current(activeContext) || this.name.value().trim() !== query) return;
+    this.nfMap = nameProjection(paths, f, tokens, {
+      ignored: this.ignored,
+      git: this.git,
+      statusCodes: this.statusCodes,
+    });
+  } catch {
+    if (this.current(activeContext) && this.name.value().trim() === query) this.nfMap = new Map();
+  } finally {
+    if (this.current(activeContext) && this.name.value().trim() === query) {
+      this.nfLoading = false;
+      cx.notify();
+    }
+  }
 }
 
 function nameToggle(path: string, cx: UiContext): void {
@@ -1100,8 +1084,6 @@ function command(c: string, cx: AsyncContext): unknown {
     }
     return this.refresh(cx);
   }
-
-  if (c === "filters") return this.scheduleName(cx);
   if (c === "view") {
     const file = fileViewFileState.get();
     fileViewFileState.set(null);
@@ -1448,22 +1430,6 @@ function toolbarActions(files: boolean, collapse: boolean): NativeElement[] {
       (_e, cx) => this.refresh(cx),
       files && !this.loading,
     ),
-    button(
-      FILES__MORE_BUTTON_ID,
-      "More Explorer Actions",
-      SvgIcon({ path: PRODUCT_ASSET__ELLIPSIS_FILES_SVG, flexNone: true }),
-      () =>
-        openOverlay({
-          mod: MOD__FILES_ID,
-          kind: "popup",
-          width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
-          height: this.git
-            ? FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX
-            : FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
-          props: { tab: "more", root: this.root, git: this.git },
-        }),
-      true,
-    ),
   ];
 }
 
@@ -1472,81 +1438,6 @@ function toolbar(): NativeElement {
     files = this.view === "files";
   const collapse = files && !this.name.value().trim() && this.folders.size > 0;
   return FilesToolbar({ repoName, children: this.toolbarActions(files, collapse) });
-}
-
-function moreFilterToggle(
-  identity: string,
-  label: string,
-  on: boolean,
-  action: () => void,
-): NativeElement {
-  return FilesMoreToggle({ identity, label, on, onToggle: action });
-}
-
-function moreActions({ root, git, currentFilters, fileManager, close: closeMenu }: MoreActions): NativeElement[] {
-  return [
-    this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
-      setFilter(root, "dotfiles", !currentFilters.dotfiles);
-      run(`${MOD__FILES_ID}.filters`);
-    }),
-    ...(git
-      ? [
-          this.moreFilterToggle(
-            "show-git-ignored",
-            "Show Git Ignored Files",
-            currentFilters.ignored,
-            () => {
-              setFilter(root, "ignored", !currentFilters.ignored);
-              run(`${MOD__FILES_ID}.filters`);
-            },
-          ),
-        ]
-      : []),
-    Separator({ marginTopPx: 4, marginBottomPx: 4 }),
-    FileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
-      label: "Open in Terminal",
-      icon: "terminal",
-      heightPx: 30,
-      onActivate: () => {
-        if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
-        closeMenu();
-      },
-    }),
-    FileActionRow({
-      id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
-      label: `Open in ${fileManager}`,
-      icon: "folder-open",
-      heightPx: 30,
-      onActivate: () => {
-        if (root) void reveal(root);
-        closeMenu();
-      },
-    }),
-  ];
-}
-
-function moreView(): NativeElement {
-  const data: unknown = hostProps() ?? {};
-  const menuRoot = isRecord(data) && typeof data.root === "string" ? data.root : null;
-  const menuGit = isRecord(data) && data.git === true;
-  const currentFilters = this.filters(menuRoot);
-  const closeMenu = () => {
-    const overlay: unknown = hostProps()?.overlay;
-    if (typeof overlay === "string") closeOverlay(overlay);
-  };
-  const fm = byPlatform({ windows: "File Explorer", macos: "Finder" }, "File Manager");
-  return MenuPanel({
-    id: FILES__MENU_ID,
-    textSizePx: FILE_EXPLORER__MENU_TEXT_SIZE_PX,
-    children: this.moreActions({
-      root: menuRoot,
-      git: menuGit,
-      currentFilters,
-      fileManager: fm,
-      close: closeMenu,
-    }),
-  });
 }
 
 function queryInputRow(): NativeElement {
@@ -1626,7 +1517,6 @@ function popupView(cx: UiContext): NativeElement | null {
   const tab = hostProps()?.tab;
   if (tab === "file") return this.menuView();
   if (tab === "open-in") return this.openInView(cx);
-  if (tab === "more") return this.moreView();
   return null;
 }
 
