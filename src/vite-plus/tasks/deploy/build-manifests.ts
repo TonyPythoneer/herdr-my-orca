@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as MOD_IDS from "@/settings/definitions/mod-ids";
 import { isCoreRole } from "@/settings/definitions/core-mod-roles";
 import { mainEntries } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/main";
+import { DEVTOOLS_ENTRY } from "@/vite-plus/config/build-profile";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 export const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
@@ -57,7 +58,10 @@ function buildEntry(root: string, row: RawBuildEntry): BuildEntry {
 }
 
 export function loadSourceEntries(root = ROOT): BuildEntry[] {
-  const entries = mainEntries(root).map((row) => buildEntry(root, row));
+  const rows = mainEntries(root);
+  const coreIndex = rows.findIndex((row) => row.mod === "MOD__CORE_ID");
+  rows.splice(coreIndex < 0 ? rows.length : coreIndex, 0, { ...DEVTOOLS_ENTRY });
+  const entries = rows.map((row) => buildEntry(root, row));
   const outputs = entries.map(({ output }) => output.toLowerCase());
   assert.equal(new Set(outputs).size, outputs.length, "duplicate build entry output");
   return entries;

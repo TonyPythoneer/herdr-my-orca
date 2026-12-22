@@ -43,8 +43,7 @@ export async function importFreebuffFromClipboard(cx?: FreebuffContext): Promise
   try {
     const stored = await readUsageCache();
     const imported = await importFreebuffText(stored, text);
-    if (imported !== stored)
-      publishUsageStatsFreebuff(imported.freebuffText ?? JSON.stringify(imported.freebuff));
+    if (imported !== stored) publishUsageStatsFreebuff(imported.freebuff);
   } catch {
     notify({
       title: "Freebuff import failed",

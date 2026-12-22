@@ -4,7 +4,7 @@ import {
   FREEBUFF__IMPORT_COMMAND,
   FREEBUFF__PALETTE_ENTRIES,
 } from "@/settings/definitions/freebuff";
-import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import { includesDevtools, type BuildProfile } from "@/vite-plus/config/build-profile";
 
 export { FREEBUFF__GO_TO_COMMAND, FREEBUFF__IMPORT_COMMAND };
 
@@ -15,7 +15,7 @@ export function modManifestFiles(profile: BuildProfile = "production"): Map<stri
     overlay: { width: 240 },
     palette: [
       ...FREEBUFF__PALETTE_ENTRIES,
-      ...(profile === "debug"
+      ...(includesDevtools(profile)
         ? [
             {
               title: "Orca DevTools",

@@ -133,7 +133,7 @@ test("a single-line source places the observer import at the end", () => {
   assert.match(output, /import \{ run as __orcaRaw_run \} from "herdr";run\(\)/);
   assert.match(
     output,
-    /run\(\)\nimport \{ observeApiCall as __orcaObserveApiCall \} from "@\/vite-plus\/inject\/observability\/recorder";/,
+    /run\(\)\nimport \{ observeApiCall as __orcaObserveApiCall \} from "@\/devtools\/services\/recorder";/,
   );
 });
 
@@ -541,7 +541,7 @@ test("long style chains and long arguments are truncated", () => {
 
 test("sources that already import the builder observer are skipped", () => {
   const source = [
-    'import { observeNativeBuilder as __orcaObserveNativeBuilder } from "@/vite-plus/inject/entries/debug";',
+    'import { observeNativeBuilder as __orcaObserveNativeBuilder } from "@/devtools/runtime/debug";',
     'import { div } from "gpui-kit";',
     "div();",
   ].join("\n");
@@ -557,7 +557,7 @@ test("sources that already import the builder observer are skipped", () => {
 
 test("a literal observer import also skips the builder scan", () => {
   const source = [
-    'import { observeNativeBuilderId as __orcaObserveNativeBuilderId } from "@/vite-plus/inject/entries/debug";',
+    'import { observeNativeBuilderId as __orcaObserveNativeBuilderId } from "@/devtools/runtime/debug";',
     'import { div } from "gpui-kit";',
     "div();",
   ].join("\n");

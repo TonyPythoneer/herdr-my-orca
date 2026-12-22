@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import {
+  h_flex,
+  v_flex,
+} from "gpui-base";
+import {
+  div,
+  type NativeElement,
+} from "gpui-kit";
+
+import {
+  DEVTOOLS__ROOT_ID,
+  DEVTOOLS__TIMELINE_EVENT_ROW_ID_PREFIX,
+  DEVTOOLS__TIMELINE_HEADER_ID,
+} from "@/settings/definitions/ui-ids/devtools-ids";
+import type {
+  DevtoolsTimelineGroup,
+  DevtoolsTimelineWrite,
+  DevtoolsViewModel,
+  DevtoolsViewProps,
+} from "@/devtools/models/devtools-view.types";
+
+import {
+  MONO_FONT,
+  NUXT,
+  SYNTAX,
+  label,
+  clickable,
+  listHeader,
+  searchBox,
+  type Palette,
+} from "@/devtools/components/devtools-widgets";
+
+const props = defineProps<Parameters<typeof TimelinePane>[0]>();
+
+type TimelineEvent = {
+  group: DevtoolsTimelineGroup;
+  write: DevtoolsTimelineWrite;
+};
+
+function timelineEvents(model: DevtoolsViewModel): TimelineEvent[] {
+  return model.timeline.flatMap((group) => group.writes.map((write) => ({ group, write })));
+}
+
+function storeLabel(key: string): string {
+  const dot = key.indexOf(".");
+  return dot < 0 ? key : key.slice(dot + 1);
+}
+
+function EventDot({
+  first,
+  last,
+  selected,
+}: {
+  first: boolean;
+  last: boolean;
+  selected: boolean;
+}): NativeElement {
+  return v_flex()
+    .w(14)
+    .h(38)
+    .flex_shrink_0()
+    .items_center()
+    .child(first ? div().w(2).h(13) : div().w(2).h(13).bg(NUXT.brand))
+    .child(
+      selected
+        ? div().w(12).h(12).rounded(6).border_2().border_color(NUXT.activeTab).bg(NUXT.brand)
+        : div().w(12).h(12).rounded(6).border_2().border_color(NUXT.activeTab),
+    )
+    .child(last ? div().w(2).h(13) : div().w(2).h(13).bg(NUXT.brand));
+}
+
+function EventTitle({ event }: { event: TimelineEvent }): NativeElement {
+  const { group, write } = event;
+  return h_flex()
+    .flex_1()
+    .h(38)
+    .min_w(0)
+    .gap(8)
+    .items_center()
+    .child(
+      div()
+        .px(6)
+        .py(2)
+        .rounded(4)
+        .bg(NUXT.surface)
+        .flex_shrink_0()
+        .child(label("mutation", NUXT.activeTab, 11)),
+    )
+    .child(
+      div()
+        .flex_1()
+        .min_w(0)
+        .truncate()
+        .text_size(13)
+        .text_color(NUXT.foreground)
+        .child(storeLabel(write.key)),
+    )
+    .child(label(group.time, NUXT.muted, 11));
+}
+
+function EventRow({
+  event,
+  selected,
+  first,
+  last,
+  onSelectTimelineEvent,
+}: {
+  event: TimelineEvent;
+  selected: boolean;
+  first: boolean;
+  last: boolean;
+  onSelectTimelineEvent: DevtoolsViewProps["onSelectTimelineEvent"];
+}): NativeElement {
+  const { write } = event;
+  return clickable(
+    `${DEVTOOLS__TIMELINE_EVENT_ROW_ID_PREFIX}${write.sequence}`,
+    `Inspect timeline event ${write.key}`,
+    (cx) => onSelectTimelineEvent(write.sequence, cx),
+  )
+    .h(38)
+    .px(16)
+    .flex_shrink_0()
+    .bg(selected ? NUXT.focusBorder : NUXT.panel)
+    .hover((style) => style.bg(selected ? NUXT.focusBorder : NUXT.hover))
+    .child(
+      h_flex()
+        .h(38)
+        .gap(12)
+        .items_center()
+        .child(EventDot({ first, last, selected }))
+        .child(EventTitle({ event })),
+    );
+}
+
+function EventList({
+  model,
+  searchInput,
+  selectedSequence,
+  onSelectTimelineEvent,
+}: {
+  model: DevtoolsViewModel;
+  searchInput: NativeElement;
+  selectedSequence?: number;
+  onSelectTimelineEvent: DevtoolsViewProps["onSelectTimelineEvent"];
+}): NativeElement {
+  const events = timelineEvents(model);
+  return v_flex()
+    .w(420)
+    .h_full()
+    .flex_shrink_0()
+    .min_w(0)
+    .min_h(0)
+    .border_r_1()
+    .border_color(NUXT.border)
+    .child(
+      h_flex()
+        .p(12)
+        .pb(8)
+        .flex_shrink_0()
+        .child(searchBox(searchInput)),
+    )
+    .child(
+      listHeader({
+        id: DEVTOOLS__TIMELINE_HEADER_ID,
+        padPx: 16,
+        gapPx: 12,
+        columns: [
+          { title: "Event", widthPx: 96 },
+          { title: "Store" },
+          { title: "Time", widthPx: 64, alignRight: true },
+        ],
+      }),
+    )
+    .child(
+      v_flex()
+        .flex_1()
+        .min_h(0)
+        .overflow_y_scroll()
+        .children(
+          events.map((event, index) =>
+            EventRow({
+              event,
+              selected: event.write.sequence === selectedSequence,
+              first: index === 0,
+              last: index === events.length - 1,
+              onSelectTimelineEvent,
+            }),
+          ),
+        )
+        .children(
+          events.length === 0
+            ? [div().p(12).child(label("No shared state writes recorded yet.", NUXT.muted, 13))]
+            : [],
+        ),
+    );
+}
+
+function InfoRow({
+  name,
+  value,
+  valueColor,
+}: {
+  name: string;
+  value: string;
+  valueColor: typeof SYNTAX.string;
+}): NativeElement {
+  return h_flex()
+    .h(26)
+    .flex_shrink_0()
+    .items_center()
+    .pl(34)
+    .child(label(name, NUXT.foreground, 14))
+    .child(label(" : ", SYNTAX.colon, 14))
+    .child(
+      div()
+        .flex_1()
+        .min_w(0)
+        .truncate()
+        .text_size(14)
+        .text_color(valueColor)
+        .child(value),
+    );
+}
+
+function ChangeRows({ changes }: { changes: string }): NativeElement[] {
+  return changes
+    .split("\n")
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const separator = line.indexOf(":");
+      const name = separator < 0 ? line : line.slice(0, separator);
+      const value = separator < 0 ? "" : line.slice(separator + 1).trim();
+      return h_flex()
+        .h(26)
+        .flex_shrink_0()
+        .items_center()
+        .pl(49)
+        .child(label(name, SYNTAX.key, 14))
+        .child(label(" : ", SYNTAX.colon, 14))
+        .child(
+          div()
+            .flex_1()
+            .min_w(0)
+            .truncate()
+            .text_size(14)
+            .text_color(NUXT.foreground)
+            .child(value),
+        );
+    });
+}
+
+function EventInfo({ event }: { event?: TimelineEvent }): NativeElement {
+  if (!event)
+    return v_flex()
+      .flex_1()
+      .min_w(0)
+      .min_h(0)
+      .p(12)
+      .child(label("Select an event", NUXT.muted, 13));
+  const { group, write } = event;
+  return v_flex()
+    .flex_1()
+    .h_full()
+    .min_w(0)
+    .min_h(0)
+    .overflow_y_scroll()
+    .px(12)
+    .py(8)
+    .pb(12)
+    .child(
+      h_flex()
+        .h(28)
+        .flex_shrink_0()
+        .items_center()
+        .gap(6)
+        .child(label("▾", NUXT.muted, 12))
+        .child(label("Event Info", NUXT.foreground, 15)),
+    )
+    .child(InfoRow({ name: "store", value: `"${write.key}"`, valueColor: SYNTAX.string }))
+    .child(InfoRow({ name: "action", value: `"${group.cause}"`, valueColor: SYNTAX.string }))
+    .child(InfoRow({ name: "time", value: `"${group.time}"`, valueColor: SYNTAX.string }))
+    .children(ChangeRows({ changes: write.changes }))
+    .child(
+      h_flex()
+        .h(28)
+        .flex_shrink_0()
+        .items_center()
+        .gap(6)
+        .child(label("▾", NUXT.muted, 12))
+        .child(label("Group Info", NUXT.foreground, 15)),
+    )
+    .child(
+      InfoRow({
+        name: "events",
+        value: String(group.writes.length),
+        valueColor: SYNTAX.number,
+      }),
+    )
+    .child(InfoRow({ name: "cause", value: `"${group.cause}"`, valueColor: SYNTAX.string }));
+}
+
+function TimelinePane({
+  model,
+  searchInput,
+  onSelectTimelineEvent,
+}: {
+  model: DevtoolsViewModel;
+  colors: Palette;
+  searchInput: NativeElement;
+  onSelectTimelineEvent: DevtoolsViewProps["onSelectTimelineEvent"];
+}): NativeElement {
+  const events = timelineEvents(model);
+  const selected =
+    events.find((event) => event.write.sequence === model.selectedTimelineSequence) ??
+    events[0];
+  return h_flex()
+    .id(`${DEVTOOLS__ROOT_ID}-timeline`)
+    .flex_1()
+    .min_w(0)
+    .min_h(0)
+    .bg(NUXT.panel)
+    .font_family(MONO_FONT)
+    .accessibility_label("Shared state timeline")
+    .child(
+      EventList({
+        model,
+        searchInput,
+        selectedSequence: selected?.write.sequence,
+        onSelectTimelineEvent,
+      }),
+    )
+    .child(EventInfo({ event: selected }));
+}
+
+const element = TimelinePane(props);
+</script>
+<template>
+{{ element }}
+</template>

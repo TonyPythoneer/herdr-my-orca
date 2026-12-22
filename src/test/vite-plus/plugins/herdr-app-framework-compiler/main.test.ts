@@ -363,7 +363,8 @@ test("roles and lazyRoles together have exactly 28 keys", async () => {
 test("plugin route compiles main.herdr", () => {
   expect(Object.keys(routedRoles)).toHaveLength(15);
   expect(Object.keys(routedLazyRoles)).toHaveLength(13);
-  expect(routedEntries).toHaveLength(31);
+  expect(routedEntries).toHaveLength(30);
+  expect(routedEntries.some((entry) => entry.mod === "MOD__DEVTOOLS_ID")).toBe(false);
 });
 
 const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
@@ -420,7 +421,10 @@ const MIGRATED_SOURCES: ReadonlyMap<string, string> = new Map([
 
 test("entries match build-entries.json", async () => {
   const { entries } = await loadMain();
-  const expected = loadSourceEntries();
+  const sourceEntries = loadSourceEntries();
+  expect(sourceEntries.some((entry) => entry.mod === "MOD__DEVTOOLS_ID")).toBe(true);
+  expect(entries.some((entry) => entry.mod === "MOD__DEVTOOLS_ID")).toBe(false);
+  const expected = sourceEntries.filter((entry) => entry.mod !== "MOD__DEVTOOLS_ID");
   const generatedPairs = entries.map((entry) => `${entry.mod} ${entry.file}`).sort();
   const expectedPairs = expected.map((entry) => `${entry.mod} ${entry.file}`).sort();
   expect(generatedPairs).toEqual(expectedPairs);

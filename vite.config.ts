@@ -34,7 +34,7 @@ const [
   typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
 ];
 const { buildId: createBuildId } = buildIdModule;
-const { parseBuildProfile } = buildProfileModule;
+const { includesDevtools, NATIVE_ORCA_ENTRIES, parseBuildProfile } = buildProfileModule;
 const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const sfcPlugin = sfcModule.default;
@@ -45,20 +45,14 @@ const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
 const buildId = createBuildId(root, buildProfile);
-const nativeOrcaEntries = {
-  production: "src/app/runtime/native-orca.ts",
-  profiling: "src/vite-plus/inject/entries/observed.ts",
-  debug: "src/vite-plus/inject/entries/debug.ts",
-};
 const profileBuildEntries = buildEntries.map((entry) =>
-  entry.source === nativeOrcaEntries.production
-    ? { ...entry, source: nativeOrcaEntries[buildProfile] }
+  entry.source === NATIVE_ORCA_ENTRIES.production
+    ? { ...entry, source: NATIVE_ORCA_ENTRIES[buildProfile] }
     : entry,
 );
-const componentTreeDefine: Record<string, string> =
-  buildProfile === "debug"
-    ? { __ORCA_COMPONENT_TREE_OPTIONS__: JSON.stringify(componentTreeBuildOptions(root)) }
-    : {};
+const componentTreeDefine: Record<string, string> = includesDevtools(buildProfile)
+  ? { __ORCA_COMPONENT_TREE_OPTIONS__: JSON.stringify(componentTreeBuildOptions(root)) }
+  : {};
 const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
@@ -114,7 +108,7 @@ const buildPlugins = [
   herdrCompiler,
   sfc,
   ...instrumentationPlugins,
-  ...(buildProfile === "debug"
+  ...(includesDevtools(buildProfile)
     ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
     : []),
 ];

@@ -7,6 +7,7 @@ const props = defineProps<{
   icon: string;
   label: string;
   onActivate: () => void;
+  onHoverIntent?: () => void;
   heightPx?: number;
   textBodyPx?: number;
   iconSizePx?: number;
@@ -14,6 +15,9 @@ const props = defineProps<{
 const heightPx = props.heightPx ?? UI.WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX;
 const textBodyPx = props.textBodyPx ?? UI.WELCOME_PAGE__TEXT_BODY_PX;
 const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__ICON_SIZE_PX;
+function hoverIntent(hovered: boolean): void {
+  if (hovered) props.onHoverIntent?.();
+}
 </script>
 <template>
 <Button
@@ -31,6 +35,7 @@ const iconSizePx = props.iconSizePx ?? UI.WELCOME_PAGE__ICON_SIZE_PX;
   :boxColor="$theme.foreground"
   :boxHoverBackground="BUTTON_HOVER_BACKGROUND"
   :onClick="props.onActivate"
+  :onHover="hoverIntent"
 >
   <template #icon>
     <svg :path="sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${props.icon}.svg`)" :size="iconSizePx" flex_none />
