@@ -387,10 +387,10 @@ function close(): void {
   this.closeImpl();
 }
 
-function after(cx: Context, delay: number, callback: () => void): void {
-  const timer = cx.timer.after(delay, () => {
+function after(cx: Context, delay: number, callback: (timerCx: Context) => void): void {
+  const timer = cx.timer.after(delay, (timerCx) => {
     this.timers = this.timers.filter((active) => active !== timer);
-    if (!this.closed) callback();
+    if (!this.closed) callback(timerCx);
   });
   this.timers.push(timer);
 }
@@ -1025,7 +1025,7 @@ function finishUninstall(
 type ToggleRowArg = Pick<AgentToggleRow, "key"> & { installed?: boolean };
 
 function toggleEnabled(row: ToggleRowArg, cx: Context): void {
-  if (!row.installed || this.herdrEnvSaving || this.toggleSaving || this.managerError) return;
+  if (!row.installed || this.herdrEnvSaving || this.toggleSaving) return;
   const previous = this.disabled;
   const optimistic = new Set(previous);
   if (optimistic.has(row.key)) optimistic.delete(row.key);
@@ -1044,22 +1044,13 @@ function toggleEnabled(row: ToggleRowArg, cx: Context): void {
         this.managerError = parsed.error;
         this.disabled = previous;
         this.shareInventory();
-        taskCx.notify();
         return;
       }
       const next = new Set(parsed.disabled);
       if (next.has(row.key)) next.delete(row.key);
       else next.add(row.key);
       const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
-      try {
-        await writeSettingsText(MANAGER_PATH, text, base ?? null);
-      } catch (error) {
-        this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
-        this.disabled = previous;
-        this.shareInventory();
-        taskCx.notify();
-        return;
-      }
+      await writeSettingsText(MANAGER_PATH, text, base ?? null);
       this.managerText = text;
       this.managerError = null;
       this.permissions = parsed.permissions;
@@ -1068,19 +1059,23 @@ function toggleEnabled(row: ToggleRowArg, cx: Context): void {
       if (next.size !== this.disabled.size || [...next].some((key) => !this.disabled.has(key))) {
         this.disabled = next;
         this.shareInventory();
-        taskCx.notify();
       }
+    } catch (error) {
+      this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+      this.disabled = previous;
+      this.shareInventory();
     } finally {
       this.toggleSaving = false;
       this.persisting -= 1;
+      taskCx.notify();
     }
   });
 }
 
 function setHerdrEnv(enabled: boolean, cx: Context): void {
-  if (this.herdrEnvSaving || this.persisting || this.managerError || this.herdrEnv === enabled)
-    return;
+  if (this.herdrEnvSaving || this.persisting || this.herdrEnv === enabled) return;
   this.herdrEnvSaving = true;
+  cx.notify();
   cx.spawn(async (taskCx) => {
     try {
       const latest = await readSettingsText(MANAGER_PATH, this.managerText);
@@ -2013,7 +2008,11 @@ function renderMain(cx: Context): NativeElement {
   const requestedAgent = agentOpenState.get();
   if (requestedAgent) this.openRequestedAgent(requestedAgent.key, cx);
   const toggle = agentToggleState.get();
-  if (toggle) this.toggleRequestedAgent(toggle.key, cx);
+  if (toggle) {
+    agentToggleState.set(null);
+    const key = toggle.key;
+    this.after(cx, 0, (timerCx) => this.toggleRequestedAgent(key, timerCx));
+  }
   this.syncSharedState();
   return SettingsPageView({ owner: this, cx });
 }

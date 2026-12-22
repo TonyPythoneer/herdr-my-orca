@@ -4,7 +4,7 @@ import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-se
 
 const props = defineProps<{ owner: AgentSettingsViewOwner; on: boolean }>();
 const owner = props.owner;
-const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
+const disabled = Boolean(owner.herdrEnvSaving || owner.persisting);
 const tooltip = owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands";
 </script>
 <template>
