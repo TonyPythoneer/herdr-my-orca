@@ -32,6 +32,7 @@ type Input = {
   value(): string;
   set_value(next: string): void;
   focus(): void;
+  release(): boolean;
 };
 type Log = {
   exec: [string, string[], ExecOptions | undefined][];
@@ -194,6 +195,7 @@ function setup({
       focus() {
         log.focus.push("input");
       },
+      release: () => true,
     };
     state.inputs.last = input;
     return input;

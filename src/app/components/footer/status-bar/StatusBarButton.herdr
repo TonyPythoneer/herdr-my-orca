@@ -17,6 +17,7 @@ import {
   BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
   BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
   BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import type { Color, NativeElement } from "gpui-kit";
@@ -129,7 +130,9 @@ function maintenanceSegment(
     onClick: on,
     iconSizePx,
   });
-  return on ? hoverTooltip(segment, label) : segment;
+  return on
+    ? hoverTooltip(segment, label, { id: `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${id}` })
+    : segment;
 }
 
 function openSettings(section: string): () => void {

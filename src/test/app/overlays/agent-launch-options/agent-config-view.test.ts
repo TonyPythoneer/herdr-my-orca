@@ -462,6 +462,31 @@ it.concurrent("creates fresh editors on switch and honors saved expanded state",
   });
 });
 
+it.concurrent("switching agents and closing release the replaced inputs", async () => {
+  await withAgentConfigRuntime(async () => {
+    const rig = jobCx();
+    const subject = subjectFor("codex", rig.cx);
+    const inputs = () => [
+      subject.styleInput,
+      subject.modelSearchInput,
+      ...Object.values(subject.editors).map((editor) => editor.input),
+    ];
+    const first = inputs();
+    subject.update({ key: "pi", argv: ["pi"] });
+    rig.run();
+    const second = inputs();
+    assert.deepEqual(
+      first.map((input) => input.release()),
+      first.map(() => false),
+    );
+    subject.close();
+    assert.deepEqual(
+      second.map((input) => input.release()),
+      second.map(() => false),
+    );
+  });
+});
+
 it.concurrent("does not reinit after close and ignores later updates", async () => {
   await withAgentConfigRuntime(async () => {
     const rig = jobCx();

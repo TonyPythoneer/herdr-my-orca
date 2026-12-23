@@ -7,6 +7,7 @@ export type SearchTimer = { cancel: () => void; cancelled: boolean };
 export type SearchInput = {
   value: () => string;
   set: (value: string) => void;
+  release: () => boolean;
 };
 export type SearchState = ContentSearch & {
   query: SearchInput;
@@ -30,7 +31,7 @@ export function prepareSearchHost(exec: (...args: unknown[]) => Promise<SearchEx
 export function createSearchState(query: string): SearchState {
   const input = (initial: string): SearchInput => {
     let value = initial;
-    return { value: () => value, set: (next: string) => (value = next) };
+    return { value: () => value, set: (next: string) => (value = next), release: () => true };
   };
   return Object.assign(new ContentSearch(), {
     query: input(query),

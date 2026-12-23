@@ -68,6 +68,7 @@ function clearSearch(cx: Context): void {
 
 function closeImpl(): void {
   this.coordination.close();
+  this.search?.release();
 }
 
 function close(): void {

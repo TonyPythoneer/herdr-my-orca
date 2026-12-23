@@ -34,6 +34,7 @@ vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
     set_soft_wrap(next: unknown): void;
     on(event: string, handler: unknown): void;
     focus(): void;
+    release(): boolean;
   };
   const record = (entry: unknown[]) => {
     agentConfigRuntime()?.log.push(entry);
@@ -51,6 +52,7 @@ vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
         (self.fns ??= {})[event] = handler;
       },
       focus: () => record(["focus"]),
+      release: () => true,
     };
     return self;
   };

@@ -386,6 +386,23 @@ function closeImpl(): void {
   this.closed = true;
   for (const timer of this.timers) timer.cancel();
   this.timers = [];
+  for (const editor of this.editors?.values() ?? []) {
+    editor.command.release();
+    editor.args.release();
+  }
+  for (const card of this.cards?.values() ?? []) releaseCard(card);
+  if (this.newProviderCard) releaseCard(this.newProviderCard);
+  for (const harness of this.harnesses?.values() ?? []) closeHarness(harness);
+}
+
+function releaseCard(card: ProviderCard): void {
+  const inputs = [card.name, card.host, card.key, card.link];
+  if (inputs.some((input) => input.focused())) this.typing = false;
+  for (const input of inputs) input.release();
+}
+
+function closeHarness(harness: HarnessController | { initError: string }): void {
+  if (!("initError" in harness)) harness.close();
 }
 
 function close(): void {
@@ -1437,8 +1454,11 @@ function applyProviderRecords(records: AgentSettingsState["providers"]): void {
 }
 
 function reconcileProviderCards(): void {
-  for (const id of [...this.cards.keys()]) {
-    if (!Object.hasOwn(this.providers, id)) this.cards.delete(id);
+  if (this.closed) return;
+  for (const [id, card] of [...this.cards]) {
+    if (Object.hasOwn(this.providers, id)) continue;
+    releaseCard(card);
+    this.cards.delete(id);
   }
   if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId))
     this.selectedProviderId = null;
@@ -1516,7 +1536,7 @@ async function saveCard(card: ProviderCard, cx: Context): Promise<void> {
       models: verdict.models,
       modelInfo: verdict.modelInfo ?? {},
     });
-    if (saved) this.adoptSavedCard(card, saved);
+    if (saved && !this.closed) this.adoptSavedCard(card, saved);
   } catch (error) {
     this.showCardStatus(card, cx, "blocked", errorText(error) || "Could not save provider.");
   } finally {
@@ -1529,6 +1549,8 @@ function adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
   if (!card.id) {
     const wasActiveDraft = this.adding === card && this.sidebarSelection === "providers";
     if (this.adding === card) this.adding = null;
+    const replaced = this.cards.get(saved.id);
+    if (replaced) releaseCard(replaced);
     this.cards.set(saved.id, card);
     card.id = saved.id;
     if (this.newProviderCard === card) this.newProviderCard = this.makeCard(null, null);
@@ -1537,6 +1559,8 @@ function adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
       this.selectedProviderBeforeAdd = null;
     }
   }
+  const current = this.cards.get(saved.id);
+  if (current && current !== card) return;
   card.touched = false;
   card.replacing = false;
   card.reveal = false;
@@ -1592,6 +1616,7 @@ async function deleteProvider(card: ProviderCard, cx: Context): Promise<void> {
   this.applyProviderMutation(removed);
   if (this.selectedProviderId === id)
     this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
+  releaseCard(card);
   this.cards.delete(id);
   cx?.notify();
 }
@@ -1784,6 +1809,7 @@ function cancelNewCard(card: ProviderCard, cx: Context): boolean {
   }
   const isCurrentDraft = this.newProviderCard === card;
   card.retired = true;
+  releaseCard(card);
   this.adding = null;
   this.selectedProviderId = this.selectedProviderBeforeAdd;
   this.selectedProviderBeforeAdd = null;
@@ -1796,6 +1822,7 @@ function cancelNewCard(card: ProviderCard, cx: Context): boolean {
         if (path) await removeSettingsFile(path);
       })();
       await taskCx.sleep(1);
+      if (this.closed) return;
       this.newProviderCard = this.makeCard(null, null);
       if (this.addRequested) {
         this.addRequested = false;
@@ -1944,8 +1971,10 @@ function openRequestedAgent(key: string, cx: Context): void {
   if (
     prior &&
     ("initError" in prior || !Object.values(prior.editors ?? {}).some((editor) => editor.dirty))
-  )
+  ) {
+    closeHarness(prior);
     this.harnesses.delete(key);
+  }
   agentOpenState.set(null);
 }
 

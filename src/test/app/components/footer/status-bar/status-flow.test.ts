@@ -317,6 +317,10 @@ test("the bar draws core-update and host segments from the app model", () => {
   const bar = renderStatus(view);
   for (const part of ["bottom-status-bar--core-updating-segment", "2 hosts"])
     assert.ok(bar.includes(part), part);
+  const tooltipIds = (tree: string) =>
+    tree.match(new RegExp(`${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}[\\w-]+`, "g"));
+  assert.ok(tooltipIds(bar)?.length);
+  assert.deepEqual(tooltipIds(renderStatus(view)), tooltipIds(bar));
   world.updates = { core: { error: "x" }, app: {} };
   world.machines = [{ name: "a", layout: "loading" }];
   const second = renderStatus(view);

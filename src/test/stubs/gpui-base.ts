@@ -31,6 +31,7 @@ class TextInputState {
   __v: string;
   readonly fns: Partial<Record<InputEventName, InputHandler>> = {};
   private handlers = new Map<InputEventName, InputHandler[]>();
+  private released = false;
 
   constructor(value = "") {
     this.__v = value;
@@ -42,24 +43,35 @@ class TextInputState {
     return new TextInputState(options.value);
   }
 
+  private assertLive(): void {
+    if (this.released) throw new Error("this input state has been released");
+  }
+
   value(): string {
+    this.assertLive();
     return this.__v;
   }
 
   set_value(next: string): void {
+    this.assertLive();
     this.__v = next;
     this.emit("change");
   }
 
   set_soft_wrap(): void {}
   set_auto_grow(): void {}
-  set_masked(): void {}
+  set_masked(): void {
+    this.assertLive();
+  }
   set_selected_range(): void {}
   blur(): void {}
   focus(): void {
+    this.assertLive();
     this.emit("focus");
   }
   release(): boolean {
+    this.assertLive();
+    this.released = true;
     return true;
   }
   on(event: InputEventName, handler: InputHandler): boolean {

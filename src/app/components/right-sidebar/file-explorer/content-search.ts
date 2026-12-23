@@ -65,6 +65,9 @@ export class ContentSearch {
 
   close(): void {
     this.invalidatePendingSearch();
+    this.query?.release();
+    this.include?.release();
+    this.exclude?.release();
   }
 
   clear(cx: UiContext): void {

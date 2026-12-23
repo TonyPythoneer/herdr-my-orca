@@ -759,7 +759,15 @@ async function closeImpl(): Promise<void> {
   this.contentSearch?.close();
   this.nfTimer?.cancel();
   this.nfTimer = null;
-  await this.flush();
+  const code = this.code;
+  try {
+    await this.flush();
+  } finally {
+    this.name?.release();
+    this.input?.release();
+    code?.release();
+    if (this.code === code) this.code = null;
+  }
 }
 
 async function close(): Promise<void> {
@@ -883,6 +891,7 @@ function installPreview(
   make: (readonly: boolean) => ReturnType<typeof EditorState.new>,
 ): void {
   let editable = pathSafe;
+  this.code?.release();
   this.code = make(!editable);
   if (editable && this.code.value() !== text) {
     this.code.release();

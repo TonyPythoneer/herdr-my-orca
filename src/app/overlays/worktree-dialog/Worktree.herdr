@@ -283,12 +283,13 @@ function identity(): Identity {
   };
 }
 
-function closeImpl(): void {
+function dismiss(): void {
   closeOverlay(hostProps().overlay);
 }
 
 function close(): void {
-  this.closeImpl();
+  this.form?.release();
+  this.dismiss();
 }
 
 function go(cx: Context): void {
@@ -309,7 +310,7 @@ async function submitWork(eventCx: Context): Promise<void> {
   } catch (error) {
     this.form.setError("$form", String(error));
   }
-  if (!this.form.error("$form")) this.close();
+  if (!this.form.error("$form")) this.dismiss();
   eventCx.notify();
 }
 
@@ -391,7 +392,7 @@ async function switchTo(row: SwitchRow | undefined, cx: Context): Promise<void> 
     }
     const failure = await switchToBranch(this.folder, row.branch, this.on);
     if (failure) this.error = failure;
-    else this.close();
+    else this.dismiss();
   } catch (error) {
     this.error = error instanceof Error ? error.message : String(error);
   } finally {
@@ -402,7 +403,7 @@ async function switchTo(row: SwitchRow | undefined, cx: Context): Promise<void> 
 
 function open(c: Checkout | undefined): void {
   if (!c) return;
-  this.close();
+  this.dismiss();
   const s = spaceOf(c.path, this.list!, this.on, spaces(), panes());
   if (s) run(HERDR__COMMAND_ID.spaceSelect, { id: s.id });
   else run(HERDR__COMMAND_ID.spaceNew, { folder: c.path, machine: this.on ?? "" });
@@ -422,7 +423,7 @@ async function remove(): Promise<string> {
 }
 
 function handleKeyDown(e: KeyEvent, cx: Context): void {
-  if (e.key === KEY.escape) return this.close();
+  if (e.key === KEY.escape) return this.dismiss();
   if (this.opening || this.switching) {
     if (e.key === KEY.enter) this.act(this.selectedRow(), cx);
     else if ((e.key === KEY.down || e.key === KEY.up) && this.visible().length)

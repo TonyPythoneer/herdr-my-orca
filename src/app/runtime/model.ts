@@ -51,6 +51,7 @@ function buildModel<S extends TextState>(
   options: ModelOptions,
 ): Model & { readonly state: S } {
   let focused = false;
+  let releasedValue: string | undefined;
   state.on("change", (_event, cx) => {
     if (options.onUpdateValue) options.onUpdateValue(state.value(), cx);
     cx.notify();
@@ -72,11 +73,21 @@ function buildModel<S extends TextState>(
   }
   return {
     state,
-    value: () => state.value(),
-    set: (value: string) => state.set_value(value),
+    value: () => releasedValue ?? state.value(),
+    set: (value: string) => {
+      if (releasedValue === undefined) state.set_value(value);
+      else releasedValue = value;
+    },
     focused: () => focused,
-    focus: () => state.focus(),
-    release: () => state.release(),
+    focus: () => {
+      if (releasedValue === undefined) state.focus();
+    },
+    release: () => {
+      if (releasedValue !== undefined) return false;
+      releasedValue = state.value();
+      focused = false;
+      return state.release();
+    },
   } as Model & { readonly state: S };
 }
 
