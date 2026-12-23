@@ -7,7 +7,7 @@ const props = defineProps<{
   children: NativeElement;
   label: string;
   arrow?: HoverTooltipArrow;
-  id?: string;
+  id: string;
   shortcut?: string;
   shortcutCaps?: readonly string[];
   side?: HoverTooltipOptions["side"];

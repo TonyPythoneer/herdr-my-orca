@@ -1,5 +1,6 @@
 export const RESOURCE_MANAGER__TRIGGER_ID = "resource-manager--trigger";
 export const RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID = "resource-manager--trigger-tooltip";
+export const RESOURCE_MANAGER__STALE_TOOLTIP_ID = "resource-manager--stale-tooltip";
 export const RESOURCE_MANAGER__POPOVER_ID = "resource-manager--popover";
 export const RESOURCE_MANAGER__RESOURCES_BODY_ID = "resource-manager--resources-body";
 export const RESOURCE_MANAGER__SECTION_DIVIDER_ID = "resource-manager--section-divider";

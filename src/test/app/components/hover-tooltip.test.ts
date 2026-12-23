@@ -6,6 +6,7 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { recordedElement } from "@/test/stubs/gpui-recording";
+import PortsIconButton from "@/app/components/footer/ports/PortsIconButton.herdr";
 import { HoverTooltipArrow, hoverTooltip, tooltipBoxElement } from "@/app/components/hover-tooltip";
 
 const host = vi.hoisted(() => ({ dark: true, zoom: 1, platform: "macos" }));
@@ -45,7 +46,9 @@ afterEach(() => {
 test("opens and closes instantly, with top placement and palette", () => {
   setup();
   const card = node(
-    hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data"),
+    hoverTooltip(recordedElement("trigger") as unknown as NativeElement, "Refresh usage data", {
+      id: "tip",
+    }),
   );
   assert.equal(card.n, "HoverCard");
   assert.deepEqual(arg(card, "anchor"), "bottom_center");
@@ -63,7 +66,7 @@ test("preserves multiline content and emphasized lines with options", () => {
     hoverTooltip(
       recordedElement("trigger") as unknown as NativeElement,
       [{ text: "Update available", emphasis: true }, { text: "Restart to finish" }],
-      { side: "bottom", offset: 4, maxWidth: 240, align: "end" },
+      { id: "tip", side: "bottom", offset: 4, maxWidth: 240, align: "end" },
     ),
   );
   assert.equal(arg(card, "anchor"), "top_right");
@@ -88,9 +91,7 @@ test.for([
     hoverTooltip(
       recordedElement("trigger") as unknown as NativeElement,
       "Show Floating Workspace",
-      {
-        shortcut: "ctrl-alt-a",
-      },
+      { id: "tip", shortcut: "ctrl-alt-a" },
     ),
   );
   const row = calls(node(arg(card, "content")), "child")[0][0] as Rec;
@@ -113,15 +114,21 @@ test("supports each alignment, bottom placement, and all requested widths", () =
     ["center", "bottom_center"],
     ["end", "bottom_right"],
   ] as const) {
-    assert.equal(arg(node(hoverTooltip(trigger, "label", { align })), "anchor"), expected);
+    assert.equal(
+      arg(node(hoverTooltip(trigger, "label", { id: "tip", align })), "anchor"),
+      expected,
+    );
   }
   assert.equal(
-    arg(node(hoverTooltip(trigger, "label", { side: "bottom" })), "anchor"),
+    arg(node(hoverTooltip(trigger, "label", { id: "tip", side: "bottom" })), "anchor"),
     "top_center",
   );
   for (const maxWidth of [200, 240, 320]) {
     assert.deepEqual(
-      calls(node(arg(node(hoverTooltip(trigger, "label", { maxWidth })), "content")), "max_w"),
+      calls(
+        node(arg(node(hoverTooltip(trigger, "label", { id: "tip", maxWidth })), "content")),
+        "max_w",
+      ),
       [[maxWidth]],
     );
   }
@@ -132,23 +139,23 @@ test("uses the light inverted palette and can remain closed with its popover", (
   setup();
   host.dark = false;
   const trigger = recordedElement("trigger") as unknown as NativeElement;
-  const box = node(arg(node(hoverTooltip(trigger, "label")), "content"));
+  const box = node(arg(node(hoverTooltip(trigger, "label", { id: "tip" })), "content"));
   assert.deepEqual(calls(box, "bg"), [["#0a0a0a"]]);
   assert.deepEqual(calls(box, "text_color"), [["#ffffff"]]);
-  const closed = node(arg(node(hoverTooltip(trigger, "label", { open: false })), "content"));
+  const closed = node(
+    arg(node(hoverTooltip(trigger, "label", { id: "tip", open: false })), "content"),
+  );
   assert.equal(closed.n, "div");
   assert.equal(closed.c.length, 0);
   clearAgentConfigRuntime();
 });
 
-test("repeated tooltips open instantly and receive distinct surface-scoped ids", () => {
+test("port action tooltips keep their id across renders and differ between rows", () => {
   setup();
-  const trigger = recordedElement("trigger") as unknown as NativeElement;
-  const first = node(hoverTooltip(trigger, "first"));
-  const repeated = node(hoverTooltip(trigger, "repeated"));
-  assert.deepEqual(arg(first, "open_delay"), 0);
-  assert.deepEqual(arg(repeated, "open_delay"), 0);
-  assert.notEqual(first.a[0], repeated.a[0]);
+  const tooltipId = (id: string) =>
+    node(PortsIconButton({ id, icon: "copy", label: "Copy", onActivate: () => undefined })).a[0];
+  assert.equal(tooltipId("copy-1"), tooltipId("copy-1"));
+  assert.notEqual(tooltipId("copy-1"), tooltipId("copy-2"));
   clearAgentConfigRuntime();
 });
 
@@ -180,7 +187,7 @@ test.for([
     paint_path: (points: unknown, color: unknown) => recordedElement("path", points, color),
   });
   const trigger = recordedElement("trigger") as unknown as NativeElement;
-  const card = node(hoverTooltip(trigger, "Ports", { side: row.side, arrow: true }));
+  const card = node(hoverTooltip(trigger, "Ports", { id: "tip", side: row.side, arrow: true }));
   assert.equal(arg(card, "anchor"), row.anchor);
   const popup = node(arg(card, "content"));
   assert.equal(arg(popup, row.margin), 6);
@@ -212,7 +219,7 @@ test.for([
       paint_path: (points: unknown, color: unknown) => recordedElement("path", points, color),
     });
     const trigger = recordedElement("trigger") as unknown as NativeElement;
-    const card = node(hoverTooltip(trigger, "Codex", { side: "right", arrow: true }));
+    const card = node(hoverTooltip(trigger, "Codex", { id: "tip", side: "right", arrow: true }));
     assert.equal(arg(card, "anchor"), "left_center");
     const popup = node(arg(card, "content"));
     assert.equal(popup.n, "h_flex");
@@ -230,7 +237,9 @@ test.for([
     ]);
     assert.deepEqual([arg(arrow, "w"), arg(arrow, "h")], [5, 10]);
     assert.equal(arg(box, "bg"), row.color);
-    const plain = node(arg(node(hoverTooltip(trigger, "Codex", { side: "right" })), "content"));
+    const plain = node(
+      arg(node(hoverTooltip(trigger, "Codex", { id: "tip", side: "right" })), "content"),
+    );
     assert.equal(arg(plain, "ml"), 6);
   },
 );
@@ -247,7 +256,7 @@ test.for([
       paint_path: (points: unknown, color: unknown) => recordedElement("path", points, color),
     });
     const trigger = recordedElement("trigger") as unknown as NativeElement;
-    const card = node(hoverTooltip(trigger, "Codex", { side: "left", arrow: true }));
+    const card = node(hoverTooltip(trigger, "Codex", { id: "tip", side: "left", arrow: true }));
     assert.equal(arg(card, "anchor"), "right_center");
     const popup = node(arg(card, "content"));
     assert.equal(popup.n, "h_flex");
@@ -265,7 +274,9 @@ test.for([
     ]);
     assert.deepEqual([arg(arrow, "w"), arg(arrow, "h")], [5, 10]);
     assert.equal(arg(box, "bg"), row.color);
-    const plain = node(arg(node(hoverTooltip(trigger, "Codex", { side: "left" })), "content"));
+    const plain = node(
+      arg(node(hoverTooltip(trigger, "Codex", { id: "tip", side: "left" })), "content"),
+    );
     assert.equal(arg(plain, "mr"), 6);
   },
 );
@@ -276,7 +287,7 @@ test("a suppressed arrowed tooltip renders empty content without painting", () =
   vi.stubGlobal("window", { paint_path: paintPath });
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const popup = node(
-    arg(node(hoverTooltip(trigger, "Ports", { arrow: true, open: false })), "content"),
+    arg(node(hoverTooltip(trigger, "Ports", { id: "tip", arrow: true, open: false })), "content"),
   );
   assert.equal(popup.n, "div");
   assert.equal(popup.c.length, 0);
@@ -320,6 +331,7 @@ test("pre-formatted shortcutCaps render as-is without double formatting", () => 
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const card = node(
     hoverTooltip(trigger, "New Terminal", {
+      id: "tip",
       shortcut: "ctrl-shift-t",
       shortcutCaps: ["⌘", "T"],
     }),
@@ -339,6 +351,7 @@ test("custom surface colours, shadow, height and typography reach the box", () =
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const card = node(
     hoverTooltip(trigger, "New Terminal", {
+      id: "tip",
       background: "#f4f4f5" as never,
       foreground: "#18181b" as never,
       borderColor: "#e4e4e7" as never,
@@ -380,7 +393,9 @@ test("custom surface colours, shadow, height and typography reach the box", () =
 test("a muted line paints with the theme muted colour", () => {
   setup();
   const trigger = recordedElement("trigger") as unknown as NativeElement;
-  const card = node(hoverTooltip(trigger, [{ text: "Label" }, { text: "Hint", muted: true }]));
+  const card = node(
+    hoverTooltip(trigger, [{ text: "Label" }, { text: "Hint", muted: true }], { id: "tip" }),
+  );
   const box = node(arg(card, "content"));
   const rows = calls(box, "children")[0][0] as Rec[];
   assert.equal(rows.length, 2);
@@ -428,7 +443,7 @@ test("element content passes through as-is with placement and no delay", () => {
   assert.deepEqual(arg(card, "open_delay"), 0);
   assert.deepEqual(arg(card, "close_delay"), 0);
   assert.equal(node(arg(card, "content")), node(content));
-  const closed = node(hoverTooltip(trigger, content, { open: false }));
+  const closed = node(hoverTooltip(trigger, content, { id: "tip", open: false }));
   assert.notEqual(node(arg(closed, "content")), node(content));
   clearAgentConfigRuntime();
 });
@@ -437,7 +452,10 @@ test("paints the native surface palette when asked", () => {
   setup();
   const trigger = recordedElement("trigger") as unknown as NativeElement;
   const box = node(
-    arg(node(hoverTooltip(trigger, "Keep computer awake: On", { surface: true })), "content"),
+    arg(
+      node(hoverTooltip(trigger, "Keep computer awake: On", { id: "tip", surface: true })),
+      "content",
+    ),
   );
   assert.deepEqual(calls(box, "bg"), [["#171717"]]);
   assert.deepEqual(calls(box, "text_color"), [["#f0f0f0"]]);

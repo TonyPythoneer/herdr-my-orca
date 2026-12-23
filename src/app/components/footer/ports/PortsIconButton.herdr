@@ -6,6 +6,7 @@ import {
   BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
 } from "@/settings/ui-settings/bottom-ports-layout";
 import { ICON } from "@/app/components/footer/ports/ports-model";
+import { BOTTOM_PORTS__ROW_ACTION_TOOLTIP_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-ports-ids";
 
 const props = defineProps<{
   id: string;
@@ -19,7 +20,7 @@ const iconSizePx = props.iconSizePx ?? BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX;
 const buttonSizePx = props.buttonSizePx ?? BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX;
 </script>
 <template>
-<HoverTooltip :label="props.label" :options="{ offset: 4 }">
+<HoverTooltip :label="props.label" :options="{ id: `${BOTTOM_PORTS__ROW_ACTION_TOOLTIP_ID_PREFIX}${props.id}`, offset: 4 }">
   <Button
     shape="icon"
     :id="props.id"

@@ -9,3 +9,6 @@ export const BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX =
   "bottom-ports--copy-port-address-button-";
 export const BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX =
   "bottom-ports--stop-port-process-button-";
+export const BOTTOM_PORTS__PORT_NAME_TOOLTIP_ID_PREFIX = "bottom-ports--port-name-tooltip-";
+export const BOTTOM_PORTS__ROW_ACTION_TOOLTIP_ID_PREFIX = "bottom-ports--row-action-tooltip-";
+export const BOTTOM_PORTS__CLOSE_TOOLTIP_ID = "bottom-ports--close-tooltip";

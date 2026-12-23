@@ -30,10 +30,7 @@ import {
 } from "@/settings/ui-settings/primitives/hover-tooltip-geometry";
 import { formatShortcut, shortcutCaps } from "@/app/components/shortcut-caps";
 import { readTheme } from "@/app/runtime/theme-color";
-import {
-  BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
-  HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,
-} from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
+import { HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
 import { appendChild, withProp } from "@/app/runtime/elements";
 
 export type HoverTooltipLine = { text: string; emphasis?: boolean; muted?: boolean };
@@ -74,7 +71,7 @@ export class HoverTooltipArrow {
 }
 
 export type HoverTooltipOptions = {
-  id?: string;
+  id: string;
   arrow?: boolean | HoverTooltipArrow;
   side?: "top" | "bottom" | "right" | "left";
   offset?: number;
@@ -103,8 +100,6 @@ export type HoverTooltipOptions = {
   paddingYPx?: number;
   radiusPx?: number;
 };
-
-let tooltipId = 0;
 
 function anchor(
   side: NonNullable<HoverTooltipOptions["side"]>,
@@ -273,11 +268,11 @@ function sidePopupContent(
 export function hoverTooltip(
   trigger: NativeElement,
   content: string | readonly HoverTooltipLine[] | NativeElement,
-  options: HoverTooltipOptions = {},
+  options: HoverTooltipOptions,
 ): NativeElement {
   const side = options.side ?? "top";
   const align = options.align ?? "center";
-  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
+  const id = options.id;
   const colors = tooltipColors(options);
   return HoverCard.new(id)
     .anchor(anchor(side, align))
@@ -311,7 +306,7 @@ function tokenColor(key: string): Color {
   return theme()[key] as Color;
 }
 
-function tooltipColors(options: HoverTooltipOptions): {
+function tooltipColors(options: Partial<HoverTooltipOptions>): {
   theme: ReturnType<typeof readTheme>;
   background: Color;
   foreground: Color;
@@ -338,7 +333,7 @@ function tooltipColors(options: HoverTooltipOptions): {
 function shortcutKeyCaps(
   caps: string[],
   keySizePx: number,
-  options: HoverTooltipOptions = {},
+  options: Partial<HoverTooltipOptions> = {},
 ): NativeElement {
   return h_flex()
     .flex_none()
@@ -368,7 +363,7 @@ function shortcutKeyCaps(
 function tooltipBox(
   lines: readonly HoverTooltipLine[],
   caps: string[],
-  options: HoverTooltipOptions,
+  options: Partial<HoverTooltipOptions>,
   colors: ReturnType<typeof tooltipColors>,
 ): NativeElement {
   const mutedColor = colors.theme.muted as Color | undefined;
@@ -426,7 +421,7 @@ function tooltipBox(
 
 export function tooltipBoxElement(
   content: string | readonly HoverTooltipLine[],
-  options: HoverTooltipOptions = {},
+  options: Partial<HoverTooltipOptions> = {},
 ): NativeElement {
   const lines = typeof content === "string" ? [{ text: content }] : content;
   return tooltipBox(lines, [], options, tooltipColors(options));
