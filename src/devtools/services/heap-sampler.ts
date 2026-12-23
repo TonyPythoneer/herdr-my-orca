@@ -27,7 +27,7 @@ export function headroomMB(
 
 function tryAllocate(bytes: number): boolean {
   try {
-    return new Uint8Array(bytes).length === bytes;
+    return new ArrayBuffer(bytes).byteLength === bytes;
   } catch {
     return false;
   }
