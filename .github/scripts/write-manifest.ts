@@ -13,10 +13,10 @@ export function buildManifest(options: {
   baseRef?: string;
   runId?: string;
   runAttempt?: string;
-  versions: { node: string; vite_plus: string; pnpm: string; herdr_app: string };
+  versions: { bun: string; herdr_app: string };
 }) {
   return {
-    schema: 2,
+    schema: 3,
     commit: options.commit,
     pr_head_sha: options.prHeadSha || null,
     base_ref: options.baseRef || null,
@@ -28,22 +28,10 @@ export function buildManifest(options: {
   };
 }
 
-function vitePlusVersion(): string {
-  const { devDependencies } = JSON.parse(readFileSync("package.json", "utf8"));
-  const specifier: string = devDependencies["vite-plus"];
-  if (!specifier.startsWith("catalog:")) return specifier;
-  const name = specifier.slice("catalog:".length) || "vite-plus";
-  const workspace = readFileSync("pnpm-workspace.yaml", "utf8");
-  const catalogBlock = workspace.split(/^catalog:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const version = catalogBlock.match(new RegExp("^  " + escaped + ":\\s*(\\S+)", "m"))?.[1];
-  if (!version) throw new Error(`vite-plus catalog entry not found: ${specifier}`);
-  return version.replace(/^npm:@voidzero-dev\/vite-plus-core@/, "");
-}
-
 function main(directory: string): void {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const { packageManager } = JSON.parse(readFileSync("package.json", "utf8"));
+  const bun = process.versions.bun;
+  if (!bun) throw new Error("write-manifest must run under Bun");
   const host = JSON.parse(readFileSync("src/types/herdr/release.json", "utf8"));
   const manifest = buildManifest({
     zipPath: join(directory, ZIP_NAME),
@@ -53,9 +41,7 @@ function main(directory: string): void {
     runId: process.env.GITHUB_RUN_ID,
     runAttempt: process.env.GITHUB_RUN_ATTEMPT,
     versions: {
-      node: process.version,
-      vite_plus: vitePlusVersion(),
-      pnpm: packageManager,
+      bun,
       herdr_app: host.version,
     },
   });
