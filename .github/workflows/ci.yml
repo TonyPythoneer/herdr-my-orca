@@ -51,10 +51,48 @@ jobs:
         run: node_modules/.bin/vp check --deny-warnings
 
   test:
-    needs: build
-    outputs:
-      verified-artifact-id: ${{ needs.build.outputs.artifact-id }}
+    if: inputs.rollback_commit == ''
     name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@0bc4f72c6da68a8e1833fb701d31bbf27636b84e # v1.22.1
+        with:
+          node-version: "26.15.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
+      - name: Install frozen toolchain
+        run: vp install --frozen-lockfile
+      - name: Install isolated herdr-app test stand-in
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-bottom-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
+          chmod +x "$RUNNER_TEMP/bin/herdr-app"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Vitest suite with coverage (from source)
+        run: |
+          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+          node_modules/.bin/vp test run src --coverage --project shared --project isolated
+      - name: CI script tests (no GUI, no network)
+        run: node_modules/.bin/vp test run .github/scripts
+      - name: Ensure tests did not modify tracked files
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-summary
+          path: coverage/coverage-summary.json
+          if-no-files-found: error
+          retention-days: 90
+
+  coverage:
+    needs: test
+    if: github.event_name == 'pull_request'
+    name: Coverage report
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -82,24 +120,8 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.build.outputs.artifact-id }}
-          path: ${{ runner.temp }}/delivery
-      - name: Verify and unpack the built artifact
-        run: vpx .github/scripts/ci-delivery.ts unpack "$RUNNER_TEMP/delivery" dist "$(git rev-parse HEAD)"
-      - name: Vitest suite with coverage (from source)
-        run: |
-          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src --coverage
-      - name: CI script tests (no GUI, no network)
-        run: node_modules/.bin/vp test run .github/scripts
-      - name: Ensure tests did not modify tracked files
-        run: git diff --exit-code
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
           name: coverage-summary
-          path: coverage/coverage-summary.json
-          if-no-files-found: error
-          retention-days: 90
+          path: coverage
       # Baseline = coverage of the PR base commit (not main). Reuse its artifact when one exists, otherwise
       # measure that commit here. If neither works the table shows N/A; a baseline is never borrowed from another commit.
       - name: Reuse the coverage artifact of the PR base commit
@@ -110,7 +132,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --status success --limit 300 --json databaseId,headSha --jq ".[] | select(.headSha == \"$BASE_SHA\") | .databaseId" | head -n 1)"
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$BASE_SHA" --status success --limit 1 --json databaseId --jq ".[].databaseId")"
           test -n "$run_id"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n coverage-summary -D "$RUNNER_TEMP/baseline"
       - name: Measure the PR base commit when no artifact exists
@@ -203,6 +225,10 @@ jobs:
           vpx .github/scripts/write-manifest.ts "$artifact"
           vpx .github/scripts/ci-delivery.ts unpack "$artifact" "$RUNNER_TEMP/unpacked" "$(git rev-parse HEAD)"
           diff -r dist "$RUNNER_TEMP/unpacked"
+      - name: Test the delivered files
+        run: |
+          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+          node_modules/.bin/vp test run --project delivery
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: delivery
         with:
@@ -311,7 +337,7 @@ jobs:
 
   publish:
     name: Publish verified distribution
-    needs: [gate, test]
+    needs: [gate, build]
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.gate.result == 'success') ||
@@ -351,7 +377,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: github.event_name == 'push'
         with:
-          artifact-ids: ${{ needs.test.outputs.verified-artifact-id }}
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: ${{ runner.temp }}/delivery
       - name: Prepare a fast-forward release commit
         id: release

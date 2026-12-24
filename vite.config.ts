@@ -102,6 +102,11 @@ const sharedTestPatterns = [
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
   ...verifiedPureTestFiles,
 ];
+const deliveredTestFiles = [
+  "src/test/delivered/sidebar-projects/delivered-switch-geometry.test.ts",
+  "src/test/settings/definitions/mod-ids.test.ts",
+  "src/test/vite-plus/delivery-bundles.test.ts",
+];
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 const buildPlugins = [
   herdrAutoImport,
@@ -234,6 +239,7 @@ export default defineConfig({
           pool: "threads",
           isolate: false,
           include: sharedTestPatterns,
+          exclude: deliveredTestFiles,
           sequence: { groupOrder: 0 },
         },
       },
@@ -243,7 +249,15 @@ export default defineConfig({
           pool: "threads",
           isolate: true,
           include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
-          exclude: sharedTestPatterns,
+          exclude: [...sharedTestPatterns, ...deliveredTestFiles],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        test: {
+          name: "delivery",
+          pool: "threads",
+          include: deliveredTestFiles,
           sequence: { groupOrder: 0 },
         },
       },
