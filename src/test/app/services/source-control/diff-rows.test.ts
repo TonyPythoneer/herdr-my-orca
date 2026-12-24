@@ -95,3 +95,11 @@ test("file headers retain ambiguous and Git-quoted paths", () => {
     ["folder b/file.txt", '"line\\nbreak.txt"', '"quote\\"file"'],
   );
 });
+
+test.each([
+  ["@@\n+a", ["@@", "+a"]],
+  ["@@\n+a\n", ["@@", "+a"]],
+  ["@@\n+a\n\n", ["@@", "+a", ""]],
+])("diffLines reads %j line by line", (stdout, expected) => {
+  assert.deepEqual(diffLines(stdout), expected);
+});
