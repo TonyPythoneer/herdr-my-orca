@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { BOTTOM_BAR__RIGHT_REGION } from "@/settings/layouts/bottom-bar-regions";
 
 const RIGHT = BOTTOM_BAR__RIGHT_REGION.map((slot) => slot.id);

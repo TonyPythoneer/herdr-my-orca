@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { parseSync } from "vite-plus";
-import { Rolldown } from "vite-plus/pack";
-import { test } from "vite-plus/test";
+import { parseSync } from "vite";
+import * as Rolldown from "rolldown";
+import { test } from "vitest";
 import {
   currentTrace,
   getObservationRecording,

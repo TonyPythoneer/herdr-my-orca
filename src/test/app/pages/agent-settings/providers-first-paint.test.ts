@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import AgentManager from "@/app/pages/agent-settings/AgentSettings.herdr";
 import { visibleSections } from "@/app/pages/agent-settings/page-view";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";

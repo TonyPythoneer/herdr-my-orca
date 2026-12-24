@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Plugin } from "vite-plus";
+import type { Plugin } from "vite";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { COMPONENT_EXCLUDED_PREFIXES, sourcePath } from "@/vite-plus/config/instrumentation";
 import {

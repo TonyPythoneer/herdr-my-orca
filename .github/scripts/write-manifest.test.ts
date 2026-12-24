@@ -2,14 +2,12 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildManifest } from "./write-manifest";
 
 const COMMIT = "c".repeat(40);
 const versions = {
-  node: "v26.15.0",
-  vite_plus: "1.10.0",
-  pnpm: "pnpm@12.29.0",
+  bun: "1.5.0",
   herdr_app: "0.1.20",
 };
 
@@ -38,7 +36,7 @@ describe("buildManifest", () => {
       runAttempt: "2",
     });
     expect(manifest).toEqual({
-      schema: 2,
+      schema: 3,
       commit: COMMIT,
       pr_head_sha: "d".repeat(40),
       base_ref: "develop",

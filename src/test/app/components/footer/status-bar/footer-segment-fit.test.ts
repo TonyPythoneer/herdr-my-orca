@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   FooterSegmentFit,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { checkContract } from "@/vite-plus/tasks/check/ui-id-contract";
 
 const definitions = "src/settings/definitions/ui-ids/";

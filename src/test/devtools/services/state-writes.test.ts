@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 type StateWritesModule = typeof import("@/devtools/services/state-writes");
 type RecorderModule = typeof import("@/devtools/services/recorder");

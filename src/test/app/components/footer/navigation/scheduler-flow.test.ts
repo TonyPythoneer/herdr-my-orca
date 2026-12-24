@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import { AGENT } from "@/settings/definitions/agent-catalog";
 import {

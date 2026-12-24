@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { callsOf as kitCallsOf } from "@/test/stubs/gpui-kit";
 import { callsOf as baseCallsOf } from "@/test/stubs/gpui-base";
 import { PROJECTS__CATALOG_SHARED_KEY } from "@/settings/system-settings/projects-policy";

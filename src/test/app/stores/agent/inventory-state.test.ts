@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { parseAgentBarCache, parseAgentInventory } from "@/app/stores/agent/inventory-state";
 
 test.for([

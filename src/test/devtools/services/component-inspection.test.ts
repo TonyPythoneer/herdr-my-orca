@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, describe, expect, test } from "vitest";
 import { appConfig } from "@/app/app.config";
 import { defineStyles } from "@/app/runtime/styles";
 import {

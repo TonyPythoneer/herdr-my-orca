@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { afterEach, describe, test, vi } from "vite-plus/test";
+import { afterEach, describe, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { recordedElement } from "@/test/stubs/gpui-recording";

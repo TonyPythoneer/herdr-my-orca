@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { applyStyle, defineStyles, resolveStyles } from "@/app/runtime/styles";
 
 const styles = defineStyles("probe", {

@@ -30,25 +30,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@0bc4f72c6da68a8e1833fb701d31bbf27636b84e # v1.22.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "26.15.0"
-          cache: true
-          cache-toolchain: true
-          run-install: false
+          bun-version: 1.5.0
       - name: Install frozen toolchain
-        run: vp install --frozen-lockfile
-      - name: Verify Node and pnpm versions
-        run: |
-          node --version
-          test "$(node --version)" = "v26.15.0"
-          vp --version
-          pnpm --version
-          test "$(pnpm --version)" = "12.29.0"
+        run: bun install --frozen-lockfile
+      - name: Verify Bun version
+        run: test "$(bun --version)" = "1.5.0"
       - name: Verify TypeScript-only source branch
-        run: vpx .github/scripts/ci-delivery.ts source
-      - name: Format, lint and type checks (vp check)
-        run: node_modules/.bin/vp check --deny-warnings
+        run: bun .github/scripts/ci-delivery.ts source
+      - name: Format, lint and type checks (bun run check)
+        run: bun run check
 
   test:
     if: inputs.rollback_commit == ''
@@ -64,14 +56,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@0bc4f72c6da68a8e1833fb701d31bbf27636b84e # v1.22.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "26.15.0"
-          cache: true
-          cache-toolchain: true
-          run-install: false
+          bun-version: 1.5.0
       - name: Install frozen toolchain
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Install isolated herdr-app test stand-in
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -83,10 +72,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src --coverage --project shared --project isolated --shard="$SHARD/3" --reporter=default --reporter=blob
+          bun --bun x vitest run src --coverage --project shared --project isolated --shard="$SHARD/3" --reporter=default --reporter=blob
       - name: CI script tests (no GUI, no network)
         if: matrix.shard == 1
-        run: node_modules/.bin/vp test run .github/scripts
+        run: bun --bun x vitest run .github/scripts
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -118,8 +107,13 @@ jobs:
           cache: true
           cache-toolchain: true
           run-install: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Verify Bun version
+        run: test "$(bun --version)" = "1.5.0"
       - name: Install frozen toolchain
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Install isolated herdr-app test stand-in
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -134,7 +128,7 @@ jobs:
       - name: Merge the shard coverage
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run --merge-reports --coverage --project shared --project isolated
+          bun --bun x vitest run --merge-reports --coverage --project shared --project isolated
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-summary
@@ -166,15 +160,23 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/tarball/$BASE_SHA" > "$RUNNER_TEMP/base.tar.gz"
           tar -xzf "$RUNNER_TEMP/base.tar.gz" -C "$base_dir" --strip-components=1
           cd "$base_dir"
-          vp install --frozen-lockfile
-          build_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$RUNNER_TEMP/bin" | paste -sd: -)"
-          if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
-            PATH="$build_path" vp run deploy
+          if [[ -f bun.lock ]]; then
+            build_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$RUNNER_TEMP/bin" | paste -sd: -)"
+            bun install --frozen-lockfile
+            PATH="$build_path" bun run build:prod
+            export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+            bun --bun x vitest run src --coverage
           else
-            PATH="$build_path" vp run build:prod
+            vp install --frozen-lockfile
+            build_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$RUNNER_TEMP/bin" | paste -sd: -)"
+            if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
+              PATH="$build_path" vp run deploy
+            else
+              PATH="$build_path" vp run build:prod
+            fi
+            export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+            node_modules/.bin/vp test run src --coverage
           fi
-          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src --coverage
           mkdir -p "$RUNNER_TEMP/baseline"
           cp coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json"
       - name: Render coverage table
@@ -182,7 +184,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: vpx .github/scripts/coverage-comment.ts coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/coverage-comment.md"
+        run: bun .github/scripts/coverage-comment.ts coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/coverage-comment.md"
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true
@@ -211,18 +213,15 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@0bc4f72c6da68a8e1833fb701d31bbf27636b84e # v1.22.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "26.15.0"
-          cache: true
-          cache-toolchain: true
-          run-install: false
+          bun-version: 1.5.0
       - name: Install frozen toolchain
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Build and verify delivery
         run: |
           start=$SECONDS
-          vp run build:prod
+          bun run build:prod
           echo "- build: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -241,13 +240,13 @@ jobs:
           cp docs/install.md dist/README.md
           (cd dist && zip -q -X -D -r "$artifact/herdr-my-orca.zip" .)
           (cd "$artifact" && sha256sum herdr-my-orca.zip > herdr-my-orca.zip.sha256)
-          vpx .github/scripts/write-manifest.ts "$artifact"
-          vpx .github/scripts/ci-delivery.ts unpack "$artifact" "$RUNNER_TEMP/unpacked" "$(git rev-parse HEAD)"
+          bun .github/scripts/write-manifest.ts "$artifact"
+          bun .github/scripts/ci-delivery.ts unpack "$artifact" "$RUNNER_TEMP/unpacked" "$(git rev-parse HEAD)"
           diff -r dist "$RUNNER_TEMP/unpacked"
       - name: Test the delivered files
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run --project delivery
+          bun --bun x vitest run --project delivery
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: delivery
         with:
@@ -281,10 +280,15 @@ jobs:
           cache: true
           cache-toolchain: true
           run-install: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Verify Bun version
+        run: test "$(bun --version)" = "1.5.0"
       - name: Install frozen toolchain
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Build the production dist of this branch
-        run: vp run build:prod
+        run: bun run build:prod
       - name: Find the latest tag
         id: tag
         run: |
@@ -305,11 +309,16 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/tag" "$TAG"
           cd "$RUNNER_TEMP/tag"
-          vp install --frozen-lockfile
-          if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
-            vp run deploy
+          if [[ -f bun.lock ]]; then
+            bun install --frozen-lockfile
+            bun run build:prod
           else
-            vp run build:prod
+            vp install --frozen-lockfile
+            if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
+              vp run deploy
+            else
+              vp run build:prod
+            fi
           fi
           cp -R dist "$RUNNER_TEMP/tag-dist"
       - name: Render the size table
@@ -317,7 +326,7 @@ jobs:
           TAG: ${{ steps.tag.outputs.name }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          vpx .github/scripts/dist-size-comment.ts dist "$RUNNER_TEMP/tag-dist" \
+          bun .github/scripts/dist-size-comment.ts dist "$RUNNER_TEMP/tag-dist" \
             --tag "$TAG" \
             --tag-url "https://github.com/$GITHUB_REPOSITORY/tree/$TAG" \
             --head-url "https://github.com/$GITHUB_REPOSITORY/commit/$HEAD_SHA" \
@@ -389,10 +398,9 @@ jobs:
           fetch-depth: 0
           path: production
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@0bc4f72c6da68a8e1833fb701d31bbf27636b84e # v1.22.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "26.15.0"
-          run-install: false
+          bun-version: 1.5.0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: github.event_name == 'push'
         with:
@@ -404,9 +412,9 @@ jobs:
           ROLLBACK_COMMIT: ${{ inputs.rollback_commit }}
         run: |
           if [[ -n "$ROLLBACK_COMMIT" ]]; then
-            release=$(vpx .github/scripts/ci-prepare-distribution.ts rollback production "$ROLLBACK_COMMIT")
+            release=$(bun .github/scripts/ci-prepare-distribution.ts rollback production "$ROLLBACK_COMMIT")
           else
-            release=$(vpx .github/scripts/ci-prepare-distribution.ts publish production "$RUNNER_TEMP/delivery" "$RUNNER_TEMP/runtime" "$GITHUB_SHA")
+            release=$(bun .github/scripts/ci-prepare-distribution.ts publish production "$RUNNER_TEMP/delivery" "$RUNNER_TEMP/runtime" "$GITHUB_SHA")
           fi
           echo "commit=$release" >> "$GITHUB_OUTPUT"
       - name: Publish to distribution

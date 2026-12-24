@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "vite-plus/test";
+import { afterEach, test } from "vitest";
 import { workspaceSettingsRoute } from "@/app/components/left-sidebar/workspace-settings-model";
 
 declare global {

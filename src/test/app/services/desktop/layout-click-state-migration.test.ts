@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { HERDR__COMMAND_ID } from "@/settings/definitions/herdr-commands";
 import { layoutClickStateMigrationCommands } from "@/app/services/workspace/layout-click-state-migration";
 

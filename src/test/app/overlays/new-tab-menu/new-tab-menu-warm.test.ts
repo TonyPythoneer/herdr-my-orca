@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, expect, test, vi } from "vite-plus/test";
+import { beforeEach, expect, test, vi } from "vitest";
 import { resetNewTabMenuWarm, warmNewTabMenu } from "@/app/overlays/new-tab-menu/new-tab-menu-warm";
 import { NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS } from "@/settings/system-settings/new-tab-menu-policy";
 

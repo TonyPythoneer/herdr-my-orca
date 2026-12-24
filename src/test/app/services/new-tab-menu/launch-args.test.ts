@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { buildLaunchArgv } from "@/app/services/agent/launch-args";
 
 test("buildLaunchArgv adds a selected model and manager environment", () => {

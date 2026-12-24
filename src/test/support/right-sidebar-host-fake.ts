@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { vi } from "vite-plus/test";
+import { vi } from "vitest";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Context } from "gpui-kit";
 import type { Entry } from "@/app/models/source-control/change-status";

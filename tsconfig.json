@@ -16,5 +16,5 @@
     "skipLibCheck": false,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", ".github/scripts/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", ".github/scripts/**/*.ts", "vitest.config.ts"]
 }

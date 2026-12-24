@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { control, event, type FlowNode } from "@/test/composables/left-sidebar/flow-host";
 
@@ -54,7 +54,8 @@ test("event throws the legacy TypeError when no call matches", () => {
   const node: FlowNode = { c: [["on_click", ["left", () => null]]] };
   assert.throws(() => event(node, "on_hover"), {
     name: "TypeError",
-    message: "Cannot read properties of undefined (reading '1')",
+    message:
+      "undefined is not an object (evaluating 'node.c.find(([call, args]) => call === name && (!button || args[0] === button))[1]')",
   });
   assert.throws(() => event(node, "on_click", "middle"), TypeError);
 });

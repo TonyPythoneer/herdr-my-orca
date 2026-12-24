@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { bundledAotTree, parseAotTree } from "@/devtools/models/aot-tree";
 
 const valid = {

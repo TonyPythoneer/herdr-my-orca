@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES } from "@/settings/system-settings/model-provider-policy";
 import {
   launchArgv,

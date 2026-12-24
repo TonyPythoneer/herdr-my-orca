@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import Status from "@/app/components/footer/status-bar/StatusBarButton.herdr";

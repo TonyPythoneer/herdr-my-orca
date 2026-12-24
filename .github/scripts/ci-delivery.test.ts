@@ -2,8 +2,14 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, test } from "vite-plus/test";
-import { CHECKSUM_NAME, RELEASE_METADATA, checkRuntimePaths, unpackDelivery } from "./ci-delivery";
+import { expect, test } from "vitest";
+import {
+  CHECKSUM_NAME,
+  RELEASE_METADATA,
+  checkReleaseManifest,
+  checkRuntimePaths,
+  unpackDelivery,
+} from "./ci-delivery";
 import { prepareRelease } from "./ci-prepare-distribution";
 import { MANIFEST_NAME, ZIP_NAME, buildManifest } from "./write-manifest";
 
@@ -38,10 +44,25 @@ function artifact(root: string, source = SOURCE, filesToShip = runtime): string 
   const manifest = buildManifest({
     zipPath,
     commit: source,
-    versions: { node: "v26.15.0", vite_plus: "1.10.0", pnpm: "pnpm@12.29.0", herdr_app: "0.1.20" },
+    versions: { bun: "1.5.0", herdr_app: "0.1.20" },
   });
   writeFileSync(join(root, MANIFEST_NAME), JSON.stringify(manifest));
   writeFileSync(join(root, CHECKSUM_NAME), `${manifest.zip_sha256}  ${ZIP_NAME}\n`);
+  return root;
+}
+
+function artifactWithSchemaTwoManifest(root: string): string {
+  const current = JSON.parse(readFileSync(join(root, MANIFEST_NAME), "utf8"));
+  const published = {
+    ...current,
+    schema: 2,
+    node: "v26.15.0",
+    vite_plus: "1.10.0",
+    pnpm: "pnpm@12.29.0",
+    herdr_app: "0.1.20",
+  };
+  delete published.bun;
+  writeFileSync(join(root, MANIFEST_NAME), JSON.stringify(published));
   return root;
 }
 
@@ -52,6 +73,31 @@ test.for([
   "node_modules/x",
 ])("rejects development path %s", (path) => {
   expect(() => checkRuntimePaths([...Object.keys(runtime), path])).toThrow(/distribution/);
+});
+
+const releaseManifest = (schema: number, versions: Record<string, string>) => ({
+  schema,
+  commit: SOURCE,
+  zip: ZIP_NAME,
+  zip_sha256: "e".repeat(64),
+  ...versions,
+});
+const schemaTwoVersions = {
+  node: "v26.15.0",
+  vite_plus: "1.10.0",
+  pnpm: "pnpm@12.29.0",
+  herdr_app: "0.1.20",
+};
+const schemaThreeVersions = { bun: "1.5.0", herdr_app: "0.1.20" };
+
+test.for([
+  ["valid schema 2 (published rollback target)", releaseManifest(2, schemaTwoVersions), "accepted"],
+  ["valid schema 3", releaseManifest(3, schemaThreeVersions), "accepted"],
+  ["schema 3 without bun", releaseManifest(3, { herdr_app: "0.1.20" }), /missing bun version/],
+  ["schema 4", releaseManifest(4, schemaThreeVersions), /unsupported delivery manifest schema/],
+] as const)("checks a release manifest: %s", ([, manifest, expected]) => {
+  if (expected === "accepted") expect(() => checkReleaseManifest(manifest)).not.toThrow();
+  else expect(() => checkReleaseManifest(manifest)).toThrow(expected);
 });
 
 test("checks the actual archive checksum and the source SHA before extraction", () => {
@@ -93,13 +139,20 @@ test("publishes an installable tree, keeps distribution history and restores the
     const first = prepareRelease(
       repository,
       {
-        artifact: artifact(join(root, "first")),
+        artifact: artifactWithSchemaTwoManifest(artifact(join(root, "first"))),
         destination: join(root, "first-extracted"),
         source: SOURCE,
       },
       1,
     );
     expect(git(repository, "rev-parse", `${first}^`)).toBe(legacy);
+    expect(JSON.parse(git(repository, "show", `${first}:${RELEASE_METADATA}`))).toMatchObject({
+      schema: 2,
+      node: "v26.15.0",
+      vite_plus: "1.10.0",
+      pnpm: "pnpm@12.29.0",
+      herdr_app: "0.1.20",
+    });
     expect(git(repository, "ls-tree", "-r", "--name-only", first).split("\n").sort()).toEqual(
       [...Object.keys(runtime), RELEASE_METADATA].sort(),
     );

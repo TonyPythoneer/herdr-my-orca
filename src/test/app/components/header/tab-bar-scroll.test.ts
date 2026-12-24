@@ -1,5 +1,5 @@
 import { APP_NAME } from "@/settings/definitions/app";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   TAB_BAR__MIN_SCROLL_STEP_PX,

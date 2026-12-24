@@ -1,4 +1,4 @@
-import { it, vi } from "vite-plus/test";
+import { it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import { createHash } from "node:crypto";

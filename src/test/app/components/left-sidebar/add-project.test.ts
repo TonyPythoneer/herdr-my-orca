@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import Nav from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
 import Sidebar from "@/app/components/left-sidebar/SidebarProjects.herdr";

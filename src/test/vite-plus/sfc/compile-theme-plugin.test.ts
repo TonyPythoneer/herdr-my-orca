@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { appendChild, withProp } from "@/app/runtime/elements";
 import sfcPlugin from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin";
 import { callsOf, div } from "@/test/stubs/gpui-kit";

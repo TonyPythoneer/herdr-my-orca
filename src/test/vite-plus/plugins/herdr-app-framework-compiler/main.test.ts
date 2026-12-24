@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { parseOxc, type OxcNode } from "@/vite-plus/plugins/herdr-app-framework-compiler/parse/oxc";
 import * as modIds from "@/settings/definitions/mod-ids";
 import * as bottomBarRegions from "@/settings/layouts/bottom-bar-regions";

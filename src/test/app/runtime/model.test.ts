@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import { InputState } from "@/test/stubs/gpui-base";
 import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 

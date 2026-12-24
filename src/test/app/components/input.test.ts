@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Input from "@/app/components/Input.herdr";
 import { defineModel, defineTextareaModel } from "@/app/runtime/model";
 import {

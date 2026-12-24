@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { prefetchNewTabMenu } from "@/app/overlays/new-tab-menu/new-tab-menu-prefetch";
 import { MOD__NEW_TAB_MENU_ID } from "@/settings/definitions/mod-ids";
 

@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { checkArchitecture } from "@/vite-plus/tasks/check/architecture-contract";
 
 const errorsFor = (entries: [string, string][]): string[] =>
@@ -10,33 +10,56 @@ const errorsFor = (entries: [string, string][]): string[] =>
 const ruleErrors = (entries: [string, string][], rule: string): string[] =>
   errorsFor(entries).filter((error) => error.startsWith(`${rule}:`));
 
-it("rejects bare vitest imports in tests and accepts vite-plus/test", () => {
-  const rule = "bare-vitest-import";
-  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'import { test } from "vitest";']]), [
-    `${rule}: src/test/x.test.ts: imports vitest`,
-  ]);
-  assert.deepEqual(
-    errorsFor([["src/test/x.test.ts", 'import { test } from "vite-plus/test";']]),
-    [],
-  );
+it("accepts vitest and rejects vite-plus imports in tests", () => {
+  const rule = "vite-plus-test-import";
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'import { test } from "vitest";']]), []);
   assert.deepEqual(
     errorsFor([["src/test/x.test.ts", 'import { serialize } from "vitest/browser";']]),
-    [`${rule}: src/test/x.test.ts: imports vitest/browser`],
-  );
-  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'export { test } from "vitest";']]), [
-    `${rule}: src/test/x.test.ts: imports vitest`,
-  ]);
-  assert.deepEqual(
-    errorsFor([["src/test/x.test.ts", 'export const load = () => import("vitest");']]),
-    [`${rule}: src/test/x.test.ts: imports vitest`],
-  );
-  assert.deepEqual(errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vitest";']]), [
-    `${rule}: .github/scripts/x.test.ts: imports vitest`,
-  ]);
-  assert.deepEqual(
-    errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vite-plus/test";']]),
     [],
   );
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'export { test } from "vitest";']]), []);
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'export const load = () => import("vitest");']]),
+    [],
+  );
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'import { test } from "vite-plus/test";']]), [
+    `${rule}: src/test/x.test.ts: imports vite-plus/test`,
+  ]);
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'import { defineConfig } from "vite-plus";']]),
+    [`${rule}: src/test/x.test.ts: imports vite-plus`],
+  );
+  assert.deepEqual(errorsFor([["src/test/x.test.ts", 'export { test } from "vite-plus/test";']]), [
+    `${rule}: src/test/x.test.ts: imports vite-plus/test`,
+  ]);
+  assert.deepEqual(
+    errorsFor([["src/test/x.test.ts", 'export const load = () => import("vite-plus/test");']]),
+    [`${rule}: src/test/x.test.ts: imports vite-plus/test`],
+  );
+  assert.deepEqual(
+    errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vitest";']]),
+    [],
+  );
+  assert.deepEqual(
+    errorsFor([[".github/scripts/x.test.ts", 'import { test } from "vite-plus/test";']]),
+    [`${rule}: .github/scripts/x.test.ts: imports vite-plus/test`],
+  );
+});
+
+it("rejects vitest imports from product source and accepts them in test files", () => {
+  const rule = "vitest-in-product";
+  assert.deepEqual(ruleErrors([["src/app/x.ts", 'import { test } from "vitest";']], rule), [
+    `${rule}: src/app/x.ts: imports vitest`,
+  ]);
+  assert.deepEqual(
+    ruleErrors([["src/app/x.ts", 'import { serialize } from "vitest/browser";']], rule),
+    [`${rule}: src/app/x.ts: imports vitest/browser`],
+  );
+  assert.deepEqual(
+    ruleErrors([["src/test/helper.ts", 'import { test } from "vitest";']], rule),
+    [],
+  );
+  assert.deepEqual(ruleErrors([["src/app/x.test.ts", 'import { test } from "vitest";']], rule), []);
 });
 
 it("rejects config that value-imports implementation and accepts type-only references", () => {

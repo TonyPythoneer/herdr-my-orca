@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 import { SHARED_STATES, defineState, sharedStateByKey } from "@/app/stores/shared-state";
 import "@/app/stores/agent/sidebar-order";
 import "@/app/stores/agents/agent-manager-state";

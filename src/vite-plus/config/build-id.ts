@@ -14,10 +14,10 @@ export function buildId(root: string, profile: BuildProfile): string {
   const files = [
     ...sourceFiles(join(root, "src")),
     join(root, "package.json"),
-    join(root, "pnpm-lock.yaml"),
+    join(root, "bun.lock"),
     join(root, "tsconfig.json"),
     join(root, "tsconfig.devtools.json"),
-    join(root, "vite.config.ts"),
+    join(root, "vitest.config.ts"),
   ].sort();
   const hash = createHash("sha256").update(profile).update("\0");
   for (const file of files)

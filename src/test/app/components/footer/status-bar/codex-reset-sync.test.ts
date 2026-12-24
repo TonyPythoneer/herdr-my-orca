@@ -2,7 +2,7 @@ import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
 } from "@/settings/definitions/bottom-status-bar-state";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { isAgentEnabled, setAgentSwitches } from "@/app/stores/agent/switches";
 import {

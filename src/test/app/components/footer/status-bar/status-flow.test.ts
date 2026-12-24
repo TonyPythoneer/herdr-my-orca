@@ -11,7 +11,7 @@ import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
 } from "@/settings/definitions/ui-ids/bottom-status-bar-ids";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import Status, { type Cx } from "@/app/components/footer/status-bar/StatusBarButton.herdr";

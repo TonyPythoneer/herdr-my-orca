@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import AgentManager from "@/app/pages/agent-settings/AgentSettings.herdr";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import {

@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import type { ComponentTreeSnapshot } from "@/devtools/services/component-tree";
 import { isRemoteDevtools, pickTracker } from "@/devtools/services/devtools-remote";
 

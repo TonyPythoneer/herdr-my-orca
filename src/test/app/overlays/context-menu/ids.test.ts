@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { CONTEXT_MENU__COMMAND_ID } from "@/settings/ui-settings/context-menu";
 import { itemIdentity } from "@/app/overlays/context-menu/context-menu";
 

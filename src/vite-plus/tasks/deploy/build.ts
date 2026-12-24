@@ -49,8 +49,8 @@ function writeAotLayout(): string {
 }
 
 function pack(profile: BuildProfile, aotLayoutFile: string | undefined): void {
-  const args = ["exec", "vp", "pack"];
-  const result = spawnSync("pnpm", args, {
+  const args = ["src/vite-plus/tasks/deploy/pack.ts"];
+  const result = spawnSync("bun", args, {
     cwd: root,
     stdio: "inherit",
     env: {
@@ -60,7 +60,7 @@ function pack(profile: BuildProfile, aotLayoutFile: string | undefined): void {
     },
   });
   if (result.error) throw result.error;
-  assert.equal(result.status, 0, `pnpm ${args.join(" ")} failed`);
+  assert.equal(result.status, 0, `bun ${args.join(" ")} failed`);
 }
 
 function checkQuickJs(candidate: string): void {

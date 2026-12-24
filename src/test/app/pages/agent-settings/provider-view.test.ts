@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import type { AgentSettingsViewOwner } from "@/app/pages/agent-settings/agent-settings-types";
 import ProvidersPageView from "@/app/pages/agent-settings/ProvidersPageView.herdr";
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "@/settings/definitions/ui-ids/agent-settings-ids";

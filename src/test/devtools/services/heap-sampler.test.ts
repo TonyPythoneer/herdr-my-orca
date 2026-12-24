@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { HEAP_CEILING_MB, headroomMB } from "@/devtools/services/heap-sampler";
 
 const MEBIBYTE = 1_048_576;

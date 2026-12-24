@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import Files from "@/app/components/right-sidebar/file-explorer/Files.herdr";
 
 const WORKSPACE_KEY = '{"cwd":"/repo","on":null,"space":"s1"}';

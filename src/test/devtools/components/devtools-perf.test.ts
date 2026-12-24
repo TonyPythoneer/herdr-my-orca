@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
 import type {
   ComponentTreeNode,

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 
 vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/test/stubs/herdr")>();

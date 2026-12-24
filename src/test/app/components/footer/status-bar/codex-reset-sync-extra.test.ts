@@ -1,4 +1,4 @@
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { setAgentSwitches } from "@/app/stores/agent/switches";
 import { redeemAndSyncCodexUsage } from "@/app/components/footer/status-bar/codex-reset-sync";

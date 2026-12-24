@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
 import {
   AGENT_CONFIG_WORLD_GROUPS,

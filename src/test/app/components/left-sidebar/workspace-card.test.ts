@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import type { AgentInfo } from "@/test/stubs/herdr";

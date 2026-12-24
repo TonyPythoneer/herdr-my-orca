@@ -43,17 +43,23 @@ export function checkSourceBranch(): void {
   assert.deepEqual(generated, [], "tracked JavaScript or runtime output in the source tree");
 }
 
+const VERSION_FIELDS = new Map<unknown, string[]>([
+  [2, ["node", "vite_plus", "pnpm", "herdr_app"]],
+  [3, ["bun", "herdr_app"]],
+]);
+
 export function checkReleaseManifest(value: unknown): void {
   assert.ok(value && typeof value === "object", "missing release metadata");
   const manifest = value as Record<string, unknown>;
-  assert.equal(manifest.schema, 2, "unsupported delivery manifest schema");
+  const versionFields = VERSION_FIELDS.get(manifest.schema);
+  assert.ok(versionFields, "unsupported delivery manifest schema");
   assert.ok(typeof manifest.commit === "string" && SHA.test(manifest.commit), "invalid source SHA");
   assert.ok(
     typeof manifest.zip_sha256 === "string" && DIGEST.test(manifest.zip_sha256),
     "invalid ZIP checksum",
   );
   assert.equal(manifest.zip, ZIP_NAME);
-  for (const name of ["node", "vite_plus", "pnpm", "herdr_app"])
+  for (const name of versionFields)
     assert.ok(typeof manifest[name] === "string" && manifest[name], `missing ${name} version`);
 }
 

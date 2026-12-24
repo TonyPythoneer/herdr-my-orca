@@ -4,21 +4,24 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { main } from "@/vite-plus/tasks/discovery/ui";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-const VPX = join(ROOT, "node_modules/.bin/vpx");
 const SCRIPT = "src/vite-plus/tasks/discovery/ui.ts";
 
 type CliResult = { code: number | null; stdout: string; stderr: string };
 
 function runCli(args: string[]): Promise<CliResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(VPX, ["--tsconfig", "tsconfig.layout.json", SCRIPT, ...args], {
-      cwd: ROOT,
-      env: { ...process.env },
-    });
+    const child = spawn(
+      process.execPath,
+      ["--tsconfig-override=tsconfig.layout.json", SCRIPT, ...args],
+      {
+        cwd: ROOT,
+        env: { ...process.env },
+      },
+    );
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
@@ -53,13 +56,15 @@ test.for([
     name: "no command prints usage",
     args: [] as string[],
     code: 0,
-    match: /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
+    match:
+      /usage: bun --tsconfig-override=tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
   },
   {
     name: "help prints usage",
     args: ["help"],
     code: 0,
-    match: /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
+    match:
+      /usage: bun --tsconfig-override=tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
   },
   {
     name: "config list prints config declarations",
@@ -134,7 +139,7 @@ test("an unknown command fails with usage via the CLI entrypoint", async () => {
   assert.match(output, /unknown command "nope"/);
   assert.match(
     output,
-    /usage: vpx --tsconfig tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
+    /usage: bun --tsconfig-override=tsconfig.layout.json src\/vite-plus\/tasks\/discovery\/ui.ts/,
   );
 }, 180_000);
 

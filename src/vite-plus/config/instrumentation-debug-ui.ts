@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { parseSync } from "vite-plus";
+import { parseSync } from "vite";
 import {
   addAlias,
   importedName,

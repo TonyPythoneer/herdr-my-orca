@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import type { Plugin } from "vite-plus";
+import type { Plugin } from "vite";
 
 export const AOT_TREE_PLACEHOLDER = "__ORCA_AOT_TREE_JSON__";
 

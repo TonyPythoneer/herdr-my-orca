@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { MOD__CORE_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import { buildId } from "@/vite-plus/config/build-id";
 import { buildIndex } from "@/vite-plus/tasks/discovery/ui-index";

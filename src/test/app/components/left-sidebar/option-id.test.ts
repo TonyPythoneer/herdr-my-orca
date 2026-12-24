@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import Nav from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
 import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "@/settings/definitions/ui-ids/workspace-settings-ids";

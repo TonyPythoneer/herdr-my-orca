@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import type { Element } from "@/test/stubs/gpui-kit";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
 import ContentSearchFiltersRow from "@/app/components/right-sidebar/file-explorer/ContentSearchFiltersRow.herdr";

@@ -84,19 +84,13 @@ export function createRebuildQueue(
 }
 
 function applyDebug(): void {
-  const result = spawnSync(
-    "vpx",
-    [
-      "--tsconfig",
-      "tsconfig.layout.json",
-      "src/vite-plus/tasks/deploy/apply.ts",
-      "--profile",
-      "debug",
-    ],
-    { cwd: root, stdio: "inherit", env: process.env },
-  );
+  const result = spawnSync("bun", ["run", "apply"], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
   if (result.error) throw result.error;
-  assert.equal(result.status, 0, "vpx apply --profile debug failed");
+  assert.equal(result.status, 0, "bun run apply failed");
 }
 
 async function main(): Promise<void> {

@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseSync } from "vite-plus";
-import { expect, test } from "vite-plus/test";
+import { parseSync } from "vite";
+import { expect, test } from "vitest";
 import {
   lowerStyle,
   type StyleReader,

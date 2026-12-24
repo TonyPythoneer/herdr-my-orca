@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { SPECS, type AgentSpec } from "@/app/services/agent/agent-launch";
 import {
   catalogModelsEqual,

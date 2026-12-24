@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type {
   ComponentTreeJsxCallsite,

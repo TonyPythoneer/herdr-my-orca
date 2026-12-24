@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "vite-plus/test";
+import { afterEach, beforeEach, test } from "vitest";
 import { appHome } from "@/test/stubs/herdr";
 import {
   addProviderRecord,

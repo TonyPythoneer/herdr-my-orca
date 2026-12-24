@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import type { AsyncContext, Context } from "gpui-kit";
 import Orca, { prefetchRole, type CoreRoleView, type RoleLoader } from "@/app/runtime/native-orca";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";

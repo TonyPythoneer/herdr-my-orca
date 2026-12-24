@@ -1,4 +1,4 @@
-import { afterEach, test } from "vite-plus/test";
+import { afterEach, test } from "vitest";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import Config from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";

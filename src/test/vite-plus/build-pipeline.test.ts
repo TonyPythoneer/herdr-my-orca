@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vitest";
 
 const spawned: string[][] = [];
 const results: Array<{ status: number; error?: { code?: string } }> = [];
@@ -105,7 +105,7 @@ test("a debug build packs, verifies and quick-checks every mod", async () => {
   } finally {
     log.mockRestore();
   }
-  expect(spawned[0]).toEqual(["pnpm", "exec", "vp", "pack"]);
+  expect(spawned[0]).toEqual(["bun", "src/vite-plus/tasks/deploy/pack.ts"]);
   expect(spawned[1]?.[0]).toBe("herdr-app");
   expect(spawned[1]?.[2]).toMatch(/mods\/orca$/);
   expect(logs.at(-1)).toContain('"profile":"debug"');
@@ -133,7 +133,9 @@ test("a failing herdr-app check fails the build", async () => {
 
 test("a failing pack step fails the build", async () => {
   queue({ status: 1 });
-  await expect(build("production")).rejects.toThrow(/pnpm exec vp pack failed/);
+  await expect(build("production")).rejects.toThrow(
+    /bun src\/vite-plus\/tasks\/deploy\/pack\.ts failed/,
+  );
 });
 
 test("an unexpected spawn error fails the build", async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, test, vi } from "vitest";
 import { createAsyncState, type AsyncState } from "@/app/apis/native/herdr/async-state";
 import type { AsyncContext, Context, View } from "gpui-kit";
 

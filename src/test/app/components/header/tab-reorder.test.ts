@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import { insertionSide, reorderedTabPosition } from "@/app/components/header/tab-reorder";
 
 it("dropping on the left half of a later tab moves the tab just before it", () => {

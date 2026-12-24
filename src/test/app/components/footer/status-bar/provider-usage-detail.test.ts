@@ -1,4 +1,4 @@
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { PROVIDER_USAGE_DETAIL_COPY as copy } from "@/app/components/footer/status-bar/provider-usage-detail";
 import ProviderUsageDetail from "@/app/components/footer/status-bar/ProviderUsageDetail.herdr";

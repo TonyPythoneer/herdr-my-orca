@@ -1,4 +1,4 @@
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues, sectionsOf } from "@/app/services/agent/agent-launch";

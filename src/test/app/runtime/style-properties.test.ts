@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { STYLE_PROPERTIES, type Style } from "@/app/runtime/style-properties";
 
 const THEME = { muted: "#111111", dim: "#222222", accent: "#333333", hover: "#444444" };

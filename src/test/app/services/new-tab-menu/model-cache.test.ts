@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { cachedModels, checkModels, rememberModels } from "@/app/stores/provider/model-cache";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "vite-plus/test";
+import { afterEach, test } from "vitest";
 import { downloadProviderIcon, resolveProviderIconUrl } from "@/app/components/provider-icon";
 
 type Exec = (command: string, args: string[]) => Promise<{ code: number; stdout?: string }>;

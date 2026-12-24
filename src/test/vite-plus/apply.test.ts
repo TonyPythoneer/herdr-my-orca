@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import {
   assertDistInventory,
   deleteBlockers,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { footerPopoverPosition } from "@/app/components/footer/status-bar/footer-popover-placement";
 
 const viewport = { width: 1280, height: 800 };

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { applyNativeProps } from "@/app/runtime/elements";
 import {
   clearDevtoolsOverrides,

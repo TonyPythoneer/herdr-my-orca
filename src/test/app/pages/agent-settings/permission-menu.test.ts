@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import {
   agentPermissionItems,
   defaultPermissionItems,

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { transformWithOxc, type Plugin } from "vite-plus";
+import { transformWithOxc, type Plugin } from "vite";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import { compileComponent } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/component";
 import { compileLayout } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/layout";

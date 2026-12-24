@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import type { Context } from "@/test/stubs/gpui-kit";
 import {
   loadAgentConfiguration,

@@ -4,7 +4,7 @@ import {
   BOTTOM_PORTS__PORTS_LIST_ID,
   BOTTOM_PORTS__PORTS_POPOVER_ID,
 } from "@/settings/definitions/ui-ids/bottom-ports-ids";
-import { afterEach, it, test, vi } from "vite-plus/test";
+import { afterEach, it, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";

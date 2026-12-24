@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { assertAgentLaunchSpecs } from "@/vite-plus/tasks/check/agent-launch-specs";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, expect, it, vi } from "vitest";
 import { assertAppNaming, staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 import { modManifestFiles } from "@/vite-plus/config/mod-manifests";
 

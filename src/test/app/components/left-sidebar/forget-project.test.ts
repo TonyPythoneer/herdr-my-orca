@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Context } from "@/test/stubs/gpui-kit";
 
 const host = vi.hoisted(() => ({

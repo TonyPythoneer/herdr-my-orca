@@ -1,4 +1,4 @@
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues } from "@/app/services/agent/agent-launch";
 import {

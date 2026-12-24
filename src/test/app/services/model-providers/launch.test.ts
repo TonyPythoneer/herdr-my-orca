@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import ProviderList from "@/app/overlays/agent-launch-options/ProviderList.herdr";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";

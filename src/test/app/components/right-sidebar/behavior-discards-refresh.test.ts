@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { changeStatusColor, relPath } from "@/app/components/right-sidebar/change-presentation";
 import { conflictResolutions } from "@/app/models/source-control/change-status";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { EntryLike } from "@/app/components/right-sidebar/changes-host";
 import { handlers, plain, recOf, type HandlerRecord, type Rec } from "@/test/support/recording";

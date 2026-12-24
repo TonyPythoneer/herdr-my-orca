@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { ForcePushTarget } from "@/app/models/source-control/push-target";
 import type { OperationTarget } from "@/app/models/source-control/operation-target";

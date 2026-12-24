@@ -1,5 +1,5 @@
 import type { AsyncContext } from "gpui-kit";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vitest";
 import {
   addBridgeContext,
   bridgeEvery,

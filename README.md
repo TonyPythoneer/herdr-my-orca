@@ -40,11 +40,11 @@ Source map, from the UI inward (each layer imports only the ones below it):
 | `src/vite-plus`                               | Build, compiler, checks, deploy and the debug/profiling runtime    |
 | `src/test`                                    | Vitest suites mirroring `src`                                      |
 
-Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
-`src/`; `vp run build:prod` creates and verifies the production delivery in `dist/`; `vp run build` builds the debug profile under `.vite/debug/dist`. It does not run the
+Install the dependencies with `bun install --frozen-lockfile`. Edit canonical TypeScript in
+`src/`; `bun run build:prod` creates and verifies the production delivery in `dist/`; `bun run build` builds the debug profile under `.vite/debug/dist`. It does not run the
 independent CI checks, install the result into a live Herdr home, or publish it.
 TypeScript imports omit the file extension, and imports inside `src/` use the `@/` alias (see
-`AGENTS.md`). `vp pack` bundles those TypeScript modules before delivery.
+`AGENTS.md`). The rolldown pack step (`src/vite-plus/tasks/deploy/pack.ts`) bundles those TypeScript modules before delivery.
 UI TSX tags are Herdr/GPUI builders, not a browser DOM. The registry in
 `src/vite-plus/config/native-tags.ts` lists them: `div`, `svg`, `img`, `h_flex`, `v_flex`, lists, and
 the capitalized controls such as `GpuiBaseButton`, `GpuiBaseInput`, `GpuiBaseHoverCard` and `GpuiBasePopover`. Every attribute is
@@ -55,9 +55,9 @@ consumed by build and discovery tasks. `AGENTS.md` lists the UI composition rule
 The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
 in `src/settings/definitions/app.ts`.
 
-`vp run build` defaults to the debug profile and writes under `.vite/debug/dist`; it cannot replace
-`dist/`. Build the production delivery with `vp run build:prod`. Both builds fail when the sfc
-compiler reports diagnostics. Install the debug build into the live Herdr home with `vp run apply`; remove it with `vp run apply --delete`. `apply` synchronizes the
+`bun run build` defaults to the debug profile and writes under `.vite/debug/dist`; it cannot replace
+`dist/`. Build the production delivery with `bun run build:prod`. Both builds fail when the sfc
+compiler reports diagnostics. Install the debug build into the live Herdr home with `bun run apply`; remove it with `bun run apply --delete`. `apply` synchronizes the
 built files into the live Herdr home, preserves user-edited settings, keys and programs, and removes
 stale files from Orca-owned mods and layouts. Set `HERDR_APP_HOME` to target an isolated app home.
 
@@ -70,6 +70,6 @@ captured; it cannot inspect host-owned terminal internals or arbitrary native hi
 Profiling keeps recording without the
 inspector; production includes neither.
 
-Advanced inspection tools (UI index, recordings, render equivalence, watch mode) are not registered tasks; run them directly with `vpx` (see `src/vite-plus/tasks/`).
+Advanced inspection tools (UI index, recordings, render equivalence, watch mode) are not registered tasks; run them directly with `bun --tsconfig-override=tsconfig.layout.json <task file>` (see `src/vite-plus/tasks/`).
 
 Profiling and debug builds keep a bounded local recording of View lifecycles, component renders, tasks, `herdr.exec`/`herdr.run` calls, invalidations and named actions. It never stores command arguments or output, settings contents, prompts, tokens or exception messages.

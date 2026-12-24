@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import type { SfcDiagnostic } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { checkSfc } from "@/vite-plus/tasks/check/sfc";
 

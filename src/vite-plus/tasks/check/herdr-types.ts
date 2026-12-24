@@ -145,12 +145,12 @@ export function writeOrCheckHostTypes(
     const expected = readFileSync(OUTPUT, "utf8");
     if (actual !== expected)
       throw new Error(
-        "Herdr host declaration snapshot is stale; run vpx src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release",
+        "Herdr host declaration snapshot is stale; run bun --tsconfig-override=tsconfig.layout.json src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release",
       );
     for (const [path, content] of sfcArtifacts(actual))
       if (readFileSync(path, "utf8") !== content)
         throw new Error(
-          `Sfc artifact is stale: ${path}; run vpx src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release`,
+          `Sfc artifact is stale: ${path}; run bun --tsconfig-override=tsconfig.layout.json src/vite-plus/tasks/check/herdr-types.ts --write with the pinned Herdr release`,
         );
   } finally {
     rmSync(workspace, { recursive: true, force: true });
@@ -160,6 +160,8 @@ export function writeOrCheckHostTypes(
 const mode = process.argv[2];
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (mode !== "--write" && mode !== "--check")
-    throw new Error("usage: vpx src/vite-plus/tasks/check/herdr-types.ts --write|--check");
+    throw new Error(
+      "usage: bun --tsconfig-override=tsconfig.layout.json src/vite-plus/tasks/check/herdr-types.ts --write|--check",
+    );
   writeOrCheckHostTypes(mode === "--write" ? "write" : "check");
 }

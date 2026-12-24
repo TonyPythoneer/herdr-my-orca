@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { generateSfcTypes } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
 import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 

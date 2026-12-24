@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { stripLeadingAgentTitleDecoration as strip } from "@/app/services/tabs/tab-title";
 

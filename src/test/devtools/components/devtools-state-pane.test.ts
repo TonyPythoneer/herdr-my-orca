@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {

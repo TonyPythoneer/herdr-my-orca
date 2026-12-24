@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import extension from "@/app/apis/agents/pi-model-provider-injection";
 
 const baseEnvironment = {

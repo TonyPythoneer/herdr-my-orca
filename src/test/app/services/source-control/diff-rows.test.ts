@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { diffRows, diffLines, untrackedPreview } from "@/app/models/source-control/diff-rows";
 
 test("untracked preview reports omitted files", () => {

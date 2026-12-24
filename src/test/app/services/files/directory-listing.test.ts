@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, it } from "vite-plus/test";
+import { afterEach, it } from "vitest";
 import { listDirectories } from "@/app/apis/system/files/directory-listing";
 
 type Host = typeof globalThis & {

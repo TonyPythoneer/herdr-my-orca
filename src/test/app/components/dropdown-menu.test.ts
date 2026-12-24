@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
   const kit = await import("@/test/stubs/gpui-kit");

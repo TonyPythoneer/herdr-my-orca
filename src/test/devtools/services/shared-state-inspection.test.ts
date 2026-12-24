@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineState } from "@/app/stores/shared-state";
 import {
   inspectSharedStates,

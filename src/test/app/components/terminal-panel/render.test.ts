@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import Pane from "@/app/components/terminal-panel/PaneHeader.herdr";
 import type { TerminalInfo } from "@/app/stores/agent/agent-group-membership";

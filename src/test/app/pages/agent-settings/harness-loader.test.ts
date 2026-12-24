@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import { loadHarnessClass } from "@/app/pages/agent-settings/harness-loader";
 
 const state = vi.hoisted(() => ({ failCreate: false, creates: 0 }));

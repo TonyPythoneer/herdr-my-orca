@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import { assertDistInventory, executeApply, main, planApply } from "@/vite-plus/tasks/deploy/apply";
 import { componentTreeBuildOptions } from "@/vite-plus/config/instrumentation";
 
@@ -99,7 +99,7 @@ test("executeApply keeps the temporary file for EEXIST and removes it for other 
   });
 });
 
-test("executeApply reports a verified copy whose source is a device node", async () => {
+test("executeApply rejects a device node source and writes nothing", async () => {
   await withTemp(async (dir) => {
     const dist = join(dir, "dist");
     const home = join(dir, "home");
@@ -113,8 +113,36 @@ test("executeApply reports a verified copy whose source is a device node", async
         retiredMods: [],
         preserved: [],
       }),
-      /verify failed: null\.txt differs from dist/,
+      (error: NodeJS.ErrnoException) => error.code === "ENOTSUP",
     );
+    await assert.rejects(
+      stat(join(home, "null.txt")),
+      (error: NodeJS.ErrnoException) => error.code === "ENOENT",
+    );
+    await assert.rejects(
+      stat(join(home, "null.txt.apply-tmp")),
+      (error: NodeJS.ErrnoException) => error.code === "ENOENT",
+    );
+  });
+});
+
+test("executeApply rejects a copy that does not verify and deletes nothing after it", async () => {
+  await withTemp(async (dir) => {
+    const dist = join(dir, "dist");
+    const home = join(dir, "home");
+    await seed(dist, { "a.js": "new" });
+    await seed(home, { "a.js": "old", "stale.js": "keep" });
+    await symlink(join(home, "a.js"), join(dist, "b.js"));
+    await assert.rejects(
+      executeApply(dist, home, {
+        copies: ["b.js", "a.js"],
+        deletes: ["stale.js"],
+        retiredMods: [],
+        preserved: [],
+      }),
+      /verify failed: b\.js differs from dist/,
+    );
+    assert.equal(await readFile(join(home, "stale.js"), "utf8"), "keep");
   });
 });
 

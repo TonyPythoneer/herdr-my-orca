@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import {

@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { Input, InputState } from "gpui-base";
 import {
   clearAgentConfigRuntime,

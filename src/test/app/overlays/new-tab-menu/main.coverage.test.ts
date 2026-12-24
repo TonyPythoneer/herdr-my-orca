@@ -1,7 +1,7 @@
 import { defineModel } from "@/app/runtime/model";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import { InputState } from "@/test/stubs/gpui-base";
 import NewTabMenu, { resetDisabledAgents } from "@/app/overlays/new-tab-menu/NewTabMenu.herdr";
 import { resetAgentCatalog } from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";

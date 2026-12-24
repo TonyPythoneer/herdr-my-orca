@@ -8,7 +8,7 @@ import {
   USAGE__AGENT_SWITCH_POLL_INTERVAL_MS,
   USAGE__LOCAL_PENDING_TIMEOUT_MS,
 } from "@/settings/system-settings/usage-policy";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import {
   StatusUsageCoordinator,

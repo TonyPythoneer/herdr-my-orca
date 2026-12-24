@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import {
   MOD__CORE_ID,
   MOD__NEW_TAB_MENU_ID,

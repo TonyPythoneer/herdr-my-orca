@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { PaneDrag } from "@/app/components/terminal-panel/pane-drag";
 
 const cx = {

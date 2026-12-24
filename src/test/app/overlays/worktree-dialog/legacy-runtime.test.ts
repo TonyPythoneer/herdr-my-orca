@@ -1,4 +1,4 @@
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asContext, asRecorder, type Rec } from "@/test/support/recording";
@@ -158,7 +158,10 @@ test("null props render the new dialog and the bare reads throw as legacy did", 
   assert.throws(() => view.handleKeyDown({ key: "escape" }, cx), TypeError);
   view.go(cx);
   await Promise.all(tasks);
-  assert.match(view.error, /Cannot read properties of null \(reading 'action'\)/);
+  assert.match(
+    view.error,
+    /^TypeError: null is not an object \(evaluating '(?:\(0,__vite_ssr_import_\d+__\.props\)|props)\(\)\.action'\)$/,
+  );
   assert.deepEqual(host.runs, []);
   assert.deepEqual(host.closed, []);
 });

@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { TASKS_FILE } from "@/settings/definitions/tasks-storage";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import {
   TASK__CLAUDE_PING_ARGV,
   TASK__NEW_TASK_NAME,

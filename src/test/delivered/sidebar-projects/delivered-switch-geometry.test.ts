@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import {
   TOGGLE_SWITCH__HEIGHT_PX,

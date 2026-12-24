@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Plugin } from "vite-plus";
-import { expect, test } from "vite-plus/test";
+import type { Plugin } from "vite";
+import { expect, test } from "vitest";
 import {
   AOT_TREE_PLACEHOLDER,
   aotTreePlugin,

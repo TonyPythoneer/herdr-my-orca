@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mutateFile } from "@/app/apis/system/files/file-mutation";
 import { deleteTarget } from "@/app/apis/system/files/delete-target";

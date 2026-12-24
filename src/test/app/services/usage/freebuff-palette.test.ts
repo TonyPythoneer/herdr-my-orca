@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vite-plus/test";
+import { describe, expect, test, vi } from "vitest";
 import { freebuffShown, resolveFreebuffShown } from "@/app/services/usage/freebuff-palette";
 
 const paletteHost = vi.hoisted(() => ({

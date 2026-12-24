@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, it } from "vite-plus/test";
+import { afterEach, it } from "vitest";
 import {
   listWorkspacePaths,
   readGitDecorations,

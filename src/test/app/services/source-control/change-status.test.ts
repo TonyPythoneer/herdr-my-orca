@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import { conflictResolutions, statusRows } from "@/app/models/source-control/change-status";
 
 it("a deleted-by-both conflict can only keep the deletion", () => {

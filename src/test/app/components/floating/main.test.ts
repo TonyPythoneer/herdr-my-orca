@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { afterEach, beforeEach, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import {

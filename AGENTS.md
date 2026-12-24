@@ -16,7 +16,7 @@ This file holds rules only. Do not record migration progress or status here; the
 - Config stays static. Runtime stays independent of tooling.
 - Debug and profiling runtime lives in `src/devtools`, layered like `src/app` (`components`, `models`, `runtime`, `services`, `stores`). Product source must not import it, and `src/app/main.herdr` must not register its entry; build tooling registers the devtools entry.
 - Build profile is the single compile-time switch. Parse it and derive devtools and instrumentation inclusion only in `src/vite-plus/config/build-profile.ts`; product code must not branch on profile.
-- CI-only scripts live in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`.
+- CI-only scripts live in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `bun`.
 
 ## Imports and naming
 
@@ -62,12 +62,12 @@ New and changed UI code also follows these rules:
 
 ## Verify
 
-Run every check with the project's `node_modules/.bin/vp`, never a global `vp`:
+Run every check from the repository root with Bun (`bun install` first). Tests run under the Bun runtime:
 
-- Format, lint and types: `vp check --deny-warnings`
-- Contracts: in `vp test run src`, `src/test/vite-plus/checkout-contracts.test.ts` (architecture, strict UI IDs; Herdr host types only when `herdr-app` is installed)
-- Builds: `vp run build` (debug profile; fails on sfc diagnostics), and `vp run build:prod`
-- Tests and coverage: `vp test run src --coverage`, and `vp test run .github/scripts` for CI scripts
+- Format, lint and types: `bun run check` (runs `bun fmt --no-script --check` and `bun lint --no-script --type-aware --max-warnings=0`)
+- Contracts: in `bun run test`, `src/test/vite-plus/checkout-contracts.test.ts` (architecture, strict UI IDs; Herdr host types only when `herdr-app` is installed)
+- Builds: `bun run build` (debug profile; fails on sfc diagnostics), and `bun run build:prod`
+- Tests and coverage: `bun run test` (`src` and `.github/scripts`), and `bun run test:coverage` (`src` with coverage)
 
 Never weaken a check or test to make CI pass.
 

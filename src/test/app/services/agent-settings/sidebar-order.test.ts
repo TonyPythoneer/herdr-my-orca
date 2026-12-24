@@ -1,4 +1,4 @@
-import { describe, it } from "vite-plus/test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   AGENT_LIST_ORDER_KEY,

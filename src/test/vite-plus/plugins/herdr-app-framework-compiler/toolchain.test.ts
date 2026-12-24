@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { baseParse, NodeTypes, type ElementNode } from "@vue/compiler-core";
 import { parse } from "@vue/compiler-sfc";
 import { createUnplugin } from "unplugin";

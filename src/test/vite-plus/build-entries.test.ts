@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, it, test } from "vite-plus/test";
+import { afterEach, expect, it, test } from "vitest";
 import {
   MOD__CORE_ID,
   MOD__DEVTOOLS_ID,

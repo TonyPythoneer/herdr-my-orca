@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { asRecorder, theme, type Rec } from "@/test/support/recording";
 import { GIT_OPTIONS } from "@/app/apis/system/git/options";

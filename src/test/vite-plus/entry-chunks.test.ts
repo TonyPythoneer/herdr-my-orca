@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, expect, test } from "vitest";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 import { entryChunks } from "@/vite-plus/tasks/deploy/entry-chunks";
 

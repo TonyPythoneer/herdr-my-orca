@@ -58,7 +58,6 @@ export type TreeJson = Record<string, unknown>;
 
 const TEST_FILE = "src/test/app/role-render-trees.test.ts";
 const SHARED_FIXTURE_FILES = [TEST_FILE, "src/test/support/header-test-host.ts"];
-const VP = "node_modules/.bin/vp";
 
 function run(command: string, args: string[], cwd: string): void {
   const result = spawnSync(command, args, { cwd, encoding: "utf8" });
@@ -71,17 +70,25 @@ function run(command: string, args: string[], cwd: string): void {
 function renderTrees(root: string, cwd: string): TreeJson {
   const file = join(mkdtempSync(join(tmpdir(), "orca-render-")), "trees.json");
   try {
-    const result = spawnSync(join(cwd, VP), ["test", "run", TEST_FILE, "--fsModuleCache=false"], {
-      cwd,
-      encoding: "utf8",
-      env: { ...process.env, ORCA_RENDER_TREES_OUT: file },
-    });
+    const result = spawnSync(
+      "bun",
+      ["--bun", "vitest", "run", TEST_FILE, "--fsModuleCache=false"],
+      {
+        cwd,
+        encoding: "utf8",
+        env: { ...process.env, ORCA_RENDER_TREES_OUT: file },
+      },
+    );
     if (result.status !== 0)
       throw new Error(`render tree test failed in ${cwd}\n${result.stdout}\n${result.stderr}`);
     return JSON.parse(readFileSync(file, "utf8")) as TreeJson;
   } finally {
     rmSync(file, { force: true });
   }
+}
+
+export function hasBunLock(ref: string, cwd: string): boolean {
+  return spawnSync("git", ["cat-file", "-e", `${ref}:bun.lock`], { cwd }).status === 0;
 }
 
 function argValue(name: string): string | undefined {
@@ -105,12 +112,19 @@ function main(): void {
     return;
   }
   const root = process.cwd();
+  if (!hasBunLock(baseRef, root)) {
+    console.error(
+      `render-equivalence: base ref ${baseRef} has no bun.lock (or does not exist). Only post-migration refs with the Bun toolchain can be compared; pre-migration refs cannot be installed with bun install --frozen-lockfile.`,
+    );
+    process.exitCode = 2;
+    return;
+  }
   const head = renderTrees(root, root);
   const worktree = mkdtempSync(join(tmpdir(), "orca-base-"));
   try {
     run("git", ["worktree", "add", "--detach", worktree, baseRef], root);
     for (const file of SHARED_FIXTURE_FILES) copyFileSync(join(root, file), join(worktree, file));
-    run(join(root, VP), ["install", "--frozen-lockfile"], worktree);
+    run("bun", ["install", "--frozen-lockfile"], worktree);
     const base = renderTrees(root, worktree);
     const expected = new Set(expectedRoles());
     const unexpected = diffTrees(base, head).filter((diff) => !expected.has(diff.role));

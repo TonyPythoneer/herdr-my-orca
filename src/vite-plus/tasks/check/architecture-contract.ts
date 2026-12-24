@@ -317,10 +317,17 @@ function checkResolvedImport(
   return 1;
 }
 
-function checkBareVitestImport(path: string, modules: Module[], errors: string[]): void {
+function checkVitePlusTestImport(path: string, modules: Module[], errors: string[]): void {
+  for (const { specifier } of modules)
+    if (/^vite-plus(?:\/.*)?$/.test(specifier))
+      errors.push(`vite-plus-test-import: ${path}: imports ${specifier}`);
+}
+
+function checkProductVitestImport(path: string, modules: Module[], errors: string[]): void {
+  if (!path.startsWith("src/") || isTestFile(path)) return;
   for (const { specifier } of modules)
     if (/^vitest(?:\/.*)?$/.test(specifier))
-      errors.push(`bare-vitest-import: ${path}: imports ${specifier}`);
+      errors.push(`vitest-in-product: ${path}: imports ${specifier}`);
 }
 
 function herdrScriptOf(
@@ -388,7 +395,8 @@ function checkSourceFile({
   if (script === undefined) return 0;
   const modules = modulesOrError(path, script, errors);
   if (modules === undefined) return 0;
-  checkBareVitestImport(path, modules, errors);
+  checkVitePlusTestImport(path, modules, errors);
+  checkProductVitestImport(path, modules, errors);
   if (isTestFile(path)) return 0;
   checkUiTsElements(path, modules, errors);
   const layer = layerOf(path);
