@@ -15,7 +15,7 @@ type Host = typeof globalThis & {
 const host = globalThis as Host;
 const MAIN = "/home";
 const HOME = "/home-devtools";
-const BRIDGE = "/home/orca-devtools-bridge";
+const BRIDGE = "/tmp/herdr-app/orca-devtools-bridge-home";
 
 afterEach(() => {
   stopDevtoolsPublisher();

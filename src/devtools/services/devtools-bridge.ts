@@ -4,6 +4,10 @@ import { recordConsoleError } from "@/devtools/services/console-capture";
 
 export const BRIDGE_FOLDER = "orca-devtools-bridge";
 export const DEVTOOLS_HOME_SUFFIX = "-devtools";
+export const DEVTOOLS_OUTPUT_FOLDER = "/tmp/herdr-app";
+
+export const bridgeFolder = (mainHome: string): string =>
+  `${DEVTOOLS_OUTPUT_FOLDER}/${BRIDGE_FOLDER}${mainHome.replaceAll("/", "-")}`;
 export const BRIDGE_TICK_MS = 1000;
 export const BRIDGE_ALIVE_MS = 3000;
 export const BRIDGE_STALE_MS = 5000;

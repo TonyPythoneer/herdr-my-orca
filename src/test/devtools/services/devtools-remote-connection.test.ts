@@ -11,7 +11,7 @@ type HostFiles = typeof globalThis & {
 
 const host = globalThis as HostFiles;
 const BRIDGE_FOLDER = "orca-devtools-bridge";
-const BRIDGE = `/home/app/${BRIDGE_FOLDER}`;
+const BRIDGE = `/tmp/herdr-app/${BRIDGE_FOLDER}-home-app`;
 const DEVTOOLS_HOME = "/home/app-devtools";
 
 type Harness = {
@@ -284,7 +284,7 @@ test("repeated snapshots with the same stamp do not notify", async () => {
 
 test("a home without the devtools suffix maps to the parent app home", async () => {
   const { devtools } = await connect("/home/plain", {
-    [`/home/plain/${BRIDGE_FOLDER}/tree.json`]: treeValue(9),
+    [`/tmp/herdr-app/${BRIDGE_FOLDER}-home-plain/tree.json`]: treeValue(9),
   });
   expect(devtools.collector.snapshot().revision).toBe(9);
 });

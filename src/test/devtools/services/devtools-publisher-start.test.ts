@@ -11,7 +11,7 @@ type HostFiles = typeof globalThis & {
 };
 
 const host = globalThis as HostFiles;
-const BRIDGE = "/home/app/orca-devtools-bridge";
+const BRIDGE = "/tmp/herdr-app/orca-devtools-bridge-home-app";
 
 type Harness = {
   store: Map<string, string>;
