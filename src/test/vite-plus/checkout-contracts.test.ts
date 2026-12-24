@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import {
   loadContractFiles,
   main as architectureMain,

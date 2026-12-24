@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { it, vi } from "vite-plus/test";
+import { it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { host, plain, resetHost } from "@/test/support/context-menu-test-host";
 

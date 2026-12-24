@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import { seedWindowState } from "@/app/stores/workspace/window-state";
 

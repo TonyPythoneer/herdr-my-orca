@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it } from "vitest";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import {
   SidebarVisibilityController,

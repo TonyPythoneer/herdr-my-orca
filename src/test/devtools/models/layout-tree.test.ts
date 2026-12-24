@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { MAIN_LAYOUT } from "@/settings/layouts/main";
 import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";
 import { aotFixture, preorderIds } from "@/test/support/aot-tree-fixture";

@@ -1,4 +1,4 @@
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 
 const writes = vi.hoisted(() => [] as [string, string, string | null | undefined][]);
 

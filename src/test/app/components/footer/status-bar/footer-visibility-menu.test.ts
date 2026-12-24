@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import { PROVIDER_ORDER } from "@/settings/definitions/status-bar-provider-logo-icons";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,

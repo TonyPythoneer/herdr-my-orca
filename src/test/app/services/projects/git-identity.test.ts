@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it, test } from "vite-plus/test";
+import { it, test } from "vitest";
 import {
   reviewChecksStatusFromResponse,
   reviewFromPullRequests,

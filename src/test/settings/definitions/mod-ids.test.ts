@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { isCoreRole } from "@/settings/definitions/core-mod-roles";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { existsSync, readdirSync } from "node:fs";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import * as modIds from "@/settings/definitions/mod-ids";
 import { MAIN_LAYOUT } from "@/settings/layouts/main";
 

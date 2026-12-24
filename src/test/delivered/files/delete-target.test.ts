@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";

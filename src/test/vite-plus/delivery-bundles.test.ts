@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { it, test, vi } from "vite-plus/test";
+import { it, test, vi } from "vitest";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { callsOf as kitCalls } from "@/test/stubs/gpui-kit";
 import { callsOf as baseCalls } from "@/test/stubs/gpui-base";

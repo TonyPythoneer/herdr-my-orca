@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import {
   FREEBUFF__GO_TO_COMMAND,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT } from "@/settings/system-settings/projects-policy";
 import {
   addProjectOnHost,

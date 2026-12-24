@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { methodArity } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/generate-types";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { compileComponent } from "@/vite-plus/plugins/herdr-app-framework-compiler/generate/component";

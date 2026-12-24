@@ -7,7 +7,7 @@ import {
   type MouseMoveEvent,
   type NativeElement,
 } from "gpui-kit";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import { applyNativeProps } from "@/app/runtime/elements";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/settings/definitions/mod-ids";

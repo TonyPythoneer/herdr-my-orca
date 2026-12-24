@@ -1,61 +1,34 @@
-import { defineConfig } from "vite-plus";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, resolve } from "node:path";
-
+import { resolve } from "node:path";
+import { defineConfig } from "vitest/config";
 const root = fileURLToPath(new URL(".", import.meta.url));
-await import("vite-plus/register");
 const loadSourceModule = (path: string) => import(pathToFileURL(resolve(root, path)).href);
 const [
-  buildIdModule,
   buildProfileModule,
-  instrumentationModule,
   buildManifestsModule,
   sfcModule,
-  aotTreeModule,
   herdrCompilerModule,
   herdrComponentsModule,
 ] = (await Promise.all([
-  loadSourceModule("src/vite-plus/config/build-id.ts"),
   loadSourceModule("src/vite-plus/config/build-profile.ts"),
-  loadSourceModule("src/vite-plus/config/instrumentation.ts"),
   loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
   loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin.ts"),
-  loadSourceModule("src/vite-plus/config/aot-tree-plugin.ts"),
   loadSourceModule("src/vite-plus/plugins/herdr-app-framework-compiler/index.ts"),
   loadSourceModule("src/vite-plus/plugins/unplugin-herdr-components/index.ts"),
 ])) as [
-  typeof import("./src/vite-plus/config/build-id"),
   typeof import("./src/vite-plus/config/build-profile"),
-  typeof import("./src/vite-plus/config/instrumentation"),
   typeof import("./src/vite-plus/tasks/deploy/build-manifests"),
   typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin"),
-  typeof import("./src/vite-plus/config/aot-tree-plugin"),
   typeof import("./src/vite-plus/plugins/herdr-app-framework-compiler/index"),
   typeof import("./src/vite-plus/plugins/unplugin-herdr-components/index"),
 ];
-const { buildId: createBuildId } = buildIdModule;
-const { includesDevtools, NATIVE_ORCA_ENTRIES, parseBuildProfile } = buildProfileModule;
-const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
-const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
+const { parseBuildProfile } = buildProfileModule;
+const { loadBuildEntries } = buildManifestsModule;
 const sfcPlugin = sfcModule.default;
-const { aotTreePlugin } = aotTreeModule;
 const herdrAppFrameworkCompiler = herdrCompilerModule.default;
 const herdrComponents = herdrComponentsModule.default;
-const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
-
-const buildId = createBuildId(root, buildProfile);
-const profileBuildEntries = buildEntries.map((entry) =>
-  entry.source === NATIVE_ORCA_ENTRIES.production
-    ? { ...entry, source: NATIVE_ORCA_ENTRIES[buildProfile] }
-    : entry,
-);
-const componentTreeDefine: Record<string, string> = includesDevtools(buildProfile)
-  ? { __ORCA_COMPONENT_TREE_OPTIONS__: JSON.stringify(componentTreeBuildOptions(root)) }
-  : {};
-const generatedOutputs = buildEntries.map(({ output }) => output);
-const outputDirectory =
-  buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
+const generatedOutputs = loadBuildEntries(root).map(({ output }) => output);
 const sfc = sfcPlugin({ root, profile: buildProfile });
 const herdrCompiler = herdrAppFrameworkCompiler({ root, profile: buildProfile });
 const herdrAutoImport = herdrComponents.vite({ root });
@@ -107,110 +80,11 @@ const deliveredTestFiles = [
   "src/test/settings/definitions/mod-ids.test.ts",
   "src/test/vite-plus/delivery-bundles.test.ts",
 ];
-const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
-const buildPlugins = [
-  herdrAutoImport,
-  herdrCompiler,
-  sfc,
-  ...instrumentationPlugins,
-  ...(includesDevtools(buildProfile)
-    ? [aotTreePlugin({ layoutFile: process.env.ORCA_AOT_LAYOUT_FILE, buildId, root })]
-    : []),
-];
-
 export default defineConfig({
   plugins: [herdrAutoImport, herdrCompiler, sfc],
   resolve: {
     alias: { "@": `${root}/src` },
   },
-  staged: {
-    "*": "vp check --fix",
-  },
-  run: {
-    tasks: {
-      build: {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile debug",
-        cache: false,
-      },
-      "build:prod": {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/build.ts --profile production",
-        cache: false,
-      },
-      apply: {
-        command:
-          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile debug",
-        cache: false,
-      },
-    },
-  },
-  fmt: {
-    ignorePatterns: ["src/types/herdr/host.d.ts", "src/types/herdr/sfc.d.ts"],
-  },
-  lint: {
-    options: { typeAware: true, typeCheck: true },
-    categories: { correctness: "off" },
-    rules: {
-      "typescript/no-floating-promises": "error",
-      "typescript/unbound-method": "error",
-      "eslint/complexity": ["warn", 12],
-      "eslint/max-depth": ["warn", 4],
-      "eslint/max-lines-per-function": [
-        "warn",
-        { max: 60, skipBlankLines: true, skipComments: true },
-      ],
-      "eslint/max-params": ["warn", 5],
-      "eslint/no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }],
-      "eslint/no-shadow": "warn",
-      "eslint/no-nested-ternary": "warn",
-      "eslint/no-else-return": "warn",
-      "eslint/no-lonely-if": "warn",
-      "eslint/no-unneeded-ternary": "warn",
-      "eslint/no-extra-boolean-cast": "warn",
-      "eslint/no-var": "warn",
-      "eslint/prefer-const": "warn",
-      "eslint/eqeqeq": ["warn", "always", { null: "ignore" }],
-      "eslint/no-empty": ["warn", { allowEmptyCatch: true }],
-      "eslint/no-useless-catch": "warn",
-      "eslint/no-duplicate-imports": "warn",
-    },
-    ignorePatterns: [
-      "**/*.test.ts",
-      "**/dist/**",
-      "**/node_modules/**",
-      "src/types/herdr/sfc.d.ts",
-      ...generatedOutputs,
-    ],
-  },
-  pack: profileBuildEntries.map(({ source, packName }) => ({
-    entry: { [packName]: source },
-    tsconfig: buildProfile === "production" ? "tsconfig.json" : "tsconfig.devtools.json",
-    define: {
-      __ORCA_BUILD_PROFILE__: JSON.stringify(buildProfile),
-      __ORCA_BUILD_ID__: JSON.stringify(buildId),
-      ...componentTreeDefine,
-    },
-    format: "esm",
-    unbundle: false,
-    deps: { neverBundle: HOST_MODULES },
-    fixedExtension: false,
-    dts: false,
-    minify: buildProfile === "production",
-    outputOptions: {
-      comments: { annotation: buildProfile !== "production" },
-      ...(buildProfile === "production"
-        ? { chunkFileNames: `${dirname(packName)}/lazy-[name]-[hash].js` }
-        : { codeSplitting: false }),
-    },
-    ...(buildProfile === "production"
-      ? { inputOptions: { preserveEntrySignatures: "allow-extension" as const } }
-      : {}),
-    sourcemap: "hidden",
-    outDir: outputDirectory,
-    clean: false,
-    plugins: buildPlugins,
-  })),
   test: {
     testTimeout: 30000,
     pool: "threads",

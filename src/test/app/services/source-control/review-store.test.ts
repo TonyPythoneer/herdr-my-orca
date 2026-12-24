@@ -1,4 +1,4 @@
-import { describe, it } from "vite-plus/test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   FOUND_REVIEW_TTL_MS,

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { SourceMap } from "node:module";
-import { parseSync } from "vite-plus";
-import { Rolldown } from "vite-plus/pack";
-import { test } from "vite-plus/test";
+import { parseSync } from "vite";
+import * as Rolldown from "rolldown";
+import { test } from "vitest";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   createDevtoolsInstrumentationPlugin,

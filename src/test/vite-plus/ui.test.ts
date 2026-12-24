@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import {
@@ -257,7 +257,7 @@ it("cmdMod prints optional pages, tests, shared and next sections", () => {
   assert.match(text, /^ {2}(pages|tests|shared|next) /m);
   assert.match(
     text,
-    /^ {2}-> vpx --tsconfig tsconfig\.layout\.json src\/vite-plus\/tasks\/discovery\/ui\.ts outline /m,
+    /^ {2}-> bun --tsconfig-override=tsconfig\.layout\.json src\/vite-plus\/tasks\/discovery\/ui\.ts outline /m,
   );
 });
 

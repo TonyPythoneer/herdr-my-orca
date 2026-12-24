@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import { canStartUsageRefresh, isLocalRefreshPending } from "@/app/stores/usage/refresh-gate";
 import { USAGE__LOCAL_PENDING_TIMEOUT_MS } from "@/settings/system-settings/usage-policy";
 

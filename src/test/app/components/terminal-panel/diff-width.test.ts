@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { diffWidth } from "@/app/components/terminal-panel/Diff.herdr";
 
 test("diff width never drops below the minimum and grows with the longest row", () => {

@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { checkLocalUsage, parseCodexUsage } from "@/app/apis/agents/local-usage";
 import { usagePlanLabel } from "@/app/stores/usage/usage";

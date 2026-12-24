@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";
 import type { CoreRole } from "@/settings/definitions/core-mod-roles";
@@ -1304,7 +1304,7 @@ test("pick guard survives a plain render and mutes the underlying click", () => 
 
 test("pick overlay ships only in the debug entry, never production", async () => {
   const { readFileSync } = await import("node:fs");
-  const config = readFileSync("vite.config.ts", "utf8");
+  const config = readFileSync("src/vite-plus/tasks/deploy/pack.ts", "utf8");
   expect(config).toContain("NATIVE_ORCA_ENTRIES[buildProfile]");
   expect(config).not.toContain("src/devtools/");
   const profile = readFileSync("src/vite-plus/config/build-profile.ts", "utf8");

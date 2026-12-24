@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, describe, expect, test } from "vitest";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import sfcPlugin from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/plugin";
 

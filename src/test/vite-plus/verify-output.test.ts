@@ -3,7 +3,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it } from "vitest";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 import { assertModLocalImports, verifyCandidate } from "@/vite-plus/tasks/deploy/verify-output";
 

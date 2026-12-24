@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { agentListRows } from "@/app/pages/agent-settings/agent-settings-sidebar";
 
 test("installed first, stable when toggling", () => {

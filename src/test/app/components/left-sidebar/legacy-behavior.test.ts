@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import Nav from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
 

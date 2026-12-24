@@ -1,5 +1,5 @@
 import { BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY } from "@/settings/definitions/bottom-status-bar-state";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { setAgentSwitches } from "@/app/stores/agent/switches";
 import { reconcilePendingCodexReset } from "@/app/components/footer/status-bar/codex-reset-sync";

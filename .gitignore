@@ -13,7 +13,7 @@ jsconfig.json
 /.superpowers/
 /docs/superpowers/
 
-# Unified Vite+ toolchain and isolated build candidates
+# Installed dependencies
 /node_modules/
 
 # Vitest coverage output (CI uploads json-summary as an artifact)

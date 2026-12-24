@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import { hostState, resetHostState } from "@/test/support/header-test-host";
 
 vi.mock("@/test/stubs/herdr.ts", async () =>

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { compile, ID, normalize } from "@/test/support/sfc-compile";
 
 type CompileRow = {

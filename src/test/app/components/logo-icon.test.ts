@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import { logoIcon } from "@/app/components/logo-icon";
 

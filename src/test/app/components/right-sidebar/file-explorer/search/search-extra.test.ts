@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
 import { createSearchState, prepareSearchHost, runSearch } from "@/test/support/search-harness";
 

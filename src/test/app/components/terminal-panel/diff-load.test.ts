@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import Diff from "@/app/components/terminal-panel/Diff.herdr";
 import { fake } from "@/test/support/agent-config-test-host";

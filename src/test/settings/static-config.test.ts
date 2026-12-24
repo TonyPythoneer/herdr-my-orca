@@ -1,5 +1,5 @@
 import { APP_NAME } from "@/settings/definitions/app";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import { KEYS } from "@/settings/keys";
 import { MAIN_LAYOUT } from "@/settings/layouts/main";

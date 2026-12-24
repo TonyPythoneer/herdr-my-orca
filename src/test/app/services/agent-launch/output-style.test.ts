@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { isValidOutputStyleName, styleTemplate } from "@/app/services/agent/output-style";
 
 it("isValidOutputStyleName allows word characters and dashes only", () => {

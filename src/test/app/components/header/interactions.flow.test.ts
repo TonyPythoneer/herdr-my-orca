@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { afterEach, test, vi } from "vite-plus/test";
+import { afterEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import Tabs from "@/app/components/header/Tabs.herdr";

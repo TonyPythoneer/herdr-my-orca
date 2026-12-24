@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test } from "vite-plus/test";
+import { beforeEach, test } from "vitest";
 import { createNewTabMenuModelSelection } from "@/app/overlays/new-tab-menu/new-tab-menu-model-selection";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;

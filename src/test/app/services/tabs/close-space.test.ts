@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import { closeRows } from "@/app/services/tabs/close-space";
 

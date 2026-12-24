@@ -1,4 +1,4 @@
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import {
   applyWorkspaceOptions,

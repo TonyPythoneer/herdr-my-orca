@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import type { Entry } from "@/app/models/source-control/change-status";
 import { commitActionFor } from "@/app/services/source-control/commit-action";
 

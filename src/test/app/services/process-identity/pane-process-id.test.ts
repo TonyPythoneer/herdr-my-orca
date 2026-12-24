@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 
 const host = vi.hoisted(() => ({
   records: [] as Record<string, unknown>[],

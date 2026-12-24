@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { beforeEach, it, vi } from "vite-plus/test";
+import { beforeEach, it, vi } from "vitest";
 import assert from "node:assert/strict";
 
 const state = vi.hoisted(

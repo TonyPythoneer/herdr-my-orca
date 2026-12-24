@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import type { BuildProfile } from "@/vite-plus/config/build-profile";
 import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";

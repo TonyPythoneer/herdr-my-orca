@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import type { Context } from "@/test/stubs/gpui-kit";
 import assert from "node:assert/strict";
 import { recordedElement } from "@/test/stubs/gpui-recording";

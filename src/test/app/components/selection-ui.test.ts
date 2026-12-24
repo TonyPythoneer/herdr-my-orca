@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import { hoverHighlight, selectionMark } from "@/app/components/selection-ui";
 

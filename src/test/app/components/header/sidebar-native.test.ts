@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import Tabs from "@/app/components/header/Tabs.herdr";
 import { cxOf, hostState, resetHostState, type TaskFn } from "@/test/support/header-test-host";

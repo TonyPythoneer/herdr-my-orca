@@ -1,0 +1,10 @@
+[install]
+minimumReleaseAge = 86400
+minimumReleaseAgeExcludes = [
+  "vitest",
+  "@vitest/coverage-v8",
+  "@vitest/istanbul-lib-coverage",
+  "@vitest/istanbul-lib-report",
+  "@vitest/mocker",
+  "@vitest/spy",
+]

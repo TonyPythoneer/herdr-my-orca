@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { cmdWhere } from "@/vite-plus/tasks/discovery/ui";

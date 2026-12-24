@@ -1,6 +1,6 @@
 import { APP_NAME, APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 
 const keys = JSON.parse(String(staticConfigFiles().get("keys.json"))) as Record<

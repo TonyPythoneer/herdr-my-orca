@@ -1,6 +1,6 @@
 import { defineModel } from "@/app/runtime/model";
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { InputState } from "@/test/stubs/gpui-base";
 import type { Context } from "@/test/stubs/gpui-kit";
 import type { AgentInfo, SpaceInfo } from "@/test/stubs/herdr";

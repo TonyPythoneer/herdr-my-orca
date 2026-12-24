@@ -1,7 +1,7 @@
 import { readCoreRole } from "@/settings/definitions/core-mod-roles";
 import { MOD__CORE_ID } from "@/settings/definitions/mod-ids";
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";

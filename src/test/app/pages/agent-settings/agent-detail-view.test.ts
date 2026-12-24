@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import AgentDetailView from "@/app/pages/agent-settings/AgentDetailView.herdr";
 import type { AgentSettingRow } from "@/app/pages/agent-settings/agent-settings-types";
 import { recordedElement, children, calls } from "@/test/stubs/gpui-recording";

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vitest";
 import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/settings/definitions/mod-ids";
 import type { ComponentTreeSnapshot } from "@/devtools/services/component-tree";
 import { stopDevtoolsPublisher } from "@/devtools/services/devtools-publisher";

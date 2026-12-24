@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import { createNewTabMenuAgentCatalog } from "@/app/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 
 const host = vi.hoisted(() => ({

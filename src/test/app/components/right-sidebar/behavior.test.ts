@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { Entry } from "@/app/models/source-control/change-status";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";

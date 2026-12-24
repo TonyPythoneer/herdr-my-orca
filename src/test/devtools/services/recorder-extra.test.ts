@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 
 const writes = vi.hoisted(() => [] as [string, string, string | null | undefined][]);
 const failWrites = vi.hoisted(() => ({ value: false }));

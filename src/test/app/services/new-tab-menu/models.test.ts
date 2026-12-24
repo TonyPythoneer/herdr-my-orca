@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "vite-plus/test";
+import { afterEach, beforeEach, test } from "vitest";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
 import { checkModels } from "@/app/stores/provider/model-cache";
 import { hasAgentLaunchOptions } from "@/settings/definitions/agent-catalog";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import * as productAssets from "@/settings/definitions/product-assets";
 
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;

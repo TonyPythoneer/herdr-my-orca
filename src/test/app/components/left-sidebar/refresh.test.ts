@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import Nav from "@/app/components/left-sidebar/WorkspaceSettings.herdr";
 
 type Row = Parameters<Nav["act"]>[0];

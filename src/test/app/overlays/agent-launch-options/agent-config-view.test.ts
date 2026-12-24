@@ -2,7 +2,7 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { enqueueSettingsWrite } from "@/app/services/agent/agent-configuration";
 import { readManagerSettings } from "@/app/services/agent/manager-config";
 import { providerLaunchArgv } from "@/app/services/provider/model-gateway";
-import { it, vi } from "vite-plus/test";
+import { it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { div, type Context, type Element } from "@/test/stubs/gpui-kit";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";

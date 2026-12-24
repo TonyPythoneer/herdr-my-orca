@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "vite-plus/test";
+import { afterEach, test } from "vitest";
 import { md5Hex } from "@/app/services/provider/md5";
 import {
   commitProviderRecords,

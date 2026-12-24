@@ -1,4 +1,4 @@
-import { describe, it } from "vite-plus/test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { div } from "@/test/stubs/gpui-kit";
 import RightSidebarFrame from "@/app/components/right-sidebar/RightSidebarFrame.herdr";

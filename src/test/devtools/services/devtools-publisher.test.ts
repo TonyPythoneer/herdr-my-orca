@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import type { ComponentTreeSnapshot } from "@/devtools/services/component-tree";
 import { createLocalDevtoolsStore } from "@/devtools/stores/local";
 import { applyAction } from "@/devtools/services/devtools-publisher";

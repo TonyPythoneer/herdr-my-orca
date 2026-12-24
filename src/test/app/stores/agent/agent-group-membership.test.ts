@@ -1,5 +1,5 @@
 import { AGENT_STATUS_ORDER } from "@/settings/definitions/agent-status";
-import { describe, it } from "vite-plus/test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   agentGroupMembershipOf,

@@ -95,7 +95,7 @@ export async function assertDistInventory(
   const extra = [...actual].filter((path) => !wanted.has(path));
   if (missing.length + extra.length > 0) {
     throw new Error(
-      `dist does not match the build inventory; run vp run build\n` +
+      `dist does not match the build inventory; run bun run build\n` +
         missing.map((path) => `missing ${path}\n`).join("") +
         extra.map((path) => `extra   ${path}\n`).join(""),
     );

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, test } from "vite-plus/test";
+import { afterEach, beforeEach, test } from "vitest";
 import assert from "node:assert/strict";
 import type { Element } from "@/test/stubs/gpui-kit";
 import AgentGroupCard from "@/app/components/terminal-panel/AgentGroupCard.herdr";

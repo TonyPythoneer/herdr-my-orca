@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { PROVIDER_FILE } from "@/app/storage/disk/provider-file";
 import {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach } from "vite-plus/test";
+import { afterEach } from "vitest";
 import { type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
 import {

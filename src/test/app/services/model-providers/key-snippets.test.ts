@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { wrapperFor } from "@/app/apis/providers/model-provider";
 
 it("the key never appears in the launch argv handed to the shell", () => {

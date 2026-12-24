@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { sidebarEase } from "@/app/services/workspace/sidebar-motion";
 

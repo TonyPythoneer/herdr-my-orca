@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import {
   SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
   SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID,

@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-node_modules/.bin/vp check --deny-warnings
+bun run check

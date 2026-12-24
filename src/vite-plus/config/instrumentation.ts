@@ -767,7 +767,7 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
   ];
   if (!sites.some((entries) => entries.length > 0)) return null;
   const magicString = meta.magicString;
-  if (!magicString) return context.error(`Vite+ did not provide MagicString for ${path}`);
+  if (!magicString) return context.error(`Vite did not provide MagicString for ${path}`);
   const plan = instrumentationPlan(scan);
   const telemetry = planTelemetryInstrumentation(points, scan, plan, profile);
   const debug = planDebugUiInstrumentation(scan.identifiers, logpointSites, components);

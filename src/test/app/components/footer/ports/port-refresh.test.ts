@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it, vi } from "vite-plus/test";
+import { it, vi } from "vitest";
 import { startPortRefresh } from "@/app/components/footer/ports/port-refresh";
 import { PORTS__SCAN_INTERVAL_MS } from "@/settings/system-settings/ports";
 

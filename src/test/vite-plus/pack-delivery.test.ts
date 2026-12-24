@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it } from "vitest";
 import {
   PRODUCT_ASSET__CHECK_SVG,
   PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,

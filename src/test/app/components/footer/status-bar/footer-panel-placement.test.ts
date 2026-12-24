@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { footerPanelPlacement } from "@/app/components/footer/status-bar/footer-panel-placement";
 
 const viewport = { width: 1000, height: 800 };

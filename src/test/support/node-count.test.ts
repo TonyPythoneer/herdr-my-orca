@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { countNodes } from "@/test/support/node-count";
 
 const leaf = { n: "div", c: [] };

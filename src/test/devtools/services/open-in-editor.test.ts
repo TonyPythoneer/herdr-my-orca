@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test } from "vitest";
 import { editorCommand } from "@/devtools/services/open-in-editor";
 
 const base = { sourceFiles: ["src/app/example.tsx"], root: "/repo" };

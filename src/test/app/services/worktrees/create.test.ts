@@ -1,4 +1,4 @@
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, readFile, stat } from "node:fs/promises";

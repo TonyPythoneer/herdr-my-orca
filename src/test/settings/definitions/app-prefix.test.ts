@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "vitest";
 import { APP_NAME, APP_PREFIX } from "@/settings/definitions/app";
 import * as modIds from "@/settings/definitions/mod-ids";
 import * as productAssets from "@/settings/definitions/product-assets";

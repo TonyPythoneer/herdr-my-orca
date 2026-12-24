@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { parseStatus } from "@/app/apis/system/git/status";
 
 it("parseStatus maps entries to statusCodes, skips rename sources and honours the limit", () => {

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import type { DevtoolsViewModel } from "@/devtools/models/devtools-view.types";
 import { escapeHtml } from "@/devtools/components/DevtoolsView.herdr";
 import { MOD__HEADER_ID } from "@/settings/definitions/mod-ids";

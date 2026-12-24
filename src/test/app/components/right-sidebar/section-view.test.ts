@@ -1,6 +1,6 @@
 import { rowButtons, sectionBulkButtons } from "@/app/components/right-sidebar/change-list-view";
 import SourceControlSectionHeader from "@/app/components/right-sidebar/SourceControlSectionHeader.herdr";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
 import type { ExecResult } from "@/test/stubs/herdr";

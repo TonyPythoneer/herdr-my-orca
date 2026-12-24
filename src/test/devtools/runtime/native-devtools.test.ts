@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test, vi } from "vitest";
 import { callsOf, element, type AsyncContext, type FocusHandle } from "gpui-kit";
 import { MAIN_LAYOUT } from "@/settings/layouts/main";
 import type { LayoutConfigNode } from "@/settings/layouts/layout-schema";

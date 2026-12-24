@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-node_modules/.bin/vp staged
+bun fmt --no-script --staged && bun lint --no-script --type-aware --staged --fix

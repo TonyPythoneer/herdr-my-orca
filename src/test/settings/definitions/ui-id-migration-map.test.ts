@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 
 const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> = [
   ["sidebar-projects--select-agent-", "agent-settings--select-agent-"],

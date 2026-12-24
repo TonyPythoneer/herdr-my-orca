@@ -1,4 +1,4 @@
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 
 const state = vi.hoisted(() => ({ files: new Map<string, string>() }));

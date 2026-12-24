@@ -1,4 +1,4 @@
-import { describe, test, vi, beforeEach } from "vite-plus/test";
+import { describe, test, vi, beforeEach } from "vitest";
 import assert from "node:assert/strict";
 import type { AgentSpec } from "@/app/services/agent/agent-launch";
 import {

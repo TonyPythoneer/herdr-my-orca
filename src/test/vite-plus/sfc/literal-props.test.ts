@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vitest";
 import { inlineLiteralProps } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/literal-props";
 
 const RUNTIME = "function withProp(el, method, value) { return el; }\n";

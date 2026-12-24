@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vitest";
 
 const host = vi.hoisted(() => ({ runs: [] as unknown[][], overlays: [] as unknown[] }));
 

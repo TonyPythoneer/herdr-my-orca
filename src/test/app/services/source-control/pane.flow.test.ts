@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import type { DiffTarget, Exec } from "@/app/apis/system/git/diff-data";
 import Diff from "@/app/components/terminal-panel/Diff.herdr";

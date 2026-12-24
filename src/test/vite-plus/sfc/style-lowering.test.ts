@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vite-plus/test";
-import { parseSync } from "vite-plus";
+import { describe, expect, test } from "vitest";
+import { parseSync } from "vite";
 import { compileSfc } from "@/vite-plus/plugins/herdr-app-framework-compiler/sfc/compile";
 import {
   lowerStyle,

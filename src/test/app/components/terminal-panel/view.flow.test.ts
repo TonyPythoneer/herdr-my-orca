@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vitest";
 import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 import { duplicateRecordedIds } from "@/test/app/components/recorded-ids";
 import DiffBody from "@/app/components/terminal-panel/DiffBody.herdr";

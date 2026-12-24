@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { beforeEach, it, vi } from "vite-plus/test";
+import { beforeEach, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import { ScrollHandle } from "@/test/stubs/gpui-base";
 import { handler, resetHost, type RecordedNode } from "@/test/support/agent-config-test-host";

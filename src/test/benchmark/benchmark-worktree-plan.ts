@@ -2,12 +2,15 @@ import { APP_PREFIX } from "@/settings/definitions/app";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
 import { performance } from "node:perf_hooks";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as worktreePlan from "@/app/services/worktrees/worktree-plan";
+
+declare const Bun: {
+  Transpiler: new (options: { loader: "ts" }) => { transformSync(code: string): string };
+};
 
 type ProjectionInput = NonNullable<Parameters<typeof worktreePlan.projectWorktreePlan>[0]>;
 type Workspace = NonNullable<ProjectionInput["spaces"]>[number];
@@ -333,7 +336,7 @@ export async function loadModule(sources: BaselineSources): Promise<Implementati
     for (const [path, text] of sources) {
       const target = join(root, path.replace(/\.ts$/, ".js"));
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, stripTypeScriptTypes(text));
+      writeFileSync(target, new Bun.Transpiler({ loader: "ts" }).transformSync(text));
     }
     return (await import(
       pathToFileURL(join(root, BASELINE_ENTRY.replace(/\.ts$/, ".js"))).href

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { hasUnsafePart, sameWorkspace } from "@/app/apis/system/files/workspace-path";
 
 it("hasUnsafePart rejects empty, dot and parent segments", () => {

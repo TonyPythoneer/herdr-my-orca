@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, vi } from "vite-plus/test";
+import { test, vi } from "vitest";
 import { scanSessionHistory } from "@/app/apis/agents/omp-session-history";
 
 const host = vi.hoisted(() => ({ exec: vi.fn() }));

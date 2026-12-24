@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { vi } from "vite-plus/test";
+import { vi } from "vitest";
 import { ContentSearch } from "@/app/components/right-sidebar/file-explorer/content-search";
 
 export type SearchExecResult = { code: number; stdout?: string; stderr?: string };

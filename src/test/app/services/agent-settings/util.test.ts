@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import { errorText, sameRun, tail, timeLabel } from "@/app/models/agent-settings";
 
 test("errorText reads messages, strings and nothing", () => {

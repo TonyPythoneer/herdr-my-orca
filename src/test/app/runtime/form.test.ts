@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import { defineForm } from "@/app/runtime/form";
 
 const cx = { notify: vi.fn() };

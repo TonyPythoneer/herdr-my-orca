@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { it } from "vite-plus/test";
+import { it } from "vitest";
 import { searchResults, splitGlobs } from "@/app/apis/system/files/text-search";
 
 it.each<[string, string, string[]]>([

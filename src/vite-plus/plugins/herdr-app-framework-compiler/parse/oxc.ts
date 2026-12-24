@@ -1,4 +1,4 @@
-import { parseSync } from "vite-plus";
+import { parseSync } from "vite";
 
 export type OxcNode = {
   type: string;

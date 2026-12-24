@@ -1,5 +1,5 @@
 import { APP_PREFIX } from "@/settings/definitions/app";
-import { afterEach, beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { callsOf } from "@/test/stubs/gpui-kit";
 import SidebarAgentStateIcon from "@/app/components/left-sidebar/SidebarAgentStateIcon.herdr";

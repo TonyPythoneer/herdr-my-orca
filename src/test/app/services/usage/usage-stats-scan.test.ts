@@ -1,4 +1,4 @@
-import { afterAll, afterEach, test, vi } from "vite-plus/test";
+import { afterAll, afterEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { appendFile, mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";

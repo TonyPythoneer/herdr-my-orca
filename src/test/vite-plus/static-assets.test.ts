@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test } from "vite-plus/test";
+import { test } from "vitest";
 import {
   PRODUCT_ASSET__BOT_SVG,
   PRODUCT_ASSET__BRAIN_SVG,
