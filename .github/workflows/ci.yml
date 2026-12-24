@@ -338,28 +338,13 @@ jobs:
             if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body});
             else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
-  gate:
-    name: CI
-    needs: [check, test, build]
-    if: always() && inputs.rollback_commit == ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require every job to succeed (no fail-fast)
-        env:
-          CHECK: ${{ needs.check.result }}
-          TEST: ${{ needs.test.result }}
-          BUILD: ${{ needs.build.result }}
-        run: |
-          test "$CHECK" = success
-          test "$TEST" = success
-          test "$BUILD" = success
-
   publish:
     name: Publish verified distribution
-    needs: [gate, build]
+    needs: [check, test, build]
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && needs.gate.result == 'success') ||
+      ((github.event_name == 'push' && needs.check.result == 'success' &&
+        needs.test.result == 'success' && needs.build.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.rollback_commit != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 15
