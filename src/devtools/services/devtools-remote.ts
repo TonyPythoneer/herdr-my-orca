@@ -17,7 +17,7 @@ import type {
 import {
   ACTION_HISTORY,
   actionsOf,
-  BRIDGE_FOLDER,
+  bridgeFolder,
   BRIDGE_TICK_MS,
   bridgeEvery,
   DEVTOOLS_HOME_SUFFIX,
@@ -210,7 +210,7 @@ function remoteCollector(
 }
 
 function startRemoteDevtools(home: string): DevtoolsStore {
-  const bridge = `${mainHome(home)}/${BRIDGE_FOLDER}`;
+  const bridge = bridgeFolder(mainHome(home));
   const send = createActionSender(`${bridge}/actions.json`);
   const { subscribe, notify } = listenerSet();
   let tree = EMPTY_TREE;

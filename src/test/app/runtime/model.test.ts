@@ -41,6 +41,19 @@ describe("defineModel", () => {
     model.set("b");
     expect(model.value()).toBe("b");
   });
+
+  it.each([
+    ["input", defineModel],
+    ["textarea", defineTextareaModel],
+  ])("a released %s keeps its last value and never touches the host again", (_name, define) => {
+    const model = define({ value: "draft" });
+    expect(model.release()).toBe(true);
+    expect(model.value()).toBe("draft");
+    model.set("late");
+    model.focus();
+    expect(model.value()).toBe("late");
+    expect(model.release()).toBe(false);
+  });
 });
 
 describe("defineTextareaModel", () => {

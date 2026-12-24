@@ -2,6 +2,7 @@
 import type { Color } from "gpui-kit";
 import type { UsageReading } from "@/app/stores/usage/usage";
 import { PROVIDER_USAGE_DETAIL_COPY } from "@/app/components/footer/status-bar/provider-usage-detail";
+import { PROVIDER_USAGE_DETAIL__ERROR_TOOLTIP_ID_PREFIX } from "@/settings/definitions/ui-ids/provider-usage-detail-ids";
 
 const props = defineProps<{ reading: UsageReading; muted: Color }>();
 const hasWindows = props.reading.buckets.length > 0;
@@ -17,6 +18,7 @@ const errorLabel =
 <HoverTooltipTarget
   h-else-if="props.reading.status === 'error'"
   :label="props.reading.tooltip || props.reading.label"
+  :id="`${PROVIDER_USAGE_DETAIL__ERROR_TOOLTIP_ID_PREFIX}${props.reading.provider}-${props.reading.gatewayKey ?? props.reading.label}`"
   side="top"
   :offset="4"
 >

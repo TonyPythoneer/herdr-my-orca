@@ -9,3 +9,5 @@ export const PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID =
 export const PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID =
   "provider-usage-detail--skip-reset-confirm";
 export const PROVIDER_USAGE_DETAIL__WINDOW_ID_PREFIX = "provider-usage-detail--window-";
+export const PROVIDER_USAGE_DETAIL__ERROR_TOOLTIP_ID_PREFIX =
+  "provider-usage-detail--error-tooltip-";

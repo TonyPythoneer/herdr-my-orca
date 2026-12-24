@@ -212,6 +212,11 @@ function textInput() {
       value = next;
       for (const handler of handlers.change ?? []) handler({}, { notify: () => undefined });
     },
+    released: false,
+    release() {
+      this.released = true;
+      return true;
+    },
     set_masked: () => undefined,
     set_soft_wrap: () => undefined,
     on: (event: string, handler: (event: unknown, cx: { notify(): void }) => void) => {
@@ -622,6 +627,31 @@ test("readCardInput validates host, key, link and derives a name", () => {
   const input = m.readCardInput(card) as { name: string; host: string };
   assert.equal(input.host, "http://127.0.0.1:8000/v1");
   assert.equal(input.name, "P1".length ? input.name : "");
+});
+
+test("dropped provider cards and closed pages release every input they created", () => {
+  const { manager: m } = manager();
+  m.providers = {};
+  const start = inputs.length;
+  m.cards.set("gone", m.makeCard("gone", provider("gone")));
+  (inputs[start] as { emit(event: string): void }).emit("focus");
+  assert.equal(m.typing, true);
+  m.reconcileProviderCards();
+  assert.equal(m.typing, false);
+  assert.equal(m.cards.size, 0);
+  assert.deepEqual(
+    inputs.slice(start).map((input) => input.released),
+    [true, true, true, true],
+  );
+
+  const open = inputs.length;
+  m.cards.set("kept", m.makeCard("kept", provider("kept")));
+  m.newProviderCard = m.makeCard(null, null);
+  m.ensureEditor({ key: "claude", run: ["claude"] } as never);
+  assert.ok(inputs.slice(open).every((input) => !input.released));
+  m.close();
+  assert.equal(inputs.length - open, 10);
+  assert.ok(inputs.slice(open).every((input) => input.released));
 });
 
 test("adoptSavedCard promotes a draft and reports its model count", () => {

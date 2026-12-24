@@ -1,4 +1,5 @@
-import { appHome, writeTextFile } from "herdr";
+import { DEVTOOLS_OUTPUT_FOLDER } from "@/devtools/services/devtools-bridge";
+import { writeTextFile } from "herdr";
 import { APP_PREFIX } from "@/settings/definitions/app";
 import {
   RECORDING_SCHEMA_VERSION,
@@ -120,7 +121,7 @@ export function exportRecording(): Promise<void> {
       const text = `${JSON.stringify(snapshot(), null, 2)}\n`;
       if (text === lastExport) return;
       try {
-        recordingFile ??= `${appHome()}/${APP_PREFIX}-recording-${runtimeId}.json`;
+        recordingFile ??= `${DEVTOOLS_OUTPUT_FOLDER}/${APP_PREFIX}-recording-${runtimeId}.json`;
         await writeTextFile(recordingFile, text, lastExport);
         lastExport = text;
         console.info(`Orca DevTools recording saved: ${recordingFile}`);

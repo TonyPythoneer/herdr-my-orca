@@ -14,6 +14,7 @@ export type Form<S extends Record<string, string | boolean>> = {
   setSubmitting(value: boolean): void;
   submit(cx: Context): Promise<boolean>;
   reset(): void;
+  release(): void;
 };
 
 export type ModelFieldOptions = {
@@ -129,6 +130,10 @@ class FormImpl<S extends Record<string, string | boolean>> implements Form<S> {
         bound.set(String(this.initial[key as keyof S]));
     }
     this.errorMap = new Map();
+  }
+
+  release(): void {
+    for (const model of this.models.values()) model.release();
   }
 
   private notify(cx: Context): void {

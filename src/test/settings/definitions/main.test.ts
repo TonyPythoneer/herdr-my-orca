@@ -64,6 +64,9 @@ vi.mock("@/test/stubs/gpui-base.ts", () => {
       return this.text;
     }
     set_soft_wrap() {}
+    release() {
+      return true;
+    }
     on(_event: string, handler: (event: unknown, cx: unknown) => void) {
       recorder.changeHandlers.push(handler);
       return true;

@@ -292,6 +292,13 @@ export class AgentConfigCore {
     this.pendingProps = null;
     this.reinitScheduled = false;
     this.initCx = undefined;
+    this.styleInput?.release();
+    this.modelSearchInput?.release();
+    this.releaseEditors();
+  }
+
+  releaseEditors(): void {
+    for (const editor of Object.values(this.editors ?? {})) editor.input.release();
   }
 
   init(_props: unknown, cx: Context): void {
@@ -384,6 +391,7 @@ export class AgentConfigCore {
   }
 
   setupStyleInput(): void {
+    this.styleInput?.release();
     try {
       this.styleInput = defineModel({
         placeholder: "style name",
@@ -404,6 +412,7 @@ export class AgentConfigCore {
   }
 
   setupModelSearchInput(): void {
+    this.modelSearchInput?.release();
     try {
       this.modelSearchInput = defineModel({
         placeholder: "Search models",
@@ -527,6 +536,7 @@ export class AgentConfigCore {
   }
 
   setupEditors(): void {
+    this.releaseEditors();
     this.editors = {};
     for (const [id, option] of Object.entries(this.spec.options)) {
       if (option.type !== "editor") continue;

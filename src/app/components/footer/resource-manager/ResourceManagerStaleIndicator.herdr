@@ -2,7 +2,8 @@
 import { hoverTooltip } from "@/app/components/hover-tooltip";
 import { RESOURCE_MANAGER_COPY as COPY } from "@/app/components/footer/resource-manager/resource-manager-copy";
 import ResourceManagerStaleBadge from "@/app/components/footer/resource-manager/ResourceManagerStaleBadge.herdr";
+import { RESOURCE_MANAGER__STALE_TOOLTIP_ID } from "@/settings/definitions/ui-ids/resource-manager-ids";
 </script>
 <template>
-{{ hoverTooltip(ResourceManagerStaleBadge({}), COPY.sessionsUnavailable) }}
+{{ hoverTooltip(ResourceManagerStaleBadge({}), COPY.sessionsUnavailable, { id: RESOURCE_MANAGER__STALE_TOOLTIP_ID }) }}
 </template>

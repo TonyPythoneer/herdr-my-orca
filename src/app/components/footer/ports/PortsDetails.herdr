@@ -4,6 +4,7 @@ import type { FocusHandle } from "gpui-kit";
 import { PORTS_COPY as COPY } from "@/app/components/footer/ports/ports-copy";
 import { addressForPort, type Port } from "@/app/services/workspace/ports";
 import * as UI from "@/settings/ui-settings/bottom-ports-layout";
+import { BOTTOM_PORTS__PORT_NAME_TOOLTIP_ID_PREFIX } from "@/settings/definitions/ui-ids/bottom-ports-ids";
 
 const props = defineProps<{
   port: Port;
@@ -18,7 +19,7 @@ const name = props.port.processName ?? (props.port.pid ? `PID ${props.port.pid}`
 <template>
 <v_flex flex_1 min_w={0} :gap="UI.BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX">
   <h_flex relative w_full :h="nameHeightPx" items_center>
-    <HoverTooltip :label="name" :options="{ offset: 4 }">
+    <HoverTooltip :label="name" :options="{ id: `${BOTTOM_PORTS__PORT_NAME_TOOLTIP_ID_PREFIX}${props.port.id}`, offset: 4 }">
       <div
         min_w={0}
         truncate

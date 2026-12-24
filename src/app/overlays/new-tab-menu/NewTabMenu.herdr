@@ -616,6 +616,7 @@ function handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void
 
 function closeImpl(): void {
   this.closed = true;
+  this.input?.release();
 }
 
 function close(): void {

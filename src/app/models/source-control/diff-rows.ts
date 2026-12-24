@@ -75,6 +75,15 @@ const clipLine = (line: string): string =>
     ? line.slice(0, DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT) + "…"
     : line;
 
+function* textLines(text: string): Generator<string> {
+  let start = 0;
+  for (let end = text.indexOf("\n"); end >= 0; end = text.indexOf("\n", start)) {
+    yield text.slice(start, end);
+    start = end + 1;
+  }
+  if (start === 0 || start < text.length) yield text.slice(start);
+}
+
 function boundedLines(out: string[], max: number): string[] {
   if (!out.length) return ["No text diff available"];
   return out.length > max ? [...out.slice(0, max), `… diff cut at ${max} lines`] : out;
@@ -86,7 +95,7 @@ export function diffLines(
 ): string[] {
   const out: string[] = [];
   let inHunk = false;
-  for (const l of stdout.replace(/\n$/, "").split("\n")) {
+  for (const l of textLines(stdout)) {
     if (l.startsWith(DIFF_HEADER)) {
       inHunk = false;
       if (files) out.push(l);

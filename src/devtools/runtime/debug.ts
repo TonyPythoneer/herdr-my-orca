@@ -41,7 +41,11 @@ import NativeDevtools, { layoutOutline } from "@/devtools/runtime/native-devtool
 import { createLocalDevtoolsStore } from "@/devtools/stores/local";
 import type { DevtoolsPick } from "@/devtools/models/types";
 import { openDevtoolsWindow, resumeDevtoolsWindow } from "@/devtools/services/devtools-window";
-import { addBridgeContext, removeBridgeContext } from "@/devtools/services/devtools-bridge";
+import {
+  addBridgeContext,
+  DEVTOOLS_OUTPUT_FOLDER,
+  removeBridgeContext,
+} from "@/devtools/services/devtools-bridge";
 import { startHeapSampler } from "@/devtools/services/heap-sampler";
 import { getStateWrites } from "@/devtools/services/state-writes";
 import { connectRemoteDevtools, isRemoteDevtools } from "@/devtools/services/devtools-remote";
@@ -1113,7 +1117,10 @@ function heapCounts(): Record<string, number> {
 export default class DebugOrca extends ObservedOrca {
   init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
     super.init(input, cx);
-    heapSampler ??= startHeapSampler(`${appHome()}/orca-heap.json`, heapCounts);
+    heapSampler ??= startHeapSampler(
+      `${DEVTOOLS_OUTPUT_FOLDER}/orca-heap${appHome().replaceAll("/", "-")}.json`,
+      heapCounts,
+    );
     cx.spawn((owner) => {
       liveViewContexts.set(this, owner);
       addBridgeContext(this, owner);

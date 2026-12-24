@@ -8,7 +8,7 @@ import {
 } from "@/devtools/services/devtools-publisher";
 import {
   BRIDGE_ALIVE_MS,
-  BRIDGE_FOLDER,
+  bridgeFolder,
   DEVTOOLS_HOME_SUFFIX,
   jsonWriter,
   readJson,
@@ -75,7 +75,7 @@ export function openDevtoolsWindow(store: DevtoolsStore): Promise<void> {
 async function openDevtoolsWindowOnce(store: DevtoolsStore): Promise<void> {
   try {
     const main = appHome();
-    const bridge = `${main}/${BRIDGE_FOLDER}`;
+    const bridge = bridgeFolder(main);
     const home = `${main}${DEVTOOLS_HOME_SUFFIX}`;
     if (await devtoolsAlive(bridge)) {
       stopDevtoolsPublisher();
@@ -93,7 +93,7 @@ async function openDevtoolsWindowOnce(store: DevtoolsStore): Promise<void> {
 export async function resumeDevtoolsWindow(store: DevtoolsStore): Promise<void> {
   if (checking()) return;
   try {
-    const bridge = `${appHome()}/${BRIDGE_FOLDER}`;
+    const bridge = bridgeFolder(appHome());
     if (!(await devtoolsAlive(bridge))) return;
     await startDevtoolsPublisher(bridge, store);
     store.collector.setRecording(true);
