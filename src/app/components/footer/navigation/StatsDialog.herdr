@@ -9,7 +9,7 @@ import {
   usageStatsScopeState,
   type UsageStatsRailRow,
 } from "@/app/stores/usage/usage-stats-state";
-import { USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
+import { USAGE_STATS__FREEBUFF_SYNC_MS, USAGE_STATS__SCAN_FRESH_MS } from "@/settings/system-settings/usage-stats-policy";
 import {
   PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG,
   PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG,
@@ -115,10 +115,10 @@ function usageChanged(): void {
   publishRail();
 }
 
-function syncFreebuffLedger(): void {
+function syncFreebuffLedger(): boolean {
   const ledger = usageStatsFreebuffState.get();
-  if (!ledger || sameFreebuffLedger(ledger, stored.freebuff)) return;
-  if (ledger.rows.length === 0 && (stored.freebuff?.rows.length ?? 0) > 0) return;
+  if (!ledger || sameFreebuffLedger(ledger, stored.freebuff)) return false;
+  if (ledger.rows.length === 0 && (stored.freebuff?.rows.length ?? 0) > 0) return false;
   stored = { ...stored, freebuff: ledger, freebuffText: JSON.stringify(ledger) };
   invalidateSummary();
   if (typeof hostCx?.spawn === "function") {
@@ -126,6 +126,7 @@ function syncFreebuffLedger(): void {
       if (!closed) publishRail();
     });
   } else publishRail();
+  return true;
 }
 
 function normalizeProvider(): void {
@@ -493,6 +494,9 @@ onInit((cx) => {
   cx.spawn(async (jobCx: Context) => load(jobCx));
   cx.timer?.every(USAGE_STATS__SCAN_FRESH_MS, (tickCx: Context) => {
     if (!closed) void refresh(tickCx, true);
+  });
+  cx.timer?.every(USAGE_STATS__FREEBUFF_SYNC_MS, (tickCx: Context) => {
+    if (!closed && syncFreebuffLedger()) tickCx.notify();
   });
 });
 

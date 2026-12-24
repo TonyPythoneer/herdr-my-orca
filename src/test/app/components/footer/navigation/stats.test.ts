@@ -441,6 +441,31 @@ test("a freebuff ledger published to shared state updates the open chart and rai
   assert.equal(railLabel("freebuff"), "Freebuff, 500 (76.9%) · 2 sessions");
 });
 
+test("an open page redraws once when a freebuff ledger is imported", async () => {
+  asDialog();
+  const view = new StatsDialog();
+  const timers: Array<(cx: unknown) => unknown> = [];
+  view.init({}, {
+    spawn() {},
+    notify() {},
+    timer: { every: (_ms: number, tick: (cx: unknown) => unknown) => timers.push(tick) },
+  } as never);
+  let redraws = 0;
+  const tick = () => timers[1]({ notify: () => redraws++ });
+  tick();
+  assert.equal(redraws, 0);
+  shared[USAGE_STATS__FREEBUFF_KEY] = {
+    version: 1,
+    agent: "freebuff",
+    exportedAt: Date.now(),
+    importSig: "manual-2",
+    rows: [[Math.floor(Date.now() / 3_600_000), "freebuff", "freebuff-now", 0, 0, 0, 300]],
+  };
+  tick();
+  tick();
+  assert.equal(redraws, 1);
+});
+
 test("arrow keys move the provider selection through the rail", async () => {
   const dialog = await openDialog();
   nodeOf(dialog.render());
@@ -707,7 +732,7 @@ test("the open page checks for new usage every 10 minutes", async () => {
   for (const job of jobs) await job({ notify() {} });
   assert.deepEqual(
     timers.map(([ms]) => ms),
-    [10 * 60_000],
+    [10 * 60_000, 1_000],
   );
   usage.scans = [];
   timers[0][1]({ notify() {} });
