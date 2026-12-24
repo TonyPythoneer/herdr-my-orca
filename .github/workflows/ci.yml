@@ -52,7 +52,11 @@ jobs:
 
   test:
     if: inputs.rollback_commit == ''
-    name: Test
+    name: Test (${{ matrix.shard }}/3)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -74,24 +78,28 @@ jobs:
           printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-bottom-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Vitest suite with coverage (from source)
+      - name: Vitest shard with coverage (from source)
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src --coverage --project shared --project isolated
+          node_modules/.bin/vp test run src --coverage --project shared --project isolated --shard="$SHARD/3" --reporter=default --reporter=blob
       - name: CI script tests (no GUI, no network)
+        if: matrix.shard == 1
         run: node_modules/.bin/vp test run .github/scripts
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-summary
-          path: coverage/coverage-summary.json
+          name: vitest-blob-${{ matrix.shard }}
+          path: .vitest/blob/
+          include-hidden-files: true
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 1
 
   coverage:
     needs: test
-    if: github.event_name == 'pull_request'
+    if: inputs.rollback_commit == ''
     name: Coverage report
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -120,8 +128,19 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: vitest-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+      - name: Merge the shard coverage
+        run: |
+          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+          node_modules/.bin/vp test run --merge-reports --coverage --project shared --project isolated
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
           name: coverage-summary
-          path: coverage
+          path: coverage/coverage-summary.json
+          if-no-files-found: error
+          retention-days: 90
       # Baseline = coverage of the PR base commit (not main). Reuse its artifact when one exists, otherwise
       # measure that commit here. If neither works the table shows N/A; a baseline is never borrowed from another commit.
       - name: Reuse the coverage artifact of the PR base commit
