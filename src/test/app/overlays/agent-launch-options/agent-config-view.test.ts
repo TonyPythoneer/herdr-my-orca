@@ -1701,9 +1701,8 @@ it.concurrent("renders selector, checklist, grouped-model, and mixed editor cont
     delete claude.menu.editors.agents;
     assert.deepEqual(optionEditorElements(claude.menu, "agents"), []);
     assert.equal(optionEditorElements(claude.menu, "systemPrompt").length, 2);
-    assert.ok(claude.menu.renderOptionField("advisorModel"));
     assert.ok(claude.menu.renderOptionField("outputStyle"));
-    assert.ok(claude.menu.renderOptionSelectionList("advisorModel"));
+    assert.ok(claude.menu.renderOptionSelectionList("outputStyle"));
   });
 });
 

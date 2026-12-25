@@ -80,11 +80,6 @@ Delegate research to scout.
 Write and test code yourself.
 Ask checker to review significant changes.
 
-Consult the advisor:
-1. Before finalizing complex plans.
-2. When the same error occurs twice.
-3. Before declaring complex work complete.
-
 Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.`;
 
 export const PI_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -103,14 +98,6 @@ export const SPECS = defineAgentSpecs({
       model: { type: "model", label: "MODEL", argv: ["--model", "{v}"] },
       effort: { type: "effort", label: "EFFORT", argv: ["--effort", "{v}"], omit: [""] },
       fast: { type: "toggle", label: "FAST", argv: ["--fast-mode"], default: false },
-      advisorModel: {
-        type: "select",
-        label: "ADVISOR",
-        choices: ["none", "opus", "haiku", "fable", "sonnet"],
-        default: "opus",
-        argv: ["--advisor", "{v}"],
-        omit: ["none"],
-      },
       outputStyle: {
         type: "select",
         label: "OUTPUT STYLE",
@@ -133,7 +120,7 @@ export const SPECS = defineAgentSpecs({
         argv: ["--append-system-prompt", "{v}"],
       },
     },
-    launch: ["model", "effort", "fast", "advisorModel", "outputStyle", "agents", "systemPrompt"],
+    launch: ["model", "effort", "fast", "outputStyle", "agents", "systemPrompt"],
     ui: {
       sections: [
         {
@@ -143,13 +130,12 @@ export const SPECS = defineAgentSpecs({
         },
         {
           title: "HARNESS CLI ADVANCED ARGUMENTS",
-          options: ["advisorModel", "outputStyle", "agents", "systemPrompt"],
+          options: ["outputStyle", "agents", "systemPrompt"],
         },
       ],
       rows: [
         ["provider", "model"],
         ["effort", "fast"],
-        ["advisorModel", "outputStyle"],
       ],
       reset: true,
     },

@@ -14,7 +14,6 @@ import {
 type AgentLaunchOptionsState = {
   model?: string;
   effort?: string;
-  advisorModel?: string;
   outputStyle?: string;
   agentsInput?: ReturnType<typeof input>;
   promptInput?: ReturnType<typeof input>;
@@ -54,7 +53,6 @@ function agentLaunchOptions(
   const {
     model = "m",
     effort = "high",
-    advisorModel,
     outputStyle,
     agentsInput,
     promptInput,
@@ -72,12 +70,10 @@ function agentLaunchOptions(
     ...defaultValues(spec),
     model,
     effort,
-    advisorModel: "none",
     outputStyle: "default",
     agents: "",
     systemPrompt: "",
   };
-  if (advisorModel !== undefined) values.advisorModel = advisorModel;
   if (outputStyle !== undefined) values.outputStyle = outputStyle;
   if (codexOff) values.codexOff = [...codexOff];
   const editors =
@@ -134,11 +130,10 @@ test("claude: a model without effort passes no --effort", async () => {
   assert.deepEqual(argvOf(runs), withManagerEnvironment([...CLAUDE, "--model", "haiku"]));
 });
 
-test("claude: advisor, style, agents and prompt come last, in that order", async () => {
+test("claude: style, agents and prompt come last, in that order", async () => {
   const { view, runs } = agentLaunchOptions("claude", CLAUDE, {
     model: "opus",
     effort: "max",
-    advisorModel: "opus",
     outputStyle: "eli5",
     agentsInput: input('{"scout":{"description":"d"}}'),
     promptInput: input("You are the primary agent."),
@@ -152,8 +147,6 @@ test("claude: advisor, style, agents and prompt come last, in that order", async
       "opus",
       "--effort",
       "max",
-      "--advisor",
-      "opus",
       "--settings",
       '{"outputStyle":"eli5"}',
       "--agents",
@@ -164,7 +157,7 @@ test("claude: advisor, style, agents and prompt come last, in that order", async
   );
 });
 
-test("claude: advisor none and style default add nothing; blank agents and prompt add nothing", async () => {
+test("claude: style default add nothing; blank agents and prompt add nothing", async () => {
   const { view, runs } = agentLaunchOptions("claude", CLAUDE, {
     model: "opus",
     effort: "low",

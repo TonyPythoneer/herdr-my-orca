@@ -100,7 +100,6 @@ function view(key: AgentLaunchOptionsKey, state: ViewState = {}) {
       ...defaultValues(spec),
       model: "m1",
       effort: "high",
-      advisorModel: "opus",
     },
     editors,
     models: MODELS,

@@ -176,7 +176,6 @@ export const AGENT_CONFIG_WORLDS: Record<string, AgentConfigWorld> = {
           effort: "high",
           preset: {
             outputStyle: "mine",
-            advisorModel: "haiku",
             agents: "{bad",
             systemPrompt: "be brief",
           },

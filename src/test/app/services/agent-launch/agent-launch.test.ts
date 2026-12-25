@@ -312,7 +312,7 @@ describe("agent launch options specs", () => {
       { title: "HARNESS CLI ARGUMENTS", options: ["provider", "model", "effort", "fast"], gap: 4 },
       {
         title: "HARNESS CLI ADVANCED ARGUMENTS",
-        options: ["advisorModel", "outputStyle", "agents", "systemPrompt"],
+        options: ["outputStyle", "agents", "systemPrompt"],
       },
     ]);
     assert.deepEqual(sectionsOf(SPECS.opencode), [
@@ -320,9 +320,9 @@ describe("agent launch options specs", () => {
     ]);
   });
 
-  test("claude argv: model and effort, then advisor, style, agents and prompt in launch order", () => {
+  test("claude argv: model and effort, then style, agents and prompt in launch order", () => {
     const base = ["claude", "--dangerously-skip-permissions"];
-    const rest = { advisorModel: "none", outputStyle: "default", agents: "  ", systemPrompt: "" };
+    const rest = { outputStyle: "default", agents: "  ", systemPrompt: "" };
     assert.deepEqual(buildArgv(SPECS.claude, base, { model: "sonnet", effort: "high", ...rest }), [
       ...base,
       "--model",
@@ -339,7 +339,6 @@ describe("agent launch options specs", () => {
       buildArgv(SPECS.claude, base, {
         model: "opus",
         effort: "max",
-        advisorModel: "opus",
         outputStyle: "eli5",
         agents: '{"a":1}',
         systemPrompt: "Be brief.",
@@ -350,8 +349,6 @@ describe("agent launch options specs", () => {
         "opus",
         "--effort",
         "max",
-        "--advisor",
-        "opus",
         "--settings",
         '{"outputStyle":"eli5"}',
         "--agents",
@@ -425,28 +422,14 @@ describe("agent launch options specs", () => {
   });
 
   test("an option with a blank value or an omitted choice adds nothing", () => {
-    assert.deepEqual(optionArgs(SPECS.claude.options.advisorModel, "none"), []);
-    assert.deepEqual(optionArgs(SPECS.claude.options.advisorModel, "haiku"), [
-      "--advisor",
-      "haiku",
-    ]);
     assert.deepEqual(optionArgs(SPECS.claude.options.systemPrompt, "   \n"), []);
     assert.deepEqual(optionArgs(SPECS.claude.options.outputStyle, "default"), []);
   });
 
   test("saved settings read back as values, with the old spellings", () => {
     const defaults = defaultValues(SPECS.claude);
-    assert.equal(defaults.advisorModel, "opus");
     assert.equal(defaults.agents, DEFAULT_AGENTS_TEXT);
     assert.equal(defaults.systemPrompt, DEFAULT_PROMPT);
-    assert.equal(
-      readValues(SPECS.claude, { preset: { advisor: false, advisorModel: "opus" } }).advisorModel,
-      "none",
-    );
-    assert.equal(
-      readValues(SPECS.claude, { preset: { advisorModel: "bogus" } }).advisorModel,
-      "opus",
-    );
     assert.equal(
       readValues(SPECS.claude, { preset: { outputStyle: "eli5", systemPrompt: "x", agents: "{}" } })
         .outputStyle,
@@ -470,7 +453,6 @@ describe("agent launch options specs", () => {
       outputStyle: "eli5",
     };
     assert.deepEqual(Object.keys(presetOf(SPECS.claude, values)).sort(), [
-      "advisorModel",
       "agents",
       "fast",
       "outputStyle",

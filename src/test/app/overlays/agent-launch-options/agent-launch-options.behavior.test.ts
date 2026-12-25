@@ -518,7 +518,6 @@ describe("claude with styles and editors", () => {
     w.menu.resetLaunchDefaults(w.cx);
     await settle(w);
     assert.equal(w.menu.values.outputStyle, "default");
-    assert.equal(w.menu.values.advisorModel, "opus");
     assert.deepEqual(kinds(w.log).slice(-2), ["notify", "write"]);
   });
 

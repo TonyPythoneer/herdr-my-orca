@@ -194,7 +194,7 @@ export function readValues(
     if (TOP.includes(id)) {
       if (typeof saved[id] === "string") values[id] = saved[id];
     } else if (option.type === "toggle") values[id] = preset[id] === true;
-    else if (option.type === "select") values[id] = readSelect(id, option, preset, values[id]);
+    else if (option.type === "select") values[id] = readSelect(option, preset[id], values[id]);
     else if (option.type === "editor") values[id] = readText(preset[id], values[id]);
   }
   return values;
@@ -206,14 +206,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const readText = (stored: unknown, defaultValue: unknown): unknown =>
   typeof stored === "string" ? stored : defaultValue;
 
-function readSelect(
-  id: string,
-  option: OptionSpec,
-  preset: Record<string, unknown>,
-  defaultValue: unknown,
-): unknown {
-  if (id === "advisorModel" && preset.advisor === false) return "none";
-  const stored = preset[id];
+function readSelect(option: OptionSpec, stored: unknown, defaultValue: unknown): unknown {
   const isKept =
     (typeof stored === "string" && option.choices?.includes(stored)) ||
     (option.source && typeof stored === "string");
