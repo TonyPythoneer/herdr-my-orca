@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Context } from "gpui-kit";
-import { FREEBUFF__APP_ID } from "@/settings/definitions/freebuff";
+import { UNOFFICIAL_APPS } from "@/settings/definitions/unofficial-apps";
 import { hasHarnessSpec } from "@/app/pages/agent-settings/harness-keys";
 import SettingsEmpty from "@/app/pages/agent-settings/SettingsEmpty.herdr";
 import AgentAvailability from "@/app/pages/agent-settings/AgentAvailability.herdr";
@@ -11,7 +11,7 @@ import type { AgentSettingRow, AgentSettingsViewOwner } from "@/app/pages/agent-
 const props = defineProps<{ owner: AgentSettingsViewOwner; row: AgentSettingRow; cx: Context }>();
 const configError = Boolean(props.row.entryError || props.owner.programsError);
 const hasHarness = hasHarnessSpec(props.row.key);
-const showUninstall = !configError && props.row.key !== FREEBUFF__APP_ID;
+const showUninstall = !configError && !UNOFFICIAL_APPS.some((app) => app.key === props.row.key);
 const showReadonly = !configError && !hasHarness;
 </script>
 <template>

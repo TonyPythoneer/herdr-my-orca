@@ -10,6 +10,19 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args?: string[]) =>
     host.exec?.(command, args) ?? Promise.resolve({ code: 0 }),
   home: () => "/home/test",
+  readTextFile: async (path: string) =>
+    path === "/home/test/.deepai-code/userdata/deepai/pi/deepai/models.json"
+      ? JSON.stringify({
+          providers: {
+            deepai: {
+              models: [
+                { id: "paid", name: "Paid", theosPerRequest: "2" },
+                { id: "gratis", name: "Gratis", theosPerRequest: "0" },
+              ],
+            },
+          },
+        })
+      : null,
 }));
 
 beforeEach(() => {
@@ -72,5 +85,13 @@ test("a failed probe is not remembered and does not block the next probe", async
   assert.equal(cachedModels("omp"), null);
   host.exec = async () => ({ code: 0, stdout: '{"models":[]}' });
   assert.deepEqual(await checkModels("omp"), []);
+  vi.useRealTimers();
+});
+
+test("deepai-code models list free ones first with their cost", async () => {
+  assert.deepEqual(await checkModels("deepai-code"), [
+    { id: "deepai/gratis", label: "Gratis · free" },
+    { id: "deepai/paid", label: "Paid · 2 Theos" },
+  ]);
   vi.useRealTimers();
 });

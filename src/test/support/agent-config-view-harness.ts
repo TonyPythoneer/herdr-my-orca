@@ -471,14 +471,7 @@ export const OPERATIONS: Record<
 };
 
 export const WORLD_NAMES = Object.keys(AGENT_CONFIG_WORLDS);
-export const OPEN_STATES = [
-  null,
-  "model",
-  "effort",
-  "provider",
-  "outputStyle",
-  "advisorModel",
-] as const;
+export const OPEN_STATES = [null, "model", "effort", "provider", "outputStyle"] as const;
 export const OPEN_EXTRAS = [
   {},
   { modelGroup: "all" },

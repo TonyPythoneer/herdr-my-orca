@@ -21,6 +21,7 @@ export type AgentInventorySnapshot = {
   disabled?: string[];
   herdrEnv?: boolean;
   freebuff?: boolean;
+  deepaiCode?: boolean;
   unofficial?: PublishedUnofficialAgent[];
   [field: string]: unknown;
 };
@@ -31,6 +32,7 @@ export type AgentBarCache = {
   disabled: string[];
   herdrEnv: boolean;
   freebuff: boolean | undefined;
+  deepaiCode?: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -90,6 +92,7 @@ export function parseAgentInventory(raw: unknown): AgentInventorySnapshot | null
   snapshot.disabled = parseStringArray(raw.disabled);
   snapshot.herdrEnv = typeof raw.herdrEnv === "boolean" ? raw.herdrEnv : undefined;
   snapshot.freebuff = typeof raw.freebuff === "boolean" ? raw.freebuff : undefined;
+  if (typeof raw.deepaiCode !== "boolean") delete snapshot.deepaiCode;
   snapshot.unofficial = parseUnofficialAgents(raw.unofficial);
   return snapshot;
 }
@@ -102,6 +105,10 @@ function hasValidFreebuff(raw: Record<string, unknown>): boolean {
   return !("freebuff" in raw) || raw.freebuff === undefined || typeof raw.freebuff === "boolean";
 }
 
+function hasValidDeepaiCode(raw: Record<string, unknown>): boolean {
+  return raw.deepaiCode === undefined || typeof raw.deepaiCode === "boolean";
+}
+
 function isStrictBarCache(raw: Record<string, unknown>, parsed: AgentInventorySnapshot): boolean {
   return (
     typeof raw.at === "number" &&
@@ -109,7 +116,8 @@ function isStrictBarCache(raw: Record<string, unknown>, parsed: AgentInventorySn
     hasAllRows(raw.agents, parsed.agents) &&
     hasAllRows(raw.disabled, parsed.disabled) &&
     parsed.herdrEnv !== undefined &&
-    hasValidFreebuff(raw)
+    hasValidFreebuff(raw) &&
+    hasValidDeepaiCode(raw)
   );
 }
 
@@ -124,6 +132,7 @@ export function parseAgentBarCache(raw: unknown): AgentBarCache | null {
     disabled: parsed.disabled,
     herdrEnv: parsed.herdrEnv ?? false,
     freebuff: parsed.freebuff,
+    ...(parsed.deepaiCode === undefined ? {} : { deepaiCode: parsed.deepaiCode }),
   };
 }
 

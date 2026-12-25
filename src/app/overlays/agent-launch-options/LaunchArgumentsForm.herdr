@@ -18,7 +18,7 @@ function gridColumn(element: NativeElement, span: number, minWidth = 0): NativeE
     </div>
     {{ gridColumn(props.view.modelSelectionField(), 1) }}
   </h_flex>
-  <h_flex w_full :min_w="0" :gap="14" items_start>
+  <h_flex h-if="Boolean(props.view.spec.options.effort)" w_full :min_w="0" :gap="14" items_start>
     {{ gridColumn(props.view.effortRadioGroup(), 1, 78) }}
     {{ props.view.fastModeToggle() }}
   </h_flex>

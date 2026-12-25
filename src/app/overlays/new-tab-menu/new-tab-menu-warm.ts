@@ -1,5 +1,5 @@
 import { checking, exec, spaces } from "herdr";
-import { detectFreebuff } from "@/app/apis/agents/freebuff";
+import { detectDeepaiCode, detectFreebuff } from "@/app/apis/agents/freebuff";
 import { readManagerSettings } from "@/app/services/agent/manager-config";
 import { cachedAgentBar, rememberAgentBar } from "@/app/stores/agent/agent-bar-cache";
 import { refreshAgentCatalog } from "@/app/stores/agent/catalog";
@@ -19,10 +19,11 @@ export function warmNewTabMenu(now = Date.now()): Promise<void> {
   const running = warming.get(key);
   if (running) return running;
   const request = (async () => {
-    const [catalog, manager, freebuff] = await Promise.all([
+    const [catalog, manager, freebuff, deepaiCode] = await Promise.all([
       refreshAgentCatalog(machine),
       readManagerSettings(),
       checking() ? Promise.resolve(undefined) : detectFreebuff(exec, machine),
+      checking() ? Promise.resolve(undefined) : detectDeepaiCode(exec, machine),
     ]);
     if (!catalog.agents) return;
     rememberAgentBar(machine, {
@@ -30,6 +31,7 @@ export function warmNewTabMenu(now = Date.now()): Promise<void> {
       disabled: machine ? [] : [...manager.disabled],
       herdrEnv: manager.herdrEnv,
       freebuff,
+      deepaiCode,
     });
   })()
     .catch(() => undefined)

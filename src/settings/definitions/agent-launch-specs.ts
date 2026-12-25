@@ -1,4 +1,9 @@
 import type { AgentLaunchOptionsKey } from "@/settings/definitions/agent-catalog";
+import {
+  DEEPAI_CODE__AGENT_NAME,
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__MODELS_FILE,
+} from "@/settings/definitions/deepai-code";
 
 export type TemplateValue =
   | string
@@ -23,7 +28,7 @@ export type OptionSpec = {
 export type AgentSpec<Options extends Record<string, OptionSpec> = Record<string, OptionSpec>> = {
   label: string;
   command: string;
-  models: { shell: string; parser: string; default?: string };
+  models: { shell: string; parser: string; default?: string; required?: boolean };
   options: Options;
   launch: Array<keyof Options & string>;
   wrap?: { env?: Record<string, TemplateValue>; suffix?: string[]; after?: string };
@@ -75,11 +80,6 @@ Delegate research to scout.
 Write and test code yourself.
 Ask checker to review significant changes.
 
-Consult the advisor:
-1. Before finalizing complex plans.
-2. When the same error occurs twice.
-3. Before declaring complex work complete.
-
 Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.`;
 
 export const PI_THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -98,14 +98,6 @@ export const SPECS = defineAgentSpecs({
       model: { type: "model", label: "MODEL", argv: ["--model", "{v}"] },
       effort: { type: "effort", label: "EFFORT", argv: ["--effort", "{v}"], omit: [""] },
       fast: { type: "toggle", label: "FAST", argv: ["--fast-mode"], default: false },
-      advisorModel: {
-        type: "select",
-        label: "ADVISOR",
-        choices: ["none", "opus", "haiku", "fable", "sonnet"],
-        default: "opus",
-        argv: ["--advisor", "{v}"],
-        omit: ["none"],
-      },
       outputStyle: {
         type: "select",
         label: "OUTPUT STYLE",
@@ -128,7 +120,7 @@ export const SPECS = defineAgentSpecs({
         argv: ["--append-system-prompt", "{v}"],
       },
     },
-    launch: ["model", "effort", "fast", "advisorModel", "outputStyle", "agents", "systemPrompt"],
+    launch: ["model", "effort", "fast", "outputStyle", "agents", "systemPrompt"],
     ui: {
       sections: [
         {
@@ -138,13 +130,12 @@ export const SPECS = defineAgentSpecs({
         },
         {
           title: "HARNESS CLI ADVANCED ARGUMENTS",
-          options: ["advisorModel", "outputStyle", "agents", "systemPrompt"],
+          options: ["outputStyle", "agents", "systemPrompt"],
         },
       ],
       rows: [
         ["provider", "model"],
         ["effort", "fast"],
-        ["advisorModel", "outputStyle"],
       ],
       reset: true,
     },
@@ -239,6 +230,23 @@ export const SPECS = defineAgentSpecs({
         { title: "HARNESS CLI ARGUMENTS", options: ["provider", "model", "effort"], gap: 4 },
         { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["systemPrompt"] },
       ],
+    },
+  },
+  [DEEPAI_CODE__APP_ID]: {
+    label: DEEPAI_CODE__AGENT_NAME,
+    command: "deepai-code",
+
+    models: {
+      shell: `cat "$HOME/${DEEPAI_CODE__MODELS_FILE}"`,
+      parser: "deepaiCatalog",
+      default: "Default",
+      required: true,
+    },
+    options: { model: { type: "model", label: "MODEL" } },
+    launch: ["model"],
+    ui: {
+      sections: [{ title: "HARNESS CLI ARGUMENTS", options: ["model"], gap: 4 }],
+      reset: true,
     },
   },
 });

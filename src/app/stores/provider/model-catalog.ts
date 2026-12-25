@@ -82,7 +82,7 @@ export async function fetchAgentCLIModels(
       const models = [...first, ...parseModels(spec.models.parser, stdout)];
       if (models.length || attempt >= MODEL_CATALOG__EMPTY_MAX_RETRIES) return models;
     } catch (error) {
-      if (first.length) return first;
+      if (first.length && !spec.models.required) return first;
       throw error;
     }
     await sleep(MODEL_CATALOG__EMPTY_RETRY_BASE_MS * 2 ** attempt);

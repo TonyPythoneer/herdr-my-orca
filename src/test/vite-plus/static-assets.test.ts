@@ -149,7 +149,7 @@ test.for(uniqueMappedIconNames)("Tabler outline provides the %s icon as %s", ([b
 
 test("static delivery assets have one src owner per delivered path", () => {
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 170);
+  assert.equal(sources.size, 171);
   for (const [output, tabler] of [
     [PRODUCT_ASSET__USAGE_STATS_LINE_CHART_SVG, "wave-sine"],
     [PRODUCT_ASSET__USAGE_STATS_BAR_CHART_SVG, "player-pause"],

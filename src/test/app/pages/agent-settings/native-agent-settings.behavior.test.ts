@@ -770,6 +770,15 @@ test("unofficialRows reports configured, installed and default runs", () => {
   assert.deepEqual(m.unofficialRows()[0].run, ["/bin/fb"]);
 });
 
+test("unofficialRows lists DeepAI Code Chat with its own run and installed flag", () => {
+  const { manager: m } = manager();
+  m.deepaiCodeInstalled = true;
+  const row = m.unofficialRows()[1];
+  assert.equal(row.key, "deepai-code");
+  assert.equal(row.installed, true);
+  assert.deepEqual(row.run, ["zsh", "-lic", "exec deepai-code chat"]);
+});
+
 test("unofficialRows keeps the published installed flag before the fresh check lands", () => {
   const { manager: m } = manager();
   m.agents = [{ key: "freebuff", run: ["fb"], installed: false }] as never;
@@ -1083,7 +1092,7 @@ test("confirmUninstall runs npm and finishes a removed CLI", async () => {
   m.agents = [known("claude")] as never;
   m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
   un.statuses = [managedStatus()];
-  un.execOutput = "HERDRAM:0\nHERDRAM:0";
+  un.execOutput = "HERDRAM:0\nHERDRAM:0\nHERDRAM:0";
   m.confirmUninstall(row, cx);
   assert.equal(m.uninstall?.phase, "running");
   await Promise.all(pending);
@@ -1117,7 +1126,7 @@ test("runUninstall reports stale identity, npm failures and still-installed CLIs
   m.uninstall = { ...request, phase: "confirm" } as never;
   m.action = null;
   un.runResult = { code: 0, stdout: "", stderr: "" };
-  un.execOutput = "HERDRAM:1\nHERDRAM:1";
+  un.execOutput = "HERDRAM:1\nHERDRAM:1\nHERDRAM:0";
   m.confirmUninstall(row, cx);
   await Promise.all(pending);
   assert.match(String(m.action?.message), /still detected/);

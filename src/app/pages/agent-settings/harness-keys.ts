@@ -1,4 +1,4 @@
-export const HARNESS_KEYS = ["claude", "codex", "opencode", "pi"] as const;
+export const HARNESS_KEYS = ["claude", "codex", "opencode", "pi", "deepai-code"] as const;
 
 const HARNESS_KEY_SET: ReadonlySet<string> = new Set(HARNESS_KEYS);
 

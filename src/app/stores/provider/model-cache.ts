@@ -1,4 +1,6 @@
-import { exec, home } from "herdr";
+import { exec, home, readTextFile } from "herdr";
+import { parseModels } from "@/app/services/agent/agent-launch";
+import { DEEPAI_CODE__MODELS_FILE } from "@/settings/definitions/deepai-code";
 import { AGENT_CLI__TIMEOUT_MS } from "@/settings/system-settings/agent-launch-policy";
 import {
   NEW_TAB_MENU__MODEL_SPECS,
@@ -85,7 +87,13 @@ async function checkAgyModels(): Promise<ModelRow[]> {
   });
 }
 
-const MODEL_CHECKS = { agy: checkAgyModels, omp: checkOmpModels };
+async function checkDeepaiModels(): Promise<ModelRow[]> {
+  const text = await readTextFile(`${home()}/${DEEPAI_CODE__MODELS_FILE}`);
+  if (text === null) throw new Error("no deepai-code models file");
+  return parseModels("deepaiCatalog", text).map(({ id, label }) => ({ id, label }));
+}
+
+const MODEL_CHECKS = { agy: checkAgyModels, deepai: checkDeepaiModels, omp: checkOmpModels };
 
 async function readModels(key: string): Promise<ModelRow[] | undefined> {
   const check = NEW_TAB_MENU__MODEL_SPECS[key]?.check;

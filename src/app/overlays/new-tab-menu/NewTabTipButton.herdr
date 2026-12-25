@@ -45,7 +45,7 @@ const options: HoverTooltipOptions = {
 };
 </script>
 <template>
-<NewTabIconButton h-if="!props.row.tip" :menu="props.menu" :row="props.row" :i="props.i" />
+<NewTabIconButton h-if="!props.row.tip || props.row.config" :menu="props.menu" :row="props.row" :i="props.i" />
 <HoverTooltip h-else :label="props.row.label" :options="options">
   <NewTabIconButton :menu="props.menu" :row="props.row" :i="props.i" />
 </HoverTooltip>

@@ -19,14 +19,7 @@ test("defaultValues: toggles start off, selects and editors at their default, mo
   assert.deepEqual(defaultValues(SPECS.codex), { fast: false });
   assert.deepEqual(defaultValues(SPECS.pi), { systemPrompt: "" });
   const claude = defaultValues(SPECS.claude);
-  assert.deepEqual(Object.keys(claude), [
-    "fast",
-    "advisorModel",
-    "outputStyle",
-    "agents",
-    "systemPrompt",
-  ]);
-  assert.equal(claude.advisorModel, "opus");
+  assert.deepEqual(Object.keys(claude), ["fast", "outputStyle", "agents", "systemPrompt"]);
   assert.equal(claude.outputStyle, "default");
   assert.equal(claude.systemPrompt, DEFAULT_PROMPT);
 });
@@ -53,26 +46,10 @@ test.each([
 });
 
 test("readValues: a select keeps a listed choice or any string from a hooked list, else its default", () => {
-  const advisor = (preset) => readValues(SPECS.claude, { preset }).advisorModel;
-  assert.equal(advisor({ advisorModel: "haiku" }), "haiku");
-  assert.equal(advisor({ advisorModel: "bogus" }), "opus");
-  assert.equal(advisor({ advisorModel: 3 }), "opus");
-  assert.equal(advisor({}), "opus");
-  assert.equal(
-    advisor({ advisor: false, advisorModel: "haiku" }),
-    "none",
-    "the old off switch wins",
-  );
-  assert.equal(advisor({ advisor: true, advisorModel: "haiku" }), "haiku");
   const style = (preset) => readValues(SPECS.claude, { preset }).outputStyle;
   assert.equal(style({ outputStyle: "anything" }), "anything");
   assert.equal(style({ outputStyle: 4 }), "default");
   assert.equal(style({}), "default");
-});
-
-test("readValues: the old off switch only touches the advisor", () => {
-  assert.equal(readValues(SPECS.claude, { preset: { advisor: false } }).outputStyle, "default");
-  assert.equal(readValues(SPECS.codex, { preset: { advisor: false } }).advisorModel, undefined);
 });
 
 test("readValues: an editor keeps a saved string, even an empty one", () => {
@@ -161,7 +138,6 @@ test("option arguments handle toggles, omitted values and nested templates", () 
   assert.deepEqual(optionArgs(SPECS.claude.options.fast, true), ["--fast-mode"]);
   assert.deepEqual(optionArgs(SPECS.claude.options.effort, "  "), []);
   assert.deepEqual(optionArgs(SPECS.claude.options.effort, ""), []);
-  assert.deepEqual(optionArgs(SPECS.claude.options.advisorModel, "none"), []);
   assert.deepEqual(optionArgs(SPECS.codex.options.effort, ""), []);
   assert.deepEqual(optionArgs(SPECS.codex.options.effort, "high"), [
     "-c",

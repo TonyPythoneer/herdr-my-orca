@@ -29,6 +29,7 @@ vi.mock("@/app/services/agent/manager-config", () => ({
 
 vi.mock("@/app/apis/agents/freebuff", () => ({
   detectFreebuff: mocks.detectFreebuff,
+  detectDeepaiCode: async () => false,
 }));
 
 vi.mock("@/app/stores/agent/agent-bar-cache", () => ({
@@ -69,14 +70,20 @@ test.each([
     },
     machine: null,
     refreshCalls: 1,
-    remembered: { agents, disabled: ["codex"], herdrEnv: true, freebuff: true },
+    remembered: {
+      agents,
+      disabled: ["codex"],
+      herdrEnv: true,
+      freebuff: true,
+      deepaiCode: false,
+    },
   },
   {
     name: "remote machine warms its own slot without the local disabled list",
     cached: null,
     machine: "remote-1",
     refreshCalls: 1,
-    remembered: { agents, disabled: [], herdrEnv: true, freebuff: true },
+    remembered: { agents, disabled: [], herdrEnv: true, freebuff: true, deepaiCode: false },
   },
 ])("$name", async ({ cached, machine, refreshCalls, remembered }) => {
   mocks.spaces.mockReturnValue([{ id: "s1", active: true, machine }]);

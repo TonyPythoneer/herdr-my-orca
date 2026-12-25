@@ -1,5 +1,7 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { buildArgv, type AgentSpec } from "@/app/services/agent/agent-launch";
+import { buildLaunchArgv } from "@/app/services/agent/launch-args";
+import { DEEPAI_CODE__APP_ID } from "@/settings/definitions/deepai-code";
 import { resolveLaunchProvider } from "@/app/services/agent/agent-configuration";
 import {
   LAUNCH_KEY_DIR,
@@ -64,6 +66,10 @@ async function withLaunchKeyFile(provider: Provider, preview: boolean): Promise<
 
 export async function buildLaunchCommand(input: LaunchCommandInput): Promise<LaunchCommandBuild> {
   const { agentKey, spec, values, baseArgv, providerId, preview } = input;
+  if (agentKey === DEEPAI_CODE__APP_ID)
+    return {
+      argv: buildLaunchArgv({ key: agentKey, run: baseArgv }, values.model as string, false),
+    };
   if (!spec.options.provider || providerId === "none")
     return { argv: buildArgv(spec, baseArgv, values) };
   const launch = await resolveLaunchProvider(providerId);

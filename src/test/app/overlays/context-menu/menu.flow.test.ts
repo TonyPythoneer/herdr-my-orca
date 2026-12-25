@@ -334,6 +334,33 @@ it.each([
     },
     expected: 'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
   },
+  {
+    replyTerminal: "t1y9",
+    label: "Copy HC Send + Reply Commands",
+    terminal: {
+      argv: ["sh", "-c", 'zsh -lic "exec deepai-code chat"'],
+      foreground: { argv: ["node", "/pnpm/node_modules/deepai-code/bin/deepai-code.js", "chat"] },
+    },
+    expected:
+      'Send: herdr-core send term "<message>"\nReply (run this command yourself when done): herdr-core send t1y9 "<reply>"\nReceiver: 󰆍deepai-code•chat',
+  },
+  {
+    replyTerminal: "t1y9",
+    label: "Copy HC Send + Reply Commands",
+    terminal: {
+      argv: ["zsh", "-lic", "exec deepai-code chat"],
+      foreground: { argv: ["claude"] },
+    },
+    expected:
+      'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\nReceiver: 󰆍claude',
+  },
+  {
+    replyTerminal: undefined,
+    label: "Copy HC Send Command",
+    terminal: { argv: ["zsh", "-lic", "exec deepai-code chat"] },
+    expected:
+      'Send: herdr-core send term "<message>"\nNote: it will not reply by itself. For a reply, use "Copy HC Send + Reply Commands", or check herdr-core read term\nReceiver: 󰆍deepai-code•chat',
+  },
 ])(
   "copies $label immediately (reply $replyTerminal)",
   ({ replyTerminal, label, terminal, expected }) => {

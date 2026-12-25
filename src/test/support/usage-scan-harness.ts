@@ -105,6 +105,7 @@ function realExec(
         env: {
           ...process.env,
           PATH: store.bin ? `${store.bin}:${process.env.PATH}` : process.env.PATH,
+          HOME: store.root,
           CLAUDE_CONFIG_DIR: `${store.root}/claude`,
           OMP_CODING_AGENT_DIR: `${store.root}/omp`,
         },
@@ -158,6 +159,7 @@ function agentDirs(root: string, agent: string): string[] {
     omp: [join(root, "omp/sessions")],
     codex: [join(root, "codex/sessions"), join(root, "codex/archived_sessions")],
     pi: [join(root, "pi/sessions")],
+    "deepai-code": [join(root, ".deepai-code/userdata/deepai/pi/deepai/sessions")],
   };
   return dirsByAgent[agent] ?? [];
 }

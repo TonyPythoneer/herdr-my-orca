@@ -41,6 +41,7 @@ export const USAGE_STATS__PROVIDER_COLORS: Readonly<Record<string, string>> = {
   opencode: "#6b9ac4",
   pi: "#8b5cf6",
   omp: "#4fb286",
+  "deepai-code": "#f59e0b",
   freebuff: "#22c55e",
 };
 

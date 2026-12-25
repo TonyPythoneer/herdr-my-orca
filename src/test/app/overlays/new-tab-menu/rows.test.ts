@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
+  deepaiCodeRun,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
@@ -38,4 +39,12 @@ test("FreeBuff is conditional and uses the existing launch integration", () => {
   assert.deepEqual(freebuffRun([{ key: "freebuff", installed: true, run: ["/custom/freebuff"] }]), [
     "/custom/freebuff",
   ]);
+});
+
+test("deepaiCodeRun prefers the configured run and falls back to chat", () => {
+  assert.deepEqual(deepaiCodeRun([{ key: "deepai-code", run: ["/x/deepai-code", "chat"] }]), [
+    "/x/deepai-code",
+    "chat",
+  ]);
+  assert.deepEqual(deepaiCodeRun([]), ["zsh", "-lic", "exec deepai-code chat"]);
 });

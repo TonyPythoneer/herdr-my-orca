@@ -1,4 +1,5 @@
 import { exec, knownAgents, type Program } from "herdr";
+import { DEEPAI_CODE__APP_ID } from "@/settings/definitions/deepai-code";
 import { FREEBUFF__APP_ID } from "@/settings/definitions/freebuff";
 import {
   AGENT_SETTINGS__FRESH_CHECK_CACHE_MS,
@@ -72,7 +73,7 @@ export async function checkFreshlyInstalled(
   shell: string,
   cachePolicy: "default" | "bypass" = "default",
 ): Promise<Map<string, boolean> | null> {
-  const commands = [...executableNames(rows), FREEBUFF__APP_ID];
+  const commands = [...executableNames(rows), FREEBUFF__APP_ID, DEEPAI_CODE__APP_ID];
   if (rows.length === 0) return null;
   const key = `${shell}\0${commands.join("\0")}`;
   const now = Date.now();
@@ -93,6 +94,7 @@ export async function checkFreshlyInstalled(
     return new Map<string, boolean>([
       ...rows.map((row, index): [string, boolean] => [row.key, answers[index]]),
       [FREEBUFF__APP_ID, answers[rows.length]],
+      [DEEPAI_CODE__APP_ID, answers[rows.length + 1]],
     ]);
   };
   const result = await (async () => {

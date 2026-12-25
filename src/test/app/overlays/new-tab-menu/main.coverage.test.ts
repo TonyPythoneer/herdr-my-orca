@@ -1070,6 +1070,19 @@ test("popup shows beside the menu on the right, flips left when it does not fit,
   const unofficial: AgentRow = { key: "freebuff" };
   menu.rowEdge = { key: "freebuff", left: 380, right: 480, top: 90, bottom: 90 };
   assert.deepEqual(menu.agentLaunchOptionsAt(unofficial), { x: 386, y: 90 });
+  menu.rowEdge = { key: "deepai-code", left: 380, right: 480, top: 90, bottom: 90 };
+  assert.deepEqual(menu.agentLaunchOptionsAt({ key: "deepai-code" }), { x: 68, y: 90 });
+});
+
+test("a saved unofficial order applies to the list the clicks index into", () => {
+  sharedValues.set("rail.order", { unofficial: ["deepai-code", "freebuff"], providers: [] });
+  const menu = readyMenu([]);
+  menu.freebuff = true;
+  menu.deepaiCode = true;
+  assert.deepEqual(
+    menu.list().map((row) => row.id),
+    ["new-terminal", "deepai-code", "freebuff"],
+  );
 });
 
 test("local inventory is ready after probes, managed commands launch only while enabled", async () => {
@@ -1089,11 +1102,11 @@ test("local inventory is ready after probes, managed commands launch only while 
   assert.ok(menu.disabled.has("codex"));
   assert.deepEqual(
     menu.agentRows().map((row) => row.label),
-    ["Kimi", "FreeBuff CLI"],
+    ["Kimi", "FreeBuff CLI", "DeepAI Code Chat"],
   );
   const nodes = palette(menu);
   assert.ok(byId(nodes, NEW_TAB_MENU__POPUP_ID));
-  assert.deepEqual(labels(menu), ["New Terminal", "Kimi", "FreeBuff CLI"]);
+  assert.deepEqual(labels(menu), ["New Terminal", "Kimi", "FreeBuff CLI", "DeepAI Code Chat"]);
   const row = menu.agentRows()[0];
   row.run?.();
   inventory.disabled.push("kimi");
@@ -1372,6 +1385,8 @@ function setupHost(cfg: BehaviorHost): OpenedMenu {
     host.effects.push(["exec", command, args]);
     const spec = cfg.exec ?? {};
     if (command === "zsh") {
+      if (String(args?.[1]).includes("deepai-code"))
+        return { code: spec.deepaiCode ? 0 : 1, stdout: "" };
       if (spec.freebuff === "throws") throw new Error("no zsh");
       return { code: spec.freebuff ? 0 : 1, stdout: "" };
     }
@@ -4746,6 +4761,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4766,6 +4782,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4786,6 +4803,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4813,6 +4831,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4840,6 +4859,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4860,6 +4880,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4883,6 +4904,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4907,6 +4929,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4927,6 +4950,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",
@@ -4947,6 +4971,7 @@ const BEHAVIOR_STEPS: Record<string, unknown> = {
     ["focus"],
     ["notify"],
     ["exec", "zsh", ["-lic", "command -v -- freebuff >/dev/null 2>&1"]],
+    ["exec", "zsh", ["-lic", "command -v -- deepai-code >/dev/null 2>&1"]],
     ["notify"],
     [
       "knownAgents",

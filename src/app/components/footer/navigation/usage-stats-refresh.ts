@@ -1,5 +1,10 @@
 import { knownAgents } from "herdr";
 import { AGENT_DEFINITIONS } from "@/settings/definitions/agent-catalog";
+import {
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__ICON_PATH,
+  DEEPAI_CODE__USAGE_NAME,
+} from "@/settings/definitions/deepai-code";
 import { FREEBUFF__AGENT_NAME, FREEBUFF__ICON_PATH } from "@/settings/definitions/freebuff";
 import {
   FREEBUFF__AGENT_KEY,
@@ -24,6 +29,13 @@ function knownProgramList(): Promise<Awaited<ReturnType<typeof knownAgents>>> {
   return knownPrograms;
 }
 
+const DEEPAI_CODE_USAGE_AGENT: UsageAgent = {
+  key: DEEPAI_CODE__APP_ID,
+  name: DEEPAI_CODE__USAGE_NAME,
+  icon: DEEPAI_CODE__ICON_PATH,
+  tint: false,
+};
+
 export function defaultUsageAgents(): UsageAgent[] {
   return [
     ...USAGE_STATS__AGENTS.map((key) => ({
@@ -32,6 +44,7 @@ export function defaultUsageAgents(): UsageAgent[] {
       icon: null,
       tint: false,
     })),
+    DEEPAI_CODE_USAGE_AGENT,
     {
       key: FREEBUFF__AGENT_KEY,
       name: FREEBUFF__AGENT_NAME,
@@ -42,10 +55,8 @@ export function defaultUsageAgents(): UsageAgent[] {
 }
 
 export async function enabledUsageAgents(): Promise<UsageAgent[]> {
-  const [enabled, known] = await Promise.all([
-    readAgentSwitchState().then(enabledAgents),
-    knownProgramList(),
-  ]);
+  const [switches, known] = await Promise.all([readAgentSwitchState(), knownProgramList()]);
+  const enabled = enabledAgents(switches);
   const programs = new Map(known.map((program) => [program.key, program]));
   const scanned = USAGE_STATS__AGENTS.filter((key) => enabled.has(key)).map((key) => ({
     key,
@@ -55,6 +66,7 @@ export async function enabledUsageAgents(): Promise<UsageAgent[]> {
   }));
   return [
     ...scanned,
+    ...(switches.disabled.has(DEEPAI_CODE__APP_ID) ? [] : [DEEPAI_CODE_USAGE_AGENT]),
     {
       key: FREEBUFF__AGENT_KEY,
       name: FREEBUFF__AGENT_NAME,

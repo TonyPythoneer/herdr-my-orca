@@ -21,4 +21,5 @@ export const AGENT_LOGO_ICON_FILES: Record<string, string> = {
   claude: "claude.svg",
   codex: "codex--header.svg",
   opencode: "opencode.svg",
+  "deepai-code": "deepai-code.svg",
 };

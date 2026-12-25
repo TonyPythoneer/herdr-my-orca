@@ -25,8 +25,15 @@ export type AgentSettingRow = KnownAgent &
     permissionOverride: boolean;
     enabled: boolean;
   };
+export type UnofficialAgentDefinition = {
+  key: UnofficialAgentRow["key"];
+  name: string;
+  icon: string;
+  homepage: string;
+  run: readonly string[];
+};
 export type UnofficialAgentRow = {
-  key: "freebuff";
+  key: "freebuff" | "deepai-code";
   name: string;
   icon: string;
   run: string[];
@@ -159,6 +166,7 @@ export type AgentSettingsState = {
   providersPage: boolean;
   newProviderCard: ProviderCard | null;
   freebuffInstalled: boolean | undefined;
+  deepaiCodeInstalled: boolean | undefined;
   fromCache: boolean;
   pendingPermissions: Permissions | null;
   pendingRuns?: Map<string, string[]>;
@@ -233,6 +241,11 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   toggle(row: AgentToggleRow): NativeElement;
   unofficialRow(installed: boolean): NativeElement;
   unofficialRows(): UnofficialAgentRow[];
+  unofficialAgentRow(
+    app: UnofficialAgentDefinition,
+    detected: boolean | undefined,
+    cached: boolean | undefined,
+  ): UnofficialAgentRow;
 };
 
 export type AgentButtonOptions = {

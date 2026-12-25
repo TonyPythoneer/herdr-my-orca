@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { svg } from "gpui-kit";
+import { logoIcon } from "@/app/components/logo-icon";
+import { AGENTS_WITH_ORIGINAL_LOGO_COLORS } from "@/settings/definitions/agent-catalog";
 import { AGENT_LOGO_ICON_FILES } from "@/settings/definitions/agent-launch-storage";
 import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET__BOT_SVG } from "@/settings/definitions/product-assets";
 import type { AgentConfigCore } from "@/app/overlays/agent-launch-options/agent-config-view";
@@ -9,7 +12,8 @@ const file = AGENT_LOGO_ICON_FILES[props.view.key];
 const customPath = String(props.view.context().icon ?? "");
 const iconPath = file ? `${PRODUCT_ASSET_PREFIX__ASSETS}${file}` : customPath || PRODUCT_ASSET__BOT_SVG;
 const iconColor = file || customPath ? $theme.foreground : $theme.muted;
+const originalColors = AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(props.view.key);
 </script>
 <template>
-<svg :path="iconPath" :size="sizePx" :text_color="iconColor" />
+{{ originalColors ? logoIcon({ icon: iconPath }, sizePx) : svg(iconPath).size(sizePx).text_color(iconColor) }}
 </template>

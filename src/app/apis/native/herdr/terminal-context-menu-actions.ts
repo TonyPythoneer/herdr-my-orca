@@ -10,6 +10,11 @@ import {
 } from "@/settings/system-settings/context-menu-policy";
 import { buildBoundedSessionTranscript } from "@/app/apis/agents/transcript";
 import type { MenuTarget, RowArgs } from "@/app/services/tabs/context-menu-types";
+import {
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__RECEIVER_LABEL,
+} from "@/settings/definitions/deepai-code";
+import { matchUnofficialApp } from "@/settings/definitions/unofficial-apps";
 
 export type MenuTerminal = ReturnType<typeof terminals>[number];
 
@@ -205,9 +210,17 @@ function cliName(tokens: unknown[]): string | undefined {
   return typeof script === "string" ? script.split("/").at(-1) : executable;
 }
 
-function terminalMetadata(address: string): string {
-  const terminal = terminals().find((item) => item.address === address);
-  const argv = field(field(terminal, "foreground"), "argv") ?? field(terminal, "argv");
+function runningArgv(terminal: MenuTerminal | undefined): unknown {
+  return field(field(terminal, "foreground"), "argv") ?? field(terminal, "argv");
+}
+
+function isDeepaiCodeTerminal(terminal: MenuTerminal | undefined): boolean {
+  return matchUnofficialApp(runningArgv(terminal))?.key === DEEPAI_CODE__APP_ID;
+}
+
+function terminalMetadata(terminal: MenuTerminal | undefined): string {
+  if (isDeepaiCodeTerminal(terminal)) return "󰆍" + DEEPAI_CODE__RECEIVER_LABEL;
+  const argv = runningArgv(terminal);
   const tokens: unknown[] = Array.isArray(argv) ? argv : [];
   const reportedCli = field(field(terminal, "status"), "app") ?? field(terminal, "app");
   const cli = reportedCli === "bun" ? cliName(tokens) : (reportedCli ?? cliName(tokens));
@@ -227,10 +240,18 @@ function terminalMetadata(address: string): string {
 
 export function hcSendCommands(terminal: string, replyTerminal?: string): string {
   const lines = [hcSendCommand(terminal)];
+  const receiver = terminals().find((item) => item.address === terminal);
   if (replyTerminal && replyTerminal !== terminal) {
-    lines.push(`Reply: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
+    const reply = isDeepaiCodeTerminal(receiver)
+      ? "Reply (run this command yourself when done)"
+      : "Reply";
+    lines.push(`${reply}: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
+  } else if (isDeepaiCodeTerminal(receiver)) {
+    lines.push(
+      `Note: it will not reply by itself. For a reply, use "Copy HC Send + Reply Commands", or check herdr-core read ${shellAddress(terminal)}`,
+    );
   }
-  const metadata = terminalMetadata(terminal);
+  const metadata = terminalMetadata(receiver);
   if (metadata) lines.push(`Receiver: ${metadata}`);
   return lines.join("\n");
 }

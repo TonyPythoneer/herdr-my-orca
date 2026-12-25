@@ -11,11 +11,6 @@ const CLAUDE_DEFAULT_PROMPT = [
   "Write and test code yourself.",
   "Ask checker to review significant changes.",
   "",
-  "Consult the advisor:",
-  "1. Before finalizing complex plans.",
-  "2. When the same error occurs twice.",
-  "3. Before declaring complex work complete.",
-  "",
   "Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.",
 ].join("\n");
 
@@ -45,7 +40,6 @@ it("keeps each agent's option order, launch order, sections, rows and defaults",
     "model",
     "effort",
     "fast",
-    "advisorModel",
     "outputStyle",
     "agents",
     "systemPrompt",
@@ -54,7 +48,6 @@ it("keeps each agent's option order, launch order, sections, rows and defaults",
     "model",
     "effort",
     "fast",
-    "advisorModel",
     "outputStyle",
     "agents",
     "systemPrompt",
@@ -67,17 +60,15 @@ it("keeps each agent's option order, launch order, sections, rows and defaults",
     },
     {
       title: "HARNESS CLI ADVANCED ARGUMENTS",
-      options: ["advisorModel", "outputStyle", "agents", "systemPrompt"],
+      options: ["outputStyle", "agents", "systemPrompt"],
     },
   ]);
   assert.deepEqual(SPECS.claude.ui?.rows, [
     ["provider", "model"],
     ["effort", "fast"],
-    ["advisorModel", "outputStyle"],
   ]);
   assert.equal(SPECS.claude.ui?.reset, true);
   assert.equal(SPECS.claude.options.fast.default, false);
-  assert.equal(SPECS.claude.options.advisorModel.default, "opus");
   assert.equal(SPECS.claude.options.outputStyle.default, "default");
   assert.equal(SPECS.claude.options.systemPrompt.default, CLAUDE_DEFAULT_PROMPT);
 

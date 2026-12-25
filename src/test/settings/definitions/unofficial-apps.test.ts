@@ -1,5 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { deepaiCodeModelRun } from "@/settings/definitions/deepai-code";
 import { matchUnofficialApp, unofficialByTerminal } from "@/settings/definitions/unofficial-apps";
 
 test("matches an executable, a shell command and an exec command", () => {
@@ -51,4 +52,26 @@ test("maps only terminals that run the unofficial CLI, by address", () => {
   ]);
   assert.equal(byTerminal.get("t1")?.key, "freebuff");
   assert.equal(byTerminal.get("t2"), undefined);
+});
+
+test.each([
+  { argv: ["deepai-code", "chat"], key: "deepai-code" },
+  { argv: ["zsh", "-lic", "exec deepai-code chat"], key: "deepai-code" },
+  { argv: ["sh", "-c", 'zsh -lic "deepai-code chat"'], key: "deepai-code" },
+  { argv: ["node", "/x/bin/deepai-code.js", "chat", "-c"], key: "deepai-code" },
+  { argv: ["deepai-code"], key: undefined },
+  { argv: ["deepai-code", "serve"], key: undefined },
+  { argv: ["deepai-code", "chats"], key: undefined },
+  { argv: ["claude", "fix deepai-code chat"], key: undefined },
+  { argv: ["zsh", "-lic", "echo deepai-code chat"], key: undefined },
+  { argv: ["git", "clone", "https://x/deepai-code", "chat"], key: undefined },
+])("matches deepai-code only when it runs chat: $argv", ({ argv, key }) => {
+  assert.equal(matchUnofficialApp(argv)?.key, key);
+});
+
+test("a deepai-code model launch passes the model as an argument and still matches", () => {
+  const argv = deepaiCodeModelRun("deepai/flint-v1.1; rm -rf x");
+  assert.equal(argv.at(-1), "deepai/flint-v1.1; rm -rf x");
+  assert.equal(argv[2].includes("flint"), false);
+  assert.equal(matchUnofficialApp(argv)?.key, "deepai-code");
 });
