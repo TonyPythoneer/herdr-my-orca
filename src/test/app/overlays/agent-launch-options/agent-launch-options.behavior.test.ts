@@ -5,6 +5,7 @@ import type { Context } from "@/test/stubs/gpui-kit";
 import { recordedElement } from "@/test/stubs/gpui-recording";
 import AgentLaunchOptions from "@/app/overlays/agent-launch-options/AgentLaunchOptions.herdr";
 import { createAgentConfigClass } from "@/app/overlays/agent-launch-options/agent-config-view";
+import { deepaiCodeModelRun } from "@/settings/definitions/deepai-code";
 import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
 import {
   clearAgentConfigRuntime,
@@ -541,6 +542,80 @@ describe("claude with styles and editors", () => {
 test("the catalog fallback error is what the person reads when the CLI cannot list models", async () => {
   const w = await initialized(world("codex, old schema, cli fails"));
   assert.equal(w.menu.error, "Could not list models: offline");
+});
+
+describe("deepai-code", () => {
+  const RUN = ["zsh", "-lic", "exec deepai-code chat"];
+  const DEEPAI_WORLD: AgentConfigWorld = {
+    key: "deepai-code",
+    argv: RUN,
+    files: {},
+    exec: {
+      version: "deepai-code 1",
+      models: JSON.stringify({
+        providers: {
+          deepai: {
+            models: [
+              { id: "paid", name: "Paid", theosPerRequest: "2" },
+              { id: "gratis", name: "Gratis", theosPerRequest: "0" },
+            ],
+          },
+        },
+      }),
+    },
+  };
+
+  test("lists Default, then free models, and shows no effort or fast control", async () => {
+    const w = await opened(DEEPAI_WORLD);
+    assert.deepEqual(
+      w.menu.models?.map(({ id, label }) => [id, label]),
+      [
+        ["", "Default"],
+        ["deepai/gratis", "Gratis · free"],
+        ["deepai/paid", "Paid · 2 Theos"],
+      ],
+    );
+    const form = JSON.stringify(
+      (w.menu.launchArgumentsForm() as unknown as { __node: unknown }).__node,
+    );
+    assert.ok(form.includes("Model source: DeepAI Code Chat"));
+    assert.equal(form.includes("Effort"), false);
+    assert.equal(form.includes("Fast"), false);
+  });
+
+  test.each([
+    { model: "", expected: RUN },
+    { model: "deepai/gratis", expected: deepaiCodeModelRun("deepai/gratis") },
+  ])(
+    "launching model '$model' opens its argv and closes both overlays",
+    async ({ model, expected }) => {
+      const w = await opened(DEEPAI_WORLD);
+      w.menu.model = model;
+      await w.menu.launch(w.cx);
+      await settle(w);
+      assert.deepEqual(runs(w.log)[0], [
+        "run",
+        "tab.new",
+        { space: "s1", folder: "/repo", argv: ["env", "HERDR_ENV=1", ...expected] },
+      ]);
+      assert.deepEqual(
+        w.log.filter(([kind]) => kind === "closeOverlay"),
+        [
+          ["closeOverlay", "ov"],
+          ["closeOverlay", "menu"],
+        ],
+      );
+    },
+  );
+
+  test("reset defaults returns to the Default model and saves it", async () => {
+    const w = await opened(DEEPAI_WORLD);
+    w.menu.model = "deepai/paid";
+    w.menu.resetLaunchDefaults(w.cx);
+    await settle(w);
+    assert.equal(w.menu.model, "");
+    assert.equal(parsed(w.files.get(SETTINGS))["deepai-code"]?.model, "");
+  });
 });
 
 describe("fast mode on both consuming surfaces", () => {

@@ -1,7 +1,7 @@
 export type NewTabModelRow = { id: string; label: string };
 export type NewTabModelSpec = {
   flag?: string;
-  check?: "agy" | "omp";
+  check?: "agy" | "omp" | "deepai";
   models?: NewTabModelRow[];
 };
 
@@ -25,4 +25,5 @@ export const NEW_TAB_MENU__MODEL_SPECS: Record<string, NewTabModelSpec> = {
   },
   antigravity: { flag: "--model", check: "agy" },
   omp: { flag: "--model", check: "omp" },
+  "deepai-code": { check: "deepai" },
 };

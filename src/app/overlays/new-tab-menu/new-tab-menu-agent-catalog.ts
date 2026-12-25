@@ -12,6 +12,7 @@ import type { AgentInventory, DiscoveredAgent } from "@/app/models/agent";
 export type NewTabMenuInventory = AgentInventory & {
   disabled?: string[];
   freebuff?: boolean;
+  deepaiCode?: boolean;
   herdrEnv?: boolean;
 };
 

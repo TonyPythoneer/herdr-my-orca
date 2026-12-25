@@ -239,3 +239,13 @@ test.each([
   assert.equal(env.modelCalls, expectedDelays.length + 1);
   assert.deepEqual(delays, expectedDelays);
 });
+
+test("deepai-code reports an unreadable models file instead of a Default-only list", async () => {
+  env.modelsQueue = [new Error("no such file")];
+  await assert.rejects(() => fetchAgentCLIModels(SPECS["deepai-code"]), /no such file/);
+});
+
+test("deepai-code treats an empty read as an error", async () => {
+  env.modelsQueue = [""];
+  await assert.rejects(() => fetchAgentCLIModels(SPECS["deepai-code"]));
+});

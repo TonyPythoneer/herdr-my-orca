@@ -22,6 +22,7 @@ export {
   type ModelEntry,
 } from "@/settings/definitions/agent-launch-specs";
 
+type DeepaiModel = { id?: string; name?: string; theosPerRequest?: string };
 type ModelParser = (stdout: string) => ModelEntry[];
 
 export function sectionsOf(spec: AgentSpec) {
@@ -333,6 +334,20 @@ export const PARSERS: Record<string, ModelParser> = {
           fallbackEffort: DEFAULT_EFFORT,
           free,
         };
+      });
+  },
+
+  deepaiCatalog(stdout: string) {
+    const { providers } = jsonObject(stdout) as {
+      providers?: { deepai?: { models?: DeepaiModel[] } };
+    };
+    return (providers?.deepai?.models ?? [])
+      .filter((model) => model.id)
+      .map((model) => ({ ...model, theos: Number(model.theosPerRequest ?? Infinity) }))
+      .sort((a, b) => a.theos - b.theos)
+      .map(({ id, name, theos }) => {
+        const cost = theos === Infinity ? "" : ` · ${theos === 0 ? "free" : `${theos} Theos`}`;
+        return { id: `deepai/${id}`, label: `${name ?? id}${cost}`, efforts: [] };
       });
   },
 

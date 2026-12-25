@@ -293,7 +293,7 @@ describe("agent launch options specs", () => {
   });
 
   test("hasAgentLaunchOptions is true for the agents with a spec only", () => {
-    for (const key of ["claude", "codex", "opencode", "pi"])
+    for (const key of ["claude", "codex", "opencode", "pi", "deepai-code"])
       assert.equal(hasAgentLaunchOptions(key), true, key);
     for (const key of ["gemini", "grok", "constructor", "__proto__", ""])
       assert.equal(hasAgentLaunchOptions(key), false, key);

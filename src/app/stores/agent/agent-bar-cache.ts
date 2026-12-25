@@ -23,6 +23,7 @@ function sameBar(previous: AgentBarCache, next: Omit<AgentBarCache, "at">): bool
   return (
     previous.herdrEnv === next.herdrEnv &&
     previous.freebuff === next.freebuff &&
+    previous.deepaiCode === next.deepaiCode &&
     JSON.stringify(previous.agents) === JSON.stringify(next.agents) &&
     JSON.stringify(previous.disabled) === JSON.stringify(next.disabled)
   );
@@ -39,6 +40,9 @@ export function rememberAgentBar(machine: string | null, bar: Omit<AgentBarCache
   const next: Omit<AgentBarCache, "at"> = {
     ...bar,
     freebuff: bar.freebuff ?? previous?.freebuff,
+    ...((bar.deepaiCode ?? previous?.deepaiCode) === undefined
+      ? {}
+      : { deepaiCode: bar.deepaiCode ?? previous?.deepaiCode }),
   };
 
   if (previous && sameBar(previous, next)) return;

@@ -931,6 +931,10 @@ export class AgentConfigCore {
         editor.error = null;
       }
     }
+    if (this.spec.models.default) {
+      this.choose(pickModel(this.models ?? [], ""));
+      this.persistModelSelectionAndVisibility();
+    }
     this.persistLaunchPreset();
     cx.notify();
   }

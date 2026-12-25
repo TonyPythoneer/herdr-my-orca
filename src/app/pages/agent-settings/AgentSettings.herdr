@@ -8,6 +8,13 @@ import {
   FREEBUFF__RUN,
 } from "@/settings/definitions/freebuff";
 import {
+  DEEPAI_CODE__AGENT_NAME,
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__HOMEPAGE,
+  DEEPAI_CODE__ICON_PATH,
+  DEEPAI_CODE__RUN,
+} from "@/settings/definitions/deepai-code";
+import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
@@ -125,6 +132,7 @@ import type {
   ProviderLinkInfo,
   ProviderRecord,
   ConfirmUninstallRequest,
+  UnofficialAgentDefinition,
   UnofficialAgentRow,
   AgentButtonOptions,
   HarnessController,
@@ -218,6 +226,7 @@ let providerWrittenAt: AgentSettingsState["providerWrittenAt"];
 let providersPage: AgentSettingsState["providersPage"];
 let newProviderCard: AgentSettingsState["newProviderCard"];
 let freebuffInstalled: AgentSettingsState["freebuffInstalled"];
+let deepaiCodeInstalled: AgentSettingsState["deepaiCodeInstalled"];
 let fromCache: AgentSettingsState["fromCache"];
 let pendingPermissions: AgentSettingsState["pendingPermissions"];
 let pendingRuns: AgentSettingsState["pendingRuns"] | undefined;
@@ -285,6 +294,9 @@ function initImpl(cx: Context) {
   this.freebuffInstalled =
     publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
     cachedAgentBar(null)?.freebuff;
+  this.deepaiCodeInstalled =
+    publishedUnofficialInstalled(agentInventoryState.get(), DEEPAI_CODE__APP_ID) ??
+    cachedAgentBar(null)?.deepaiCode;
   this.refreshGen = 0;
   this.persisting = 0;
   this.persistFailed = false;
@@ -539,6 +551,7 @@ async function runRefresh(cx: Context, gen: number, force: boolean): Promise<voi
     if (fresh) {
       this.agents = applyFreshInstalled(this.agents, fresh);
       this.freebuffInstalled = fresh.get(FREEBUFF__APP_ID);
+      this.deepaiCodeInstalled = fresh.get(DEEPAI_CODE__APP_ID);
     }
     if (this.agents) this.cache();
     this.syncEditorsSafely();
@@ -649,6 +662,7 @@ function shareInventory(): void {
       disabled: [...this.disabled],
       herdrEnv: this.herdrEnv,
       freebuff: this.freebuffInstalled,
+      deepaiCode: this.deepaiCodeInstalled,
     });
   } catch {}
 }
@@ -1859,31 +1873,60 @@ function uninstallSection(row: AgentSettingRow): NativeElement {
 }
 
 function unofficialRows(): UnofficialAgentRow[] {
-  const agent = this.agents?.find((a) => a.key === FREEBUFF__APP_ID);
+  return [
+    this.unofficialAgentRow(
+      {
+        key: FREEBUFF__APP_ID,
+        name: FREEBUFF__AGENT_NAME,
+        icon: FREEBUFF__ICON_PATH,
+        homepage: FREEBUFF__HOMEPAGE,
+        run: FREEBUFF__RUN,
+      },
+      this.freebuffInstalled,
+      cachedAgentBar(null)?.freebuff,
+    ),
+    this.unofficialAgentRow(
+      {
+        key: DEEPAI_CODE__APP_ID,
+        name: DEEPAI_CODE__AGENT_NAME,
+        icon: DEEPAI_CODE__ICON_PATH,
+        homepage: DEEPAI_CODE__HOMEPAGE,
+        run: DEEPAI_CODE__RUN,
+      },
+      this.deepaiCodeInstalled,
+      cachedAgentBar(null)?.deepaiCode,
+    ),
+  ];
+}
+
+function unofficialAgentRow(
+  app: UnofficialAgentDefinition,
+  detected: boolean | undefined,
+  cached: boolean | undefined,
+): UnofficialAgentRow {
+  const agent = this.agents?.find((a) => a.key === app.key);
   const runOverride =
-    this.programsText === undefined ? null : readRunOverride(this.programsText, FREEBUFF__APP_ID);
+    this.programsText === undefined ? null : readRunOverride(this.programsText, app.key);
   const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
   const installed =
-    typeof this.freebuffInstalled === "boolean"
-      ? this.freebuffInstalled
-      : (publishedUnofficialInstalled(agentInventoryState.get(), FREEBUFF__APP_ID) ??
-        cachedAgentBar(null)?.freebuff ??
+    typeof detected === "boolean"
+      ? detected
+      : (publishedUnofficialInstalled(agentInventoryState.get(), app.key) ??
+        cached ??
         agent?.installed);
-  return [
-    {
-      key: FREEBUFF__APP_ID,
-      name: FREEBUFF__AGENT_NAME,
-      icon: FREEBUFF__ICON_PATH,
-      homepage: FREEBUFF__HOMEPAGE,
+  return {
+    key: app.key,
+    name: app.name,
+    icon: app.icon,
+    homepage: app.homepage,
 
-      run: configured ?? agent?.run ?? [...FREEBUFF__RUN],
-      installed,
-      enabled: Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID),
-      supports: false,
-      permission: "own",
-      permissionOverride: false,
-    },
-  ];
+    run: configured ?? agent?.run ?? [...app.run],
+    installed,
+    enabled: Boolean(installed) && !this.disabled.has(app.key),
+    supports: false,
+    permission: "own",
+    permissionOverride: false,
+  };
 }
 
 function selectSidebarRow(key: string, cx: Context): void {

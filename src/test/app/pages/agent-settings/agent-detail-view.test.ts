@@ -134,6 +134,7 @@ test.each([
   { key: "codex", expected: true },
   { key: "opencode", expected: true },
   { key: "pi", expected: true },
+  { key: "deepai-code", expected: true },
   { key: "freebuff", expected: false },
   { key: "other", expected: false },
   { key: "", expected: false },

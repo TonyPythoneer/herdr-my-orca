@@ -1,3 +1,5 @@
+import { DEEPAI_CODE__APP_ID } from "@/settings/definitions/deepai-code";
+
 export type AgentDefinition = {
   readonly label: string;
   readonly defaultRun: readonly string[];
@@ -153,9 +155,13 @@ export const AGENT_DEFINITIONS = {
 } as const satisfies Record<string, AgentDefinition>;
 
 export type AgentKey = keyof typeof AGENT_DEFINITIONS;
-export type AgentLaunchOptionsKey = {
-  [Key in AgentKey]: (typeof AGENT_DEFINITIONS)[Key] extends { launchOptions: true } ? Key : never;
-}[AgentKey];
+export type AgentLaunchOptionsKey =
+  | {
+      [Key in AgentKey]: (typeof AGENT_DEFINITIONS)[Key] extends { launchOptions: true }
+        ? Key
+        : never;
+    }[AgentKey]
+  | typeof DEEPAI_CODE__APP_ID;
 
 export const AGENT_KEYS = Object.keys(AGENT_DEFINITIONS) as AgentKey[];
 
@@ -203,6 +209,7 @@ export const AGENTS_WITH_ORIGINAL_LOGO_COLORS: ReadonlySet<string> = new Set<str
   AGENT.hermes,
   AGENT["dsh-tui"],
   "freebuff",
+  DEEPAI_CODE__APP_ID,
 ]);
 export const OFFICIAL_AGENT_KEYS: ReadonlySet<string> = new Set(AGENT_KEYS);
 
@@ -210,4 +217,4 @@ export const isAgentKey = (value: unknown): value is AgentKey =>
   typeof value === "string" && Object.hasOwn(AGENT_DEFINITIONS, value);
 
 export const hasAgentLaunchOptions = (key: unknown): key is AgentLaunchOptionsKey =>
-  isAgentKey(key) && "launchOptions" in AGENT_DEFINITIONS[key];
+  key === DEEPAI_CODE__APP_ID || (isAgentKey(key) && "launchOptions" in AGENT_DEFINITIONS[key]);

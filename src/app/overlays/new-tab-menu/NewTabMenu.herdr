@@ -26,7 +26,12 @@ import { readAgentListOrder } from "@/app/stores/agent/sidebar-order";
 import { openOverlay } from "@/app/apis/native/herdr/core-routing";
 import { NEW_TAB_MENU__MODEL_SPECS } from "@/settings/definitions/new-tab-models";
 import { hasAgentLaunchOptions, OFFICIAL_AGENT_KEYS } from "@/settings/definitions/agent-catalog";
-import { detectFreebuff } from "@/app/apis/agents/freebuff";
+import { detectDeepaiCode, detectFreebuff } from "@/app/apis/agents/freebuff";
+import {
+  DEEPAI_CODE__AGENT_NAME,
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__TERMINAL_LABEL,
+} from "@/settings/definitions/deepai-code";
 import {
   createNewTabMenuAgentCatalog,
   type NewTabMenuInventory,
@@ -36,6 +41,7 @@ import type { MenuRow } from "@/app/overlays/new-tab-menu/new-tab-menu-parts";
 import NewTabPalette from "@/app/overlays/new-tab-menu/NewTabPalette.herdr";
 import NewTabPicker from "@/app/overlays/new-tab-menu/NewTabPicker.herdr";
 import {
+  deepaiCodeRun,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
@@ -83,6 +89,7 @@ let disabledReady = false;
 let herdrEnv = true;
 let herdrEnvReady = false;
 let freebuff: boolean | undefined;
+let deepaiCode: boolean | undefined;
 let hoverAgent: AgentRow | null = null;
 let menuEdge: MenuEdge | null = null;
 let rowEdge: Edge | null = null;
@@ -110,11 +117,15 @@ type MenuState = {
   disabled: Set<string>;
   herdrEnv: boolean;
   freebuff: boolean | undefined;
+  deepaiCode: boolean | undefined;
   ready: boolean;
 };
 
 function launchTarget(agent: AgentRow, unofficial: boolean, state: MenuState): AgentRow | null {
-  if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
+  if (unofficial) {
+    const detected = agent.key === DEEPAI_CODE__APP_ID ? state.deepaiCode : state.freebuff;
+    return freebuffVisible(detected) ? agent : null;
+  }
   return (
     installedEnabledAgents(state.agents, state.disabled).find((item) => item.key === agent.key) ??
     null
@@ -126,7 +137,7 @@ function agentLaunchOptionsX(edge: Edge, agentKey: unknown, windowWidth: number)
   const marginPx = NEW_TAB_MENU__WINDOW_MARGIN_PX;
   const maxXpx = windowWidth - widthPx - marginPx;
   const rightXpx = edge.right + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
-  if (!OFFICIAL_AGENT_KEYS.has(agentKey as string))
+  if (!OFFICIAL_AGENT_KEYS.has(agentKey as string) && agentKey !== DEEPAI_CODE__APP_ID)
     return Math.max(marginPx, Math.min(rightXpx, maxXpx));
   if (rightXpx <= maxXpx) return rightXpx;
   return Math.max(marginPx, edge.left - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX - widthPx);
@@ -146,16 +157,13 @@ function shortcut(name: string): string {
   return formatShortcut(k?.keys ?? "", appWindow()?.platform === "macos");
 }
 
-function resolveFreebuff(
+function resolveDetected(
   detected: boolean | undefined,
-  inventory: NewTabMenuInventory | null,
-  disabled: Set<string>,
+  remembered: boolean | undefined,
+  disabled: boolean,
 ): boolean | undefined {
-  const found =
-    detected === undefined && typeof inventory?.freebuff === "boolean"
-      ? inventory.freebuff
-      : detected;
-  return found === true && disabled.has(FREEBUFF__APP_ID) ? false : found;
+  const found = detected === undefined && typeof remembered === "boolean" ? remembered : detected;
+  return found === true && disabled ? false : found;
 }
 
 function firstPaintDisabled(
@@ -202,13 +210,18 @@ function initImpl(cx: AsyncContext): void {
   const inventory = restored.inventory;
   this.restoreFirstPaint(activeMachine, inventory);
   if (this.freebuff === undefined) this.freebuff = remembered?.freebuff;
+  if (this.deepaiCode === undefined) this.deepaiCode = remembered?.deepaiCode;
 
   cx.spawn((taskCx) => this.loadManager(taskCx));
   if (!checking()) {
     cx.spawn(async (taskCx) => {
-      const freebuff = await detectFreebuff(exec, activeMachine);
+      const [freebuff, deepaiCode] = await Promise.all([
+        detectFreebuff(exec, activeMachine),
+        detectDeepaiCode(exec, activeMachine),
+      ]);
       if (this.closed) return;
       this.freebuff = freebuff;
+      this.deepaiCode = deepaiCode;
       this.cacheAgentBar();
       taskCx.notify();
     });
@@ -234,6 +247,7 @@ function restoreInventoryOptions(inventory: NewTabMenuInventory | null): void {
   this.herdrEnvReady = typeof inventory?.herdrEnv === "boolean";
   this.herdrEnv = this.herdrEnvReady ? Boolean(inventory?.herdrEnv) : true;
   this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : undefined;
+  this.deepaiCode = typeof inventory?.deepaiCode === "boolean" ? inventory.deepaiCode : undefined;
 }
 
 function cacheAgentBar(): void {
@@ -244,6 +258,7 @@ function cacheAgentBar(): void {
     disabled: [...state.disabled],
     herdrEnv: state.herdrEnv,
     freebuff: this.freebuff,
+    deepaiCode: this.deepaiCode,
   });
 }
 
@@ -275,7 +290,16 @@ function currentState(): MenuState {
     agents,
     disabled: currentDisabled,
     herdrEnv: currentHerdrEnv,
-    freebuff: resolveFreebuff(this.freebuff, inventory, currentDisabled),
+    freebuff: resolveDetected(
+      this.freebuff,
+      inventory?.freebuff,
+      currentDisabled.has(FREEBUFF__APP_ID),
+    ),
+    deepaiCode: resolveDetected(
+      this.deepaiCode,
+      inventory?.deepaiCode,
+      currentDisabled.has(DEEPAI_CODE__APP_ID),
+    ),
     ready: this.disabledReady && this.herdrEnvReady && Boolean(agents),
   };
 }
@@ -322,7 +346,30 @@ function agentRows(): MenuRow[] {
       run: () => this.launch(freebuffAgent, undefined, true),
     });
   }
-  return rows;
+  if (freebuffVisible(state.deepaiCode)) {
+    const deepaiCodeAgent = {
+      key: DEEPAI_CODE__APP_ID,
+      name: DEEPAI_CODE__AGENT_NAME,
+      run: deepaiCodeRun(state.agents),
+    };
+    rows.push({
+      label: DEEPAI_CODE__AGENT_NAME,
+      hint: "",
+      image: "deepai-code.png",
+      section: "Unofficial",
+      tip: DEEPAI_CODE__TERMINAL_LABEL,
+      id: DEEPAI_CODE__APP_ID,
+      config: deepaiCodeAgent,
+      stay: (cx) => {
+        this.closeAgentLaunchOptions();
+        this.pickModel(deepaiCodeAgent, cx);
+      },
+    });
+  }
+  return [
+    ...rows.filter((row) => !row.section),
+    ...unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
+  ];
 }
 
 function agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
@@ -343,7 +390,7 @@ function modelRows(): MenuRow[] {
       label: "Default",
       hint: "its own",
       id: `${agent.key}-default`,
-      run: () => this.launch(agent),
+      run: () => this.launch(agent, undefined, agent.key === DEEPAI_CODE__APP_ID),
     },
   ];
   if (!modelRows)
@@ -365,7 +412,7 @@ function modelRows(): MenuRow[] {
           label: m.label,
           hint: m.id,
           id: `${agent.key}-${m.id}`,
-          run: () => this.launch(agent, m.id),
+          run: () => this.launch(agent, m.id, agent.key === DEEPAI_CODE__APP_ID),
         }))
       : [{ label: "No models listed", disabled: true, id: `${agent.key}-none` }]),
     ...(all.length && q && !matching.length

@@ -1,4 +1,9 @@
 import type { AgentLaunchOptionsKey } from "@/settings/definitions/agent-catalog";
+import {
+  DEEPAI_CODE__AGENT_NAME,
+  DEEPAI_CODE__APP_ID,
+  DEEPAI_CODE__MODELS_FILE,
+} from "@/settings/definitions/deepai-code";
 
 export type TemplateValue =
   | string
@@ -23,7 +28,7 @@ export type OptionSpec = {
 export type AgentSpec<Options extends Record<string, OptionSpec> = Record<string, OptionSpec>> = {
   label: string;
   command: string;
-  models: { shell: string; parser: string; default?: string };
+  models: { shell: string; parser: string; default?: string; required?: boolean };
   options: Options;
   launch: Array<keyof Options & string>;
   wrap?: { env?: Record<string, TemplateValue>; suffix?: string[]; after?: string };
@@ -239,6 +244,23 @@ export const SPECS = defineAgentSpecs({
         { title: "HARNESS CLI ARGUMENTS", options: ["provider", "model", "effort"], gap: 4 },
         { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["systemPrompt"] },
       ],
+    },
+  },
+  [DEEPAI_CODE__APP_ID]: {
+    label: DEEPAI_CODE__AGENT_NAME,
+    command: "deepai-code",
+
+    models: {
+      shell: `cat "$HOME/${DEEPAI_CODE__MODELS_FILE}"`,
+      parser: "deepaiCatalog",
+      default: "Default",
+      required: true,
+    },
+    options: { model: { type: "model", label: "MODEL" } },
+    launch: ["model"],
+    ui: {
+      sections: [{ title: "HARNESS CLI ARGUMENTS", options: ["model"], gap: 4 }],
+      reset: true,
     },
   },
 });
