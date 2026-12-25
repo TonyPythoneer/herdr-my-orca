@@ -28,6 +28,7 @@ import {
   type UsageFileCursor,
   type UsageRow,
 } from "@/app/models/usage-stats";
+import { DEEPAI_CODE__APP_ID, DEEPAI_CODE__SESSIONS_DIR } from "@/settings/definitions/deepai-code";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -53,6 +54,7 @@ roots() { case "$1" in
   codex) printf '%s\\n' "\${CODEX_HOME:-$HOME/.codex}/sessions" "\${CODEX_HOME:-$HOME/.codex}/archived_sessions" ;;
   pi) printf '%s\\n' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/sessions" ;;
   omp) printf '%s\\n' "\${OMP_CODING_AGENT_DIR:-$HOME/.omp/agent}/sessions" ;;
+  ${DEEPAI_CODE__APP_ID}) printf '%s\\n' "$HOME/${DEEPAI_CODE__SESSIONS_DIR}" ;;
 esac; }
 days=$1; shift
 for agent; do

@@ -78,6 +78,8 @@ test("the shared inventory provides disabled and installed agents", async () => 
   const state = await readAgentSwitchState();
   assert.deepEqual([...state.disabled], ["codex"]);
   assert.deepEqual([...state.installed!], ["claude"]);
+  assert.deepEqual([...sharedEnabledAgents()!], ["claude", "deepai-code"]);
+  host.inventory = { disabled: ["deepai-code"], agents: [{ key: "claude", installed: true }] };
   assert.deepEqual([...sharedEnabledAgents()!], ["claude"]);
 });
 

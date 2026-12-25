@@ -28,12 +28,13 @@ import {
 import { USAGE_STATS__FREEBUFF_KEY } from "@/settings/definitions/usage-stats-storage";
 
 test.each([
-  { agent: "claude", installed: true, disabled: false, expected: ["claude"] },
-  { agent: "codex", installed: true, disabled: true, expected: [] },
-  { agent: "pi", installed: false, disabled: false, expected: [] },
-  { agent: "opencode", installed: false, disabled: true, expected: [] },
+  { agent: "claude", installed: true, disabled: false, expected: ["claude", "deepai-code"] },
+  { agent: "codex", installed: true, disabled: true, expected: ["deepai-code"] },
+  { agent: "pi", installed: false, disabled: false, expected: ["deepai-code"] },
+  { agent: "opencode", installed: false, disabled: true, expected: ["deepai-code"] },
+  { agent: "deepai-code", installed: true, disabled: true, expected: [] },
 ])(
-  "the usage scan lists $agent logs only when it is enabled and installed",
+  "the usage scan lists $agent logs according to its switch",
   async ({ agent, installed, disabled, expected }) => {
     host.inventory = { disabled: disabled ? [agent] : [], agents: [{ key: agent, installed }] };
     host.scanned = [];

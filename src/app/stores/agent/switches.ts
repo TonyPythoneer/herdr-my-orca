@@ -1,3 +1,4 @@
+import { DEEPAI_CODE__APP_ID } from "@/settings/definitions/deepai-code";
 import { knownAgents } from "herdr";
 import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/settings/definitions/agent-catalog";
 import { USAGE__PROVIDER_AGENT_KEYS } from "@/settings/system-settings/usage-policy";
@@ -67,10 +68,10 @@ export async function readAgentSwitchState(readPersisted = false): Promise<Agent
 export function sharedEnabledAgents(): Set<string> | null {
   const inventory = publishedInventory();
   if (!inventory?.agents) return null;
-  return enabledAgents({
-    disabled: new Set(inventory.disabled ?? []),
-    installed: installedKeys(inventory),
-  });
+  const disabled = new Set(inventory.disabled ?? []);
+  const enabled = enabledAgents({ disabled, installed: installedKeys(inventory) });
+  if (!disabled.has(DEEPAI_CODE__APP_ID)) enabled.add(DEEPAI_CODE__APP_ID);
+  return enabled;
 }
 
 export function enabledAgents(state: AgentSwitchState): Set<string> {

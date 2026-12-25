@@ -712,3 +712,28 @@ test.concurrent("a bad freebuff inbox leaves the ledger empty and never throws",
     await rm(freebuffImportPathFor(root), { force: true });
   });
 });
+
+test.concurrent.each([{ canned: true }, { canned: false }] as const)(
+  "DeepAI Code sessions count as their own agent (canned: $canned)",
+  async ({ canned }) => {
+    await withUsageScanRoot({ canned }, async (store) => {
+      const sessions = join(store.root, ".deepai-code/userdata/deepai/pi/deepai/sessions/repo");
+      await mkdir(sessions, { recursive: true });
+      await writeFile(
+        join(sessions, "session.jsonl"),
+        `${JSON.stringify({
+          type: "message",
+          timestamp: at,
+          message: {
+            role: "assistant",
+            model: "flint",
+            usage: { input: 10, cacheRead: 3, cacheWrite: 0, output: 20 },
+          },
+        })}\n`,
+      );
+      const stored = await scanUsage(["deepai-code"], await readUsageCache());
+      const summary = summarizeUsage(stored.cache, ["deepai-code"], "24h", Date.now());
+      assert.deepEqual([summary.total, summary.sessions], [33, 1]);
+    });
+  },
+);
